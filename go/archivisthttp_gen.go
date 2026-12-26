@@ -26,6 +26,9 @@ var (
 	// ArchivistRouteGetPrincipalEvents is getPrincipalEvents.
 	ArchivistRouteGetPrincipalEvents = ArchivistRoute{Method: "GET", Path: "/events/principals/{principalDid}"}
 
+	// ArchivistRouteGetConversationEvents is getConversationEvents.
+	ArchivistRouteGetConversationEvents = ArchivistRoute{Method: "GET", Path: "/events/conversations/{conversationId}"}
+
 	// ArchivistRouteStoreResource is storeResource.
 	ArchivistRouteStoreResource = ArchivistRoute{Method: "POST", Path: "/resources"}
 
@@ -46,6 +49,18 @@ var (
 
 	// ArchivistRoutePutResourceAnchoredText is putResourceAnchoredText.
 	ArchivistRoutePutResourceAnchoredText = ArchivistRoute{Method: "PUT", Path: "/resources/{id}/anchored-text"}
+
+	// ArchivistRouteGetConversation is getConversation.
+	ArchivistRouteGetConversation = ArchivistRoute{Method: "GET", Path: "/conversations/{conversationId}"}
+
+	// ArchivistRouteStoreMessage is storeMessage.
+	ArchivistRouteStoreMessage = ArchivistRoute{Method: "PUT", Path: "/conversations/{conversationId}/turns/{turnId}"}
+
+	// ArchivistRouteGetConversationRun is getConversationRun.
+	ArchivistRouteGetConversationRun = ArchivistRoute{Method: "GET", Path: "/conversations/{conversationId}/runs/{runId}"}
+
+	// ArchivistRouteStoreGivenText is storeGivenText.
+	ArchivistRouteStoreGivenText = ArchivistRoute{Method: "POST", Path: "/given-texts"}
 
 	// ArchivistRouteListAnchoredTextEntries is listAnchoredTextEntries.
 	ArchivistRouteListAnchoredTextEntries = ArchivistRoute{Method: "GET", Path: "/anchored-text/entries"}

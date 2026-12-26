@@ -26,6 +26,9 @@ public enum class UnscopedChannelName(
     @SerialName("yield:moved")
     YieldMoved("yield:moved"),
 
+    @SerialName("yield:turn-added")
+    YieldTurnAdded("yield:turn-added"),
+
     @SerialName("yield:create")
     YieldCreate("yield:create"),
 
@@ -83,6 +86,18 @@ public enum class UnscopedChannelName(
     @SerialName("yield:clone-create-failed")
     YieldCloneCreateFailed("yield:clone-create-failed"),
 
+    @SerialName("yield:add-turn")
+    YieldAddTurn("yield:add-turn"),
+
+    @SerialName("yield:add-turn-ok")
+    YieldAddTurnOk("yield:add-turn-ok"),
+
+    @SerialName("yield:add-turn-failed")
+    YieldAddTurnFailed("yield:add-turn-failed"),
+
+    @SerialName("mark:conversation-named")
+    MarkConversationNamed("mark:conversation-named"),
+
     @SerialName("mark:create-request")
     MarkCreateRequest("mark:create-request"),
 
@@ -139,6 +154,15 @@ public enum class UnscopedChannelName(
 
     @SerialName("mark:update-entity-types-failed")
     MarkUpdateEntityTypesFailed("mark:update-entity-types-failed"),
+
+    @SerialName("mark:name-conversation")
+    MarkNameConversation("mark:name-conversation"),
+
+    @SerialName("mark:name-conversation-ok")
+    MarkNameConversationOk("mark:name-conversation-ok"),
+
+    @SerialName("mark:name-conversation-failed")
+    MarkNameConversationFailed("mark:name-conversation-failed"),
 
     @SerialName("mark:body-update-failed")
     MarkBodyUpdateFailed("mark:body-update-failed"),
@@ -374,6 +398,15 @@ public enum class UnscopedChannelName(
     @SerialName("browse:directory-failed")
     BrowseDirectoryFailed("browse:directory-failed"),
 
+    @SerialName("browse:conversations-requested")
+    BrowseConversationsRequested("browse:conversations-requested"),
+
+    @SerialName("browse:conversations-result")
+    BrowseConversationsResult("browse:conversations-result"),
+
+    @SerialName("browse:conversations-failed")
+    BrowseConversationsFailed("browse:conversations-failed"),
+
     @SerialName("browse:click")
     BrowseClick("browse:click"),
 
@@ -505,6 +538,54 @@ public enum class UnscopedChannelName(
 
     @SerialName("job:cancel-failed")
     JobCancelFailed("job:cancel-failed"),
+
+    @SerialName("conversation:run-started")
+    ConversationRunStarted("conversation:run-started"),
+
+    @SerialName("conversation:tools-called")
+    ConversationToolsCalled("conversation:tools-called"),
+
+    @SerialName("conversation:tool-returned")
+    ConversationToolReturned("conversation:tool-returned"),
+
+    @SerialName("conversation:run-ended")
+    ConversationRunEnded("conversation:run-ended"),
+
+    @SerialName("conversation:start-run")
+    ConversationStartRun("conversation:start-run"),
+
+    @SerialName("conversation:start-run-ok")
+    ConversationStartRunOk("conversation:start-run-ok"),
+
+    @SerialName("conversation:start-run-failed")
+    ConversationStartRunFailed("conversation:start-run-failed"),
+
+    @SerialName("conversation:call-tools")
+    ConversationCallTools("conversation:call-tools"),
+
+    @SerialName("conversation:call-tools-ok")
+    ConversationCallToolsOk("conversation:call-tools-ok"),
+
+    @SerialName("conversation:call-tools-failed")
+    ConversationCallToolsFailed("conversation:call-tools-failed"),
+
+    @SerialName("conversation:return-tool")
+    ConversationReturnTool("conversation:return-tool"),
+
+    @SerialName("conversation:return-tool-ok")
+    ConversationReturnToolOk("conversation:return-tool-ok"),
+
+    @SerialName("conversation:return-tool-failed")
+    ConversationReturnToolFailed("conversation:return-tool-failed"),
+
+    @SerialName("conversation:end-run")
+    ConversationEndRun("conversation:end-run"),
+
+    @SerialName("conversation:end-run-ok")
+    ConversationEndRunOk("conversation:end-run-ok"),
+
+    @SerialName("conversation:end-run-failed")
+    ConversationEndRunFailed("conversation:end-run-failed"),
 
     @SerialName("weave:applied")
     WeaveApplied("weave:applied"),

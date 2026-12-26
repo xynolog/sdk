@@ -27,6 +27,10 @@ const READERS: &[(&str, Reader)] = &[
         Reader::Event(event::<crate::channels::YieldRepresentationRemoved>),
     ),
     (
+        "yield:turn-added",
+        Reader::Event(event::<crate::channels::YieldTurnAdded>),
+    ),
+    (
         "yield:create",
         Reader::Frame(frame::<crate::channels::YieldCreate>),
     ),
@@ -103,6 +107,18 @@ const READERS: &[(&str, Reader)] = &[
         Reader::Frame(frame::<crate::channels::YieldCloneCreateFailed>),
     ),
     (
+        "yield:add-turn",
+        Reader::Frame(frame::<crate::channels::YieldAddTurn>),
+    ),
+    (
+        "yield:add-turn-ok",
+        Reader::Frame(frame::<crate::channels::YieldAddTurnOk>),
+    ),
+    (
+        "yield:add-turn-failed",
+        Reader::Frame(frame::<crate::channels::YieldAddTurnFailed>),
+    ),
+    (
         "mark:added",
         Reader::Event(event::<crate::channels::MarkAdded>),
     ),
@@ -129,6 +145,10 @@ const READERS: &[(&str, Reader)] = &[
     (
         "mark:unarchived",
         Reader::Event(event::<crate::channels::MarkUnarchived>),
+    ),
+    (
+        "mark:conversation-named",
+        Reader::Event(event::<crate::channels::MarkConversationNamed>),
     ),
     (
         "mark:create-request",
@@ -205,6 +225,18 @@ const READERS: &[(&str, Reader)] = &[
     (
         "mark:update-entity-types-failed",
         Reader::Frame(frame::<crate::channels::MarkUpdateEntityTypesFailed>),
+    ),
+    (
+        "mark:name-conversation",
+        Reader::Frame(frame::<crate::channels::MarkNameConversation>),
+    ),
+    (
+        "mark:name-conversation-ok",
+        Reader::Frame(frame::<crate::channels::MarkNameConversationOk>),
+    ),
+    (
+        "mark:name-conversation-failed",
+        Reader::Frame(frame::<crate::channels::MarkNameConversationFailed>),
     ),
     (
         "mark:body-update-failed",
@@ -519,6 +551,18 @@ const READERS: &[(&str, Reader)] = &[
         Reader::Frame(frame::<crate::channels::BrowseDirectoryFailed>),
     ),
     (
+        "browse:conversations-requested",
+        Reader::Frame(frame::<crate::channels::BrowseConversationsRequested>),
+    ),
+    (
+        "browse:conversations-result",
+        Reader::Frame(frame::<crate::channels::BrowseConversationsResult>),
+    ),
+    (
+        "browse:conversations-failed",
+        Reader::Frame(frame::<crate::channels::BrowseConversationsFailed>),
+    ),
+    (
         "browse:click",
         Reader::Frame(frame::<crate::channels::BrowseClick>),
     ),
@@ -707,6 +751,70 @@ const READERS: &[(&str, Reader)] = &[
     (
         "job:cancel-failed",
         Reader::Frame(frame::<crate::channels::JobCancelFailed>),
+    ),
+    (
+        "conversation:run-started",
+        Reader::Event(event::<crate::channels::ConversationRunStarted>),
+    ),
+    (
+        "conversation:tools-called",
+        Reader::Event(event::<crate::channels::ConversationToolsCalled>),
+    ),
+    (
+        "conversation:tool-returned",
+        Reader::Event(event::<crate::channels::ConversationToolReturned>),
+    ),
+    (
+        "conversation:run-ended",
+        Reader::Event(event::<crate::channels::ConversationRunEnded>),
+    ),
+    (
+        "conversation:start-run",
+        Reader::Frame(frame::<crate::channels::ConversationStartRun>),
+    ),
+    (
+        "conversation:start-run-ok",
+        Reader::Frame(frame::<crate::channels::ConversationStartRunOk>),
+    ),
+    (
+        "conversation:start-run-failed",
+        Reader::Frame(frame::<crate::channels::ConversationStartRunFailed>),
+    ),
+    (
+        "conversation:call-tools",
+        Reader::Frame(frame::<crate::channels::ConversationCallTools>),
+    ),
+    (
+        "conversation:call-tools-ok",
+        Reader::Frame(frame::<crate::channels::ConversationCallToolsOk>),
+    ),
+    (
+        "conversation:call-tools-failed",
+        Reader::Frame(frame::<crate::channels::ConversationCallToolsFailed>),
+    ),
+    (
+        "conversation:return-tool",
+        Reader::Frame(frame::<crate::channels::ConversationReturnTool>),
+    ),
+    (
+        "conversation:return-tool-ok",
+        Reader::Frame(frame::<crate::channels::ConversationReturnToolOk>),
+    ),
+    (
+        "conversation:return-tool-failed",
+        Reader::Frame(frame::<crate::channels::ConversationReturnToolFailed>),
+    ),
+    (
+        "conversation:end-run",
+        Reader::Frame(frame::<crate::channels::ConversationEndRun>),
+    ),
+    (
+        "conversation:end-run-ok",
+        Reader::Frame(frame::<crate::channels::ConversationEndRunOk>),
+    ),
+    (
+        "conversation:end-run-failed",
+        Reader::Frame(frame::<crate::channels::ConversationEndRunFailed>),
     ),
     (
         "weave:applied",

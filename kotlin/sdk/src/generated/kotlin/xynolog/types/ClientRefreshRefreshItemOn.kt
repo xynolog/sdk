@@ -16,7 +16,7 @@ public data class ClientRefreshRefreshItemOn(
     public val `when`: ClientRefreshRefreshItemOnWhen? = null,
     /** Which keys the row reaches: the event's subject, or every key held. */
     public val reach: ClientRefreshRefreshItemOnReach? = null,
-    /** Where in the event a subject row finds the resource and the annotation it names. */
+    /** Where in the event a subject row finds what it names. */
     public val names: ClientRefreshRefreshItemOnNames? = null,
     /** A way into the event's payload: the names of the members it passes through and of its own, joined by dots. */
     public val carries: String? = null,

@@ -33,6 +33,8 @@ public data class ResourceCreatedPayload(
     public val generationPrompt: String? = null,
     /** The address this resource came from and how it was learned, as the create stated them. The resource's descriptor carries the same. Absent when the create stated none. */
     public val originatedFrom: ResourceOrigin? = null,
+    /** What this resource was made as, when it was made for a conversation. The Archivist's own word, of an upload that only it may make one by: no other command or upload carries it. Absent for any other resource. */
+    public val madeAs: MadeAs? = null,
     /** Who made this resource: the verified emitter of the create, a person or software alike. Set by the knowledge base at write time, never sent by the emitter. */
     public val generator: Agent,
     /** Who requested this resource — derived by the knowledge base at write time, never sent by the emitter. For a resource created in fulfilment of a job, the requester recorded on that job's job:assigned; otherwise the emitter itself. */
@@ -58,6 +60,7 @@ public data class ResourceCreatedPayload(
         private var generatedFrom: ResourceCreatedPayloadGeneratedFrom? = null
         private var generationPrompt: String? = null
         private var originatedFrom: ResourceOrigin? = null
+        private var madeAs: MadeAs? = null
 
         public fun contentByteSize(contentByteSize: Long?): Builder = apply { this.contentByteSize = contentByteSize }
         public fun entityTypes(entityTypes: kotlin.collections.List<String>?): Builder = apply { this.entityTypes = entityTypes }
@@ -71,8 +74,9 @@ public data class ResourceCreatedPayload(
         public fun generatedFrom(generatedFrom: ResourceCreatedPayloadGeneratedFrom?): Builder = apply { this.generatedFrom = generatedFrom }
         public fun generationPrompt(generationPrompt: String?): Builder = apply { this.generationPrompt = generationPrompt }
         public fun originatedFrom(originatedFrom: ResourceOrigin?): Builder = apply { this.originatedFrom = originatedFrom }
+        public fun madeAs(madeAs: MadeAs?): Builder = apply { this.madeAs = madeAs }
 
-        public fun build(): ResourceCreatedPayload = ResourceCreatedPayload(name = name, format = format, contentChecksum = contentChecksum, contentByteSize = contentByteSize, entityTypes = entityTypes, storageUri = storageUri, language = language, isDraft = isDraft, jobId = jobId, generatedFrom = generatedFrom, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator, creator = creator, wasAttributedTo = wasAttributedTo)
+        public fun build(): ResourceCreatedPayload = ResourceCreatedPayload(name = name, format = format, contentChecksum = contentChecksum, contentByteSize = contentByteSize, entityTypes = entityTypes, storageUri = storageUri, language = language, isDraft = isDraft, jobId = jobId, generatedFrom = generatedFrom, generationPrompt = generationPrompt, originatedFrom = originatedFrom, madeAs = madeAs, generator = generator, creator = creator, wasAttributedTo = wasAttributedTo)
     }
 
     public companion object {

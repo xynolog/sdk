@@ -27,6 +27,11 @@ public protocol BrowseNamespaceProtocol: Sendable {
   func resources(filters: BrowseResourcesRequest?) -> Cached<ListResourcesResponse>
   func annotations(_ resourceId: ResourceId) -> Cached<[Annotation]>
   func annotation(resourceId: ResourceId, annotationId: AnnotationId) -> Cached<Annotation>
+  func conversations(filters: BrowseConversationsRequest?) -> Cached<ListConversationsResponse>
+  func conversation(_ conversationId: ConversationId) -> Cached<Conversation>
+  func conversationRun(conversationId: ConversationId, runId: RunId) -> Cached<
+    ConversationRunDetail
+  >
   func entityTypes() -> Cached<[String]>
   func tagSchemas() -> Cached<[TagSchema]>
   func engines() -> Cached<EnginesWithLimits>
@@ -51,6 +56,7 @@ public protocol BrowseNamespaceProtocol: Sendable {
 
 extension BrowseNamespaceProtocol {
   public func resources() -> Cached<ListResourcesResponse> { resources(filters: nil) }
+  public func conversations() -> Cached<ListConversationsResponse> { conversations(filters: nil) }
   public func resourceRepresentation(_ resourceId: ResourceId) async throws
     -> ResourceRepresentation
   { try await resourceRepresentation(resourceId, checksum: nil) }
@@ -81,6 +87,8 @@ public protocol MarkNamespaceProtocol: Sendable {
   func updateEntityTypes(
     resourceId: ResourceId, current: [String], updated: [String], instrument: [Instrument]?
   ) async throws
+  func nameConversation(conversationId: ConversationId, name: String, instrument: [Instrument]?)
+    async throws
   func delegate(resourceId: ResourceId, params: MarkJobParams) throws -> Delegation<
     MarkJobCompleteCommand
   >
@@ -107,6 +115,9 @@ extension MarkNamespaceProtocol {
   {
     try await updateEntityTypes(
       resourceId: resourceId, current: current, updated: updated, instrument: nil)
+  }
+  public func nameConversation(conversationId: ConversationId, name: String) async throws {
+    try await nameConversation(conversationId: conversationId, name: name, instrument: nil)
   }
 }
 
@@ -174,12 +185,19 @@ extension MatchNamespaceProtocol {
   }
 }
 
-/// Creating resources: by upload, by a generation delegated as a job, by cloning.
+/// Creating resources: by upload, by a generation delegated as a job, by cloning; and adding to a conversation, whose messages are resources.
 public protocol YieldNamespaceProtocol: Sendable {
   func resource(_ data: PutBinaryRequest) throws -> Upload<CreateResourceResponse>
   func representation(resourceId: ResourceId, data: PutRepresentationRequest) throws -> Upload<
     AddRepresentationResponse
   >
+  func message(conversationId: ConversationId, turnId: TurnId, data: PutMessageRequest) throws
+    -> Upload<CreateResourceResponse>
+  func turn(
+    conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId, priorTurnId: TurnId?,
+    runId: RunId?, instrument: [Instrument]?
+  ) async throws
+  func givenText(_ data: PutGivenTextRequest) throws -> Upload<CreateResourceResponse>
   func delegate(_ params: GenerationJobParams, stallDeadlineMs: Int?) throws -> Delegation<
     YieldJobCompleteCommand
   >
@@ -190,6 +208,59 @@ public protocol YieldNamespaceProtocol: Sendable {
 }
 
 extension YieldNamespaceProtocol {
+  public func turn(
+    conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId, priorTurnId: TurnId?,
+    runId: RunId?
+  ) async throws {
+    try await turn(
+      conversationId: conversationId, turnId: turnId, resourceId: resourceId,
+      priorTurnId: priorTurnId, runId: runId, instrument: nil)
+  }
+  public func turn(
+    conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId, priorTurnId: TurnId?,
+    instrument: [Instrument]?
+  ) async throws {
+    try await turn(
+      conversationId: conversationId, turnId: turnId, resourceId: resourceId,
+      priorTurnId: priorTurnId, runId: nil, instrument: instrument)
+  }
+  public func turn(
+    conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId, priorTurnId: TurnId?
+  ) async throws {
+    try await turn(
+      conversationId: conversationId, turnId: turnId, resourceId: resourceId,
+      priorTurnId: priorTurnId, runId: nil, instrument: nil)
+  }
+  public func turn(
+    conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId, runId: RunId?,
+    instrument: [Instrument]?
+  ) async throws {
+    try await turn(
+      conversationId: conversationId, turnId: turnId, resourceId: resourceId, priorTurnId: nil,
+      runId: runId, instrument: instrument)
+  }
+  public func turn(
+    conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId, runId: RunId?
+  ) async throws {
+    try await turn(
+      conversationId: conversationId, turnId: turnId, resourceId: resourceId, priorTurnId: nil,
+      runId: runId, instrument: nil)
+  }
+  public func turn(
+    conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId,
+    instrument: [Instrument]?
+  ) async throws {
+    try await turn(
+      conversationId: conversationId, turnId: turnId, resourceId: resourceId, priorTurnId: nil,
+      runId: nil, instrument: instrument)
+  }
+  public func turn(conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId)
+    async throws
+  {
+    try await turn(
+      conversationId: conversationId, turnId: turnId, resourceId: resourceId, priorTurnId: nil,
+      runId: nil, instrument: nil)
+  }
   public func delegate(_ params: GenerationJobParams) throws -> Delegation<YieldJobCompleteCommand>
   { try delegate(params, stallDeadlineMs: nil) }
 }
@@ -236,6 +307,100 @@ extension JobNamespaceProtocol {
   { try await pollUntilComplete(jobId, options: nil, onStatus: onStatus) }
   public func pollUntilComplete(_ jobId: JobId) async throws -> Job {
     try await pollUntilComplete(jobId, options: nil, onStatus: nil)
+  }
+}
+
+/// Running a model over a conversation: what is recorded of a run before the model is asked, of each tool it calls before that is run, and of a run that ends with no answer. A run that answers is ended by its turn (`yield.message`).
+public protocol ConversationNamespaceProtocol: Sendable {
+  func startRun(
+    conversationId: ConversationId, runId: RunId, answersTurnId: TurnId, shownFromTurnId: TurnId,
+    givenResourceIds: [ResourceId], callsShownFromTurnId: TurnId?, instrument: [Instrument]?
+  ) async throws
+  func callTools(
+    conversationId: ConversationId, runId: RunId, calls: [ToolCall], said: String?,
+    instrument: [Instrument]?
+  ) async throws
+  func returnTool(
+    conversationId: ConversationId, runId: RunId, callId: CallId, outcome: ToolCallOutcome,
+    told: String, instrument: [Instrument]?
+  ) async throws
+  func endRun(
+    conversationId: ConversationId, runId: RunId, outcome: RunEnd, reason: String?,
+    instrument: [Instrument]?
+  ) async throws
+}
+
+extension ConversationNamespaceProtocol {
+  public func startRun(
+    conversationId: ConversationId, runId: RunId, answersTurnId: TurnId, shownFromTurnId: TurnId,
+    givenResourceIds: [ResourceId], callsShownFromTurnId: TurnId?
+  ) async throws {
+    try await startRun(
+      conversationId: conversationId, runId: runId, answersTurnId: answersTurnId,
+      shownFromTurnId: shownFromTurnId, givenResourceIds: givenResourceIds,
+      callsShownFromTurnId: callsShownFromTurnId, instrument: nil)
+  }
+  public func startRun(
+    conversationId: ConversationId, runId: RunId, answersTurnId: TurnId, shownFromTurnId: TurnId,
+    givenResourceIds: [ResourceId], instrument: [Instrument]?
+  ) async throws {
+    try await startRun(
+      conversationId: conversationId, runId: runId, answersTurnId: answersTurnId,
+      shownFromTurnId: shownFromTurnId, givenResourceIds: givenResourceIds,
+      callsShownFromTurnId: nil, instrument: instrument)
+  }
+  public func startRun(
+    conversationId: ConversationId, runId: RunId, answersTurnId: TurnId, shownFromTurnId: TurnId,
+    givenResourceIds: [ResourceId]
+  ) async throws {
+    try await startRun(
+      conversationId: conversationId, runId: runId, answersTurnId: answersTurnId,
+      shownFromTurnId: shownFromTurnId, givenResourceIds: givenResourceIds,
+      callsShownFromTurnId: nil, instrument: nil)
+  }
+  public func callTools(
+    conversationId: ConversationId, runId: RunId, calls: [ToolCall], said: String?
+  ) async throws {
+    try await callTools(
+      conversationId: conversationId, runId: runId, calls: calls, said: said, instrument: nil)
+  }
+  public func callTools(
+    conversationId: ConversationId, runId: RunId, calls: [ToolCall], instrument: [Instrument]?
+  ) async throws {
+    try await callTools(
+      conversationId: conversationId, runId: runId, calls: calls, said: nil, instrument: instrument)
+  }
+  public func callTools(conversationId: ConversationId, runId: RunId, calls: [ToolCall])
+    async throws
+  {
+    try await callTools(
+      conversationId: conversationId, runId: runId, calls: calls, said: nil, instrument: nil)
+  }
+  public func returnTool(
+    conversationId: ConversationId, runId: RunId, callId: CallId, outcome: ToolCallOutcome,
+    told: String
+  ) async throws {
+    try await returnTool(
+      conversationId: conversationId, runId: runId, callId: callId, outcome: outcome, told: told,
+      instrument: nil)
+  }
+  public func endRun(conversationId: ConversationId, runId: RunId, outcome: RunEnd, reason: String?)
+    async throws
+  {
+    try await endRun(
+      conversationId: conversationId, runId: runId, outcome: outcome, reason: reason,
+      instrument: nil)
+  }
+  public func endRun(
+    conversationId: ConversationId, runId: RunId, outcome: RunEnd, instrument: [Instrument]?
+  ) async throws {
+    try await endRun(
+      conversationId: conversationId, runId: runId, outcome: outcome, reason: nil,
+      instrument: instrument)
+  }
+  public func endRun(conversationId: ConversationId, runId: RunId, outcome: RunEnd) async throws {
+    try await endRun(
+      conversationId: conversationId, runId: runId, outcome: outcome, reason: nil, instrument: nil)
   }
 }
 

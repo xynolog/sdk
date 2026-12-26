@@ -20,6 +20,10 @@ data HttpRoute request answer where
   GetCurrentUser :: HttpRoute () UserResponse
   EmitOnBus :: HttpRoute BusEmitRequest BusEmitAccepted
   SubscribeToBus :: HttpRoute BusSubscribeRequest BusStreamMessage
+  GetConversation :: HttpRoute () Conversation
+  GetConversationRun :: HttpRoute () ConversationRunDetail
+  UploadMessage :: HttpRoute MessageUpload CreateResourceResponse
+  UploadGivenText :: HttpRoute GivenTextUpload CreateResourceResponse
   UploadResource :: HttpRoute ResourceUpload CreateResourceResponse
   GetResourceRepresentation :: HttpRoute () ByteString
   GetResourceAnchoredText :: HttpRoute () AnchoredTextAnswer
@@ -38,6 +42,10 @@ routeName CreateMediaToken = "CreateMediaToken"
 routeName GetCurrentUser = "GetCurrentUser"
 routeName EmitOnBus = "EmitOnBus"
 routeName SubscribeToBus = "SubscribeToBus"
+routeName GetConversation = "GetConversation"
+routeName GetConversationRun = "GetConversationRun"
+routeName UploadMessage = "UploadMessage"
+routeName UploadGivenText = "UploadGivenText"
 routeName UploadResource = "UploadResource"
 routeName GetResourceRepresentation = "GetResourceRepresentation"
 routeName GetResourceAnchoredText = "GetResourceAnchoredText"
@@ -56,6 +64,10 @@ routeMethod CreateMediaToken = "POST"
 routeMethod GetCurrentUser = "GET"
 routeMethod EmitOnBus = "POST"
 routeMethod SubscribeToBus = "POST"
+routeMethod GetConversation = "GET"
+routeMethod GetConversationRun = "GET"
+routeMethod UploadMessage = "PUT"
+routeMethod UploadGivenText = "POST"
 routeMethod UploadResource = "POST"
 routeMethod GetResourceRepresentation = "GET"
 routeMethod GetResourceAnchoredText = "GET"
@@ -74,6 +86,10 @@ routePath CreateMediaToken = "/api/tokens/media"
 routePath GetCurrentUser = "/api/users/me"
 routePath EmitOnBus = "/bus/emit"
 routePath SubscribeToBus = "/bus/subscribe"
+routePath GetConversation = "/conversations/{conversationId}"
+routePath GetConversationRun = "/conversations/{conversationId}/runs/{runId}"
+routePath UploadMessage = "/conversations/{conversationId}/turns/{turnId}"
+routePath UploadGivenText = "/given-texts"
 routePath UploadResource = "/resources"
 routePath GetResourceRepresentation = "/resources/{id}"
 routePath GetResourceAnchoredText = "/resources/{id}/anchored-text"
@@ -92,6 +108,10 @@ routeStatus CreateMediaToken = 200
 routeStatus GetCurrentUser = 200
 routeStatus EmitOnBus = 202
 routeStatus SubscribeToBus = 200
+routeStatus GetConversation = 200
+routeStatus GetConversationRun = 200
+routeStatus UploadMessage = 202
+routeStatus UploadGivenText = 202
 routeStatus UploadResource = 202
 routeStatus GetResourceRepresentation = 200
 routeStatus GetResourceAnchoredText = 200
@@ -110,6 +130,10 @@ routeMediaType CreateMediaToken = "application/json"
 routeMediaType GetCurrentUser = "application/json"
 routeMediaType EmitOnBus = "application/json"
 routeMediaType SubscribeToBus = "text/event-stream"
+routeMediaType GetConversation = "application/json"
+routeMediaType GetConversationRun = "application/json"
+routeMediaType UploadMessage = "application/json"
+routeMediaType UploadGivenText = "application/json"
 routeMediaType UploadResource = "application/json"
 routeMediaType GetResourceRepresentation = "*/*"
 routeMediaType GetResourceAnchoredText = "application/json"
@@ -128,6 +152,10 @@ routeRequestMediaType CreateMediaToken = Just "application/json"
 routeRequestMediaType GetCurrentUser = Nothing
 routeRequestMediaType EmitOnBus = Just "application/json"
 routeRequestMediaType SubscribeToBus = Just "application/json"
+routeRequestMediaType GetConversation = Nothing
+routeRequestMediaType GetConversationRun = Nothing
+routeRequestMediaType UploadMessage = Just "multipart/form-data"
+routeRequestMediaType UploadGivenText = Just "multipart/form-data"
 routeRequestMediaType UploadResource = Just "multipart/form-data"
 routeRequestMediaType GetResourceRepresentation = Nothing
 routeRequestMediaType GetResourceAnchoredText = Nothing
@@ -146,6 +174,10 @@ routeAuthenticated CreateMediaToken = True
 routeAuthenticated GetCurrentUser = True
 routeAuthenticated EmitOnBus = True
 routeAuthenticated SubscribeToBus = True
+routeAuthenticated GetConversation = True
+routeAuthenticated GetConversationRun = True
+routeAuthenticated UploadMessage = True
+routeAuthenticated UploadGivenText = True
 routeAuthenticated UploadResource = True
 routeAuthenticated GetResourceRepresentation = True
 routeAuthenticated GetResourceAnchoredText = True
@@ -164,6 +196,10 @@ routeRequiredHeaders CreateMediaToken = []
 routeRequiredHeaders GetCurrentUser = []
 routeRequiredHeaders EmitOnBus = ["Idempotency-Key"]
 routeRequiredHeaders SubscribeToBus = []
+routeRequiredHeaders GetConversation = []
+routeRequiredHeaders GetConversationRun = []
+routeRequiredHeaders UploadMessage = []
+routeRequiredHeaders UploadGivenText = []
 routeRequiredHeaders UploadResource = ["Idempotency-Key"]
 routeRequiredHeaders GetResourceRepresentation = []
 routeRequiredHeaders GetResourceAnchoredText = []

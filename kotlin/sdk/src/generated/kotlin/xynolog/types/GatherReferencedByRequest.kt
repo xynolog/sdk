@@ -9,18 +9,18 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
-/** Request for a page of the annotations elsewhere that refer to a resource. The Librarian answers from the graph. */
+/** Request for a page of the annotations elsewhere, and the conversations, that refer to a resource. The Librarian answers from the graph. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GatherReferencedByRequest(
     @get:JvmExposeBoxed
     public val resourceId: ResourceId,
-    /** The one motivation the annotations answered have. Every annotation that refers to the resource is answered where none is stated. */
+    /** The one motivation the annotations answered have. A conversation has none, so where one is stated annotations alone are answered. Where none is, every annotation and every conversation that refers to the resource is. */
     public val motivation: Motivation? = null,
-    /** How many of the annotations that refer to the resource are passed over before the page begins. */
+    /** How many of what refers to the resource are passed over before the page begins. */
     public val offset: Long? = null,
-    /** The most annotations a page has. */
+    /** The most entries a page has. */
     public val limit: Long? = null,
 ) {
     /** How Java makes a `GatherReferencedByRequest`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

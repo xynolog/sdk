@@ -22,4 +22,7 @@ public enum class SmelterAppliedFollowsItem(
 
     @SerialName("principal")
     Principal("principal"),
+
+    @SerialName("conversation")
+    Conversation("conversation"),
 }

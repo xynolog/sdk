@@ -7,11 +7,11 @@ module Xynolog.Internal.Generated.Models.GetReferencedByResponse (GetReferencedB
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
-import Xynolog.Internal.Generated.Models.GetReferencedByResponseReferencedByItem
+import Xynolog.Internal.Generated.Models.IncomingReference
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GetReferencedByResponse = GetReferencedByResponse
-  { getReferencedByResponseReferencedBy :: [GetReferencedByResponseReferencedByItem],
+  { getReferencedByResponseReferencedBy :: [IncomingReference],
     getReferencedByResponseTotal :: Integer,
     getReferencedByResponseOffset :: Integer,
     getReferencedByResponseLimit :: Integer

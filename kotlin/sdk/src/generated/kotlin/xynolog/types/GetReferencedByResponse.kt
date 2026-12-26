@@ -8,22 +8,22 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** One page of the annotations elsewhere that refer to a resource. */
+/** One page of the annotations elsewhere, and the conversations, that refer to a resource. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GetReferencedByResponse(
-    public val referencedBy: kotlin.collections.List<GetReferencedByResponseReferencedByItem>,
-    /** How many annotations refer to the resource in all, of the motivation the request states where it states one, and not only on this page. */
+    public val referencedBy: kotlin.collections.List<IncomingReference>,
+    /** How many annotations and conversations refer to the resource in all, or annotations alone, of the motivation the request states, where it states one, and not only on this page. */
     public val total: Long,
-    /** How many of the annotations that refer to the resource were passed over before this page, as the request stated. */
+    /** How many of what refers to the resource were passed over before this page, as the request stated. */
     public val offset: Long,
     /** The limit the page was made with. */
     public val limit: Long,
 ) {
     /** How Java makes a `GetReferencedByResponse`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val referencedBy: kotlin.collections.List<GetReferencedByResponseReferencedByItem>,
+        private val referencedBy: kotlin.collections.List<IncomingReference>,
         private val total: Long,
         private val offset: Long,
         private val limit: Long,
@@ -34,6 +34,6 @@ public data class GetReferencedByResponse(
     public companion object {
         /** A builder of a `GetReferencedByResponse` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(referencedBy: kotlin.collections.List<GetReferencedByResponseReferencedByItem>, total: Long, offset: Long, limit: Long): Builder = Builder(referencedBy, total, offset, limit)
+        public fun builder(referencedBy: kotlin.collections.List<IncomingReference>, total: Long, offset: Long, limit: Long): Builder = Builder(referencedBy, total, offset, limit)
     }
 }

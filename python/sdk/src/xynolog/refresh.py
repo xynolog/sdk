@@ -8,7 +8,7 @@ A client's live queries answer from a cache. This table says what each event
 on the bus, the reopening of a dropped stream, and an event that cannot be
 read, does to it: which queries are asked for again, which are written with
 what the event carries, and which are gone. And it says where in an event its
-row finds the resource and the annotation it names, and the value it carries.
+row finds what it names, and the value it carries.
 """
 
 from collections.abc import Mapping
@@ -39,9 +39,16 @@ type CacheQuery = Literal[
     "annotation",
     # The recorded history of a resource.
     "events",
-    # A page of the annotations elsewhere that refer to a resource, one per resource and set of
-    # filters asked for.
+    # A page of what elsewhere refers to a resource, annotations and conversations, one per
+    # resource and set of filters asked for.
     "referencedBy",
+    # A list of the knowledge base's conversations, one per set of filters asked for.
+    "conversations",
+    # A conversation: its turns, and the runs over it with how each stands.
+    "conversation",
+    # A run of a model over a conversation, with each tool it called. No event says that it
+    # called one: whoever is running it knows, and the run is asked for again when it ends.
+    "conversationRun",
     # A list of resources, one per set of filters asked for. It is a query's answer, kept fresh
     # by what every client hears and by the events of the resources whose scope the client
     # holds, and by nothing else: a resource archived, unarchived or retagged elsewhere, by
@@ -65,6 +72,9 @@ CACHE_QUERIES: Final[tuple[CacheQuery, ...]] = (
     "annotation",
     "events",
     "referencedBy",
+    "conversations",
+    "conversation",
+    "conversationRun",
     "resources",
     "matchedResources",
     "entityTypes",
@@ -99,6 +109,10 @@ type CacheRefreshTrigger = Literal[
     "yield:moved",
     "yield:representation-added",
     "yield:representation-removed",
+    "yield:turn-added",
+    "mark:conversation-named",
+    "conversation:run-started",
+    "conversation:run-ended",
     "frame:entity-type-added",
     "frame:tag-schema-added",
 ]
@@ -120,6 +134,10 @@ type CacheRefreshChannel = Literal[
     "yield:moved",
     "yield:representation-added",
     "yield:representation-removed",
+    "yield:turn-added",
+    "mark:conversation-named",
+    "conversation:run-started",
+    "conversation:run-ended",
     "frame:entity-type-added",
     "frame:tag-schema-added",
 ]
@@ -140,6 +158,10 @@ CACHE_REFRESH_CHANNELS: Final[tuple[CacheRefreshChannel, ...]] = (
     "yield:moved",
     "yield:representation-added",
     "yield:representation-removed",
+    "yield:turn-added",
+    "mark:conversation-named",
+    "conversation:run-started",
+    "conversation:run-ended",
     "frame:entity-type-added",
     "frame:tag-schema-added",
 )
@@ -159,6 +181,10 @@ class CacheRefresh:
     """The way to the resource a `subject` row reaches (a ResourceId)."""
     names_annotation: CacheRefreshWay | None = None
     """The way to the annotation a `subject` row reaches (an AnnotationId)."""
+    names_conversation: CacheRefreshWay | None = None
+    """The way to the conversation a `subject` row reaches (a ConversationId)."""
+    names_run: CacheRefreshWay | None = None
+    """The way to the run a `subject` row reaches (a RunId)."""
     carries: CacheRefreshWay | None = None
     """The way to the value the row writes (an Annotation). On a split channel, its presence is what makes an event enriched."""
     refetches: tuple[CacheQuery, ...] = ()
@@ -178,7 +204,20 @@ CACHE_REFRESH: Final[Mapping[CacheRefreshTrigger, tuple[CacheRefresh, ...]]] = M
         # events are replayed from where the client left off, or `bus:resume-gap` says they
         # could not be.
         "reopened": (
-            CacheRefresh(reach="held", refetches=("resources", "matchedResources", "resource", "entityTypes", "tagSchemas", "engines")),
+            CacheRefresh(
+                reach="held",
+                refetches=(
+                    "resources",
+                    "matchedResources",
+                    "resource",
+                    "conversations",
+                    "conversation",
+                    "conversationRun",
+                    "entityTypes",
+                    "tagSchemas",
+                    "engines",
+                ),
+            ),
         ),
         # A frame on a channel of this table that its reading refuses, or one a member of which
         # the row names is present and is not what it names: something changed and nothing says
@@ -192,6 +231,9 @@ CACHE_REFRESH: Final[Mapping[CacheRefreshTrigger, tuple[CacheRefresh, ...]]] = M
                     "annotation",
                     "events",
                     "referencedBy",
+                    "conversations",
+                    "conversation",
+                    "conversationRun",
                     "resources",
                     "matchedResources",
                     "entityTypes",
@@ -282,6 +324,39 @@ CACHE_REFRESH: Final[Mapping[CacheRefreshTrigger, tuple[CacheRefresh, ...]]] = M
         # A representation was removed from the resource.
         "yield:representation-removed": (
             CacheRefresh(reach="subject", names_resource=("resourceId",), refetches=("resource", "resources", "matchedResources")),
+        ),
+        # A turn joined the conversation, which may be its first. It ends the run that made it,
+        # when one did.
+        "yield:turn-added": (
+            CacheRefresh(
+                reach="subject",
+                names_conversation=("payload", "conversationId"),
+                names_run=("payload", "runId"),
+                refetches=("conversations", "conversation", "conversationRun"),
+            ),
+        ),
+        # The conversation was named.
+        "mark:conversation-named": (
+            CacheRefresh(reach="subject", names_conversation=("payload", "conversationId"), refetches=("conversations", "conversation")),
+        ),
+        # A model is being given the conversation to answer. A list of conversations says
+        # nothing of runs.
+        "conversation:run-started": (
+            CacheRefresh(
+                reach="subject",
+                names_conversation=("payload", "conversationId"),
+                names_run=("payload", "runId"),
+                refetches=("conversation", "conversationRun"),
+            ),
+        ),
+        # A run ended with no answer.
+        "conversation:run-ended": (
+            CacheRefresh(
+                reach="subject",
+                names_conversation=("payload", "conversationId"),
+                names_run=("payload", "runId"),
+                refetches=("conversation", "conversationRun"),
+            ),
         ),
         # An entity type was added to the knowledge base.
         "frame:entity-type-added": (CacheRefresh(reach="subject", refetches=("entityTypes",)),),

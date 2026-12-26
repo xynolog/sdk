@@ -59,6 +59,94 @@ public value class AnnotationId(
     }
 }
 
+/** The id of a tool call, which is its own within its run. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever records the call chooses it. A model's own id for a call may be one, where it is of this form. */
+@Generated
+@Serializable(with = CallId.Serializer::class)
+@JvmExposeBoxed
+@JvmInline
+public value class CallId(
+    /** The id as text. */
+    public val value: String,
+) {
+    init {
+        if (!admits(value)) throw InvalidIdentifier("CallId", PATTERN, value)
+    }
+
+    override fun toString(): String = value
+
+    /** The id as a JSON string; text its rule refuses fails as a decoder's failures do. */
+    internal object Serializer : KSerializer<CallId> {
+        override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("xynolog.identifiers.CallId", PrimitiveKind.STRING)
+
+        override fun serialize(encoder: Encoder, value: CallId) {
+            encoder.encodeString(value.value)
+        }
+
+        override fun deserialize(decoder: Decoder): CallId =
+            try {
+                CallId(decoder.decodeInline(descriptor).decodeString())
+            } catch (refused: InvalidIdentifier) {
+                throw SerializationException(refused.message, refused)
+            }
+    }
+
+    public companion object {
+        /** The rule a value is held to, as the spec writes it. */
+        public const val PATTERN: String = "^[A-Za-z0-9_-]{1,128}\$"
+
+        /** `value` as a `CallId`, or null when it is not one. */
+        @JvmStatic
+        @JvmExposeBoxed
+        public fun parse(value: String): CallId? = if (admits(value)) CallId(value) else null
+
+        private fun admits(value: String): Boolean = isId("CallId", value)
+    }
+}
+
+/** A conversation's id: a name, never a path. 1 to 128 of the letters `a`–`z`, the digits, `_` and `-`. It names the folder the conversation is kept in, and has no capital, since a file system may ignore case: two ids that differed in nothing else would name one folder. Whoever begins a conversation chooses it, and another conversation of the knowledge base has another. */
+@Generated
+@Serializable(with = ConversationId.Serializer::class)
+@JvmExposeBoxed
+@JvmInline
+public value class ConversationId(
+    /** The id as text. */
+    public val value: String,
+) {
+    init {
+        if (!admits(value)) throw InvalidIdentifier("ConversationId", PATTERN, value)
+    }
+
+    override fun toString(): String = value
+
+    /** The id as a JSON string; text its rule refuses fails as a decoder's failures do. */
+    internal object Serializer : KSerializer<ConversationId> {
+        override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("xynolog.identifiers.ConversationId", PrimitiveKind.STRING)
+
+        override fun serialize(encoder: Encoder, value: ConversationId) {
+            encoder.encodeString(value.value)
+        }
+
+        override fun deserialize(decoder: Decoder): ConversationId =
+            try {
+                ConversationId(decoder.decodeInline(descriptor).decodeString())
+            } catch (refused: InvalidIdentifier) {
+                throw SerializationException(refused.message, refused)
+            }
+    }
+
+    public companion object {
+        /** The rule a value is held to, as the spec writes it. */
+        public const val PATTERN: String = "^[a-z0-9_-]{1,128}\$"
+
+        /** `value` as a `ConversationId`, or null when it is not one. */
+        @JvmStatic
+        @JvmExposeBoxed
+        public fun parse(value: String): ConversationId? = if (admits(value)) ConversationId(value) else null
+
+        private fun admits(value: String): Boolean = isId("ConversationId", value)
+    }
+}
+
 /** A job's id. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule. */
 @Generated
 @Serializable(with = JobId.Serializer::class)
@@ -232,6 +320,94 @@ public value class ResourceId(
         public fun parse(value: String): ResourceId? = if (admits(value)) ResourceId(value) else null
 
         private fun admits(value: String): Boolean = isId("ResourceId", value)
+    }
+}
+
+/** The id of a run of a model, which is its own within its conversation. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever starts the run chooses it. */
+@Generated
+@Serializable(with = RunId.Serializer::class)
+@JvmExposeBoxed
+@JvmInline
+public value class RunId(
+    /** The id as text. */
+    public val value: String,
+) {
+    init {
+        if (!admits(value)) throw InvalidIdentifier("RunId", PATTERN, value)
+    }
+
+    override fun toString(): String = value
+
+    /** The id as a JSON string; text its rule refuses fails as a decoder's failures do. */
+    internal object Serializer : KSerializer<RunId> {
+        override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("xynolog.identifiers.RunId", PrimitiveKind.STRING)
+
+        override fun serialize(encoder: Encoder, value: RunId) {
+            encoder.encodeString(value.value)
+        }
+
+        override fun deserialize(decoder: Decoder): RunId =
+            try {
+                RunId(decoder.decodeInline(descriptor).decodeString())
+            } catch (refused: InvalidIdentifier) {
+                throw SerializationException(refused.message, refused)
+            }
+    }
+
+    public companion object {
+        /** The rule a value is held to, as the spec writes it. */
+        public const val PATTERN: String = "^[A-Za-z0-9_-]{1,128}\$"
+
+        /** `value` as a `RunId`, or null when it is not one. */
+        @JvmStatic
+        @JvmExposeBoxed
+        public fun parse(value: String): RunId? = if (admits(value)) RunId(value) else null
+
+        private fun admits(value: String): Boolean = isId("RunId", value)
+    }
+}
+
+/** A turn's id, which is its own within its conversation. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever adds the turn chooses it, and sends it again with every attempt at that turn. */
+@Generated
+@Serializable(with = TurnId.Serializer::class)
+@JvmExposeBoxed
+@JvmInline
+public value class TurnId(
+    /** The id as text. */
+    public val value: String,
+) {
+    init {
+        if (!admits(value)) throw InvalidIdentifier("TurnId", PATTERN, value)
+    }
+
+    override fun toString(): String = value
+
+    /** The id as a JSON string; text its rule refuses fails as a decoder's failures do. */
+    internal object Serializer : KSerializer<TurnId> {
+        override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("xynolog.identifiers.TurnId", PrimitiveKind.STRING)
+
+        override fun serialize(encoder: Encoder, value: TurnId) {
+            encoder.encodeString(value.value)
+        }
+
+        override fun deserialize(decoder: Decoder): TurnId =
+            try {
+                TurnId(decoder.decodeInline(descriptor).decodeString())
+            } catch (refused: InvalidIdentifier) {
+                throw SerializationException(refused.message, refused)
+            }
+    }
+
+    public companion object {
+        /** The rule a value is held to, as the spec writes it. */
+        public const val PATTERN: String = "^[A-Za-z0-9_-]{1,128}\$"
+
+        /** `value` as a `TurnId`, or null when it is not one. */
+        @JvmStatic
+        @JvmExposeBoxed
+        public fun parse(value: String): TurnId? = if (admits(value)) TurnId(value) else null
+
+        private fun admits(value: String): Boolean = isId("TurnId", value)
     }
 }
 

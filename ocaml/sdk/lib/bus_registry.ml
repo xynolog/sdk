@@ -181,6 +181,18 @@ module Channels = struct
       in_process = false;
     }
 
+  let yield_turn_added =
+    {
+      name = "yield:turn-added";
+      payload =
+        Recorded
+          { envelope = "StoredEventResponse"; payload = "TurnAddedPayload" };
+      delivery = Some Passing;
+      emittable = false;
+      audience = Some Everyone;
+      in_process = false;
+    }
+
   let yield_create =
     {
       name = "yield:create";
@@ -371,6 +383,36 @@ module Channels = struct
       in_process = false;
     }
 
+  let yield_add_turn =
+    {
+      name = "yield:add-turn";
+      payload = Component "YieldAddTurnCommand";
+      delivery = Some Passing;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let yield_add_turn_ok =
+    {
+      name = "yield:add-turn-ok";
+      payload = Empty;
+      delivery = Some Correlated;
+      emittable = false;
+      audience = None;
+      in_process = false;
+    }
+
+  let yield_add_turn_failed =
+    {
+      name = "yield:add-turn-failed";
+      payload = Component "CommandError";
+      delivery = Some Correlated;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
   let mark_added =
     {
       name = "mark:added";
@@ -473,6 +515,21 @@ module Channels = struct
       delivery = Some Positioned;
       emittable = false;
       audience = Some Scoped;
+      in_process = false;
+    }
+
+  let mark_conversation_named =
+    {
+      name = "mark:conversation-named";
+      payload =
+        Recorded
+          {
+            envelope = "StoredEventResponse";
+            payload = "ConversationNamedPayload";
+          };
+      delivery = Some Passing;
+      emittable = false;
+      audience = Some Everyone;
       in_process = false;
     }
 
@@ -659,6 +716,36 @@ module Channels = struct
   let mark_update_entity_types_failed =
     {
       name = "mark:update-entity-types-failed";
+      payload = Component "CommandError";
+      delivery = Some Correlated;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let mark_name_conversation =
+    {
+      name = "mark:name-conversation";
+      payload = Component "MarkNameConversationCommand";
+      delivery = Some Passing;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let mark_name_conversation_ok =
+    {
+      name = "mark:name-conversation-ok";
+      payload = Empty;
+      delivery = Some Correlated;
+      emittable = false;
+      audience = None;
+      in_process = false;
+    }
+
+  let mark_name_conversation_failed =
+    {
+      name = "mark:name-conversation-failed";
       payload = Component "CommandError";
       delivery = Some Correlated;
       emittable = true;
@@ -1461,6 +1548,36 @@ module Channels = struct
       in_process = false;
     }
 
+  let browse_conversations_requested =
+    {
+      name = "browse:conversations-requested";
+      payload = Component "BrowseConversationsRequest";
+      delivery = Some Passing;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let browse_conversations_result =
+    {
+      name = "browse:conversations-result";
+      payload = Component "BrowseConversationsResult";
+      delivery = Some Correlated;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let browse_conversations_failed =
+    {
+      name = "browse:conversations-failed";
+      payload = Component "CommandError";
+      delivery = Some Correlated;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
   let browse_click =
     {
       name = "browse:click";
@@ -1961,6 +2078,174 @@ module Channels = struct
       in_process = false;
     }
 
+  let conversation_run_started =
+    {
+      name = "conversation:run-started";
+      payload =
+        Recorded
+          { envelope = "StoredEventResponse"; payload = "RunStartedPayload" };
+      delivery = Some Passing;
+      emittable = false;
+      audience = Some Everyone;
+      in_process = false;
+    }
+
+  let conversation_tools_called =
+    {
+      name = "conversation:tools-called";
+      payload =
+        Recorded
+          { envelope = "StoredEventResponse"; payload = "ToolsCalledPayload" };
+      delivery = Some Passing;
+      emittable = false;
+      audience = Some Declared;
+      in_process = false;
+    }
+
+  let conversation_tool_returned =
+    {
+      name = "conversation:tool-returned";
+      payload =
+        Recorded
+          { envelope = "StoredEventResponse"; payload = "ToolReturnedPayload" };
+      delivery = Some Passing;
+      emittable = false;
+      audience = Some Declared;
+      in_process = false;
+    }
+
+  let conversation_run_ended =
+    {
+      name = "conversation:run-ended";
+      payload =
+        Recorded
+          { envelope = "StoredEventResponse"; payload = "RunEndedPayload" };
+      delivery = Some Passing;
+      emittable = false;
+      audience = Some Everyone;
+      in_process = false;
+    }
+
+  let conversation_start_run =
+    {
+      name = "conversation:start-run";
+      payload = Component "ConversationStartRunCommand";
+      delivery = Some Passing;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let conversation_start_run_ok =
+    {
+      name = "conversation:start-run-ok";
+      payload = Empty;
+      delivery = Some Correlated;
+      emittable = false;
+      audience = None;
+      in_process = false;
+    }
+
+  let conversation_start_run_failed =
+    {
+      name = "conversation:start-run-failed";
+      payload = Component "CommandError";
+      delivery = Some Correlated;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let conversation_call_tools =
+    {
+      name = "conversation:call-tools";
+      payload = Component "ConversationCallToolsCommand";
+      delivery = Some Passing;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let conversation_call_tools_ok =
+    {
+      name = "conversation:call-tools-ok";
+      payload = Empty;
+      delivery = Some Correlated;
+      emittable = false;
+      audience = None;
+      in_process = false;
+    }
+
+  let conversation_call_tools_failed =
+    {
+      name = "conversation:call-tools-failed";
+      payload = Component "CommandError";
+      delivery = Some Correlated;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let conversation_return_tool =
+    {
+      name = "conversation:return-tool";
+      payload = Component "ConversationReturnToolCommand";
+      delivery = Some Passing;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let conversation_return_tool_ok =
+    {
+      name = "conversation:return-tool-ok";
+      payload = Empty;
+      delivery = Some Correlated;
+      emittable = false;
+      audience = None;
+      in_process = false;
+    }
+
+  let conversation_return_tool_failed =
+    {
+      name = "conversation:return-tool-failed";
+      payload = Component "CommandError";
+      delivery = Some Correlated;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let conversation_end_run =
+    {
+      name = "conversation:end-run";
+      payload = Component "ConversationEndRunCommand";
+      delivery = Some Passing;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let conversation_end_run_ok =
+    {
+      name = "conversation:end-run-ok";
+      payload = Empty;
+      delivery = Some Correlated;
+      emittable = false;
+      audience = None;
+      in_process = false;
+    }
+
+  let conversation_end_run_failed =
+    {
+      name = "conversation:end-run-failed";
+      payload = Component "CommandError";
+      delivery = Some Correlated;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
   let weave_applied =
     {
       name = "weave:applied";
@@ -2233,6 +2518,16 @@ module Operations = struct
       operation_effect = Some Reads;
     }
 
+  let browse_conversations_requested =
+    {
+      request = Channels.browse_conversations_requested;
+      result = Channels.browse_conversations_result;
+      failure = Channels.browse_conversations_failed;
+      reply_names = [];
+      failure_names = [];
+      operation_effect = Some Reads;
+    }
+
   let frame_add_entity_type =
     {
       request = Channels.frame_add_entity_type;
@@ -2363,6 +2658,46 @@ module Operations = struct
       operation_effect = Some Writes;
     }
 
+  let conversation_start_run =
+    {
+      request = Channels.conversation_start_run;
+      result = Channels.conversation_start_run_ok;
+      failure = Channels.conversation_start_run_failed;
+      reply_names = [];
+      failure_names = [];
+      operation_effect = Some Writes;
+    }
+
+  let conversation_call_tools =
+    {
+      request = Channels.conversation_call_tools;
+      result = Channels.conversation_call_tools_ok;
+      failure = Channels.conversation_call_tools_failed;
+      reply_names = [];
+      failure_names = [];
+      operation_effect = Some Writes;
+    }
+
+  let conversation_return_tool =
+    {
+      request = Channels.conversation_return_tool;
+      result = Channels.conversation_return_tool_ok;
+      failure = Channels.conversation_return_tool_failed;
+      reply_names = [];
+      failure_names = [];
+      operation_effect = Some Writes;
+    }
+
+  let conversation_end_run =
+    {
+      request = Channels.conversation_end_run;
+      result = Channels.conversation_end_run_ok;
+      failure = Channels.conversation_end_run_failed;
+      reply_names = [];
+      failure_names = [];
+      operation_effect = Some Writes;
+    }
+
   let mark_create_request =
     {
       request = Channels.mark_create_request;
@@ -2418,6 +2753,16 @@ module Operations = struct
       request = Channels.mark_update_entity_types;
       result = Channels.mark_update_entity_types_ok;
       failure = Channels.mark_update_entity_types_failed;
+      reply_names = [];
+      failure_names = [];
+      operation_effect = Some Writes;
+    }
+
+  let mark_name_conversation =
+    {
+      request = Channels.mark_name_conversation;
+      result = Channels.mark_name_conversation_ok;
+      failure = Channels.mark_name_conversation_failed;
       reply_names = [];
       failure_names = [];
       operation_effect = Some Writes;
@@ -2532,6 +2877,16 @@ module Operations = struct
       failure_names = [];
       operation_effect = Some Reads;
     }
+
+  let yield_add_turn =
+    {
+      request = Channels.yield_add_turn;
+      result = Channels.yield_add_turn_ok;
+      failure = Channels.yield_add_turn_failed;
+      reply_names = [];
+      failure_names = [];
+      operation_effect = Some Writes;
+    }
 end
 
 let channels =
@@ -2542,6 +2897,7 @@ let channels =
     Channel Channels.yield_moved;
     Channel Channels.yield_representation_added;
     Channel Channels.yield_representation_removed;
+    Channel Channels.yield_turn_added;
     Channel Channels.yield_create;
     Channel Channels.yield_clone_persist;
     Channel Channels.yield_update;
@@ -2561,6 +2917,9 @@ let channels =
     Channel Channels.yield_clone_resource_failed;
     Channel Channels.yield_clone_created;
     Channel Channels.yield_clone_create_failed;
+    Channel Channels.yield_add_turn;
+    Channel Channels.yield_add_turn_ok;
+    Channel Channels.yield_add_turn_failed;
     Channel Channels.mark_added;
     Channel Channels.mark_removed;
     Channel Channels.mark_body_updated;
@@ -2568,6 +2927,7 @@ let channels =
     Channel Channels.mark_entity_tag_removed;
     Channel Channels.mark_archived;
     Channel Channels.mark_unarchived;
+    Channel Channels.mark_conversation_named;
     Channel Channels.mark_create_request;
     Channel Channels.mark_delete;
     Channel Channels.mark_update_body;
@@ -2587,6 +2947,9 @@ let channels =
     Channel Channels.mark_unarchive_failed;
     Channel Channels.mark_update_entity_types_ok;
     Channel Channels.mark_update_entity_types_failed;
+    Channel Channels.mark_name_conversation;
+    Channel Channels.mark_name_conversation_ok;
+    Channel Channels.mark_name_conversation_failed;
     Channel Channels.mark_body_update_failed;
     Channel Channels.mark_requested;
     Channel Channels.mark_submit;
@@ -2665,6 +3028,9 @@ let channels =
     Channel Channels.browse_directory_requested;
     Channel Channels.browse_directory_result;
     Channel Channels.browse_directory_failed;
+    Channel Channels.browse_conversations_requested;
+    Channel Channels.browse_conversations_result;
+    Channel Channels.browse_conversations_failed;
     Channel Channels.browse_click;
     Channel Channels.browse_resource_open;
     Channel Channels.browse_resource_viewed;
@@ -2714,6 +3080,22 @@ let channels =
     Channel Channels.job_claim_failed;
     Channel Channels.job_cancel_ok;
     Channel Channels.job_cancel_failed;
+    Channel Channels.conversation_run_started;
+    Channel Channels.conversation_tools_called;
+    Channel Channels.conversation_tool_returned;
+    Channel Channels.conversation_run_ended;
+    Channel Channels.conversation_start_run;
+    Channel Channels.conversation_start_run_ok;
+    Channel Channels.conversation_start_run_failed;
+    Channel Channels.conversation_call_tools;
+    Channel Channels.conversation_call_tools_ok;
+    Channel Channels.conversation_call_tools_failed;
+    Channel Channels.conversation_return_tool;
+    Channel Channels.conversation_return_tool_ok;
+    Channel Channels.conversation_return_tool_failed;
+    Channel Channels.conversation_end_run;
+    Channel Channels.conversation_end_run_ok;
+    Channel Channels.conversation_end_run_failed;
     Channel Channels.weave_applied;
     Channel Channels.smelt_settled;
     Channel Channels.weave_rebuild;
@@ -2745,6 +3127,7 @@ let operations =
     Operation Operations.browse_profiles_requested;
     Operation Operations.browse_kb_requested;
     Operation Operations.browse_directory_requested;
+    Operation Operations.browse_conversations_requested;
     Operation Operations.frame_add_entity_type;
     Operation Operations.frame_add_tag_schema;
     Operation Operations.gather_requested;
@@ -2758,12 +3141,17 @@ let operations =
     Operation Operations.job_limits_requested;
     Operation Operations.job_cancel_requested;
     Operation Operations.job_claim;
+    Operation Operations.conversation_start_run;
+    Operation Operations.conversation_call_tools;
+    Operation Operations.conversation_return_tool;
+    Operation Operations.conversation_end_run;
     Operation Operations.mark_create_request;
     Operation Operations.mark_commit;
     Operation Operations.mark_delete;
     Operation Operations.mark_archive;
     Operation Operations.mark_unarchive;
     Operation Operations.mark_update_entity_types;
+    Operation Operations.mark_name_conversation;
     Operation Operations.match_search_requested;
     Operation Operations.match_resources_requested;
     Operation Operations.match_limits_requested;
@@ -2775,6 +3163,7 @@ let operations =
     Operation Operations.yield_clone_create;
     Operation Operations.yield_clone_resource_requested;
     Operation Operations.yield_clone_token_requested;
+    Operation Operations.yield_add_turn;
   ]
 
 let bridged_channels =
@@ -2803,6 +3192,8 @@ let bridged_channels =
     Channel Channels.browse_kb_failed;
     Channel Channels.browse_directory_result;
     Channel Channels.browse_directory_failed;
+    Channel Channels.browse_conversations_result;
+    Channel Channels.browse_conversations_failed;
     Channel Channels.frame_entity_type_add_ok;
     Channel Channels.frame_entity_type_add_failed;
     Channel Channels.frame_tag_schema_add_ok;
@@ -2829,6 +3220,14 @@ let bridged_channels =
     Channel Channels.job_cancel_failed;
     Channel Channels.job_claimed;
     Channel Channels.job_claim_failed;
+    Channel Channels.conversation_start_run_ok;
+    Channel Channels.conversation_start_run_failed;
+    Channel Channels.conversation_call_tools_ok;
+    Channel Channels.conversation_call_tools_failed;
+    Channel Channels.conversation_return_tool_ok;
+    Channel Channels.conversation_return_tool_failed;
+    Channel Channels.conversation_end_run_ok;
+    Channel Channels.conversation_end_run_failed;
     Channel Channels.mark_create_ok;
     Channel Channels.mark_create_failed;
     Channel Channels.mark_commit_ok;
@@ -2841,6 +3240,8 @@ let bridged_channels =
     Channel Channels.mark_unarchive_failed;
     Channel Channels.mark_update_entity_types_ok;
     Channel Channels.mark_update_entity_types_failed;
+    Channel Channels.mark_name_conversation_ok;
+    Channel Channels.mark_name_conversation_failed;
     Channel Channels.match_search_results;
     Channel Channels.match_search_failed;
     Channel Channels.match_resources_result;
@@ -2863,6 +3264,8 @@ let bridged_channels =
     Channel Channels.yield_clone_resource_failed;
     Channel Channels.yield_clone_token_generated;
     Channel Channels.yield_clone_token_failed;
+    Channel Channels.yield_add_turn_ok;
+    Channel Channels.yield_add_turn_failed;
     Channel Channels.job_report_progress;
     Channel Channels.job_complete;
     Channel Channels.job_fail;
@@ -2883,6 +3286,10 @@ let bridged_channels =
     Channel Channels.session_joined;
     Channel Channels.session_left;
     Channel Channels.browse_click;
+    Channel Channels.yield_turn_added;
+    Channel Channels.mark_conversation_named;
+    Channel Channels.conversation_run_started;
+    Channel Channels.conversation_run_ended;
   ]
 
 let channel_schemas =
@@ -2893,6 +3300,7 @@ let channel_schemas =
     ("yield:moved", None);
     ("yield:representation-added", None);
     ("yield:representation-removed", None);
+    ("yield:turn-added", None);
     ("yield:create", Some "YieldCreateCommand");
     ("yield:clone-persist", Some "YieldClonePersistCommand");
     ("yield:update", Some "YieldUpdateCommand");
@@ -2912,6 +3320,9 @@ let channel_schemas =
     ("yield:clone-resource-failed", None);
     ("yield:clone-created", Some "YieldCloneCreated");
     ("yield:clone-create-failed", None);
+    ("yield:add-turn", Some "YieldAddTurnCommand");
+    ("yield:add-turn-ok", None);
+    ("yield:add-turn-failed", Some "CommandError");
     ("mark:added", None);
     ("mark:removed", None);
     ("mark:body-updated", None);
@@ -2921,6 +3332,7 @@ let channel_schemas =
     ("frame:tag-schema-added", None);
     ("mark:archived", None);
     ("mark:unarchived", None);
+    ("mark:conversation-named", None);
     ("mark:create-request", Some "MarkCreateRequest");
     ("mark:delete", Some "MarkDeleteCommand");
     ("mark:update-body", Some "MarkUpdateBodyCommand");
@@ -2942,6 +3354,9 @@ let channel_schemas =
     ("mark:unarchive-failed", Some "CommandError");
     ("mark:update-entity-types-ok", None);
     ("mark:update-entity-types-failed", Some "CommandError");
+    ("mark:name-conversation", Some "MarkNameConversationCommand");
+    ("mark:name-conversation-ok", None);
+    ("mark:name-conversation-failed", Some "CommandError");
     ("mark:body-update-failed", Some "CommandError");
     ("frame:entity-type-add-ok", Some "FrameAddOk");
     ("frame:entity-type-add-failed", Some "CommandError");
@@ -3017,6 +3432,9 @@ let channel_schemas =
     ("browse:directory-requested", Some "BrowseDirectoryRequest");
     ("browse:directory-result", Some "BrowseDirectoryResult");
     ("browse:directory-failed", None);
+    ("browse:conversations-requested", Some "BrowseConversationsRequest");
+    ("browse:conversations-result", Some "BrowseConversationsResult");
+    ("browse:conversations-failed", Some "CommandError");
     ("browse:click", Some "BrowseClickEvent");
     ("browse:resource-open", Some "BrowseResourceOpenEvent");
     ("browse:resource-viewed", Some "BrowseResourceViewedEvent");
@@ -3066,6 +3484,22 @@ let channel_schemas =
     ("job:claim-failed", None);
     ("job:cancel-ok", None);
     ("job:cancel-failed", Some "CommandError");
+    ("conversation:run-started", None);
+    ("conversation:tools-called", None);
+    ("conversation:tool-returned", None);
+    ("conversation:run-ended", None);
+    ("conversation:start-run", Some "ConversationStartRunCommand");
+    ("conversation:start-run-ok", None);
+    ("conversation:start-run-failed", Some "CommandError");
+    ("conversation:call-tools", Some "ConversationCallToolsCommand");
+    ("conversation:call-tools-ok", None);
+    ("conversation:call-tools-failed", Some "CommandError");
+    ("conversation:return-tool", Some "ConversationReturnToolCommand");
+    ("conversation:return-tool-ok", None);
+    ("conversation:return-tool-failed", Some "CommandError");
+    ("conversation:end-run", Some "ConversationEndRunCommand");
+    ("conversation:end-run-ok", None);
+    ("conversation:end-run-failed", Some "CommandError");
     ("settings:theme-changed", Some "SettingsThemeChangedEvent");
     ("settings:line-numbers-toggled", None);
     ("settings:locale-changed", Some "SettingsLocaleChangedEvent");

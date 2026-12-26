@@ -40,6 +40,7 @@ val annotation_body_updated_payload :
   [ `AnnotationBodyUpdatedPayload ] descriptor
 
 val annotation_id : [ `AnnotationId ] descriptor
+val annotation_reference : [ `AnnotationReference ] descriptor
 val annotation_removed_payload : [ `AnnotationRemovedPayload ] descriptor
 val annotation_selector : [ `AnnotationSelector ] descriptor
 val annotation_target : [ `AnnotationTarget ] descriptor
@@ -81,6 +82,8 @@ val browse_annotation_history_result :
 val browse_annotation_request : [ `BrowseAnnotationRequest ] descriptor
 val browse_annotation_result : [ `BrowseAnnotationResult ] descriptor
 val browse_click_event : [ `BrowseClickEvent ] descriptor
+val browse_conversations_request : [ `BrowseConversationsRequest ] descriptor
+val browse_conversations_result : [ `BrowseConversationsResult ] descriptor
 val browse_directory_failed : [ `BrowseDirectoryFailed ] descriptor
 val browse_directory_request : [ `BrowseDirectoryRequest ] descriptor
 val browse_directory_result : [ `BrowseDirectoryResult ] descriptor
@@ -127,6 +130,7 @@ val bus_resume_gap : [ `BusResumeGap ] descriptor
 val bus_stream_message : [ `BusStreamMessage ] descriptor
 val bus_subscribe_request : [ `BusSubscribeRequest ] descriptor
 val cache_status : [ `CacheStatus ] descriptor
+val call_id : [ `CallId ] descriptor
 val cancelled : [ `Cancelled ] descriptor
 val cancelled_job_conclusion : [ `CancelledJobConclusion ] descriptor
 val channel_name : [ `ChannelName ] descriptor
@@ -160,6 +164,25 @@ val contextual_summary_response : [ `ContextualSummaryResponse ] descriptor
 val control_cli : [ `ControlCli ] descriptor
 val control_rpc_codes : [ `ControlRpcCodes ] descriptor
 val control_sender : [ `ControlSender ] descriptor
+val conversation : [ `Conversation ] descriptor
+
+val conversation_call_tools_command :
+  [ `ConversationCallToolsCommand ] descriptor
+
+val conversation_end_run_command : [ `ConversationEndRunCommand ] descriptor
+val conversation_id : [ `ConversationId ] descriptor
+val conversation_named_payload : [ `ConversationNamedPayload ] descriptor
+val conversation_reference : [ `ConversationReference ] descriptor
+
+val conversation_return_tool_command :
+  [ `ConversationReturnToolCommand ] descriptor
+
+val conversation_run : [ `ConversationRun ] descriptor
+val conversation_run_detail : [ `ConversationRunDetail ] descriptor
+val conversation_run_state : [ `ConversationRunState ] descriptor
+val conversation_start_run_command : [ `ConversationStartRunCommand ] descriptor
+val conversation_summary : [ `ConversationSummary ] descriptor
+val conversation_turn : [ `ConversationTurn ] descriptor
 val create_annotation_request : [ `CreateAnnotationRequest ] descriptor
 val create_from_token_options : [ `CreateFromTokenOptions ] descriptor
 val create_resource_response : [ `CreateResourceResponse ] descriptor
@@ -243,13 +266,11 @@ val get_annotations_response : [ `GetAnnotationsResponse ] descriptor
 val get_entity_types_response : [ `GetEntityTypesResponse ] descriptor
 val get_events_response : [ `GetEventsResponse ] descriptor
 val get_referenced_by_response : [ `GetReferencedByResponse ] descriptor
-
-val get_referenced_by_response_referenced_by_item :
-  [ `GetReferencedByResponseReferencedByItem ] descriptor
-
 val get_resource_by_token_response : [ `GetResourceByTokenResponse ] descriptor
 val get_resource_response : [ `GetResourceResponse ] descriptor
 val get_tag_schemas_response : [ `GetTagSchemasResponse ] descriptor
+val given_text_kind : [ `GivenTextKind ] descriptor
+val given_text_upload : [ `GivenTextUpload ] descriptor
 val graph_annotation_node : [ `GraphAnnotationNode ] descriptor
 val graph_citer : [ `GraphCiter ] descriptor
 val graph_config : [ `GraphConfig ] descriptor
@@ -269,6 +290,7 @@ val identity_useradd_result : [ `IdentityUseraddResult ] descriptor
 val identity_users_list_params : [ `IdentityUsersListParams ] descriptor
 val identity_users_list_result : [ `IdentityUsersListResult ] descriptor
 val image : [ `Image ] descriptor
+val incoming_reference : [ `IncomingReference ] descriptor
 val inference : [ `Inference ] descriptor
 val inference_limits : [ `InferenceLimits ] descriptor
 val inference_limits_request : [ `InferenceLimitsRequest ] descriptor
@@ -378,6 +400,7 @@ val librarian_prompt_suggestion : [ `LibrarianPromptSuggestion ] descriptor
 val librarian_store_asked : [ `LibrarianStoreAsked ] descriptor
 val limit_refusal : [ `LimitRefusal ] descriptor
 val linking_job_params : [ `LinkingJobParams ] descriptor
+val list_conversations_response : [ `ListConversationsResponse ] descriptor
 val list_resources_response : [ `ListResourcesResponse ] descriptor
 val local_endpoint : [ `LocalEndpoint ] descriptor
 val local_root : [ `LocalRoot ] descriptor
@@ -387,6 +410,7 @@ val log_level : [ `LogLevel ] descriptor
 val log_record : [ `LogRecord ] descriptor
 val logs_follow_params : [ `LogsFollowParams ] descriptor
 val logs_follow_result : [ `LogsFollowResult ] descriptor
+val made_as : [ `MadeAs ] descriptor
 val mark_archive_command : [ `MarkArchiveCommand ] descriptor
 val mark_commit_command : [ `MarkCommitCommand ] descriptor
 val mark_commit_ok : [ `MarkCommitOk ] descriptor
@@ -403,6 +427,7 @@ val mark_job_filter : [ `MarkJobFilter ] descriptor
 val mark_job_params : [ `MarkJobParams ] descriptor
 val mark_job_queued_event : [ `MarkJobQueuedEvent ] descriptor
 val mark_job_result : [ `MarkJobResult ] descriptor
+val mark_name_conversation_command : [ `MarkNameConversationCommand ] descriptor
 val mark_requested_event : [ `MarkRequestedEvent ] descriptor
 val mark_submit_event : [ `MarkSubmitEvent ] descriptor
 val mark_unarchive_command : [ `MarkUnarchiveCommand ] descriptor
@@ -426,6 +451,7 @@ val media_types_registry : [ `MediaTypesRegistry ] descriptor
 val memory_graph_config : [ `MemoryGraphConfig ] descriptor
 val memory_limit : [ `MemoryLimit ] descriptor
 val memory_vectors_config : [ `MemoryVectorsConfig ] descriptor
+val message_upload : [ `MessageUpload ] descriptor
 val metadata : [ `Metadata ] descriptor
 val motivation : [ `Motivation ] descriptor
 val neo4j_graph_config : [ `Neo4jGraphConfig ] descriptor
@@ -475,6 +501,7 @@ val request_failure_code : [ `RequestFailureCode ] descriptor
 val request_id : [ `RequestId ] descriptor
 val resource_annotations : [ `ResourceAnnotations ] descriptor
 val resource_archived_payload : [ `ResourceArchivedPayload ] descriptor
+val resource_at_checksum : [ `ResourceAtChecksum ] descriptor
 val resource_cloned_payload : [ `ResourceClonedPayload ] descriptor
 val resource_created_payload : [ `ResourceCreatedPayload ] descriptor
 val resource_descriptor : [ `ResourceDescriptor ] descriptor
@@ -497,8 +524,12 @@ val roots_init_params : [ `RootsInitParams ] descriptor
 val roots_init_result : [ `RootsInitResult ] descriptor
 val roots_list_params : [ `RootsListParams ] descriptor
 val roots_list_result : [ `RootsListResult ] descriptor
+val run_end : [ `RunEnd ] descriptor
+val run_ended_payload : [ `RunEndedPayload ] descriptor
+val run_id : [ `RunId ] descriptor
 val run_instance : [ `RunInstance ] descriptor
 val run_service : [ `RunService ] descriptor
+val run_started_payload : [ `RunStartedPayload ] descriptor
 val runner : [ `Runner ] descriptor
 val runtime : [ `Runtime ] descriptor
 val runtime_start_params : [ `RuntimeStartParams ] descriptor
@@ -588,7 +619,18 @@ val text_position_selector : [ `TextPositionSelector ] descriptor
 val text_quote_selector : [ `TextQuoteSelector ] descriptor
 val text_span : [ `TextSpan ] descriptor
 val textual_body : [ `TextualBody ] descriptor
+val tool_argument : [ `ToolArgument ] descriptor
+val tool_arguments : [ `ToolArguments ] descriptor
+val tool_call : [ `ToolCall ] descriptor
+val tool_call_made : [ `ToolCallMade ] descriptor
+val tool_call_outcome : [ `ToolCallOutcome ] descriptor
+val tool_call_result : [ `ToolCallResult ] descriptor
+val tool_calls_made : [ `ToolCallsMade ] descriptor
+val tool_returned_payload : [ `ToolReturnedPayload ] descriptor
+val tools_called_payload : [ `ToolsCalledPayload ] descriptor
 val trace_carrier : [ `TraceCarrier ] descriptor
+val turn_added_payload : [ `TurnAddedPayload ] descriptor
+val turn_id : [ `TurnId ] descriptor
 val unit_cursor : [ `UnitCursor ] descriptor
 val unscoped_channel_name : [ `UnscopedChannelName ] descriptor
 val update_annotation_body_request : [ `UpdateAnnotationBodyRequest ] descriptor
@@ -613,6 +655,7 @@ val worker_knowledge_base_health : [ `WorkerKnowledgeBaseHealth ] descriptor
 val worker_pool : [ `WorkerPool ] descriptor
 val worker_vitals : [ `WorkerVitals ] descriptor
 val workload_status : [ `WorkloadStatus ] descriptor
+val yield_add_turn_command : [ `YieldAddTurnCommand ] descriptor
 val yield_clone_create_command : [ `YieldCloneCreateCommand ] descriptor
 val yield_clone_created : [ `YieldCloneCreated ] descriptor
 val yield_clone_persist_command : [ `YieldClonePersistCommand ] descriptor

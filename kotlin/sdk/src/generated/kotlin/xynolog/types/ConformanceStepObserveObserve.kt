@@ -15,6 +15,8 @@ public data class ConformanceStepObserveObserve(
     public val query: String,
     public val resource: JsonElement? = null,
     public val annotation: JsonElement? = null,
+    public val conversation: JsonElement? = null,
+    public val run: JsonElement? = null,
     public val search: JsonElement? = null,
     public val filters: JsonElement? = null,
 ) {
@@ -24,15 +26,19 @@ public data class ConformanceStepObserveObserve(
     ) {
         private var resource: JsonElement? = null
         private var annotation: JsonElement? = null
+        private var conversation: JsonElement? = null
+        private var run: JsonElement? = null
         private var search: JsonElement? = null
         private var filters: JsonElement? = null
 
         public fun resource(resource: JsonElement?): Builder = apply { this.resource = resource }
         public fun annotation(annotation: JsonElement?): Builder = apply { this.annotation = annotation }
+        public fun conversation(conversation: JsonElement?): Builder = apply { this.conversation = conversation }
+        public fun run(run: JsonElement?): Builder = apply { this.run = run }
         public fun search(search: JsonElement?): Builder = apply { this.search = search }
         public fun filters(filters: JsonElement?): Builder = apply { this.filters = filters }
 
-        public fun build(): ConformanceStepObserveObserve = ConformanceStepObserveObserve(query = query, resource = resource, annotation = annotation, search = search, filters = filters)
+        public fun build(): ConformanceStepObserveObserve = ConformanceStepObserveObserve(query = query, resource = resource, annotation = annotation, conversation = conversation, run = run, search = search, filters = filters)
     }
 
     public companion object {

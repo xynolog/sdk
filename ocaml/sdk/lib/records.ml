@@ -1641,6 +1641,18 @@ module Run_instance = struct
     fun (Run_instance value) -> json_string value
 end
 
+module Tool_argument = struct
+  type t = Tool_argument of Yojson.Safe.t
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Tool_argument value) (any "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Tool_argument value) -> json_any value
+end
+
 module Sign_in_outcome = struct
   type t = { kb : [ `KnowledgeBase ] Models.t; expected : Expected.t option }
 
@@ -1999,6 +2011,21 @@ module Job_event = struct
           ]
 end
 
+module Put_given_text_request = struct
+  type t = { made_as : Enums.Given_text_kind.t; file : Byte_source.t }
+end
+
+module Put_message_request = struct
+  type t = {
+    name : string;
+    file : Byte_source.t;
+    format : string;
+    prior_turn_id : Identifiers.Turn_id.t option;
+    run_id : Identifiers.Run_id.t option;
+    instrument : [ `Instrument ] Models.t list option;
+  }
+end
+
 module Put_representation_request = struct
   type t = {
     file : Byte_source.t;
@@ -2034,6 +2061,21 @@ end
 
 module Resource_representation_stream = struct
   type t = { stream : Byte_stream.t; content_type : string }
+end
+
+module Tool_arguments = struct
+  type t = Tool_arguments of (string * Tool_argument.t) list
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json ->
+      Result.map
+        (fun value -> Tool_arguments value)
+        ((assoc (record Tool_argument.of_json)) "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Tool_arguments value) -> (json_map Tool_argument.to_json) value
 end
 
 module Signed_in = struct
@@ -2787,6 +2829,7 @@ module Browse_resources_request = struct
   type t = {
     archived : bool option;
     entity_type : string option;
+    made_for_conversation : bool option;
     offset : int option;
     limit : int option;
   }
@@ -2796,6 +2839,7 @@ module Browse_resources_request = struct
     {
       archived = maybe reader bool "archived";
       entity_type = maybe reader string "entityType";
+      made_for_conversation = maybe reader bool "madeForConversation";
       offset = maybe reader int "offset";
       limit = maybe reader int "limit";
     }
@@ -2808,6 +2852,7 @@ module Browse_resources_request = struct
       [
         ("archived", Option.map json_bool value.archived);
         ("entityType", Option.map json_string value.entity_type);
+        ("madeForConversation", Option.map json_bool value.made_for_conversation);
         ("offset", Option.map json_int value.offset);
         ("limit", Option.map json_int value.limit);
       ]
@@ -6609,6 +6654,287 @@ module Smelt_settled = struct
     Models.decode Models.smelt_settled (Yojson.Raw.to_string (to_json value))
 end
 
+module Browse_conversations_request = struct
+  type t = {
+    conversation_ids : string list option;
+    offset : int option;
+    limit : int option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_ids = maybe reader (list string) "conversationIds";
+      offset = maybe reader int "offset";
+      limit = maybe reader int "limit";
+    }
+
+  let of_model (model : [ `BrowseConversationsRequest ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "conversationIds",
+          Option.map (json_list json_string) value.conversation_ids );
+        ("offset", Option.map json_int value.offset);
+        ("limit", Option.map json_int value.limit);
+      ]
+
+  let to_model value =
+    Models.decode Models.browse_conversations_request
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Conversation_named_payload = struct
+  type t = { conversation_id : string; name : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      name = required reader string "name";
+    }
+
+  let of_model (model : [ `ConversationNamedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("name", Some (json_string value.name));
+      ]
+
+  let to_model value =
+    Models.decode Models.conversation_named_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Conversation_reference = struct
+  module Kind = struct
+    type t = Conversation
+
+    let to_string = function Conversation -> "conversation"
+    let of_string = function "conversation" -> Some Conversation | _ -> None
+  end
+
+  type t = { kind : Kind.t; conversation_id : string; title : string option }
+
+  let project fields =
+    let reader = start fields in
+    {
+      kind = required reader (enum Kind.of_string) "kind";
+      conversation_id = required reader string "conversationId";
+      title = maybe reader string "title";
+    }
+
+  let of_model (model : [ `ConversationReference ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("kind", Some ((json_enum Kind.to_string) value.kind));
+        ("conversationId", Some (json_string value.conversation_id));
+        ("title", Option.map json_string value.title);
+      ]
+
+  let to_model value =
+    Models.decode Models.conversation_reference
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Given_text_upload = struct
+  type t = { made_as : Enums.Given_text_kind.t; file : Binary.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      made_as = required reader (enum Enums.Given_text_kind.of_string) "madeAs";
+      file = required reader (tabled Binary.of_json) "file";
+    }
+
+  let of_model (model : [ `GivenTextUpload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "madeAs",
+          Some ((json_enum Enums.Given_text_kind.to_string) value.made_as) );
+        ("file", Some ((json_tabled Binary.to_json) value.file));
+      ]
+
+  let to_model value =
+    Models.decode Models.given_text_upload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Message_upload = struct
+  type t = {
+    name : string;
+    file : Binary.t;
+    format : string;
+    prior_turn_id : string option;
+    run_id : string option;
+    instrument : string option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      name = required reader string "name";
+      file = required reader (tabled Binary.of_json) "file";
+      format = required reader string "format";
+      prior_turn_id = maybe reader string "priorTurnId";
+      run_id = maybe reader string "runId";
+      instrument = maybe reader string "instrument";
+    }
+
+  let of_model (model : [ `MessageUpload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("name", Some (json_string value.name));
+        ("file", Some ((json_tabled Binary.to_json) value.file));
+        ("format", Some (json_string value.format));
+        ("priorTurnId", Option.map json_string value.prior_turn_id);
+        ("runId", Option.map json_string value.run_id);
+        ("instrument", Option.map json_string value.instrument);
+      ]
+
+  let to_model value =
+    Models.decode Models.message_upload (Yojson.Raw.to_string (to_json value))
+end
+
+module Resource_at_checksum = struct
+  type t = { resource_id : string; content_checksum : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      resource_id = required reader string "resourceId";
+      content_checksum = required reader string "contentChecksum";
+    }
+
+  let of_model (model : [ `ResourceAtChecksum ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("resourceId", Some (json_string value.resource_id));
+        ("contentChecksum", Some (json_string value.content_checksum));
+      ]
+
+  let to_model value =
+    Models.decode Models.resource_at_checksum
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Run_ended_payload = struct
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    outcome : Enums.Run_end.t;
+    reason : string option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      run_id = required reader string "runId";
+      outcome = required reader (enum Enums.Run_end.of_string) "outcome";
+      reason = maybe reader string "reason";
+    }
+
+  let of_model (model : [ `RunEndedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("runId", Some (json_string value.run_id));
+        ("outcome", Some ((json_enum Enums.Run_end.to_string) value.outcome));
+        ("reason", Option.map json_string value.reason);
+      ]
+
+  let to_model value =
+    Models.decode Models.run_ended_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Tool_call = struct
+  type t = { call_id : string; tool : string; arguments : Tool_arguments.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      call_id = required reader string "callId";
+      tool = required reader string "tool";
+      arguments = required reader (tabled Tool_arguments.of_json) "arguments";
+    }
+
+  let of_model (model : [ `ToolCall ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("callId", Some (json_string value.call_id));
+        ("tool", Some (json_string value.tool));
+        ( "arguments",
+          Some ((json_tabled Tool_arguments.to_json) value.arguments) );
+      ]
+
+  let to_model value =
+    Models.decode Models.tool_call (Yojson.Raw.to_string (to_json value))
+end
+
+module Tool_returned_payload = struct
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    call_id : string;
+    outcome : Enums.Tool_call_outcome.t;
+    told : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      run_id = required reader string "runId";
+      call_id = required reader string "callId";
+      outcome =
+        required reader (enum Enums.Tool_call_outcome.of_string) "outcome";
+      told = required reader string "told";
+    }
+
+  let of_model (model : [ `ToolReturnedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("runId", Some (json_string value.run_id));
+        ("callId", Some (json_string value.call_id));
+        ( "outcome",
+          Some ((json_enum Enums.Tool_call_outcome.to_string) value.outcome) );
+        ("told", Some (json_string value.told));
+      ]
+
+  let to_model value =
+    Models.decode Models.tool_returned_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Anchored_text_declined_entry = struct
   type t = {
     v : int;
@@ -9077,7 +9403,7 @@ module Gathered_context_metadata = struct
       ]
 end
 
-module Get_referenced_by_response_referenced_by_item_target_selector = struct
+module Annotation_reference_target_selector = struct
   type t = { exact : string }
 
   let project fields =
@@ -9497,13 +9823,20 @@ module Client_refresh_queries_item_reads_value = struct
 end
 
 module Client_refresh_refresh_item_on_names = struct
-  type t = { resource : string option; annotation : string option }
+  type t = {
+    resource : string option;
+    annotation : string option;
+    conversation : string option;
+    run : string option;
+  }
 
   let project fields =
     let reader = start fields in
     {
       resource = maybe reader string "resource";
       annotation = maybe reader string "annotation";
+      conversation = maybe reader string "conversation";
+      run = maybe reader string "run";
     }
 
   let to_json (value : t) =
@@ -9511,6 +9844,8 @@ module Client_refresh_refresh_item_on_names = struct
       [
         ("resource", Option.map json_string value.resource);
         ("annotation", Option.map json_string value.annotation);
+        ("conversation", Option.map json_string value.conversation);
+        ("run", Option.map json_string value.run);
       ]
 end
 
@@ -9964,6 +10299,8 @@ module Conformance_step_observe_observe = struct
     query : string;
     resource : Yojson.Raw.t Types.presence;
     annotation : Yojson.Raw.t Types.presence;
+    conversation : Yojson.Raw.t Types.presence;
+    run : Yojson.Raw.t Types.presence;
     search : Yojson.Raw.t Types.presence;
     filters : Yojson.Raw.t Types.presence;
   }
@@ -9974,6 +10311,8 @@ module Conformance_step_observe_observe = struct
       query = required reader string "query";
       resource = optional reader raw "resource";
       annotation = optional reader raw "annotation";
+      conversation = optional reader raw "conversation";
+      run = optional reader raw "run";
       search = optional reader raw "search";
       filters = optional reader raw "filters";
     }
@@ -9984,6 +10323,8 @@ module Conformance_step_observe_observe = struct
         ("query", Some (json_string value.query));
         ("resource", present json_raw value.resource);
         ("annotation", present json_raw value.annotation);
+        ("conversation", present json_raw value.conversation);
+        ("run", present json_raw value.run);
         ("search", present json_raw value.search);
         ("filters", present json_raw value.filters);
       ]
@@ -11316,6 +11657,7 @@ end
 module Weaver_health_reconcile_summary = struct
   type t = {
     resources_checked : int;
+    conversations_checked : int;
     divergent : int;
     healed : int;
     heal_failures : int;
@@ -11326,6 +11668,7 @@ module Weaver_health_reconcile_summary = struct
     let reader = start fields in
     {
       resources_checked = required reader int "resourcesChecked";
+      conversations_checked = required reader int "conversationsChecked";
       divergent = required reader int "divergent";
       healed = required reader int "healed";
       heal_failures = required reader int "healFailures";
@@ -11336,6 +11679,7 @@ module Weaver_health_reconcile_summary = struct
     write
       [
         ("resourcesChecked", Some (json_int value.resources_checked));
+        ("conversationsChecked", Some (json_int value.conversations_checked));
         ("divergent", Some (json_int value.divergent));
         ("healed", Some (json_int value.healed));
         ("healFailures", Some (json_int value.heal_failures));
@@ -12546,6 +12890,119 @@ module Profiles_projection = struct
 
   let to_model value =
     Models.decode Models.profiles_projection
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Run_started_payload = struct
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    answers_turn_id : string;
+    given : Resource_at_checksum.t list;
+    shown_from_turn_id : string;
+    calls_shown_from_turn_id : string option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      run_id = required reader string "runId";
+      answers_turn_id = required reader string "answersTurnId";
+      given =
+        required reader (list (record Resource_at_checksum.project)) "given";
+      shown_from_turn_id = required reader string "shownFromTurnId";
+      calls_shown_from_turn_id = maybe reader string "callsShownFromTurnId";
+    }
+
+  let of_model (model : [ `RunStartedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("runId", Some (json_string value.run_id));
+        ("answersTurnId", Some (json_string value.answers_turn_id));
+        ("given", Some ((json_list Resource_at_checksum.to_json) value.given));
+        ("shownFromTurnId", Some (json_string value.shown_from_turn_id));
+        ( "callsShownFromTurnId",
+          Option.map json_string value.calls_shown_from_turn_id );
+      ]
+
+  let to_model value =
+    Models.decode Models.run_started_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Tools_called_payload = struct
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    said : string option;
+    calls : Tool_call.t list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      run_id = required reader string "runId";
+      said = maybe reader string "said";
+      calls = required reader (list (record Tool_call.project)) "calls";
+    }
+
+  let of_model (model : [ `ToolsCalledPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("runId", Some (json_string value.run_id));
+        ("said", Option.map json_string value.said);
+        ("calls", Some ((json_list Tool_call.to_json) value.calls));
+      ]
+
+  let to_model value =
+    Models.decode Models.tools_called_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Turn_added_payload = struct
+  type t = {
+    conversation_id : string;
+    turn_id : string;
+    prior_turn_id : string option;
+    message : Resource_at_checksum.t;
+    run_id : string option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      turn_id = required reader string "turnId";
+      prior_turn_id = maybe reader string "priorTurnId";
+      message = required reader (record Resource_at_checksum.project) "message";
+      run_id = maybe reader string "runId";
+    }
+
+  let of_model (model : [ `TurnAddedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("turnId", Some (json_string value.turn_id));
+        ("priorTurnId", Option.map json_string value.prior_turn_id);
+        ("message", Some (Resource_at_checksum.to_json value.message));
+        ("runId", Option.map json_string value.run_id);
+      ]
+
+  let to_model value =
+    Models.decode Models.turn_added_payload
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -14465,10 +14922,10 @@ module Gathered_context_semantic_context = struct
       ]
 end
 
-module Get_referenced_by_response_referenced_by_item_target = struct
+module Annotation_reference_target = struct
   type t = {
     source : string;
-    selector : Get_referenced_by_response_referenced_by_item_target_selector.t;
+    selector : Annotation_reference_target_selector.t;
   }
 
   let project fields =
@@ -14477,9 +14934,7 @@ module Get_referenced_by_response_referenced_by_item_target = struct
       source = required reader string "source";
       selector =
         required reader
-          (record
-             Get_referenced_by_response_referenced_by_item_target_selector
-             .project)
+          (record Annotation_reference_target_selector.project)
           "selector";
     }
 
@@ -14488,9 +14943,7 @@ module Get_referenced_by_response_referenced_by_item_target = struct
       [
         ("source", Some (json_string value.source));
         ( "selector",
-          Some
-            (Get_referenced_by_response_referenced_by_item_target_selector
-             .to_json value.selector) );
+          Some (Annotation_reference_target_selector.to_json value.selector) );
       ]
 end
 
@@ -15265,19 +15718,29 @@ end
 
 module Client_refresh_queries_item_asks = struct
   module Per = struct
-    type t = Resource | Annotation | Filters | Resource_filters
+    type t =
+      | Resource
+      | Annotation
+      | Filters
+      | Resource_filters
+      | Conversation
+      | Conversation_run
 
     let to_string = function
       | Resource -> "resource"
       | Annotation -> "annotation"
       | Filters -> "filters"
       | Resource_filters -> "resource-filters"
+      | Conversation -> "conversation"
+      | Conversation_run -> "conversation-run"
 
     let of_string = function
       | "resource" -> Some Resource
       | "annotation" -> Some Annotation
       | "filters" -> Some Filters
       | "resource-filters" -> Some Resource_filters
+      | "conversation" -> Some Conversation
+      | "conversation-run" -> Some Conversation_run
       | _ -> None
   end
 
@@ -15319,19 +15782,29 @@ end
 
 module Client_refresh_queries_item_reads = struct
   module Per = struct
-    type t = Resource | Annotation | Filters | Resource_filters
+    type t =
+      | Resource
+      | Annotation
+      | Filters
+      | Resource_filters
+      | Conversation
+      | Conversation_run
 
     let to_string = function
       | Resource -> "resource"
       | Annotation -> "annotation"
       | Filters -> "filters"
       | Resource_filters -> "resource-filters"
+      | Conversation -> "conversation"
+      | Conversation_run -> "conversation-run"
 
     let of_string = function
       | "resource" -> Some Resource
       | "annotation" -> Some Annotation
       | "filters" -> Some Filters
       | "resource-filters" -> Some Resource_filters
+      | "conversation" -> Some Conversation
+      | "conversation-run" -> Some Conversation_run
       | _ -> None
   end
 
@@ -16834,43 +17307,6 @@ module Frame_add_tag_schema_command = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Get_referenced_by_response_referenced_by_item = struct
-  type t = {
-    id : string;
-    resource_name : string option;
-    target : Get_referenced_by_response_referenced_by_item_target.t;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      id = required reader string "id";
-      resource_name = maybe reader string "resourceName";
-      target =
-        required reader
-          (record Get_referenced_by_response_referenced_by_item_target.project)
-          "target";
-    }
-
-  let of_model (model : [ `GetReferencedByResponseReferencedByItem ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("id", Some (json_string value.id));
-        ("resourceName", Option.map json_string value.resource_name);
-        ( "target",
-          Some
-            (Get_referenced_by_response_referenced_by_item_target.to_json
-               value.target) );
-      ]
-
-  let to_model value =
-    Models.decode Models.get_referenced_by_response_referenced_by_item
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Get_tag_schemas_response = struct
   type t = { tag_schemas : Tag_schema.t list }
 
@@ -17958,6 +18394,484 @@ module Tag_schemas_projection = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Annotation_reference = struct
+  module Kind = struct
+    type t = Annotation
+
+    let to_string = function Annotation -> "annotation"
+    let of_string = function "annotation" -> Some Annotation | _ -> None
+  end
+
+  type t = {
+    kind : Kind.t;
+    id : string;
+    resource_name : string option;
+    target : Annotation_reference_target.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      kind = required reader (enum Kind.of_string) "kind";
+      id = required reader string "id";
+      resource_name = maybe reader string "resourceName";
+      target =
+        required reader (record Annotation_reference_target.project) "target";
+    }
+
+  let of_model (model : [ `AnnotationReference ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("kind", Some ((json_enum Kind.to_string) value.kind));
+        ("id", Some (json_string value.id));
+        ("resourceName", Option.map json_string value.resource_name);
+        ("target", Some (Annotation_reference_target.to_json value.target));
+      ]
+
+  let to_model value =
+    Models.decode Models.annotation_reference
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Conversation_call_tools_command = struct
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    said : string option;
+    calls : Tool_call.t list;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      run_id = required reader string "runId";
+      said = maybe reader string "said";
+      calls = required reader (list (record Tool_call.project)) "calls";
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+    }
+
+  let of_model (model : [ `ConversationCallToolsCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("runId", Some (json_string value.run_id));
+        ("said", Option.map json_string value.said);
+        ("calls", Some ((json_list Tool_call.to_json) value.calls));
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+      ]
+
+  let to_model value =
+    Models.decode Models.conversation_call_tools_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Conversation_end_run_command = struct
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    outcome : Enums.Run_end.t;
+    reason : string option;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      run_id = required reader string "runId";
+      outcome = required reader (enum Enums.Run_end.of_string) "outcome";
+      reason = maybe reader string "reason";
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+    }
+
+  let of_model (model : [ `ConversationEndRunCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("runId", Some (json_string value.run_id));
+        ("outcome", Some ((json_enum Enums.Run_end.to_string) value.outcome));
+        ("reason", Option.map json_string value.reason);
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+      ]
+
+  let to_model value =
+    Models.decode Models.conversation_end_run_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Conversation_return_tool_command = struct
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    call_id : string;
+    outcome : Enums.Tool_call_outcome.t;
+    told : string;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      run_id = required reader string "runId";
+      call_id = required reader string "callId";
+      outcome =
+        required reader (enum Enums.Tool_call_outcome.of_string) "outcome";
+      told = required reader string "told";
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+    }
+
+  let of_model (model : [ `ConversationReturnToolCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("runId", Some (json_string value.run_id));
+        ("callId", Some (json_string value.call_id));
+        ( "outcome",
+          Some ((json_enum Enums.Tool_call_outcome.to_string) value.outcome) );
+        ("told", Some (json_string value.told));
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+      ]
+
+  let to_model value =
+    Models.decode Models.conversation_return_tool_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Conversation_run = struct
+  type t = {
+    run_id : string;
+    answers_turn_id : string;
+    given : Resource_at_checksum.t list;
+    shown_from_turn_id : string;
+    calls_shown_from_turn_id : string option;
+    by : Agent.t;
+    instrument : Instrument.t list option;
+    started : string;
+    state : Enums.Conversation_run_state.t;
+    ended : string option;
+    reason : string option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      run_id = required reader string "runId";
+      answers_turn_id = required reader string "answersTurnId";
+      given =
+        required reader (list (record Resource_at_checksum.project)) "given";
+      shown_from_turn_id = required reader string "shownFromTurnId";
+      calls_shown_from_turn_id = maybe reader string "callsShownFromTurnId";
+      by = required reader Agent.read "by";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      started = required reader string "started";
+      state =
+        required reader (enum Enums.Conversation_run_state.of_string) "state";
+      ended = maybe reader string "ended";
+      reason = maybe reader string "reason";
+    }
+
+  let of_model (model : [ `ConversationRun ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("runId", Some (json_string value.run_id));
+        ("answersTurnId", Some (json_string value.answers_turn_id));
+        ("given", Some ((json_list Resource_at_checksum.to_json) value.given));
+        ("shownFromTurnId", Some (json_string value.shown_from_turn_id));
+        ( "callsShownFromTurnId",
+          Option.map json_string value.calls_shown_from_turn_id );
+        ("by", Some (Agent.to_json value.by));
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("started", Some (json_string value.started));
+        ( "state",
+          Some ((json_enum Enums.Conversation_run_state.to_string) value.state)
+        );
+        ("ended", Option.map json_string value.ended);
+        ("reason", Option.map json_string value.reason);
+      ]
+
+  let to_model value =
+    Models.decode Models.conversation_run (Yojson.Raw.to_string (to_json value))
+end
+
+module Conversation_start_run_command = struct
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    answers_turn_id : string;
+    given_resource_ids : string list;
+    shown_from_turn_id : string;
+    calls_shown_from_turn_id : string option;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      run_id = required reader string "runId";
+      answers_turn_id = required reader string "answersTurnId";
+      given_resource_ids = required reader (list string) "givenResourceIds";
+      shown_from_turn_id = required reader string "shownFromTurnId";
+      calls_shown_from_turn_id = maybe reader string "callsShownFromTurnId";
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+    }
+
+  let of_model (model : [ `ConversationStartRunCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("runId", Some (json_string value.run_id));
+        ("answersTurnId", Some (json_string value.answers_turn_id));
+        ( "givenResourceIds",
+          Some ((json_list json_string) value.given_resource_ids) );
+        ("shownFromTurnId", Some (json_string value.shown_from_turn_id));
+        ( "callsShownFromTurnId",
+          Option.map json_string value.calls_shown_from_turn_id );
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+      ]
+
+  let to_model value =
+    Models.decode Models.conversation_start_run_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Conversation_summary = struct
+  type t = {
+    conversation_id : string;
+    title : string;
+    began : string;
+    last_added_to : string;
+    writers : Agent.t list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      title = required reader string "title";
+      began = required reader string "began";
+      last_added_to = required reader string "lastAddedTo";
+      writers = required reader (list Agent.read) "writers";
+    }
+
+  let of_model (model : [ `ConversationSummary ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("title", Some (json_string value.title));
+        ("began", Some (json_string value.began));
+        ("lastAddedTo", Some (json_string value.last_added_to));
+        ("writers", Some ((json_list Agent.to_json) value.writers));
+      ]
+
+  let to_model value =
+    Models.decode Models.conversation_summary
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Conversation_turn = struct
+  type t = {
+    turn_id : string;
+    prior_turn_id : string option;
+    message : Resource_at_checksum.t;
+    run_id : string option;
+    by : Agent.t;
+    instrument : Instrument.t list option;
+    added : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      turn_id = required reader string "turnId";
+      prior_turn_id = maybe reader string "priorTurnId";
+      message = required reader (record Resource_at_checksum.project) "message";
+      run_id = maybe reader string "runId";
+      by = required reader Agent.read "by";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      added = required reader string "added";
+    }
+
+  let of_model (model : [ `ConversationTurn ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("turnId", Some (json_string value.turn_id));
+        ("priorTurnId", Option.map json_string value.prior_turn_id);
+        ("message", Some (Resource_at_checksum.to_json value.message));
+        ("runId", Option.map json_string value.run_id);
+        ("by", Some (Agent.to_json value.by));
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("added", Some (json_string value.added));
+      ]
+
+  let to_model value =
+    Models.decode Models.conversation_turn
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Mark_name_conversation_command = struct
+  type t = {
+    conversation_id : string;
+    name : string;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      name = required reader string "name";
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+    }
+
+  let of_model (model : [ `MarkNameConversationCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("name", Some (json_string value.name));
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+      ]
+
+  let to_model value =
+    Models.decode Models.mark_name_conversation_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Tool_call_result = struct
+  type t = {
+    outcome : Enums.Tool_call_outcome.t;
+    told : string;
+    by : Agent.t;
+    instrument : Instrument.t list option;
+    returned : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      outcome =
+        required reader (enum Enums.Tool_call_outcome.of_string) "outcome";
+      told = required reader string "told";
+      by = required reader Agent.read "by";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      returned = required reader string "returned";
+    }
+
+  let of_model (model : [ `ToolCallResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "outcome",
+          Some ((json_enum Enums.Tool_call_outcome.to_string) value.outcome) );
+        ("told", Some (json_string value.told));
+        ("by", Some (Agent.to_json value.by));
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("returned", Some (json_string value.returned));
+      ]
+
+  let to_model value =
+    Models.decode Models.tool_call_result (Yojson.Raw.to_string (to_json value))
+end
+
+module Yield_add_turn_command = struct
+  type t = {
+    conversation_id : string;
+    turn_id : string;
+    prior_turn_id : string option;
+    resource_id : string;
+    run_id : string option;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      turn_id = required reader string "turnId";
+      prior_turn_id = maybe reader string "priorTurnId";
+      resource_id = required reader string "resourceId";
+      run_id = maybe reader string "runId";
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+    }
+
+  let of_model (model : [ `YieldAddTurnCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("turnId", Some (json_string value.turn_id));
+        ("priorTurnId", Option.map json_string value.prior_turn_id);
+        ("resourceId", Some (json_string value.resource_id));
+        ("runId", Option.map json_string value.run_id);
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+      ]
+
+  let to_model value =
+    Models.decode Models.yield_add_turn_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Conformance_implementations = struct
   type t = {
     launcher : string list;
@@ -18889,6 +19803,8 @@ module Client_refresh_queries_item = struct
                   Text_value "annotation";
                   Text_value "filters";
                   Text_value "resource-filters";
+                  Text_value "conversation";
+                  Text_value "conversation-run";
                 ] );
               ("persisted", [ Boolean_value true ]);
             ];
@@ -18909,6 +19825,8 @@ module Client_refresh_queries_item = struct
                   Text_value "annotation";
                   Text_value "filters";
                   Text_value "resource-filters";
+                  Text_value "conversation";
+                  Text_value "conversation-run";
                 ] );
               ("persisted", [ Boolean_value true ]);
             ];
@@ -18996,6 +19914,8 @@ module Conformance_step_backend = struct
       | Description
       | Annotations
       | Anchored_text
+      | Conversation
+      | Conversation_run
       | Uploaded
       | Added
       | Refuse
@@ -19018,6 +19938,8 @@ module Conformance_step_backend = struct
       | Description -> "description"
       | Annotations -> "annotations"
       | Anchored_text -> "anchored-text"
+      | Conversation -> "conversation"
+      | Conversation_run -> "conversation-run"
       | Uploaded -> "uploaded"
       | Added -> "added"
       | Refuse -> "refuse"
@@ -19040,6 +19962,8 @@ module Conformance_step_backend = struct
       | "description" -> Some Description
       | "annotations" -> Some Annotations
       | "anchored-text" -> Some Anchored_text
+      | "conversation" -> Some Conversation
+      | "conversation-run" -> Some Conversation_run
       | "uploaded" -> Some Uploaded
       | "added" -> Some Added
       | "refuse" -> Some Refuse
@@ -20265,46 +21189,6 @@ module Get_events_response = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Get_referenced_by_response = struct
-  type t = {
-    referenced_by : Get_referenced_by_response_referenced_by_item.t list;
-    total : int;
-    offset : int;
-    limit : int;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      referenced_by =
-        required reader
-          (list (record Get_referenced_by_response_referenced_by_item.project))
-          "referencedBy";
-      total = required reader int "total";
-      offset = required reader int "offset";
-      limit = required reader int "limit";
-    }
-
-  let of_model (model : [ `GetReferencedByResponse ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ( "referencedBy",
-          Some
-            ((json_list Get_referenced_by_response_referenced_by_item.to_json)
-               value.referenced_by) );
-        ("total", Some (json_int value.total));
-        ("offset", Some (json_int value.offset));
-        ("limit", Some (json_int value.limit));
-      ]
-
-  let to_model value =
-    Models.decode Models.get_referenced_by_response
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Inference_limits_result = struct
   type t = { response : Inference_limits_result_response.t }
 
@@ -20535,6 +21419,7 @@ module Resource_created_payload = struct
     generated_from : Resource_created_payload_generated_from.t option;
     generation_prompt : string option;
     originated_from : Resource_origin.t option;
+    made_as : Enums.Made_as.t option;
     generator : Agent.t;
     creator : Agent.t;
     was_attributed_to : One_or_more_agents.t;
@@ -20559,6 +21444,7 @@ module Resource_created_payload = struct
       generation_prompt = maybe reader string "generationPrompt";
       originated_from =
         maybe reader (record Resource_origin.project) "originatedFrom";
+      made_as = maybe reader (enum Enums.Made_as.of_string) "madeAs";
       generator = required reader Agent.read "generator";
       creator = required reader Agent.read "creator";
       was_attributed_to =
@@ -20586,6 +21472,7 @@ module Resource_created_payload = struct
         ("generationPrompt", Option.map json_string value.generation_prompt);
         ( "originatedFrom",
           Option.map Resource_origin.to_json value.originated_from );
+        ("madeAs", Option.map (json_enum Enums.Made_as.to_string) value.made_as);
         ("generator", Some (Agent.to_json value.generator));
         ("creator", Some (Agent.to_json value.creator));
         ( "wasAttributedTo",
@@ -20851,6 +21738,114 @@ module Archivist_engines = struct
   let to_model value =
     Models.decode Models.archivist_engines
       (Yojson.Raw.to_string (to_json value))
+end
+
+module Conversation = struct
+  type t = {
+    conversation_id : string;
+    title : string;
+    name : string option;
+    turns : Conversation_turn.t list;
+    runs : Conversation_run.t list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      title = required reader string "title";
+      name = maybe reader string "name";
+      turns = required reader (list (record Conversation_turn.project)) "turns";
+      runs = required reader (list (record Conversation_run.project)) "runs";
+    }
+
+  let of_model (model : [ `Conversation ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("title", Some (json_string value.title));
+        ("name", Option.map json_string value.name);
+        ("turns", Some ((json_list Conversation_turn.to_json) value.turns));
+        ("runs", Some ((json_list Conversation_run.to_json) value.runs));
+      ]
+
+  let to_model value =
+    Models.decode Models.conversation (Yojson.Raw.to_string (to_json value))
+end
+
+module List_conversations_response = struct
+  type t = {
+    conversations : Conversation_summary.t list;
+    total : int;
+    offset : int;
+    limit : int;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversations =
+        required reader
+          (list (record Conversation_summary.project))
+          "conversations";
+      total = required reader int "total";
+      offset = required reader int "offset";
+      limit = required reader int "limit";
+    }
+
+  let of_model (model : [ `ListConversationsResponse ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "conversations",
+          Some ((json_list Conversation_summary.to_json) value.conversations) );
+        ("total", Some (json_int value.total));
+        ("offset", Some (json_int value.offset));
+        ("limit", Some (json_int value.limit));
+      ]
+
+  let to_model value =
+    Models.decode Models.list_conversations_response
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Tool_call_made = struct
+  type t = {
+    call_id : string;
+    tool : string;
+    arguments : Tool_arguments.t;
+    result : Tool_call_result.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      call_id = required reader string "callId";
+      tool = required reader string "tool";
+      arguments = required reader (tabled Tool_arguments.of_json) "arguments";
+      result = maybe reader (record Tool_call_result.project) "result";
+    }
+
+  let of_model (model : [ `ToolCallMade ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("callId", Some (json_string value.call_id));
+        ("tool", Some (json_string value.tool));
+        ( "arguments",
+          Some ((json_tabled Tool_arguments.to_json) value.arguments) );
+        ("result", Option.map Tool_call_result.to_json value.result);
+      ]
+
+  let to_model value =
+    Models.decode Models.tool_call_made (Yojson.Raw.to_string (to_json value))
 end
 
 module Anchored_text_write = struct
@@ -21423,6 +22418,51 @@ module Resource_descriptor_representations = struct
     | List value -> (json_list Representation.to_json) value
 end
 
+module Incoming_reference = struct
+  type t =
+    | AnnotationReference of Annotation_reference.t
+    | ConversationReference of Conversation_reference.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "kind"; "id"; "target" ];
+          allowed = None;
+          fixed = [ ("kind", [ Text_value "annotation" ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "kind"; "conversationId" ];
+          allowed = None;
+          fixed = [ ("kind", [ Text_value "conversation" ]) ];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> AnnotationReference ((record Annotation_reference.project) value)
+    | 1 -> ConversationReference ((record Conversation_reference.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `IncomingReference ] Models.t) =
+    read (Models.json model)
+
+  let to_json = function
+    | AnnotationReference value -> Annotation_reference.to_json value
+    | ConversationReference value -> Conversation_reference.to_json value
+
+  let to_model value =
+    Models.decode Models.incoming_reference
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Job_stored_progress = struct
   type t =
     | JobProgress of Job_progress.t
@@ -21732,6 +22772,8 @@ module Conformance_step = struct
                   Text_value "description";
                   Text_value "annotations";
                   Text_value "anchored-text";
+                  Text_value "conversation";
+                  Text_value "conversation-run";
                   Text_value "uploaded";
                   Text_value "added";
                   Text_value "refuse";
@@ -22464,25 +23506,39 @@ module Browse_events_result = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Gather_referenced_by_result = struct
-  type t = { response : Get_referenced_by_response.t }
+module Get_referenced_by_response = struct
+  type t = {
+    referenced_by : Incoming_reference.t list;
+    total : int;
+    offset : int;
+    limit : int;
+  }
 
   let project fields =
     let reader = start fields in
     {
-      response =
-        required reader (record Get_referenced_by_response.project) "response";
+      referenced_by =
+        required reader (list Incoming_reference.read) "referencedBy";
+      total = required reader int "total";
+      offset = required reader int "offset";
+      limit = required reader int "limit";
     }
 
-  let of_model (model : [ `GatherReferencedByResult ] Models.t) =
+  let of_model (model : [ `GetReferencedByResponse ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
-      [ ("response", Some (Get_referenced_by_response.to_json value.response)) ]
+      [
+        ( "referencedBy",
+          Some ((json_list Incoming_reference.to_json) value.referenced_by) );
+        ("total", Some (json_int value.total));
+        ("offset", Some (json_int value.offset));
+        ("limit", Some (json_int value.limit));
+      ]
 
   let to_model value =
-    Models.decode Models.gather_referenced_by_result
+    Models.decode Models.get_referenced_by_response
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -22512,6 +23568,7 @@ module Resource_descriptor = struct
     archived : bool option;
     entity_types : string list option;
     is_draft : bool option;
+    made_as : Enums.Made_as.t option;
     source_annotation_id : string option;
     source_resource_id : string option;
     originated_from : Resource_origin.t option;
@@ -22554,6 +23611,7 @@ module Resource_descriptor = struct
         archived = maybe reader bool "archived";
         entity_types = maybe reader (list string) "entityTypes";
         is_draft = maybe reader bool "isDraft";
+        made_as = maybe reader (enum Enums.Made_as.of_string) "madeAs";
         source_annotation_id = maybe reader string "sourceAnnotationId";
         source_resource_id = maybe reader string "sourceResourceId";
         originated_from =
@@ -22603,6 +23661,7 @@ module Resource_descriptor = struct
         ("archived", Option.map json_bool value.archived);
         ("entityTypes", Option.map (json_list json_string) value.entity_types);
         ("isDraft", Option.map json_bool value.is_draft);
+        ("madeAs", Option.map (json_enum Enums.Made_as.to_string) value.made_as);
         ("sourceAnnotationId", Option.map json_string value.source_annotation_id);
         ("sourceResourceId", Option.map json_string value.source_resource_id);
         ( "originatedFrom",
@@ -22641,6 +23700,7 @@ module Scored_resource = struct
     archived : bool option;
     entity_types : string list option;
     is_draft : bool option;
+    made_as : Enums.Made_as.t option;
     source_annotation_id : string option;
     source_resource_id : string option;
     originated_from : Resource_origin.t option;
@@ -22685,6 +23745,7 @@ module Scored_resource = struct
         archived = maybe reader bool "archived";
         entity_types = maybe reader (list string) "entityTypes";
         is_draft = maybe reader bool "isDraft";
+        made_as = maybe reader (enum Enums.Made_as.of_string) "madeAs";
         source_annotation_id = maybe reader string "sourceAnnotationId";
         source_resource_id = maybe reader string "sourceResourceId";
         originated_from =
@@ -22736,6 +23797,7 @@ module Scored_resource = struct
         ("archived", Option.map json_bool value.archived);
         ("entityTypes", Option.map (json_list json_string) value.entity_types);
         ("isDraft", Option.map json_bool value.is_draft);
+        ("madeAs", Option.map (json_enum Enums.Made_as.to_string) value.made_as);
         ("sourceAnnotationId", Option.map json_string value.source_annotation_id);
         ("sourceResourceId", Option.map json_string value.source_resource_id);
         ( "originatedFrom",
@@ -22793,6 +23855,67 @@ module Job_running = struct
 
   let to_model value =
     Models.decode Models.job_running (Yojson.Raw.to_string (to_json value))
+end
+
+module Browse_conversations_result = struct
+  type t = { response : List_conversations_response.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      response =
+        required reader (record List_conversations_response.project) "response";
+    }
+
+  let of_model (model : [ `BrowseConversationsResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("response", Some (List_conversations_response.to_json value.response));
+      ]
+
+  let to_model value =
+    Models.decode Models.browse_conversations_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Tool_calls_made = struct
+  type t = {
+    said : string option;
+    calls : Tool_call_made.t list;
+    by : Agent.t;
+    instrument : Instrument.t list option;
+    called : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      said = maybe reader string "said";
+      calls = required reader (list (record Tool_call_made.project)) "calls";
+      by = required reader Agent.read "by";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      called = required reader string "called";
+    }
+
+  let of_model (model : [ `ToolCallsMade ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("said", Option.map json_string value.said);
+        ("calls", Some ((json_list Tool_call_made.to_json) value.calls));
+        ("by", Some (Agent.to_json value.by));
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("called", Some (json_string value.called));
+      ]
+
+  let to_model value =
+    Models.decode Models.tool_calls_made (Yojson.Raw.to_string (to_json value))
 end
 
 module Archivist_config = struct
@@ -23713,6 +24836,28 @@ module Clone_resource_with_token_response = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Gather_referenced_by_result = struct
+  type t = { response : Get_referenced_by_response.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      response =
+        required reader (record Get_referenced_by_response.project) "response";
+    }
+
+  let of_model (model : [ `GatherReferencedByResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [ ("response", Some (Get_referenced_by_response.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.gather_referenced_by_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Get_resource_by_token_response = struct
   type t = { source_resource : Resource_descriptor.t; expires_at : string }
 
@@ -23867,6 +25012,37 @@ module Job_claimed_result = struct
 
   let to_model value =
     Models.decode Models.job_claimed_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Conversation_run_detail = struct
+  type t = {
+    conversation_id : string;
+    run : Conversation_run.t;
+    steps : Tool_calls_made.t list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      conversation_id = required reader string "conversationId";
+      run = required reader (record Conversation_run.project) "run";
+      steps = required reader (list (record Tool_calls_made.project)) "steps";
+    }
+
+  let of_model (model : [ `ConversationRunDetail ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("conversationId", Some (json_string value.conversation_id));
+        ("run", Some (Conversation_run.to_json value.run));
+        ("steps", Some ((json_list Tool_calls_made.to_json) value.steps));
+      ]
+
+  let to_model value =
+    Models.decode Models.conversation_run_detail
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -26073,6 +27249,7 @@ module Conformance_held_job_description = struct
                   Text_value "audio/webm";
                   Text_value "audio/aac";
                   Text_value "audio/flac";
+                  Text_value "audio/mp4";
                   Text_value "text/javascript";
                   Text_value "application/javascript";
                   Text_value "text/x-typescript";

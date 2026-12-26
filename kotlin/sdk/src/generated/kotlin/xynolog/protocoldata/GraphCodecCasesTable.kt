@@ -244,6 +244,23 @@ internal object GraphCodecCasesAnnotationUpdatedSerializer : SignatureUnionSeria
     },
 )
 
+/** `made_as` of the model of GraphCodecCases. */
+@Generated
+@Serializable
+public enum class GraphCodecCasesMadeAs(
+    /** The value as the wire spells it. */
+    public val value: String,
+) {
+    @SerialName("message")
+    Message("message"),
+
+    @SerialName("instructions")
+    Instructions("instructions"),
+
+    @SerialName("tool-definitions")
+    ToolDefinitions("tool-definitions"),
+}
+
 /** `stored_properties` of the model of GraphCodecCases. */
 @Generated
 @Serializable
@@ -256,6 +273,7 @@ public data class GraphCodecCasesStoredProperties(
     public val created: String,
     public val contentChecksum: String,
     public val storageUri: String? = null,
+    public val madeAs: GraphCodecCasesMadeAs? = null,
 )
 
 /** `stored_json` of the model of GraphCodecCases. */
@@ -342,6 +360,7 @@ public data class GraphCodecCasesResourceReadReadProperties(
     public val created: String? = null,
     public val contentChecksum: String? = null,
     public val storageUri: String,
+    public val madeAs: GraphCodecCasesMadeAs? = null,
     public val creator: String? = null,
 )
 
@@ -408,6 +427,41 @@ internal object GraphCodecCasesResourceReadSerializer : SignatureUnionSerializer
     },
 )
 
+/** `conversation_stored_properties` of the model of GraphCodecCases. */
+@Generated
+@Serializable
+public data class GraphCodecCasesConversationStoredProperties(
+    public val id: String,
+    public val created: String,
+)
+
+/** `conversation_stored` of the model of GraphCodecCases. */
+@Generated
+@Serializable
+public data class GraphCodecCasesConversationStored(
+    public val conversationId: String,
+    public val began: String,
+    public val properties: GraphCodecCasesConversationStoredProperties,
+)
+
+/** `turn_stored_properties` of the model of GraphCodecCases. */
+@Generated
+@Serializable
+public data class GraphCodecCasesTurnStoredProperties(
+    public val id: String,
+    public val conversationId: String,
+    public val turnId: String,
+)
+
+/** `turn_stored` of the model of GraphCodecCases. */
+@Generated
+@Serializable
+public data class GraphCodecCasesTurnStored(
+    public val conversationId: String,
+    public val turnId: String,
+    public val properties: GraphCodecCasesTurnStoredProperties,
+)
+
 /** `cases_item` of the model of GraphCodecCases. */
 @Generated
 @Serializable
@@ -418,6 +472,8 @@ public data class GraphCodecCasesCasesItem(
     public val annotationUpdated: GraphCodecCasesAnnotationUpdated? = null,
     public val resourceStored: GraphCodecCasesResourceStored? = null,
     public val resourceRead: GraphCodecCasesResourceRead? = null,
+    public val conversationStored: GraphCodecCasesConversationStored? = null,
+    public val turnStored: GraphCodecCasesTurnStored? = null,
 )
 
 /** The table, as its schema's model states it. */

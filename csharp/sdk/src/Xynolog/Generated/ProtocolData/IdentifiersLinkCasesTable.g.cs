@@ -38,15 +38,23 @@ public sealed record IdentifiersLinkCasesPrincipal
     [global::Xynolog.Serialization.Wire("principalDid")] public required string PrincipalDid { get; init; }
 }
 
-[global::Xynolog.Serialization.WireUnion(typeof(IdentifiersLinkCasesNames.KnowledgeBase), typeof(IdentifiersLinkCasesNames.Resource), typeof(IdentifiersLinkCasesNames.Annotation), typeof(IdentifiersLinkCasesNames.Vocabulary), typeof(IdentifiersLinkCasesNames.Principal))]
+[global::Xynolog.Serialization.WireObject]
+public sealed record IdentifiersLinkCasesConversation
+{
+    [global::Xynolog.Serialization.Wire("kind")] public string Kind => "conversation";
+    [global::Xynolog.Serialization.Wire("conversationId")] public required string ConversationId { get; init; }
+}
+
+[global::Xynolog.Serialization.WireUnion(typeof(IdentifiersLinkCasesNames.KnowledgeBase), typeof(IdentifiersLinkCasesNames.Resource), typeof(IdentifiersLinkCasesNames.Annotation), typeof(IdentifiersLinkCasesNames.Vocabulary), typeof(IdentifiersLinkCasesNames.Principal), typeof(IdentifiersLinkCasesNames.Conversation))]
 public closed record IdentifiersLinkCasesNames
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["kind"], ["kind"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("knowledge-base")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "resourceId"], ["kind", "resourceId"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("resource")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "resourceId", "annotationId"], ["kind", "resourceId", "annotationId"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("annotation")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind"], ["kind"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("vocabulary")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "principalDid"], ["kind", "principalDid"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("principal")])], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["kind"], ["kind"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("knowledge-base")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "resourceId"], ["kind", "resourceId"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("resource")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "resourceId", "annotationId"], ["kind", "resourceId", "annotationId"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("annotation")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind"], ["kind"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("vocabulary")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "principalDid"], ["kind", "principalDid"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("principal")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "conversationId"], ["kind", "conversationId"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("conversation")])], null)]];
     public sealed record KnowledgeBase(global::Xynolog.Protocol.IdentifiersLinkCasesKnowledgeBase Value) : IdentifiersLinkCasesNames;
     public sealed record Resource(global::Xynolog.Protocol.IdentifiersLinkCasesResource Value) : IdentifiersLinkCasesNames;
     public sealed record Annotation(global::Xynolog.Protocol.IdentifiersLinkCasesAnnotation Value) : IdentifiersLinkCasesNames;
     public sealed record Vocabulary(global::Xynolog.Protocol.IdentifiersLinkCasesVocabulary Value) : IdentifiersLinkCasesNames;
     public sealed record Principal(global::Xynolog.Protocol.IdentifiersLinkCasesPrincipal Value) : IdentifiersLinkCasesNames;
+    public sealed record Conversation(global::Xynolog.Protocol.IdentifiersLinkCasesConversation Value) : IdentifiersLinkCasesNames;
 }
 
 [global::Xynolog.Serialization.WireObject]

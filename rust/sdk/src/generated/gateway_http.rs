@@ -5,15 +5,18 @@
 pub enum Method {
     Get,
     Post,
+    Put,
 }
 
 /// An operation of the gateway: its method, its path (a `{name}` for each
-/// parameter, which the caller fills), and the media types it sends and
-/// answers with, if it has a body.
+/// parameter, which the caller fills), whether it is asked with an
+/// `Idempotency-Key`, and the media types it sends and answers with, if it
+/// has a body.
 #[derive(Clone, Copy, Debug)]
 pub struct Route {
     pub method: Method,
     pub path: &'static str,
+    pub keyed: bool,
     pub sends: Option<&'static str>,
     pub answers: Option<&'static str>,
 }
@@ -22,6 +25,7 @@ pub struct Route {
 pub const GET_HEALTH: Route = Route {
     method: Method::Get,
     path: "/api/health",
+    keyed: false,
     sends: None,
     answers: Some("application/json"),
 };
@@ -30,6 +34,7 @@ pub const GET_HEALTH: Route = Route {
 pub const GET_HEALTH_AT_ROOT: Route = Route {
     method: Method::Get,
     path: "/",
+    keyed: false,
     sends: None,
     answers: Some("application/json"),
 };
@@ -38,6 +43,7 @@ pub const GET_HEALTH_AT_ROOT: Route = Route {
 pub const GET_OPEN_API_DOCUMENT: Route = Route {
     method: Method::Get,
     path: "/api/openapi.json",
+    keyed: false,
     sends: None,
     answers: Some("application/json"),
 };
@@ -46,6 +52,7 @@ pub const GET_OPEN_API_DOCUMENT: Route = Route {
 pub const GET_PROTECTED_RESOURCE_METADATA: Route = Route {
     method: Method::Get,
     path: "/.well-known/oauth-protected-resource",
+    keyed: false,
     sends: None,
     answers: Some("application/json"),
 };
@@ -54,6 +61,7 @@ pub const GET_PROTECTED_RESOURCE_METADATA: Route = Route {
 pub const CREATE_MEDIA_TOKEN: Route = Route {
     method: Method::Post,
     path: "/api/tokens/media",
+    keyed: false,
     sends: Some("application/json"),
     answers: Some("application/json"),
 };
@@ -62,6 +70,7 @@ pub const CREATE_MEDIA_TOKEN: Route = Route {
 pub const GET_CURRENT_USER: Route = Route {
     method: Method::Get,
     path: "/api/users/me",
+    keyed: false,
     sends: None,
     answers: Some("application/json"),
 };
@@ -70,6 +79,7 @@ pub const GET_CURRENT_USER: Route = Route {
 pub const GET_STATUS: Route = Route {
     method: Method::Get,
     path: "/api/status",
+    keyed: false,
     sends: None,
     answers: Some("application/json"),
 };
@@ -78,6 +88,7 @@ pub const GET_STATUS: Route = Route {
 pub const SUBSCRIBE_TO_BUS: Route = Route {
     method: Method::Post,
     path: "/bus/subscribe",
+    keyed: false,
     sends: Some("application/json"),
     answers: Some("text/event-stream"),
 };
@@ -86,6 +97,7 @@ pub const SUBSCRIBE_TO_BUS: Route = Route {
 pub const EMIT_ON_BUS: Route = Route {
     method: Method::Post,
     path: "/bus/emit",
+    keyed: true,
     sends: Some("application/json"),
     answers: Some("application/json"),
 };
@@ -94,6 +106,7 @@ pub const EMIT_ON_BUS: Route = Route {
 pub const UPLOAD_RESOURCE: Route = Route {
     method: Method::Post,
     path: "/resources",
+    keyed: true,
     sends: Some("multipart/form-data"),
     answers: Some("application/json"),
 };
@@ -102,6 +115,7 @@ pub const UPLOAD_RESOURCE: Route = Route {
 pub const GET_RESOURCE_REPRESENTATION: Route = Route {
     method: Method::Get,
     path: "/resources/{id}",
+    keyed: false,
     sends: None,
     answers: Some("*/*"),
 };
@@ -110,6 +124,7 @@ pub const GET_RESOURCE_REPRESENTATION: Route = Route {
 pub const UPLOAD_REPRESENTATION: Route = Route {
     method: Method::Post,
     path: "/resources/{id}/representations",
+    keyed: true,
     sends: Some("multipart/form-data"),
     answers: Some("application/json"),
 };
@@ -118,6 +133,7 @@ pub const UPLOAD_REPRESENTATION: Route = Route {
 pub const GET_RESOURCE_JSON_LD: Route = Route {
     method: Method::Get,
     path: "/resources/{id}/jsonld",
+    keyed: false,
     sends: None,
     answers: Some("application/ld+json"),
 };
@@ -126,6 +142,7 @@ pub const GET_RESOURCE_JSON_LD: Route = Route {
 pub const GET_RESOURCE_ANNOTATIONS: Route = Route {
     method: Method::Get,
     path: "/resources/{id}/annotations",
+    keyed: false,
     sends: None,
     answers: Some("application/json"),
 };
@@ -134,6 +151,7 @@ pub const GET_RESOURCE_ANNOTATIONS: Route = Route {
 pub const GET_RESOURCE_ANCHORED_TEXT: Route = Route {
     method: Method::Get,
     path: "/resources/{id}/anchored-text",
+    keyed: false,
     sends: None,
     answers: Some("application/json"),
 };
@@ -142,8 +160,45 @@ pub const GET_RESOURCE_ANCHORED_TEXT: Route = Route {
 pub const GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN: Route = Route {
     method: Method::Get,
     path: "/api/resources/{id}",
+    keyed: false,
     sends: None,
     answers: Some("*/*"),
+};
+
+/// `getConversation`.
+pub const GET_CONVERSATION: Route = Route {
+    method: Method::Get,
+    path: "/conversations/{conversationId}",
+    keyed: false,
+    sends: None,
+    answers: Some("application/json"),
+};
+
+/// `uploadMessage`.
+pub const UPLOAD_MESSAGE: Route = Route {
+    method: Method::Put,
+    path: "/conversations/{conversationId}/turns/{turnId}",
+    keyed: false,
+    sends: Some("multipart/form-data"),
+    answers: Some("application/json"),
+};
+
+/// `getConversationRun`.
+pub const GET_CONVERSATION_RUN: Route = Route {
+    method: Method::Get,
+    path: "/conversations/{conversationId}/runs/{runId}",
+    keyed: false,
+    sends: None,
+    answers: Some("application/json"),
+};
+
+/// `uploadGivenText`.
+pub const UPLOAD_GIVEN_TEXT: Route = Route {
+    method: Method::Post,
+    path: "/given-texts",
+    keyed: false,
+    sends: Some("multipart/form-data"),
+    answers: Some("application/json"),
 };
 
 pub const REQUEST_HEADER_IDEMPOTENCY_KEY: &str = "Idempotency-Key";
@@ -298,6 +353,82 @@ impl RepresentationUploadField {
     }
 }
 
+/// A member of a `MessageUpload`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MessageUploadField {
+    Name,
+    File,
+    Format,
+    PriorTurnId,
+    RunId,
+    Instrument,
+}
+
+impl MessageUploadField {
+    /// Every member, in the schema's order.
+    pub const ALL: [MessageUploadField; 6] = [
+        MessageUploadField::Name,
+        MessageUploadField::File,
+        MessageUploadField::Format,
+        MessageUploadField::PriorTurnId,
+        MessageUploadField::RunId,
+        MessageUploadField::Instrument,
+    ];
+
+    /// The name the member is sent under.
+    pub const fn name(self) -> &'static str {
+        match self {
+            MessageUploadField::Name => "name",
+            MessageUploadField::File => "file",
+            MessageUploadField::Format => "format",
+            MessageUploadField::PriorTurnId => "priorTurnId",
+            MessageUploadField::RunId => "runId",
+            MessageUploadField::Instrument => "instrument",
+        }
+    }
+
+    /// Whether every upload sends it.
+    pub const fn required(self) -> bool {
+        match self {
+            MessageUploadField::Name => true,
+            MessageUploadField::File => true,
+            MessageUploadField::Format => true,
+            MessageUploadField::PriorTurnId => false,
+            MessageUploadField::RunId => false,
+            MessageUploadField::Instrument => false,
+        }
+    }
+}
+
+/// A member of a `GivenTextUpload`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GivenTextUploadField {
+    MadeAs,
+    File,
+}
+
+impl GivenTextUploadField {
+    /// Every member, in the schema's order.
+    pub const ALL: [GivenTextUploadField; 2] =
+        [GivenTextUploadField::MadeAs, GivenTextUploadField::File];
+
+    /// The name the member is sent under.
+    pub const fn name(self) -> &'static str {
+        match self {
+            GivenTextUploadField::MadeAs => "madeAs",
+            GivenTextUploadField::File => "file",
+        }
+    }
+
+    /// Whether every upload sends it.
+    pub const fn required(self) -> bool {
+        match self {
+            GivenTextUploadField::MadeAs => true,
+            GivenTextUploadField::File => true,
+        }
+    }
+}
+
 /// The form a service account posts with a client secret, each member
 /// by its name, in the schema's order.
 pub fn client_secret_form<'a>(
@@ -312,4 +443,13 @@ pub fn client_secret_form<'a>(
         ("client_id", client_id),
         ("client_secret", client_secret),
     ]
+}
+
+/// The media type a text a model is given is sent as, by which text it
+/// is: what the knowledge base keeps it as.
+pub const fn given_text_format(made_as: crate::types::GivenTextKind) -> &'static str {
+    match made_as {
+        crate::types::GivenTextKind::Instructions => "text/plain",
+        crate::types::GivenTextKind::ToolDefinitions => "application/json",
+    }
 }

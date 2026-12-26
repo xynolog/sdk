@@ -460,4 +460,147 @@ let () =
     (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:a%zz"));
   Alcotest.check Alcotest.bool "KbDid: two, and not one" false
     (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:a%2"));
+  Alcotest.check Alcotest.bool "ConversationId: a UUID is one" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Conversation_id.of_string
+          "0b7c4a52-9d1e-4f63-8a57-2f1f0c6f7e3d"));
+  Alcotest.check Alcotest.bool
+    "ConversationId: whoever begins a conversation chooses its id" true
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "_c-1"));
+  Alcotest.check Alcotest.bool "ConversationId: 128 characters" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Conversation_id.of_string
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+  Alcotest.check Alcotest.bool "ConversationId: an id names something" false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string ""));
+  Alcotest.check Alcotest.bool
+    "ConversationId: a conversation is a folder named by its id, and this \
+     names the one above"
+    false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string ".."));
+  Alcotest.check Alcotest.bool
+    "ConversationId: no capital: where the file system ignores case, the \
+     folders of `C-1` and `c-1` are one"
+    false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "C-1"));
+  Alcotest.check Alcotest.bool "ConversationId: no `.` at all" false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "a.json"));
+  Alcotest.check Alcotest.bool "ConversationId: an id is one segment of a path"
+    false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "a/b"));
+  Alcotest.check Alcotest.bool "ConversationId: no whitespace" false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "a b"));
+  Alcotest.check Alcotest.bool "ConversationId: a line end is whitespace too"
+    false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "abc\n"));
+  Alcotest.check Alcotest.bool "ConversationId: nothing already encoded" false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "a%2Fb"));
+  Alcotest.check Alcotest.bool "ConversationId: ASCII only: one spelling" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Conversation_id.of_string "na\195\175ve"));
+  Alcotest.check Alcotest.bool "ConversationId: 129 characters" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Conversation_id.of_string
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+  Alcotest.check Alcotest.bool "TurnId: a UUID is one" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Turn_id.of_string
+          "0b7c4a52-9d1e-4f63-8a57-2f1f0c6f7e3d"));
+  Alcotest.check Alcotest.bool
+    "TurnId: it names no folder, so it may have a capital" true
+    (Result.is_ok (Xynolog.Identifiers.Turn_id.of_string "T-1"));
+  Alcotest.check Alcotest.bool
+    "TurnId: a turn's id is its own within its conversation, so a number will \
+     do"
+    true
+    (Result.is_ok (Xynolog.Identifiers.Turn_id.of_string "1"));
+  Alcotest.check Alcotest.bool "TurnId: 128 characters" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Turn_id.of_string
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+  Alcotest.check Alcotest.bool "TurnId: an id names something" false
+    (Result.is_ok (Xynolog.Identifiers.Turn_id.of_string ""));
+  Alcotest.check Alcotest.bool
+    "TurnId: an id is one segment of a path, and this one is a step up" false
+    (Result.is_ok (Xynolog.Identifiers.Turn_id.of_string ".."));
+  Alcotest.check Alcotest.bool "TurnId: no `.` at all" false
+    (Result.is_ok (Xynolog.Identifiers.Turn_id.of_string "a.json"));
+  Alcotest.check Alcotest.bool "TurnId: an id is one segment of a path" false
+    (Result.is_ok (Xynolog.Identifiers.Turn_id.of_string "a/b"));
+  Alcotest.check Alcotest.bool "TurnId: no whitespace" false
+    (Result.is_ok (Xynolog.Identifiers.Turn_id.of_string "a b"));
+  Alcotest.check Alcotest.bool "TurnId: a line end is whitespace too" false
+    (Result.is_ok (Xynolog.Identifiers.Turn_id.of_string "abc\n"));
+  Alcotest.check Alcotest.bool "TurnId: nothing already encoded" false
+    (Result.is_ok (Xynolog.Identifiers.Turn_id.of_string "a%2Fb"));
+  Alcotest.check Alcotest.bool "TurnId: ASCII only: one spelling" false
+    (Result.is_ok (Xynolog.Identifiers.Turn_id.of_string "na\195\175ve"));
+  Alcotest.check Alcotest.bool "TurnId: 129 characters" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Turn_id.of_string
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+  Alcotest.check Alcotest.bool "RunId: a UUID is one" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Run_id.of_string
+          "0b7c4a52-9d1e-4f63-8a57-2f1f0c6f7e3d"));
+  Alcotest.check Alcotest.bool
+    "RunId: a run's id is its own within its conversation" true
+    (Result.is_ok (Xynolog.Identifiers.Run_id.of_string "run_1"));
+  Alcotest.check Alcotest.bool "RunId: 128 characters" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Run_id.of_string
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+  Alcotest.check Alcotest.bool "RunId: an id names something" false
+    (Result.is_ok (Xynolog.Identifiers.Run_id.of_string ""));
+  Alcotest.check Alcotest.bool
+    "RunId: an id is one segment of a path, and this one is a step up" false
+    (Result.is_ok (Xynolog.Identifiers.Run_id.of_string ".."));
+  Alcotest.check Alcotest.bool "RunId: no `.` at all" false
+    (Result.is_ok (Xynolog.Identifiers.Run_id.of_string "a.json"));
+  Alcotest.check Alcotest.bool "RunId: an id is one segment of a path" false
+    (Result.is_ok (Xynolog.Identifiers.Run_id.of_string "a/b"));
+  Alcotest.check Alcotest.bool "RunId: no whitespace" false
+    (Result.is_ok (Xynolog.Identifiers.Run_id.of_string "a b"));
+  Alcotest.check Alcotest.bool "RunId: a line end is whitespace too" false
+    (Result.is_ok (Xynolog.Identifiers.Run_id.of_string "abc\n"));
+  Alcotest.check Alcotest.bool "RunId: nothing already encoded" false
+    (Result.is_ok (Xynolog.Identifiers.Run_id.of_string "a%2Fb"));
+  Alcotest.check Alcotest.bool "RunId: ASCII only: one spelling" false
+    (Result.is_ok (Xynolog.Identifiers.Run_id.of_string "na\195\175ve"));
+  Alcotest.check Alcotest.bool "RunId: 129 characters" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Run_id.of_string
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+  Alcotest.check Alcotest.bool "CallId: a UUID is one" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Call_id.of_string
+          "0b7c4a52-9d1e-4f63-8a57-2f1f0c6f7e3d"));
+  Alcotest.check Alcotest.bool
+    "CallId: a model's own id for a call, where it is of this form" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Call_id.of_string "toolu_01A09q90qw90lq917835lq9"));
+  Alcotest.check Alcotest.bool "CallId: 128 characters" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Call_id.of_string
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+  Alcotest.check Alcotest.bool "CallId: an id names something" false
+    (Result.is_ok (Xynolog.Identifiers.Call_id.of_string ""));
+  Alcotest.check Alcotest.bool "CallId: no `.`, however many" false
+    (Result.is_ok (Xynolog.Identifiers.Call_id.of_string ".."));
+  Alcotest.check Alcotest.bool "CallId: no `.` at all" false
+    (Result.is_ok (Xynolog.Identifiers.Call_id.of_string "a.json"));
+  Alcotest.check Alcotest.bool "CallId: an id is one segment of a path" false
+    (Result.is_ok (Xynolog.Identifiers.Call_id.of_string "a/b"));
+  Alcotest.check Alcotest.bool "CallId: no whitespace" false
+    (Result.is_ok (Xynolog.Identifiers.Call_id.of_string "a b"));
+  Alcotest.check Alcotest.bool "CallId: a line end is whitespace too" false
+    (Result.is_ok (Xynolog.Identifiers.Call_id.of_string "abc\n"));
+  Alcotest.check Alcotest.bool "CallId: nothing already encoded" false
+    (Result.is_ok (Xynolog.Identifiers.Call_id.of_string "a%2Fb"));
+  Alcotest.check Alcotest.bool "CallId: ASCII only: one spelling" false
+    (Result.is_ok (Xynolog.Identifiers.Call_id.of_string "na\195\175ve"));
+  Alcotest.check Alcotest.bool "CallId: 129 characters" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Call_id.of_string
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
   ()

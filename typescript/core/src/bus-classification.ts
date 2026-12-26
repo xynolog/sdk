@@ -88,6 +88,11 @@ export const CHANNEL_ATTRS = {
     direction: 'inbound',
     delivery: 'positioned',
   },
+  'yield:turn-added': {
+    recorded: true,
+    direction: 'inbound',
+    delivery: 'passing',
+  },
   'yield:create': {
     recorded: false,
     direction: 'outbound',
@@ -185,6 +190,22 @@ export const CHANNEL_ATTRS = {
     direction: 'inbound',
     delivery: 'correlated',
   },
+  'yield:add-turn': {
+    recorded: false,
+    direction: 'outbound',
+    writes: true,
+    delivery: 'passing',
+  },
+  'yield:add-turn-ok': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'yield:add-turn-failed': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
   'mark:added': {
     recorded: true,
     direction: 'inbound',
@@ -219,6 +240,11 @@ export const CHANNEL_ATTRS = {
     recorded: true,
     direction: 'inbound',
     delivery: 'positioned',
+  },
+  'mark:conversation-named': {
+    recorded: true,
+    direction: 'inbound',
+    delivery: 'passing',
   },
   'mark:create-request': {
     recorded: false,
@@ -318,6 +344,22 @@ export const CHANNEL_ATTRS = {
     delivery: 'correlated',
   },
   'mark:update-entity-types-failed': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'mark:name-conversation': {
+    recorded: false,
+    direction: 'outbound',
+    writes: true,
+    delivery: 'passing',
+  },
+  'mark:name-conversation-ok': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'mark:name-conversation-failed': {
     recorded: false,
     direction: 'inbound',
     delivery: 'correlated',
@@ -707,6 +749,22 @@ export const CHANNEL_ATTRS = {
     direction: 'inbound',
     delivery: 'correlated',
   },
+  'browse:conversations-requested': {
+    recorded: false,
+    direction: 'outbound',
+    writes: false,
+    delivery: 'passing',
+  },
+  'browse:conversations-result': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'browse:conversations-failed': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
   'browse:click': {
     recorded: false,
     direction: 'inbound',
@@ -906,6 +964,90 @@ export const CHANNEL_ATTRS = {
     delivery: 'correlated',
   },
   'job:cancel-failed': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'conversation:run-started': {
+    recorded: true,
+    direction: 'inbound',
+    delivery: 'passing',
+  },
+  'conversation:tools-called': {
+    recorded: true,
+    direction: 'inbound',
+    delivery: 'passing',
+  },
+  'conversation:tool-returned': {
+    recorded: true,
+    direction: 'inbound',
+    delivery: 'passing',
+  },
+  'conversation:run-ended': {
+    recorded: true,
+    direction: 'inbound',
+    delivery: 'passing',
+  },
+  'conversation:start-run': {
+    recorded: false,
+    direction: 'outbound',
+    writes: true,
+    delivery: 'passing',
+  },
+  'conversation:start-run-ok': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'conversation:start-run-failed': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'conversation:call-tools': {
+    recorded: false,
+    direction: 'outbound',
+    writes: true,
+    delivery: 'passing',
+  },
+  'conversation:call-tools-ok': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'conversation:call-tools-failed': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'conversation:return-tool': {
+    recorded: false,
+    direction: 'outbound',
+    writes: true,
+    delivery: 'passing',
+  },
+  'conversation:return-tool-ok': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'conversation:return-tool-failed': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'conversation:end-run': {
+    recorded: false,
+    direction: 'outbound',
+    writes: true,
+    delivery: 'passing',
+  },
+  'conversation:end-run-ok': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'conversation:end-run-failed': {
     recorded: false,
     direction: 'inbound',
     delivery: 'correlated',

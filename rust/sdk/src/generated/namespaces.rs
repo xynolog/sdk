@@ -23,11 +23,16 @@ use crate::types::AnnotationSelector;
 use crate::types::AttributedEvent;
 use crate::types::BindBodyOperation;
 use crate::types::BindInitiateCommand;
+use crate::types::BrowseConversationsRequest;
 use crate::types::BrowseDirectoryRequestSort;
 use crate::types::BrowseDirectoryResultResponse;
 use crate::types::BrowseResourcesRequest;
+use crate::types::CallId;
 use crate::types::ClaimOptions;
 use crate::types::CloneResourceWithTokenResponse;
+use crate::types::Conversation;
+use crate::types::ConversationId;
+use crate::types::ConversationRunDetail;
 use crate::types::CreateAnnotationRequest;
 use crate::types::CreateFromTokenOptions;
 use crate::types::CreateResourceResponse;
@@ -48,6 +53,7 @@ use crate::types::JobListRequest;
 use crate::types::JobListResponse;
 use crate::types::JobPollOptions;
 use crate::types::KbDescription;
+use crate::types::ListConversationsResponse;
 use crate::types::ListResourcesResponse;
 use crate::types::MarkCreateOkResponse;
 use crate::types::MarkJobCompleteCommand;
@@ -61,6 +67,8 @@ use crate::types::MediaTokenResponse;
 use crate::types::Motivation;
 use crate::types::ProtectedResourceMetadata;
 use crate::types::PutBinaryRequest;
+use crate::types::PutGivenTextRequest;
+use crate::types::PutMessageRequest;
 use crate::types::PutRepresentationRequest;
 use crate::types::ReferencedByFilters;
 use crate::types::ResourceDescriptor;
@@ -69,8 +77,13 @@ use crate::types::ResourceId;
 use crate::types::ResourceRepresentation;
 use crate::types::ResourceRepresentationStream;
 use crate::types::ResourceSearchFilters;
+use crate::types::RunEnd;
+use crate::types::RunId;
 use crate::types::StatusResponse;
 use crate::types::TagSchema;
+use crate::types::ToolCall;
+use crate::types::ToolCallOutcome;
+use crate::types::TurnId;
 use crate::types::UserResponse;
 use crate::types::YieldJobCompleteCommand;
 
@@ -103,6 +116,16 @@ pub trait BrowseNamespace {
         resource_id: &ResourceId,
         annotation_id: &AnnotationId,
     ) -> Cached<Annotation>;
+    fn conversations(
+        &self,
+        filters: Option<BrowseConversationsRequest>,
+    ) -> Cached<ListConversationsResponse>;
+    fn conversation(&self, conversation_id: &ConversationId) -> Cached<Conversation>;
+    fn conversation_run(
+        &self,
+        conversation_id: &ConversationId,
+        run_id: &RunId,
+    ) -> Cached<ConversationRunDetail>;
     fn entity_types(&self) -> Cached<Vec<String>>;
     fn tag_schemas(&self) -> Cached<Vec<TagSchema>>;
     fn engines(&self) -> Cached<EnginesWithLimits>;
@@ -183,6 +206,12 @@ pub trait MarkNamespace {
         updated: Vec<String>,
         instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn name_conversation(
+        &self,
+        conversation_id: &ConversationId,
+        name: &str,
+        instrument: Option<Vec<Instrument>>,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
     fn delegate(
         &self,
         resource_id: &ResourceId,
@@ -252,7 +281,7 @@ pub trait MatchNamespace {
     ) -> Cached<MatchResourcesResponse>;
 }
 
-/// Creating resources: by upload, by a generation delegated as a job, by cloning.
+/// Creating resources: by upload, by a generation delegated as a job, by cloning; and adding to a conversation, whose messages are resources.
 pub trait YieldNamespace {
     fn resource(&self, data: PutBinaryRequest) -> Upload<CreateResourceResponse>;
     fn representation(
@@ -260,6 +289,22 @@ pub trait YieldNamespace {
         resource_id: &ResourceId,
         data: PutRepresentationRequest,
     ) -> Upload<AddRepresentationResponse>;
+    fn message(
+        &self,
+        conversation_id: &ConversationId,
+        turn_id: &TurnId,
+        data: PutMessageRequest,
+    ) -> Upload<CreateResourceResponse>;
+    fn turn(
+        &self,
+        conversation_id: &ConversationId,
+        turn_id: &TurnId,
+        resource_id: &ResourceId,
+        prior_turn_id: Option<&TurnId>,
+        run_id: Option<&RunId>,
+        instrument: Option<Vec<Instrument>>,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn given_text(&self, data: PutGivenTextRequest) -> Upload<CreateResourceResponse>;
     fn delegate(
         &self,
         params: GenerationJobParams,
@@ -324,6 +369,46 @@ pub trait JobNamespace {
     ) -> impl Future<Output = Result<JobListResponse, XynologError>> + Send;
     fn cancel(&self, job_id: &JobId) -> impl Future<Output = Result<bool, XynologError>> + Send;
     fn claim(&self, options: ClaimOptions) -> Claims;
+}
+
+/// Running a model over a conversation: what is recorded of a run before the model is asked, of each tool it calls before that is run, and of a run that ends with no answer. A run that answers is ended by its turn (`yield.message`).
+pub trait ConversationNamespace {
+    #[allow(clippy::too_many_arguments)]
+    fn start_run(
+        &self,
+        conversation_id: &ConversationId,
+        run_id: &RunId,
+        answers_turn_id: &TurnId,
+        shown_from_turn_id: &TurnId,
+        given_resource_ids: Vec<ResourceId>,
+        calls_shown_from_turn_id: Option<&TurnId>,
+        instrument: Option<Vec<Instrument>>,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn call_tools(
+        &self,
+        conversation_id: &ConversationId,
+        run_id: &RunId,
+        calls: Vec<ToolCall>,
+        said: Option<&str>,
+        instrument: Option<Vec<Instrument>>,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn return_tool(
+        &self,
+        conversation_id: &ConversationId,
+        run_id: &RunId,
+        call_id: &CallId,
+        outcome: ToolCallOutcome,
+        told: &str,
+        instrument: Option<Vec<Instrument>>,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn end_run(
+        &self,
+        conversation_id: &ConversationId,
+        run_id: &RunId,
+        outcome: RunEnd,
+        reason: Option<&str>,
+        instrument: Option<Vec<Instrument>>,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
 }
 
 /// The gateway's view of who is signed in. Present when the client was given a gateway.

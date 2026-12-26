@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.ArchivistLayout (ArchivistLayout (..), ArchivistLayoutAnchoredTextEntry (..), ArchivistLayoutAnchoredTextStamp (..), ArchivistLayoutEventFile (..), ArchivistLayoutProjections (..), ArchivistLayoutProjectionsFilesItem (..), ArchivistLayoutStorageUriIndex (..), ArchivistLayoutStreams (..), ArchivistLayoutStreamsPrincipal (..), ArchivistLayoutStreamsResource (..), ArchivistLayoutStreamsResourceTree (..), archivistLayoutStreamsResourceTreeText, ArchivistLayoutStreamsVocabulary (..), ArchivistLayoutView (..)) where
+module Xynolog.Internal.Generated.Models.ArchivistLayout (ArchivistLayout (..), ArchivistLayoutAnchoredTextEntry (..), ArchivistLayoutAnchoredTextStamp (..), ArchivistLayoutChosenFiles (..), ArchivistLayoutChosenFilesGivenText (..), ArchivistLayoutChosenFilesMessage (..), ArchivistLayoutEventFile (..), ArchivistLayoutProjections (..), ArchivistLayoutProjectionsFilesItem (..), ArchivistLayoutStorageUriIndex (..), ArchivistLayoutStreams (..), ArchivistLayoutStreamsConversation (..), ArchivistLayoutStreamsPrincipal (..), ArchivistLayoutStreamsResource (..), ArchivistLayoutStreamsResourceTree (..), archivistLayoutStreamsResourceTreeText, ArchivistLayoutStreamsVocabulary (..), ArchivistLayoutView (..)) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -11,6 +11,7 @@ import Data.Text (Text)
 data ArchivistLayout = ArchivistLayout
   { archivistLayoutComment :: Text,
     archivistLayoutStreams :: ArchivistLayoutStreams,
+    archivistLayoutChosenFiles :: ArchivistLayoutChosenFiles,
     archivistLayoutEventFile :: ArchivistLayoutEventFile,
     archivistLayoutStoredEvent :: Value,
     archivistLayoutView :: ArchivistLayoutView,
@@ -21,9 +22,9 @@ data ArchivistLayout = ArchivistLayout
   }
   deriving (Eq, Show)
 
-instance FromJSON ArchivistLayout where parseJSON = withObject "ArchivistLayout" (\fields -> ArchivistLayout <$> (fields .: "$comment") <*> (fields .: "streams") <*> (fields .: "eventFile") <*> (fields .: "storedEvent") <*> (fields .: "view") <*> (fields .: "projections") <*> (fields .: "storageUriIndex") <*> (fields .: "anchoredTextEntry") <*> (fields .: "anchoredTextStamp"))
+instance FromJSON ArchivistLayout where parseJSON = withObject "ArchivistLayout" (\fields -> ArchivistLayout <$> (fields .: "$comment") <*> (fields .: "streams") <*> (fields .: "chosenFiles") <*> (fields .: "eventFile") <*> (fields .: "storedEvent") <*> (fields .: "view") <*> (fields .: "projections") <*> (fields .: "storageUriIndex") <*> (fields .: "anchoredTextEntry") <*> (fields .: "anchoredTextStamp"))
 
-instance ToJSON ArchivistLayout where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (archivistLayoutComment value))], [("streams", toJSON (archivistLayoutStreams value))], [("eventFile", toJSON (archivistLayoutEventFile value))], [("storedEvent", toJSON (archivistLayoutStoredEvent value))], [("view", toJSON (archivistLayoutView value))], [("projections", toJSON (archivistLayoutProjections value))], [("storageUriIndex", toJSON (archivistLayoutStorageUriIndex value))], [("anchoredTextEntry", toJSON (archivistLayoutAnchoredTextEntry value))], [("anchoredTextStamp", toJSON (archivistLayoutAnchoredTextStamp value))]]))
+instance ToJSON ArchivistLayout where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (archivistLayoutComment value))], [("streams", toJSON (archivistLayoutStreams value))], [("chosenFiles", toJSON (archivistLayoutChosenFiles value))], [("eventFile", toJSON (archivistLayoutEventFile value))], [("storedEvent", toJSON (archivistLayoutStoredEvent value))], [("view", toJSON (archivistLayoutView value))], [("projections", toJSON (archivistLayoutProjections value))], [("storageUriIndex", toJSON (archivistLayoutStorageUriIndex value))], [("anchoredTextEntry", toJSON (archivistLayoutAnchoredTextEntry value))], [("anchoredTextStamp", toJSON (archivistLayoutAnchoredTextStamp value))]]))
 
 data ArchivistLayoutAnchoredTextEntry = ArchivistLayoutAnchoredTextEntry
   { archivistLayoutAnchoredTextEntryTree :: ArchivistLayoutStreamsResourceTree,
@@ -45,6 +46,36 @@ data ArchivistLayoutAnchoredTextStamp = ArchivistLayoutAnchoredTextStamp
 instance FromJSON ArchivistLayoutAnchoredTextStamp where parseJSON = withObject "ArchivistLayoutAnchoredTextStamp" (\fields -> ArchivistLayoutAnchoredTextStamp <$> (fields .: "tree") <*> (fields .: "path"))
 
 instance ToJSON ArchivistLayoutAnchoredTextStamp where toJSON value = Object (KM.fromList (concat [[("tree", toJSON (archivistLayoutAnchoredTextStampTree value))], [("path", toJSON (archivistLayoutAnchoredTextStampPath value))]]))
+
+data ArchivistLayoutChosenFiles = ArchivistLayoutChosenFiles
+  { archivistLayoutChosenFilesMessage :: ArchivistLayoutChosenFilesMessage,
+    archivistLayoutChosenFilesGivenText :: ArchivistLayoutChosenFilesGivenText
+  }
+  deriving (Eq, Show)
+
+instance FromJSON ArchivistLayoutChosenFiles where parseJSON = withObject "ArchivistLayoutChosenFiles" (\fields -> ArchivistLayoutChosenFiles <$> (fields .: "message") <*> (fields .: "givenText"))
+
+instance ToJSON ArchivistLayoutChosenFiles where toJSON value = Object (KM.fromList (concat [[("message", toJSON (archivistLayoutChosenFilesMessage value))], [("givenText", toJSON (archivistLayoutChosenFilesGivenText value))]]))
+
+data ArchivistLayoutChosenFilesGivenText = ArchivistLayoutChosenFilesGivenText
+  { archivistLayoutChosenFilesGivenTextTree :: ArchivistLayoutStreamsResourceTree,
+    archivistLayoutChosenFilesGivenTextPath :: Text
+  }
+  deriving (Eq, Show)
+
+instance FromJSON ArchivistLayoutChosenFilesGivenText where parseJSON = withObject "ArchivistLayoutChosenFilesGivenText" (\fields -> ArchivistLayoutChosenFilesGivenText <$> (fields .: "tree") <*> (fields .: "path"))
+
+instance ToJSON ArchivistLayoutChosenFilesGivenText where toJSON value = Object (KM.fromList (concat [[("tree", toJSON (archivistLayoutChosenFilesGivenTextTree value))], [("path", toJSON (archivistLayoutChosenFilesGivenTextPath value))]]))
+
+data ArchivistLayoutChosenFilesMessage = ArchivistLayoutChosenFilesMessage
+  { archivistLayoutChosenFilesMessageTree :: ArchivistLayoutStreamsResourceTree,
+    archivistLayoutChosenFilesMessagePath :: Text
+  }
+  deriving (Eq, Show)
+
+instance FromJSON ArchivistLayoutChosenFilesMessage where parseJSON = withObject "ArchivistLayoutChosenFilesMessage" (\fields -> ArchivistLayoutChosenFilesMessage <$> (fields .: "tree") <*> (fields .: "path"))
+
+instance ToJSON ArchivistLayoutChosenFilesMessage where toJSON value = Object (KM.fromList (concat [[("tree", toJSON (archivistLayoutChosenFilesMessageTree value))], [("path", toJSON (archivistLayoutChosenFilesMessagePath value))]]))
 
 data ArchivistLayoutEventFile = ArchivistLayoutEventFile
   { archivistLayoutEventFileName :: Text,
@@ -93,13 +124,25 @@ instance ToJSON ArchivistLayoutStorageUriIndex where toJSON value = Object (KM.f
 data ArchivistLayoutStreams = ArchivistLayoutStreams
   { archivistLayoutStreamsResource :: ArchivistLayoutStreamsResource,
     archivistLayoutStreamsVocabulary :: ArchivistLayoutStreamsVocabulary,
-    archivistLayoutStreamsPrincipal :: ArchivistLayoutStreamsPrincipal
+    archivistLayoutStreamsPrincipal :: ArchivistLayoutStreamsPrincipal,
+    archivistLayoutStreamsConversation :: ArchivistLayoutStreamsConversation
   }
   deriving (Eq, Show)
 
-instance FromJSON ArchivistLayoutStreams where parseJSON = withObject "ArchivistLayoutStreams" (\fields -> ArchivistLayoutStreams <$> (fields .: "resource") <*> (fields .: "vocabulary") <*> (fields .: "principal"))
+instance FromJSON ArchivistLayoutStreams where parseJSON = withObject "ArchivistLayoutStreams" (\fields -> ArchivistLayoutStreams <$> (fields .: "resource") <*> (fields .: "vocabulary") <*> (fields .: "principal") <*> (fields .: "conversation"))
 
-instance ToJSON ArchivistLayoutStreams where toJSON value = Object (KM.fromList (concat [[("resource", toJSON (archivistLayoutStreamsResource value))], [("vocabulary", toJSON (archivistLayoutStreamsVocabulary value))], [("principal", toJSON (archivistLayoutStreamsPrincipal value))]]))
+instance ToJSON ArchivistLayoutStreams where toJSON value = Object (KM.fromList (concat [[("resource", toJSON (archivistLayoutStreamsResource value))], [("vocabulary", toJSON (archivistLayoutStreamsVocabulary value))], [("principal", toJSON (archivistLayoutStreamsPrincipal value))], [("conversation", toJSON (archivistLayoutStreamsConversation value))]]))
+
+data ArchivistLayoutStreamsConversation = ArchivistLayoutStreamsConversation
+  { archivistLayoutStreamsConversationName :: Text,
+    archivistLayoutStreamsConversationTree :: ArchivistLayoutStreamsResourceTree,
+    archivistLayoutStreamsConversationPath :: Text
+  }
+  deriving (Eq, Show)
+
+instance FromJSON ArchivistLayoutStreamsConversation where parseJSON = withObject "ArchivistLayoutStreamsConversation" (\fields -> ArchivistLayoutStreamsConversation <$> (fields .: "name") <*> (fields .: "tree") <*> (fields .: "path"))
+
+instance ToJSON ArchivistLayoutStreamsConversation where toJSON value = Object (KM.fromList (concat [[("name", toJSON (archivistLayoutStreamsConversationName value))], [("tree", toJSON (archivistLayoutStreamsConversationTree value))], [("path", toJSON (archivistLayoutStreamsConversationPath value))]]))
 
 data ArchivistLayoutStreamsPrincipal = ArchivistLayoutStreamsPrincipal
   { archivistLayoutStreamsPrincipalName :: Text,

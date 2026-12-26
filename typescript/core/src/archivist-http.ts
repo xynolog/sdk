@@ -11,6 +11,10 @@ export const archivistRoutes = {
     method: 'GET',
     path: '/events/principals/{principalDid}',
   },
+  getConversationEvents: {
+    method: 'GET',
+    path: '/events/conversations/{conversationId}',
+  },
   storeResource: { method: 'POST', path: '/resources' },
   getResourceContent: { method: 'GET', path: '/resources/{id}/content' },
   storeRepresentation: {
@@ -30,6 +34,16 @@ export const archivistRoutes = {
     method: 'PUT',
     path: '/resources/{id}/anchored-text',
   },
+  getConversation: { method: 'GET', path: '/conversations/{conversationId}' },
+  storeMessage: {
+    method: 'PUT',
+    path: '/conversations/{conversationId}/turns/{turnId}',
+  },
+  getConversationRun: {
+    method: 'GET',
+    path: '/conversations/{conversationId}/runs/{runId}',
+  },
+  storeGivenText: { method: 'POST', path: '/given-texts' },
   listAnchoredTextEntries: { method: 'GET', path: '/anchored-text/entries' },
   getStoredResourceAnchoredText: {
     method: 'GET',

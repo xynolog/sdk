@@ -4,6 +4,8 @@
 import type {
   BrowseDirectoryRequestSort,
   PutBinaryRequest,
+  PutGivenTextRequest,
+  PutMessageRequest,
   PutRepresentationRequest,
   Refused,
   ResourceRepresentationStream,
@@ -53,6 +55,16 @@ export interface BrowseNamespace {
     resourceId: components['schemas']['ResourceId'],
     annotationId: components['schemas']['AnnotationId'],
   ) => CacheObservable<components['schemas']['Annotation']>;
+  conversations: (
+    filters?: components['schemas']['BrowseConversationsRequest'],
+  ) => CacheObservable<components['schemas']['ListConversationsResponse']>;
+  conversation: (
+    conversationId: components['schemas']['ConversationId'],
+  ) => CacheObservable<components['schemas']['Conversation']>;
+  conversationRun: (
+    conversationId: components['schemas']['ConversationId'],
+    runId: components['schemas']['RunId'],
+  ) => CacheObservable<components['schemas']['ConversationRunDetail']>;
   entityTypes: () => CacheObservable<string[]>;
   tagSchemas: () => CacheObservable<components['schemas']['TagSchema'][]>;
   engines: () => CacheObservable<records['EnginesWithLimits']>;
@@ -124,6 +136,11 @@ export interface MarkNamespace {
     updated: string[],
     instrument?: components['schemas']['Instrument'][],
   ) => Promise<void>;
+  nameConversation: (
+    conversationId: components['schemas']['ConversationId'],
+    name: string,
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<void>;
   delegate: (
     resourceId: components['schemas']['ResourceId'],
     params: components['schemas']['MarkJobParams'],
@@ -190,7 +207,7 @@ export interface MatchNamespace {
 
 /**
  * Creating resources: by upload, by a generation delegated as a job, by
- * cloning.
+ * cloning; and adding to a conversation, whose messages are resources.
  */
 export interface YieldNamespace {
   resource: (
@@ -200,6 +217,22 @@ export interface YieldNamespace {
     resourceId: components['schemas']['ResourceId'],
     data: PutRepresentationRequest,
   ) => UploadObservable<components['schemas']['AddRepresentationResponse']>;
+  message: (
+    conversationId: components['schemas']['ConversationId'],
+    turnId: components['schemas']['TurnId'],
+    data: PutMessageRequest,
+  ) => UploadObservable<components['schemas']['CreateResourceResponse']>;
+  turn: (
+    conversationId: components['schemas']['ConversationId'],
+    turnId: components['schemas']['TurnId'],
+    resourceId: components['schemas']['ResourceId'],
+    priorTurnId?: components['schemas']['TurnId'],
+    runId?: components['schemas']['RunId'],
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<void>;
+  givenText: (
+    data: PutGivenTextRequest,
+  ) => UploadObservable<components['schemas']['CreateResourceResponse']>;
   delegate: (
     params: components['schemas']['GenerationJobParams'],
     stallDeadlineMs?: number,
@@ -272,6 +305,46 @@ export interface JobNamespace {
   ) => Promise<components['schemas']['JobListResponse']>;
   cancel: (jobId: components['schemas']['JobId']) => Promise<boolean>;
   claim: (options: records['ClaimOptions']) => ClaimsObservable;
+}
+
+/**
+ * Running a model over a conversation: what is recorded of a run before the
+ * model is asked, of each tool it calls before that is run, and of a run that
+ * ends with no answer. A run that answers is ended by its turn
+ * (`yield.message`).
+ */
+export interface ConversationNamespace {
+  startRun: (
+    conversationId: components['schemas']['ConversationId'],
+    runId: components['schemas']['RunId'],
+    answersTurnId: components['schemas']['TurnId'],
+    shownFromTurnId: components['schemas']['TurnId'],
+    givenResourceIds: components['schemas']['ResourceId'][],
+    callsShownFromTurnId?: components['schemas']['TurnId'],
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<void>;
+  callTools: (
+    conversationId: components['schemas']['ConversationId'],
+    runId: components['schemas']['RunId'],
+    calls: components['schemas']['ToolCall'][],
+    said?: string,
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<void>;
+  returnTool: (
+    conversationId: components['schemas']['ConversationId'],
+    runId: components['schemas']['RunId'],
+    callId: components['schemas']['CallId'],
+    outcome: components['schemas']['ToolCallOutcome'],
+    told: string,
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<void>;
+  endRun: (
+    conversationId: components['schemas']['ConversationId'],
+    runId: components['schemas']['RunId'],
+    outcome: components['schemas']['RunEnd'],
+    reason?: string,
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<void>;
 }
 
 /**

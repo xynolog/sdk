@@ -19,6 +19,7 @@ public sealed record ResourceCreatedPayload
     [global::Xynolog.Serialization.Wire("generatedFrom")] public global::Xynolog.Types.ResourceCreatedPayloadGeneratedFrom? GeneratedFrom { get; init; }
     [global::Xynolog.Serialization.Wire("generationPrompt")] public string? GenerationPrompt { get; init; }
     [global::Xynolog.Serialization.Wire("originatedFrom")] public global::Xynolog.Types.ResourceOrigin? OriginatedFrom { get; init; }
+    [global::Xynolog.Serialization.Wire("madeAs")] public global::Xynolog.Types.MadeAs? MadeAs { get; init; }
     [global::Xynolog.Serialization.Wire("generator")] public required global::Xynolog.Types.Agent Generator { get; init; }
     [global::Xynolog.Serialization.Wire("creator")] public required global::Xynolog.Types.Agent Creator { get; init; }
     [global::Xynolog.Serialization.Wire("wasAttributedTo")] public required global::Xynolog.Types.OneOrMoreAgents WasAttributedTo { get; init; }

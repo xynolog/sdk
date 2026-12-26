@@ -82,10 +82,34 @@ let principal_of_json : Yojson.Safe.t -> (principal, Fault.t) Stdlib.result =
       Ok ({ name = v_name; tree = v_tree; path = v_path } : principal)
   | _ -> malformed ""
 
+type conversation = { name : string; tree : tree; path : string }
+
+let conversation_json (r : conversation) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("name", (fun s -> `String s) r.name);
+         Option.Some ("tree", tree_json r.tree);
+         Option.Some ("path", (fun s -> `String s) r.path);
+       ])
+
+let conversation_of_json :
+    Yojson.Safe.t -> (conversation, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "tree"; "path" ] members in
+      let* v_name = required string "name" members in
+      let* v_tree = required (enum tree_of_value) "tree" members in
+      let* v_path = required string "path" members in
+      Ok ({ name = v_name; tree = v_tree; path = v_path } : conversation)
+  | _ -> malformed ""
+
 type streams = {
   resource : resource;
   vocabulary : vocabulary;
   principal : principal;
+  conversation : conversation;
 }
 
 let streams_json (r : streams) =
@@ -95,13 +119,16 @@ let streams_json (r : streams) =
          Option.Some ("resource", resource_json r.resource);
          Option.Some ("vocabulary", vocabulary_json r.vocabulary);
          Option.Some ("principal", principal_json r.principal);
+         Option.Some ("conversation", conversation_json r.conversation);
        ])
 
 let streams_of_json : Yojson.Safe.t -> (streams, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "resource"; "vocabulary"; "principal" ] members in
+      let* () =
+        only [ "resource"; "vocabulary"; "principal"; "conversation" ] members
+      in
       let* v_resource = required (record resource_of_json) "resource" members in
       let* v_vocabulary =
         required (record vocabulary_of_json) "vocabulary" members
@@ -109,13 +136,80 @@ let streams_of_json : Yojson.Safe.t -> (streams, Fault.t) Stdlib.result =
       let* v_principal =
         required (record principal_of_json) "principal" members
       in
+      let* v_conversation =
+        required (record conversation_of_json) "conversation" members
+      in
       Ok
         ({
            resource = v_resource;
            vocabulary = v_vocabulary;
            principal = v_principal;
+           conversation = v_conversation;
          }
           : streams)
+  | _ -> malformed ""
+
+type message = { tree : tree; path : string }
+
+let message_json (r : message) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("tree", tree_json r.tree);
+         Option.Some ("path", (fun s -> `String s) r.path);
+       ])
+
+let message_of_json : Yojson.Safe.t -> (message, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "tree"; "path" ] members in
+      let* v_tree = required (enum tree_of_value) "tree" members in
+      let* v_path = required string "path" members in
+      Ok ({ tree = v_tree; path = v_path } : message)
+  | _ -> malformed ""
+
+type given_text = { tree : tree; path : string }
+
+let given_text_json (r : given_text) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("tree", tree_json r.tree);
+         Option.Some ("path", (fun s -> `String s) r.path);
+       ])
+
+let given_text_of_json : Yojson.Safe.t -> (given_text, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "tree"; "path" ] members in
+      let* v_tree = required (enum tree_of_value) "tree" members in
+      let* v_path = required string "path" members in
+      Ok ({ tree = v_tree; path = v_path } : given_text)
+  | _ -> malformed ""
+
+type chosen_files = { message : message; given_text : given_text }
+
+let chosen_files_json (r : chosen_files) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("message", message_json r.message);
+         Option.Some ("givenText", given_text_json r.given_text);
+       ])
+
+let chosen_files_of_json :
+    Yojson.Safe.t -> (chosen_files, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "message"; "givenText" ] members in
+      let* v_message = required (record message_of_json) "message" members in
+      let* v_given_text =
+        required (record given_text_of_json) "givenText" members
+      in
+      Ok ({ message = v_message; given_text = v_given_text } : chosen_files)
   | _ -> malformed ""
 
 type event_file = { name : string; digits : int; first : int; max_events : int }
@@ -295,6 +389,7 @@ let anchored_text_stamp_of_json :
 type t = {
   comment : string;
   streams : streams;
+  chosen_files : chosen_files;
   event_file : event_file;
   stored_event : Yojson.Safe.t;
   view : view;
@@ -310,6 +405,7 @@ let t_json (r : t) =
        [
          Option.Some ("$comment", (fun s -> `String s) r.comment);
          Option.Some ("streams", streams_json r.streams);
+         Option.Some ("chosenFiles", chosen_files_json r.chosen_files);
          Option.Some ("eventFile", event_file_json r.event_file);
          Option.Some ("storedEvent", Fun.id r.stored_event);
          Option.Some ("view", view_json r.view);
@@ -331,6 +427,7 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
           [
             "$comment";
             "streams";
+            "chosenFiles";
             "eventFile";
             "storedEvent";
             "view";
@@ -343,6 +440,9 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
       in
       let* v_comment = required string "$comment" members in
       let* v_streams = required (record streams_of_json) "streams" members in
+      let* v_chosen_files =
+        required (record chosen_files_of_json) "chosenFiles" members
+      in
       let* v_event_file =
         required (record event_file_of_json) "eventFile" members
       in
@@ -368,6 +468,7 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
         ({
            comment = v_comment;
            streams = v_streams;
+           chosen_files = v_chosen_files;
            event_file = v_event_file;
            stored_event = v_stored_event;
            view = v_view;
@@ -387,27 +488,33 @@ let table : t =
         file's tree, `root` (the working tree), `stateHome` (the state \
         directory) or `anchoredTextDir` (the anchored-text store), and its \
         path in that tree. A path's `{resourceId}` is the resource's id, \
-        `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of a \
-        storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase \
-        hex, `{contentChecksum}` a content checksum, and its `{shard}` the \
-        two-level shard, `<ab>/<cd>`, of the key the file is filed by (the \
-        resource id, the DID, the entry's `uri`, or the checksum), as \
+        `{conversationId}` the conversation's, `{didHash}` the SHA-256 of a \
+        principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each \
+        of its UTF-8 bytes and in lowercase hex, `{contentChecksum}` a content \
+        checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the \
+        key the file is filed by (the resource id, the conversation's, the \
+        DID, the entry's `uri`, or the checksum), as \
         definitions/tables/archivist/shard_cases.ml states the arithmetic. \
         `streams` is each kind of stream: its `name`, whose `{resourceId}` is \
-        the resource's id and whose `{principalDid}` is the principal's DID, \
-        as it is spelled, and its directory, at `path`. A stream is a \
-        directory of event files, named by `eventFile`, numbered from `first` \
-        in `digits` decimal digits, each holding at most `maxEvents` events, \
-        the next event opening the next file; each line of one is a stored \
-        event, compact JSON ended by a single newline, as `storedEvent` names \
-        it. A resource's view is JSON indented by two spaces, as `view.schema` \
-        names it, and so is each of `projections`, what the vocabulary's \
-        stream and the principals' add up to, as its `schema` names it, and \
-        each entry of the storage-uri index, as `storageUriIndex.schema` names \
-        it; a projection file that is absent reads as empty. An anchored-text \
-        entry is compact JSON, as `anchoredTextEntry.schema` names it. The \
-        stamp its entries are taken under is the file `anchoredTextStamp`: the \
-        stamp alone, as AnchoredTextStamp's `stamp` is, followed by a newline.";
+        the resource's id, whose `{principalDid}` is the principal's DID, as \
+        it is spelled, and whose `{conversationId}` is the conversation's id, \
+        and its directory, at `path`. A stream is the event files of its \
+        directory, named by `eventFile`, numbered from `first` in `digits` \
+        decimal digits, each holding at most `maxEvents` events, the next \
+        event opening the next file; each line of one is a stored event, \
+        compact JSON ended by a single newline, as `storedEvent` names it. A \
+        conversation's directory also holds its messages' files, and no other \
+        stream's holds anything else. `chosenFiles` is where the file of a \
+        resource is when the Archivist chooses its place: a `message`'s, filed \
+        by its conversation's id, and a `givenText`'s, which is not sharded. A \
+        resource's view is JSON indented by two spaces, as `view.schema` names \
+        it, and so is each of `projections`, what the vocabulary's stream and \
+        the principals' add up to, as its `schema` names it, and each entry of \
+        the storage-uri index, as `storageUriIndex.schema` names it; a \
+        projection file that is absent reads as empty. An anchored-text entry \
+        is compact JSON, as `anchoredTextEntry.schema` names it. The stamp its \
+        entries are taken under is the file `anchoredTextStamp`: the stamp \
+        alone, as AnchoredTextStamp's `stamp` is, followed by a newline.";
      streams =
        ({
           resource =
@@ -431,8 +538,32 @@ let table : t =
                path = ".xynolog/principals/{shard}/{didHash}";
              }
               : principal);
+          conversation =
+            ({
+               name = "conversations/{conversationId}";
+               tree = (Root : tree);
+               path = ".xynolog/conversations/{shard}/{conversationId}";
+             }
+              : conversation);
         }
          : streams);
+     chosen_files =
+       ({
+          message =
+            ({
+               tree = (Root : tree);
+               path =
+                 ".xynolog/conversations/{shard}/{conversationId}/{resourceId}";
+             }
+              : message);
+          given_text =
+            ({
+               tree = (Root : tree);
+               path = ".xynolog/conversations/given/{contentChecksum}";
+             }
+              : given_text);
+        }
+         : chosen_files);
      event_file =
        ({
           name = "events-{number}.jsonl";

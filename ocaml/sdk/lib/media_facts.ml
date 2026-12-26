@@ -66,6 +66,7 @@ let types =
     ("audio/webm", (".webm", false, "none"));
     ("audio/aac", (".aac", false, "none"));
     ("audio/flac", (".flac", false, "none"));
+    ("audio/mp4", (".m4a", false, "none"));
     ("font/woff", (".woff", false, "none"));
     ("font/woff2", (".woff2", false, "none"));
     ("font/ttf", (".ttf", false, "none"));

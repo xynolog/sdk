@@ -229,8 +229,9 @@ let table : t =
         `situation` says, and nothing else in it varies. A message other \
         services log too, such as `confirmed`, is \
         definitions/tables/service_telemetry/messages.ml's. Reconcile's \
-        divergence has a row for each `reason` it gives, and a resource that \
-        differs in several ways is logged once, with one of them.";
+        divergence has a row for each `reason` it gives, and a resource or a \
+        conversation that differs in several ways is logged once, with one of \
+        them.";
      boot =
        [
          (Shared_boot_refusal
@@ -392,6 +393,56 @@ let table : t =
               [
                 ("resourceId", "{resourceId}");
                 ("reason", "annotation-content-mismatch");
+              ];
+            carries = [];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "divergent-missing-conversation";
+            level = (Warn : log_level);
+            situation =
+              "A conversation of the knowledge base that the graph does not \
+               have (WEAVER.md \194\167 Reconcile), before it is healed: \
+               `{conversationId}` is the conversation.";
+            message = "Reconcile divergence: healing from the record";
+            fields =
+              [
+                ("conversationId", "{conversationId}");
+                ("reason", "missing-conversation");
+              ];
+            carries = [];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "divergent-conversation-turns-mismatch";
+            level = (Warn : log_level);
+            situation =
+              "A conversation of the knowledge base of which the graph and the \
+               record do not hold the same turns, each after the same one and \
+               with the same message (WEAVER.md \194\167 Reconcile), before it \
+               is healed: `{conversationId}` is the conversation.";
+            message = "Reconcile divergence: healing from the record";
+            fields =
+              [
+                ("conversationId", "{conversationId}");
+                ("reason", "conversation-turns-mismatch");
+              ];
+            carries = [];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "divergent-conversation-given-mismatch";
+            level = (Warn : log_level);
+            situation =
+              "A conversation of the knowledge base in which the graph and the \
+               record do not say a model was given the same texts (WEAVER.md \
+               \194\167 Reconcile), before it is healed: `{conversationId}` is \
+               the conversation.";
+            message = "Reconcile divergence: healing from the record";
+            fields =
+              [
+                ("conversationId", "{conversationId}");
+                ("reason", "conversation-given-mismatch");
               ];
             carries = [];
           }

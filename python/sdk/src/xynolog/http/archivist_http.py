@@ -10,6 +10,9 @@ from typing import Final, final
 __all__ = [
     "ArchivistRoute",
     "CONNECT_SECONDS",
+    "GET_CONVERSATION",
+    "GET_CONVERSATION_EVENTS",
+    "GET_CONVERSATION_RUN",
     "GET_HEALTH",
     "GET_PRINCIPAL_EVENTS",
     "GET_RESOURCE_ANCHORED_TEXT",
@@ -24,6 +27,8 @@ __all__ = [
     "PUT_ANCHORED_TEXT_STAMP",
     "PUT_RESOURCE_ANCHORED_TEXT",
     "READ_SECONDS",
+    "STORE_GIVEN_TEXT",
+    "STORE_MESSAGE",
     "STORE_REPRESENTATION",
     "STORE_RESOURCE",
 ]
@@ -53,6 +58,9 @@ GET_VOCABULARY_EVENTS: Final = ArchivistRoute(method="GET", path="/events/vocabu
 # `getPrincipalEvents`.
 GET_PRINCIPAL_EVENTS: Final = ArchivistRoute(method="GET", path="/events/principals/{principalDid}")
 
+# `getConversationEvents`.
+GET_CONVERSATION_EVENTS: Final = ArchivistRoute(method="GET", path="/events/conversations/{conversationId}")
+
 # `storeResource`.
 STORE_RESOURCE: Final = ArchivistRoute(method="POST", path="/resources")
 
@@ -73,6 +81,18 @@ GET_RESOURCE_ANCHORED_TEXT: Final = ArchivistRoute(method="GET", path="/resource
 
 # `putResourceAnchoredText`.
 PUT_RESOURCE_ANCHORED_TEXT: Final = ArchivistRoute(method="PUT", path="/resources/{id}/anchored-text")
+
+# `getConversation`.
+GET_CONVERSATION: Final = ArchivistRoute(method="GET", path="/conversations/{conversationId}")
+
+# `storeMessage`.
+STORE_MESSAGE: Final = ArchivistRoute(method="PUT", path="/conversations/{conversationId}/turns/{turnId}")
+
+# `getConversationRun`.
+GET_CONVERSATION_RUN: Final = ArchivistRoute(method="GET", path="/conversations/{conversationId}/runs/{runId}")
+
+# `storeGivenText`.
+STORE_GIVEN_TEXT: Final = ArchivistRoute(method="POST", path="/given-texts")
 
 # `listAnchoredTextEntries`.
 LIST_ANCHORED_TEXT_ENTRIES: Final = ArchivistRoute(method="GET", path="/anchored-text/entries")

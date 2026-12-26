@@ -24,13 +24,15 @@ instance ToJSON GraphSchema where toJSON value = Object (KM.fromList (concat [[(
 data GraphSchemaNodes = GraphSchemaNodes
   { graphSchemaNodesResource :: GraphSchemaNodesResource,
     graphSchemaNodesAnnotation :: GraphSchemaNodesResource,
-    graphSchemaNodesEntityType :: GraphSchemaNodesResource
+    graphSchemaNodesEntityType :: GraphSchemaNodesResource,
+    graphSchemaNodesConversation :: GraphSchemaNodesResource,
+    graphSchemaNodesTurn :: GraphSchemaNodesResource
   }
   deriving (Eq, Show)
 
-instance FromJSON GraphSchemaNodes where parseJSON = withObject "GraphSchemaNodes" (\fields -> GraphSchemaNodes <$> (fields .: "resource") <*> (fields .: "annotation") <*> (fields .: "entityType"))
+instance FromJSON GraphSchemaNodes where parseJSON = withObject "GraphSchemaNodes" (\fields -> GraphSchemaNodes <$> (fields .: "resource") <*> (fields .: "annotation") <*> (fields .: "entityType") <*> (fields .: "conversation") <*> (fields .: "turn"))
 
-instance ToJSON GraphSchemaNodes where toJSON value = Object (KM.fromList (concat [[("resource", toJSON (graphSchemaNodesResource value))], [("annotation", toJSON (graphSchemaNodesAnnotation value))], [("entityType", toJSON (graphSchemaNodesEntityType value))]]))
+instance ToJSON GraphSchemaNodes where toJSON value = Object (KM.fromList (concat [[("resource", toJSON (graphSchemaNodesResource value))], [("annotation", toJSON (graphSchemaNodesAnnotation value))], [("entityType", toJSON (graphSchemaNodesEntityType value))], [("conversation", toJSON (graphSchemaNodesConversation value))], [("turn", toJSON (graphSchemaNodesTurn value))]]))
 
 data GraphSchemaNodesResource = GraphSchemaNodesResource
   { graphSchemaNodesResourceLabel :: Text,
@@ -47,13 +49,17 @@ instance ToJSON GraphSchemaNodesResource where toJSON value = Object (KM.fromLis
 data GraphSchemaRelationships = GraphSchemaRelationships
   { graphSchemaRelationshipsBelongsTo :: GraphSchemaRelationshipsBelongsTo,
     graphSchemaRelationshipsReferences :: GraphSchemaRelationshipsBelongsTo,
-    graphSchemaRelationshipsTaggedAs :: GraphSchemaRelationshipsBelongsTo
+    graphSchemaRelationshipsTaggedAs :: GraphSchemaRelationshipsBelongsTo,
+    graphSchemaRelationshipsPartOf :: GraphSchemaRelationshipsBelongsTo,
+    graphSchemaRelationshipsComesAfter :: GraphSchemaRelationshipsBelongsTo,
+    graphSchemaRelationshipsHasMessage :: GraphSchemaRelationshipsBelongsTo,
+    graphSchemaRelationshipsWasGiven :: GraphSchemaRelationshipsBelongsTo
   }
   deriving (Eq, Show)
 
-instance FromJSON GraphSchemaRelationships where parseJSON = withObject "GraphSchemaRelationships" (\fields -> GraphSchemaRelationships <$> (fields .: "belongsTo") <*> (fields .: "references") <*> (fields .: "taggedAs"))
+instance FromJSON GraphSchemaRelationships where parseJSON = withObject "GraphSchemaRelationships" (\fields -> GraphSchemaRelationships <$> (fields .: "belongsTo") <*> (fields .: "references") <*> (fields .: "taggedAs") <*> (fields .: "partOf") <*> (fields .: "comesAfter") <*> (fields .: "hasMessage") <*> (fields .: "wasGiven"))
 
-instance ToJSON GraphSchemaRelationships where toJSON value = Object (KM.fromList (concat [[("belongsTo", toJSON (graphSchemaRelationshipsBelongsTo value))], [("references", toJSON (graphSchemaRelationshipsReferences value))], [("taggedAs", toJSON (graphSchemaRelationshipsTaggedAs value))]]))
+instance ToJSON GraphSchemaRelationships where toJSON value = Object (KM.fromList (concat [[("belongsTo", toJSON (graphSchemaRelationshipsBelongsTo value))], [("references", toJSON (graphSchemaRelationshipsReferences value))], [("taggedAs", toJSON (graphSchemaRelationshipsTaggedAs value))], [("partOf", toJSON (graphSchemaRelationshipsPartOf value))], [("comesAfter", toJSON (graphSchemaRelationshipsComesAfter value))], [("hasMessage", toJSON (graphSchemaRelationshipsHasMessage value))], [("wasGiven", toJSON (graphSchemaRelationshipsWasGiven value))]]))
 
 data GraphSchemaRelationshipsBelongsTo = GraphSchemaRelationshipsBelongsTo
   { graphSchemaRelationshipsBelongsToType :: Text,

@@ -305,3 +305,195 @@ func (id *KbDid) UnmarshalText(text []byte) error {
 	*id = parsed
 	return nil
 }
+
+// A conversation's id: a name, never a path. 1 to 128 of the letters `a`–`z`,
+// the digits, `_` and `-`. It names the folder the conversation is kept in,
+// and has no capital, since a file system may ignore case: two ids that
+// differed in nothing else would name one folder. Whoever begins a
+// conversation chooses it, and another conversation of the knowledge base has
+// another.
+//
+// It is made only by ParseConversationId, which holds text to the kind's rule, and
+// by decoding, which goes through the same rule. Its zero value is no id: it
+// is refused wherever an id is written, and IsZero names it.
+type ConversationId struct{ text string }
+
+const conversationIdPattern = "^[a-z0-9_-]{1,128}$"
+
+var conversationIdRule = regexp.MustCompile("^[a-z0-9_-]{1,128}$")
+
+// ParseConversationId is text as a ConversationId, or an *InvalidIdentifierError when the
+// kind's rule refuses it.
+func ParseConversationId(text string) (ConversationId, error) {
+	if !conversationIdRule.MatchString(text) {
+		return ConversationId{}, &InvalidIdentifierError{Kind: "ConversationId", Pattern: conversationIdPattern, Value: text}
+	}
+	return ConversationId{text: text}, nil
+}
+
+// String is the id's text.
+func (id ConversationId) String() string { return id.text }
+
+// IsZero reports whether id is the zero value, which is no id.
+func (id ConversationId) IsZero() bool { return id.text == "" }
+
+// MarshalText is the id's text. The zero value is refused, as the rule refuses
+// empty text.
+func (id ConversationId) MarshalText() ([]byte, error) {
+	if id.text == "" {
+		return nil, &InvalidIdentifierError{Kind: "ConversationId", Pattern: conversationIdPattern, Value: ""}
+	}
+	return []byte(id.text), nil
+}
+
+// UnmarshalText holds decoded text to the kind's rule.
+func (id *ConversationId) UnmarshalText(text []byte) error {
+	parsed, err := ParseConversationId(string(text))
+	if err != nil {
+		return err
+	}
+	*id = parsed
+	return nil
+}
+
+// A turn's id, which is its own within its conversation. 1 to 128 of the
+// letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever adds the turn
+// chooses it, and sends it again with every attempt at that turn.
+//
+// It is made only by ParseTurnId, which holds text to the kind's rule, and
+// by decoding, which goes through the same rule. Its zero value is no id: it
+// is refused wherever an id is written, and IsZero names it.
+type TurnId struct{ text string }
+
+const turnIdPattern = "^[A-Za-z0-9_-]{1,128}$"
+
+var turnIdRule = regexp.MustCompile("^[A-Za-z0-9_-]{1,128}$")
+
+// ParseTurnId is text as a TurnId, or an *InvalidIdentifierError when the
+// kind's rule refuses it.
+func ParseTurnId(text string) (TurnId, error) {
+	if !turnIdRule.MatchString(text) {
+		return TurnId{}, &InvalidIdentifierError{Kind: "TurnId", Pattern: turnIdPattern, Value: text}
+	}
+	return TurnId{text: text}, nil
+}
+
+// String is the id's text.
+func (id TurnId) String() string { return id.text }
+
+// IsZero reports whether id is the zero value, which is no id.
+func (id TurnId) IsZero() bool { return id.text == "" }
+
+// MarshalText is the id's text. The zero value is refused, as the rule refuses
+// empty text.
+func (id TurnId) MarshalText() ([]byte, error) {
+	if id.text == "" {
+		return nil, &InvalidIdentifierError{Kind: "TurnId", Pattern: turnIdPattern, Value: ""}
+	}
+	return []byte(id.text), nil
+}
+
+// UnmarshalText holds decoded text to the kind's rule.
+func (id *TurnId) UnmarshalText(text []byte) error {
+	parsed, err := ParseTurnId(string(text))
+	if err != nil {
+		return err
+	}
+	*id = parsed
+	return nil
+}
+
+// The id of a run of a model, which is its own within its conversation. 1 to
+// 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever
+// starts the run chooses it.
+//
+// It is made only by ParseRunId, which holds text to the kind's rule, and
+// by decoding, which goes through the same rule. Its zero value is no id: it
+// is refused wherever an id is written, and IsZero names it.
+type RunId struct{ text string }
+
+const runIdPattern = "^[A-Za-z0-9_-]{1,128}$"
+
+var runIdRule = regexp.MustCompile("^[A-Za-z0-9_-]{1,128}$")
+
+// ParseRunId is text as a RunId, or an *InvalidIdentifierError when the
+// kind's rule refuses it.
+func ParseRunId(text string) (RunId, error) {
+	if !runIdRule.MatchString(text) {
+		return RunId{}, &InvalidIdentifierError{Kind: "RunId", Pattern: runIdPattern, Value: text}
+	}
+	return RunId{text: text}, nil
+}
+
+// String is the id's text.
+func (id RunId) String() string { return id.text }
+
+// IsZero reports whether id is the zero value, which is no id.
+func (id RunId) IsZero() bool { return id.text == "" }
+
+// MarshalText is the id's text. The zero value is refused, as the rule refuses
+// empty text.
+func (id RunId) MarshalText() ([]byte, error) {
+	if id.text == "" {
+		return nil, &InvalidIdentifierError{Kind: "RunId", Pattern: runIdPattern, Value: ""}
+	}
+	return []byte(id.text), nil
+}
+
+// UnmarshalText holds decoded text to the kind's rule.
+func (id *RunId) UnmarshalText(text []byte) error {
+	parsed, err := ParseRunId(string(text))
+	if err != nil {
+		return err
+	}
+	*id = parsed
+	return nil
+}
+
+// The id of a tool call, which is its own within its run. 1 to 128 of the
+// letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever records the
+// call chooses it. A model's own id for a call may be one, where it is of
+// this form.
+//
+// It is made only by ParseCallId, which holds text to the kind's rule, and
+// by decoding, which goes through the same rule. Its zero value is no id: it
+// is refused wherever an id is written, and IsZero names it.
+type CallId struct{ text string }
+
+const callIdPattern = "^[A-Za-z0-9_-]{1,128}$"
+
+var callIdRule = regexp.MustCompile("^[A-Za-z0-9_-]{1,128}$")
+
+// ParseCallId is text as a CallId, or an *InvalidIdentifierError when the
+// kind's rule refuses it.
+func ParseCallId(text string) (CallId, error) {
+	if !callIdRule.MatchString(text) {
+		return CallId{}, &InvalidIdentifierError{Kind: "CallId", Pattern: callIdPattern, Value: text}
+	}
+	return CallId{text: text}, nil
+}
+
+// String is the id's text.
+func (id CallId) String() string { return id.text }
+
+// IsZero reports whether id is the zero value, which is no id.
+func (id CallId) IsZero() bool { return id.text == "" }
+
+// MarshalText is the id's text. The zero value is refused, as the rule refuses
+// empty text.
+func (id CallId) MarshalText() ([]byte, error) {
+	if id.text == "" {
+		return nil, &InvalidIdentifierError{Kind: "CallId", Pattern: callIdPattern, Value: ""}
+	}
+	return []byte(id.text), nil
+}
+
+// UnmarshalText holds decoded text to the kind's rule.
+func (id *CallId) UnmarshalText(text []byte) error {
+	parsed, err := ParseCallId(string(text))
+	if err != nil {
+		return err
+	}
+	*id = parsed
+	return nil
+}

@@ -9,6 +9,7 @@ public sealed record ArchivistLayout
 {
     [global::Xynolog.Serialization.Wire("$comment")] public required string Comment { get; init; }
     [global::Xynolog.Serialization.Wire("streams")] public required global::Xynolog.Types.ArchivistLayoutStreams Streams { get; init; }
+    [global::Xynolog.Serialization.Wire("chosenFiles")] public required global::Xynolog.Types.ArchivistLayoutChosenFiles ChosenFiles { get; init; }
     [global::Xynolog.Serialization.Wire("eventFile")] public required global::Xynolog.Types.ArchivistLayoutEventFile EventFile { get; init; }
     [global::Xynolog.Serialization.Wire("storedEvent")] public required global::System.Text.Json.JsonElement StoredEvent { get; init; }
     [global::Xynolog.Serialization.Wire("view")] public required global::Xynolog.Types.ArchivistLayoutView View { get; init; }

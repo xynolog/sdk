@@ -62,6 +62,8 @@ public data class ResourceDescriptor(
     public val entityTypes: kotlin.collections.List<String>? = null,
     /** Application-specific: Whether this resource is a draft */
     public val isDraft: Boolean? = null,
+    /** What the resource was made as, when it was made for a conversation, as its `yield:created` records it. Absent for any other: a clone of a message is a document of its own, and a document a turn points to stays one. */
+    public val madeAs: MadeAs? = null,
     /** Application-specific: ID of annotation that triggered generation */
     @get:JvmExposeBoxed
     public val sourceAnnotationId: AnnotationId? = null,
@@ -101,6 +103,7 @@ public data class ResourceDescriptor(
         private var archived: Boolean? = null
         private var entityTypes: kotlin.collections.List<String>? = null
         private var isDraft: Boolean? = null
+        private var madeAs: MadeAs? = null
         private var sourceAnnotationId: AnnotationId? = null
         private var sourceResourceId: ResourceId? = null
         private var originatedFrom: ResourceOrigin? = null
@@ -126,6 +129,7 @@ public data class ResourceDescriptor(
         public fun archived(archived: Boolean?): Builder = apply { this.archived = archived }
         public fun entityTypes(entityTypes: kotlin.collections.List<String>?): Builder = apply { this.entityTypes = entityTypes }
         public fun isDraft(isDraft: Boolean?): Builder = apply { this.isDraft = isDraft }
+        public fun madeAs(madeAs: MadeAs?): Builder = apply { this.madeAs = madeAs }
 
         @JvmExposeBoxed
         public fun sourceAnnotationId(sourceAnnotationId: AnnotationId?): Builder = apply { this.sourceAnnotationId = sourceAnnotationId }
@@ -136,7 +140,7 @@ public data class ResourceDescriptor(
         public fun originatedFrom(originatedFrom: ResourceOrigin?): Builder = apply { this.originatedFrom = originatedFrom }
         public fun rest(rest: JsonObject): Builder = apply { this.rest = rest }
 
-        public fun build(): ResourceDescriptor = ResourceDescriptor(context = context, id = id, type = type, name = name, description = description, identifier = identifier, about = about, sameAs = sameAs, isPartOf = isPartOf, hasPart = hasPart, license = license, version = version, dateCreated = dateCreated, dateModified = dateModified, wasDerivedFrom = wasDerivedFrom, wasAttributedTo = wasAttributedTo, generator = generator, instrument = instrument, conformsTo = conformsTo, availableFormats = availableFormats, representations = representations, archived = archived, entityTypes = entityTypes, isDraft = isDraft, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, originatedFrom = originatedFrom, rest = rest)
+        public fun build(): ResourceDescriptor = ResourceDescriptor(context = context, id = id, type = type, name = name, description = description, identifier = identifier, about = about, sameAs = sameAs, isPartOf = isPartOf, hasPart = hasPart, license = license, version = version, dateCreated = dateCreated, dateModified = dateModified, wasDerivedFrom = wasDerivedFrom, wasAttributedTo = wasAttributedTo, generator = generator, instrument = instrument, conformsTo = conformsTo, availableFormats = availableFormats, representations = representations, archived = archived, entityTypes = entityTypes, isDraft = isDraft, madeAs = madeAs, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, originatedFrom = originatedFrom, rest = rest)
     }
 
     public companion object {

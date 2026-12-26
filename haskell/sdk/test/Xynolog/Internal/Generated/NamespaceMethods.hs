@@ -1,11 +1,12 @@
 -- Generated from protocol/specs/src/client/surface.json; do not edit.
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
-module Xynolog.Internal.Generated.NamespaceMethods (frameAddEntityType, frameAddEntityTypes, frameAddTagSchema, browseResource, browseResources, browseAnnotations, browseAnnotation, browseEntityTypes, browseTagSchemas, browseEngines, browseEvents, browseResourceContent, browseResourceGraph, browseResourceAnchoredText, browseResourceRepresentation, browseResourceRepresentationStream, browseResourceEvents, browseAnnotationHistory, browseFiles, browseKb, browseClick, browseOpenResource, browseResourceViewed, markAnnotation, markDelete, markArchive, markUnarchive, markUpdateEntityTypes, markDelegate, markRequest, markSubmit, markReportDeleteError, bindBody, bindInitiate, bindReportBodyError, gatherAnnotation, gatherResource, gatherReferencedBy, matchSearch, matchRequestSearch, matchResources, yieldResource, yieldRepresentation, yieldDelegate, yieldCloneToken, yieldFromToken, yieldCreateFromToken, yieldClone, beckonAttention, beckonClick, beckonOpenResource, beckonSparkleAll, beckonHover, beckonSparkle, jobQueued, jobProgress, jobComplete, jobFail, jobConclude, jobAnnounce, jobStatus, jobPollUntilComplete, jobList, jobCancel, jobClaim, authMe, authMediaToken, authProtectedResourceMetadata, systemHealthCheck, systemStatus) where
+module Xynolog.Internal.Generated.NamespaceMethods (frameAddEntityType, frameAddEntityTypes, frameAddTagSchema, browseResource, browseResources, browseAnnotations, browseAnnotation, browseConversations, browseConversation, browseConversationRun, browseEntityTypes, browseTagSchemas, browseEngines, browseEvents, browseResourceContent, browseResourceGraph, browseResourceAnchoredText, browseResourceRepresentation, browseResourceRepresentationStream, browseResourceEvents, browseAnnotationHistory, browseFiles, browseKb, browseClick, browseOpenResource, browseResourceViewed, markAnnotation, markDelete, markArchive, markUnarchive, markUpdateEntityTypes, markNameConversation, markDelegate, markRequest, markSubmit, markReportDeleteError, bindBody, bindInitiate, bindReportBodyError, gatherAnnotation, gatherResource, gatherReferencedBy, matchSearch, matchRequestSearch, matchResources, yieldResource, yieldRepresentation, yieldMessage, yieldTurn, yieldGivenText, yieldDelegate, yieldCloneToken, yieldFromToken, yieldCreateFromToken, yieldClone, beckonAttention, beckonClick, beckonOpenResource, beckonSparkleAll, beckonHover, beckonSparkle, jobQueued, jobProgress, jobComplete, jobFail, jobConclude, jobAnnounce, jobStatus, jobPollUntilComplete, jobList, jobCancel, jobClaim, conversationStartRun, conversationCallTools, conversationReturnTool, conversationEndRun, authMe, authMediaToken, authProtectedResourceMetadata, systemHealthCheck, systemStatus) where
 
 import Xynolog.Auth qualified as Auth
 import Xynolog.Beckon qualified as Beckon
 import Xynolog.Bind qualified as Bind
 import Xynolog.Browse qualified as Browse
+import Xynolog.Conversation qualified as Conversation
 import Xynolog.Frame qualified as Frame
 import Xynolog.Gather qualified as Gather
 import Xynolog.Job qualified as Job
@@ -34,6 +35,15 @@ browseAnnotations = Browse.annotations
 
 browseAnnotation :: Browse.BrowseNamespace -> Browse.BrowseNamespaceAnnotation
 browseAnnotation = Browse.annotation
+
+browseConversations :: Browse.BrowseNamespace -> Browse.BrowseNamespaceConversations
+browseConversations = Browse.conversations
+
+browseConversation :: Browse.BrowseNamespace -> Browse.BrowseNamespaceConversation
+browseConversation = Browse.conversation
+
+browseConversationRun :: Browse.BrowseNamespace -> Browse.BrowseNamespaceConversationRun
+browseConversationRun = Browse.conversationRun
 
 browseEntityTypes :: Browse.BrowseNamespace -> Browse.BrowseNamespaceEntityTypes
 browseEntityTypes = Browse.entityTypes
@@ -98,6 +108,9 @@ markUnarchive = Mark.unarchive
 markUpdateEntityTypes :: Mark.MarkNamespace -> Mark.MarkNamespaceUpdateEntityTypes
 markUpdateEntityTypes = Mark.updateEntityTypes
 
+markNameConversation :: Mark.MarkNamespace -> Mark.MarkNamespaceNameConversation
+markNameConversation = Mark.nameConversation
+
 markDelegate :: Mark.MarkNamespace -> Mark.MarkNamespaceDelegate
 markDelegate = Mark.delegate
 
@@ -142,6 +155,15 @@ yieldResource = Yield.resource
 
 yieldRepresentation :: Yield.YieldNamespace -> Yield.YieldNamespaceRepresentation
 yieldRepresentation = Yield.representation
+
+yieldMessage :: Yield.YieldNamespace -> Yield.YieldNamespaceMessage
+yieldMessage = Yield.message
+
+yieldTurn :: Yield.YieldNamespace -> Yield.YieldNamespaceTurn
+yieldTurn = Yield.turn
+
+yieldGivenText :: Yield.YieldNamespace -> Yield.YieldNamespaceGivenText
+yieldGivenText = Yield.givenText
 
 yieldDelegate :: Yield.YieldNamespace -> Yield.YieldNamespaceDelegate
 yieldDelegate = Yield.delegate
@@ -208,6 +230,18 @@ jobCancel = Job.cancel
 
 jobClaim :: Job.JobNamespace -> Job.JobNamespaceClaim
 jobClaim = Job.claim
+
+conversationStartRun :: Conversation.ConversationNamespace -> Conversation.ConversationNamespaceStartRun
+conversationStartRun = Conversation.startRun
+
+conversationCallTools :: Conversation.ConversationNamespace -> Conversation.ConversationNamespaceCallTools
+conversationCallTools = Conversation.callTools
+
+conversationReturnTool :: Conversation.ConversationNamespace -> Conversation.ConversationNamespaceReturnTool
+conversationReturnTool = Conversation.returnTool
+
+conversationEndRun :: Conversation.ConversationNamespace -> Conversation.ConversationNamespaceEndRun
+conversationEndRun = Conversation.endRun
 
 authMe :: Auth.AuthNamespace -> Auth.AuthNamespaceMe
 authMe = Auth.me

@@ -46,6 +46,12 @@ pub const GET_PRINCIPAL_EVENTS: ArchivistRoute = ArchivistRoute {
     path: "/events/principals/{principalDid}",
 };
 
+/// `getConversationEvents`.
+pub const GET_CONVERSATION_EVENTS: ArchivistRoute = ArchivistRoute {
+    method: ArchivistMethod::Get,
+    path: "/events/conversations/{conversationId}",
+};
+
 /// `storeResource`.
 pub const STORE_RESOURCE: ArchivistRoute = ArchivistRoute {
     method: ArchivistMethod::Post,
@@ -86,6 +92,30 @@ pub const GET_RESOURCE_ANCHORED_TEXT: ArchivistRoute = ArchivistRoute {
 pub const PUT_RESOURCE_ANCHORED_TEXT: ArchivistRoute = ArchivistRoute {
     method: ArchivistMethod::Put,
     path: "/resources/{id}/anchored-text",
+};
+
+/// `getConversation`.
+pub const GET_CONVERSATION: ArchivistRoute = ArchivistRoute {
+    method: ArchivistMethod::Get,
+    path: "/conversations/{conversationId}",
+};
+
+/// `storeMessage`.
+pub const STORE_MESSAGE: ArchivistRoute = ArchivistRoute {
+    method: ArchivistMethod::Put,
+    path: "/conversations/{conversationId}/turns/{turnId}",
+};
+
+/// `getConversationRun`.
+pub const GET_CONVERSATION_RUN: ArchivistRoute = ArchivistRoute {
+    method: ArchivistMethod::Get,
+    path: "/conversations/{conversationId}/runs/{runId}",
+};
+
+/// `storeGivenText`.
+pub const STORE_GIVEN_TEXT: ArchivistRoute = ArchivistRoute {
+    method: ArchivistMethod::Post,
+    path: "/given-texts",
 };
 
 /// `listAnchoredTextEntries`.

@@ -90,6 +90,23 @@ module Control_sender = struct
     | _ -> None
 end
 
+module Conversation_run_state = struct
+  type t = Open | Answered | Failed | Stopped
+
+  let to_string = function
+    | Open -> "open"
+    | Answered -> "answered"
+    | Failed -> "failed"
+    | Stopped -> "stopped"
+
+  let of_string = function
+    | "open" -> Some Open
+    | "answered" -> Some Answered
+    | "failed" -> Some Failed
+    | "stopped" -> Some Stopped
+    | _ -> None
+end
+
 module Extraction_declined_reason = struct
   type t = No_text_layer | Encrypted | Corrupt | Too_large
 
@@ -138,6 +155,19 @@ module Failure_class = struct
     | "transient" -> Some Transient
     | "deterministic" -> Some Deterministic
     | "withheld" -> Some Withheld
+    | _ -> None
+end
+
+module Given_text_kind = struct
+  type t = Instructions | Tool_definitions
+
+  let to_string = function
+    | Instructions -> "instructions"
+    | Tool_definitions -> "tool-definitions"
+
+  let of_string = function
+    | "instructions" -> Some Instructions
+    | "tool-definitions" -> Some Tool_definitions
     | _ -> None
 end
 
@@ -242,6 +272,21 @@ module Log_level = struct
     | _ -> None
 end
 
+module Made_as = struct
+  type t = Message | Instructions | Tool_definitions
+
+  let to_string = function
+    | Message -> "message"
+    | Instructions -> "instructions"
+    | Tool_definitions -> "tool-definitions"
+
+  let of_string = function
+    | "message" -> Some Message
+    | "instructions" -> Some Instructions
+    | "tool-definitions" -> Some Tool_definitions
+    | _ -> None
+end
+
 module Motivation = struct
   type t = Assessing | Commenting | Highlighting | Linking | Tagging
 
@@ -307,6 +352,17 @@ module Pdf_class = struct
     | "E" -> Some E
     | "F" -> Some F
     | "G" -> Some G
+    | _ -> None
+end
+
+module Run_end = struct
+  type t = Failed | Stopped
+
+  let to_string = function Failed -> "failed" | Stopped -> "stopped"
+
+  let of_string = function
+    | "failed" -> Some Failed
+    | "stopped" -> Some Stopped
     | _ -> None
 end
 
@@ -510,6 +566,7 @@ module Supported_media_type = struct
     | Audio_webm
     | Audio_aac
     | Audio_flac
+    | Audio_mp4
     | Text_javascript
     | Application_javascript
     | Text_x_typescript
@@ -580,6 +637,7 @@ module Supported_media_type = struct
     | Audio_webm -> "audio/webm"
     | Audio_aac -> "audio/aac"
     | Audio_flac -> "audio/flac"
+    | Audio_mp4 -> "audio/mp4"
     | Text_javascript -> "text/javascript"
     | Application_javascript -> "application/javascript"
     | Text_x_typescript -> "text/x-typescript"
@@ -653,6 +711,7 @@ module Supported_media_type = struct
     | "audio/webm" -> Some Audio_webm
     | "audio/aac" -> Some Audio_aac
     | "audio/flac" -> Some Audio_flac
+    | "audio/mp4" -> Some Audio_mp4
     | "text/javascript" -> Some Text_javascript
     | "application/javascript" -> Some Application_javascript
     | "text/x-typescript" -> Some Text_x_typescript
@@ -688,6 +747,21 @@ module System = struct
     | "macos" -> Some Macos
     | "windows" -> Some Windows
     | "other" -> Some Other
+    | _ -> None
+end
+
+module Tool_call_outcome = struct
+  type t = Returned | Failed | Declined
+
+  let to_string = function
+    | Returned -> "returned"
+    | Failed -> "failed"
+    | Declined -> "declined"
+
+  let of_string = function
+    | "returned" -> Some Returned
+    | "failed" -> Some Failed
+    | "declined" -> Some Declined
     | _ -> None
 end
 
@@ -731,6 +805,7 @@ module Channel_name = struct
     | Yield_moved
     | Yield_representation_added
     | Yield_representation_removed
+    | Yield_turn_added
     | Yield_create
     | Yield_clone_persist
     | Yield_update
@@ -750,6 +825,9 @@ module Channel_name = struct
     | Yield_clone_resource_failed
     | Yield_clone_created
     | Yield_clone_create_failed
+    | Yield_add_turn
+    | Yield_add_turn_ok
+    | Yield_add_turn_failed
     | Mark_added
     | Mark_removed
     | Mark_body_updated
@@ -757,6 +835,7 @@ module Channel_name = struct
     | Mark_entity_tag_removed
     | Mark_archived
     | Mark_unarchived
+    | Mark_conversation_named
     | Mark_create_request
     | Mark_delete
     | Mark_update_body
@@ -776,6 +855,9 @@ module Channel_name = struct
     | Mark_unarchive_failed
     | Mark_update_entity_types_ok
     | Mark_update_entity_types_failed
+    | Mark_name_conversation
+    | Mark_name_conversation_ok
+    | Mark_name_conversation_failed
     | Mark_body_update_failed
     | Mark_requested
     | Mark_submit
@@ -854,6 +936,9 @@ module Channel_name = struct
     | Browse_directory_requested
     | Browse_directory_result
     | Browse_directory_failed
+    | Browse_conversations_requested
+    | Browse_conversations_result
+    | Browse_conversations_failed
     | Browse_click
     | Browse_resource_open
     | Browse_resource_viewed
@@ -903,6 +988,22 @@ module Channel_name = struct
     | Job_claim_failed
     | Job_cancel_ok
     | Job_cancel_failed
+    | Conversation_run_started
+    | Conversation_tools_called
+    | Conversation_tool_returned
+    | Conversation_run_ended
+    | Conversation_start_run
+    | Conversation_start_run_ok
+    | Conversation_start_run_failed
+    | Conversation_call_tools
+    | Conversation_call_tools_ok
+    | Conversation_call_tools_failed
+    | Conversation_return_tool
+    | Conversation_return_tool_ok
+    | Conversation_return_tool_failed
+    | Conversation_end_run
+    | Conversation_end_run_ok
+    | Conversation_end_run_failed
     | Weave_applied
     | Smelt_settled
     | Weave_rebuild
@@ -926,6 +1027,7 @@ module Channel_name = struct
     | Yield_moved -> "yield:moved"
     | Yield_representation_added -> "yield:representation-added"
     | Yield_representation_removed -> "yield:representation-removed"
+    | Yield_turn_added -> "yield:turn-added"
     | Yield_create -> "yield:create"
     | Yield_clone_persist -> "yield:clone-persist"
     | Yield_update -> "yield:update"
@@ -945,6 +1047,9 @@ module Channel_name = struct
     | Yield_clone_resource_failed -> "yield:clone-resource-failed"
     | Yield_clone_created -> "yield:clone-created"
     | Yield_clone_create_failed -> "yield:clone-create-failed"
+    | Yield_add_turn -> "yield:add-turn"
+    | Yield_add_turn_ok -> "yield:add-turn-ok"
+    | Yield_add_turn_failed -> "yield:add-turn-failed"
     | Mark_added -> "mark:added"
     | Mark_removed -> "mark:removed"
     | Mark_body_updated -> "mark:body-updated"
@@ -952,6 +1057,7 @@ module Channel_name = struct
     | Mark_entity_tag_removed -> "mark:entity-tag-removed"
     | Mark_archived -> "mark:archived"
     | Mark_unarchived -> "mark:unarchived"
+    | Mark_conversation_named -> "mark:conversation-named"
     | Mark_create_request -> "mark:create-request"
     | Mark_delete -> "mark:delete"
     | Mark_update_body -> "mark:update-body"
@@ -971,6 +1077,9 @@ module Channel_name = struct
     | Mark_unarchive_failed -> "mark:unarchive-failed"
     | Mark_update_entity_types_ok -> "mark:update-entity-types-ok"
     | Mark_update_entity_types_failed -> "mark:update-entity-types-failed"
+    | Mark_name_conversation -> "mark:name-conversation"
+    | Mark_name_conversation_ok -> "mark:name-conversation-ok"
+    | Mark_name_conversation_failed -> "mark:name-conversation-failed"
     | Mark_body_update_failed -> "mark:body-update-failed"
     | Mark_requested -> "mark:requested"
     | Mark_submit -> "mark:submit"
@@ -1050,6 +1159,9 @@ module Channel_name = struct
     | Browse_directory_requested -> "browse:directory-requested"
     | Browse_directory_result -> "browse:directory-result"
     | Browse_directory_failed -> "browse:directory-failed"
+    | Browse_conversations_requested -> "browse:conversations-requested"
+    | Browse_conversations_result -> "browse:conversations-result"
+    | Browse_conversations_failed -> "browse:conversations-failed"
     | Browse_click -> "browse:click"
     | Browse_resource_open -> "browse:resource-open"
     | Browse_resource_viewed -> "browse:resource-viewed"
@@ -1099,6 +1211,22 @@ module Channel_name = struct
     | Job_claim_failed -> "job:claim-failed"
     | Job_cancel_ok -> "job:cancel-ok"
     | Job_cancel_failed -> "job:cancel-failed"
+    | Conversation_run_started -> "conversation:run-started"
+    | Conversation_tools_called -> "conversation:tools-called"
+    | Conversation_tool_returned -> "conversation:tool-returned"
+    | Conversation_run_ended -> "conversation:run-ended"
+    | Conversation_start_run -> "conversation:start-run"
+    | Conversation_start_run_ok -> "conversation:start-run-ok"
+    | Conversation_start_run_failed -> "conversation:start-run-failed"
+    | Conversation_call_tools -> "conversation:call-tools"
+    | Conversation_call_tools_ok -> "conversation:call-tools-ok"
+    | Conversation_call_tools_failed -> "conversation:call-tools-failed"
+    | Conversation_return_tool -> "conversation:return-tool"
+    | Conversation_return_tool_ok -> "conversation:return-tool-ok"
+    | Conversation_return_tool_failed -> "conversation:return-tool-failed"
+    | Conversation_end_run -> "conversation:end-run"
+    | Conversation_end_run_ok -> "conversation:end-run-ok"
+    | Conversation_end_run_failed -> "conversation:end-run-failed"
     | Weave_applied -> "weave:applied"
     | Smelt_settled -> "smelt:settled"
     | Weave_rebuild -> "weave:rebuild"
@@ -1122,6 +1250,7 @@ module Channel_name = struct
     | "yield:moved" -> Some Yield_moved
     | "yield:representation-added" -> Some Yield_representation_added
     | "yield:representation-removed" -> Some Yield_representation_removed
+    | "yield:turn-added" -> Some Yield_turn_added
     | "yield:create" -> Some Yield_create
     | "yield:clone-persist" -> Some Yield_clone_persist
     | "yield:update" -> Some Yield_update
@@ -1141,6 +1270,9 @@ module Channel_name = struct
     | "yield:clone-resource-failed" -> Some Yield_clone_resource_failed
     | "yield:clone-created" -> Some Yield_clone_created
     | "yield:clone-create-failed" -> Some Yield_clone_create_failed
+    | "yield:add-turn" -> Some Yield_add_turn
+    | "yield:add-turn-ok" -> Some Yield_add_turn_ok
+    | "yield:add-turn-failed" -> Some Yield_add_turn_failed
     | "mark:added" -> Some Mark_added
     | "mark:removed" -> Some Mark_removed
     | "mark:body-updated" -> Some Mark_body_updated
@@ -1148,6 +1280,7 @@ module Channel_name = struct
     | "mark:entity-tag-removed" -> Some Mark_entity_tag_removed
     | "mark:archived" -> Some Mark_archived
     | "mark:unarchived" -> Some Mark_unarchived
+    | "mark:conversation-named" -> Some Mark_conversation_named
     | "mark:create-request" -> Some Mark_create_request
     | "mark:delete" -> Some Mark_delete
     | "mark:update-body" -> Some Mark_update_body
@@ -1167,6 +1300,9 @@ module Channel_name = struct
     | "mark:unarchive-failed" -> Some Mark_unarchive_failed
     | "mark:update-entity-types-ok" -> Some Mark_update_entity_types_ok
     | "mark:update-entity-types-failed" -> Some Mark_update_entity_types_failed
+    | "mark:name-conversation" -> Some Mark_name_conversation
+    | "mark:name-conversation-ok" -> Some Mark_name_conversation_ok
+    | "mark:name-conversation-failed" -> Some Mark_name_conversation_failed
     | "mark:body-update-failed" -> Some Mark_body_update_failed
     | "mark:requested" -> Some Mark_requested
     | "mark:submit" -> Some Mark_submit
@@ -1248,6 +1384,9 @@ module Channel_name = struct
     | "browse:directory-requested" -> Some Browse_directory_requested
     | "browse:directory-result" -> Some Browse_directory_result
     | "browse:directory-failed" -> Some Browse_directory_failed
+    | "browse:conversations-requested" -> Some Browse_conversations_requested
+    | "browse:conversations-result" -> Some Browse_conversations_result
+    | "browse:conversations-failed" -> Some Browse_conversations_failed
     | "browse:click" -> Some Browse_click
     | "browse:resource-open" -> Some Browse_resource_open
     | "browse:resource-viewed" -> Some Browse_resource_viewed
@@ -1297,6 +1436,22 @@ module Channel_name = struct
     | "job:claim-failed" -> Some Job_claim_failed
     | "job:cancel-ok" -> Some Job_cancel_ok
     | "job:cancel-failed" -> Some Job_cancel_failed
+    | "conversation:run-started" -> Some Conversation_run_started
+    | "conversation:tools-called" -> Some Conversation_tools_called
+    | "conversation:tool-returned" -> Some Conversation_tool_returned
+    | "conversation:run-ended" -> Some Conversation_run_ended
+    | "conversation:start-run" -> Some Conversation_start_run
+    | "conversation:start-run-ok" -> Some Conversation_start_run_ok
+    | "conversation:start-run-failed" -> Some Conversation_start_run_failed
+    | "conversation:call-tools" -> Some Conversation_call_tools
+    | "conversation:call-tools-ok" -> Some Conversation_call_tools_ok
+    | "conversation:call-tools-failed" -> Some Conversation_call_tools_failed
+    | "conversation:return-tool" -> Some Conversation_return_tool
+    | "conversation:return-tool-ok" -> Some Conversation_return_tool_ok
+    | "conversation:return-tool-failed" -> Some Conversation_return_tool_failed
+    | "conversation:end-run" -> Some Conversation_end_run
+    | "conversation:end-run-ok" -> Some Conversation_end_run_ok
+    | "conversation:end-run-failed" -> Some Conversation_end_run_failed
     | "weave:applied" -> Some Weave_applied
     | "smelt:settled" -> Some Smelt_settled
     | "weave:rebuild" -> Some Weave_rebuild
@@ -1442,6 +1597,7 @@ module Operation_name = struct
     | Browse_profiles_requested
     | Browse_kb_requested
     | Browse_directory_requested
+    | Browse_conversations_requested
     | Frame_add_entity_type
     | Frame_add_tag_schema
     | Gather_requested
@@ -1455,12 +1611,17 @@ module Operation_name = struct
     | Job_limits_requested
     | Job_cancel_requested
     | Job_claim
+    | Conversation_start_run
+    | Conversation_call_tools
+    | Conversation_return_tool
+    | Conversation_end_run
     | Mark_create_request
     | Mark_commit
     | Mark_delete
     | Mark_archive
     | Mark_unarchive
     | Mark_update_entity_types
+    | Mark_name_conversation
     | Match_search_requested
     | Match_resources_requested
     | Match_limits_requested
@@ -1472,6 +1633,7 @@ module Operation_name = struct
     | Yield_clone_create
     | Yield_clone_resource_requested
     | Yield_clone_token_requested
+    | Yield_add_turn
 
   let to_string = function
     | Bind_update_body -> "bind:update-body"
@@ -1487,6 +1649,7 @@ module Operation_name = struct
     | Browse_profiles_requested -> "browse:profiles-requested"
     | Browse_kb_requested -> "browse:kb-requested"
     | Browse_directory_requested -> "browse:directory-requested"
+    | Browse_conversations_requested -> "browse:conversations-requested"
     | Frame_add_entity_type -> "frame:add-entity-type"
     | Frame_add_tag_schema -> "frame:add-tag-schema"
     | Gather_requested -> "gather:requested"
@@ -1500,12 +1663,17 @@ module Operation_name = struct
     | Job_limits_requested -> "job:limits-requested"
     | Job_cancel_requested -> "job:cancel-requested"
     | Job_claim -> "job:claim"
+    | Conversation_start_run -> "conversation:start-run"
+    | Conversation_call_tools -> "conversation:call-tools"
+    | Conversation_return_tool -> "conversation:return-tool"
+    | Conversation_end_run -> "conversation:end-run"
     | Mark_create_request -> "mark:create-request"
     | Mark_commit -> "mark:commit"
     | Mark_delete -> "mark:delete"
     | Mark_archive -> "mark:archive"
     | Mark_unarchive -> "mark:unarchive"
     | Mark_update_entity_types -> "mark:update-entity-types"
+    | Mark_name_conversation -> "mark:name-conversation"
     | Match_search_requested -> "match:search-requested"
     | Match_resources_requested -> "match:resources-requested"
     | Match_limits_requested -> "match:limits-requested"
@@ -1517,6 +1685,7 @@ module Operation_name = struct
     | Yield_clone_create -> "yield:clone-create"
     | Yield_clone_resource_requested -> "yield:clone-resource-requested"
     | Yield_clone_token_requested -> "yield:clone-token-requested"
+    | Yield_add_turn -> "yield:add-turn"
 
   let of_string = function
     | "bind:update-body" -> Some Bind_update_body
@@ -1532,6 +1701,7 @@ module Operation_name = struct
     | "browse:profiles-requested" -> Some Browse_profiles_requested
     | "browse:kb-requested" -> Some Browse_kb_requested
     | "browse:directory-requested" -> Some Browse_directory_requested
+    | "browse:conversations-requested" -> Some Browse_conversations_requested
     | "frame:add-entity-type" -> Some Frame_add_entity_type
     | "frame:add-tag-schema" -> Some Frame_add_tag_schema
     | "gather:requested" -> Some Gather_requested
@@ -1545,12 +1715,17 @@ module Operation_name = struct
     | "job:limits-requested" -> Some Job_limits_requested
     | "job:cancel-requested" -> Some Job_cancel_requested
     | "job:claim" -> Some Job_claim
+    | "conversation:start-run" -> Some Conversation_start_run
+    | "conversation:call-tools" -> Some Conversation_call_tools
+    | "conversation:return-tool" -> Some Conversation_return_tool
+    | "conversation:end-run" -> Some Conversation_end_run
     | "mark:create-request" -> Some Mark_create_request
     | "mark:commit" -> Some Mark_commit
     | "mark:delete" -> Some Mark_delete
     | "mark:archive" -> Some Mark_archive
     | "mark:unarchive" -> Some Mark_unarchive
     | "mark:update-entity-types" -> Some Mark_update_entity_types
+    | "mark:name-conversation" -> Some Mark_name_conversation
     | "match:search-requested" -> Some Match_search_requested
     | "match:resources-requested" -> Some Match_resources_requested
     | "match:limits-requested" -> Some Match_limits_requested
@@ -1562,6 +1737,7 @@ module Operation_name = struct
     | "yield:clone-create" -> Some Yield_clone_create
     | "yield:clone-resource-requested" -> Some Yield_clone_resource_requested
     | "yield:clone-token-requested" -> Some Yield_clone_token_requested
+    | "yield:add-turn" -> Some Yield_add_turn
     | _ -> None
 end
 
@@ -1622,6 +1798,7 @@ module Unscoped_channel_name = struct
     | Yield_cloned
     | Yield_updated
     | Yield_moved
+    | Yield_turn_added
     | Yield_create
     | Yield_clone_persist
     | Yield_update
@@ -1641,6 +1818,10 @@ module Unscoped_channel_name = struct
     | Yield_clone_resource_failed
     | Yield_clone_created
     | Yield_clone_create_failed
+    | Yield_add_turn
+    | Yield_add_turn_ok
+    | Yield_add_turn_failed
+    | Mark_conversation_named
     | Mark_create_request
     | Mark_delete
     | Mark_update_body
@@ -1660,6 +1841,9 @@ module Unscoped_channel_name = struct
     | Mark_unarchive_failed
     | Mark_update_entity_types_ok
     | Mark_update_entity_types_failed
+    | Mark_name_conversation
+    | Mark_name_conversation_ok
+    | Mark_name_conversation_failed
     | Mark_body_update_failed
     | Mark_requested
     | Mark_submit
@@ -1738,6 +1922,9 @@ module Unscoped_channel_name = struct
     | Browse_directory_requested
     | Browse_directory_result
     | Browse_directory_failed
+    | Browse_conversations_requested
+    | Browse_conversations_result
+    | Browse_conversations_failed
     | Browse_click
     | Browse_resource_open
     | Browse_resource_viewed
@@ -1782,6 +1969,22 @@ module Unscoped_channel_name = struct
     | Job_claim_failed
     | Job_cancel_ok
     | Job_cancel_failed
+    | Conversation_run_started
+    | Conversation_tools_called
+    | Conversation_tool_returned
+    | Conversation_run_ended
+    | Conversation_start_run
+    | Conversation_start_run_ok
+    | Conversation_start_run_failed
+    | Conversation_call_tools
+    | Conversation_call_tools_ok
+    | Conversation_call_tools_failed
+    | Conversation_return_tool
+    | Conversation_return_tool_ok
+    | Conversation_return_tool_failed
+    | Conversation_end_run
+    | Conversation_end_run_ok
+    | Conversation_end_run_failed
     | Weave_applied
     | Smelt_settled
     | Weave_rebuild
@@ -1803,6 +2006,7 @@ module Unscoped_channel_name = struct
     | Yield_cloned -> "yield:cloned"
     | Yield_updated -> "yield:updated"
     | Yield_moved -> "yield:moved"
+    | Yield_turn_added -> "yield:turn-added"
     | Yield_create -> "yield:create"
     | Yield_clone_persist -> "yield:clone-persist"
     | Yield_update -> "yield:update"
@@ -1822,6 +2026,10 @@ module Unscoped_channel_name = struct
     | Yield_clone_resource_failed -> "yield:clone-resource-failed"
     | Yield_clone_created -> "yield:clone-created"
     | Yield_clone_create_failed -> "yield:clone-create-failed"
+    | Yield_add_turn -> "yield:add-turn"
+    | Yield_add_turn_ok -> "yield:add-turn-ok"
+    | Yield_add_turn_failed -> "yield:add-turn-failed"
+    | Mark_conversation_named -> "mark:conversation-named"
     | Mark_create_request -> "mark:create-request"
     | Mark_delete -> "mark:delete"
     | Mark_update_body -> "mark:update-body"
@@ -1841,6 +2049,9 @@ module Unscoped_channel_name = struct
     | Mark_unarchive_failed -> "mark:unarchive-failed"
     | Mark_update_entity_types_ok -> "mark:update-entity-types-ok"
     | Mark_update_entity_types_failed -> "mark:update-entity-types-failed"
+    | Mark_name_conversation -> "mark:name-conversation"
+    | Mark_name_conversation_ok -> "mark:name-conversation-ok"
+    | Mark_name_conversation_failed -> "mark:name-conversation-failed"
     | Mark_body_update_failed -> "mark:body-update-failed"
     | Mark_requested -> "mark:requested"
     | Mark_submit -> "mark:submit"
@@ -1920,6 +2131,9 @@ module Unscoped_channel_name = struct
     | Browse_directory_requested -> "browse:directory-requested"
     | Browse_directory_result -> "browse:directory-result"
     | Browse_directory_failed -> "browse:directory-failed"
+    | Browse_conversations_requested -> "browse:conversations-requested"
+    | Browse_conversations_result -> "browse:conversations-result"
+    | Browse_conversations_failed -> "browse:conversations-failed"
     | Browse_click -> "browse:click"
     | Browse_resource_open -> "browse:resource-open"
     | Browse_resource_viewed -> "browse:resource-viewed"
@@ -1964,6 +2178,22 @@ module Unscoped_channel_name = struct
     | Job_claim_failed -> "job:claim-failed"
     | Job_cancel_ok -> "job:cancel-ok"
     | Job_cancel_failed -> "job:cancel-failed"
+    | Conversation_run_started -> "conversation:run-started"
+    | Conversation_tools_called -> "conversation:tools-called"
+    | Conversation_tool_returned -> "conversation:tool-returned"
+    | Conversation_run_ended -> "conversation:run-ended"
+    | Conversation_start_run -> "conversation:start-run"
+    | Conversation_start_run_ok -> "conversation:start-run-ok"
+    | Conversation_start_run_failed -> "conversation:start-run-failed"
+    | Conversation_call_tools -> "conversation:call-tools"
+    | Conversation_call_tools_ok -> "conversation:call-tools-ok"
+    | Conversation_call_tools_failed -> "conversation:call-tools-failed"
+    | Conversation_return_tool -> "conversation:return-tool"
+    | Conversation_return_tool_ok -> "conversation:return-tool-ok"
+    | Conversation_return_tool_failed -> "conversation:return-tool-failed"
+    | Conversation_end_run -> "conversation:end-run"
+    | Conversation_end_run_ok -> "conversation:end-run-ok"
+    | Conversation_end_run_failed -> "conversation:end-run-failed"
     | Weave_applied -> "weave:applied"
     | Smelt_settled -> "smelt:settled"
     | Weave_rebuild -> "weave:rebuild"
@@ -1985,6 +2215,7 @@ module Unscoped_channel_name = struct
     | "yield:cloned" -> Some Yield_cloned
     | "yield:updated" -> Some Yield_updated
     | "yield:moved" -> Some Yield_moved
+    | "yield:turn-added" -> Some Yield_turn_added
     | "yield:create" -> Some Yield_create
     | "yield:clone-persist" -> Some Yield_clone_persist
     | "yield:update" -> Some Yield_update
@@ -2004,6 +2235,10 @@ module Unscoped_channel_name = struct
     | "yield:clone-resource-failed" -> Some Yield_clone_resource_failed
     | "yield:clone-created" -> Some Yield_clone_created
     | "yield:clone-create-failed" -> Some Yield_clone_create_failed
+    | "yield:add-turn" -> Some Yield_add_turn
+    | "yield:add-turn-ok" -> Some Yield_add_turn_ok
+    | "yield:add-turn-failed" -> Some Yield_add_turn_failed
+    | "mark:conversation-named" -> Some Mark_conversation_named
     | "mark:create-request" -> Some Mark_create_request
     | "mark:delete" -> Some Mark_delete
     | "mark:update-body" -> Some Mark_update_body
@@ -2023,6 +2258,9 @@ module Unscoped_channel_name = struct
     | "mark:unarchive-failed" -> Some Mark_unarchive_failed
     | "mark:update-entity-types-ok" -> Some Mark_update_entity_types_ok
     | "mark:update-entity-types-failed" -> Some Mark_update_entity_types_failed
+    | "mark:name-conversation" -> Some Mark_name_conversation
+    | "mark:name-conversation-ok" -> Some Mark_name_conversation_ok
+    | "mark:name-conversation-failed" -> Some Mark_name_conversation_failed
     | "mark:body-update-failed" -> Some Mark_body_update_failed
     | "mark:requested" -> Some Mark_requested
     | "mark:submit" -> Some Mark_submit
@@ -2104,6 +2342,9 @@ module Unscoped_channel_name = struct
     | "browse:directory-requested" -> Some Browse_directory_requested
     | "browse:directory-result" -> Some Browse_directory_result
     | "browse:directory-failed" -> Some Browse_directory_failed
+    | "browse:conversations-requested" -> Some Browse_conversations_requested
+    | "browse:conversations-result" -> Some Browse_conversations_result
+    | "browse:conversations-failed" -> Some Browse_conversations_failed
     | "browse:click" -> Some Browse_click
     | "browse:resource-open" -> Some Browse_resource_open
     | "browse:resource-viewed" -> Some Browse_resource_viewed
@@ -2148,6 +2389,22 @@ module Unscoped_channel_name = struct
     | "job:claim-failed" -> Some Job_claim_failed
     | "job:cancel-ok" -> Some Job_cancel_ok
     | "job:cancel-failed" -> Some Job_cancel_failed
+    | "conversation:run-started" -> Some Conversation_run_started
+    | "conversation:tools-called" -> Some Conversation_tools_called
+    | "conversation:tool-returned" -> Some Conversation_tool_returned
+    | "conversation:run-ended" -> Some Conversation_run_ended
+    | "conversation:start-run" -> Some Conversation_start_run
+    | "conversation:start-run-ok" -> Some Conversation_start_run_ok
+    | "conversation:start-run-failed" -> Some Conversation_start_run_failed
+    | "conversation:call-tools" -> Some Conversation_call_tools
+    | "conversation:call-tools-ok" -> Some Conversation_call_tools_ok
+    | "conversation:call-tools-failed" -> Some Conversation_call_tools_failed
+    | "conversation:return-tool" -> Some Conversation_return_tool
+    | "conversation:return-tool-ok" -> Some Conversation_return_tool_ok
+    | "conversation:return-tool-failed" -> Some Conversation_return_tool_failed
+    | "conversation:end-run" -> Some Conversation_end_run
+    | "conversation:end-run-ok" -> Some Conversation_end_run_ok
+    | "conversation:end-run-failed" -> Some Conversation_end_run_failed
     | "weave:applied" -> Some Weave_applied
     | "smelt:settled" -> Some Smelt_settled
     | "weave:rebuild" -> Some Weave_rebuild

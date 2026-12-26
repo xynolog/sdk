@@ -38,6 +38,8 @@ type nodes = {
   resource : resource;
   annotation : resource;
   entity_type : resource;
+  conversation : resource;
+  turn : resource;
 }
 
 let nodes_json (r : nodes) =
@@ -47,13 +49,19 @@ let nodes_json (r : nodes) =
          Option.Some ("resource", resource_json r.resource);
          Option.Some ("annotation", resource_json r.annotation);
          Option.Some ("entityType", resource_json r.entity_type);
+         Option.Some ("conversation", resource_json r.conversation);
+         Option.Some ("turn", resource_json r.turn);
        ])
 
 let nodes_of_json : Yojson.Safe.t -> (nodes, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "resource"; "annotation"; "entityType" ] members in
+      let* () =
+        only
+          [ "resource"; "annotation"; "entityType"; "conversation"; "turn" ]
+          members
+      in
       let* v_resource = required (record resource_of_json) "resource" members in
       let* v_annotation =
         required (record resource_of_json) "annotation" members
@@ -61,11 +69,17 @@ let nodes_of_json : Yojson.Safe.t -> (nodes, Fault.t) Stdlib.result =
       let* v_entity_type =
         required (record resource_of_json) "entityType" members
       in
+      let* v_conversation =
+        required (record resource_of_json) "conversation" members
+      in
+      let* v_turn = required (record resource_of_json) "turn" members in
       Ok
         ({
            resource = v_resource;
            annotation = v_annotation;
            entity_type = v_entity_type;
+           conversation = v_conversation;
+           turn = v_turn;
          }
           : nodes)
   | _ -> malformed ""
@@ -100,6 +114,10 @@ type relationships = {
   belongs_to : belongs_to;
   references : belongs_to;
   tagged_as : belongs_to;
+  part_of : belongs_to;
+  comes_after : belongs_to;
+  has_message : belongs_to;
+  was_given : belongs_to;
 }
 
 let relationships_json (r : relationships) =
@@ -109,6 +127,10 @@ let relationships_json (r : relationships) =
          Option.Some ("belongsTo", belongs_to_json r.belongs_to);
          Option.Some ("references", belongs_to_json r.references);
          Option.Some ("taggedAs", belongs_to_json r.tagged_as);
+         Option.Some ("partOf", belongs_to_json r.part_of);
+         Option.Some ("comesAfter", belongs_to_json r.comes_after);
+         Option.Some ("hasMessage", belongs_to_json r.has_message);
+         Option.Some ("wasGiven", belongs_to_json r.was_given);
        ])
 
 let relationships_of_json :
@@ -116,7 +138,19 @@ let relationships_of_json :
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "belongsTo"; "references"; "taggedAs" ] members in
+      let* () =
+        only
+          [
+            "belongsTo";
+            "references";
+            "taggedAs";
+            "partOf";
+            "comesAfter";
+            "hasMessage";
+            "wasGiven";
+          ]
+          members
+      in
       let* v_belongs_to =
         required (record belongs_to_of_json) "belongsTo" members
       in
@@ -126,11 +160,25 @@ let relationships_of_json :
       let* v_tagged_as =
         required (record belongs_to_of_json) "taggedAs" members
       in
+      let* v_part_of = required (record belongs_to_of_json) "partOf" members in
+      let* v_comes_after =
+        required (record belongs_to_of_json) "comesAfter" members
+      in
+      let* v_has_message =
+        required (record belongs_to_of_json) "hasMessage" members
+      in
+      let* v_was_given =
+        required (record belongs_to_of_json) "wasGiven" members
+      in
       Ok
         ({
            belongs_to = v_belongs_to;
            references = v_references;
            tagged_as = v_tagged_as;
+           part_of = v_part_of;
+           comes_after = v_comes_after;
+           has_message = v_has_message;
+           was_given = v_was_given;
          }
           : relationships)
   | _ -> malformed ""
@@ -205,13 +253,13 @@ let table : t =
         `properties` and `json` of definitions/tables/graph/codec_cases.ml's \
         part that `row` names; a node without a row holds its key alone. How a \
         store spells a node, a list or a property is its own dialect, as \
-        definitions/tables/graph/codec_cases.ml says of a row. A link's target \
-        the graph has not been given yet is a stub: a node holding its key and \
-        the marker, `true`, and nothing else. It is not a resource the graph \
-        holds: no read answers it, lists it, counts it or follows it. Storing \
-        the resource fills it in, and the marker goes. A store makes what else \
-        it likes of its own, such as a second label or an index; no reader \
-        reads it.";
+        definitions/tables/graph/codec_cases.ml says of a row. What a link, a \
+        turn or a conversation goes to and the graph has not been given yet is \
+        a stub: a node holding its key and the marker, `true`, and nothing \
+        else. It is not a resource the graph holds: no read answers it, lists \
+        it, counts it or follows it. Storing the resource fills it in, and the \
+        marker goes. A store makes what else it likes of its own, such as a \
+        second label or an index; no reader reads it.";
      nodes =
        ({
           resource =
@@ -232,6 +280,22 @@ let table : t =
               : resource);
           entity_type =
             ({ label = "EntityType"; row = None; key = "name"; lookups = [] }
+              : resource);
+          conversation =
+            ({
+               label = "Conversation";
+               row = Some "conversationStored";
+               key = "id";
+               lookups = [];
+             }
+              : resource);
+          turn =
+            ({
+               label = "Turn";
+               row = Some "turnStored";
+               key = "id";
+               lookups = [ "conversationId" ];
+             }
               : resource);
         }
          : nodes);
@@ -266,6 +330,49 @@ let table : t =
                says =
                  "One of the annotation's entity tags, the entity type of that \
                   name. An annotation has one to each of its tags.";
+             }
+              : belongs_to);
+          part_of =
+            ({
+               type_ = "PART_OF";
+               from = "turn";
+               to_ = "conversation";
+               says =
+                 "The conversation the turn is in, the one its row's \
+                  `conversationId` names. A turn has one.";
+             }
+              : belongs_to);
+          comes_after =
+            ({
+               type_ = "COMES_AFTER";
+               from = "turn";
+               to_ = "turn";
+               says =
+                 "The turn, of the same conversation, that the turn comes \
+                  after. A turn has one, or none where it begins its \
+                  conversation. Two turns that come after one are two \
+                  branches.";
+             }
+              : belongs_to);
+          has_message =
+            ({
+               type_ = "HAS_MESSAGE";
+               from = "turn";
+               to_ = "resource";
+               says =
+                 "The resource that is the turn's message, held or a stub. A \
+                  turn has one.";
+             }
+              : belongs_to);
+          was_given =
+            ({
+               type_ = "WAS_GIVEN";
+               from = "conversation";
+               to_ = "resource";
+               says =
+                 "A text a model was given in the conversation, held or a \
+                  stub. A conversation has one to each text, however many of \
+                  its runs were given it.";
              }
               : belongs_to);
         }

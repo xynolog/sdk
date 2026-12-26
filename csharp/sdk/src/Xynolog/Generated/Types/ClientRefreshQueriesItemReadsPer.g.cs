@@ -11,4 +11,6 @@ public enum ClientRefreshQueriesItemReadsPer
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("annotation")] Annotation,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("filters")] Filters,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("resource-filters")] ResourceFilters,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("conversation")] Conversation,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("conversation-run")] ConversationRun,
 }

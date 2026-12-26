@@ -74,6 +74,9 @@ module Channels : sig
     ([ `StoredEventResponse ] * [ `RepresentationRemovedPayload ]) recorded
     channel
 
+  val yield_turn_added :
+    ([ `StoredEventResponse ] * [ `TurnAddedPayload ]) recorded channel
+
   val yield_create : [ `YieldCreateCommand ] component channel
   val yield_clone_persist : [ `YieldClonePersistCommand ] component channel
   val yield_update : [ `YieldUpdateCommand ] component channel
@@ -104,6 +107,9 @@ module Channels : sig
   val yield_clone_resource_failed : [ `CommandError ] component channel
   val yield_clone_created : [ `YieldCloneCreated ] component channel
   val yield_clone_create_failed : [ `CommandError ] component channel
+  val yield_add_turn : [ `YieldAddTurnCommand ] component channel
+  val yield_add_turn_ok : empty channel
+  val yield_add_turn_failed : [ `CommandError ] component channel
 
   val mark_added :
     ([ `EnrichedResourceEvent ] * [ `AnnotationAddedPayload ]) recorded channel
@@ -127,6 +133,9 @@ module Channels : sig
   val mark_unarchived :
     ([ `StoredEventResponse ] * [ `ResourceUnarchivedPayload ]) recorded channel
 
+  val mark_conversation_named :
+    ([ `StoredEventResponse ] * [ `ConversationNamedPayload ]) recorded channel
+
   val mark_create_request : [ `MarkCreateRequest ] component channel
   val mark_delete : [ `MarkDeleteCommand ] component channel
   val mark_update_body : [ `MarkUpdateBodyCommand ] component channel
@@ -149,6 +158,12 @@ module Channels : sig
   val mark_unarchive_failed : [ `CommandError ] component channel
   val mark_update_entity_types_ok : empty channel
   val mark_update_entity_types_failed : [ `CommandError ] component channel
+
+  val mark_name_conversation :
+    [ `MarkNameConversationCommand ] component channel
+
+  val mark_name_conversation_ok : empty channel
+  val mark_name_conversation_failed : [ `CommandError ] component channel
   val mark_body_update_failed : [ `CommandError ] component channel
   val mark_requested : [ `MarkRequestedEvent ] component channel
   val mark_submit : [ `MarkSubmitEvent ] component channel
@@ -256,6 +271,14 @@ module Channels : sig
   val browse_directory_requested : [ `BrowseDirectoryRequest ] component channel
   val browse_directory_result : [ `BrowseDirectoryResult ] component channel
   val browse_directory_failed : [ `BrowseDirectoryFailed ] component channel
+
+  val browse_conversations_requested :
+    [ `BrowseConversationsRequest ] component channel
+
+  val browse_conversations_result :
+    [ `BrowseConversationsResult ] component channel
+
+  val browse_conversations_failed : [ `CommandError ] component channel
   val browse_click : [ `BrowseClickEvent ] component channel
   val browse_resource_open : [ `BrowseResourceOpenEvent ] component channel
   val browse_resource_viewed : [ `BrowseResourceViewedEvent ] component channel
@@ -319,6 +342,39 @@ module Channels : sig
   val job_claim_failed : [ `CommandError ] component channel
   val job_cancel_ok : [ `JobCancelResult ] envelope channel
   val job_cancel_failed : [ `CommandError ] component channel
+
+  val conversation_run_started :
+    ([ `StoredEventResponse ] * [ `RunStartedPayload ]) recorded channel
+
+  val conversation_tools_called :
+    ([ `StoredEventResponse ] * [ `ToolsCalledPayload ]) recorded channel
+
+  val conversation_tool_returned :
+    ([ `StoredEventResponse ] * [ `ToolReturnedPayload ]) recorded channel
+
+  val conversation_run_ended :
+    ([ `StoredEventResponse ] * [ `RunEndedPayload ]) recorded channel
+
+  val conversation_start_run :
+    [ `ConversationStartRunCommand ] component channel
+
+  val conversation_start_run_ok : empty channel
+  val conversation_start_run_failed : [ `CommandError ] component channel
+
+  val conversation_call_tools :
+    [ `ConversationCallToolsCommand ] component channel
+
+  val conversation_call_tools_ok : empty channel
+  val conversation_call_tools_failed : [ `CommandError ] component channel
+
+  val conversation_return_tool :
+    [ `ConversationReturnToolCommand ] component channel
+
+  val conversation_return_tool_ok : empty channel
+  val conversation_return_tool_failed : [ `CommandError ] component channel
+  val conversation_end_run : [ `ConversationEndRunCommand ] component channel
+  val conversation_end_run_ok : empty channel
+  val conversation_end_run_failed : [ `CommandError ] component channel
   val weave_applied : [ `WeaveApplied ] component channel
   val smelt_settled : [ `SmeltSettled ] component channel
   val weave_rebuild : [ `WeaveRebuildCommand ] component channel
@@ -414,6 +470,12 @@ module Operations : sig
       [ `BrowseDirectoryFailed ] component )
     operation
 
+  val browse_conversations_requested :
+    ( [ `BrowseConversationsRequest ] component,
+      [ `BrowseConversationsResult ] component,
+      [ `CommandError ] component )
+    operation
+
   val frame_add_entity_type :
     ( [ `FrameAddEntityTypeCommand ] component,
       [ `FrameAddOk ] component,
@@ -492,6 +554,30 @@ module Operations : sig
       [ `CommandError ] component )
     operation
 
+  val conversation_start_run :
+    ( [ `ConversationStartRunCommand ] component,
+      empty,
+      [ `CommandError ] component )
+    operation
+
+  val conversation_call_tools :
+    ( [ `ConversationCallToolsCommand ] component,
+      empty,
+      [ `CommandError ] component )
+    operation
+
+  val conversation_return_tool :
+    ( [ `ConversationReturnToolCommand ] component,
+      empty,
+      [ `CommandError ] component )
+    operation
+
+  val conversation_end_run :
+    ( [ `ConversationEndRunCommand ] component,
+      empty,
+      [ `CommandError ] component )
+    operation
+
   val mark_create_request :
     ( [ `MarkCreateRequest ] component,
       [ `MarkCreateOk ] component,
@@ -524,6 +610,12 @@ module Operations : sig
 
   val mark_update_entity_types :
     ( [ `MarkUpdateEntityTypesCommand ] component,
+      empty,
+      [ `CommandError ] component )
+    operation
+
+  val mark_name_conversation :
+    ( [ `MarkNameConversationCommand ] component,
       empty,
       [ `CommandError ] component )
     operation
@@ -591,6 +683,12 @@ module Operations : sig
   val yield_clone_token_requested :
     ( [ `YieldCloneTokenRequest ] component,
       [ `CloneResourceWithTokenResponse ] envelope,
+      [ `CommandError ] component )
+    operation
+
+  val yield_add_turn :
+    ( [ `YieldAddTurnCommand ] component,
+      empty,
       [ `CommandError ] component )
     operation
 end

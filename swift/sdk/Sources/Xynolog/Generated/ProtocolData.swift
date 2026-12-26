@@ -24,6 +24,12 @@ public enum ProtocolData: Sendable {
   public static func annotationsIdCases(_ root: URL) throws -> AnnotationsIdCasesTable {
     return try readTable(root, "specs/src/annotations/id-cases.json")
   }
+  /// specs/src/annotations/media-fragment-cases.json of the tree laid at `root`.
+  public static func annotationsMediaFragmentCases(_ root: URL) throws
+    -> AnnotationsMediaFragmentCasesTable
+  {
+    return try readTable(root, "specs/src/annotations/media-fragment-cases.json")
+  }
   /// specs/src/annotations/pdf-locate-cases.json of the tree laid at `root`.
   public static func annotationsPdfLocateCases(_ root: URL) throws -> AnnotationsPdfLocateCasesTable
   {
@@ -45,6 +51,12 @@ public enum ProtocolData: Sendable {
   /// specs/src/annotations/svg-size-cases.json of the tree laid at `root`.
   public static func annotationsSvgSizeCases(_ root: URL) throws -> AnnotationsSvgSizeCasesTable {
     return try readTable(root, "specs/src/annotations/svg-size-cases.json")
+  }
+  /// specs/src/archivist/conversation-file-cases.json of the tree laid at `root`.
+  public static func archivistConversationFileCases(_ root: URL) throws
+    -> ArchivistConversationFileCasesTable
+  {
+    return try readTable(root, "specs/src/archivist/conversation-file-cases.json")
   }
   /// specs/src/archivist/default-entity-types.json of the tree laid at `root`.
   public static func archivistDefaultEntityTypes(_ root: URL) throws -> ArchivistDefaultEntityTypes
@@ -511,6 +523,9 @@ public enum ProtocolData: Sendable {
       file: "specs/src/annotations/builder-cases.json", load: ProtocolData.annotationsBuilderCases),
     Table(file: "specs/src/annotations/id-cases.json", load: ProtocolData.annotationsIdCases),
     Table(
+      file: "specs/src/annotations/media-fragment-cases.json",
+      load: ProtocolData.annotationsMediaFragmentCases),
+    Table(
       file: "specs/src/annotations/pdf-locate-cases.json",
       load: ProtocolData.annotationsPdfLocateCases),
     Table(
@@ -522,6 +537,9 @@ public enum ProtocolData: Sendable {
       file: "specs/src/annotations/region-cases.json", load: ProtocolData.annotationsRegionCases),
     Table(
       file: "specs/src/annotations/svg-size-cases.json", load: ProtocolData.annotationsSvgSizeCases),
+    Table(
+      file: "specs/src/archivist/conversation-file-cases.json",
+      load: ProtocolData.archivistConversationFileCases),
     Table(
       file: "specs/src/archivist/default-entity-types.json",
       load: ProtocolData.archivistDefaultEntityTypes),
@@ -671,6 +689,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JsonSchema.json",
     "https://xynolog.org/protocol/AnnotationsBuilderCases.json",
     "https://xynolog.org/protocol/AnnotationsIdCases.json",
+    "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json",
     "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json",
     "https://xynolog.org/protocol/AnnotationsReaderCases.json",
     "https://xynolog.org/protocol/AnnotationsReconcileCases.json",
@@ -683,6 +702,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/AnchoredTextStamp.json",
     "https://xynolog.org/protocol/AnchoredTextWrite.json",
     "https://xynolog.org/protocol/ArchivistConfig.json",
+    "https://xynolog.org/protocol/ArchivistConversationFileCases.json",
     "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
     "https://xynolog.org/protocol/ArchivistEventsResponse.json",
     "https://xynolog.org/protocol/ArchivistHealth.json",
@@ -762,6 +782,8 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/PendingAnnotation.json",
     "https://xynolog.org/protocol/PermissionDenied.json",
     "https://xynolog.org/protocol/PutBinaryRequest.json",
+    "https://xynolog.org/protocol/PutGivenTextRequest.json",
+    "https://xynolog.org/protocol/PutMessageRequest.json",
     "https://xynolog.org/protocol/PutRepresentationRequest.json",
     "https://xynolog.org/protocol/QuotedText.json",
     "https://xynolog.org/protocol/ReconciledSpan.json",
@@ -793,6 +815,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/AnnotationBody.json",
     "https://xynolog.org/protocol/AnnotationBodyUpdatedPayload.json",
     "https://xynolog.org/protocol/AnnotationId.json",
+    "https://xynolog.org/protocol/AnnotationReference.json",
     "https://xynolog.org/protocol/AnnotationRemovedPayload.json",
     "https://xynolog.org/protocol/AnnotationSelector.json",
     "https://xynolog.org/protocol/AnnotationTarget.json",
@@ -817,6 +840,8 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/BrowseAnnotationRequest.json",
     "https://xynolog.org/protocol/BrowseAnnotationResult.json",
     "https://xynolog.org/protocol/BrowseClickEvent.json",
+    "https://xynolog.org/protocol/BrowseConversationsRequest.json",
+    "https://xynolog.org/protocol/BrowseConversationsResult.json",
     "https://xynolog.org/protocol/BrowseDirectoryFailed.json",
     "https://xynolog.org/protocol/BrowseDirectoryRequest.json",
     "https://xynolog.org/protocol/BrowseDirectoryResult.json",
@@ -855,12 +880,26 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/BusResumeGap.json",
     "https://xynolog.org/protocol/BusStreamMessage.json",
     "https://xynolog.org/protocol/BusSubscribeRequest.json",
+    "https://xynolog.org/protocol/CallId.json",
     "https://xynolog.org/protocol/CancelledJobConclusion.json",
     "https://xynolog.org/protocol/CloneResourceWithTokenResponse.json",
     "https://xynolog.org/protocol/CommandError.json",
     "https://xynolog.org/protocol/CommentingJobParams.json",
     "https://xynolog.org/protocol/ContentFormat.json",
     "https://xynolog.org/protocol/ContextualSummaryResponse.json",
+    "https://xynolog.org/protocol/Conversation.json",
+    "https://xynolog.org/protocol/ConversationCallToolsCommand.json",
+    "https://xynolog.org/protocol/ConversationEndRunCommand.json",
+    "https://xynolog.org/protocol/ConversationId.json",
+    "https://xynolog.org/protocol/ConversationNamedPayload.json",
+    "https://xynolog.org/protocol/ConversationReference.json",
+    "https://xynolog.org/protocol/ConversationReturnToolCommand.json",
+    "https://xynolog.org/protocol/ConversationRun.json",
+    "https://xynolog.org/protocol/ConversationRunDetail.json",
+    "https://xynolog.org/protocol/ConversationRunState.json",
+    "https://xynolog.org/protocol/ConversationStartRunCommand.json",
+    "https://xynolog.org/protocol/ConversationSummary.json",
+    "https://xynolog.org/protocol/ConversationTurn.json",
     "https://xynolog.org/protocol/CreateAnnotationRequest.json",
     "https://xynolog.org/protocol/CreateResourceResponse.json",
     "https://xynolog.org/protocol/CursorsPath.json",
@@ -909,10 +948,11 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/GetEntityTypesResponse.json",
     "https://xynolog.org/protocol/GetEventsResponse.json",
     "https://xynolog.org/protocol/GetReferencedByResponse.json",
-    "https://xynolog.org/protocol/GetReferencedByResponseReferencedByItem.json",
     "https://xynolog.org/protocol/GetResourceByTokenResponse.json",
     "https://xynolog.org/protocol/GetResourceResponse.json",
     "https://xynolog.org/protocol/GetTagSchemasResponse.json",
+    "https://xynolog.org/protocol/GivenTextKind.json",
+    "https://xynolog.org/protocol/GivenTextUpload.json",
     "https://xynolog.org/protocol/GraphAnnotationNode.json",
     "https://xynolog.org/protocol/GraphCiter.json",
     "https://xynolog.org/protocol/GraphConnection.json",
@@ -920,6 +960,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/HealthResponse.json",
     "https://xynolog.org/protocol/HighlightingJobParams.json",
     "https://xynolog.org/protocol/HttpEndpoint.json",
+    "https://xynolog.org/protocol/IncomingReference.json",
     "https://xynolog.org/protocol/InferenceLimits.json",
     "https://xynolog.org/protocol/InferenceLimitsRequest.json",
     "https://xynolog.org/protocol/InferenceLimitsResult.json",
@@ -992,10 +1033,12 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/KnowledgeGraphViews.json",
     "https://xynolog.org/protocol/LimitRefusal.json",
     "https://xynolog.org/protocol/LinkingJobParams.json",
+    "https://xynolog.org/protocol/ListConversationsResponse.json",
     "https://xynolog.org/protocol/ListResourcesResponse.json",
     "https://xynolog.org/protocol/LocalEndpoint.json",
     "https://xynolog.org/protocol/LogFormat.json",
     "https://xynolog.org/protocol/LogLevel.json",
+    "https://xynolog.org/protocol/MadeAs.json",
     "https://xynolog.org/protocol/MarkArchiveCommand.json",
     "https://xynolog.org/protocol/MarkCommitCommand.json",
     "https://xynolog.org/protocol/MarkCommitOk.json",
@@ -1012,6 +1055,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/MarkJobParams.json",
     "https://xynolog.org/protocol/MarkJobQueuedEvent.json",
     "https://xynolog.org/protocol/MarkJobResult.json",
+    "https://xynolog.org/protocol/MarkNameConversationCommand.json",
     "https://xynolog.org/protocol/MarkRequestedEvent.json",
     "https://xynolog.org/protocol/MarkSubmitEvent.json",
     "https://xynolog.org/protocol/MarkUnarchiveCommand.json",
@@ -1025,6 +1069,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/MatchSearchResult.json",
     "https://xynolog.org/protocol/MediaTokenRequest.json",
     "https://xynolog.org/protocol/MediaTokenResponse.json",
+    "https://xynolog.org/protocol/MessageUpload.json",
     "https://xynolog.org/protocol/Motivation.json",
     "https://xynolog.org/protocol/NewKnowledgeBase.json",
     "https://xynolog.org/protocol/OcrConfidence.json",
@@ -1049,6 +1094,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/RepresentationUpload.json",
     "https://xynolog.org/protocol/ResourceAnnotations.json",
     "https://xynolog.org/protocol/ResourceArchivedPayload.json",
+    "https://xynolog.org/protocol/ResourceAtChecksum.json",
     "https://xynolog.org/protocol/ResourceClonedPayload.json",
     "https://xynolog.org/protocol/ResourceCreatedPayload.json",
     "https://xynolog.org/protocol/ResourceDescriptor.json",
@@ -1060,6 +1106,10 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/ResourceUpdatedPayload.json",
     "https://xynolog.org/protocol/ResourceUpload.json",
     "https://xynolog.org/protocol/ResourceView.json",
+    "https://xynolog.org/protocol/RunEnd.json",
+    "https://xynolog.org/protocol/RunEndedPayload.json",
+    "https://xynolog.org/protocol/RunId.json",
+    "https://xynolog.org/protocol/RunStartedPayload.json",
     "https://xynolog.org/protocol/ScoredResource.json",
     "https://xynolog.org/protocol/Selector.json",
     "https://xynolog.org/protocol/SemanticMatch.json",
@@ -1086,12 +1136,24 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/TextPositionSelector.json",
     "https://xynolog.org/protocol/TextQuoteSelector.json",
     "https://xynolog.org/protocol/TextualBody.json",
+    "https://xynolog.org/protocol/ToolArgument.json",
+    "https://xynolog.org/protocol/ToolArguments.json",
+    "https://xynolog.org/protocol/ToolCall.json",
+    "https://xynolog.org/protocol/ToolCallMade.json",
+    "https://xynolog.org/protocol/ToolCallOutcome.json",
+    "https://xynolog.org/protocol/ToolCallResult.json",
+    "https://xynolog.org/protocol/ToolCallsMade.json",
+    "https://xynolog.org/protocol/ToolReturnedPayload.json",
+    "https://xynolog.org/protocol/ToolsCalledPayload.json",
+    "https://xynolog.org/protocol/TurnAddedPayload.json",
+    "https://xynolog.org/protocol/TurnId.json",
     "https://xynolog.org/protocol/UnitCursor.json",
     "https://xynolog.org/protocol/UpdateAnnotationBodyRequest.json",
     "https://xynolog.org/protocol/UserId.json",
     "https://xynolog.org/protocol/UserResponse.json",
     "https://xynolog.org/protocol/WeaveApplied.json",
     "https://xynolog.org/protocol/WeaveRebuildCommand.json",
+    "https://xynolog.org/protocol/YieldAddTurnCommand.json",
     "https://xynolog.org/protocol/YieldCloneCreateCommand.json",
     "https://xynolog.org/protocol/YieldCloneCreated.json",
     "https://xynolog.org/protocol/YieldClonePersistCommand.json",
@@ -1352,6 +1414,8 @@ public enum ProtocolData: Sendable {
       "specs/src/annotations/AnnotationsBuilderCases.json",
     "https://xynolog.org/protocol/AnnotationsIdCases.json":
       "specs/src/annotations/AnnotationsIdCases.json",
+    "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json":
+      "specs/src/annotations/AnnotationsMediaFragmentCases.json",
     "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json":
       "specs/src/annotations/AnnotationsPdfLocateCases.json",
     "https://xynolog.org/protocol/AnnotationsReaderCases.json":
@@ -1375,6 +1439,8 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/AnchoredTextWrite.json":
       "specs/src/archivist/AnchoredTextWrite.json",
     "https://xynolog.org/protocol/ArchivistConfig.json": "specs/src/archivist/ArchivistConfig.json",
+    "https://xynolog.org/protocol/ArchivistConversationFileCases.json":
+      "specs/src/archivist/ArchivistConversationFileCases.json",
     "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json":
       "specs/src/archivist/ArchivistDefaultEntityTypes.json",
     "https://xynolog.org/protocol/ArchivistEventsResponse.json":
@@ -1483,6 +1549,10 @@ public enum ProtocolData: Sendable {
       "specs/src/client/types/PermissionDenied.json",
     "https://xynolog.org/protocol/PutBinaryRequest.json":
       "specs/src/client/types/PutBinaryRequest.json",
+    "https://xynolog.org/protocol/PutGivenTextRequest.json":
+      "specs/src/client/types/PutGivenTextRequest.json",
+    "https://xynolog.org/protocol/PutMessageRequest.json":
+      "specs/src/client/types/PutMessageRequest.json",
     "https://xynolog.org/protocol/PutRepresentationRequest.json":
       "specs/src/client/types/PutRepresentationRequest.json",
     "https://xynolog.org/protocol/QuotedText.json": "specs/src/client/types/QuotedText.json",
@@ -1536,6 +1606,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/AnnotationBodyUpdatedPayload.json",
     "https://xynolog.org/protocol/AnnotationId.json":
       "specs/src/components/schemas/AnnotationId.json",
+    "https://xynolog.org/protocol/AnnotationReference.json":
+      "specs/src/components/schemas/AnnotationReference.json",
     "https://xynolog.org/protocol/AnnotationRemovedPayload.json":
       "specs/src/components/schemas/AnnotationRemovedPayload.json",
     "https://xynolog.org/protocol/AnnotationSelector.json":
@@ -1583,6 +1655,10 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/BrowseAnnotationResult.json",
     "https://xynolog.org/protocol/BrowseClickEvent.json":
       "specs/src/components/schemas/BrowseClickEvent.json",
+    "https://xynolog.org/protocol/BrowseConversationsRequest.json":
+      "specs/src/components/schemas/BrowseConversationsRequest.json",
+    "https://xynolog.org/protocol/BrowseConversationsResult.json":
+      "specs/src/components/schemas/BrowseConversationsResult.json",
     "https://xynolog.org/protocol/BrowseDirectoryFailed.json":
       "specs/src/components/schemas/BrowseDirectoryFailed.json",
     "https://xynolog.org/protocol/BrowseDirectoryRequest.json":
@@ -1658,6 +1734,7 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/BusStreamMessage.json",
     "https://xynolog.org/protocol/BusSubscribeRequest.json":
       "specs/src/components/schemas/BusSubscribeRequest.json",
+    "https://xynolog.org/protocol/CallId.json": "specs/src/components/schemas/CallId.json",
     "https://xynolog.org/protocol/CancelledJobConclusion.json":
       "specs/src/components/schemas/CancelledJobConclusion.json",
     "https://xynolog.org/protocol/CloneResourceWithTokenResponse.json":
@@ -1670,6 +1747,32 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/ContentFormat.json",
     "https://xynolog.org/protocol/ContextualSummaryResponse.json":
       "specs/src/components/schemas/ContextualSummaryResponse.json",
+    "https://xynolog.org/protocol/Conversation.json":
+      "specs/src/components/schemas/Conversation.json",
+    "https://xynolog.org/protocol/ConversationCallToolsCommand.json":
+      "specs/src/components/schemas/ConversationCallToolsCommand.json",
+    "https://xynolog.org/protocol/ConversationEndRunCommand.json":
+      "specs/src/components/schemas/ConversationEndRunCommand.json",
+    "https://xynolog.org/protocol/ConversationId.json":
+      "specs/src/components/schemas/ConversationId.json",
+    "https://xynolog.org/protocol/ConversationNamedPayload.json":
+      "specs/src/components/schemas/ConversationNamedPayload.json",
+    "https://xynolog.org/protocol/ConversationReference.json":
+      "specs/src/components/schemas/ConversationReference.json",
+    "https://xynolog.org/protocol/ConversationReturnToolCommand.json":
+      "specs/src/components/schemas/ConversationReturnToolCommand.json",
+    "https://xynolog.org/protocol/ConversationRun.json":
+      "specs/src/components/schemas/ConversationRun.json",
+    "https://xynolog.org/protocol/ConversationRunDetail.json":
+      "specs/src/components/schemas/ConversationRunDetail.json",
+    "https://xynolog.org/protocol/ConversationRunState.json":
+      "specs/src/components/schemas/ConversationRunState.json",
+    "https://xynolog.org/protocol/ConversationStartRunCommand.json":
+      "specs/src/components/schemas/ConversationStartRunCommand.json",
+    "https://xynolog.org/protocol/ConversationSummary.json":
+      "specs/src/components/schemas/ConversationSummary.json",
+    "https://xynolog.org/protocol/ConversationTurn.json":
+      "specs/src/components/schemas/ConversationTurn.json",
     "https://xynolog.org/protocol/CreateAnnotationRequest.json":
       "specs/src/components/schemas/CreateAnnotationRequest.json",
     "https://xynolog.org/protocol/CreateResourceResponse.json":
@@ -1762,14 +1865,16 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/GetEventsResponse.json",
     "https://xynolog.org/protocol/GetReferencedByResponse.json":
       "specs/src/components/schemas/GetReferencedByResponse.json",
-    "https://xynolog.org/protocol/GetReferencedByResponseReferencedByItem.json":
-      "specs/src/components/schemas/GetReferencedByResponseReferencedByItem.json",
     "https://xynolog.org/protocol/GetResourceByTokenResponse.json":
       "specs/src/components/schemas/GetResourceByTokenResponse.json",
     "https://xynolog.org/protocol/GetResourceResponse.json":
       "specs/src/components/schemas/GetResourceResponse.json",
     "https://xynolog.org/protocol/GetTagSchemasResponse.json":
       "specs/src/components/schemas/GetTagSchemasResponse.json",
+    "https://xynolog.org/protocol/GivenTextKind.json":
+      "specs/src/components/schemas/GivenTextKind.json",
+    "https://xynolog.org/protocol/GivenTextUpload.json":
+      "specs/src/components/schemas/GivenTextUpload.json",
     "https://xynolog.org/protocol/GraphAnnotationNode.json":
       "specs/src/components/schemas/GraphAnnotationNode.json",
     "https://xynolog.org/protocol/GraphCiter.json": "specs/src/components/schemas/GraphCiter.json",
@@ -1783,6 +1888,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/HighlightingJobParams.json",
     "https://xynolog.org/protocol/HttpEndpoint.json":
       "specs/src/components/schemas/HttpEndpoint.json",
+    "https://xynolog.org/protocol/IncomingReference.json":
+      "specs/src/components/schemas/IncomingReference.json",
     "https://xynolog.org/protocol/InferenceLimits.json":
       "specs/src/components/schemas/InferenceLimits.json",
     "https://xynolog.org/protocol/InferenceLimitsRequest.json":
@@ -1911,12 +2018,15 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/LimitRefusal.json",
     "https://xynolog.org/protocol/LinkingJobParams.json":
       "specs/src/components/schemas/LinkingJobParams.json",
+    "https://xynolog.org/protocol/ListConversationsResponse.json":
+      "specs/src/components/schemas/ListConversationsResponse.json",
     "https://xynolog.org/protocol/ListResourcesResponse.json":
       "specs/src/components/schemas/ListResourcesResponse.json",
     "https://xynolog.org/protocol/LocalEndpoint.json":
       "specs/src/components/schemas/LocalEndpoint.json",
     "https://xynolog.org/protocol/LogFormat.json": "specs/src/components/schemas/LogFormat.json",
     "https://xynolog.org/protocol/LogLevel.json": "specs/src/components/schemas/LogLevel.json",
+    "https://xynolog.org/protocol/MadeAs.json": "specs/src/components/schemas/MadeAs.json",
     "https://xynolog.org/protocol/MarkArchiveCommand.json":
       "specs/src/components/schemas/MarkArchiveCommand.json",
     "https://xynolog.org/protocol/MarkCommitCommand.json":
@@ -1949,6 +2059,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/MarkJobQueuedEvent.json",
     "https://xynolog.org/protocol/MarkJobResult.json":
       "specs/src/components/schemas/MarkJobResult.json",
+    "https://xynolog.org/protocol/MarkNameConversationCommand.json":
+      "specs/src/components/schemas/MarkNameConversationCommand.json",
     "https://xynolog.org/protocol/MarkRequestedEvent.json":
       "specs/src/components/schemas/MarkRequestedEvent.json",
     "https://xynolog.org/protocol/MarkSubmitEvent.json":
@@ -1975,6 +2087,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/MediaTokenRequest.json",
     "https://xynolog.org/protocol/MediaTokenResponse.json":
       "specs/src/components/schemas/MediaTokenResponse.json",
+    "https://xynolog.org/protocol/MessageUpload.json":
+      "specs/src/components/schemas/MessageUpload.json",
     "https://xynolog.org/protocol/Motivation.json": "specs/src/components/schemas/Motivation.json",
     "https://xynolog.org/protocol/NewKnowledgeBase.json":
       "specs/src/components/schemas/NewKnowledgeBase.json",
@@ -2020,6 +2134,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/ResourceAnnotations.json",
     "https://xynolog.org/protocol/ResourceArchivedPayload.json":
       "specs/src/components/schemas/ResourceArchivedPayload.json",
+    "https://xynolog.org/protocol/ResourceAtChecksum.json":
+      "specs/src/components/schemas/ResourceAtChecksum.json",
     "https://xynolog.org/protocol/ResourceClonedPayload.json":
       "specs/src/components/schemas/ResourceClonedPayload.json",
     "https://xynolog.org/protocol/ResourceCreatedPayload.json":
@@ -2041,6 +2157,12 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/ResourceUpload.json",
     "https://xynolog.org/protocol/ResourceView.json":
       "specs/src/components/schemas/ResourceView.json",
+    "https://xynolog.org/protocol/RunEnd.json": "specs/src/components/schemas/RunEnd.json",
+    "https://xynolog.org/protocol/RunEndedPayload.json":
+      "specs/src/components/schemas/RunEndedPayload.json",
+    "https://xynolog.org/protocol/RunId.json": "specs/src/components/schemas/RunId.json",
+    "https://xynolog.org/protocol/RunStartedPayload.json":
+      "specs/src/components/schemas/RunStartedPayload.json",
     "https://xynolog.org/protocol/ScoredResource.json":
       "specs/src/components/schemas/ScoredResource.json",
     "https://xynolog.org/protocol/Selector.json": "specs/src/components/schemas/Selector.json",
@@ -2091,6 +2213,26 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/TextQuoteSelector.json",
     "https://xynolog.org/protocol/TextualBody.json":
       "specs/src/components/schemas/TextualBody.json",
+    "https://xynolog.org/protocol/ToolArgument.json":
+      "specs/src/components/schemas/ToolArgument.json",
+    "https://xynolog.org/protocol/ToolArguments.json":
+      "specs/src/components/schemas/ToolArguments.json",
+    "https://xynolog.org/protocol/ToolCall.json": "specs/src/components/schemas/ToolCall.json",
+    "https://xynolog.org/protocol/ToolCallMade.json":
+      "specs/src/components/schemas/ToolCallMade.json",
+    "https://xynolog.org/protocol/ToolCallOutcome.json":
+      "specs/src/components/schemas/ToolCallOutcome.json",
+    "https://xynolog.org/protocol/ToolCallResult.json":
+      "specs/src/components/schemas/ToolCallResult.json",
+    "https://xynolog.org/protocol/ToolCallsMade.json":
+      "specs/src/components/schemas/ToolCallsMade.json",
+    "https://xynolog.org/protocol/ToolReturnedPayload.json":
+      "specs/src/components/schemas/ToolReturnedPayload.json",
+    "https://xynolog.org/protocol/ToolsCalledPayload.json":
+      "specs/src/components/schemas/ToolsCalledPayload.json",
+    "https://xynolog.org/protocol/TurnAddedPayload.json":
+      "specs/src/components/schemas/TurnAddedPayload.json",
+    "https://xynolog.org/protocol/TurnId.json": "specs/src/components/schemas/TurnId.json",
     "https://xynolog.org/protocol/UnitCursor.json": "specs/src/components/schemas/UnitCursor.json",
     "https://xynolog.org/protocol/UpdateAnnotationBodyRequest.json":
       "specs/src/components/schemas/UpdateAnnotationBodyRequest.json",
@@ -2101,6 +2243,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/WeaveApplied.json",
     "https://xynolog.org/protocol/WeaveRebuildCommand.json":
       "specs/src/components/schemas/WeaveRebuildCommand.json",
+    "https://xynolog.org/protocol/YieldAddTurnCommand.json":
+      "specs/src/components/schemas/YieldAddTurnCommand.json",
     "https://xynolog.org/protocol/YieldCloneCreateCommand.json":
       "specs/src/components/schemas/YieldCloneCreateCommand.json",
     "https://xynolog.org/protocol/YieldCloneCreated.json":
@@ -2517,6 +2661,9 @@ public enum ProtocolData: Sendable {
         name: "content-upload-representations",
         json: try readTable(root, "conformance/sdk/wire/content-upload-representations.json")),
       CorpusCase(
+        name: "conversation-read",
+        json: try readTable(root, "conformance/sdk/wire/conversation-read.json")),
+      CorpusCase(
         name: "dedup-window", json: try readTable(root, "conformance/sdk/wire/dedup-window.json")),
       CorpusCase(
         name: "emit-answer-lost",
@@ -2562,10 +2709,19 @@ public enum ProtocolData: Sendable {
         name: "gateway-operations",
         json: try readTable(root, "conformance/sdk/wire/gateway-operations.json")),
       CorpusCase(
+        name: "given-text-upload",
+        json: try readTable(root, "conformance/sdk/wire/given-text-upload.json")),
+      CorpusCase(
         name: "job-cancel-outcomes",
         json: try readTable(root, "conformance/sdk/wire/job-cancel-outcomes.json")),
       CorpusCase(
         name: "job-create", json: try readTable(root, "conformance/sdk/wire/job-create.json")),
+      CorpusCase(
+        name: "message-upload",
+        json: try readTable(root, "conformance/sdk/wire/message-upload.json")),
+      CorpusCase(
+        name: "message-upload-answer-lost",
+        json: try readTable(root, "conformance/sdk/wire/message-upload-answer-lost.json")),
       CorpusCase(
         name: "number-written",
         json: try readTable(root, "conformance/sdk/wire/number-written.json")),

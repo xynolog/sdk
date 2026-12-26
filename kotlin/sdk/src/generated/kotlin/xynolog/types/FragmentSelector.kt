@@ -9,14 +9,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** W3C Web Annotation FragmentSelector for media fragment identifiers (RFC 3778 for PDFs) */
+/** W3C Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 fragment, or of audio or video, named by a Media Fragments one. The resource's media type says which of the two its value is read as, whether or not `conformsTo` does. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class FragmentSelector(
     @EncodeDefault
     public val type: FragmentSelectorType = FragmentSelectorType.FragmentSelector,
-    /** Media fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for PDF) */
+    /** The fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, 't=12.5,17' of audio or video) */
     public val value: String,
     /** URI identifying the fragment syntax specification */
     public val conformsTo: String? = null,

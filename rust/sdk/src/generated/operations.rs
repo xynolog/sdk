@@ -62,6 +62,11 @@ pub const OPERATIONS: &[Operation] = &[
         failure: "browse:directory-failed",
     },
     Operation {
+        request: "browse:conversations-requested",
+        result: "browse:conversations-result",
+        failure: "browse:conversations-failed",
+    },
+    Operation {
         request: "frame:add-entity-type",
         result: "frame:entity-type-add-ok",
         failure: "frame:entity-type-add-failed",
@@ -127,6 +132,26 @@ pub const OPERATIONS: &[Operation] = &[
         failure: "job:claim-failed",
     },
     Operation {
+        request: "conversation:start-run",
+        result: "conversation:start-run-ok",
+        failure: "conversation:start-run-failed",
+    },
+    Operation {
+        request: "conversation:call-tools",
+        result: "conversation:call-tools-ok",
+        failure: "conversation:call-tools-failed",
+    },
+    Operation {
+        request: "conversation:return-tool",
+        result: "conversation:return-tool-ok",
+        failure: "conversation:return-tool-failed",
+    },
+    Operation {
+        request: "conversation:end-run",
+        result: "conversation:end-run-ok",
+        failure: "conversation:end-run-failed",
+    },
+    Operation {
         request: "mark:create-request",
         result: "mark:create-ok",
         failure: "mark:create-failed",
@@ -155,6 +180,11 @@ pub const OPERATIONS: &[Operation] = &[
         request: "mark:update-entity-types",
         result: "mark:update-entity-types-ok",
         failure: "mark:update-entity-types-failed",
+    },
+    Operation {
+        request: "mark:name-conversation",
+        result: "mark:name-conversation-ok",
+        failure: "mark:name-conversation-failed",
     },
     Operation {
         request: "match:search-requested",
@@ -210,6 +240,11 @@ pub const OPERATIONS: &[Operation] = &[
         request: "yield:clone-token-requested",
         result: "yield:clone-token-generated",
         failure: "yield:clone-token-failed",
+    },
+    Operation {
+        request: "yield:add-turn",
+        result: "yield:add-turn-ok",
+        failure: "yield:add-turn-failed",
     },
 ];
 /// What an operation's reply states beside its `response`, by the request's channel: each a

@@ -55,6 +55,7 @@ weaverHealthReconcilePhaseText WeaverHealthReconcilePhaseFailed = "failed"
 
 data WeaverHealthReconcileSummary = WeaverHealthReconcileSummary
   { weaverHealthReconcileSummaryResourcesChecked :: Integer,
+    weaverHealthReconcileSummaryConversationsChecked :: Integer,
     weaverHealthReconcileSummaryDivergent :: Integer,
     weaverHealthReconcileSummaryHealed :: Integer,
     weaverHealthReconcileSummaryHealFailures :: Integer,
@@ -62,9 +63,9 @@ data WeaverHealthReconcileSummary = WeaverHealthReconcileSummary
   }
   deriving (Eq, Show)
 
-instance FromJSON WeaverHealthReconcileSummary where parseJSON = withObject "WeaverHealthReconcileSummary" (\fields -> WeaverHealthReconcileSummary <$> (fields .: "resourcesChecked") <*> (fields .: "divergent") <*> (fields .: "healed") <*> (fields .: "healFailures") <*> (fields .: "orphaned"))
+instance FromJSON WeaverHealthReconcileSummary where parseJSON = withObject "WeaverHealthReconcileSummary" (\fields -> WeaverHealthReconcileSummary <$> (fields .: "resourcesChecked") <*> (fields .: "conversationsChecked") <*> (fields .: "divergent") <*> (fields .: "healed") <*> (fields .: "healFailures") <*> (fields .: "orphaned"))
 
-instance ToJSON WeaverHealthReconcileSummary where toJSON value = Object (KM.fromList (concat [[("resourcesChecked", toJSON (weaverHealthReconcileSummaryResourcesChecked value))], [("divergent", toJSON (weaverHealthReconcileSummaryDivergent value))], [("healed", toJSON (weaverHealthReconcileSummaryHealed value))], [("healFailures", toJSON (weaverHealthReconcileSummaryHealFailures value))], [("orphaned", toJSON (weaverHealthReconcileSummaryOrphaned value))]]))
+instance ToJSON WeaverHealthReconcileSummary where toJSON value = Object (KM.fromList (concat [[("resourcesChecked", toJSON (weaverHealthReconcileSummaryResourcesChecked value))], [("conversationsChecked", toJSON (weaverHealthReconcileSummaryConversationsChecked value))], [("divergent", toJSON (weaverHealthReconcileSummaryDivergent value))], [("healed", toJSON (weaverHealthReconcileSummaryHealed value))], [("healFailures", toJSON (weaverHealthReconcileSummaryHealFailures value))], [("orphaned", toJSON (weaverHealthReconcileSummaryOrphaned value))]]))
 
 data WeaverHealthStatus = WeaverHealthStatusOk deriving (Eq, Show)
 

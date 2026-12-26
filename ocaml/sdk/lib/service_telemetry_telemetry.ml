@@ -639,6 +639,23 @@ let table : t =
           }
            : spans_item);
          ({
+            name = "archivist.conversations.get";
+            services = [ (Gateway : services_item) ];
+            kind = (Client : kind);
+            when_ = (Traffic : when_);
+            meaning = "A conversation, or a run of one, asked of the Archivist.";
+            attributes =
+              [
+                ({
+                   key = "peer.service";
+                   only = None;
+                   values = Some [ (String "archivist" : values_item) ];
+                 }
+                  : attributes_item);
+              ];
+          }
+           : spans_item);
+         ({
             name = "archivist.content.get";
             services = [ (Gateway : services_item) ];
             kind = (Client : kind);

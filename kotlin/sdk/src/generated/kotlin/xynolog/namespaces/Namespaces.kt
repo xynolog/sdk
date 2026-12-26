@@ -8,8 +8,12 @@ import xynolog.Running
 import xynolog.bus.Typed
 import xynolog.cache.Cached
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.CallId
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
 import xynolog.jobs.Claims
 import xynolog.transport.Upload
 import xynolog.types.AddRepresentationResponse
@@ -20,11 +24,14 @@ import xynolog.types.AnnotationSelector
 import xynolog.types.AttributedEvent
 import xynolog.types.BindBodyOperation
 import xynolog.types.BindInitiateCommand
+import xynolog.types.BrowseConversationsRequest
 import xynolog.types.BrowseDirectoryRequestSort
 import xynolog.types.BrowseDirectoryResultResponse
 import xynolog.types.BrowseResourcesRequest
 import xynolog.types.ClaimOptions
 import xynolog.types.CloneResourceWithTokenResponse
+import xynolog.types.Conversation
+import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateAnnotationRequest
 import xynolog.types.CreateFromTokenOptions
 import xynolog.types.CreateResourceResponse
@@ -50,6 +57,7 @@ import xynolog.types.JobPollOptions
 import xynolog.types.JobQueuedEvent
 import xynolog.types.JobReportProgressCommand
 import xynolog.types.KbDescription
+import xynolog.types.ListConversationsResponse
 import xynolog.types.ListResourcesResponse
 import xynolog.types.MarkCreateOkResponse
 import xynolog.types.MarkJobCompleteCommand
@@ -63,6 +71,8 @@ import xynolog.types.MediaTokenResponse
 import xynolog.types.Motivation
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.ReferencedByFilters
 import xynolog.types.ResourceDescriptor
@@ -70,8 +80,11 @@ import xynolog.types.ResourceErrorEvent
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
 import xynolog.types.ResourceSearchFilters
+import xynolog.types.RunEnd
 import xynolog.types.StatusResponse
 import xynolog.types.TagSchema
+import xynolog.types.ToolCall
+import xynolog.types.ToolCallOutcome
 import xynolog.types.UserResponse
 import xynolog.types.YieldJobCompleteCommand
 import java.util.concurrent.CompletableFuture
@@ -104,6 +117,12 @@ public interface BrowseNamespace {
     public fun annotations(resourceId: ResourceId): Cached<kotlin.collections.List<Annotation>>
 
     public fun annotation(resourceId: ResourceId, annotationId: AnnotationId): Cached<Annotation>
+
+    public fun conversations(filters: BrowseConversationsRequest? = null): Cached<ListConversationsResponse>
+
+    public fun conversation(conversationId: ConversationId): Cached<Conversation>
+
+    public fun conversationRun(conversationId: ConversationId, runId: RunId): Cached<ConversationRunDetail>
 
     public fun entityTypes(): Cached<kotlin.collections.List<String>>
 
@@ -192,6 +211,11 @@ public interface MarkNamespace {
     /** `updateEntityTypes`, for Java. */
     public fun updateEntityTypesFuture(resourceId: ResourceId, current: kotlin.collections.List<String>, updated: kotlin.collections.List<String>, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
 
+    public suspend fun nameConversation(conversationId: ConversationId, name: String, instrument: kotlin.collections.List<Instrument>? = null)
+
+    /** `nameConversation`, for Java. */
+    public fun nameConversationFuture(conversationId: ConversationId, name: String, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
+
     public fun delegate(resourceId: ResourceId, params: MarkJobParams): Delegation<MarkJobCompleteCommand>
 
     public fun request(source: ResourceId, selector: AnnotationSelector, motivation: Motivation): Unit
@@ -234,11 +258,20 @@ public interface MatchNamespace {
     public fun resources(search: String, filters: ResourceSearchFilters? = null): Cached<MatchResourcesResponse>
 }
 
-/** Creating resources: by upload, by a generation delegated as a job, by cloning. */
+/** Creating resources: by upload, by a generation delegated as a job, by cloning; and adding to a conversation, whose messages are resources. */
 public interface YieldNamespace {
     public fun resource(data: PutBinaryRequest): Upload<CreateResourceResponse>
 
     public fun representation(resourceId: ResourceId, data: PutRepresentationRequest): Upload<AddRepresentationResponse>
+
+    public fun message(conversationId: ConversationId, turnId: TurnId, data: PutMessageRequest): Upload<CreateResourceResponse>
+
+    public suspend fun turn(conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId, priorTurnId: TurnId? = null, runId: RunId? = null, instrument: kotlin.collections.List<Instrument>? = null)
+
+    /** `turn`, for Java. */
+    public fun turnFuture(conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId, priorTurnId: TurnId? = null, runId: RunId? = null, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
+
+    public fun givenText(data: PutGivenTextRequest): Upload<CreateResourceResponse>
 
     public fun delegate(params: GenerationJobParams, stallDeadlineMs: Long? = null): Delegation<YieldJobCompleteCommand>
 
@@ -322,6 +355,29 @@ public interface JobNamespace {
     public fun cancelFuture(jobId: JobId): CompletableFuture<Boolean>
 
     public fun claim(options: ClaimOptions): Claims
+}
+
+/** Running a model over a conversation: what is recorded of a run before the model is asked, of each tool it calls before that is run, and of a run that ends with no answer. A run that answers is ended by its turn (`yield.message`). */
+public interface ConversationNamespace {
+    public suspend fun startRun(conversationId: ConversationId, runId: RunId, answersTurnId: TurnId, shownFromTurnId: TurnId, givenResourceIds: kotlin.collections.List<ResourceId>, callsShownFromTurnId: TurnId? = null, instrument: kotlin.collections.List<Instrument>? = null)
+
+    /** `startRun`, for Java. */
+    public fun startRunFuture(conversationId: ConversationId, runId: RunId, answersTurnId: TurnId, shownFromTurnId: TurnId, givenResourceIds: kotlin.collections.List<ResourceId>, callsShownFromTurnId: TurnId? = null, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
+
+    public suspend fun callTools(conversationId: ConversationId, runId: RunId, calls: kotlin.collections.List<ToolCall>, said: String? = null, instrument: kotlin.collections.List<Instrument>? = null)
+
+    /** `callTools`, for Java. */
+    public fun callToolsFuture(conversationId: ConversationId, runId: RunId, calls: kotlin.collections.List<ToolCall>, said: String? = null, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
+
+    public suspend fun returnTool(conversationId: ConversationId, runId: RunId, callId: CallId, outcome: ToolCallOutcome, told: String, instrument: kotlin.collections.List<Instrument>? = null)
+
+    /** `returnTool`, for Java. */
+    public fun returnToolFuture(conversationId: ConversationId, runId: RunId, callId: CallId, outcome: ToolCallOutcome, told: String, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
+
+    public suspend fun endRun(conversationId: ConversationId, runId: RunId, outcome: RunEnd, reason: String? = null, instrument: kotlin.collections.List<Instrument>? = null)
+
+    /** `endRun`, for Java. */
+    public fun endRunFuture(conversationId: ConversationId, runId: RunId, outcome: RunEnd, reason: String? = null, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
 }
 
 /** The gateway's view of who is signed in. Present when the client was given a gateway. */

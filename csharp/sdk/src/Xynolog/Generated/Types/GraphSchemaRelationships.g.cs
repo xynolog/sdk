@@ -10,4 +10,8 @@ public sealed record GraphSchemaRelationships
     [global::Xynolog.Serialization.Wire("belongsTo")] public required global::Xynolog.Types.GraphSchemaRelationshipsBelongsTo BelongsTo { get; init; }
     [global::Xynolog.Serialization.Wire("references")] public required global::Xynolog.Types.GraphSchemaRelationshipsBelongsTo References { get; init; }
     [global::Xynolog.Serialization.Wire("taggedAs")] public required global::Xynolog.Types.GraphSchemaRelationshipsBelongsTo TaggedAs { get; init; }
+    [global::Xynolog.Serialization.Wire("partOf")] public required global::Xynolog.Types.GraphSchemaRelationshipsBelongsTo PartOf { get; init; }
+    [global::Xynolog.Serialization.Wire("comesAfter")] public required global::Xynolog.Types.GraphSchemaRelationshipsBelongsTo ComesAfter { get; init; }
+    [global::Xynolog.Serialization.Wire("hasMessage")] public required global::Xynolog.Types.GraphSchemaRelationshipsBelongsTo HasMessage { get; init; }
+    [global::Xynolog.Serialization.Wire("wasGiven")] public required global::Xynolog.Types.GraphSchemaRelationshipsBelongsTo WasGiven { get; init; }
 }

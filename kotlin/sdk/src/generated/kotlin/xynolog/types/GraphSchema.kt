@@ -18,7 +18,7 @@ public data class GraphSchema(
     public val nodes: GraphSchemaNodes,
     /** Each kind of relationship the graph holds. */
     public val relationships: GraphSchemaRelationships,
-    /** A link's target the graph has not been given yet: a node of its kind that holds its key and the marker, `true`, and nothing else. A node without the marker is no stub. */
+    /** What a relationship goes to and the graph has not been given yet: a node of its kind that holds its key and the marker, `true`, and nothing else. A node without the marker is no stub. */
     public val stub: GraphSchemaStub,
 ) {
     /** How Java makes a `GraphSchema`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

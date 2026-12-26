@@ -196,6 +196,68 @@ type AnnotationsIdCases struct {
 	Cases   []AnnotationsIdCasesCasesItem `json:"cases"`
 }
 
+// AnnotationsMediaFragmentCasesUnit is unit of
+// AnnotationsMediaFragmentCases's model.
+type AnnotationsMediaFragmentCasesUnit string
+
+// The values of AnnotationsMediaFragmentCasesUnit.
+const (
+	AnnotationsMediaFragmentCasesUnitPixel   AnnotationsMediaFragmentCasesUnit = "pixel"
+	AnnotationsMediaFragmentCasesUnitPercent AnnotationsMediaFragmentCasesUnit = "percent"
+)
+
+// Valid is whether e is one of AnnotationsMediaFragmentCasesUnit's values.
+func (e AnnotationsMediaFragmentCasesUnit) Valid() bool {
+	switch e {
+	case AnnotationsMediaFragmentCasesUnitPixel, AnnotationsMediaFragmentCasesUnitPercent:
+		return true
+	}
+	return false
+}
+
+// AnnotationsMediaFragmentCasesRegion is region of
+// AnnotationsMediaFragmentCases's model.
+type AnnotationsMediaFragmentCasesRegion struct {
+	Unit   AnnotationsMediaFragmentCasesUnit `json:"unit"`
+	X      int                               `json:"x"`
+	Y      int                               `json:"y"`
+	Width  int                               `json:"width"`
+	Height int                               `json:"height"`
+}
+
+// AnnotationsMediaFragmentCasesFound is found of
+// AnnotationsMediaFragmentCases's model.
+type AnnotationsMediaFragmentCasesFound struct {
+	Start  float64                              `json:"start"`
+	End    *float64                             `json:"end"`
+	Region *AnnotationsMediaFragmentCasesRegion `json:"region"`
+}
+
+// AnnotationsMediaFragmentCasesReadItem is read_item of
+// AnnotationsMediaFragmentCases's model.
+type AnnotationsMediaFragmentCasesReadItem struct {
+	Why      string                              `json:"why"`
+	Fragment string                              `json:"fragment"`
+	Found    *AnnotationsMediaFragmentCasesFound `json:"found"`
+}
+
+// AnnotationsMediaFragmentCasesWrittenItem is written_item of
+// AnnotationsMediaFragmentCases's model.
+type AnnotationsMediaFragmentCasesWrittenItem struct {
+	Why      string  `json:"why"`
+	Start    float64 `json:"start"`
+	End      float64 `json:"end"`
+	Fragment *string `json:"fragment"`
+}
+
+// AnnotationsMediaFragmentCases is the table, as its schema's model states
+// it.
+type AnnotationsMediaFragmentCases struct {
+	Comment string                                     `json:"$comment"`
+	Read    []AnnotationsMediaFragmentCasesReadItem    `json:"read"`
+	Written []AnnotationsMediaFragmentCasesWrittenItem `json:"written"`
+}
+
 // AnnotationsPdfLocateCasesSpan is span of AnnotationsPdfLocateCases's model.
 type AnnotationsPdfLocateCasesSpan struct {
 	Start int `json:"start"`
@@ -419,6 +481,56 @@ type AnnotationsSvgSizeCases struct {
 	Cases   []AnnotationsSvgSizeCasesCasesItem `json:"cases"`
 }
 
+// ArchivistConversationFileCasesMessagesItem is messages_item of
+// ArchivistConversationFileCases's model.
+type ArchivistConversationFileCasesMessagesItem struct {
+	Why            string `json:"why"`
+	ConversationId string `json:"conversationId"`
+	TurnId         string `json:"turnId"`
+	ResourceId     string `json:"resourceId"`
+}
+
+// ArchivistConversationFileCasesGivenTextKind is given_text_kind of
+// ArchivistConversationFileCases's model.
+type ArchivistConversationFileCasesGivenTextKind string
+
+// The values of ArchivistConversationFileCasesGivenTextKind.
+const (
+	ArchivistConversationFileCasesGivenTextKindInstructions    ArchivistConversationFileCasesGivenTextKind = "instructions"
+	ArchivistConversationFileCasesGivenTextKindToolDefinitions ArchivistConversationFileCasesGivenTextKind = "tool-definitions"
+)
+
+// Valid is whether e is one of ArchivistConversationFileCasesGivenTextKind's
+// values.
+func (e ArchivistConversationFileCasesGivenTextKind) Valid() bool {
+	switch e {
+	case ArchivistConversationFileCasesGivenTextKindInstructions, ArchivistConversationFileCasesGivenTextKindToolDefinitions:
+		return true
+	}
+	return false
+}
+
+// ArchivistConversationFileCasesGivenItem is given_item of
+// ArchivistConversationFileCases's model.
+type ArchivistConversationFileCasesGivenItem struct {
+	Why             string                                      `json:"why"`
+	MadeAs          ArchivistConversationFileCasesGivenTextKind `json:"madeAs"`
+	Sent            string                                      `json:"sent"`
+	Kept            string                                      `json:"kept"`
+	Name            string                                      `json:"name"`
+	Format          string                                      `json:"format"`
+	ContentChecksum string                                      `json:"contentChecksum"`
+	ResourceId      string                                      `json:"resourceId"`
+}
+
+// ArchivistConversationFileCases is the table, as its schema's model states
+// it.
+type ArchivistConversationFileCases struct {
+	Comment  string                                       `json:"$comment"`
+	Messages []ArchivistConversationFileCasesMessagesItem `json:"messages"`
+	Given    []ArchivistConversationFileCasesGivenItem    `json:"given"`
+}
+
 // ArchivistShardCasesCasesItem is cases_item of ArchivistShardCases's model.
 type ArchivistShardCasesCasesItem struct {
 	Why   string `json:"why"`
@@ -449,6 +561,7 @@ const (
 	BusAnswerCasesOperationNameBrowseProfilesRequested          BusAnswerCasesOperationName = "browse:profiles-requested"
 	BusAnswerCasesOperationNameBrowseKbRequested                BusAnswerCasesOperationName = "browse:kb-requested"
 	BusAnswerCasesOperationNameBrowseDirectoryRequested         BusAnswerCasesOperationName = "browse:directory-requested"
+	BusAnswerCasesOperationNameBrowseConversationsRequested     BusAnswerCasesOperationName = "browse:conversations-requested"
 	BusAnswerCasesOperationNameFrameAddEntityType               BusAnswerCasesOperationName = "frame:add-entity-type"
 	BusAnswerCasesOperationNameFrameAddTagSchema                BusAnswerCasesOperationName = "frame:add-tag-schema"
 	BusAnswerCasesOperationNameGatherRequested                  BusAnswerCasesOperationName = "gather:requested"
@@ -462,12 +575,17 @@ const (
 	BusAnswerCasesOperationNameJobLimitsRequested               BusAnswerCasesOperationName = "job:limits-requested"
 	BusAnswerCasesOperationNameJobCancelRequested               BusAnswerCasesOperationName = "job:cancel-requested"
 	BusAnswerCasesOperationNameJobClaim                         BusAnswerCasesOperationName = "job:claim"
+	BusAnswerCasesOperationNameConversationStartRun             BusAnswerCasesOperationName = "conversation:start-run"
+	BusAnswerCasesOperationNameConversationCallTools            BusAnswerCasesOperationName = "conversation:call-tools"
+	BusAnswerCasesOperationNameConversationReturnTool           BusAnswerCasesOperationName = "conversation:return-tool"
+	BusAnswerCasesOperationNameConversationEndRun               BusAnswerCasesOperationName = "conversation:end-run"
 	BusAnswerCasesOperationNameMarkCreateRequest                BusAnswerCasesOperationName = "mark:create-request"
 	BusAnswerCasesOperationNameMarkCommit                       BusAnswerCasesOperationName = "mark:commit"
 	BusAnswerCasesOperationNameMarkDelete                       BusAnswerCasesOperationName = "mark:delete"
 	BusAnswerCasesOperationNameMarkArchive                      BusAnswerCasesOperationName = "mark:archive"
 	BusAnswerCasesOperationNameMarkUnarchive                    BusAnswerCasesOperationName = "mark:unarchive"
 	BusAnswerCasesOperationNameMarkUpdateEntityTypes            BusAnswerCasesOperationName = "mark:update-entity-types"
+	BusAnswerCasesOperationNameMarkNameConversation             BusAnswerCasesOperationName = "mark:name-conversation"
 	BusAnswerCasesOperationNameMatchSearchRequested             BusAnswerCasesOperationName = "match:search-requested"
 	BusAnswerCasesOperationNameMatchResourcesRequested          BusAnswerCasesOperationName = "match:resources-requested"
 	BusAnswerCasesOperationNameMatchLimitsRequested             BusAnswerCasesOperationName = "match:limits-requested"
@@ -479,12 +597,13 @@ const (
 	BusAnswerCasesOperationNameYieldCloneCreate                 BusAnswerCasesOperationName = "yield:clone-create"
 	BusAnswerCasesOperationNameYieldCloneResourceRequested      BusAnswerCasesOperationName = "yield:clone-resource-requested"
 	BusAnswerCasesOperationNameYieldCloneTokenRequested         BusAnswerCasesOperationName = "yield:clone-token-requested"
+	BusAnswerCasesOperationNameYieldAddTurn                     BusAnswerCasesOperationName = "yield:add-turn"
 )
 
 // Valid is whether e is one of BusAnswerCasesOperationName's values.
 func (e BusAnswerCasesOperationName) Valid() bool {
 	switch e {
-	case BusAnswerCasesOperationNameBindUpdateBody, BusAnswerCasesOperationNameBrowseResourceRequested, BusAnswerCasesOperationNameBrowseResourcesRequested, BusAnswerCasesOperationNameBrowseAnnotationRequested, BusAnswerCasesOperationNameBrowseAnnotationHistoryRequested, BusAnswerCasesOperationNameBrowseEventsRequested, BusAnswerCasesOperationNameBrowseEntityTypesRequested, BusAnswerCasesOperationNameBrowseTagSchemasRequested, BusAnswerCasesOperationNameBrowseEnginesRequested, BusAnswerCasesOperationNameBrowseProfilesRequested, BusAnswerCasesOperationNameBrowseKbRequested, BusAnswerCasesOperationNameBrowseDirectoryRequested, BusAnswerCasesOperationNameFrameAddEntityType, BusAnswerCasesOperationNameFrameAddTagSchema, BusAnswerCasesOperationNameGatherRequested, BusAnswerCasesOperationNameGatherResourceRequested, BusAnswerCasesOperationNameGatherSummaryRequested, BusAnswerCasesOperationNameGatherReferencedByRequested, BusAnswerCasesOperationNameGatherLimitsRequested, BusAnswerCasesOperationNameJobCreate, BusAnswerCasesOperationNameJobStatusRequested, BusAnswerCasesOperationNameJobListRequested, BusAnswerCasesOperationNameJobLimitsRequested, BusAnswerCasesOperationNameJobCancelRequested, BusAnswerCasesOperationNameJobClaim, BusAnswerCasesOperationNameMarkCreateRequest, BusAnswerCasesOperationNameMarkCommit, BusAnswerCasesOperationNameMarkDelete, BusAnswerCasesOperationNameMarkArchive, BusAnswerCasesOperationNameMarkUnarchive, BusAnswerCasesOperationNameMarkUpdateEntityTypes, BusAnswerCasesOperationNameMatchSearchRequested, BusAnswerCasesOperationNameMatchResourcesRequested, BusAnswerCasesOperationNameMatchLimitsRequested, BusAnswerCasesOperationNameWeaveRebuild, BusAnswerCasesOperationNameSmeltRebuildAnchors, BusAnswerCasesOperationNameYieldCreate, BusAnswerCasesOperationNameYieldClonePersist, BusAnswerCasesOperationNameYieldUpdate, BusAnswerCasesOperationNameYieldCloneCreate, BusAnswerCasesOperationNameYieldCloneResourceRequested, BusAnswerCasesOperationNameYieldCloneTokenRequested:
+	case BusAnswerCasesOperationNameBindUpdateBody, BusAnswerCasesOperationNameBrowseResourceRequested, BusAnswerCasesOperationNameBrowseResourcesRequested, BusAnswerCasesOperationNameBrowseAnnotationRequested, BusAnswerCasesOperationNameBrowseAnnotationHistoryRequested, BusAnswerCasesOperationNameBrowseEventsRequested, BusAnswerCasesOperationNameBrowseEntityTypesRequested, BusAnswerCasesOperationNameBrowseTagSchemasRequested, BusAnswerCasesOperationNameBrowseEnginesRequested, BusAnswerCasesOperationNameBrowseProfilesRequested, BusAnswerCasesOperationNameBrowseKbRequested, BusAnswerCasesOperationNameBrowseDirectoryRequested, BusAnswerCasesOperationNameBrowseConversationsRequested, BusAnswerCasesOperationNameFrameAddEntityType, BusAnswerCasesOperationNameFrameAddTagSchema, BusAnswerCasesOperationNameGatherRequested, BusAnswerCasesOperationNameGatherResourceRequested, BusAnswerCasesOperationNameGatherSummaryRequested, BusAnswerCasesOperationNameGatherReferencedByRequested, BusAnswerCasesOperationNameGatherLimitsRequested, BusAnswerCasesOperationNameJobCreate, BusAnswerCasesOperationNameJobStatusRequested, BusAnswerCasesOperationNameJobListRequested, BusAnswerCasesOperationNameJobLimitsRequested, BusAnswerCasesOperationNameJobCancelRequested, BusAnswerCasesOperationNameJobClaim, BusAnswerCasesOperationNameConversationStartRun, BusAnswerCasesOperationNameConversationCallTools, BusAnswerCasesOperationNameConversationReturnTool, BusAnswerCasesOperationNameConversationEndRun, BusAnswerCasesOperationNameMarkCreateRequest, BusAnswerCasesOperationNameMarkCommit, BusAnswerCasesOperationNameMarkDelete, BusAnswerCasesOperationNameMarkArchive, BusAnswerCasesOperationNameMarkUnarchive, BusAnswerCasesOperationNameMarkUpdateEntityTypes, BusAnswerCasesOperationNameMarkNameConversation, BusAnswerCasesOperationNameMatchSearchRequested, BusAnswerCasesOperationNameMatchResourcesRequested, BusAnswerCasesOperationNameMatchLimitsRequested, BusAnswerCasesOperationNameWeaveRebuild, BusAnswerCasesOperationNameSmeltRebuildAnchors, BusAnswerCasesOperationNameYieldCreate, BusAnswerCasesOperationNameYieldClonePersist, BusAnswerCasesOperationNameYieldUpdate, BusAnswerCasesOperationNameYieldCloneCreate, BusAnswerCasesOperationNameYieldCloneResourceRequested, BusAnswerCasesOperationNameYieldCloneTokenRequested, BusAnswerCasesOperationNameYieldAddTurn:
 		return true
 	}
 	return false
@@ -841,15 +960,16 @@ type BusRegistryKind string
 
 // The values of BusRegistryKind.
 const (
-	BusRegistryKindResource   BusRegistryKind = "resource"
-	BusRegistryKindVocabulary BusRegistryKind = "vocabulary"
-	BusRegistryKindPrincipal  BusRegistryKind = "principal"
+	BusRegistryKindResource     BusRegistryKind = "resource"
+	BusRegistryKindVocabulary   BusRegistryKind = "vocabulary"
+	BusRegistryKindPrincipal    BusRegistryKind = "principal"
+	BusRegistryKindConversation BusRegistryKind = "conversation"
 )
 
 // Valid is whether e is one of BusRegistryKind's values.
 func (e BusRegistryKind) Valid() bool {
 	switch e {
-	case BusRegistryKindResource, BusRegistryKindVocabulary, BusRegistryKindPrincipal:
+	case BusRegistryKindResource, BusRegistryKindVocabulary, BusRegistryKindPrincipal, BusRegistryKindConversation:
 		return true
 	}
 	return false
@@ -2271,15 +2391,16 @@ type FollowerFollowCasesBusRegistryKind string
 
 // The values of FollowerFollowCasesBusRegistryKind.
 const (
-	FollowerFollowCasesBusRegistryKindResource   FollowerFollowCasesBusRegistryKind = "resource"
-	FollowerFollowCasesBusRegistryKindVocabulary FollowerFollowCasesBusRegistryKind = "vocabulary"
-	FollowerFollowCasesBusRegistryKindPrincipal  FollowerFollowCasesBusRegistryKind = "principal"
+	FollowerFollowCasesBusRegistryKindResource     FollowerFollowCasesBusRegistryKind = "resource"
+	FollowerFollowCasesBusRegistryKindVocabulary   FollowerFollowCasesBusRegistryKind = "vocabulary"
+	FollowerFollowCasesBusRegistryKindPrincipal    FollowerFollowCasesBusRegistryKind = "principal"
+	FollowerFollowCasesBusRegistryKindConversation FollowerFollowCasesBusRegistryKind = "conversation"
 )
 
 // Valid is whether e is one of FollowerFollowCasesBusRegistryKind's values.
 func (e FollowerFollowCasesBusRegistryKind) Valid() bool {
 	switch e {
-	case FollowerFollowCasesBusRegistryKindResource, FollowerFollowCasesBusRegistryKindVocabulary, FollowerFollowCasesBusRegistryKindPrincipal:
+	case FollowerFollowCasesBusRegistryKindResource, FollowerFollowCasesBusRegistryKindVocabulary, FollowerFollowCasesBusRegistryKindPrincipal, FollowerFollowCasesBusRegistryKindConversation:
 		return true
 	}
 	return false
@@ -2547,17 +2668,37 @@ func (v *GraphCodecCasesAnnotationUpdated) UnmarshalJSON(raw []byte) error {
 	})
 }
 
+// GraphCodecCasesMadeAs is made_as of GraphCodecCases's model.
+type GraphCodecCasesMadeAs string
+
+// The values of GraphCodecCasesMadeAs.
+const (
+	GraphCodecCasesMadeAsMessage         GraphCodecCasesMadeAs = "message"
+	GraphCodecCasesMadeAsInstructions    GraphCodecCasesMadeAs = "instructions"
+	GraphCodecCasesMadeAsToolDefinitions GraphCodecCasesMadeAs = "tool-definitions"
+)
+
+// Valid is whether e is one of GraphCodecCasesMadeAs's values.
+func (e GraphCodecCasesMadeAs) Valid() bool {
+	switch e {
+	case GraphCodecCasesMadeAsMessage, GraphCodecCasesMadeAsInstructions, GraphCodecCasesMadeAsToolDefinitions:
+		return true
+	}
+	return false
+}
+
 // GraphCodecCasesStoredProperties is stored_properties of GraphCodecCases's
 // model.
 type GraphCodecCasesStoredProperties struct {
-	Id              string   `json:"id"`
-	Name            string   `json:"name"`
-	EntityTypes     []string `json:"entityTypes"`
-	Format          string   `json:"format"`
-	Archived        bool     `json:"archived"`
-	Created         string   `json:"created"`
-	ContentChecksum string   `json:"contentChecksum"`
-	StorageUri      *string  `json:"storageUri,omitempty"`
+	Id              string                 `json:"id"`
+	Name            string                 `json:"name"`
+	EntityTypes     []string               `json:"entityTypes"`
+	Format          string                 `json:"format"`
+	Archived        bool                   `json:"archived"`
+	Created         string                 `json:"created"`
+	ContentChecksum string                 `json:"contentChecksum"`
+	StorageUri      *string                `json:"storageUri,omitempty"`
+	MadeAs          *GraphCodecCasesMadeAs `json:"madeAs,omitempty"`
 }
 
 // GraphCodecCasesStoredJson is stored_json of GraphCodecCases's model.
@@ -2598,15 +2739,16 @@ func (v *GraphCodecCasesResourceStored) UnmarshalJSON(raw []byte) error {
 // GraphCodecCasesResourceReadReadProperties is resource_read_read_properties
 // of GraphCodecCases's model.
 type GraphCodecCasesResourceReadReadProperties struct {
-	Id              *string   `json:"id,omitempty"`
-	Name            *string   `json:"name,omitempty"`
-	EntityTypes     *[]string `json:"entityTypes,omitempty"`
-	Format          *string   `json:"format,omitempty"`
-	Archived        *bool     `json:"archived,omitempty"`
-	Created         *string   `json:"created,omitempty"`
-	ContentChecksum *string   `json:"contentChecksum,omitempty"`
-	StorageUri      string    `json:"storageUri"`
-	Creator         *string   `json:"creator,omitempty"`
+	Id              *string                `json:"id,omitempty"`
+	Name            *string                `json:"name,omitempty"`
+	EntityTypes     *[]string              `json:"entityTypes,omitempty"`
+	Format          *string                `json:"format,omitempty"`
+	Archived        *bool                  `json:"archived,omitempty"`
+	Created         *string                `json:"created,omitempty"`
+	ContentChecksum *string                `json:"contentChecksum,omitempty"`
+	StorageUri      string                 `json:"storageUri"`
+	MadeAs          *GraphCodecCasesMadeAs `json:"madeAs,omitempty"`
+	Creator         *string                `json:"creator,omitempty"`
 }
 
 // GraphCodecCasesResourceReadRead is resource_read_read of GraphCodecCases's
@@ -2638,14 +2780,46 @@ func (v *GraphCodecCasesResourceRead) UnmarshalJSON(raw []byte) error {
 	})
 }
 
+// GraphCodecCasesConversationStoredProperties is
+// conversation_stored_properties of GraphCodecCases's model.
+type GraphCodecCasesConversationStoredProperties struct {
+	Id      string `json:"id"`
+	Created string `json:"created"`
+}
+
+// GraphCodecCasesConversationStored is conversation_stored of
+// GraphCodecCases's model.
+type GraphCodecCasesConversationStored struct {
+	ConversationId string                                      `json:"conversationId"`
+	Began          string                                      `json:"began"`
+	Properties     GraphCodecCasesConversationStoredProperties `json:"properties"`
+}
+
+// GraphCodecCasesTurnStoredProperties is turn_stored_properties of
+// GraphCodecCases's model.
+type GraphCodecCasesTurnStoredProperties struct {
+	Id             string `json:"id"`
+	ConversationId string `json:"conversationId"`
+	TurnId         string `json:"turnId"`
+}
+
+// GraphCodecCasesTurnStored is turn_stored of GraphCodecCases's model.
+type GraphCodecCasesTurnStored struct {
+	ConversationId string                              `json:"conversationId"`
+	TurnId         string                              `json:"turnId"`
+	Properties     GraphCodecCasesTurnStoredProperties `json:"properties"`
+}
+
 // GraphCodecCasesCasesItem is cases_item of GraphCodecCases's model.
 type GraphCodecCasesCasesItem struct {
-	Why               string                            `json:"why"`
-	AnnotationStored  *GraphCodecCasesAnnotationStored  `json:"annotationStored,omitempty"`
-	AnnotationRead    *GraphCodecCasesAnnotationRead    `json:"annotationRead,omitempty"`
-	AnnotationUpdated *GraphCodecCasesAnnotationUpdated `json:"annotationUpdated,omitempty"`
-	ResourceStored    *GraphCodecCasesResourceStored    `json:"resourceStored,omitempty"`
-	ResourceRead      *GraphCodecCasesResourceRead      `json:"resourceRead,omitempty"`
+	Why                string                             `json:"why"`
+	AnnotationStored   *GraphCodecCasesAnnotationStored   `json:"annotationStored,omitempty"`
+	AnnotationRead     *GraphCodecCasesAnnotationRead     `json:"annotationRead,omitempty"`
+	AnnotationUpdated  *GraphCodecCasesAnnotationUpdated  `json:"annotationUpdated,omitempty"`
+	ResourceStored     *GraphCodecCasesResourceStored     `json:"resourceStored,omitempty"`
+	ResourceRead       *GraphCodecCasesResourceRead       `json:"resourceRead,omitempty"`
+	ConversationStored *GraphCodecCasesConversationStored `json:"conversationStored,omitempty"`
+	TurnStored         *GraphCodecCasesTurnStored         `json:"turnStored,omitempty"`
 }
 
 // GraphCodecCases is the table, as its schema's model states it.
@@ -2725,6 +2899,32 @@ type GraphStoreCasesAnnotationDeleted struct {
 	AnnotationId string `json:"annotationId"`
 }
 
+// GraphStoreCasesTurnStored is turn_stored of GraphStoreCases's model.
+type GraphStoreCasesTurnStored struct {
+	Write          string  `json:"write"`
+	ConversationId string  `json:"conversationId"`
+	TurnId         string  `json:"turnId"`
+	PriorTurnId    *string `json:"priorTurnId,omitempty"`
+	ResourceId     string  `json:"resourceId"`
+	Created        string  `json:"created"`
+	Refused        *string `json:"refused,omitempty"`
+}
+
+// GraphStoreCasesTextsGiven is texts_given of GraphStoreCases's model.
+type GraphStoreCasesTextsGiven struct {
+	Write          string   `json:"write"`
+	ConversationId string   `json:"conversationId"`
+	ResourceIds    []string `json:"resourceIds"`
+	Refused        *string  `json:"refused,omitempty"`
+}
+
+// GraphStoreCasesConversationDeleted is conversation_deleted of
+// GraphStoreCases's model.
+type GraphStoreCasesConversationDeleted struct {
+	Write          string `json:"write"`
+	ConversationId string `json:"conversationId"`
+}
+
 // GraphStoreCasesCleared is cleared of GraphStoreCases's model.
 type GraphStoreCasesCleared struct {
 	Write string `json:"write"`
@@ -2733,13 +2933,16 @@ type GraphStoreCasesCleared struct {
 // GraphStoreCasesWritesItem is writes_item of GraphStoreCases's model: one of
 // its members, the field of the one it is set.
 type GraphStoreCasesWritesItem struct {
-	ResourceStored    *GraphStoreCasesResourceStored
-	ResourceChanged   *GraphStoreCasesResourceChanged
-	ResourceDeleted   *GraphStoreCasesResourceDeleted
-	AnnotationStored  *GraphStoreCasesAnnotationStored
-	AnnotationUpdated *GraphStoreCasesAnnotationUpdated
-	AnnotationDeleted *GraphStoreCasesAnnotationDeleted
-	Cleared           *GraphStoreCasesCleared
+	ResourceStored      *GraphStoreCasesResourceStored
+	ResourceChanged     *GraphStoreCasesResourceChanged
+	ResourceDeleted     *GraphStoreCasesResourceDeleted
+	AnnotationStored    *GraphStoreCasesAnnotationStored
+	AnnotationUpdated   *GraphStoreCasesAnnotationUpdated
+	AnnotationDeleted   *GraphStoreCasesAnnotationDeleted
+	TurnStored          *GraphStoreCasesTurnStored
+	TextsGiven          *GraphStoreCasesTextsGiven
+	ConversationDeleted *GraphStoreCasesConversationDeleted
+	Cleared             *GraphStoreCasesCleared
 }
 
 // UnmarshalJSON reads v as the one of its members raw is.
@@ -2751,6 +2954,9 @@ func (v *GraphStoreCasesWritesItem) UnmarshalJSON(raw []byte) error {
 		{Kind: protocoltable.Object, Required: []string{"write", "annotation"}, Stated: []string{"write", "annotation", "refused"}, Fixed: map[string]string{"write": "\"annotationStored\""}, Into: &v.AnnotationStored},
 		{Kind: protocoltable.Object, Required: []string{"write", "annotationId", "updates"}, Stated: []string{"write", "annotationId", "updates", "refused"}, Fixed: map[string]string{"write": "\"annotationUpdated\""}, Into: &v.AnnotationUpdated},
 		{Kind: protocoltable.Object, Required: []string{"write", "annotationId"}, Stated: []string{"write", "annotationId"}, Fixed: map[string]string{"write": "\"annotationDeleted\""}, Into: &v.AnnotationDeleted},
+		{Kind: protocoltable.Object, Required: []string{"write", "conversationId", "turnId", "resourceId", "created"}, Stated: []string{"write", "conversationId", "turnId", "priorTurnId", "resourceId", "created", "refused"}, Fixed: map[string]string{"write": "\"turnStored\""}, Into: &v.TurnStored},
+		{Kind: protocoltable.Object, Required: []string{"write", "conversationId", "resourceIds"}, Stated: []string{"write", "conversationId", "resourceIds", "refused"}, Fixed: map[string]string{"write": "\"textsGiven\""}, Into: &v.TextsGiven},
+		{Kind: protocoltable.Object, Required: []string{"write", "conversationId"}, Stated: []string{"write", "conversationId"}, Fixed: map[string]string{"write": "\"conversationDeleted\""}, Into: &v.ConversationDeleted},
 		{Kind: protocoltable.Object, Required: []string{"write"}, Stated: []string{"write"}, Fixed: map[string]string{"write": "\"cleared\""}, Into: &v.Cleared},
 	})
 }
@@ -2817,12 +3023,60 @@ func (e GraphStoreCasesMotivation) Valid() bool {
 	return false
 }
 
+// GraphStoreCasesKind is kind of GraphStoreCases's model.
+type GraphStoreCasesKind string
+
+// The values of GraphStoreCasesKind.
+const (
+	GraphStoreCasesKindAnnotation   GraphStoreCasesKind = "annotation"
+	GraphStoreCasesKindConversation GraphStoreCasesKind = "conversation"
+)
+
+// Valid is whether e is one of GraphStoreCasesKind's values.
+func (e GraphStoreCasesKind) Valid() bool {
+	switch e {
+	case GraphStoreCasesKindAnnotation, GraphStoreCasesKindConversation:
+		return true
+	}
+	return false
+}
+
+// GraphStoreCasesAnswersItem is answers_item of GraphStoreCases's model.
+type GraphStoreCasesAnswersItem struct {
+	Kind GraphStoreCasesKind `json:"kind"`
+	Id   string              `json:"id"`
+}
+
 // GraphStoreCasesReferencedBy is referenced_by of GraphStoreCases's model.
 type GraphStoreCasesReferencedBy struct {
-	Read       string                     `json:"read"`
-	ResourceId string                     `json:"resourceId"`
-	Motivation *GraphStoreCasesMotivation `json:"motivation,omitempty"`
-	Answers    []string                   `json:"answers"`
+	Read       string                       `json:"read"`
+	ResourceId string                       `json:"resourceId"`
+	Motivation *GraphStoreCasesMotivation   `json:"motivation,omitempty"`
+	Answers    []GraphStoreCasesAnswersItem `json:"answers"`
+}
+
+// GraphStoreCasesTurnsItem is turns_item of GraphStoreCases's model.
+type GraphStoreCasesTurnsItem struct {
+	TurnId      string  `json:"turnId"`
+	PriorTurnId *string `json:"priorTurnId,omitempty"`
+	ResourceId  string  `json:"resourceId"`
+}
+
+// GraphStoreCasesConversationReadAnswers is conversation_read_answers of
+// GraphStoreCases's model.
+type GraphStoreCasesConversationReadAnswers struct {
+	ConversationId string                     `json:"conversationId"`
+	Created        string                     `json:"created"`
+	Turns          []GraphStoreCasesTurnsItem `json:"turns"`
+	Given          []string                   `json:"given"`
+}
+
+// GraphStoreCasesConversationRead is conversation_read of GraphStoreCases's
+// model.
+type GraphStoreCasesConversationRead struct {
+	Read           string                                  `json:"read"`
+	ConversationId string                                  `json:"conversationId"`
+	Answers        *GraphStoreCasesConversationReadAnswers `json:"answers,omitempty"`
 }
 
 // GraphStoreCasesAnswersValue is answers_value of GraphStoreCases's model.
@@ -2838,8 +3092,9 @@ type GraphStoreCasesConnections struct {
 	Answers    map[string]GraphStoreCasesAnswersValue `json:"answers"`
 }
 
-// GraphStoreCasesAnswersItem is answers_item of GraphStoreCases's model.
-type GraphStoreCasesAnswersItem struct {
+// GraphStoreCasesEntityTypesCountedAnswersItem is
+// entity_types_counted_answers_item of GraphStoreCases's model.
+type GraphStoreCasesEntityTypesCountedAnswersItem struct {
 	Type  string `json:"type"`
 	Count int    `json:"count"`
 }
@@ -2847,8 +3102,8 @@ type GraphStoreCasesAnswersItem struct {
 // GraphStoreCasesEntityTypesCounted is entity_types_counted of
 // GraphStoreCases's model.
 type GraphStoreCasesEntityTypesCounted struct {
-	Read    string                       `json:"read"`
-	Answers []GraphStoreCasesAnswersItem `json:"answers"`
+	Read    string                                         `json:"read"`
+	Answers []GraphStoreCasesEntityTypesCountedAnswersItem `json:"answers"`
 }
 
 // GraphStoreCasesReadsItem is reads_item of GraphStoreCases's model: one of
@@ -2859,6 +3114,7 @@ type GraphStoreCasesReadsItem struct {
 	AnnotationRead        *GraphStoreCasesAnnotationRead
 	AnnotationsOfResource *GraphStoreCasesAnnotationsOfResource
 	ReferencedBy          *GraphStoreCasesReferencedBy
+	ConversationRead      *GraphStoreCasesConversationRead
 	Connections           *GraphStoreCasesConnections
 	EntityTypesCounted    *GraphStoreCasesEntityTypesCounted
 }
@@ -2871,6 +3127,7 @@ func (v *GraphStoreCasesReadsItem) UnmarshalJSON(raw []byte) error {
 		{Kind: protocoltable.Object, Required: []string{"read", "annotationId"}, Stated: []string{"read", "annotationId", "answers"}, Fixed: map[string]string{"read": "\"annotationRead\""}, Into: &v.AnnotationRead},
 		{Kind: protocoltable.Object, Required: []string{"read", "resourceId", "answers"}, Stated: []string{"read", "resourceId", "answers"}, Fixed: map[string]string{"read": "\"annotationsOfResource\""}, Into: &v.AnnotationsOfResource},
 		{Kind: protocoltable.Object, Required: []string{"read", "resourceId", "answers"}, Stated: []string{"read", "resourceId", "motivation", "answers"}, Fixed: map[string]string{"read": "\"referencedBy\""}, Into: &v.ReferencedBy},
+		{Kind: protocoltable.Object, Required: []string{"read", "conversationId"}, Stated: []string{"read", "conversationId", "answers"}, Fixed: map[string]string{"read": "\"conversationRead\""}, Into: &v.ConversationRead},
 		{Kind: protocoltable.Object, Required: []string{"read", "resourceId", "answers"}, Stated: []string{"read", "resourceId", "answers"}, Fixed: map[string]string{"read": "\"connections\""}, Into: &v.Connections},
 		{Kind: protocoltable.Object, Required: []string{"read", "answers"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"entityTypesCounted\""}, Into: &v.EntityTypesCounted},
 	})
@@ -2921,6 +3178,13 @@ type IdentifiersLinkCasesPrincipal struct {
 	PrincipalDid string `json:"principalDid"`
 }
 
+// IdentifiersLinkCasesConversation is conversation of IdentifiersLinkCases's
+// model.
+type IdentifiersLinkCasesConversation struct {
+	Kind           string `json:"kind"`
+	ConversationId string `json:"conversationId"`
+}
+
 // IdentifiersLinkCasesNames is names of IdentifiersLinkCases's model: one of
 // its members, the field of the one it is set.
 type IdentifiersLinkCasesNames struct {
@@ -2929,6 +3193,7 @@ type IdentifiersLinkCasesNames struct {
 	Annotation    *IdentifiersLinkCasesAnnotation
 	Vocabulary    *IdentifiersLinkCasesVocabulary
 	Principal     *IdentifiersLinkCasesPrincipal
+	Conversation  *IdentifiersLinkCasesConversation
 }
 
 // UnmarshalJSON reads v as the one of its members raw is.
@@ -2939,6 +3204,7 @@ func (v *IdentifiersLinkCasesNames) UnmarshalJSON(raw []byte) error {
 		{Kind: protocoltable.Object, Required: []string{"kind", "resourceId", "annotationId"}, Stated: []string{"kind", "resourceId", "annotationId"}, Fixed: map[string]string{"kind": "\"annotation\""}, Into: &v.Annotation},
 		{Kind: protocoltable.Object, Required: []string{"kind"}, Stated: []string{"kind"}, Fixed: map[string]string{"kind": "\"vocabulary\""}, Into: &v.Vocabulary},
 		{Kind: protocoltable.Object, Required: []string{"kind", "principalDid"}, Stated: []string{"kind", "principalDid"}, Fixed: map[string]string{"kind": "\"principal\""}, Into: &v.Principal},
+		{Kind: protocoltable.Object, Required: []string{"kind", "conversationId"}, Stated: []string{"kind", "conversationId"}, Fixed: map[string]string{"kind": "\"conversation\""}, Into: &v.Conversation},
 	})
 }
 
@@ -7195,10 +7461,27 @@ type VectorsTokenCases struct {
 	Cases   []VectorsTokenCasesCasesItem `json:"cases"`
 }
 
+// WeaverFoldCasesTurnsItem is turns_item of WeaverFoldCases's model.
+type WeaverFoldCasesTurnsItem struct {
+	TurnId      string  `json:"turnId"`
+	PriorTurnId *string `json:"priorTurnId,omitempty"`
+	ResourceId  string  `json:"resourceId"`
+}
+
+// WeaverFoldCasesConversationsItem is conversations_item of WeaverFoldCases's
+// model.
+type WeaverFoldCasesConversationsItem struct {
+	ConversationId string                     `json:"conversationId"`
+	Created        string                     `json:"created"`
+	Turns          []WeaverFoldCasesTurnsItem `json:"turns"`
+	Given          []string                   `json:"given"`
+}
+
 // WeaverFoldCasesGraph is graph of WeaverFoldCases's model.
 type WeaverFoldCasesGraph struct {
-	Resources   []json.RawMessage `json:"resources"`
-	Annotations []json.RawMessage `json:"annotations"`
+	Resources     []json.RawMessage                  `json:"resources"`
+	Annotations   []json.RawMessage                  `json:"annotations"`
+	Conversations []WeaverFoldCasesConversationsItem `json:"conversations"`
 }
 
 // WeaverFoldCasesCasesItem is cases_item of WeaverFoldCases's model.

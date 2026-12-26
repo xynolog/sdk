@@ -42,6 +42,8 @@ from xynolog.types import (
     BrowseAnnotationRequest,
     BrowseAnnotationResult,
     BrowseClickEvent,
+    BrowseConversationsRequest,
+    BrowseConversationsResult,
     BrowseDirectoryFailed,
     BrowseDirectoryRequest,
     BrowseDirectoryResult,
@@ -76,6 +78,11 @@ from xynolog.types import (
     CloneResourceWithTokenResponse,
     CommandError,
     ContextualSummaryResponse,
+    ConversationCallToolsCommand,
+    ConversationEndRunCommand,
+    ConversationNamedPayload,
+    ConversationReturnToolCommand,
+    ConversationStartRunCommand,
     EnrichedResourceEvent,
     EntityTagChangedPayload,
     EntityTypeAddedPayload,
@@ -127,6 +134,7 @@ from xynolog.types import (
     MarkDelegateTimeoutEvent,
     MarkDeleteCommand,
     MarkDeleteOk,
+    MarkNameConversationCommand,
     MarkRequestedEvent,
     MarkSubmitEvent,
     MarkUnarchiveCommand,
@@ -148,6 +156,8 @@ from xynolog.types import (
     ResourceMovedPayload,
     ResourceUnarchivedPayload,
     ResourceUpdatedPayload,
+    RunEndedPayload,
+    RunStartedPayload,
     SessionJoinedEvent,
     SessionLeftEvent,
     SettingsHoverDelayChangedEvent,
@@ -157,8 +167,12 @@ from xynolog.types import (
     SmeltSettled,
     StoredEventResponse,
     TagSchemaAddedPayload,
+    ToolReturnedPayload,
+    ToolsCalledPayload,
+    TurnAddedPayload,
     WeaveApplied,
     WeaveRebuildCommand,
+    YieldAddTurnCommand,
     YieldCloneCreateCommand,
     YieldCloneCreated,
     YieldClonePersistCommand,
@@ -195,6 +209,9 @@ __all__ = [
     "BROWSE_ANNOTATION_REQUESTED",
     "BROWSE_ANNOTATION_RESULT",
     "BROWSE_CLICK",
+    "BROWSE_CONVERSATIONS_FAILED",
+    "BROWSE_CONVERSATIONS_REQUESTED",
+    "BROWSE_CONVERSATIONS_RESULT",
     "BROWSE_DIRECTORY_FAILED",
     "BROWSE_DIRECTORY_REQUESTED",
     "BROWSE_DIRECTORY_RESULT",
@@ -226,6 +243,22 @@ __all__ = [
     "BROWSE_TAG_SCHEMAS_REQUESTED",
     "BROWSE_TAG_SCHEMAS_RESULT",
     "BUS_RESUME_GAP",
+    "CONVERSATION_CALL_TOOLS",
+    "CONVERSATION_CALL_TOOLS_FAILED",
+    "CONVERSATION_CALL_TOOLS_OK",
+    "CONVERSATION_END_RUN",
+    "CONVERSATION_END_RUN_FAILED",
+    "CONVERSATION_END_RUN_OK",
+    "CONVERSATION_RETURN_TOOL",
+    "CONVERSATION_RETURN_TOOL_FAILED",
+    "CONVERSATION_RETURN_TOOL_OK",
+    "CONVERSATION_RUN_ENDED",
+    "CONVERSATION_RUN_STARTED",
+    "CONVERSATION_START_RUN",
+    "CONVERSATION_START_RUN_FAILED",
+    "CONVERSATION_START_RUN_OK",
+    "CONVERSATION_TOOLS_CALLED",
+    "CONVERSATION_TOOL_RETURNED",
     "FRAME_ADD_ENTITY_TYPE",
     "FRAME_ADD_TAG_SCHEMA",
     "FRAME_ENTITY_TYPE_ADDED",
@@ -292,6 +325,7 @@ __all__ = [
     "MARK_COMMIT",
     "MARK_COMMIT_FAILED",
     "MARK_COMMIT_OK",
+    "MARK_CONVERSATION_NAMED",
     "MARK_CREATE_ERROR",
     "MARK_CREATE_FAILED",
     "MARK_CREATE_OK",
@@ -303,6 +337,9 @@ __all__ = [
     "MARK_DELETE_OK",
     "MARK_ENTITY_TAG_ADDED",
     "MARK_ENTITY_TAG_REMOVED",
+    "MARK_NAME_CONVERSATION",
+    "MARK_NAME_CONVERSATION_FAILED",
+    "MARK_NAME_CONVERSATION_OK",
     "MARK_REMOVED",
     "MARK_REQUESTED",
     "MARK_SUBMIT",
@@ -348,6 +385,9 @@ __all__ = [
     "WEAVE_REBUILD",
     "WEAVE_REBUILD_FAILED",
     "WEAVE_REBUILD_OK",
+    "YIELD_ADD_TURN",
+    "YIELD_ADD_TURN_FAILED",
+    "YIELD_ADD_TURN_OK",
     "YIELD_CLONE",
     "YIELD_CLONED",
     "YIELD_CLONE_CREATE",
@@ -369,6 +409,7 @@ __all__ = [
     "YIELD_MOVED",
     "YIELD_REPRESENTATION_ADDED",
     "YIELD_REPRESENTATION_REMOVED",
+    "YIELD_TURN_ADDED",
     "YIELD_UPDATE",
     "YIELD_UPDATED",
     "YIELD_UPDATE_FAILED",
@@ -382,6 +423,7 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "yield:moved",
     "yield:representation-added",
     "yield:representation-removed",
+    "yield:turn-added",
     "yield:create",
     "yield:clone-persist",
     "yield:update",
@@ -401,6 +443,9 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "yield:clone-resource-failed",
     "yield:clone-created",
     "yield:clone-create-failed",
+    "yield:add-turn",
+    "yield:add-turn-ok",
+    "yield:add-turn-failed",
     "mark:added",
     "mark:removed",
     "mark:body-updated",
@@ -408,6 +453,7 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "mark:entity-tag-removed",
     "mark:archived",
     "mark:unarchived",
+    "mark:conversation-named",
     "mark:create-request",
     "mark:delete",
     "mark:update-body",
@@ -427,6 +473,9 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "mark:unarchive-failed",
     "mark:update-entity-types-ok",
     "mark:update-entity-types-failed",
+    "mark:name-conversation",
+    "mark:name-conversation-ok",
+    "mark:name-conversation-failed",
     "mark:body-update-failed",
     "mark:requested",
     "mark:submit",
@@ -505,6 +554,9 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "browse:directory-requested",
     "browse:directory-result",
     "browse:directory-failed",
+    "browse:conversations-requested",
+    "browse:conversations-result",
+    "browse:conversations-failed",
     "browse:click",
     "browse:resource-open",
     "browse:resource-viewed",
@@ -554,6 +606,22 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "job:claim-failed",
     "job:cancel-ok",
     "job:cancel-failed",
+    "conversation:run-started",
+    "conversation:tools-called",
+    "conversation:tool-returned",
+    "conversation:run-ended",
+    "conversation:start-run",
+    "conversation:start-run-ok",
+    "conversation:start-run-failed",
+    "conversation:call-tools",
+    "conversation:call-tools-ok",
+    "conversation:call-tools-failed",
+    "conversation:return-tool",
+    "conversation:return-tool-ok",
+    "conversation:return-tool-failed",
+    "conversation:end-run",
+    "conversation:end-run-ok",
+    "conversation:end-run-failed",
     "weave:applied",
     "smelt:settled",
     "weave:rebuild",
@@ -587,6 +655,7 @@ YIELD_REPRESENTATION_ADDED: Final = ScopedChannel[StoredEventResponse, Represent
 YIELD_REPRESENTATION_REMOVED: Final = ScopedChannel[StoredEventResponse, RepresentationRemovedPayload](
     "yield:representation-removed", StoredEventResponse, RepresentationRemovedPayload
 )
+YIELD_TURN_ADDED: Final = RecordedChannel[StoredEventResponse, TurnAddedPayload]("yield:turn-added", StoredEventResponse, TurnAddedPayload)
 YIELD_CREATE: Final = Channel[YieldCreateCommand]("yield:create", YieldCreateCommand)
 YIELD_CLONE_PERSIST: Final = Channel[YieldClonePersistCommand]("yield:clone-persist", YieldClonePersistCommand)
 YIELD_UPDATE: Final = Channel[YieldUpdateCommand]("yield:update", YieldUpdateCommand)
@@ -610,6 +679,9 @@ YIELD_CLONE_RESOURCE_RESULT: Final = Channel[Response[GetResourceByTokenResponse
 YIELD_CLONE_RESOURCE_FAILED: Final = Channel[CommandError]("yield:clone-resource-failed", CommandError)
 YIELD_CLONE_CREATED: Final = Channel[YieldCloneCreated]("yield:clone-created", YieldCloneCreated)
 YIELD_CLONE_CREATE_FAILED: Final = Channel[CommandError]("yield:clone-create-failed", CommandError)
+YIELD_ADD_TURN: Final = Channel[YieldAddTurnCommand]("yield:add-turn", YieldAddTurnCommand)
+YIELD_ADD_TURN_OK: Final = Channel[Empty]("yield:add-turn-ok", Empty)
+YIELD_ADD_TURN_FAILED: Final = Channel[CommandError]("yield:add-turn-failed", CommandError)
 MARK_ADDED: Final = ScopedChannel[EnrichedResourceEvent, AnnotationAddedPayload](
     "mark:added", EnrichedResourceEvent, AnnotationAddedPayload
 )
@@ -631,6 +703,9 @@ MARK_ARCHIVED: Final = ScopedChannel[StoredEventResponse, ResourceArchivedPayloa
 MARK_UNARCHIVED: Final = ScopedChannel[StoredEventResponse, ResourceUnarchivedPayload](
     "mark:unarchived", StoredEventResponse, ResourceUnarchivedPayload
 )
+MARK_CONVERSATION_NAMED: Final = RecordedChannel[StoredEventResponse, ConversationNamedPayload](
+    "mark:conversation-named", StoredEventResponse, ConversationNamedPayload
+)
 MARK_CREATE_REQUEST: Final = Channel[MarkCreateRequest]("mark:create-request", MarkCreateRequest)
 MARK_DELETE: Final = Channel[MarkDeleteCommand]("mark:delete", MarkDeleteCommand)
 MARK_UPDATE_BODY: Final = Channel[MarkUpdateBodyCommand]("mark:update-body", MarkUpdateBodyCommand)
@@ -650,6 +725,9 @@ MARK_UNARCHIVE_OK: Final = Channel[Empty]("mark:unarchive-ok", Empty)
 MARK_UNARCHIVE_FAILED: Final = Channel[CommandError]("mark:unarchive-failed", CommandError)
 MARK_UPDATE_ENTITY_TYPES_OK: Final = Channel[Empty]("mark:update-entity-types-ok", Empty)
 MARK_UPDATE_ENTITY_TYPES_FAILED: Final = Channel[CommandError]("mark:update-entity-types-failed", CommandError)
+MARK_NAME_CONVERSATION: Final = Channel[MarkNameConversationCommand]("mark:name-conversation", MarkNameConversationCommand)
+MARK_NAME_CONVERSATION_OK: Final = Channel[Empty]("mark:name-conversation-ok", Empty)
+MARK_NAME_CONVERSATION_FAILED: Final = Channel[CommandError]("mark:name-conversation-failed", CommandError)
 MARK_BODY_UPDATE_FAILED: Final = Channel[CommandError]("mark:body-update-failed", CommandError)
 MARK_REQUESTED: Final = Channel[MarkRequestedEvent]("mark:requested", MarkRequestedEvent)
 MARK_SUBMIT: Final = Channel[MarkSubmitEvent]("mark:submit", MarkSubmitEvent)
@@ -738,6 +816,9 @@ BROWSE_KB_FAILED: Final = Channel[CommandError]("browse:kb-failed", CommandError
 BROWSE_DIRECTORY_REQUESTED: Final = Channel[BrowseDirectoryRequest]("browse:directory-requested", BrowseDirectoryRequest)
 BROWSE_DIRECTORY_RESULT: Final = Channel[BrowseDirectoryResult]("browse:directory-result", BrowseDirectoryResult)
 BROWSE_DIRECTORY_FAILED: Final = Channel[BrowseDirectoryFailed]("browse:directory-failed", BrowseDirectoryFailed)
+BROWSE_CONVERSATIONS_REQUESTED: Final = Channel[BrowseConversationsRequest]("browse:conversations-requested", BrowseConversationsRequest)
+BROWSE_CONVERSATIONS_RESULT: Final = Channel[BrowseConversationsResult]("browse:conversations-result", BrowseConversationsResult)
+BROWSE_CONVERSATIONS_FAILED: Final = Channel[CommandError]("browse:conversations-failed", CommandError)
 BROWSE_CLICK: Final = Channel[BrowseClickEvent]("browse:click", BrowseClickEvent)
 BROWSE_RESOURCE_OPEN: Final = Channel[BrowseResourceOpenEvent]("browse:resource-open", BrowseResourceOpenEvent)
 BROWSE_RESOURCE_VIEWED: Final = Channel[BrowseResourceViewedEvent]("browse:resource-viewed", BrowseResourceViewedEvent)
@@ -787,6 +868,30 @@ JOB_CLAIMED: Final = Channel[JobClaimedResult]("job:claimed", JobClaimedResult)
 JOB_CLAIM_FAILED: Final = Channel[CommandError]("job:claim-failed", CommandError)
 JOB_CANCEL_OK: Final = Channel[Response[JobCancelResult]]("job:cancel-ok", Response[JobCancelResult])
 JOB_CANCEL_FAILED: Final = Channel[CommandError]("job:cancel-failed", CommandError)
+CONVERSATION_RUN_STARTED: Final = RecordedChannel[StoredEventResponse, RunStartedPayload](
+    "conversation:run-started", StoredEventResponse, RunStartedPayload
+)
+CONVERSATION_TOOLS_CALLED: Final = RecordedChannel[StoredEventResponse, ToolsCalledPayload](
+    "conversation:tools-called", StoredEventResponse, ToolsCalledPayload
+)
+CONVERSATION_TOOL_RETURNED: Final = RecordedChannel[StoredEventResponse, ToolReturnedPayload](
+    "conversation:tool-returned", StoredEventResponse, ToolReturnedPayload
+)
+CONVERSATION_RUN_ENDED: Final = RecordedChannel[StoredEventResponse, RunEndedPayload](
+    "conversation:run-ended", StoredEventResponse, RunEndedPayload
+)
+CONVERSATION_START_RUN: Final = Channel[ConversationStartRunCommand]("conversation:start-run", ConversationStartRunCommand)
+CONVERSATION_START_RUN_OK: Final = Channel[Empty]("conversation:start-run-ok", Empty)
+CONVERSATION_START_RUN_FAILED: Final = Channel[CommandError]("conversation:start-run-failed", CommandError)
+CONVERSATION_CALL_TOOLS: Final = Channel[ConversationCallToolsCommand]("conversation:call-tools", ConversationCallToolsCommand)
+CONVERSATION_CALL_TOOLS_OK: Final = Channel[Empty]("conversation:call-tools-ok", Empty)
+CONVERSATION_CALL_TOOLS_FAILED: Final = Channel[CommandError]("conversation:call-tools-failed", CommandError)
+CONVERSATION_RETURN_TOOL: Final = Channel[ConversationReturnToolCommand]("conversation:return-tool", ConversationReturnToolCommand)
+CONVERSATION_RETURN_TOOL_OK: Final = Channel[Empty]("conversation:return-tool-ok", Empty)
+CONVERSATION_RETURN_TOOL_FAILED: Final = Channel[CommandError]("conversation:return-tool-failed", CommandError)
+CONVERSATION_END_RUN: Final = Channel[ConversationEndRunCommand]("conversation:end-run", ConversationEndRunCommand)
+CONVERSATION_END_RUN_OK: Final = Channel[Empty]("conversation:end-run-ok", Empty)
+CONVERSATION_END_RUN_FAILED: Final = Channel[CommandError]("conversation:end-run-failed", CommandError)
 WEAVE_APPLIED: Final = Channel[WeaveApplied]("weave:applied", WeaveApplied)
 SMELT_SETTLED: Final = Channel[SmeltSettled]("smelt:settled", SmeltSettled)
 WEAVE_REBUILD: Final = Channel[WeaveRebuildCommand]("weave:rebuild", WeaveRebuildCommand)
@@ -814,6 +919,7 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "yield:moved": YIELD_MOVED,
         "yield:representation-added": YIELD_REPRESENTATION_ADDED,
         "yield:representation-removed": YIELD_REPRESENTATION_REMOVED,
+        "yield:turn-added": YIELD_TURN_ADDED,
         "yield:create": YIELD_CREATE,
         "yield:clone-persist": YIELD_CLONE_PERSIST,
         "yield:update": YIELD_UPDATE,
@@ -833,6 +939,9 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "yield:clone-resource-failed": YIELD_CLONE_RESOURCE_FAILED,
         "yield:clone-created": YIELD_CLONE_CREATED,
         "yield:clone-create-failed": YIELD_CLONE_CREATE_FAILED,
+        "yield:add-turn": YIELD_ADD_TURN,
+        "yield:add-turn-ok": YIELD_ADD_TURN_OK,
+        "yield:add-turn-failed": YIELD_ADD_TURN_FAILED,
         "mark:added": MARK_ADDED,
         "mark:removed": MARK_REMOVED,
         "mark:body-updated": MARK_BODY_UPDATED,
@@ -840,6 +949,7 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "mark:entity-tag-removed": MARK_ENTITY_TAG_REMOVED,
         "mark:archived": MARK_ARCHIVED,
         "mark:unarchived": MARK_UNARCHIVED,
+        "mark:conversation-named": MARK_CONVERSATION_NAMED,
         "mark:create-request": MARK_CREATE_REQUEST,
         "mark:delete": MARK_DELETE,
         "mark:update-body": MARK_UPDATE_BODY,
@@ -859,6 +969,9 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "mark:unarchive-failed": MARK_UNARCHIVE_FAILED,
         "mark:update-entity-types-ok": MARK_UPDATE_ENTITY_TYPES_OK,
         "mark:update-entity-types-failed": MARK_UPDATE_ENTITY_TYPES_FAILED,
+        "mark:name-conversation": MARK_NAME_CONVERSATION,
+        "mark:name-conversation-ok": MARK_NAME_CONVERSATION_OK,
+        "mark:name-conversation-failed": MARK_NAME_CONVERSATION_FAILED,
         "mark:body-update-failed": MARK_BODY_UPDATE_FAILED,
         "mark:requested": MARK_REQUESTED,
         "mark:submit": MARK_SUBMIT,
@@ -937,6 +1050,9 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "browse:directory-requested": BROWSE_DIRECTORY_REQUESTED,
         "browse:directory-result": BROWSE_DIRECTORY_RESULT,
         "browse:directory-failed": BROWSE_DIRECTORY_FAILED,
+        "browse:conversations-requested": BROWSE_CONVERSATIONS_REQUESTED,
+        "browse:conversations-result": BROWSE_CONVERSATIONS_RESULT,
+        "browse:conversations-failed": BROWSE_CONVERSATIONS_FAILED,
         "browse:click": BROWSE_CLICK,
         "browse:resource-open": BROWSE_RESOURCE_OPEN,
         "browse:resource-viewed": BROWSE_RESOURCE_VIEWED,
@@ -986,6 +1102,22 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "job:claim-failed": JOB_CLAIM_FAILED,
         "job:cancel-ok": JOB_CANCEL_OK,
         "job:cancel-failed": JOB_CANCEL_FAILED,
+        "conversation:run-started": CONVERSATION_RUN_STARTED,
+        "conversation:tools-called": CONVERSATION_TOOLS_CALLED,
+        "conversation:tool-returned": CONVERSATION_TOOL_RETURNED,
+        "conversation:run-ended": CONVERSATION_RUN_ENDED,
+        "conversation:start-run": CONVERSATION_START_RUN,
+        "conversation:start-run-ok": CONVERSATION_START_RUN_OK,
+        "conversation:start-run-failed": CONVERSATION_START_RUN_FAILED,
+        "conversation:call-tools": CONVERSATION_CALL_TOOLS,
+        "conversation:call-tools-ok": CONVERSATION_CALL_TOOLS_OK,
+        "conversation:call-tools-failed": CONVERSATION_CALL_TOOLS_FAILED,
+        "conversation:return-tool": CONVERSATION_RETURN_TOOL,
+        "conversation:return-tool-ok": CONVERSATION_RETURN_TOOL_OK,
+        "conversation:return-tool-failed": CONVERSATION_RETURN_TOOL_FAILED,
+        "conversation:end-run": CONVERSATION_END_RUN,
+        "conversation:end-run-ok": CONVERSATION_END_RUN_OK,
+        "conversation:end-run-failed": CONVERSATION_END_RUN_FAILED,
         "weave:applied": WEAVE_APPLIED,
         "smelt:settled": SMELT_SETTLED,
         "weave:rebuild": WEAVE_REBUILD,
@@ -1013,6 +1145,7 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "yield:moved": None,
         "yield:representation-added": None,
         "yield:representation-removed": None,
+        "yield:turn-added": None,
         "yield:create": "YieldCreateCommand",
         "yield:clone-persist": "YieldClonePersistCommand",
         "yield:update": "YieldUpdateCommand",
@@ -1032,6 +1165,9 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "yield:clone-resource-failed": None,
         "yield:clone-created": "YieldCloneCreated",
         "yield:clone-create-failed": None,
+        "yield:add-turn": "YieldAddTurnCommand",
+        "yield:add-turn-ok": None,
+        "yield:add-turn-failed": "CommandError",
         "mark:added": None,
         "mark:removed": None,
         "mark:body-updated": None,
@@ -1041,6 +1177,7 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "frame:tag-schema-added": None,
         "mark:archived": None,
         "mark:unarchived": None,
+        "mark:conversation-named": None,
         "mark:create-request": "MarkCreateRequest",
         "mark:delete": "MarkDeleteCommand",
         "mark:update-body": "MarkUpdateBodyCommand",
@@ -1062,6 +1199,9 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "mark:unarchive-failed": "CommandError",
         "mark:update-entity-types-ok": None,
         "mark:update-entity-types-failed": "CommandError",
+        "mark:name-conversation": "MarkNameConversationCommand",
+        "mark:name-conversation-ok": None,
+        "mark:name-conversation-failed": "CommandError",
         "mark:body-update-failed": "CommandError",
         "frame:entity-type-add-ok": "FrameAddOk",
         "frame:entity-type-add-failed": "CommandError",
@@ -1136,6 +1276,9 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "browse:directory-requested": "BrowseDirectoryRequest",
         "browse:directory-result": "BrowseDirectoryResult",
         "browse:directory-failed": None,
+        "browse:conversations-requested": "BrowseConversationsRequest",
+        "browse:conversations-result": "BrowseConversationsResult",
+        "browse:conversations-failed": "CommandError",
         "browse:click": "BrowseClickEvent",
         "browse:resource-open": "BrowseResourceOpenEvent",
         "browse:resource-viewed": "BrowseResourceViewedEvent",
@@ -1185,6 +1328,22 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "job:claim-failed": None,
         "job:cancel-ok": None,
         "job:cancel-failed": "CommandError",
+        "conversation:run-started": None,
+        "conversation:tools-called": None,
+        "conversation:tool-returned": None,
+        "conversation:run-ended": None,
+        "conversation:start-run": "ConversationStartRunCommand",
+        "conversation:start-run-ok": None,
+        "conversation:start-run-failed": "CommandError",
+        "conversation:call-tools": "ConversationCallToolsCommand",
+        "conversation:call-tools-ok": None,
+        "conversation:call-tools-failed": "CommandError",
+        "conversation:return-tool": "ConversationReturnToolCommand",
+        "conversation:return-tool-ok": None,
+        "conversation:return-tool-failed": "CommandError",
+        "conversation:end-run": "ConversationEndRunCommand",
+        "conversation:end-run-ok": None,
+        "conversation:end-run-failed": "CommandError",
         "settings:theme-changed": "SettingsThemeChangedEvent",
         "settings:line-numbers-toggled": None,
         "settings:locale-changed": "SettingsLocaleChangedEvent",
@@ -1230,6 +1389,8 @@ BRIDGED_CHANNELS: Final[tuple[ChannelName, ...]] = (
     "browse:kb-failed",
     "browse:directory-result",
     "browse:directory-failed",
+    "browse:conversations-result",
+    "browse:conversations-failed",
     "frame:entity-type-add-ok",
     "frame:entity-type-add-failed",
     "frame:tag-schema-add-ok",
@@ -1256,6 +1417,14 @@ BRIDGED_CHANNELS: Final[tuple[ChannelName, ...]] = (
     "job:cancel-failed",
     "job:claimed",
     "job:claim-failed",
+    "conversation:start-run-ok",
+    "conversation:start-run-failed",
+    "conversation:call-tools-ok",
+    "conversation:call-tools-failed",
+    "conversation:return-tool-ok",
+    "conversation:return-tool-failed",
+    "conversation:end-run-ok",
+    "conversation:end-run-failed",
     "mark:create-ok",
     "mark:create-failed",
     "mark:commit-ok",
@@ -1268,6 +1437,8 @@ BRIDGED_CHANNELS: Final[tuple[ChannelName, ...]] = (
     "mark:unarchive-failed",
     "mark:update-entity-types-ok",
     "mark:update-entity-types-failed",
+    "mark:name-conversation-ok",
+    "mark:name-conversation-failed",
     "match:search-results",
     "match:search-failed",
     "match:resources-result",
@@ -1290,6 +1461,8 @@ BRIDGED_CHANNELS: Final[tuple[ChannelName, ...]] = (
     "yield:clone-resource-failed",
     "yield:clone-token-generated",
     "yield:clone-token-failed",
+    "yield:add-turn-ok",
+    "yield:add-turn-failed",
     "job:report-progress",
     "job:complete",
     "job:fail",
@@ -1310,6 +1483,10 @@ BRIDGED_CHANNELS: Final[tuple[ChannelName, ...]] = (
     "session:joined",
     "session:left",
     "browse:click",
+    "yield:turn-added",
+    "mark:conversation-named",
+    "conversation:run-started",
+    "conversation:run-ended",
 )
 
 # The channels a resource's scope carries: what holding a resource adds to a client's stream.
@@ -1340,6 +1517,7 @@ PERSISTED_EVENT_TYPES: Final[tuple[ChannelName, ...]] = (
     "yield:moved",
     "yield:representation-added",
     "yield:representation-removed",
+    "yield:turn-added",
     "mark:added",
     "mark:removed",
     "mark:body-updated",
@@ -1347,6 +1525,7 @@ PERSISTED_EVENT_TYPES: Final[tuple[ChannelName, ...]] = (
     "mark:entity-tag-removed",
     "mark:archived",
     "mark:unarchived",
+    "mark:conversation-named",
     "frame:entity-type-added",
     "frame:tag-schema-added",
     "principal:profiled",
@@ -1355,6 +1534,10 @@ PERSISTED_EVENT_TYPES: Final[tuple[ChannelName, ...]] = (
     "job:completed",
     "job:failed",
     "job:cancelled",
+    "conversation:run-started",
+    "conversation:tools-called",
+    "conversation:tool-returned",
+    "conversation:run-ended",
 )
 
 # The field of a relayed frame's payload that carries the trace the frame was published under: a

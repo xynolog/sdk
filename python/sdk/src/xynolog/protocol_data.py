@@ -85,6 +85,12 @@ __all__ = [
     "AnnotationsIdCasesMotivation",
     "AnnotationsIdCasesRefused",
     "AnnotationsIdCasesTable",
+    "AnnotationsMediaFragmentCasesFound",
+    "AnnotationsMediaFragmentCasesReadItem",
+    "AnnotationsMediaFragmentCasesRegion",
+    "AnnotationsMediaFragmentCasesTable",
+    "AnnotationsMediaFragmentCasesUnit",
+    "AnnotationsMediaFragmentCasesWrittenItem",
     "AnnotationsPdfLocateCasesCasesItem",
     "AnnotationsPdfLocateCasesClaimsItem",
     "AnnotationsPdfLocateCasesLanded",
@@ -110,6 +116,10 @@ __all__ = [
     "AnnotationsSvgSizeCasesCasesItem",
     "AnnotationsSvgSizeCasesSize",
     "AnnotationsSvgSizeCasesTable",
+    "ArchivistConversationFileCasesGivenItem",
+    "ArchivistConversationFileCasesGivenTextKind",
+    "ArchivistConversationFileCasesMessagesItem",
+    "ArchivistConversationFileCasesTable",
     "ArchivistShardCasesCasesItem",
     "ArchivistShardCasesTable",
     "BusAnswerCasesAnswers",
@@ -315,8 +325,11 @@ __all__ = [
     "GraphCodecCasesAnnotationUpdated",
     "GraphCodecCasesAnnotationUpdatedRefused",
     "GraphCodecCasesCasesItem",
+    "GraphCodecCasesConversationStored",
+    "GraphCodecCasesConversationStoredProperties",
     "GraphCodecCasesInstrument",
     "GraphCodecCasesJson",
+    "GraphCodecCasesMadeAs",
     "GraphCodecCasesMotivation",
     "GraphCodecCasesProperties",
     "GraphCodecCasesRead",
@@ -332,6 +345,8 @@ __all__ = [
     "GraphCodecCasesStoredJson",
     "GraphCodecCasesStoredProperties",
     "GraphCodecCasesTable",
+    "GraphCodecCasesTurnStored",
+    "GraphCodecCasesTurnStoredProperties",
     "GraphCodecCasesUpdated",
     "GraphCodecCasesUpdates",
     "GraphDatabaseCasesCasesItem",
@@ -347,8 +362,13 @@ __all__ = [
     "GraphStoreCasesCasesItem",
     "GraphStoreCasesCleared",
     "GraphStoreCasesConnections",
+    "GraphStoreCasesConversationDeleted",
+    "GraphStoreCasesConversationRead",
+    "GraphStoreCasesConversationReadAnswers",
     "GraphStoreCasesEntityTypesCounted",
+    "GraphStoreCasesEntityTypesCountedAnswersItem",
     "GraphStoreCasesGraphCodecCasesUpdates",
+    "GraphStoreCasesKind",
     "GraphStoreCasesMotivation",
     "GraphStoreCasesReadsItem",
     "GraphStoreCasesReferencedBy",
@@ -358,8 +378,12 @@ __all__ = [
     "GraphStoreCasesResourceStored",
     "GraphStoreCasesResourcesListed",
     "GraphStoreCasesTable",
+    "GraphStoreCasesTextsGiven",
+    "GraphStoreCasesTurnStored",
+    "GraphStoreCasesTurnsItem",
     "GraphStoreCasesWritesItem",
     "IdentifiersLinkCasesAnnotation",
+    "IdentifiersLinkCasesConversation",
     "IdentifiersLinkCasesKnowledgeBase",
     "IdentifiersLinkCasesLinksItem",
     "IdentifiersLinkCasesNames",
@@ -793,8 +817,10 @@ __all__ = [
     "VectorsTokenCasesTable",
     "WORKER_CASES",
     "WeaverFoldCasesCasesItem",
+    "WeaverFoldCasesConversationsItem",
     "WeaverFoldCasesGraph",
     "WeaverFoldCasesTable",
+    "WeaverFoldCasesTurnsItem",
     "WorkerChunkPlanCasesAskedItem",
     "WorkerChunkPlanCasesBounds",
     "WorkerChunkPlanCasesBudget",
@@ -860,11 +886,13 @@ __all__ = [
     "WorkerPromptCasesYield",
     "annotations_builder_cases",
     "annotations_id_cases",
+    "annotations_media_fragment_cases",
     "annotations_pdf_locate_cases",
     "annotations_reader_cases",
     "annotations_reconcile_cases",
     "annotations_region_cases",
     "annotations_svg_size_cases",
+    "archivist_conversation_file_cases",
     "archivist_default_entity_types",
     "archivist_layout",
     "archivist_messages",
@@ -1094,6 +1122,42 @@ class AnnotationsIdCasesTable(WireModel, frozen=True, extra="forbid"):
     cases: list[AnnotationsIdCasesCasesItem]
 
 
+type AnnotationsMediaFragmentCasesUnit = Literal["pixel", "percent"]
+
+
+class AnnotationsMediaFragmentCasesRegion(WireModel, frozen=True, extra="forbid"):
+    unit: AnnotationsMediaFragmentCasesUnit
+    x: int
+    y: int
+    width: int
+    height: int
+
+
+class AnnotationsMediaFragmentCasesFound(WireModel, frozen=True, extra="forbid"):
+    start: float
+    end: float | None
+    region: AnnotationsMediaFragmentCasesRegion | None
+
+
+class AnnotationsMediaFragmentCasesReadItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    fragment: str
+    found: AnnotationsMediaFragmentCasesFound | None
+
+
+class AnnotationsMediaFragmentCasesWrittenItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    start: float
+    end: float
+    fragment: str | None
+
+
+class AnnotationsMediaFragmentCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    read: list[AnnotationsMediaFragmentCasesReadItem]
+    written: list[AnnotationsMediaFragmentCasesWrittenItem]
+
+
 class AnnotationsPdfLocateCasesSpan(WireModel, frozen=True, extra="forbid"):
     start: int
     end: int
@@ -1266,6 +1330,33 @@ class AnnotationsSvgSizeCasesTable(WireModel, frozen=True, extra="forbid"):
     cases: list[AnnotationsSvgSizeCasesCasesItem]
 
 
+class ArchivistConversationFileCasesMessagesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    conversation_id: Annotated[str, Field(alias="conversationId")]
+    turn_id: Annotated[str, Field(alias="turnId")]
+    resource_id: Annotated[str, Field(alias="resourceId")]
+
+
+type ArchivistConversationFileCasesGivenTextKind = Literal["instructions", "tool-definitions"]
+
+
+class ArchivistConversationFileCasesGivenItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    made_as: Annotated[ArchivistConversationFileCasesGivenTextKind, Field(alias="madeAs")]
+    sent: str
+    kept: str
+    name: str
+    format: str
+    content_checksum: Annotated[str, Field(alias="contentChecksum")]
+    resource_id: Annotated[str, Field(alias="resourceId")]
+
+
+class ArchivistConversationFileCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    messages: list[ArchivistConversationFileCasesMessagesItem]
+    given: list[ArchivistConversationFileCasesGivenItem]
+
+
 class ArchivistShardCasesCasesItem(WireModel, frozen=True, extra="forbid"):
     why: str
     key: str
@@ -1290,6 +1381,7 @@ type BusAnswerCasesOperationName = Literal[
     "browse:profiles-requested",
     "browse:kb-requested",
     "browse:directory-requested",
+    "browse:conversations-requested",
     "frame:add-entity-type",
     "frame:add-tag-schema",
     "gather:requested",
@@ -1303,12 +1395,17 @@ type BusAnswerCasesOperationName = Literal[
     "job:limits-requested",
     "job:cancel-requested",
     "job:claim",
+    "conversation:start-run",
+    "conversation:call-tools",
+    "conversation:return-tool",
+    "conversation:end-run",
     "mark:create-request",
     "mark:commit",
     "mark:delete",
     "mark:archive",
     "mark:unarchive",
     "mark:update-entity-types",
+    "mark:name-conversation",
     "match:search-requested",
     "match:resources-requested",
     "match:limits-requested",
@@ -1320,6 +1417,7 @@ type BusAnswerCasesOperationName = Literal[
     "yield:clone-create",
     "yield:clone-resource-requested",
     "yield:clone-token-requested",
+    "yield:add-turn",
 ]
 
 
@@ -1508,7 +1606,7 @@ class BusRegistryEnvelope(WireModel, frozen=True, extra="forbid"):
     schema_docs: Annotated[BusRegistryDocs, Field(alias="schemaDocs")]
 
 
-type BusRegistryKind = Literal["resource", "vocabulary", "principal"]
+type BusRegistryKind = Literal["resource", "vocabulary", "principal", "conversation"]
 
 
 class BusRegistryStream(WireModel, frozen=True, extra="forbid"):
@@ -2374,7 +2472,7 @@ class FollowerFollowCasesFold(WireModel, frozen=True, extra="forbid"):
     fails: list[FollowerFollowCasesFailsItem]
 
 
-type FollowerFollowCasesBusRegistryKind = Literal["resource", "vocabulary", "principal"]
+type FollowerFollowCasesBusRegistryKind = Literal["resource", "vocabulary", "principal", "conversation"]
 
 type FollowerFollowCasesWithNoCursor = Literal["from-the-first", "own-start"]
 
@@ -2523,6 +2621,8 @@ class GraphCodecCasesAnnotationUpdatedRefused(WireModel, frozen=True, extra="for
 
 type GraphCodecCasesAnnotationUpdated = GraphCodecCasesUpdated | GraphCodecCasesAnnotationUpdatedRefused
 
+type GraphCodecCasesMadeAs = Literal["message", "instructions", "tool-definitions"]
+
 
 class GraphCodecCasesStoredProperties(WireModel, frozen=True, extra="forbid"):
     id: str
@@ -2533,6 +2633,7 @@ class GraphCodecCasesStoredProperties(WireModel, frozen=True, extra="forbid"):
     created: str
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
     storage_uri: Annotated[str | None, Field(alias="storageUri")] = None
+    made_as: Annotated[GraphCodecCasesMadeAs | None, Field(alias="madeAs")] = None
 
 
 class GraphCodecCasesStoredJson(WireModel, frozen=True, extra="forbid"):
@@ -2563,6 +2664,7 @@ class GraphCodecCasesResourceReadReadProperties(WireModel, frozen=True, extra="f
     created: str | None = None
     content_checksum: Annotated[str | None, Field(alias="contentChecksum")] = None
     storage_uri: Annotated[str, Field(alias="storageUri")]
+    made_as: Annotated[GraphCodecCasesMadeAs | None, Field(alias="madeAs")] = None
     creator: str | None = None
 
 
@@ -2579,6 +2681,29 @@ class GraphCodecCasesResourceReadRefused(WireModel, frozen=True, extra="forbid")
 type GraphCodecCasesResourceRead = GraphCodecCasesResourceReadRead | GraphCodecCasesResourceReadRefused
 
 
+class GraphCodecCasesConversationStoredProperties(WireModel, frozen=True, extra="forbid"):
+    id: str
+    created: str
+
+
+class GraphCodecCasesConversationStored(WireModel, frozen=True, extra="forbid"):
+    conversation_id: Annotated[str, Field(alias="conversationId")]
+    began: str
+    properties: GraphCodecCasesConversationStoredProperties
+
+
+class GraphCodecCasesTurnStoredProperties(WireModel, frozen=True, extra="forbid"):
+    id: str
+    conversation_id: Annotated[str, Field(alias="conversationId")]
+    turn_id: Annotated[str, Field(alias="turnId")]
+
+
+class GraphCodecCasesTurnStored(WireModel, frozen=True, extra="forbid"):
+    conversation_id: Annotated[str, Field(alias="conversationId")]
+    turn_id: Annotated[str, Field(alias="turnId")]
+    properties: GraphCodecCasesTurnStoredProperties
+
+
 class GraphCodecCasesCasesItem(WireModel, frozen=True, extra="forbid"):
     why: str
     annotation_stored: Annotated[GraphCodecCasesAnnotationStored | None, Field(alias="annotationStored")] = None
@@ -2586,6 +2711,8 @@ class GraphCodecCasesCasesItem(WireModel, frozen=True, extra="forbid"):
     annotation_updated: Annotated[GraphCodecCasesAnnotationUpdated | None, Field(alias="annotationUpdated")] = None
     resource_stored: Annotated[GraphCodecCasesResourceStored | None, Field(alias="resourceStored")] = None
     resource_read: Annotated[GraphCodecCasesResourceRead | None, Field(alias="resourceRead")] = None
+    conversation_stored: Annotated[GraphCodecCasesConversationStored | None, Field(alias="conversationStored")] = None
+    turn_stored: Annotated[GraphCodecCasesTurnStored | None, Field(alias="turnStored")] = None
 
 
 class GraphCodecCasesTable(WireModel, frozen=True, extra="forbid"):
@@ -2648,6 +2775,28 @@ class GraphStoreCasesAnnotationDeleted(WireModel, frozen=True, extra="forbid"):
     annotation_id: Annotated[str, Field(alias="annotationId")]
 
 
+class GraphStoreCasesTurnStored(WireModel, frozen=True, extra="forbid"):
+    write: Literal["turnStored"]
+    conversation_id: Annotated[str, Field(alias="conversationId")]
+    turn_id: Annotated[str, Field(alias="turnId")]
+    prior_turn_id: Annotated[str | None, Field(alias="priorTurnId")] = None
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    created: str
+    refused: str | None = None
+
+
+class GraphStoreCasesTextsGiven(WireModel, frozen=True, extra="forbid"):
+    write: Literal["textsGiven"]
+    conversation_id: Annotated[str, Field(alias="conversationId")]
+    resource_ids: Annotated[list[str], Field(alias="resourceIds")]
+    refused: str | None = None
+
+
+class GraphStoreCasesConversationDeleted(WireModel, frozen=True, extra="forbid"):
+    write: Literal["conversationDeleted"]
+    conversation_id: Annotated[str, Field(alias="conversationId")]
+
+
 class GraphStoreCasesCleared(WireModel, frozen=True, extra="forbid"):
     write: Literal["cleared"]
 
@@ -2659,6 +2808,9 @@ type GraphStoreCasesWritesItem = Annotated[
     | GraphStoreCasesAnnotationStored
     | GraphStoreCasesAnnotationUpdated
     | GraphStoreCasesAnnotationDeleted
+    | GraphStoreCasesTurnStored
+    | GraphStoreCasesTextsGiven
+    | GraphStoreCasesConversationDeleted
     | GraphStoreCasesCleared,
     Field(discriminator="write"),
 ]
@@ -2699,12 +2851,38 @@ class GraphStoreCasesAnnotationsOfResource(WireModel, frozen=True, extra="forbid
 
 type GraphStoreCasesMotivation = Literal["assessing", "commenting", "highlighting", "linking", "tagging"]
 
+type GraphStoreCasesKind = Literal["annotation", "conversation"]
+
+
+class GraphStoreCasesAnswersItem(WireModel, frozen=True, extra="forbid"):
+    kind: GraphStoreCasesKind
+    id: str
+
 
 class GraphStoreCasesReferencedBy(WireModel, frozen=True, extra="forbid"):
     read: Literal["referencedBy"]
     resource_id: Annotated[str, Field(alias="resourceId")]
     motivation: GraphStoreCasesMotivation | None = None
-    answers: list[str]
+    answers: list[GraphStoreCasesAnswersItem]
+
+
+class GraphStoreCasesTurnsItem(WireModel, frozen=True, extra="forbid"):
+    turn_id: Annotated[str, Field(alias="turnId")]
+    prior_turn_id: Annotated[str | None, Field(alias="priorTurnId")] = None
+    resource_id: Annotated[str, Field(alias="resourceId")]
+
+
+class GraphStoreCasesConversationReadAnswers(WireModel, frozen=True, extra="forbid"):
+    conversation_id: Annotated[str, Field(alias="conversationId")]
+    created: str
+    turns: list[GraphStoreCasesTurnsItem]
+    given: list[str]
+
+
+class GraphStoreCasesConversationRead(WireModel, frozen=True, extra="forbid"):
+    read: Literal["conversationRead"]
+    conversation_id: Annotated[str, Field(alias="conversationId")]
+    answers: GraphStoreCasesConversationReadAnswers | None = None
 
 
 class GraphStoreCasesAnswersValue(WireModel, frozen=True, extra="forbid"):
@@ -2718,14 +2896,14 @@ class GraphStoreCasesConnections(WireModel, frozen=True, extra="forbid"):
     answers: dict[str, GraphStoreCasesAnswersValue]
 
 
-class GraphStoreCasesAnswersItem(WireModel, frozen=True, extra="forbid"):
+class GraphStoreCasesEntityTypesCountedAnswersItem(WireModel, frozen=True, extra="forbid"):
     type: str
     count: int
 
 
 class GraphStoreCasesEntityTypesCounted(WireModel, frozen=True, extra="forbid"):
     read: Literal["entityTypesCounted"]
-    answers: list[GraphStoreCasesAnswersItem]
+    answers: list[GraphStoreCasesEntityTypesCountedAnswersItem]
 
 
 type GraphStoreCasesReadsItem = Annotated[
@@ -2734,6 +2912,7 @@ type GraphStoreCasesReadsItem = Annotated[
     | GraphStoreCasesAnnotationRead
     | GraphStoreCasesAnnotationsOfResource
     | GraphStoreCasesReferencedBy
+    | GraphStoreCasesConversationRead
     | GraphStoreCasesConnections
     | GraphStoreCasesEntityTypesCounted,
     Field(discriminator="read"),
@@ -2775,12 +2954,18 @@ class IdentifiersLinkCasesPrincipal(WireModel, frozen=True, extra="forbid"):
     principal_did: Annotated[str, Field(alias="principalDid")]
 
 
+class IdentifiersLinkCasesConversation(WireModel, frozen=True, extra="forbid"):
+    kind: Literal["conversation"]
+    conversation_id: Annotated[str, Field(alias="conversationId")]
+
+
 type IdentifiersLinkCasesNames = Annotated[
     IdentifiersLinkCasesKnowledgeBase
     | IdentifiersLinkCasesResource
     | IdentifiersLinkCasesAnnotation
     | IdentifiersLinkCasesVocabulary
-    | IdentifiersLinkCasesPrincipal,
+    | IdentifiersLinkCasesPrincipal
+    | IdentifiersLinkCasesConversation,
     Field(discriminator="kind"),
 ]
 
@@ -5391,9 +5576,23 @@ class VectorsTokenCasesTable(WireModel, frozen=True, extra="forbid"):
     cases: list[VectorsTokenCasesCasesItem]
 
 
+class WeaverFoldCasesTurnsItem(WireModel, frozen=True, extra="forbid"):
+    turn_id: Annotated[str, Field(alias="turnId")]
+    prior_turn_id: Annotated[str | None, Field(alias="priorTurnId")] = None
+    resource_id: Annotated[str, Field(alias="resourceId")]
+
+
+class WeaverFoldCasesConversationsItem(WireModel, frozen=True, extra="forbid"):
+    conversation_id: Annotated[str, Field(alias="conversationId")]
+    created: str
+    turns: list[WeaverFoldCasesTurnsItem]
+    given: list[str]
+
+
 class WeaverFoldCasesGraph(WireModel, frozen=True, extra="forbid"):
     resources: list[JsonValue]
     annotations: list[JsonValue]
+    conversations: list[WeaverFoldCasesConversationsItem]
 
 
 class WeaverFoldCasesCasesItem(WireModel, frozen=True, extra="forbid"):
@@ -5821,6 +6020,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JsonSchema.json": "specs/src/JsonSchema.json",
         "https://xynolog.org/protocol/AnnotationsBuilderCases.json": "specs/src/annotations/AnnotationsBuilderCases.json",
         "https://xynolog.org/protocol/AnnotationsIdCases.json": "specs/src/annotations/AnnotationsIdCases.json",
+        "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json": "specs/src/annotations/AnnotationsMediaFragmentCases.json",
         "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json": "specs/src/annotations/AnnotationsPdfLocateCases.json",
         "https://xynolog.org/protocol/AnnotationsReaderCases.json": "specs/src/annotations/AnnotationsReaderCases.json",
         "https://xynolog.org/protocol/AnnotationsReconcileCases.json": "specs/src/annotations/AnnotationsReconcileCases.json",
@@ -5833,6 +6033,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnchoredTextStamp.json": "specs/src/archivist/AnchoredTextStamp.json",
         "https://xynolog.org/protocol/AnchoredTextWrite.json": "specs/src/archivist/AnchoredTextWrite.json",
         "https://xynolog.org/protocol/ArchivistConfig.json": "specs/src/archivist/ArchivistConfig.json",
+        "https://xynolog.org/protocol/ArchivistConversationFileCases.json": "specs/src/archivist/ArchivistConversationFileCases.json",
         "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json": "specs/src/archivist/ArchivistDefaultEntityTypes.json",
         "https://xynolog.org/protocol/ArchivistEventsResponse.json": "specs/src/archivist/ArchivistEventsResponse.json",
         "https://xynolog.org/protocol/ArchivistHealth.json": "specs/src/archivist/ArchivistHealth.json",
@@ -5912,6 +6113,8 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/PendingAnnotation.json": "specs/src/client/types/PendingAnnotation.json",
         "https://xynolog.org/protocol/PermissionDenied.json": "specs/src/client/types/PermissionDenied.json",
         "https://xynolog.org/protocol/PutBinaryRequest.json": "specs/src/client/types/PutBinaryRequest.json",
+        "https://xynolog.org/protocol/PutGivenTextRequest.json": "specs/src/client/types/PutGivenTextRequest.json",
+        "https://xynolog.org/protocol/PutMessageRequest.json": "specs/src/client/types/PutMessageRequest.json",
         "https://xynolog.org/protocol/PutRepresentationRequest.json": "specs/src/client/types/PutRepresentationRequest.json",
         "https://xynolog.org/protocol/QuotedText.json": "specs/src/client/types/QuotedText.json",
         "https://xynolog.org/protocol/ReconciledSpan.json": "specs/src/client/types/ReconciledSpan.json",
@@ -5943,6 +6146,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnnotationBody.json": "specs/src/components/schemas/AnnotationBody.json",
         "https://xynolog.org/protocol/AnnotationBodyUpdatedPayload.json": "specs/src/components/schemas/AnnotationBodyUpdatedPayload.json",
         "https://xynolog.org/protocol/AnnotationId.json": "specs/src/components/schemas/AnnotationId.json",
+        "https://xynolog.org/protocol/AnnotationReference.json": "specs/src/components/schemas/AnnotationReference.json",
         "https://xynolog.org/protocol/AnnotationRemovedPayload.json": "specs/src/components/schemas/AnnotationRemovedPayload.json",
         "https://xynolog.org/protocol/AnnotationSelector.json": "specs/src/components/schemas/AnnotationSelector.json",
         "https://xynolog.org/protocol/AnnotationTarget.json": "specs/src/components/schemas/AnnotationTarget.json",
@@ -5967,6 +6171,8 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/BrowseAnnotationRequest.json": "specs/src/components/schemas/BrowseAnnotationRequest.json",
         "https://xynolog.org/protocol/BrowseAnnotationResult.json": "specs/src/components/schemas/BrowseAnnotationResult.json",
         "https://xynolog.org/protocol/BrowseClickEvent.json": "specs/src/components/schemas/BrowseClickEvent.json",
+        "https://xynolog.org/protocol/BrowseConversationsRequest.json": "specs/src/components/schemas/BrowseConversationsRequest.json",
+        "https://xynolog.org/protocol/BrowseConversationsResult.json": "specs/src/components/schemas/BrowseConversationsResult.json",
         "https://xynolog.org/protocol/BrowseDirectoryFailed.json": "specs/src/components/schemas/BrowseDirectoryFailed.json",
         "https://xynolog.org/protocol/BrowseDirectoryRequest.json": "specs/src/components/schemas/BrowseDirectoryRequest.json",
         "https://xynolog.org/protocol/BrowseDirectoryResult.json": "specs/src/components/schemas/BrowseDirectoryResult.json",
@@ -6005,12 +6211,26 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/BusResumeGap.json": "specs/src/components/schemas/BusResumeGap.json",
         "https://xynolog.org/protocol/BusStreamMessage.json": "specs/src/components/schemas/BusStreamMessage.json",
         "https://xynolog.org/protocol/BusSubscribeRequest.json": "specs/src/components/schemas/BusSubscribeRequest.json",
+        "https://xynolog.org/protocol/CallId.json": "specs/src/components/schemas/CallId.json",
         "https://xynolog.org/protocol/CancelledJobConclusion.json": "specs/src/components/schemas/CancelledJobConclusion.json",
         "https://xynolog.org/protocol/CloneResourceWithTokenResponse.json": "specs/src/components/schemas/CloneResourceWithTokenResponse.json",
         "https://xynolog.org/protocol/CommandError.json": "specs/src/components/schemas/CommandError.json",
         "https://xynolog.org/protocol/CommentingJobParams.json": "specs/src/components/schemas/CommentingJobParams.json",
         "https://xynolog.org/protocol/ContentFormat.json": "specs/src/components/schemas/ContentFormat.json",
         "https://xynolog.org/protocol/ContextualSummaryResponse.json": "specs/src/components/schemas/ContextualSummaryResponse.json",
+        "https://xynolog.org/protocol/Conversation.json": "specs/src/components/schemas/Conversation.json",
+        "https://xynolog.org/protocol/ConversationCallToolsCommand.json": "specs/src/components/schemas/ConversationCallToolsCommand.json",
+        "https://xynolog.org/protocol/ConversationEndRunCommand.json": "specs/src/components/schemas/ConversationEndRunCommand.json",
+        "https://xynolog.org/protocol/ConversationId.json": "specs/src/components/schemas/ConversationId.json",
+        "https://xynolog.org/protocol/ConversationNamedPayload.json": "specs/src/components/schemas/ConversationNamedPayload.json",
+        "https://xynolog.org/protocol/ConversationReference.json": "specs/src/components/schemas/ConversationReference.json",
+        "https://xynolog.org/protocol/ConversationReturnToolCommand.json": "specs/src/components/schemas/ConversationReturnToolCommand.json",
+        "https://xynolog.org/protocol/ConversationRun.json": "specs/src/components/schemas/ConversationRun.json",
+        "https://xynolog.org/protocol/ConversationRunDetail.json": "specs/src/components/schemas/ConversationRunDetail.json",
+        "https://xynolog.org/protocol/ConversationRunState.json": "specs/src/components/schemas/ConversationRunState.json",
+        "https://xynolog.org/protocol/ConversationStartRunCommand.json": "specs/src/components/schemas/ConversationStartRunCommand.json",
+        "https://xynolog.org/protocol/ConversationSummary.json": "specs/src/components/schemas/ConversationSummary.json",
+        "https://xynolog.org/protocol/ConversationTurn.json": "specs/src/components/schemas/ConversationTurn.json",
         "https://xynolog.org/protocol/CreateAnnotationRequest.json": "specs/src/components/schemas/CreateAnnotationRequest.json",
         "https://xynolog.org/protocol/CreateResourceResponse.json": "specs/src/components/schemas/CreateResourceResponse.json",
         "https://xynolog.org/protocol/CursorsPath.json": "specs/src/components/schemas/CursorsPath.json",
@@ -6059,10 +6279,11 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/GetEntityTypesResponse.json": "specs/src/components/schemas/GetEntityTypesResponse.json",
         "https://xynolog.org/protocol/GetEventsResponse.json": "specs/src/components/schemas/GetEventsResponse.json",
         "https://xynolog.org/protocol/GetReferencedByResponse.json": "specs/src/components/schemas/GetReferencedByResponse.json",
-        "https://xynolog.org/protocol/GetReferencedByResponseReferencedByItem.json": "specs/src/components/schemas/GetReferencedByResponseReferencedByItem.json",
         "https://xynolog.org/protocol/GetResourceByTokenResponse.json": "specs/src/components/schemas/GetResourceByTokenResponse.json",
         "https://xynolog.org/protocol/GetResourceResponse.json": "specs/src/components/schemas/GetResourceResponse.json",
         "https://xynolog.org/protocol/GetTagSchemasResponse.json": "specs/src/components/schemas/GetTagSchemasResponse.json",
+        "https://xynolog.org/protocol/GivenTextKind.json": "specs/src/components/schemas/GivenTextKind.json",
+        "https://xynolog.org/protocol/GivenTextUpload.json": "specs/src/components/schemas/GivenTextUpload.json",
         "https://xynolog.org/protocol/GraphAnnotationNode.json": "specs/src/components/schemas/GraphAnnotationNode.json",
         "https://xynolog.org/protocol/GraphCiter.json": "specs/src/components/schemas/GraphCiter.json",
         "https://xynolog.org/protocol/GraphConnection.json": "specs/src/components/schemas/GraphConnection.json",
@@ -6070,6 +6291,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/HealthResponse.json": "specs/src/components/schemas/HealthResponse.json",
         "https://xynolog.org/protocol/HighlightingJobParams.json": "specs/src/components/schemas/HighlightingJobParams.json",
         "https://xynolog.org/protocol/HttpEndpoint.json": "specs/src/components/schemas/HttpEndpoint.json",
+        "https://xynolog.org/protocol/IncomingReference.json": "specs/src/components/schemas/IncomingReference.json",
         "https://xynolog.org/protocol/InferenceLimits.json": "specs/src/components/schemas/InferenceLimits.json",
         "https://xynolog.org/protocol/InferenceLimitsRequest.json": "specs/src/components/schemas/InferenceLimitsRequest.json",
         "https://xynolog.org/protocol/InferenceLimitsResult.json": "specs/src/components/schemas/InferenceLimitsResult.json",
@@ -6142,10 +6364,12 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/KnowledgeGraphViews.json": "specs/src/components/schemas/KnowledgeGraphViews.json",
         "https://xynolog.org/protocol/LimitRefusal.json": "specs/src/components/schemas/LimitRefusal.json",
         "https://xynolog.org/protocol/LinkingJobParams.json": "specs/src/components/schemas/LinkingJobParams.json",
+        "https://xynolog.org/protocol/ListConversationsResponse.json": "specs/src/components/schemas/ListConversationsResponse.json",
         "https://xynolog.org/protocol/ListResourcesResponse.json": "specs/src/components/schemas/ListResourcesResponse.json",
         "https://xynolog.org/protocol/LocalEndpoint.json": "specs/src/components/schemas/LocalEndpoint.json",
         "https://xynolog.org/protocol/LogFormat.json": "specs/src/components/schemas/LogFormat.json",
         "https://xynolog.org/protocol/LogLevel.json": "specs/src/components/schemas/LogLevel.json",
+        "https://xynolog.org/protocol/MadeAs.json": "specs/src/components/schemas/MadeAs.json",
         "https://xynolog.org/protocol/MarkArchiveCommand.json": "specs/src/components/schemas/MarkArchiveCommand.json",
         "https://xynolog.org/protocol/MarkCommitCommand.json": "specs/src/components/schemas/MarkCommitCommand.json",
         "https://xynolog.org/protocol/MarkCommitOk.json": "specs/src/components/schemas/MarkCommitOk.json",
@@ -6162,6 +6386,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/MarkJobParams.json": "specs/src/components/schemas/MarkJobParams.json",
         "https://xynolog.org/protocol/MarkJobQueuedEvent.json": "specs/src/components/schemas/MarkJobQueuedEvent.json",
         "https://xynolog.org/protocol/MarkJobResult.json": "specs/src/components/schemas/MarkJobResult.json",
+        "https://xynolog.org/protocol/MarkNameConversationCommand.json": "specs/src/components/schemas/MarkNameConversationCommand.json",
         "https://xynolog.org/protocol/MarkRequestedEvent.json": "specs/src/components/schemas/MarkRequestedEvent.json",
         "https://xynolog.org/protocol/MarkSubmitEvent.json": "specs/src/components/schemas/MarkSubmitEvent.json",
         "https://xynolog.org/protocol/MarkUnarchiveCommand.json": "specs/src/components/schemas/MarkUnarchiveCommand.json",
@@ -6175,6 +6400,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/MatchSearchResult.json": "specs/src/components/schemas/MatchSearchResult.json",
         "https://xynolog.org/protocol/MediaTokenRequest.json": "specs/src/components/schemas/MediaTokenRequest.json",
         "https://xynolog.org/protocol/MediaTokenResponse.json": "specs/src/components/schemas/MediaTokenResponse.json",
+        "https://xynolog.org/protocol/MessageUpload.json": "specs/src/components/schemas/MessageUpload.json",
         "https://xynolog.org/protocol/Motivation.json": "specs/src/components/schemas/Motivation.json",
         "https://xynolog.org/protocol/NewKnowledgeBase.json": "specs/src/components/schemas/NewKnowledgeBase.json",
         "https://xynolog.org/protocol/OcrConfidence.json": "specs/src/components/schemas/OcrConfidence.json",
@@ -6199,6 +6425,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/RepresentationUpload.json": "specs/src/components/schemas/RepresentationUpload.json",
         "https://xynolog.org/protocol/ResourceAnnotations.json": "specs/src/components/schemas/ResourceAnnotations.json",
         "https://xynolog.org/protocol/ResourceArchivedPayload.json": "specs/src/components/schemas/ResourceArchivedPayload.json",
+        "https://xynolog.org/protocol/ResourceAtChecksum.json": "specs/src/components/schemas/ResourceAtChecksum.json",
         "https://xynolog.org/protocol/ResourceClonedPayload.json": "specs/src/components/schemas/ResourceClonedPayload.json",
         "https://xynolog.org/protocol/ResourceCreatedPayload.json": "specs/src/components/schemas/ResourceCreatedPayload.json",
         "https://xynolog.org/protocol/ResourceDescriptor.json": "specs/src/components/schemas/ResourceDescriptor.json",
@@ -6210,6 +6437,10 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/ResourceUpdatedPayload.json": "specs/src/components/schemas/ResourceUpdatedPayload.json",
         "https://xynolog.org/protocol/ResourceUpload.json": "specs/src/components/schemas/ResourceUpload.json",
         "https://xynolog.org/protocol/ResourceView.json": "specs/src/components/schemas/ResourceView.json",
+        "https://xynolog.org/protocol/RunEnd.json": "specs/src/components/schemas/RunEnd.json",
+        "https://xynolog.org/protocol/RunEndedPayload.json": "specs/src/components/schemas/RunEndedPayload.json",
+        "https://xynolog.org/protocol/RunId.json": "specs/src/components/schemas/RunId.json",
+        "https://xynolog.org/protocol/RunStartedPayload.json": "specs/src/components/schemas/RunStartedPayload.json",
         "https://xynolog.org/protocol/ScoredResource.json": "specs/src/components/schemas/ScoredResource.json",
         "https://xynolog.org/protocol/Selector.json": "specs/src/components/schemas/Selector.json",
         "https://xynolog.org/protocol/SemanticMatch.json": "specs/src/components/schemas/SemanticMatch.json",
@@ -6236,12 +6467,24 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/TextPositionSelector.json": "specs/src/components/schemas/TextPositionSelector.json",
         "https://xynolog.org/protocol/TextQuoteSelector.json": "specs/src/components/schemas/TextQuoteSelector.json",
         "https://xynolog.org/protocol/TextualBody.json": "specs/src/components/schemas/TextualBody.json",
+        "https://xynolog.org/protocol/ToolArgument.json": "specs/src/components/schemas/ToolArgument.json",
+        "https://xynolog.org/protocol/ToolArguments.json": "specs/src/components/schemas/ToolArguments.json",
+        "https://xynolog.org/protocol/ToolCall.json": "specs/src/components/schemas/ToolCall.json",
+        "https://xynolog.org/protocol/ToolCallMade.json": "specs/src/components/schemas/ToolCallMade.json",
+        "https://xynolog.org/protocol/ToolCallOutcome.json": "specs/src/components/schemas/ToolCallOutcome.json",
+        "https://xynolog.org/protocol/ToolCallResult.json": "specs/src/components/schemas/ToolCallResult.json",
+        "https://xynolog.org/protocol/ToolCallsMade.json": "specs/src/components/schemas/ToolCallsMade.json",
+        "https://xynolog.org/protocol/ToolReturnedPayload.json": "specs/src/components/schemas/ToolReturnedPayload.json",
+        "https://xynolog.org/protocol/ToolsCalledPayload.json": "specs/src/components/schemas/ToolsCalledPayload.json",
+        "https://xynolog.org/protocol/TurnAddedPayload.json": "specs/src/components/schemas/TurnAddedPayload.json",
+        "https://xynolog.org/protocol/TurnId.json": "specs/src/components/schemas/TurnId.json",
         "https://xynolog.org/protocol/UnitCursor.json": "specs/src/components/schemas/UnitCursor.json",
         "https://xynolog.org/protocol/UpdateAnnotationBodyRequest.json": "specs/src/components/schemas/UpdateAnnotationBodyRequest.json",
         "https://xynolog.org/protocol/UserId.json": "specs/src/components/schemas/UserId.json",
         "https://xynolog.org/protocol/UserResponse.json": "specs/src/components/schemas/UserResponse.json",
         "https://xynolog.org/protocol/WeaveApplied.json": "specs/src/components/schemas/WeaveApplied.json",
         "https://xynolog.org/protocol/WeaveRebuildCommand.json": "specs/src/components/schemas/WeaveRebuildCommand.json",
+        "https://xynolog.org/protocol/YieldAddTurnCommand.json": "specs/src/components/schemas/YieldAddTurnCommand.json",
         "https://xynolog.org/protocol/YieldCloneCreateCommand.json": "specs/src/components/schemas/YieldCloneCreateCommand.json",
         "https://xynolog.org/protocol/YieldCloneCreated.json": "specs/src/components/schemas/YieldCloneCreated.json",
         "https://xynolog.org/protocol/YieldClonePersistCommand.json": "specs/src/components/schemas/YieldClonePersistCommand.json",
@@ -6507,6 +6750,7 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "content-read": "conformance/sdk/wire/content-read.json",
         "content-upload": "conformance/sdk/wire/content-upload.json",
         "content-upload-representations": "conformance/sdk/wire/content-upload-representations.json",
+        "conversation-read": "conformance/sdk/wire/conversation-read.json",
         "dedup-window": "conformance/sdk/wire/dedup-window.json",
         "emit-answer-lost": "conformance/sdk/wire/emit-answer-lost.json",
         "emit-budget-renewed": "conformance/sdk/wire/emit-budget-renewed.json",
@@ -6524,8 +6768,11 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "frame-trace": "conformance/sdk/wire/frame-trace.json",
         "frame-trace-dropped": "conformance/sdk/wire/frame-trace-dropped.json",
         "gateway-operations": "conformance/sdk/wire/gateway-operations.json",
+        "given-text-upload": "conformance/sdk/wire/given-text-upload.json",
         "job-cancel-outcomes": "conformance/sdk/wire/job-cancel-outcomes.json",
         "job-create": "conformance/sdk/wire/job-create.json",
+        "message-upload": "conformance/sdk/wire/message-upload.json",
+        "message-upload-answer-lost": "conformance/sdk/wire/message-upload-answer-lost.json",
         "number-written": "conformance/sdk/wire/number-written.json",
         "outage": "conformance/sdk/wire/outage.json",
         "overlap-dedup": "conformance/sdk/wire/overlap-dedup.json",
@@ -6666,6 +6913,11 @@ def annotations_id_cases(root: Path) -> AnnotationsIdCasesTable:
     return read_model(root, "specs/src/annotations/id-cases.json", AnnotationsIdCasesTable)
 
 
+def annotations_media_fragment_cases(root: Path) -> AnnotationsMediaFragmentCasesTable:
+    """`annotations/media-fragment-cases.json`, read as `AnnotationsMediaFragmentCasesTable`."""
+    return read_model(root, "specs/src/annotations/media-fragment-cases.json", AnnotationsMediaFragmentCasesTable)
+
+
 def annotations_pdf_locate_cases(root: Path) -> AnnotationsPdfLocateCasesTable:
     """`annotations/pdf-locate-cases.json`, read as `AnnotationsPdfLocateCasesTable`."""
     return read_model(root, "specs/src/annotations/pdf-locate-cases.json", AnnotationsPdfLocateCasesTable)
@@ -6689,6 +6941,11 @@ def annotations_region_cases(root: Path) -> AnnotationsRegionCasesTable:
 def annotations_svg_size_cases(root: Path) -> AnnotationsSvgSizeCasesTable:
     """`annotations/svg-size-cases.json`, read as `AnnotationsSvgSizeCasesTable`."""
     return read_model(root, "specs/src/annotations/svg-size-cases.json", AnnotationsSvgSizeCasesTable)
+
+
+def archivist_conversation_file_cases(root: Path) -> ArchivistConversationFileCasesTable:
+    """`archivist/conversation-file-cases.json`, read as `ArchivistConversationFileCasesTable`."""
+    return read_model(root, "specs/src/archivist/conversation-file-cases.json", ArchivistConversationFileCasesTable)
 
 
 def archivist_default_entity_types(root: Path) -> ArchivistDefaultEntityTypes:
@@ -7280,11 +7537,13 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
     {
         "annotations_builder_cases": annotations_builder_cases,
         "annotations_id_cases": annotations_id_cases,
+        "annotations_media_fragment_cases": annotations_media_fragment_cases,
         "annotations_pdf_locate_cases": annotations_pdf_locate_cases,
         "annotations_reader_cases": annotations_reader_cases,
         "annotations_reconcile_cases": annotations_reconcile_cases,
         "annotations_region_cases": annotations_region_cases,
         "annotations_svg_size_cases": annotations_svg_size_cases,
+        "archivist_conversation_file_cases": archivist_conversation_file_cases,
         "archivist_default_entity_types": archivist_default_entity_types,
         "archivist_layout": archivist_layout,
         "archivist_messages": archivist_messages,

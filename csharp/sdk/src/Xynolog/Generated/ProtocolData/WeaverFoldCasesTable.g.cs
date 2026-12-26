@@ -5,10 +5,28 @@
 namespace Xynolog.Protocol;
 
 [global::Xynolog.Serialization.WireObject]
+public sealed record WeaverFoldCasesTurnsItem
+{
+    [global::Xynolog.Serialization.Wire("turnId")] public required string TurnId { get; init; }
+    [global::Xynolog.Serialization.Wire("priorTurnId")] public string? PriorTurnId { get; init; }
+    [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record WeaverFoldCasesConversationsItem
+{
+    [global::Xynolog.Serialization.Wire("conversationId")] public required string ConversationId { get; init; }
+    [global::Xynolog.Serialization.Wire("created")] public required string Created { get; init; }
+    [global::Xynolog.Serialization.Wire("turns")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.WeaverFoldCasesTurnsItem> Turns { get; init; }
+    [global::Xynolog.Serialization.Wire("given")] public required global::System.Collections.Generic.IReadOnlyList<string> Given { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
 public sealed record WeaverFoldCasesGraph
 {
     [global::Xynolog.Serialization.Wire("resources")] public required global::System.Collections.Generic.IReadOnlyList<global::System.Text.Json.JsonElement> Resources { get; init; }
     [global::Xynolog.Serialization.Wire("annotations")] public required global::System.Collections.Generic.IReadOnlyList<global::System.Text.Json.JsonElement> Annotations { get; init; }
+    [global::Xynolog.Serialization.Wire("conversations")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.WeaverFoldCasesConversationsItem> Conversations { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]

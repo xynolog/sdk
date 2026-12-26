@@ -26,6 +26,9 @@ public enum class ArchivistRoute(
     /** The events of a principal from one sequence number, a page at a time */
     GetPrincipalEvents("GET", "/events/principals/{principalDid}"),
 
+    /** The events of a conversation from one sequence number, a page at a time */
+    GetConversationEvents("GET", "/events/conversations/{conversationId}"),
+
     /** Store an upload and record the resource */
     StoreResource("POST", "/resources"),
 
@@ -46,6 +49,18 @@ public enum class ArchivistRoute(
 
     /** Store a resource's anchored text */
     PutResourceAnchoredText("PUT", "/resources/{id}/anchored-text"),
+
+    /** A conversation */
+    GetConversation("GET", "/conversations/{conversationId}"),
+
+    /** Store a message and add its turn */
+    StoreMessage("PUT", "/conversations/{conversationId}/turns/{turnId}"),
+
+    /** A run of a conversation */
+    GetConversationRun("GET", "/conversations/{conversationId}/runs/{runId}"),
+
+    /** Store a text a model is given */
+    StoreGivenText("POST", "/given-texts"),
 
     /** The anchored-text store's keys */
     ListAnchoredTextEntries("GET", "/anchored-text/entries"),

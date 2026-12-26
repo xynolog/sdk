@@ -54,6 +54,9 @@ public enum class FollowerFollowCasesBusRegistryKind(
 
     @SerialName("principal")
     Principal("principal"),
+
+    @SerialName("conversation")
+    Conversation("conversation"),
 }
 
 /** `with_no_cursor` of the model of FollowerFollowCases. */

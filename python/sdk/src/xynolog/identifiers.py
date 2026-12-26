@@ -17,7 +17,19 @@ from typing import ClassVar, final
 
 from xynolog._identifier import Identifier, InvalidIdentifier
 
-__all__ = ["AnnotationId", "InvalidIdentifier", "JobId", "KbDid", "PrincipalDid", "ResourceId", "UserId"]
+__all__ = [
+    "AnnotationId",
+    "CallId",
+    "ConversationId",
+    "InvalidIdentifier",
+    "JobId",
+    "KbDid",
+    "PrincipalDid",
+    "ResourceId",
+    "RunId",
+    "TurnId",
+    "UserId",
+]
 
 
 @final
@@ -110,3 +122,52 @@ class KbDid(Identifier):
     _RULE: ClassVar[re.Pattern[str]] = re.compile(
         "did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+"
     )
+
+
+@final
+class ConversationId(Identifier):
+    """A conversation's id: a name, never a path. 1 to 128 of the letters `a`–`z`, the digits, `_`
+    and `-`. It names the folder the conversation is kept in, and has no capital, since a file
+    system may ignore case: two ids that differed in nothing else would name one folder. Whoever
+    begins a conversation chooses it, and another conversation of the knowledge base has
+    another.
+    """
+
+    __slots__ = ()
+    PATTERN: ClassVar[str] = "^[a-z0-9_-]{1,128}$"
+    _RULE: ClassVar[re.Pattern[str]] = re.compile("[a-z0-9_-]{1,128}")
+
+
+@final
+class TurnId(Identifier):
+    """A turn's id, which is its own within its conversation. 1 to 128 of the letters `A`–`Z` and
+    `a`–`z`, the digits, `_` and `-`. Whoever adds the turn chooses it, and sends it again with
+    every attempt at that turn.
+    """
+
+    __slots__ = ()
+    PATTERN: ClassVar[str] = "^[A-Za-z0-9_-]{1,128}$"
+    _RULE: ClassVar[re.Pattern[str]] = re.compile("[A-Za-z0-9_-]{1,128}")
+
+
+@final
+class RunId(Identifier):
+    """The id of a run of a model, which is its own within its conversation. 1 to 128 of the
+    letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever starts the run chooses it.
+    """
+
+    __slots__ = ()
+    PATTERN: ClassVar[str] = "^[A-Za-z0-9_-]{1,128}$"
+    _RULE: ClassVar[re.Pattern[str]] = re.compile("[A-Za-z0-9_-]{1,128}")
+
+
+@final
+class CallId(Identifier):
+    """The id of a tool call, which is its own within its run. 1 to 128 of the letters `A`–`Z` and
+    `a`–`z`, the digits, `_` and `-`. Whoever records the call chooses it. A model's own id for
+    a call may be one, where it is of this form.
+    """
+
+    __slots__ = ()
+    PATTERN: ClassVar[str] = "^[A-Za-z0-9_-]{1,128}$"
+    _RULE: ClassVar[re.Pattern[str]] = re.compile("[A-Za-z0-9_-]{1,128}")

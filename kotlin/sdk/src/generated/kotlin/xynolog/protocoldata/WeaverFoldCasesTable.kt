@@ -8,12 +8,32 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import xynolog.Generated
 
+/** `turns_item` of the model of WeaverFoldCases. */
+@Generated
+@Serializable
+public data class WeaverFoldCasesTurnsItem(
+    public val turnId: String,
+    public val priorTurnId: String? = null,
+    public val resourceId: String,
+)
+
+/** `conversations_item` of the model of WeaverFoldCases. */
+@Generated
+@Serializable
+public data class WeaverFoldCasesConversationsItem(
+    public val conversationId: String,
+    public val created: String,
+    public val turns: List<WeaverFoldCasesTurnsItem>,
+    public val given: List<String>,
+)
+
 /** `graph` of the model of WeaverFoldCases. */
 @Generated
 @Serializable
 public data class WeaverFoldCasesGraph(
     public val resources: List<JsonElement>,
     public val annotations: List<JsonElement>,
+    public val conversations: List<WeaverFoldCasesConversationsItem>,
 )
 
 /** `cases_item` of the model of WeaverFoldCases. */

@@ -15,6 +15,8 @@ import xynolog.types.BrowseAnnotationHistoryResult
 import xynolog.types.BrowseAnnotationRequest
 import xynolog.types.BrowseAnnotationResult
 import xynolog.types.BrowseClickEvent
+import xynolog.types.BrowseConversationsRequest
+import xynolog.types.BrowseConversationsResult
 import xynolog.types.BrowseDirectoryFailed
 import xynolog.types.BrowseDirectoryRequest
 import xynolog.types.BrowseDirectoryResult
@@ -48,6 +50,10 @@ import xynolog.types.BusResumeGap
 import xynolog.types.CloneResourceWithTokenResponse
 import xynolog.types.CommandError
 import xynolog.types.ContextualSummaryResponse
+import xynolog.types.ConversationCallToolsCommand
+import xynolog.types.ConversationEndRunCommand
+import xynolog.types.ConversationReturnToolCommand
+import xynolog.types.ConversationStartRunCommand
 import xynolog.types.EmptyObject
 import xynolog.types.EnrichedResourceEvent
 import xynolog.types.FrameAddEntityTypeCommand
@@ -93,6 +99,7 @@ import xynolog.types.MarkCreateRequest
 import xynolog.types.MarkDelegateTimeoutEvent
 import xynolog.types.MarkDeleteCommand
 import xynolog.types.MarkDeleteOk
+import xynolog.types.MarkNameConversationCommand
 import xynolog.types.MarkRequestedEvent
 import xynolog.types.MarkSubmitEvent
 import xynolog.types.MarkUnarchiveCommand
@@ -115,6 +122,7 @@ import xynolog.types.SmeltSettled
 import xynolog.types.StoredEventResponse
 import xynolog.types.WeaveApplied
 import xynolog.types.WeaveRebuildCommand
+import xynolog.types.YieldAddTurnCommand
 import xynolog.types.YieldCloneCreateCommand
 import xynolog.types.YieldCloneCreated
 import xynolog.types.YieldClonePersistCommand
@@ -158,6 +166,9 @@ public object Channels {
 
     @JvmField
     public val YIELD_REPRESENTATION_REMOVED: ScopedChannel<StoredEventResponse> = ScopedChannel("yield:representation-removed", StoredEventResponse.serializer(), emptySet())
+
+    @JvmField
+    public val YIELD_TURN_ADDED: Channel<StoredEventResponse> = Channel("yield:turn-added", StoredEventResponse.serializer(), emptySet())
 
     @JvmField
     public val YIELD_CREATE: Channel<YieldCreateCommand> = Channel("yield:create", YieldCreateCommand.serializer(), setOf("_roles", "_userId"))
@@ -217,6 +228,15 @@ public object Channels {
     public val YIELD_CLONE_CREATE_FAILED: Channel<CommandError> = Channel("yield:clone-create-failed", CommandError.serializer(), emptySet())
 
     @JvmField
+    public val YIELD_ADD_TURN: Channel<YieldAddTurnCommand> = Channel("yield:add-turn", YieldAddTurnCommand.serializer(), setOf("_userId"))
+
+    @JvmField
+    public val YIELD_ADD_TURN_OK: Channel<EmptyObject> = Channel("yield:add-turn-ok", EmptyObject.serializer(), emptySet())
+
+    @JvmField
+    public val YIELD_ADD_TURN_FAILED: Channel<CommandError> = Channel("yield:add-turn-failed", CommandError.serializer(), emptySet())
+
+    @JvmField
     public val MARK_ADDED: ScopedChannel<EnrichedResourceEvent> = ScopedChannel("mark:added", EnrichedResourceEvent.serializer(), emptySet())
 
     @JvmField
@@ -236,6 +256,9 @@ public object Channels {
 
     @JvmField
     public val MARK_UNARCHIVED: ScopedChannel<StoredEventResponse> = ScopedChannel("mark:unarchived", StoredEventResponse.serializer(), emptySet())
+
+    @JvmField
+    public val MARK_CONVERSATION_NAMED: Channel<StoredEventResponse> = Channel("mark:conversation-named", StoredEventResponse.serializer(), emptySet())
 
     @JvmField
     public val MARK_CREATE_REQUEST: Channel<MarkCreateRequest> = Channel("mark:create-request", MarkCreateRequest.serializer(), emptySet())
@@ -293,6 +316,15 @@ public object Channels {
 
     @JvmField
     public val MARK_UPDATE_ENTITY_TYPES_FAILED: Channel<CommandError> = Channel("mark:update-entity-types-failed", CommandError.serializer(), emptySet())
+
+    @JvmField
+    public val MARK_NAME_CONVERSATION: Channel<MarkNameConversationCommand> = Channel("mark:name-conversation", MarkNameConversationCommand.serializer(), setOf("_userId"))
+
+    @JvmField
+    public val MARK_NAME_CONVERSATION_OK: Channel<EmptyObject> = Channel("mark:name-conversation-ok", EmptyObject.serializer(), emptySet())
+
+    @JvmField
+    public val MARK_NAME_CONVERSATION_FAILED: Channel<CommandError> = Channel("mark:name-conversation-failed", CommandError.serializer(), emptySet())
 
     @JvmField
     public val MARK_BODY_UPDATE_FAILED: Channel<CommandError> = Channel("mark:body-update-failed", CommandError.serializer(), emptySet())
@@ -529,6 +561,15 @@ public object Channels {
     public val BROWSE_DIRECTORY_FAILED: Channel<BrowseDirectoryFailed> = Channel("browse:directory-failed", BrowseDirectoryFailed.serializer(), emptySet())
 
     @JvmField
+    public val BROWSE_CONVERSATIONS_REQUESTED: Channel<BrowseConversationsRequest> = Channel("browse:conversations-requested", BrowseConversationsRequest.serializer(), emptySet())
+
+    @JvmField
+    public val BROWSE_CONVERSATIONS_RESULT: Channel<BrowseConversationsResult> = Channel("browse:conversations-result", BrowseConversationsResult.serializer(), emptySet())
+
+    @JvmField
+    public val BROWSE_CONVERSATIONS_FAILED: Channel<CommandError> = Channel("browse:conversations-failed", CommandError.serializer(), emptySet())
+
+    @JvmField
     public val BROWSE_CLICK: Channel<BrowseClickEvent> = Channel("browse:click", BrowseClickEvent.serializer(), emptySet())
 
     @JvmField
@@ -676,6 +717,54 @@ public object Channels {
     public val JOB_CANCEL_FAILED: Channel<CommandError> = Channel("job:cancel-failed", CommandError.serializer(), emptySet())
 
     @JvmField
+    public val CONVERSATION_RUN_STARTED: Channel<StoredEventResponse> = Channel("conversation:run-started", StoredEventResponse.serializer(), emptySet())
+
+    @JvmField
+    public val CONVERSATION_TOOLS_CALLED: Channel<StoredEventResponse> = Channel("conversation:tools-called", StoredEventResponse.serializer(), emptySet())
+
+    @JvmField
+    public val CONVERSATION_TOOL_RETURNED: Channel<StoredEventResponse> = Channel("conversation:tool-returned", StoredEventResponse.serializer(), emptySet())
+
+    @JvmField
+    public val CONVERSATION_RUN_ENDED: Channel<StoredEventResponse> = Channel("conversation:run-ended", StoredEventResponse.serializer(), emptySet())
+
+    @JvmField
+    public val CONVERSATION_START_RUN: Channel<ConversationStartRunCommand> = Channel("conversation:start-run", ConversationStartRunCommand.serializer(), setOf("_userId"))
+
+    @JvmField
+    public val CONVERSATION_START_RUN_OK: Channel<EmptyObject> = Channel("conversation:start-run-ok", EmptyObject.serializer(), emptySet())
+
+    @JvmField
+    public val CONVERSATION_START_RUN_FAILED: Channel<CommandError> = Channel("conversation:start-run-failed", CommandError.serializer(), emptySet())
+
+    @JvmField
+    public val CONVERSATION_CALL_TOOLS: Channel<ConversationCallToolsCommand> = Channel("conversation:call-tools", ConversationCallToolsCommand.serializer(), setOf("_userId"))
+
+    @JvmField
+    public val CONVERSATION_CALL_TOOLS_OK: Channel<EmptyObject> = Channel("conversation:call-tools-ok", EmptyObject.serializer(), emptySet())
+
+    @JvmField
+    public val CONVERSATION_CALL_TOOLS_FAILED: Channel<CommandError> = Channel("conversation:call-tools-failed", CommandError.serializer(), emptySet())
+
+    @JvmField
+    public val CONVERSATION_RETURN_TOOL: Channel<ConversationReturnToolCommand> = Channel("conversation:return-tool", ConversationReturnToolCommand.serializer(), setOf("_userId"))
+
+    @JvmField
+    public val CONVERSATION_RETURN_TOOL_OK: Channel<EmptyObject> = Channel("conversation:return-tool-ok", EmptyObject.serializer(), emptySet())
+
+    @JvmField
+    public val CONVERSATION_RETURN_TOOL_FAILED: Channel<CommandError> = Channel("conversation:return-tool-failed", CommandError.serializer(), emptySet())
+
+    @JvmField
+    public val CONVERSATION_END_RUN: Channel<ConversationEndRunCommand> = Channel("conversation:end-run", ConversationEndRunCommand.serializer(), setOf("_userId"))
+
+    @JvmField
+    public val CONVERSATION_END_RUN_OK: Channel<EmptyObject> = Channel("conversation:end-run-ok", EmptyObject.serializer(), emptySet())
+
+    @JvmField
+    public val CONVERSATION_END_RUN_FAILED: Channel<CommandError> = Channel("conversation:end-run-failed", CommandError.serializer(), emptySet())
+
+    @JvmField
     public val WEAVE_APPLIED: Channel<WeaveApplied> = Channel("weave:applied", WeaveApplied.serializer(), emptySet())
 
     @JvmField
@@ -723,18 +812,18 @@ public object Channels {
 
 /** Every channel's name, in the registry's order. */
 @Generated
-public val CHANNEL_NAMES: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:create", "yield:clone-persist", "yield:update", "yield:clone", "yield:clone-token-requested", "yield:clone-resource-requested", "yield:clone-create", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:create-request", "mark:delete", "mark:update-body", "mark:archive", "mark:unarchive", "mark:update-entity-types", "mark:create-ok", "mark:create-failed", "mark:commit", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:body-update-failed", "mark:requested", "mark:submit", "mark:delegate-timeout", "mark:create-error", "mark:delete-error", "bind:body-error", "frame:entity-type-added", "frame:tag-schema-added", "frame:add-entity-type", "frame:add-tag-schema", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "principal:profiled", "principal:profile", "bind:initiate", "bind:update-body", "bind:body-updated", "bind:body-update-failed", "match:search-requested", "match:search-results", "match:search-failed", "match:resources-requested", "match:resources-result", "match:resources-failed", "match:limits-requested", "match:limits-result", "match:limits-failed", "gather:requested", "gather:complete", "gather:failed", "gather:resource-requested", "gather:resource-complete", "gather:resource-failed", "gather:summary-requested", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-requested", "gather:limits-result", "gather:limits-failed", "browse:resource-requested", "browse:resource-result", "browse:resource-failed", "browse:resources-requested", "browse:resources-result", "browse:resources-failed", "browse:annotation-requested", "browse:annotation-result", "browse:annotation-failed", "browse:events-requested", "browse:events-result", "browse:events-failed", "browse:annotation-history-requested", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-requested", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-requested", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-requested", "browse:engines-result", "browse:engines-failed", "browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed", "browse:kb-requested", "browse:kb-result", "browse:kb-failed", "browse:directory-requested", "browse:directory-result", "browse:directory-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "browse:entity-type-clicked", "panel:toggle", "panel:open", "panel:close", "shell:sidebar-toggle", "tabs:close", "tabs:reorder", "nav:link-clicked", "nav:push", "nav:external", "beckon:hover", "beckon:focus", "beckon:sparkle", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled", "job:start", "job:assign", "job:report-progress", "job:complete", "job:fail", "job:checkpoint", "job:queued", "job:cancel-requested", "job:cancel", "job:conclude", "job:announce", "job:limits-requested", "job:limits-result", "job:limits-failed", "job:status-requested", "job:list-requested", "job:create", "job:claim", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:claimed", "job:claim-failed", "job:cancel-ok", "job:cancel-failed", "weave:applied", "smelt:settled", "weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed", "smelt:rebuild-anchors", "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed", "settings:theme-changed", "settings:line-numbers-toggled", "settings:locale-changed", "settings:hover-delay-changed", "bus:resume-gap", "session:joined", "session:left")
+public val CHANNEL_NAMES: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "yield:create", "yield:clone-persist", "yield:update", "yield:clone", "yield:clone-token-requested", "yield:clone-resource-requested", "yield:clone-create", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "mark:create-request", "mark:delete", "mark:update-body", "mark:archive", "mark:unarchive", "mark:update-entity-types", "mark:create-ok", "mark:create-failed", "mark:commit", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed", "mark:body-update-failed", "mark:requested", "mark:submit", "mark:delegate-timeout", "mark:create-error", "mark:delete-error", "bind:body-error", "frame:entity-type-added", "frame:tag-schema-added", "frame:add-entity-type", "frame:add-tag-schema", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "principal:profiled", "principal:profile", "bind:initiate", "bind:update-body", "bind:body-updated", "bind:body-update-failed", "match:search-requested", "match:search-results", "match:search-failed", "match:resources-requested", "match:resources-result", "match:resources-failed", "match:limits-requested", "match:limits-result", "match:limits-failed", "gather:requested", "gather:complete", "gather:failed", "gather:resource-requested", "gather:resource-complete", "gather:resource-failed", "gather:summary-requested", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-requested", "gather:limits-result", "gather:limits-failed", "browse:resource-requested", "browse:resource-result", "browse:resource-failed", "browse:resources-requested", "browse:resources-result", "browse:resources-failed", "browse:annotation-requested", "browse:annotation-result", "browse:annotation-failed", "browse:events-requested", "browse:events-result", "browse:events-failed", "browse:annotation-history-requested", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-requested", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-requested", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-requested", "browse:engines-result", "browse:engines-failed", "browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed", "browse:kb-requested", "browse:kb-result", "browse:kb-failed", "browse:directory-requested", "browse:directory-result", "browse:directory-failed", "browse:conversations-requested", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "browse:entity-type-clicked", "panel:toggle", "panel:open", "panel:close", "shell:sidebar-toggle", "tabs:close", "tabs:reorder", "nav:link-clicked", "nav:push", "nav:external", "beckon:hover", "beckon:focus", "beckon:sparkle", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled", "job:start", "job:assign", "job:report-progress", "job:complete", "job:fail", "job:checkpoint", "job:queued", "job:cancel-requested", "job:cancel", "job:conclude", "job:announce", "job:limits-requested", "job:limits-result", "job:limits-failed", "job:status-requested", "job:list-requested", "job:create", "job:claim", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:claimed", "job:claim-failed", "job:cancel-ok", "job:cancel-failed", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended", "conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed", "weave:applied", "smelt:settled", "weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed", "smelt:rebuild-anchors", "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed", "settings:theme-changed", "settings:line-numbers-toggled", "settings:locale-changed", "settings:hover-delay-changed", "bus:resume-gap", "session:joined", "session:left")
 
 /** What a full client gives its transport to name on no scope: the channels every client hears, and every operation's reply channels. */
 @Generated
-public val BRIDGED_CHANNELS: List<String> = listOf("job:report-progress", "job:complete", "job:fail", "job:conclude", "job:announce", "smelt:settled", "frame:entity-type-added", "frame:tag-schema-added", "yield:created", "yield:updated", "yield:cloned", "yield:moved", "beckon:focus", "beckon:sparkle", "bus:resume-gap", "browse:resource-open", "browse:resource-viewed", "session:joined", "session:left", "browse:click", "bind:body-updated", "bind:body-update-failed", "browse:resource-result", "browse:resource-failed", "browse:resources-result", "browse:resources-failed", "browse:annotation-result", "browse:annotation-failed", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:events-result", "browse:events-failed", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed", "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed", "browse:directory-result", "browse:directory-failed", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "gather:complete", "gather:failed", "gather:resource-complete", "gather:resource-failed", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-result", "gather:limits-failed", "job:created", "job:create-failed", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:limits-result", "job:limits-failed", "job:cancel-ok", "job:cancel-failed", "job:claimed", "job:claim-failed", "mark:create-ok", "mark:create-failed", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed", "match:limits-result", "match:limits-failed", "weave:rebuild-ok", "weave:rebuild-failed", "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-created", "yield:clone-create-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-token-generated", "yield:clone-token-failed")
+public val BRIDGED_CHANNELS: List<String> = listOf("job:report-progress", "job:complete", "job:fail", "job:conclude", "job:announce", "smelt:settled", "frame:entity-type-added", "frame:tag-schema-added", "yield:created", "yield:updated", "yield:cloned", "yield:moved", "beckon:focus", "beckon:sparkle", "bus:resume-gap", "browse:resource-open", "browse:resource-viewed", "session:joined", "session:left", "browse:click", "yield:turn-added", "mark:conversation-named", "conversation:run-started", "conversation:run-ended", "bind:body-updated", "bind:body-update-failed", "browse:resource-result", "browse:resource-failed", "browse:resources-result", "browse:resources-failed", "browse:annotation-result", "browse:annotation-failed", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:events-result", "browse:events-failed", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed", "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed", "browse:directory-result", "browse:directory-failed", "browse:conversations-result", "browse:conversations-failed", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "gather:complete", "gather:failed", "gather:resource-complete", "gather:resource-failed", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-result", "gather:limits-failed", "job:created", "job:create-failed", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:limits-result", "job:limits-failed", "job:cancel-ok", "job:cancel-failed", "job:claimed", "job:claim-failed", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok", "conversation:end-run-failed", "mark:create-ok", "mark:create-failed", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation-ok", "mark:name-conversation-failed", "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed", "match:limits-result", "match:limits-failed", "weave:rebuild-ok", "weave:rebuild-failed", "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-created", "yield:clone-create-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:add-turn-ok", "yield:add-turn-failed")
 
 /** The channels a resource's scope carries. */
 @Generated
 public val RESOURCE_SCOPED_CHANNELS: List<String> = listOf("mark:body-updated", "yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled")
 
 /** The type of every event of the record. */
-internal val PERSISTED: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled")
+internal val PERSISTED: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended")
 
 /** Each event of the record, by its type, and the component schema of the payload it carries. */
 @Generated
@@ -745,6 +834,7 @@ public val PERSISTED_EVENT_PAYLOADS: Map<String, String> = mapOf(
     "yield:moved" to "ResourceMovedPayload",
     "yield:representation-added" to "RepresentationAddedPayload",
     "yield:representation-removed" to "RepresentationRemovedPayload",
+    "yield:turn-added" to "TurnAddedPayload",
     "mark:added" to "AnnotationAddedPayload",
     "mark:removed" to "AnnotationRemovedPayload",
     "mark:body-updated" to "AnnotationBodyUpdatedPayload",
@@ -752,6 +842,7 @@ public val PERSISTED_EVENT_PAYLOADS: Map<String, String> = mapOf(
     "mark:entity-tag-removed" to "EntityTagChangedPayload",
     "mark:archived" to "ResourceArchivedPayload",
     "mark:unarchived" to "ResourceUnarchivedPayload",
+    "mark:conversation-named" to "ConversationNamedPayload",
     "frame:entity-type-added" to "EntityTypeAddedPayload",
     "frame:tag-schema-added" to "TagSchemaAddedPayload",
     "principal:profiled" to "PrincipalProfiledPayload",
@@ -760,6 +851,10 @@ public val PERSISTED_EVENT_PAYLOADS: Map<String, String> = mapOf(
     "job:completed" to "JobCompletedPayload",
     "job:failed" to "JobFailedPayload",
     "job:cancelled" to "JobCancelledPayload",
+    "conversation:run-started" to "RunStartedPayload",
+    "conversation:tools-called" to "ToolsCalledPayload",
+    "conversation:tool-returned" to "ToolReturnedPayload",
+    "conversation:run-ended" to "RunEndedPayload",
 )
 
 /** Each channel, by its name, and the component schema the gateway validates a payload emitted on it against: null where it validates none. */
@@ -771,6 +866,7 @@ public val CHANNEL_SCHEMAS: Map<String, String?> = mapOf(
     "yield:moved" to null,
     "yield:representation-added" to null,
     "yield:representation-removed" to null,
+    "yield:turn-added" to null,
     "yield:create" to "YieldCreateCommand",
     "yield:clone-persist" to "YieldClonePersistCommand",
     "yield:update" to "YieldUpdateCommand",
@@ -790,6 +886,9 @@ public val CHANNEL_SCHEMAS: Map<String, String?> = mapOf(
     "yield:clone-resource-failed" to null,
     "yield:clone-created" to "YieldCloneCreated",
     "yield:clone-create-failed" to null,
+    "yield:add-turn" to "YieldAddTurnCommand",
+    "yield:add-turn-ok" to null,
+    "yield:add-turn-failed" to "CommandError",
     "mark:added" to null,
     "mark:removed" to null,
     "mark:body-updated" to null,
@@ -799,6 +898,7 @@ public val CHANNEL_SCHEMAS: Map<String, String?> = mapOf(
     "frame:tag-schema-added" to null,
     "mark:archived" to null,
     "mark:unarchived" to null,
+    "mark:conversation-named" to null,
     "mark:create-request" to "MarkCreateRequest",
     "mark:delete" to "MarkDeleteCommand",
     "mark:update-body" to "MarkUpdateBodyCommand",
@@ -820,6 +920,9 @@ public val CHANNEL_SCHEMAS: Map<String, String?> = mapOf(
     "mark:unarchive-failed" to "CommandError",
     "mark:update-entity-types-ok" to null,
     "mark:update-entity-types-failed" to "CommandError",
+    "mark:name-conversation" to "MarkNameConversationCommand",
+    "mark:name-conversation-ok" to null,
+    "mark:name-conversation-failed" to "CommandError",
     "mark:body-update-failed" to "CommandError",
     "frame:entity-type-add-ok" to "FrameAddOk",
     "frame:entity-type-add-failed" to "CommandError",
@@ -894,6 +997,9 @@ public val CHANNEL_SCHEMAS: Map<String, String?> = mapOf(
     "browse:directory-requested" to "BrowseDirectoryRequest",
     "browse:directory-result" to "BrowseDirectoryResult",
     "browse:directory-failed" to null,
+    "browse:conversations-requested" to "BrowseConversationsRequest",
+    "browse:conversations-result" to "BrowseConversationsResult",
+    "browse:conversations-failed" to "CommandError",
     "browse:click" to "BrowseClickEvent",
     "browse:resource-open" to "BrowseResourceOpenEvent",
     "browse:resource-viewed" to "BrowseResourceViewedEvent",
@@ -943,6 +1049,22 @@ public val CHANNEL_SCHEMAS: Map<String, String?> = mapOf(
     "job:claim-failed" to null,
     "job:cancel-ok" to null,
     "job:cancel-failed" to "CommandError",
+    "conversation:run-started" to null,
+    "conversation:tools-called" to null,
+    "conversation:tool-returned" to null,
+    "conversation:run-ended" to null,
+    "conversation:start-run" to "ConversationStartRunCommand",
+    "conversation:start-run-ok" to null,
+    "conversation:start-run-failed" to "CommandError",
+    "conversation:call-tools" to "ConversationCallToolsCommand",
+    "conversation:call-tools-ok" to null,
+    "conversation:call-tools-failed" to "CommandError",
+    "conversation:return-tool" to "ConversationReturnToolCommand",
+    "conversation:return-tool-ok" to null,
+    "conversation:return-tool-failed" to "CommandError",
+    "conversation:end-run" to "ConversationEndRunCommand",
+    "conversation:end-run-ok" to null,
+    "conversation:end-run-failed" to "CommandError",
     "settings:theme-changed" to "SettingsThemeChangedEvent",
     "settings:line-numbers-toggled" to null,
     "settings:locale-changed" to "SettingsLocaleChangedEvent",

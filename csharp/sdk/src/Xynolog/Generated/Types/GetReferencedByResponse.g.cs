@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record GetReferencedByResponse
 {
-    [global::Xynolog.Serialization.Wire("referencedBy")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.GetReferencedByResponseReferencedByItem> ReferencedBy { get; init; }
+    [global::Xynolog.Serialization.Wire("referencedBy")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.IncomingReference> ReferencedBy { get; init; }
     [global::Xynolog.Serialization.Wire("total")] public required long Total { get; init; }
     [global::Xynolog.Serialization.Wire("offset")] public required long Offset { get; init; }
     [global::Xynolog.Serialization.Wire("limit")] public required long Limit { get; init; }

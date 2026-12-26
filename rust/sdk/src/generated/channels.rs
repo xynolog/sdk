@@ -26,6 +26,8 @@ pub const BRIDGED_CHANNELS: &[&str] = &[
     "browse:kb-failed",
     "browse:directory-result",
     "browse:directory-failed",
+    "browse:conversations-result",
+    "browse:conversations-failed",
     "frame:entity-type-add-ok",
     "frame:entity-type-add-failed",
     "frame:tag-schema-add-ok",
@@ -52,6 +54,14 @@ pub const BRIDGED_CHANNELS: &[&str] = &[
     "job:cancel-failed",
     "job:claimed",
     "job:claim-failed",
+    "conversation:start-run-ok",
+    "conversation:start-run-failed",
+    "conversation:call-tools-ok",
+    "conversation:call-tools-failed",
+    "conversation:return-tool-ok",
+    "conversation:return-tool-failed",
+    "conversation:end-run-ok",
+    "conversation:end-run-failed",
     "mark:create-ok",
     "mark:create-failed",
     "mark:commit-ok",
@@ -64,6 +74,8 @@ pub const BRIDGED_CHANNELS: &[&str] = &[
     "mark:unarchive-failed",
     "mark:update-entity-types-ok",
     "mark:update-entity-types-failed",
+    "mark:name-conversation-ok",
+    "mark:name-conversation-failed",
     "match:search-results",
     "match:search-failed",
     "match:resources-result",
@@ -86,6 +98,8 @@ pub const BRIDGED_CHANNELS: &[&str] = &[
     "yield:clone-resource-failed",
     "yield:clone-token-generated",
     "yield:clone-token-failed",
+    "yield:add-turn-ok",
+    "yield:add-turn-failed",
     "job:report-progress",
     "job:complete",
     "job:fail",
@@ -106,6 +120,10 @@ pub const BRIDGED_CHANNELS: &[&str] = &[
     "session:joined",
     "session:left",
     "browse:click",
+    "yield:turn-added",
+    "mark:conversation-named",
+    "conversation:run-started",
+    "conversation:run-ended",
 ];
 /// The channels a resource's scope carries: what holding a resource adds to a client's stream.
 pub const RESOURCE_SCOPED_CHANNELS: &[&str] = &[
@@ -134,6 +152,7 @@ pub const PERSISTED_EVENT_TYPES: &[&str] = &[
     "yield:moved",
     "yield:representation-added",
     "yield:representation-removed",
+    "yield:turn-added",
     "mark:added",
     "mark:removed",
     "mark:body-updated",
@@ -141,6 +160,7 @@ pub const PERSISTED_EVENT_TYPES: &[&str] = &[
     "mark:entity-tag-removed",
     "mark:archived",
     "mark:unarchived",
+    "mark:conversation-named",
     "frame:entity-type-added",
     "frame:tag-schema-added",
     "principal:profiled",
@@ -149,6 +169,10 @@ pub const PERSISTED_EVENT_TYPES: &[&str] = &[
     "job:completed",
     "job:failed",
     "job:cancelled",
+    "conversation:run-started",
+    "conversation:tools-called",
+    "conversation:tool-returned",
+    "conversation:run-ended",
 ];
 /// The field of a relayed frame's payload that carries the trace the frame was published under: a definitions/schemas/client/types/trace_carrier.ml: W3C's `traceparent` and, when it has one, `tracestate`. A frame the gateway relays over the stream has no headers of its own, so the gateway writes the field on its payload, and a receiver takes it off before the payload is delivered and continues the trace from it. No payload schema declares it, and no subscriber sees it. An emit carries its trace in its request's `traceparent` header, and its payload carries no such field.
 pub const TRACE_FIELD: &str = "_trace";
@@ -260,6 +284,16 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "yield:turn-added",
+        ChannelAttributes {
+            recorded: true,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Passing),
             may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
@@ -454,6 +488,36 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
         },
     ),
     (
+        "yield:add-turn",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Outbound,
+            writes: Some(true),
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
+        },
+    ),
+    (
+        "yield:add-turn-ok",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "yield:add-turn-failed",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
         "mark:added",
         ChannelAttributes {
             recorded: true,
@@ -520,6 +584,16 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "mark:conversation-named",
+        ChannelAttributes {
+            recorded: true,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Passing),
             may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
@@ -705,6 +779,36 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
     ),
     (
         "mark:update-entity-types-failed",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "mark:name-conversation",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Outbound,
+            writes: Some(true),
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
+        },
+    ),
+    (
+        "mark:name-conversation-ok",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "mark:name-conversation-failed",
         ChannelAttributes {
             recorded: false,
             direction: ChannelDirection::Inbound,
@@ -1494,6 +1598,36 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
         },
     ),
     (
+        "browse:conversations-requested",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Outbound,
+            writes: Some(false),
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
+        },
+    ),
+    (
+        "browse:conversations-result",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "browse:conversations-failed",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
         "browse:click",
         ChannelAttributes {
             recorded: false,
@@ -1984,6 +2118,166 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
         },
     ),
     (
+        "conversation:run-started",
+        ChannelAttributes {
+            recorded: true,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "conversation:tools-called",
+        ChannelAttributes {
+            recorded: true,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "conversation:tool-returned",
+        ChannelAttributes {
+            recorded: true,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "conversation:run-ended",
+        ChannelAttributes {
+            recorded: true,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "conversation:start-run",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Outbound,
+            writes: Some(true),
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
+        },
+    ),
+    (
+        "conversation:start-run-ok",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "conversation:start-run-failed",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "conversation:call-tools",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Outbound,
+            writes: Some(true),
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
+        },
+    ),
+    (
+        "conversation:call-tools-ok",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "conversation:call-tools-failed",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "conversation:return-tool",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Outbound,
+            writes: Some(true),
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
+        },
+    ),
+    (
+        "conversation:return-tool-ok",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "conversation:return-tool-failed",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "conversation:end-run",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Outbound,
+            writes: Some(true),
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
+        },
+    ),
+    (
+        "conversation:end-run-ok",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "conversation:end-run-failed",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
         "weave:applied",
         ChannelAttributes {
             recorded: false,
@@ -2143,6 +2437,7 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("yield:moved", None),
     ("yield:representation-added", None),
     ("yield:representation-removed", None),
+    ("yield:turn-added", None),
     ("yield:create", Some("YieldCreateCommand")),
     ("yield:clone-persist", Some("YieldClonePersistCommand")),
     ("yield:update", Some("YieldUpdateCommand")),
@@ -2168,6 +2463,9 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("yield:clone-resource-failed", None),
     ("yield:clone-created", Some("YieldCloneCreated")),
     ("yield:clone-create-failed", None),
+    ("yield:add-turn", Some("YieldAddTurnCommand")),
+    ("yield:add-turn-ok", None),
+    ("yield:add-turn-failed", Some("CommandError")),
     ("mark:added", None),
     ("mark:removed", None),
     ("mark:body-updated", None),
@@ -2177,6 +2475,7 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("frame:tag-schema-added", None),
     ("mark:archived", None),
     ("mark:unarchived", None),
+    ("mark:conversation-named", None),
     ("mark:create-request", Some("MarkCreateRequest")),
     ("mark:delete", Some("MarkDeleteCommand")),
     ("mark:update-body", Some("MarkUpdateBodyCommand")),
@@ -2201,6 +2500,12 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("mark:unarchive-failed", Some("CommandError")),
     ("mark:update-entity-types-ok", None),
     ("mark:update-entity-types-failed", Some("CommandError")),
+    (
+        "mark:name-conversation",
+        Some("MarkNameConversationCommand"),
+    ),
+    ("mark:name-conversation-ok", None),
+    ("mark:name-conversation-failed", Some("CommandError")),
     ("mark:body-update-failed", Some("CommandError")),
     ("frame:entity-type-add-ok", Some("FrameAddOk")),
     ("frame:entity-type-add-failed", Some("CommandError")),
@@ -2299,6 +2604,15 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("browse:directory-requested", Some("BrowseDirectoryRequest")),
     ("browse:directory-result", Some("BrowseDirectoryResult")),
     ("browse:directory-failed", None),
+    (
+        "browse:conversations-requested",
+        Some("BrowseConversationsRequest"),
+    ),
+    (
+        "browse:conversations-result",
+        Some("BrowseConversationsResult"),
+    ),
+    ("browse:conversations-failed", Some("CommandError")),
     ("browse:click", Some("BrowseClickEvent")),
     ("browse:resource-open", Some("BrowseResourceOpenEvent")),
     ("browse:resource-viewed", Some("BrowseResourceViewedEvent")),
@@ -2351,6 +2665,31 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("job:claim-failed", None),
     ("job:cancel-ok", None),
     ("job:cancel-failed", Some("CommandError")),
+    ("conversation:run-started", None),
+    ("conversation:tools-called", None),
+    ("conversation:tool-returned", None),
+    ("conversation:run-ended", None),
+    (
+        "conversation:start-run",
+        Some("ConversationStartRunCommand"),
+    ),
+    ("conversation:start-run-ok", None),
+    ("conversation:start-run-failed", Some("CommandError")),
+    (
+        "conversation:call-tools",
+        Some("ConversationCallToolsCommand"),
+    ),
+    ("conversation:call-tools-ok", None),
+    ("conversation:call-tools-failed", Some("CommandError")),
+    (
+        "conversation:return-tool",
+        Some("ConversationReturnToolCommand"),
+    ),
+    ("conversation:return-tool-ok", None),
+    ("conversation:return-tool-failed", Some("CommandError")),
+    ("conversation:end-run", Some("ConversationEndRunCommand")),
+    ("conversation:end-run-ok", None),
+    ("conversation:end-run-failed", Some("CommandError")),
     ("settings:theme-changed", Some("SettingsThemeChangedEvent")),
     ("settings:line-numbers-toggled", None),
     (
@@ -2453,6 +2792,20 @@ impl Channel for YieldRepresentationRemoved {
 impl Scoped for YieldRepresentationRemoved {}
 impl Recorded for YieldRepresentationRemoved {
     type Event = crate::types::RepresentationRemovedPayload;
+    fn event(stored: &Self::Payload) -> Result<Self::Event, serde_json::Error> {
+        own(Self::NAME, &stored.r#type, &stored.id, &stored.payload)
+    }
+}
+/// `yield:turn-added`
+pub struct YieldTurnAdded;
+impl Channel for YieldTurnAdded {
+    const NAME: &'static str = "yield:turn-added";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::StoredEventResponse;
+}
+impl Unscoped for YieldTurnAdded {}
+impl Recorded for YieldTurnAdded {
+    type Event = crate::types::TurnAddedPayload;
     fn event(stored: &Self::Payload) -> Result<Self::Event, serde_json::Error> {
         own(Self::NAME, &stored.r#type, &stored.id, &stored.payload)
     }
@@ -2609,6 +2962,30 @@ impl Channel for YieldCloneCreateFailed {
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for YieldCloneCreateFailed {}
+/// `yield:add-turn`
+pub struct YieldAddTurn;
+impl Channel for YieldAddTurn {
+    const NAME: &'static str = "yield:add-turn";
+    const STAMPS: &'static [&'static str] = &["_userId"];
+    type Payload = crate::types::YieldAddTurnCommand;
+}
+impl Unscoped for YieldAddTurn {}
+/// `yield:add-turn-ok`
+pub struct YieldAddTurnOk;
+impl Channel for YieldAddTurnOk {
+    const NAME: &'static str = "yield:add-turn-ok";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = Empty;
+}
+impl Unscoped for YieldAddTurnOk {}
+/// `yield:add-turn-failed`
+pub struct YieldAddTurnFailed;
+impl Channel for YieldAddTurnFailed {
+    const NAME: &'static str = "yield:add-turn-failed";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::CommandError;
+}
+impl Unscoped for YieldAddTurnFailed {}
 /// `mark:added`
 pub struct MarkAdded;
 impl Channel for MarkAdded {
@@ -2703,6 +3080,20 @@ impl Channel for MarkUnarchived {
 impl Scoped for MarkUnarchived {}
 impl Recorded for MarkUnarchived {
     type Event = crate::types::ResourceUnarchivedPayload;
+    fn event(stored: &Self::Payload) -> Result<Self::Event, serde_json::Error> {
+        own(Self::NAME, &stored.r#type, &stored.id, &stored.payload)
+    }
+}
+/// `mark:conversation-named`
+pub struct MarkConversationNamed;
+impl Channel for MarkConversationNamed {
+    const NAME: &'static str = "mark:conversation-named";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::StoredEventResponse;
+}
+impl Unscoped for MarkConversationNamed {}
+impl Recorded for MarkConversationNamed {
+    type Event = crate::types::ConversationNamedPayload;
     fn event(stored: &Self::Payload) -> Result<Self::Event, serde_json::Error> {
         own(Self::NAME, &stored.r#type, &stored.id, &stored.payload)
     }
@@ -2859,6 +3250,30 @@ impl Channel for MarkUpdateEntityTypesFailed {
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for MarkUpdateEntityTypesFailed {}
+/// `mark:name-conversation`
+pub struct MarkNameConversation;
+impl Channel for MarkNameConversation {
+    const NAME: &'static str = "mark:name-conversation";
+    const STAMPS: &'static [&'static str] = &["_userId"];
+    type Payload = crate::types::MarkNameConversationCommand;
+}
+impl Unscoped for MarkNameConversation {}
+/// `mark:name-conversation-ok`
+pub struct MarkNameConversationOk;
+impl Channel for MarkNameConversationOk {
+    const NAME: &'static str = "mark:name-conversation-ok";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = Empty;
+}
+impl Unscoped for MarkNameConversationOk {}
+/// `mark:name-conversation-failed`
+pub struct MarkNameConversationFailed;
+impl Channel for MarkNameConversationFailed {
+    const NAME: &'static str = "mark:name-conversation-failed";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::CommandError;
+}
+impl Unscoped for MarkNameConversationFailed {}
 /// `mark:body-update-failed`
 pub struct MarkBodyUpdateFailed;
 impl Channel for MarkBodyUpdateFailed {
@@ -3501,6 +3916,30 @@ impl Channel for BrowseDirectoryFailed {
     type Payload = crate::types::BrowseDirectoryFailed;
 }
 impl Unscoped for BrowseDirectoryFailed {}
+/// `browse:conversations-requested`
+pub struct BrowseConversationsRequested;
+impl Channel for BrowseConversationsRequested {
+    const NAME: &'static str = "browse:conversations-requested";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::BrowseConversationsRequest;
+}
+impl Unscoped for BrowseConversationsRequested {}
+/// `browse:conversations-result`
+pub struct BrowseConversationsResult;
+impl Channel for BrowseConversationsResult {
+    const NAME: &'static str = "browse:conversations-result";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::BrowseConversationsResult;
+}
+impl Unscoped for BrowseConversationsResult {}
+/// `browse:conversations-failed`
+pub struct BrowseConversationsFailed;
+impl Channel for BrowseConversationsFailed {
+    const NAME: &'static str = "browse:conversations-failed";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::CommandError;
+}
+impl Unscoped for BrowseConversationsFailed {}
 /// `browse:click`
 pub struct BrowseClick;
 impl Channel for BrowseClick {
@@ -3923,6 +4362,158 @@ impl Channel for JobCancelFailed {
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for JobCancelFailed {}
+/// `conversation:run-started`
+pub struct ConversationRunStarted;
+impl Channel for ConversationRunStarted {
+    const NAME: &'static str = "conversation:run-started";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::StoredEventResponse;
+}
+impl Unscoped for ConversationRunStarted {}
+impl Recorded for ConversationRunStarted {
+    type Event = crate::types::RunStartedPayload;
+    fn event(stored: &Self::Payload) -> Result<Self::Event, serde_json::Error> {
+        own(Self::NAME, &stored.r#type, &stored.id, &stored.payload)
+    }
+}
+/// `conversation:tools-called`
+pub struct ConversationToolsCalled;
+impl Channel for ConversationToolsCalled {
+    const NAME: &'static str = "conversation:tools-called";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::StoredEventResponse;
+}
+impl Unscoped for ConversationToolsCalled {}
+impl Recorded for ConversationToolsCalled {
+    type Event = crate::types::ToolsCalledPayload;
+    fn event(stored: &Self::Payload) -> Result<Self::Event, serde_json::Error> {
+        own(Self::NAME, &stored.r#type, &stored.id, &stored.payload)
+    }
+}
+/// `conversation:tool-returned`
+pub struct ConversationToolReturned;
+impl Channel for ConversationToolReturned {
+    const NAME: &'static str = "conversation:tool-returned";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::StoredEventResponse;
+}
+impl Unscoped for ConversationToolReturned {}
+impl Recorded for ConversationToolReturned {
+    type Event = crate::types::ToolReturnedPayload;
+    fn event(stored: &Self::Payload) -> Result<Self::Event, serde_json::Error> {
+        own(Self::NAME, &stored.r#type, &stored.id, &stored.payload)
+    }
+}
+/// `conversation:run-ended`
+pub struct ConversationRunEnded;
+impl Channel for ConversationRunEnded {
+    const NAME: &'static str = "conversation:run-ended";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::StoredEventResponse;
+}
+impl Unscoped for ConversationRunEnded {}
+impl Recorded for ConversationRunEnded {
+    type Event = crate::types::RunEndedPayload;
+    fn event(stored: &Self::Payload) -> Result<Self::Event, serde_json::Error> {
+        own(Self::NAME, &stored.r#type, &stored.id, &stored.payload)
+    }
+}
+/// `conversation:start-run`
+pub struct ConversationStartRun;
+impl Channel for ConversationStartRun {
+    const NAME: &'static str = "conversation:start-run";
+    const STAMPS: &'static [&'static str] = &["_userId"];
+    type Payload = crate::types::ConversationStartRunCommand;
+}
+impl Unscoped for ConversationStartRun {}
+/// `conversation:start-run-ok`
+pub struct ConversationStartRunOk;
+impl Channel for ConversationStartRunOk {
+    const NAME: &'static str = "conversation:start-run-ok";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = Empty;
+}
+impl Unscoped for ConversationStartRunOk {}
+/// `conversation:start-run-failed`
+pub struct ConversationStartRunFailed;
+impl Channel for ConversationStartRunFailed {
+    const NAME: &'static str = "conversation:start-run-failed";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::CommandError;
+}
+impl Unscoped for ConversationStartRunFailed {}
+/// `conversation:call-tools`
+pub struct ConversationCallTools;
+impl Channel for ConversationCallTools {
+    const NAME: &'static str = "conversation:call-tools";
+    const STAMPS: &'static [&'static str] = &["_userId"];
+    type Payload = crate::types::ConversationCallToolsCommand;
+}
+impl Unscoped for ConversationCallTools {}
+/// `conversation:call-tools-ok`
+pub struct ConversationCallToolsOk;
+impl Channel for ConversationCallToolsOk {
+    const NAME: &'static str = "conversation:call-tools-ok";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = Empty;
+}
+impl Unscoped for ConversationCallToolsOk {}
+/// `conversation:call-tools-failed`
+pub struct ConversationCallToolsFailed;
+impl Channel for ConversationCallToolsFailed {
+    const NAME: &'static str = "conversation:call-tools-failed";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::CommandError;
+}
+impl Unscoped for ConversationCallToolsFailed {}
+/// `conversation:return-tool`
+pub struct ConversationReturnTool;
+impl Channel for ConversationReturnTool {
+    const NAME: &'static str = "conversation:return-tool";
+    const STAMPS: &'static [&'static str] = &["_userId"];
+    type Payload = crate::types::ConversationReturnToolCommand;
+}
+impl Unscoped for ConversationReturnTool {}
+/// `conversation:return-tool-ok`
+pub struct ConversationReturnToolOk;
+impl Channel for ConversationReturnToolOk {
+    const NAME: &'static str = "conversation:return-tool-ok";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = Empty;
+}
+impl Unscoped for ConversationReturnToolOk {}
+/// `conversation:return-tool-failed`
+pub struct ConversationReturnToolFailed;
+impl Channel for ConversationReturnToolFailed {
+    const NAME: &'static str = "conversation:return-tool-failed";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::CommandError;
+}
+impl Unscoped for ConversationReturnToolFailed {}
+/// `conversation:end-run`
+pub struct ConversationEndRun;
+impl Channel for ConversationEndRun {
+    const NAME: &'static str = "conversation:end-run";
+    const STAMPS: &'static [&'static str] = &["_userId"];
+    type Payload = crate::types::ConversationEndRunCommand;
+}
+impl Unscoped for ConversationEndRun {}
+/// `conversation:end-run-ok`
+pub struct ConversationEndRunOk;
+impl Channel for ConversationEndRunOk {
+    const NAME: &'static str = "conversation:end-run-ok";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = Empty;
+}
+impl Unscoped for ConversationEndRunOk {}
+/// `conversation:end-run-failed`
+pub struct ConversationEndRunFailed;
+impl Channel for ConversationEndRunFailed {
+    const NAME: &'static str = "conversation:end-run-failed";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::CommandError;
+}
+impl Unscoped for ConversationEndRunFailed {}
 /// `weave:applied`
 pub struct WeaveApplied;
 impl Channel for WeaveApplied {
@@ -4091,6 +4682,10 @@ impl Request for BrowseDirectoryRequested {
     type Result = BrowseDirectoryResult;
     type Failure = BrowseDirectoryFailed;
 }
+impl Request for BrowseConversationsRequested {
+    type Result = BrowseConversationsResult;
+    type Failure = BrowseConversationsFailed;
+}
 impl Request for FrameAddEntityType {
     type Result = FrameEntityTypeAddOk;
     type Failure = FrameEntityTypeAddFailed;
@@ -4143,6 +4738,22 @@ impl Request for JobClaim {
     type Result = JobClaimed;
     type Failure = JobClaimFailed;
 }
+impl Request for ConversationStartRun {
+    type Result = ConversationStartRunOk;
+    type Failure = ConversationStartRunFailed;
+}
+impl Request for ConversationCallTools {
+    type Result = ConversationCallToolsOk;
+    type Failure = ConversationCallToolsFailed;
+}
+impl Request for ConversationReturnTool {
+    type Result = ConversationReturnToolOk;
+    type Failure = ConversationReturnToolFailed;
+}
+impl Request for ConversationEndRun {
+    type Result = ConversationEndRunOk;
+    type Failure = ConversationEndRunFailed;
+}
 impl Request for MarkCreateRequest {
     type Result = MarkCreateOk;
     type Failure = MarkCreateFailed;
@@ -4166,6 +4777,10 @@ impl Request for MarkUnarchive {
 impl Request for MarkUpdateEntityTypes {
     type Result = MarkUpdateEntityTypesOk;
     type Failure = MarkUpdateEntityTypesFailed;
+}
+impl Request for MarkNameConversation {
+    type Result = MarkNameConversationOk;
+    type Failure = MarkNameConversationFailed;
 }
 impl Request for MatchSearchRequested {
     type Result = MatchSearchResults;
@@ -4211,6 +4826,10 @@ impl Request for YieldCloneTokenRequested {
     type Result = YieldCloneTokenGenerated;
     type Failure = YieldCloneTokenFailed;
 }
+impl Request for YieldAddTurn {
+    type Result = YieldAddTurnOk;
+    type Failure = YieldAddTurnFailed;
+}
 /// What a payload on each channel must be, by the channel's name, as
 /// `crate::required` holds a payload to it.
 pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
@@ -4237,6 +4856,10 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             ..NONE
         },
         "yield:representation-removed" => &Shape {
+            reference: Some("StoredEventResponse"),
+            ..NONE
+        },
+        "yield:turn-added" => &Shape {
             reference: Some("StoredEventResponse"),
             ..NONE
         },
@@ -4332,6 +4955,18 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             reference: Some("CommandError"),
             ..NONE
         },
+        "yield:add-turn" => &Shape {
+            reference: Some("YieldAddTurnCommand"),
+            ..NONE
+        },
+        "yield:add-turn-ok" => &Shape {
+            kinds: Some(&[Kind::Object]),
+            ..NONE
+        },
+        "yield:add-turn-failed" => &Shape {
+            reference: Some("CommandError"),
+            ..NONE
+        },
         "mark:added" => &Shape {
             reference: Some("EnrichedResourceEvent"),
             ..NONE
@@ -4357,6 +4992,10 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             ..NONE
         },
         "mark:unarchived" => &Shape {
+            reference: Some("StoredEventResponse"),
+            ..NONE
+        },
+        "mark:conversation-named" => &Shape {
             reference: Some("StoredEventResponse"),
             ..NONE
         },
@@ -4433,6 +5072,18 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             ..NONE
         },
         "mark:update-entity-types-failed" => &Shape {
+            reference: Some("CommandError"),
+            ..NONE
+        },
+        "mark:name-conversation" => &Shape {
+            reference: Some("MarkNameConversationCommand"),
+            ..NONE
+        },
+        "mark:name-conversation-ok" => &Shape {
+            kinds: Some(&[Kind::Object]),
+            ..NONE
+        },
+        "mark:name-conversation-failed" => &Shape {
             reference: Some("CommandError"),
             ..NONE
         },
@@ -4756,6 +5407,18 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             reference: Some("BrowseDirectoryFailed"),
             ..NONE
         },
+        "browse:conversations-requested" => &Shape {
+            reference: Some("BrowseConversationsRequest"),
+            ..NONE
+        },
+        "browse:conversations-result" => &Shape {
+            reference: Some("BrowseConversationsResult"),
+            ..NONE
+        },
+        "browse:conversations-failed" => &Shape {
+            reference: Some("CommandError"),
+            ..NONE
+        },
         "browse:click" => &Shape {
             reference: Some("BrowseClickEvent"),
             ..NONE
@@ -4960,6 +5623,70 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             reference: Some("CommandError"),
             ..NONE
         },
+        "conversation:run-started" => &Shape {
+            reference: Some("StoredEventResponse"),
+            ..NONE
+        },
+        "conversation:tools-called" => &Shape {
+            reference: Some("StoredEventResponse"),
+            ..NONE
+        },
+        "conversation:tool-returned" => &Shape {
+            reference: Some("StoredEventResponse"),
+            ..NONE
+        },
+        "conversation:run-ended" => &Shape {
+            reference: Some("StoredEventResponse"),
+            ..NONE
+        },
+        "conversation:start-run" => &Shape {
+            reference: Some("ConversationStartRunCommand"),
+            ..NONE
+        },
+        "conversation:start-run-ok" => &Shape {
+            kinds: Some(&[Kind::Object]),
+            ..NONE
+        },
+        "conversation:start-run-failed" => &Shape {
+            reference: Some("CommandError"),
+            ..NONE
+        },
+        "conversation:call-tools" => &Shape {
+            reference: Some("ConversationCallToolsCommand"),
+            ..NONE
+        },
+        "conversation:call-tools-ok" => &Shape {
+            kinds: Some(&[Kind::Object]),
+            ..NONE
+        },
+        "conversation:call-tools-failed" => &Shape {
+            reference: Some("CommandError"),
+            ..NONE
+        },
+        "conversation:return-tool" => &Shape {
+            reference: Some("ConversationReturnToolCommand"),
+            ..NONE
+        },
+        "conversation:return-tool-ok" => &Shape {
+            kinds: Some(&[Kind::Object]),
+            ..NONE
+        },
+        "conversation:return-tool-failed" => &Shape {
+            reference: Some("CommandError"),
+            ..NONE
+        },
+        "conversation:end-run" => &Shape {
+            reference: Some("ConversationEndRunCommand"),
+            ..NONE
+        },
+        "conversation:end-run-ok" => &Shape {
+            kinds: Some(&[Kind::Object]),
+            ..NONE
+        },
+        "conversation:end-run-failed" => &Shape {
+            reference: Some("CommandError"),
+            ..NONE
+        },
         "weave:applied" => &Shape {
             reference: Some("WeaveApplied"),
             ..NONE
@@ -5033,6 +5760,7 @@ pub(crate) fn payload_stamps(channel: &str) -> &'static [&'static str] {
         "yield:moved" => <YieldMoved as Channel>::STAMPS,
         "yield:representation-added" => <YieldRepresentationAdded as Channel>::STAMPS,
         "yield:representation-removed" => <YieldRepresentationRemoved as Channel>::STAMPS,
+        "yield:turn-added" => <YieldTurnAdded as Channel>::STAMPS,
         "yield:create" => <YieldCreate as Channel>::STAMPS,
         "yield:clone-persist" => <YieldClonePersist as Channel>::STAMPS,
         "yield:update" => <YieldUpdate as Channel>::STAMPS,
@@ -5052,6 +5780,9 @@ pub(crate) fn payload_stamps(channel: &str) -> &'static [&'static str] {
         "yield:clone-resource-failed" => <YieldCloneResourceFailed as Channel>::STAMPS,
         "yield:clone-created" => <YieldCloneCreated as Channel>::STAMPS,
         "yield:clone-create-failed" => <YieldCloneCreateFailed as Channel>::STAMPS,
+        "yield:add-turn" => <YieldAddTurn as Channel>::STAMPS,
+        "yield:add-turn-ok" => <YieldAddTurnOk as Channel>::STAMPS,
+        "yield:add-turn-failed" => <YieldAddTurnFailed as Channel>::STAMPS,
         "mark:added" => <MarkAdded as Channel>::STAMPS,
         "mark:removed" => <MarkRemoved as Channel>::STAMPS,
         "mark:body-updated" => <MarkBodyUpdated as Channel>::STAMPS,
@@ -5059,6 +5790,7 @@ pub(crate) fn payload_stamps(channel: &str) -> &'static [&'static str] {
         "mark:entity-tag-removed" => <MarkEntityTagRemoved as Channel>::STAMPS,
         "mark:archived" => <MarkArchived as Channel>::STAMPS,
         "mark:unarchived" => <MarkUnarchived as Channel>::STAMPS,
+        "mark:conversation-named" => <MarkConversationNamed as Channel>::STAMPS,
         "mark:create-request" => <MarkCreateRequest as Channel>::STAMPS,
         "mark:delete" => <MarkDelete as Channel>::STAMPS,
         "mark:update-body" => <MarkUpdateBody as Channel>::STAMPS,
@@ -5078,6 +5810,9 @@ pub(crate) fn payload_stamps(channel: &str) -> &'static [&'static str] {
         "mark:unarchive-failed" => <MarkUnarchiveFailed as Channel>::STAMPS,
         "mark:update-entity-types-ok" => <MarkUpdateEntityTypesOk as Channel>::STAMPS,
         "mark:update-entity-types-failed" => <MarkUpdateEntityTypesFailed as Channel>::STAMPS,
+        "mark:name-conversation" => <MarkNameConversation as Channel>::STAMPS,
+        "mark:name-conversation-ok" => <MarkNameConversationOk as Channel>::STAMPS,
+        "mark:name-conversation-failed" => <MarkNameConversationFailed as Channel>::STAMPS,
         "mark:body-update-failed" => <MarkBodyUpdateFailed as Channel>::STAMPS,
         "mark:requested" => <MarkRequested as Channel>::STAMPS,
         "mark:submit" => <MarkSubmit as Channel>::STAMPS,
@@ -5158,6 +5893,9 @@ pub(crate) fn payload_stamps(channel: &str) -> &'static [&'static str] {
         "browse:directory-requested" => <BrowseDirectoryRequested as Channel>::STAMPS,
         "browse:directory-result" => <BrowseDirectoryResult as Channel>::STAMPS,
         "browse:directory-failed" => <BrowseDirectoryFailed as Channel>::STAMPS,
+        "browse:conversations-requested" => <BrowseConversationsRequested as Channel>::STAMPS,
+        "browse:conversations-result" => <BrowseConversationsResult as Channel>::STAMPS,
+        "browse:conversations-failed" => <BrowseConversationsFailed as Channel>::STAMPS,
         "browse:click" => <BrowseClick as Channel>::STAMPS,
         "browse:resource-open" => <BrowseResourceOpen as Channel>::STAMPS,
         "browse:resource-viewed" => <BrowseResourceViewed as Channel>::STAMPS,
@@ -5207,6 +5945,22 @@ pub(crate) fn payload_stamps(channel: &str) -> &'static [&'static str] {
         "job:claim-failed" => <JobClaimFailed as Channel>::STAMPS,
         "job:cancel-ok" => <JobCancelOk as Channel>::STAMPS,
         "job:cancel-failed" => <JobCancelFailed as Channel>::STAMPS,
+        "conversation:run-started" => <ConversationRunStarted as Channel>::STAMPS,
+        "conversation:tools-called" => <ConversationToolsCalled as Channel>::STAMPS,
+        "conversation:tool-returned" => <ConversationToolReturned as Channel>::STAMPS,
+        "conversation:run-ended" => <ConversationRunEnded as Channel>::STAMPS,
+        "conversation:start-run" => <ConversationStartRun as Channel>::STAMPS,
+        "conversation:start-run-ok" => <ConversationStartRunOk as Channel>::STAMPS,
+        "conversation:start-run-failed" => <ConversationStartRunFailed as Channel>::STAMPS,
+        "conversation:call-tools" => <ConversationCallTools as Channel>::STAMPS,
+        "conversation:call-tools-ok" => <ConversationCallToolsOk as Channel>::STAMPS,
+        "conversation:call-tools-failed" => <ConversationCallToolsFailed as Channel>::STAMPS,
+        "conversation:return-tool" => <ConversationReturnTool as Channel>::STAMPS,
+        "conversation:return-tool-ok" => <ConversationReturnToolOk as Channel>::STAMPS,
+        "conversation:return-tool-failed" => <ConversationReturnToolFailed as Channel>::STAMPS,
+        "conversation:end-run" => <ConversationEndRun as Channel>::STAMPS,
+        "conversation:end-run-ok" => <ConversationEndRunOk as Channel>::STAMPS,
+        "conversation:end-run-failed" => <ConversationEndRunFailed as Channel>::STAMPS,
         "weave:applied" => <WeaveApplied as Channel>::STAMPS,
         "smelt:settled" => <SmeltSettled as Channel>::STAMPS,
         "weave:rebuild" => <WeaveRebuild as Channel>::STAMPS,

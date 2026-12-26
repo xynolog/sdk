@@ -19,6 +19,7 @@ roundTripChannel name value = case name of
   "yield:moved" -> encodePayload YieldMoved <$> decodePayload YieldMoved value
   "yield:representation-added" -> encodePayload YieldRepresentationAdded <$> decodePayload YieldRepresentationAdded value
   "yield:representation-removed" -> encodePayload YieldRepresentationRemoved <$> decodePayload YieldRepresentationRemoved value
+  "yield:turn-added" -> encodePayload YieldTurnAdded <$> decodePayload YieldTurnAdded value
   "yield:create" -> encodePayload YieldCreate <$> decodePayload YieldCreate value
   "yield:clone-persist" -> encodePayload YieldClonePersist <$> decodePayload YieldClonePersist value
   "yield:update" -> encodePayload YieldUpdate <$> decodePayload YieldUpdate value
@@ -38,6 +39,9 @@ roundTripChannel name value = case name of
   "yield:clone-resource-failed" -> encodePayload YieldCloneResourceFailed <$> decodePayload YieldCloneResourceFailed value
   "yield:clone-created" -> encodePayload YieldCloneCreated <$> decodePayload YieldCloneCreated value
   "yield:clone-create-failed" -> encodePayload YieldCloneCreateFailed <$> decodePayload YieldCloneCreateFailed value
+  "yield:add-turn" -> encodePayload YieldAddTurn <$> decodePayload YieldAddTurn value
+  "yield:add-turn-ok" -> encodePayload YieldAddTurnOk <$> decodePayload YieldAddTurnOk value
+  "yield:add-turn-failed" -> encodePayload YieldAddTurnFailed <$> decodePayload YieldAddTurnFailed value
   "mark:added" -> encodePayload MarkAdded <$> decodePayload MarkAdded value
   "mark:removed" -> encodePayload MarkRemoved <$> decodePayload MarkRemoved value
   "mark:body-updated" -> encodePayload MarkBodyUpdated <$> decodePayload MarkBodyUpdated value
@@ -45,6 +49,7 @@ roundTripChannel name value = case name of
   "mark:entity-tag-removed" -> encodePayload MarkEntityTagRemoved <$> decodePayload MarkEntityTagRemoved value
   "mark:archived" -> encodePayload MarkArchived <$> decodePayload MarkArchived value
   "mark:unarchived" -> encodePayload MarkUnarchived <$> decodePayload MarkUnarchived value
+  "mark:conversation-named" -> encodePayload MarkConversationNamed <$> decodePayload MarkConversationNamed value
   "mark:create-request" -> encodePayload MarkCreateRequest <$> decodePayload MarkCreateRequest value
   "mark:delete" -> encodePayload MarkDelete <$> decodePayload MarkDelete value
   "mark:update-body" -> encodePayload MarkUpdateBody <$> decodePayload MarkUpdateBody value
@@ -64,6 +69,9 @@ roundTripChannel name value = case name of
   "mark:unarchive-failed" -> encodePayload MarkUnarchiveFailed <$> decodePayload MarkUnarchiveFailed value
   "mark:update-entity-types-ok" -> encodePayload MarkUpdateEntityTypesOk <$> decodePayload MarkUpdateEntityTypesOk value
   "mark:update-entity-types-failed" -> encodePayload MarkUpdateEntityTypesFailed <$> decodePayload MarkUpdateEntityTypesFailed value
+  "mark:name-conversation" -> encodePayload MarkNameConversation <$> decodePayload MarkNameConversation value
+  "mark:name-conversation-ok" -> encodePayload MarkNameConversationOk <$> decodePayload MarkNameConversationOk value
+  "mark:name-conversation-failed" -> encodePayload MarkNameConversationFailed <$> decodePayload MarkNameConversationFailed value
   "mark:body-update-failed" -> encodePayload MarkBodyUpdateFailed <$> decodePayload MarkBodyUpdateFailed value
   "mark:requested" -> encodePayload MarkRequested <$> decodePayload MarkRequested value
   "mark:submit" -> encodePayload MarkSubmit <$> decodePayload MarkSubmit value
@@ -142,6 +150,9 @@ roundTripChannel name value = case name of
   "browse:directory-requested" -> encodePayload BrowseDirectoryRequested <$> decodePayload BrowseDirectoryRequested value
   "browse:directory-result" -> encodePayload BrowseDirectoryResult <$> decodePayload BrowseDirectoryResult value
   "browse:directory-failed" -> encodePayload BrowseDirectoryFailed <$> decodePayload BrowseDirectoryFailed value
+  "browse:conversations-requested" -> encodePayload BrowseConversationsRequested <$> decodePayload BrowseConversationsRequested value
+  "browse:conversations-result" -> encodePayload BrowseConversationsResult <$> decodePayload BrowseConversationsResult value
+  "browse:conversations-failed" -> encodePayload BrowseConversationsFailed <$> decodePayload BrowseConversationsFailed value
   "browse:click" -> encodePayload BrowseClick <$> decodePayload BrowseClick value
   "browse:resource-open" -> encodePayload BrowseResourceOpen <$> decodePayload BrowseResourceOpen value
   "browse:resource-viewed" -> encodePayload BrowseResourceViewed <$> decodePayload BrowseResourceViewed value
@@ -191,6 +202,22 @@ roundTripChannel name value = case name of
   "job:claim-failed" -> encodePayload JobClaimFailed <$> decodePayload JobClaimFailed value
   "job:cancel-ok" -> encodePayload JobCancelOk <$> decodePayload JobCancelOk value
   "job:cancel-failed" -> encodePayload JobCancelFailed <$> decodePayload JobCancelFailed value
+  "conversation:run-started" -> encodePayload ConversationRunStarted <$> decodePayload ConversationRunStarted value
+  "conversation:tools-called" -> encodePayload ConversationToolsCalled <$> decodePayload ConversationToolsCalled value
+  "conversation:tool-returned" -> encodePayload ConversationToolReturned <$> decodePayload ConversationToolReturned value
+  "conversation:run-ended" -> encodePayload ConversationRunEnded <$> decodePayload ConversationRunEnded value
+  "conversation:start-run" -> encodePayload ConversationStartRun <$> decodePayload ConversationStartRun value
+  "conversation:start-run-ok" -> encodePayload ConversationStartRunOk <$> decodePayload ConversationStartRunOk value
+  "conversation:start-run-failed" -> encodePayload ConversationStartRunFailed <$> decodePayload ConversationStartRunFailed value
+  "conversation:call-tools" -> encodePayload ConversationCallTools <$> decodePayload ConversationCallTools value
+  "conversation:call-tools-ok" -> encodePayload ConversationCallToolsOk <$> decodePayload ConversationCallToolsOk value
+  "conversation:call-tools-failed" -> encodePayload ConversationCallToolsFailed <$> decodePayload ConversationCallToolsFailed value
+  "conversation:return-tool" -> encodePayload ConversationReturnTool <$> decodePayload ConversationReturnTool value
+  "conversation:return-tool-ok" -> encodePayload ConversationReturnToolOk <$> decodePayload ConversationReturnToolOk value
+  "conversation:return-tool-failed" -> encodePayload ConversationReturnToolFailed <$> decodePayload ConversationReturnToolFailed value
+  "conversation:end-run" -> encodePayload ConversationEndRun <$> decodePayload ConversationEndRun value
+  "conversation:end-run-ok" -> encodePayload ConversationEndRunOk <$> decodePayload ConversationEndRunOk value
+  "conversation:end-run-failed" -> encodePayload ConversationEndRunFailed <$> decodePayload ConversationEndRunFailed value
   "weave:applied" -> encodePayload WeaveApplied <$> decodePayload WeaveApplied value
   "smelt:settled" -> encodePayload SmeltSettled <$> decodePayload SmeltSettled value
   "weave:rebuild" -> encodePayload WeaveRebuild <$> decodePayload WeaveRebuild value
@@ -216,6 +243,7 @@ channelMetadata name = case name of
   "yield:moved" -> Right (channelName YieldMoved, channelSchema YieldMoved, channelIsScoped YieldMoved)
   "yield:representation-added" -> Right (channelName YieldRepresentationAdded, channelSchema YieldRepresentationAdded, channelIsScoped YieldRepresentationAdded)
   "yield:representation-removed" -> Right (channelName YieldRepresentationRemoved, channelSchema YieldRepresentationRemoved, channelIsScoped YieldRepresentationRemoved)
+  "yield:turn-added" -> Right (channelName YieldTurnAdded, channelSchema YieldTurnAdded, channelIsScoped YieldTurnAdded)
   "yield:create" -> Right (channelName YieldCreate, channelSchema YieldCreate, channelIsScoped YieldCreate)
   "yield:clone-persist" -> Right (channelName YieldClonePersist, channelSchema YieldClonePersist, channelIsScoped YieldClonePersist)
   "yield:update" -> Right (channelName YieldUpdate, channelSchema YieldUpdate, channelIsScoped YieldUpdate)
@@ -235,6 +263,9 @@ channelMetadata name = case name of
   "yield:clone-resource-failed" -> Right (channelName YieldCloneResourceFailed, channelSchema YieldCloneResourceFailed, channelIsScoped YieldCloneResourceFailed)
   "yield:clone-created" -> Right (channelName YieldCloneCreated, channelSchema YieldCloneCreated, channelIsScoped YieldCloneCreated)
   "yield:clone-create-failed" -> Right (channelName YieldCloneCreateFailed, channelSchema YieldCloneCreateFailed, channelIsScoped YieldCloneCreateFailed)
+  "yield:add-turn" -> Right (channelName YieldAddTurn, channelSchema YieldAddTurn, channelIsScoped YieldAddTurn)
+  "yield:add-turn-ok" -> Right (channelName YieldAddTurnOk, channelSchema YieldAddTurnOk, channelIsScoped YieldAddTurnOk)
+  "yield:add-turn-failed" -> Right (channelName YieldAddTurnFailed, channelSchema YieldAddTurnFailed, channelIsScoped YieldAddTurnFailed)
   "mark:added" -> Right (channelName MarkAdded, channelSchema MarkAdded, channelIsScoped MarkAdded)
   "mark:removed" -> Right (channelName MarkRemoved, channelSchema MarkRemoved, channelIsScoped MarkRemoved)
   "mark:body-updated" -> Right (channelName MarkBodyUpdated, channelSchema MarkBodyUpdated, channelIsScoped MarkBodyUpdated)
@@ -242,6 +273,7 @@ channelMetadata name = case name of
   "mark:entity-tag-removed" -> Right (channelName MarkEntityTagRemoved, channelSchema MarkEntityTagRemoved, channelIsScoped MarkEntityTagRemoved)
   "mark:archived" -> Right (channelName MarkArchived, channelSchema MarkArchived, channelIsScoped MarkArchived)
   "mark:unarchived" -> Right (channelName MarkUnarchived, channelSchema MarkUnarchived, channelIsScoped MarkUnarchived)
+  "mark:conversation-named" -> Right (channelName MarkConversationNamed, channelSchema MarkConversationNamed, channelIsScoped MarkConversationNamed)
   "mark:create-request" -> Right (channelName MarkCreateRequest, channelSchema MarkCreateRequest, channelIsScoped MarkCreateRequest)
   "mark:delete" -> Right (channelName MarkDelete, channelSchema MarkDelete, channelIsScoped MarkDelete)
   "mark:update-body" -> Right (channelName MarkUpdateBody, channelSchema MarkUpdateBody, channelIsScoped MarkUpdateBody)
@@ -261,6 +293,9 @@ channelMetadata name = case name of
   "mark:unarchive-failed" -> Right (channelName MarkUnarchiveFailed, channelSchema MarkUnarchiveFailed, channelIsScoped MarkUnarchiveFailed)
   "mark:update-entity-types-ok" -> Right (channelName MarkUpdateEntityTypesOk, channelSchema MarkUpdateEntityTypesOk, channelIsScoped MarkUpdateEntityTypesOk)
   "mark:update-entity-types-failed" -> Right (channelName MarkUpdateEntityTypesFailed, channelSchema MarkUpdateEntityTypesFailed, channelIsScoped MarkUpdateEntityTypesFailed)
+  "mark:name-conversation" -> Right (channelName MarkNameConversation, channelSchema MarkNameConversation, channelIsScoped MarkNameConversation)
+  "mark:name-conversation-ok" -> Right (channelName MarkNameConversationOk, channelSchema MarkNameConversationOk, channelIsScoped MarkNameConversationOk)
+  "mark:name-conversation-failed" -> Right (channelName MarkNameConversationFailed, channelSchema MarkNameConversationFailed, channelIsScoped MarkNameConversationFailed)
   "mark:body-update-failed" -> Right (channelName MarkBodyUpdateFailed, channelSchema MarkBodyUpdateFailed, channelIsScoped MarkBodyUpdateFailed)
   "mark:requested" -> Right (channelName MarkRequested, channelSchema MarkRequested, channelIsScoped MarkRequested)
   "mark:submit" -> Right (channelName MarkSubmit, channelSchema MarkSubmit, channelIsScoped MarkSubmit)
@@ -339,6 +374,9 @@ channelMetadata name = case name of
   "browse:directory-requested" -> Right (channelName BrowseDirectoryRequested, channelSchema BrowseDirectoryRequested, channelIsScoped BrowseDirectoryRequested)
   "browse:directory-result" -> Right (channelName BrowseDirectoryResult, channelSchema BrowseDirectoryResult, channelIsScoped BrowseDirectoryResult)
   "browse:directory-failed" -> Right (channelName BrowseDirectoryFailed, channelSchema BrowseDirectoryFailed, channelIsScoped BrowseDirectoryFailed)
+  "browse:conversations-requested" -> Right (channelName BrowseConversationsRequested, channelSchema BrowseConversationsRequested, channelIsScoped BrowseConversationsRequested)
+  "browse:conversations-result" -> Right (channelName BrowseConversationsResult, channelSchema BrowseConversationsResult, channelIsScoped BrowseConversationsResult)
+  "browse:conversations-failed" -> Right (channelName BrowseConversationsFailed, channelSchema BrowseConversationsFailed, channelIsScoped BrowseConversationsFailed)
   "browse:click" -> Right (channelName BrowseClick, channelSchema BrowseClick, channelIsScoped BrowseClick)
   "browse:resource-open" -> Right (channelName BrowseResourceOpen, channelSchema BrowseResourceOpen, channelIsScoped BrowseResourceOpen)
   "browse:resource-viewed" -> Right (channelName BrowseResourceViewed, channelSchema BrowseResourceViewed, channelIsScoped BrowseResourceViewed)
@@ -388,6 +426,22 @@ channelMetadata name = case name of
   "job:claim-failed" -> Right (channelName JobClaimFailed, channelSchema JobClaimFailed, channelIsScoped JobClaimFailed)
   "job:cancel-ok" -> Right (channelName JobCancelOk, channelSchema JobCancelOk, channelIsScoped JobCancelOk)
   "job:cancel-failed" -> Right (channelName JobCancelFailed, channelSchema JobCancelFailed, channelIsScoped JobCancelFailed)
+  "conversation:run-started" -> Right (channelName ConversationRunStarted, channelSchema ConversationRunStarted, channelIsScoped ConversationRunStarted)
+  "conversation:tools-called" -> Right (channelName ConversationToolsCalled, channelSchema ConversationToolsCalled, channelIsScoped ConversationToolsCalled)
+  "conversation:tool-returned" -> Right (channelName ConversationToolReturned, channelSchema ConversationToolReturned, channelIsScoped ConversationToolReturned)
+  "conversation:run-ended" -> Right (channelName ConversationRunEnded, channelSchema ConversationRunEnded, channelIsScoped ConversationRunEnded)
+  "conversation:start-run" -> Right (channelName ConversationStartRun, channelSchema ConversationStartRun, channelIsScoped ConversationStartRun)
+  "conversation:start-run-ok" -> Right (channelName ConversationStartRunOk, channelSchema ConversationStartRunOk, channelIsScoped ConversationStartRunOk)
+  "conversation:start-run-failed" -> Right (channelName ConversationStartRunFailed, channelSchema ConversationStartRunFailed, channelIsScoped ConversationStartRunFailed)
+  "conversation:call-tools" -> Right (channelName ConversationCallTools, channelSchema ConversationCallTools, channelIsScoped ConversationCallTools)
+  "conversation:call-tools-ok" -> Right (channelName ConversationCallToolsOk, channelSchema ConversationCallToolsOk, channelIsScoped ConversationCallToolsOk)
+  "conversation:call-tools-failed" -> Right (channelName ConversationCallToolsFailed, channelSchema ConversationCallToolsFailed, channelIsScoped ConversationCallToolsFailed)
+  "conversation:return-tool" -> Right (channelName ConversationReturnTool, channelSchema ConversationReturnTool, channelIsScoped ConversationReturnTool)
+  "conversation:return-tool-ok" -> Right (channelName ConversationReturnToolOk, channelSchema ConversationReturnToolOk, channelIsScoped ConversationReturnToolOk)
+  "conversation:return-tool-failed" -> Right (channelName ConversationReturnToolFailed, channelSchema ConversationReturnToolFailed, channelIsScoped ConversationReturnToolFailed)
+  "conversation:end-run" -> Right (channelName ConversationEndRun, channelSchema ConversationEndRun, channelIsScoped ConversationEndRun)
+  "conversation:end-run-ok" -> Right (channelName ConversationEndRunOk, channelSchema ConversationEndRunOk, channelIsScoped ConversationEndRunOk)
+  "conversation:end-run-failed" -> Right (channelName ConversationEndRunFailed, channelSchema ConversationEndRunFailed, channelIsScoped ConversationEndRunFailed)
   "weave:applied" -> Right (channelName WeaveApplied, channelSchema WeaveApplied, channelIsScoped WeaveApplied)
   "smelt:settled" -> Right (channelName SmeltSettled, channelSchema SmeltSettled, channelIsScoped SmeltSettled)
   "weave:rebuild" -> Right (channelName WeaveRebuild, channelSchema WeaveRebuild, channelIsScoped WeaveRebuild)
@@ -406,4 +460,4 @@ channelMetadata name = case name of
   _ -> Left "unknown channel in metadata dispatcher"
 
 operationMetadata :: [(Text, Text, Text)]
-operationMetadata = [(channelName BindUpdateBody, channelName BindBodyUpdated, channelName BindBodyUpdateFailed), (channelName BrowseResourceRequested, channelName BrowseResourceResult, channelName BrowseResourceFailed), (channelName BrowseResourcesRequested, channelName BrowseResourcesResult, channelName BrowseResourcesFailed), (channelName BrowseAnnotationRequested, channelName BrowseAnnotationResult, channelName BrowseAnnotationFailed), (channelName BrowseAnnotationHistoryRequested, channelName BrowseAnnotationHistoryResult, channelName BrowseAnnotationHistoryFailed), (channelName BrowseEventsRequested, channelName BrowseEventsResult, channelName BrowseEventsFailed), (channelName BrowseEntityTypesRequested, channelName BrowseEntityTypesResult, channelName BrowseEntityTypesFailed), (channelName BrowseTagSchemasRequested, channelName BrowseTagSchemasResult, channelName BrowseTagSchemasFailed), (channelName BrowseEnginesRequested, channelName BrowseEnginesResult, channelName BrowseEnginesFailed), (channelName BrowseProfilesRequested, channelName BrowseProfilesResult, channelName BrowseProfilesFailed), (channelName BrowseKbRequested, channelName BrowseKbResult, channelName BrowseKbFailed), (channelName BrowseDirectoryRequested, channelName BrowseDirectoryResult, channelName BrowseDirectoryFailed), (channelName FrameAddEntityType, channelName FrameEntityTypeAddOk, channelName FrameEntityTypeAddFailed), (channelName FrameAddTagSchema, channelName FrameTagSchemaAddOk, channelName FrameTagSchemaAddFailed), (channelName GatherRequested, channelName GatherComplete, channelName GatherFailed), (channelName GatherResourceRequested, channelName GatherResourceComplete, channelName GatherResourceFailed), (channelName GatherSummaryRequested, channelName GatherSummaryResult, channelName GatherSummaryFailed), (channelName GatherReferencedByRequested, channelName GatherReferencedByResult, channelName GatherReferencedByFailed), (channelName GatherLimitsRequested, channelName GatherLimitsResult, channelName GatherLimitsFailed), (channelName JobCreate, channelName JobCreated, channelName JobCreateFailed), (channelName JobStatusRequested, channelName JobStatusResult, channelName JobStatusFailed), (channelName JobListRequested, channelName JobListResult, channelName JobListFailed), (channelName JobLimitsRequested, channelName JobLimitsResult, channelName JobLimitsFailed), (channelName JobCancelRequested, channelName JobCancelOk, channelName JobCancelFailed), (channelName JobClaim, channelName JobClaimed, channelName JobClaimFailed), (channelName MarkCreateRequest, channelName MarkCreateOk, channelName MarkCreateFailed), (channelName MarkCommit, channelName MarkCommitOk, channelName MarkCommitFailed), (channelName MarkDelete, channelName MarkDeleteOk, channelName MarkDeleteFailed), (channelName MarkArchive, channelName MarkArchiveOk, channelName MarkArchiveFailed), (channelName MarkUnarchive, channelName MarkUnarchiveOk, channelName MarkUnarchiveFailed), (channelName MarkUpdateEntityTypes, channelName MarkUpdateEntityTypesOk, channelName MarkUpdateEntityTypesFailed), (channelName MatchSearchRequested, channelName MatchSearchResults, channelName MatchSearchFailed), (channelName MatchResourcesRequested, channelName MatchResourcesResult, channelName MatchResourcesFailed), (channelName MatchLimitsRequested, channelName MatchLimitsResult, channelName MatchLimitsFailed), (channelName WeaveRebuild, channelName WeaveRebuildOk, channelName WeaveRebuildFailed), (channelName SmeltRebuildAnchors, channelName SmeltRebuildAnchorsOk, channelName SmeltRebuildAnchorsFailed), (channelName YieldCreate, channelName YieldCreateOk, channelName YieldCreateFailed), (channelName YieldClonePersist, channelName YieldClonePersistOk, channelName YieldClonePersistFailed), (channelName YieldUpdate, channelName YieldUpdateOk, channelName YieldUpdateFailed), (channelName YieldCloneCreate, channelName YieldCloneCreated, channelName YieldCloneCreateFailed), (channelName YieldCloneResourceRequested, channelName YieldCloneResourceResult, channelName YieldCloneResourceFailed), (channelName YieldCloneTokenRequested, channelName YieldCloneTokenGenerated, channelName YieldCloneTokenFailed)]
+operationMetadata = [(channelName BindUpdateBody, channelName BindBodyUpdated, channelName BindBodyUpdateFailed), (channelName BrowseResourceRequested, channelName BrowseResourceResult, channelName BrowseResourceFailed), (channelName BrowseResourcesRequested, channelName BrowseResourcesResult, channelName BrowseResourcesFailed), (channelName BrowseAnnotationRequested, channelName BrowseAnnotationResult, channelName BrowseAnnotationFailed), (channelName BrowseAnnotationHistoryRequested, channelName BrowseAnnotationHistoryResult, channelName BrowseAnnotationHistoryFailed), (channelName BrowseEventsRequested, channelName BrowseEventsResult, channelName BrowseEventsFailed), (channelName BrowseEntityTypesRequested, channelName BrowseEntityTypesResult, channelName BrowseEntityTypesFailed), (channelName BrowseTagSchemasRequested, channelName BrowseTagSchemasResult, channelName BrowseTagSchemasFailed), (channelName BrowseEnginesRequested, channelName BrowseEnginesResult, channelName BrowseEnginesFailed), (channelName BrowseProfilesRequested, channelName BrowseProfilesResult, channelName BrowseProfilesFailed), (channelName BrowseKbRequested, channelName BrowseKbResult, channelName BrowseKbFailed), (channelName BrowseDirectoryRequested, channelName BrowseDirectoryResult, channelName BrowseDirectoryFailed), (channelName BrowseConversationsRequested, channelName BrowseConversationsResult, channelName BrowseConversationsFailed), (channelName FrameAddEntityType, channelName FrameEntityTypeAddOk, channelName FrameEntityTypeAddFailed), (channelName FrameAddTagSchema, channelName FrameTagSchemaAddOk, channelName FrameTagSchemaAddFailed), (channelName GatherRequested, channelName GatherComplete, channelName GatherFailed), (channelName GatherResourceRequested, channelName GatherResourceComplete, channelName GatherResourceFailed), (channelName GatherSummaryRequested, channelName GatherSummaryResult, channelName GatherSummaryFailed), (channelName GatherReferencedByRequested, channelName GatherReferencedByResult, channelName GatherReferencedByFailed), (channelName GatherLimitsRequested, channelName GatherLimitsResult, channelName GatherLimitsFailed), (channelName JobCreate, channelName JobCreated, channelName JobCreateFailed), (channelName JobStatusRequested, channelName JobStatusResult, channelName JobStatusFailed), (channelName JobListRequested, channelName JobListResult, channelName JobListFailed), (channelName JobLimitsRequested, channelName JobLimitsResult, channelName JobLimitsFailed), (channelName JobCancelRequested, channelName JobCancelOk, channelName JobCancelFailed), (channelName JobClaim, channelName JobClaimed, channelName JobClaimFailed), (channelName ConversationStartRun, channelName ConversationStartRunOk, channelName ConversationStartRunFailed), (channelName ConversationCallTools, channelName ConversationCallToolsOk, channelName ConversationCallToolsFailed), (channelName ConversationReturnTool, channelName ConversationReturnToolOk, channelName ConversationReturnToolFailed), (channelName ConversationEndRun, channelName ConversationEndRunOk, channelName ConversationEndRunFailed), (channelName MarkCreateRequest, channelName MarkCreateOk, channelName MarkCreateFailed), (channelName MarkCommit, channelName MarkCommitOk, channelName MarkCommitFailed), (channelName MarkDelete, channelName MarkDeleteOk, channelName MarkDeleteFailed), (channelName MarkArchive, channelName MarkArchiveOk, channelName MarkArchiveFailed), (channelName MarkUnarchive, channelName MarkUnarchiveOk, channelName MarkUnarchiveFailed), (channelName MarkUpdateEntityTypes, channelName MarkUpdateEntityTypesOk, channelName MarkUpdateEntityTypesFailed), (channelName MarkNameConversation, channelName MarkNameConversationOk, channelName MarkNameConversationFailed), (channelName MatchSearchRequested, channelName MatchSearchResults, channelName MatchSearchFailed), (channelName MatchResourcesRequested, channelName MatchResourcesResult, channelName MatchResourcesFailed), (channelName MatchLimitsRequested, channelName MatchLimitsResult, channelName MatchLimitsFailed), (channelName WeaveRebuild, channelName WeaveRebuildOk, channelName WeaveRebuildFailed), (channelName SmeltRebuildAnchors, channelName SmeltRebuildAnchorsOk, channelName SmeltRebuildAnchorsFailed), (channelName YieldCreate, channelName YieldCreateOk, channelName YieldCreateFailed), (channelName YieldClonePersist, channelName YieldClonePersistOk, channelName YieldClonePersistFailed), (channelName YieldUpdate, channelName YieldUpdateOk, channelName YieldUpdateFailed), (channelName YieldCloneCreate, channelName YieldCloneCreated, channelName YieldCloneCreateFailed), (channelName YieldCloneResourceRequested, channelName YieldCloneResourceResult, channelName YieldCloneResourceFailed), (channelName YieldCloneTokenRequested, channelName YieldCloneTokenGenerated, channelName YieldCloneTokenFailed), (channelName YieldAddTurn, channelName YieldAddTurnOk, channelName YieldAddTurnFailed)]

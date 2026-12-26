@@ -567,6 +567,13 @@ module Run_instance : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Tool_argument : sig
+  type t = Tool_argument of Yojson.Safe.t
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
 module Sign_in_outcome : sig
   type t = { kb : [ `KnowledgeBase ] Models.t; expected : Expected.t option }
 
@@ -669,6 +676,21 @@ module Job_event : sig
   val to_json : ('c -> Yojson.Safe.t) -> 'c t -> Yojson.Safe.t
 end
 
+module Put_given_text_request : sig
+  type t = { made_as : Enums.Given_text_kind.t; file : Byte_source.t }
+end
+
+module Put_message_request : sig
+  type t = {
+    name : string;
+    file : Byte_source.t;
+    format : string;
+    prior_turn_id : Identifiers.Turn_id.t option;
+    run_id : Identifiers.Run_id.t option;
+    instrument : [ `Instrument ] Models.t list option;
+  }
+end
+
 module Put_representation_request : sig
   type t = {
     file : Byte_source.t;
@@ -689,6 +711,13 @@ end
 
 module Resource_representation_stream : sig
   type t = { stream : Byte_stream.t; content_type : string }
+end
+
+module Tool_arguments : sig
+  type t = Tool_arguments of (string * Tool_argument.t) list
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
 end
 
 module Signed_in : sig
@@ -1040,6 +1069,7 @@ module Browse_resources_request : sig
   type t = {
     archived : bool option;
     entity_type : string option;
+    made_for_conversation : bool option;
     offset : int option;
     limit : int option;
   }
@@ -2749,6 +2779,121 @@ module Smelt_settled : sig
   val to_model : t -> ([ `SmeltSettled ] Models.t, Models.decode_error) result
 end
 
+module Browse_conversations_request : sig
+  type t = {
+    conversation_ids : string list option;
+    offset : int option;
+    limit : int option;
+  }
+
+  val of_model : [ `BrowseConversationsRequest ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `BrowseConversationsRequest ] Models.t, Models.decode_error) result
+end
+
+module Conversation_named_payload : sig
+  type t = { conversation_id : string; name : string }
+
+  val of_model : [ `ConversationNamedPayload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ConversationNamedPayload ] Models.t, Models.decode_error) result
+end
+
+module Conversation_reference : sig
+  module Kind : sig
+    type t = Conversation
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = { kind : Kind.t; conversation_id : string; title : string option }
+
+  val of_model : [ `ConversationReference ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ConversationReference ] Models.t, Models.decode_error) result
+end
+
+module Given_text_upload : sig
+  type t = { made_as : Enums.Given_text_kind.t; file : Binary.t }
+
+  val of_model : [ `GivenTextUpload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `GivenTextUpload ] Models.t, Models.decode_error) result
+end
+
+module Message_upload : sig
+  type t = {
+    name : string;
+    file : Binary.t;
+    format : string;
+    prior_turn_id : string option;
+    run_id : string option;
+    instrument : string option;
+  }
+
+  val of_model : [ `MessageUpload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `MessageUpload ] Models.t, Models.decode_error) result
+end
+
+module Resource_at_checksum : sig
+  type t = { resource_id : string; content_checksum : string }
+
+  val of_model : [ `ResourceAtChecksum ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ResourceAtChecksum ] Models.t, Models.decode_error) result
+end
+
+module Run_ended_payload : sig
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    outcome : Enums.Run_end.t;
+    reason : string option;
+  }
+
+  val of_model : [ `RunEndedPayload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RunEndedPayload ] Models.t, Models.decode_error) result
+end
+
+module Tool_call : sig
+  type t = { call_id : string; tool : string; arguments : Tool_arguments.t }
+
+  val of_model : [ `ToolCall ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `ToolCall ] Models.t, Models.decode_error) result
+end
+
+module Tool_returned_payload : sig
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    call_id : string;
+    outcome : Enums.Tool_call_outcome.t;
+    told : string;
+  }
+
+  val of_model : [ `ToolReturnedPayload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ToolReturnedPayload ] Models.t, Models.decode_error) result
+end
+
 module Anchored_text_declined_entry : sig
   type t = {
     v : int;
@@ -3758,7 +3903,7 @@ module Gathered_context_metadata : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Get_referenced_by_response_referenced_by_item_target_selector : sig
+module Annotation_reference_target_selector : sig
   type t = { exact : string }
 
   val to_json : t -> Yojson.Raw.t
@@ -3933,7 +4078,12 @@ module Client_refresh_queries_item_reads_value : sig
 end
 
 module Client_refresh_refresh_item_on_names : sig
-  type t = { resource : string option; annotation : string option }
+  type t = {
+    resource : string option;
+    annotation : string option;
+    conversation : string option;
+    run : string option;
+  }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -4124,6 +4274,8 @@ module Conformance_step_observe_observe : sig
     query : string;
     resource : Yojson.Raw.t Types.presence;
     annotation : Yojson.Raw.t Types.presence;
+    conversation : Yojson.Raw.t Types.presence;
+    run : Yojson.Raw.t Types.presence;
     search : Yojson.Raw.t Types.presence;
     filters : Yojson.Raw.t Types.presence;
   }
@@ -4617,6 +4769,7 @@ end
 module Weaver_health_reconcile_summary : sig
   type t = {
     resources_checked : int;
+    conversations_checked : int;
     divergent : int;
     healed : int;
     heal_failures : int;
@@ -5135,6 +5288,54 @@ module Profiles_projection : sig
 
   val to_model :
     t -> ([ `ProfilesProjection ] Models.t, Models.decode_error) result
+end
+
+module Run_started_payload : sig
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    answers_turn_id : string;
+    given : Resource_at_checksum.t list;
+    shown_from_turn_id : string;
+    calls_shown_from_turn_id : string option;
+  }
+
+  val of_model : [ `RunStartedPayload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RunStartedPayload ] Models.t, Models.decode_error) result
+end
+
+module Tools_called_payload : sig
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    said : string option;
+    calls : Tool_call.t list;
+  }
+
+  val of_model : [ `ToolsCalledPayload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ToolsCalledPayload ] Models.t, Models.decode_error) result
+end
+
+module Turn_added_payload : sig
+  type t = {
+    conversation_id : string;
+    turn_id : string;
+    prior_turn_id : string option;
+    message : Resource_at_checksum.t;
+    run_id : string option;
+  }
+
+  val of_model : [ `TurnAddedPayload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `TurnAddedPayload ] Models.t, Models.decode_error) result
 end
 
 module Anchored_text_extracted_entry : sig
@@ -5826,10 +6027,10 @@ module Gathered_context_semantic_context : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Get_referenced_by_response_referenced_by_item_target : sig
+module Annotation_reference_target : sig
   type t = {
     source : string;
-    selector : Get_referenced_by_response_referenced_by_item_target_selector.t;
+    selector : Annotation_reference_target_selector.t;
   }
 
   val to_json : t -> Yojson.Raw.t
@@ -5960,7 +6161,13 @@ end
 
 module Client_refresh_queries_item_asks : sig
   module Per : sig
-    type t = Resource | Annotation | Filters | Resource_filters
+    type t =
+      | Resource
+      | Annotation
+      | Filters
+      | Resource_filters
+      | Conversation
+      | Conversation_run
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -5980,7 +6187,13 @@ end
 
 module Client_refresh_queries_item_reads : sig
   module Per : sig
-    type t = Resource | Annotation | Filters | Resource_filters
+    type t =
+      | Resource
+      | Annotation
+      | Filters
+      | Resource_filters
+      | Conversation
+      | Conversation_run
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -6433,23 +6646,6 @@ module Frame_add_tag_schema_command : sig
     t -> ([ `FrameAddTagSchemaCommand ] Models.t, Models.decode_error) result
 end
 
-module Get_referenced_by_response_referenced_by_item : sig
-  type t = {
-    id : string;
-    resource_name : string option;
-    target : Get_referenced_by_response_referenced_by_item_target.t;
-  }
-
-  val of_model : [ `GetReferencedByResponseReferencedByItem ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t ->
-    ( [ `GetReferencedByResponseReferencedByItem ] Models.t,
-      Models.decode_error )
-    result
-end
-
 module Get_tag_schemas_response : sig
   type t = { tag_schemas : Tag_schema.t list }
 
@@ -6892,6 +7088,204 @@ module Tag_schemas_projection : sig
     t -> ([ `TagSchemasProjection ] Models.t, Models.decode_error) result
 end
 
+module Annotation_reference : sig
+  module Kind : sig
+    type t = Annotation
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    kind : Kind.t;
+    id : string;
+    resource_name : string option;
+    target : Annotation_reference_target.t;
+  }
+
+  val of_model : [ `AnnotationReference ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `AnnotationReference ] Models.t, Models.decode_error) result
+end
+
+module Conversation_call_tools_command : sig
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    said : string option;
+    calls : Tool_call.t list;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  val of_model : [ `ConversationCallToolsCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t ->
+    ([ `ConversationCallToolsCommand ] Models.t, Models.decode_error) result
+end
+
+module Conversation_end_run_command : sig
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    outcome : Enums.Run_end.t;
+    reason : string option;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  val of_model : [ `ConversationEndRunCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ConversationEndRunCommand ] Models.t, Models.decode_error) result
+end
+
+module Conversation_return_tool_command : sig
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    call_id : string;
+    outcome : Enums.Tool_call_outcome.t;
+    told : string;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  val of_model : [ `ConversationReturnToolCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t ->
+    ([ `ConversationReturnToolCommand ] Models.t, Models.decode_error) result
+end
+
+module Conversation_run : sig
+  type t = {
+    run_id : string;
+    answers_turn_id : string;
+    given : Resource_at_checksum.t list;
+    shown_from_turn_id : string;
+    calls_shown_from_turn_id : string option;
+    by : Agent.t;
+    instrument : Instrument.t list option;
+    started : string;
+    state : Enums.Conversation_run_state.t;
+    ended : string option;
+    reason : string option;
+  }
+
+  val of_model : [ `ConversationRun ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ConversationRun ] Models.t, Models.decode_error) result
+end
+
+module Conversation_start_run_command : sig
+  type t = {
+    conversation_id : string;
+    run_id : string;
+    answers_turn_id : string;
+    given_resource_ids : string list;
+    shown_from_turn_id : string;
+    calls_shown_from_turn_id : string option;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  val of_model : [ `ConversationStartRunCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ConversationStartRunCommand ] Models.t, Models.decode_error) result
+end
+
+module Conversation_summary : sig
+  type t = {
+    conversation_id : string;
+    title : string;
+    began : string;
+    last_added_to : string;
+    writers : Agent.t list;
+  }
+
+  val of_model : [ `ConversationSummary ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ConversationSummary ] Models.t, Models.decode_error) result
+end
+
+module Conversation_turn : sig
+  type t = {
+    turn_id : string;
+    prior_turn_id : string option;
+    message : Resource_at_checksum.t;
+    run_id : string option;
+    by : Agent.t;
+    instrument : Instrument.t list option;
+    added : string;
+  }
+
+  val of_model : [ `ConversationTurn ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ConversationTurn ] Models.t, Models.decode_error) result
+end
+
+module Mark_name_conversation_command : sig
+  type t = {
+    conversation_id : string;
+    name : string;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  val of_model : [ `MarkNameConversationCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `MarkNameConversationCommand ] Models.t, Models.decode_error) result
+end
+
+module Tool_call_result : sig
+  type t = {
+    outcome : Enums.Tool_call_outcome.t;
+    told : string;
+    by : Agent.t;
+    instrument : Instrument.t list option;
+    returned : string;
+  }
+
+  val of_model : [ `ToolCallResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `ToolCallResult ] Models.t, Models.decode_error) result
+end
+
+module Yield_add_turn_command : sig
+  type t = {
+    conversation_id : string;
+    turn_id : string;
+    prior_turn_id : string option;
+    resource_id : string;
+    run_id : string option;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  val of_model : [ `YieldAddTurnCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `YieldAddTurnCommand ] Models.t, Models.decode_error) result
+end
+
 module Conformance_implementations : sig
   type t = {
     launcher : string list;
@@ -7189,6 +7583,8 @@ module Conformance_step_backend : sig
       | Description
       | Annotations
       | Anchored_text
+      | Conversation
+      | Conversation_run
       | Uploaded
       | Added
       | Refuse
@@ -7583,21 +7979,6 @@ module Get_events_response : sig
     t -> ([ `GetEventsResponse ] Models.t, Models.decode_error) result
 end
 
-module Get_referenced_by_response : sig
-  type t = {
-    referenced_by : Get_referenced_by_response_referenced_by_item.t list;
-    total : int;
-    offset : int;
-    limit : int;
-  }
-
-  val of_model : [ `GetReferencedByResponse ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `GetReferencedByResponse ] Models.t, Models.decode_error) result
-end
-
 module Inference_limits_result : sig
   type t = { response : Inference_limits_result_response.t }
 
@@ -7701,6 +8082,7 @@ module Resource_created_payload : sig
     generated_from : Resource_created_payload_generated_from.t option;
     generation_prompt : string option;
     originated_from : Resource_origin.t option;
+    made_as : Enums.Made_as.t option;
     generator : Agent.t;
     creator : Agent.t;
     was_attributed_to : One_or_more_agents.t;
@@ -7832,6 +8214,48 @@ module Archivist_engines : sig
 
   val to_model :
     t -> ([ `ArchivistEngines ] Models.t, Models.decode_error) result
+end
+
+module Conversation : sig
+  type t = {
+    conversation_id : string;
+    title : string;
+    name : string option;
+    turns : Conversation_turn.t list;
+    runs : Conversation_run.t list;
+  }
+
+  val of_model : [ `Conversation ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `Conversation ] Models.t, Models.decode_error) result
+end
+
+module List_conversations_response : sig
+  type t = {
+    conversations : Conversation_summary.t list;
+    total : int;
+    offset : int;
+    limit : int;
+  }
+
+  val of_model : [ `ListConversationsResponse ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ListConversationsResponse ] Models.t, Models.decode_error) result
+end
+
+module Tool_call_made : sig
+  type t = {
+    call_id : string;
+    tool : string;
+    arguments : Tool_arguments.t;
+    result : Tool_call_result.t option;
+  }
+
+  val of_model : [ `ToolCallMade ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `ToolCallMade ] Models.t, Models.decode_error) result
 end
 
 module Anchored_text_write : sig
@@ -8048,6 +8472,18 @@ module Resource_descriptor_representations : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Incoming_reference : sig
+  type t =
+    | AnnotationReference of Annotation_reference.t
+    | ConversationReference of Conversation_reference.t
+
+  val of_model : [ `IncomingReference ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `IncomingReference ] Models.t, Models.decode_error) result
+end
+
 module Job_stored_progress : sig
   type t =
     | JobProgress of Job_progress.t
@@ -8250,14 +8686,19 @@ module Browse_events_result : sig
     t -> ([ `BrowseEventsResult ] Models.t, Models.decode_error) result
 end
 
-module Gather_referenced_by_result : sig
-  type t = { response : Get_referenced_by_response.t }
+module Get_referenced_by_response : sig
+  type t = {
+    referenced_by : Incoming_reference.t list;
+    total : int;
+    offset : int;
+    limit : int;
+  }
 
-  val of_model : [ `GatherReferencedByResult ] Models.t -> t
+  val of_model : [ `GetReferencedByResponse ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
 
   val to_model :
-    t -> ([ `GatherReferencedByResult ] Models.t, Models.decode_error) result
+    t -> ([ `GetReferencedByResponse ] Models.t, Models.decode_error) result
 end
 
 module Resource_descriptor : sig
@@ -8286,6 +8727,7 @@ module Resource_descriptor : sig
     archived : bool option;
     entity_types : string list option;
     is_draft : bool option;
+    made_as : Enums.Made_as.t option;
     source_annotation_id : string option;
     source_resource_id : string option;
     originated_from : Resource_origin.t option;
@@ -8325,6 +8767,7 @@ module Scored_resource : sig
     archived : bool option;
     entity_types : string list option;
     is_draft : bool option;
+    made_as : Enums.Made_as.t option;
     source_annotation_id : string option;
     source_resource_id : string option;
     originated_from : Resource_origin.t option;
@@ -8358,6 +8801,30 @@ module Job_running : sig
   val of_model : [ `JobRunning ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `JobRunning ] Models.t, Models.decode_error) result
+end
+
+module Browse_conversations_result : sig
+  type t = { response : List_conversations_response.t }
+
+  val of_model : [ `BrowseConversationsResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `BrowseConversationsResult ] Models.t, Models.decode_error) result
+end
+
+module Tool_calls_made : sig
+  type t = {
+    said : string option;
+    calls : Tool_call_made.t list;
+    by : Agent.t;
+    instrument : Instrument.t list option;
+    called : string;
+  }
+
+  val of_model : [ `ToolCallsMade ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `ToolCallsMade ] Models.t, Models.decode_error) result
 end
 
 module Archivist_config : sig
@@ -8718,6 +9185,16 @@ module Clone_resource_with_token_response : sig
     ([ `CloneResourceWithTokenResponse ] Models.t, Models.decode_error) result
 end
 
+module Gather_referenced_by_result : sig
+  type t = { response : Get_referenced_by_response.t }
+
+  val of_model : [ `GatherReferencedByResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `GatherReferencedByResult ] Models.t, Models.decode_error) result
+end
+
 module Get_resource_by_token_response : sig
   type t = { source_resource : Resource_descriptor.t; expires_at : string }
 
@@ -8784,6 +9261,20 @@ module Job_claimed_result : sig
 
   val to_model :
     t -> ([ `JobClaimedResult ] Models.t, Models.decode_error) result
+end
+
+module Conversation_run_detail : sig
+  type t = {
+    conversation_id : string;
+    run : Conversation_run.t;
+    steps : Tool_calls_made.t list;
+  }
+
+  val of_model : [ `ConversationRunDetail ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ConversationRunDetail ] Models.t, Models.decode_error) result
 end
 
 module Inference : sig

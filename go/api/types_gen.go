@@ -649,6 +649,47 @@ func (e AnnotationContext) Valid() bool {
 	return false
 }
 
+// AnnotationReference An annotation elsewhere that refers to a resource.
+type AnnotationReference struct {
+	Kind AnnotationReferenceKind `json:"kind"`
+	// Id Reference annotation ID
+	Id AnnotationId `json:"id"`
+	// ResourceName Name of the resource containing the reference. Absent where
+	// no description of that resource is held, and where its name is empty.
+	ResourceName *string                   `json:"resourceName,omitempty"`
+	Target       AnnotationReferenceTarget `json:"target"`
+}
+
+func (AnnotationReference) memberOfIncomingReference() {}
+func (AnnotationReference) told() (string, string)     { return "kind", "annotation" }
+
+type AnnotationReferenceKind string
+
+// The values of AnnotationReferenceKind.
+const (
+	AnnotationReferenceKindAnnotation AnnotationReferenceKind = "annotation"
+)
+
+// Valid is whether e is one of AnnotationReferenceKind's values.
+func (e AnnotationReferenceKind) Valid() bool {
+	switch e {
+	case AnnotationReferenceKindAnnotation:
+		return true
+	}
+	return false
+}
+
+type AnnotationReferenceTarget struct {
+	// Source ID of resource containing the reference
+	Source   ResourceId                        `json:"source"`
+	Selector AnnotationReferenceTargetSelector `json:"selector"`
+}
+
+type AnnotationReferenceTargetSelector struct {
+	// Exact The selected text that references this resource
+	Exact string `json:"exact"`
+}
+
 // AnnotationRemovedPayload Payload for mark:removed domain event
 type AnnotationRemovedPayload struct {
 	AnnotationId AnnotationId `json:"annotationId"`
@@ -969,6 +1010,9 @@ type ArchivistLayout struct {
 	// definitions/tables/bus/registry.ml says which kind an event is in: what a
 	// stream of it is called, and its directory.
 	Streams ArchivistLayoutStreams `json:"streams"`
+	// ChosenFiles Where the file of a resource is, when the Archivist chooses
+	// its place and no sender names one.
+	ChosenFiles ArchivistLayoutChosenFiles `json:"chosenFiles"`
 	// EventFile The files of a stream.
 	EventFile ArchivistLayoutEventFile `json:"eventFile"`
 	// StoredEvent The schema a stored event, one line of an event file, is.
@@ -1006,6 +1050,35 @@ type ArchivistLayoutAnchoredTextEntry struct {
 // anchored-text store's entries are taken under: the stamp, followed by a
 // newline.
 type ArchivistLayoutAnchoredTextStamp struct {
+	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
+	// state directory, or `anchoredTextDir`, the anchored-text store.
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
+	// Path Its path in its tree, `/`-separated.
+	Path string `json:"path"`
+}
+
+// ArchivistLayoutChosenFiles Where the file of a resource is, when the
+// Archivist chooses its place and no sender names one.
+type ArchivistLayoutChosenFiles struct {
+	// Message A message of a conversation.
+	Message ArchivistLayoutChosenFilesMessage `json:"message"`
+	// GivenText A text given to a model: its instructions, or its tool
+	// definitions.
+	GivenText ArchivistLayoutChosenFilesGivenText `json:"givenText"`
+}
+
+// ArchivistLayoutChosenFilesGivenText A text given to a model: its
+// instructions, or its tool definitions.
+type ArchivistLayoutChosenFilesGivenText struct {
+	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
+	// state directory, or `anchoredTextDir`, the anchored-text store.
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
+	// Path Its path in its tree, `/`-separated.
+	Path string `json:"path"`
+}
+
+// ArchivistLayoutChosenFilesMessage A message of a conversation.
+type ArchivistLayoutChosenFilesMessage struct {
 	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
 	// state directory, or `anchoredTextDir`, the anchored-text store.
 	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
@@ -1077,6 +1150,23 @@ type ArchivistLayoutStreams struct {
 	Vocabulary ArchivistLayoutStreamsVocabulary `json:"vocabulary"`
 	// Principal A person's stream, or an agent's.
 	Principal ArchivistLayoutStreamsPrincipal `json:"principal"`
+	// Conversation A conversation's stream. Its directory also holds the files
+	// of the conversation's messages, each named by its resource's id, which is
+	// no event file's name.
+	Conversation ArchivistLayoutStreamsConversation `json:"conversation"`
+}
+
+// ArchivistLayoutStreamsConversation A conversation's stream. Its directory
+// also holds the files of the conversation's messages, each named by its
+// resource's id, which is no event file's name.
+type ArchivistLayoutStreamsConversation struct {
+	// Name The stream's name, as a resource's is.
+	Name string `json:"name"`
+	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
+	// state directory, or `anchoredTextDir`, the anchored-text store.
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
+	// Path Its path in its tree, `/`-separated.
+	Path string `json:"path"`
 }
 
 // ArchivistLayoutStreamsPrincipal A person's stream, or an agent's.
@@ -1328,11 +1418,12 @@ type ArchivistStream struct {
 }
 
 // ArchivistStreamName What a stream of the record is called, by what it is
-// of: `resources/` and a resource's id, `vocabulary`, or `principals/` and
-// the DID of a person or an agent, as it is spelled. `xyno:`, the knowledge
-// base's DID, `/` and this name are the link to what the stream is of. Its
-// pattern is `streams` in definitions/tables/archivist/layout.ml: each kind's
-// `name`, its id's own pattern in place of the id.
+// of: `resources/` and a resource's id, `vocabulary`, `principals/` and the
+// DID of a person or an agent, as it is spelled, or `conversations/` and a
+// conversation's id. `xyno:`, the knowledge base's DID, `/` and this name are
+// the link to what the stream is of. Its pattern is `streams` in
+// definitions/tables/archivist/layout.ml: each kind's `name`, its id's own
+// pattern in place of the id.
 type ArchivistStreamName string
 
 // ArchivistStreamsResponse Every stream of the event log that holds an event,
@@ -1779,6 +1870,24 @@ type BrowseClickEvent struct {
 	AnchorRect   *AnchorRect  `json:"anchorRect,omitempty"`
 }
 
+// BrowseConversationsRequest Request for a page of the knowledge base's
+// conversations, the one with the latest turn first.
+type BrowseConversationsRequest struct {
+	// ConversationIds Which conversations to list. Absent for all of them. One
+	// the knowledge base does not hold is left out.
+	ConversationIds *[]ConversationId `json:"conversationIds,omitempty"`
+	// Offset How many of the conversations are passed over before the page
+	// begins.
+	Offset *int `json:"offset,omitempty"`
+	// Limit The most conversations a page has.
+	Limit *int `json:"limit,omitempty"`
+}
+
+// BrowseConversationsResult Result of browsing conversations
+type BrowseConversationsResult struct {
+	Response ListConversationsResponse `json:"response"`
+}
+
 // BrowseDirectoryFailed The payload of `browse:directory-failed`: a
 // CommandError that names the directory that could not be read.
 type BrowseDirectoryFailed struct {
@@ -2032,6 +2141,10 @@ type BrowseResourceViewedEvent struct {
 type BrowseResourcesRequest struct {
 	Archived   *bool   `json:"archived,omitempty"`
 	EntityType *string `json:"entityType,omitempty"`
+	// MadeForConversation True for the resources that were made for a
+	// conversation alone, its messages and the texts models were given, and
+	// false for all the others. Absent for every resource.
+	MadeForConversation *bool `json:"madeForConversation,omitempty"`
 	// Offset How many of the resources the filters admit are passed over before
 	// the page begins.
 	Offset *int `json:"offset,omitempty"`
@@ -2540,6 +2653,7 @@ const (
 	ChannelNameYieldMoved                       ChannelName = "yield:moved"
 	ChannelNameYieldRepresentationAdded         ChannelName = "yield:representation-added"
 	ChannelNameYieldRepresentationRemoved       ChannelName = "yield:representation-removed"
+	ChannelNameYieldTurnAdded                   ChannelName = "yield:turn-added"
 	ChannelNameYieldCreate                      ChannelName = "yield:create"
 	ChannelNameYieldClonePersist                ChannelName = "yield:clone-persist"
 	ChannelNameYieldUpdate                      ChannelName = "yield:update"
@@ -2559,6 +2673,9 @@ const (
 	ChannelNameYieldCloneResourceFailed         ChannelName = "yield:clone-resource-failed"
 	ChannelNameYieldCloneCreated                ChannelName = "yield:clone-created"
 	ChannelNameYieldCloneCreateFailed           ChannelName = "yield:clone-create-failed"
+	ChannelNameYieldAddTurn                     ChannelName = "yield:add-turn"
+	ChannelNameYieldAddTurnOk                   ChannelName = "yield:add-turn-ok"
+	ChannelNameYieldAddTurnFailed               ChannelName = "yield:add-turn-failed"
 	ChannelNameMarkAdded                        ChannelName = "mark:added"
 	ChannelNameMarkRemoved                      ChannelName = "mark:removed"
 	ChannelNameMarkBodyUpdated                  ChannelName = "mark:body-updated"
@@ -2566,6 +2683,7 @@ const (
 	ChannelNameMarkEntityTagRemoved             ChannelName = "mark:entity-tag-removed"
 	ChannelNameMarkArchived                     ChannelName = "mark:archived"
 	ChannelNameMarkUnarchived                   ChannelName = "mark:unarchived"
+	ChannelNameMarkConversationNamed            ChannelName = "mark:conversation-named"
 	ChannelNameMarkCreateRequest                ChannelName = "mark:create-request"
 	ChannelNameMarkDelete                       ChannelName = "mark:delete"
 	ChannelNameMarkUpdateBody                   ChannelName = "mark:update-body"
@@ -2585,6 +2703,9 @@ const (
 	ChannelNameMarkUnarchiveFailed              ChannelName = "mark:unarchive-failed"
 	ChannelNameMarkUpdateEntityTypesOk          ChannelName = "mark:update-entity-types-ok"
 	ChannelNameMarkUpdateEntityTypesFailed      ChannelName = "mark:update-entity-types-failed"
+	ChannelNameMarkNameConversation             ChannelName = "mark:name-conversation"
+	ChannelNameMarkNameConversationOk           ChannelName = "mark:name-conversation-ok"
+	ChannelNameMarkNameConversationFailed       ChannelName = "mark:name-conversation-failed"
 	ChannelNameMarkBodyUpdateFailed             ChannelName = "mark:body-update-failed"
 	ChannelNameMarkRequested                    ChannelName = "mark:requested"
 	ChannelNameMarkSubmit                       ChannelName = "mark:submit"
@@ -2663,6 +2784,9 @@ const (
 	ChannelNameBrowseDirectoryRequested         ChannelName = "browse:directory-requested"
 	ChannelNameBrowseDirectoryResult            ChannelName = "browse:directory-result"
 	ChannelNameBrowseDirectoryFailed            ChannelName = "browse:directory-failed"
+	ChannelNameBrowseConversationsRequested     ChannelName = "browse:conversations-requested"
+	ChannelNameBrowseConversationsResult        ChannelName = "browse:conversations-result"
+	ChannelNameBrowseConversationsFailed        ChannelName = "browse:conversations-failed"
 	ChannelNameBrowseClick                      ChannelName = "browse:click"
 	ChannelNameBrowseResourceOpen               ChannelName = "browse:resource-open"
 	ChannelNameBrowseResourceViewed             ChannelName = "browse:resource-viewed"
@@ -2712,6 +2836,22 @@ const (
 	ChannelNameJobClaimFailed                   ChannelName = "job:claim-failed"
 	ChannelNameJobCancelOk                      ChannelName = "job:cancel-ok"
 	ChannelNameJobCancelFailed                  ChannelName = "job:cancel-failed"
+	ChannelNameConversationRunStarted           ChannelName = "conversation:run-started"
+	ChannelNameConversationToolsCalled          ChannelName = "conversation:tools-called"
+	ChannelNameConversationToolReturned         ChannelName = "conversation:tool-returned"
+	ChannelNameConversationRunEnded             ChannelName = "conversation:run-ended"
+	ChannelNameConversationStartRun             ChannelName = "conversation:start-run"
+	ChannelNameConversationStartRunOk           ChannelName = "conversation:start-run-ok"
+	ChannelNameConversationStartRunFailed       ChannelName = "conversation:start-run-failed"
+	ChannelNameConversationCallTools            ChannelName = "conversation:call-tools"
+	ChannelNameConversationCallToolsOk          ChannelName = "conversation:call-tools-ok"
+	ChannelNameConversationCallToolsFailed      ChannelName = "conversation:call-tools-failed"
+	ChannelNameConversationReturnTool           ChannelName = "conversation:return-tool"
+	ChannelNameConversationReturnToolOk         ChannelName = "conversation:return-tool-ok"
+	ChannelNameConversationReturnToolFailed     ChannelName = "conversation:return-tool-failed"
+	ChannelNameConversationEndRun               ChannelName = "conversation:end-run"
+	ChannelNameConversationEndRunOk             ChannelName = "conversation:end-run-ok"
+	ChannelNameConversationEndRunFailed         ChannelName = "conversation:end-run-failed"
 	ChannelNameWeaveApplied                     ChannelName = "weave:applied"
 	ChannelNameSmeltSettled                     ChannelName = "smelt:settled"
 	ChannelNameWeaveRebuild                     ChannelName = "weave:rebuild"
@@ -2732,7 +2872,7 @@ const (
 // Valid is whether e is one of ChannelName's values.
 func (e ChannelName) Valid() bool {
 	switch e {
-	case ChannelNameYieldCreated, ChannelNameYieldCloned, ChannelNameYieldUpdated, ChannelNameYieldMoved, ChannelNameYieldRepresentationAdded, ChannelNameYieldRepresentationRemoved, ChannelNameYieldCreate, ChannelNameYieldClonePersist, ChannelNameYieldUpdate, ChannelNameYieldClone, ChannelNameYieldCloneTokenRequested, ChannelNameYieldCloneResourceRequested, ChannelNameYieldCloneCreate, ChannelNameYieldCreateOk, ChannelNameYieldCreateFailed, ChannelNameYieldClonePersistOk, ChannelNameYieldClonePersistFailed, ChannelNameYieldUpdateOk, ChannelNameYieldUpdateFailed, ChannelNameYieldCloneTokenGenerated, ChannelNameYieldCloneTokenFailed, ChannelNameYieldCloneResourceResult, ChannelNameYieldCloneResourceFailed, ChannelNameYieldCloneCreated, ChannelNameYieldCloneCreateFailed, ChannelNameMarkAdded, ChannelNameMarkRemoved, ChannelNameMarkBodyUpdated, ChannelNameMarkEntityTagAdded, ChannelNameMarkEntityTagRemoved, ChannelNameMarkArchived, ChannelNameMarkUnarchived, ChannelNameMarkCreateRequest, ChannelNameMarkDelete, ChannelNameMarkUpdateBody, ChannelNameMarkArchive, ChannelNameMarkUnarchive, ChannelNameMarkUpdateEntityTypes, ChannelNameMarkCreateOk, ChannelNameMarkCreateFailed, ChannelNameMarkCommit, ChannelNameMarkCommitOk, ChannelNameMarkCommitFailed, ChannelNameMarkDeleteOk, ChannelNameMarkDeleteFailed, ChannelNameMarkArchiveOk, ChannelNameMarkArchiveFailed, ChannelNameMarkUnarchiveOk, ChannelNameMarkUnarchiveFailed, ChannelNameMarkUpdateEntityTypesOk, ChannelNameMarkUpdateEntityTypesFailed, ChannelNameMarkBodyUpdateFailed, ChannelNameMarkRequested, ChannelNameMarkSubmit, ChannelNameMarkDelegateTimeout, ChannelNameMarkCreateError, ChannelNameMarkDeleteError, ChannelNameBindBodyError, ChannelNameFrameEntityTypeAdded, ChannelNameFrameTagSchemaAdded, ChannelNameFrameAddEntityType, ChannelNameFrameAddTagSchema, ChannelNameFrameEntityTypeAddOk, ChannelNameFrameEntityTypeAddFailed, ChannelNameFrameTagSchemaAddOk, ChannelNameFrameTagSchemaAddFailed, ChannelNamePrincipalProfiled, ChannelNamePrincipalProfile, ChannelNameBindInitiate, ChannelNameBindUpdateBody, ChannelNameBindBodyUpdated, ChannelNameBindBodyUpdateFailed, ChannelNameMatchSearchRequested, ChannelNameMatchSearchResults, ChannelNameMatchSearchFailed, ChannelNameMatchResourcesRequested, ChannelNameMatchResourcesResult, ChannelNameMatchResourcesFailed, ChannelNameMatchLimitsRequested, ChannelNameMatchLimitsResult, ChannelNameMatchLimitsFailed, ChannelNameGatherRequested, ChannelNameGatherComplete, ChannelNameGatherFailed, ChannelNameGatherResourceRequested, ChannelNameGatherResourceComplete, ChannelNameGatherResourceFailed, ChannelNameGatherSummaryRequested, ChannelNameGatherSummaryResult, ChannelNameGatherSummaryFailed, ChannelNameGatherReferencedByRequested, ChannelNameGatherReferencedByResult, ChannelNameGatherReferencedByFailed, ChannelNameGatherLimitsRequested, ChannelNameGatherLimitsResult, ChannelNameGatherLimitsFailed, ChannelNameBrowseResourceRequested, ChannelNameBrowseResourceResult, ChannelNameBrowseResourceFailed, ChannelNameBrowseResourcesRequested, ChannelNameBrowseResourcesResult, ChannelNameBrowseResourcesFailed, ChannelNameBrowseAnnotationRequested, ChannelNameBrowseAnnotationResult, ChannelNameBrowseAnnotationFailed, ChannelNameBrowseEventsRequested, ChannelNameBrowseEventsResult, ChannelNameBrowseEventsFailed, ChannelNameBrowseAnnotationHistoryRequested, ChannelNameBrowseAnnotationHistoryResult, ChannelNameBrowseAnnotationHistoryFailed, ChannelNameBrowseEntityTypesRequested, ChannelNameBrowseEntityTypesResult, ChannelNameBrowseEntityTypesFailed, ChannelNameBrowseTagSchemasRequested, ChannelNameBrowseTagSchemasResult, ChannelNameBrowseTagSchemasFailed, ChannelNameBrowseEnginesRequested, ChannelNameBrowseEnginesResult, ChannelNameBrowseEnginesFailed, ChannelNameBrowseProfilesRequested, ChannelNameBrowseProfilesResult, ChannelNameBrowseProfilesFailed, ChannelNameBrowseKbRequested, ChannelNameBrowseKbResult, ChannelNameBrowseKbFailed, ChannelNameBrowseDirectoryRequested, ChannelNameBrowseDirectoryResult, ChannelNameBrowseDirectoryFailed, ChannelNameBrowseClick, ChannelNameBrowseResourceOpen, ChannelNameBrowseResourceViewed, ChannelNameBrowseEntityTypeClicked, ChannelNamePanelToggle, ChannelNamePanelOpen, ChannelNamePanelClose, ChannelNameShellSidebarToggle, ChannelNameTabsClose, ChannelNameTabsReorder, ChannelNameNavLinkClicked, ChannelNameNavPush, ChannelNameNavExternal, ChannelNameBeckonHover, ChannelNameBeckonFocus, ChannelNameBeckonSparkle, ChannelNameJobStarted, ChannelNameJobAssigned, ChannelNameJobCompleted, ChannelNameJobFailed, ChannelNameJobCancelled, ChannelNameJobStart, ChannelNameJobAssign, ChannelNameJobReportProgress, ChannelNameJobComplete, ChannelNameJobFail, ChannelNameJobCheckpoint, ChannelNameJobQueued, ChannelNameJobCancelRequested, ChannelNameJobCancel, ChannelNameJobConclude, ChannelNameJobAnnounce, ChannelNameJobLimitsRequested, ChannelNameJobLimitsResult, ChannelNameJobLimitsFailed, ChannelNameJobStatusRequested, ChannelNameJobListRequested, ChannelNameJobCreate, ChannelNameJobClaim, ChannelNameJobStatusResult, ChannelNameJobStatusFailed, ChannelNameJobListResult, ChannelNameJobListFailed, ChannelNameJobCreated, ChannelNameJobCreateFailed, ChannelNameJobClaimed, ChannelNameJobClaimFailed, ChannelNameJobCancelOk, ChannelNameJobCancelFailed, ChannelNameWeaveApplied, ChannelNameSmeltSettled, ChannelNameWeaveRebuild, ChannelNameWeaveRebuildOk, ChannelNameWeaveRebuildFailed, ChannelNameSmeltRebuildAnchors, ChannelNameSmeltRebuildAnchorsOk, ChannelNameSmeltRebuildAnchorsFailed, ChannelNameSettingsThemeChanged, ChannelNameSettingsLineNumbersToggled, ChannelNameSettingsLocaleChanged, ChannelNameSettingsHoverDelayChanged, ChannelNameBusResumeGap, ChannelNameSessionJoined, ChannelNameSessionLeft:
+	case ChannelNameYieldCreated, ChannelNameYieldCloned, ChannelNameYieldUpdated, ChannelNameYieldMoved, ChannelNameYieldRepresentationAdded, ChannelNameYieldRepresentationRemoved, ChannelNameYieldTurnAdded, ChannelNameYieldCreate, ChannelNameYieldClonePersist, ChannelNameYieldUpdate, ChannelNameYieldClone, ChannelNameYieldCloneTokenRequested, ChannelNameYieldCloneResourceRequested, ChannelNameYieldCloneCreate, ChannelNameYieldCreateOk, ChannelNameYieldCreateFailed, ChannelNameYieldClonePersistOk, ChannelNameYieldClonePersistFailed, ChannelNameYieldUpdateOk, ChannelNameYieldUpdateFailed, ChannelNameYieldCloneTokenGenerated, ChannelNameYieldCloneTokenFailed, ChannelNameYieldCloneResourceResult, ChannelNameYieldCloneResourceFailed, ChannelNameYieldCloneCreated, ChannelNameYieldCloneCreateFailed, ChannelNameYieldAddTurn, ChannelNameYieldAddTurnOk, ChannelNameYieldAddTurnFailed, ChannelNameMarkAdded, ChannelNameMarkRemoved, ChannelNameMarkBodyUpdated, ChannelNameMarkEntityTagAdded, ChannelNameMarkEntityTagRemoved, ChannelNameMarkArchived, ChannelNameMarkUnarchived, ChannelNameMarkConversationNamed, ChannelNameMarkCreateRequest, ChannelNameMarkDelete, ChannelNameMarkUpdateBody, ChannelNameMarkArchive, ChannelNameMarkUnarchive, ChannelNameMarkUpdateEntityTypes, ChannelNameMarkCreateOk, ChannelNameMarkCreateFailed, ChannelNameMarkCommit, ChannelNameMarkCommitOk, ChannelNameMarkCommitFailed, ChannelNameMarkDeleteOk, ChannelNameMarkDeleteFailed, ChannelNameMarkArchiveOk, ChannelNameMarkArchiveFailed, ChannelNameMarkUnarchiveOk, ChannelNameMarkUnarchiveFailed, ChannelNameMarkUpdateEntityTypesOk, ChannelNameMarkUpdateEntityTypesFailed, ChannelNameMarkNameConversation, ChannelNameMarkNameConversationOk, ChannelNameMarkNameConversationFailed, ChannelNameMarkBodyUpdateFailed, ChannelNameMarkRequested, ChannelNameMarkSubmit, ChannelNameMarkDelegateTimeout, ChannelNameMarkCreateError, ChannelNameMarkDeleteError, ChannelNameBindBodyError, ChannelNameFrameEntityTypeAdded, ChannelNameFrameTagSchemaAdded, ChannelNameFrameAddEntityType, ChannelNameFrameAddTagSchema, ChannelNameFrameEntityTypeAddOk, ChannelNameFrameEntityTypeAddFailed, ChannelNameFrameTagSchemaAddOk, ChannelNameFrameTagSchemaAddFailed, ChannelNamePrincipalProfiled, ChannelNamePrincipalProfile, ChannelNameBindInitiate, ChannelNameBindUpdateBody, ChannelNameBindBodyUpdated, ChannelNameBindBodyUpdateFailed, ChannelNameMatchSearchRequested, ChannelNameMatchSearchResults, ChannelNameMatchSearchFailed, ChannelNameMatchResourcesRequested, ChannelNameMatchResourcesResult, ChannelNameMatchResourcesFailed, ChannelNameMatchLimitsRequested, ChannelNameMatchLimitsResult, ChannelNameMatchLimitsFailed, ChannelNameGatherRequested, ChannelNameGatherComplete, ChannelNameGatherFailed, ChannelNameGatherResourceRequested, ChannelNameGatherResourceComplete, ChannelNameGatherResourceFailed, ChannelNameGatherSummaryRequested, ChannelNameGatherSummaryResult, ChannelNameGatherSummaryFailed, ChannelNameGatherReferencedByRequested, ChannelNameGatherReferencedByResult, ChannelNameGatherReferencedByFailed, ChannelNameGatherLimitsRequested, ChannelNameGatherLimitsResult, ChannelNameGatherLimitsFailed, ChannelNameBrowseResourceRequested, ChannelNameBrowseResourceResult, ChannelNameBrowseResourceFailed, ChannelNameBrowseResourcesRequested, ChannelNameBrowseResourcesResult, ChannelNameBrowseResourcesFailed, ChannelNameBrowseAnnotationRequested, ChannelNameBrowseAnnotationResult, ChannelNameBrowseAnnotationFailed, ChannelNameBrowseEventsRequested, ChannelNameBrowseEventsResult, ChannelNameBrowseEventsFailed, ChannelNameBrowseAnnotationHistoryRequested, ChannelNameBrowseAnnotationHistoryResult, ChannelNameBrowseAnnotationHistoryFailed, ChannelNameBrowseEntityTypesRequested, ChannelNameBrowseEntityTypesResult, ChannelNameBrowseEntityTypesFailed, ChannelNameBrowseTagSchemasRequested, ChannelNameBrowseTagSchemasResult, ChannelNameBrowseTagSchemasFailed, ChannelNameBrowseEnginesRequested, ChannelNameBrowseEnginesResult, ChannelNameBrowseEnginesFailed, ChannelNameBrowseProfilesRequested, ChannelNameBrowseProfilesResult, ChannelNameBrowseProfilesFailed, ChannelNameBrowseKbRequested, ChannelNameBrowseKbResult, ChannelNameBrowseKbFailed, ChannelNameBrowseDirectoryRequested, ChannelNameBrowseDirectoryResult, ChannelNameBrowseDirectoryFailed, ChannelNameBrowseConversationsRequested, ChannelNameBrowseConversationsResult, ChannelNameBrowseConversationsFailed, ChannelNameBrowseClick, ChannelNameBrowseResourceOpen, ChannelNameBrowseResourceViewed, ChannelNameBrowseEntityTypeClicked, ChannelNamePanelToggle, ChannelNamePanelOpen, ChannelNamePanelClose, ChannelNameShellSidebarToggle, ChannelNameTabsClose, ChannelNameTabsReorder, ChannelNameNavLinkClicked, ChannelNameNavPush, ChannelNameNavExternal, ChannelNameBeckonHover, ChannelNameBeckonFocus, ChannelNameBeckonSparkle, ChannelNameJobStarted, ChannelNameJobAssigned, ChannelNameJobCompleted, ChannelNameJobFailed, ChannelNameJobCancelled, ChannelNameJobStart, ChannelNameJobAssign, ChannelNameJobReportProgress, ChannelNameJobComplete, ChannelNameJobFail, ChannelNameJobCheckpoint, ChannelNameJobQueued, ChannelNameJobCancelRequested, ChannelNameJobCancel, ChannelNameJobConclude, ChannelNameJobAnnounce, ChannelNameJobLimitsRequested, ChannelNameJobLimitsResult, ChannelNameJobLimitsFailed, ChannelNameJobStatusRequested, ChannelNameJobListRequested, ChannelNameJobCreate, ChannelNameJobClaim, ChannelNameJobStatusResult, ChannelNameJobStatusFailed, ChannelNameJobListResult, ChannelNameJobListFailed, ChannelNameJobCreated, ChannelNameJobCreateFailed, ChannelNameJobClaimed, ChannelNameJobClaimFailed, ChannelNameJobCancelOk, ChannelNameJobCancelFailed, ChannelNameConversationRunStarted, ChannelNameConversationToolsCalled, ChannelNameConversationToolReturned, ChannelNameConversationRunEnded, ChannelNameConversationStartRun, ChannelNameConversationStartRunOk, ChannelNameConversationStartRunFailed, ChannelNameConversationCallTools, ChannelNameConversationCallToolsOk, ChannelNameConversationCallToolsFailed, ChannelNameConversationReturnTool, ChannelNameConversationReturnToolOk, ChannelNameConversationReturnToolFailed, ChannelNameConversationEndRun, ChannelNameConversationEndRunOk, ChannelNameConversationEndRunFailed, ChannelNameWeaveApplied, ChannelNameSmeltSettled, ChannelNameWeaveRebuild, ChannelNameWeaveRebuildOk, ChannelNameWeaveRebuildFailed, ChannelNameSmeltRebuildAnchors, ChannelNameSmeltRebuildAnchorsOk, ChannelNameSmeltRebuildAnchorsFailed, ChannelNameSettingsThemeChanged, ChannelNameSettingsLineNumbersToggled, ChannelNameSettingsLocaleChanged, ChannelNameSettingsHoverDelayChanged, ChannelNameBusResumeGap, ChannelNameSessionJoined, ChannelNameSessionLeft:
 		return true
 	}
 	return false
@@ -3256,8 +3396,8 @@ func (u ClientRefreshQueriesItem) Member() (any, error) {
 // clientRefreshQueriesItemMembers is what each member of
 // ClientRefreshQueriesItem admits, and how a value of it is read.
 var clientRefreshQueriesItemMembers = []unionMember{
-	{"ClientRefreshQueriesItemAsks", readAs[ClientRefreshQueriesItemAsks], []signature{{kind: objectKind, required: []string{"name", "asks", "value", "docs"}, allowed: []string{"name", "per", "asks", "persisted", "value", "docs"}, fixed: []fixedValues{{"per", []any{"resource", "annotation", "filters", "resource-filters"}}, {"persisted", []any{true}}}}}},
-	{"ClientRefreshQueriesItemReads", readAs[ClientRefreshQueriesItemReads], []signature{{kind: objectKind, required: []string{"name", "reads", "value", "docs"}, allowed: []string{"name", "per", "reads", "persisted", "value", "docs"}, fixed: []fixedValues{{"per", []any{"resource", "annotation", "filters", "resource-filters"}}, {"persisted", []any{true}}}}}},
+	{"ClientRefreshQueriesItemAsks", readAs[ClientRefreshQueriesItemAsks], []signature{{kind: objectKind, required: []string{"name", "asks", "value", "docs"}, allowed: []string{"name", "per", "asks", "persisted", "value", "docs"}, fixed: []fixedValues{{"per", []any{"resource", "annotation", "filters", "resource-filters", "conversation", "conversation-run"}}, {"persisted", []any{true}}}}}},
+	{"ClientRefreshQueriesItemReads", readAs[ClientRefreshQueriesItemReads], []signature{{kind: objectKind, required: []string{"name", "reads", "value", "docs"}, allowed: []string{"name", "per", "reads", "persisted", "value", "docs"}, fixed: []fixedValues{{"per", []any{"resource", "annotation", "filters", "resource-filters", "conversation", "conversation-run"}}, {"persisted", []any{true}}}}}},
 }
 
 // ClientRefreshQueriesItemAsks A live query that asks an operation of the
@@ -3289,12 +3429,14 @@ const (
 	ClientRefreshQueriesItemAsksPerAnnotation      ClientRefreshQueriesItemAsksPer = "annotation"
 	ClientRefreshQueriesItemAsksPerFilters         ClientRefreshQueriesItemAsksPer = "filters"
 	ClientRefreshQueriesItemAsksPerResourceFilters ClientRefreshQueriesItemAsksPer = "resource-filters"
+	ClientRefreshQueriesItemAsksPerConversation    ClientRefreshQueriesItemAsksPer = "conversation"
+	ClientRefreshQueriesItemAsksPerConversationRun ClientRefreshQueriesItemAsksPer = "conversation-run"
 )
 
 // Valid is whether e is one of ClientRefreshQueriesItemAsksPer's values.
 func (e ClientRefreshQueriesItemAsksPer) Valid() bool {
 	switch e {
-	case ClientRefreshQueriesItemAsksPerResource, ClientRefreshQueriesItemAsksPerAnnotation, ClientRefreshQueriesItemAsksPerFilters, ClientRefreshQueriesItemAsksPerResourceFilters:
+	case ClientRefreshQueriesItemAsksPerResource, ClientRefreshQueriesItemAsksPerAnnotation, ClientRefreshQueriesItemAsksPerFilters, ClientRefreshQueriesItemAsksPerResourceFilters, ClientRefreshQueriesItemAsksPerConversation, ClientRefreshQueriesItemAsksPerConversationRun:
 		return true
 	}
 	return false
@@ -3355,12 +3497,14 @@ const (
 	ClientRefreshQueriesItemReadsPerAnnotation      ClientRefreshQueriesItemReadsPer = "annotation"
 	ClientRefreshQueriesItemReadsPerFilters         ClientRefreshQueriesItemReadsPer = "filters"
 	ClientRefreshQueriesItemReadsPerResourceFilters ClientRefreshQueriesItemReadsPer = "resource-filters"
+	ClientRefreshQueriesItemReadsPerConversation    ClientRefreshQueriesItemReadsPer = "conversation"
+	ClientRefreshQueriesItemReadsPerConversationRun ClientRefreshQueriesItemReadsPer = "conversation-run"
 )
 
 // Valid is whether e is one of ClientRefreshQueriesItemReadsPer's values.
 func (e ClientRefreshQueriesItemReadsPer) Valid() bool {
 	switch e {
-	case ClientRefreshQueriesItemReadsPerResource, ClientRefreshQueriesItemReadsPerAnnotation, ClientRefreshQueriesItemReadsPerFilters, ClientRefreshQueriesItemReadsPerResourceFilters:
+	case ClientRefreshQueriesItemReadsPerResource, ClientRefreshQueriesItemReadsPerAnnotation, ClientRefreshQueriesItemReadsPerFilters, ClientRefreshQueriesItemReadsPerResourceFilters, ClientRefreshQueriesItemReadsPerConversation, ClientRefreshQueriesItemReadsPerConversationRun:
 		return true
 	}
 	return false
@@ -3422,8 +3566,7 @@ type ClientRefreshRefreshItemOn struct {
 	When *ClientRefreshRefreshItemOnWhen `json:"when,omitempty"`
 	// Reach Which keys the row reaches: the event's subject, or every key held.
 	Reach *ClientRefreshRefreshItemOnReach `json:"reach,omitempty"`
-	// Names Where in the event a subject row finds the resource and the
-	// annotation it names.
+	// Names Where in the event a subject row finds what it names.
 	Names *ClientRefreshRefreshItemOnNames `json:"names,omitempty"`
 	// Carries A way into the event's payload: the names of the members it passes
 	// through and of its own, joined by dots.
@@ -3440,8 +3583,8 @@ type ClientRefreshRefreshItemOn struct {
 
 func (ClientRefreshRefreshItemOn) memberOfClientRefreshRefreshItem() {}
 
-// ClientRefreshRefreshItemOnNames Where in the event a subject row finds the
-// resource and the annotation it names.
+// ClientRefreshRefreshItemOnNames Where in the event a subject row finds what
+// it names.
 type ClientRefreshRefreshItemOnNames struct {
 	// Resource A way into the event's payload: the names of the members it
 	// passes through and of its own, joined by dots.
@@ -3449,6 +3592,12 @@ type ClientRefreshRefreshItemOnNames struct {
 	// Annotation A way into the event's payload: the names of the members it
 	// passes through and of its own, joined by dots.
 	Annotation *string `json:"annotation,omitempty"`
+	// Conversation A way into the event's payload: the names of the members it
+	// passes through and of its own, joined by dots.
+	Conversation *string `json:"conversation,omitempty"`
+	// Run A way into the event's payload: the names of the members it passes
+	// through and of its own, joined by dots.
+	Run *string `json:"run,omitempty"`
 }
 
 // ClientRefreshRefreshItemOnReach Which keys the row reaches: the event's
@@ -4428,7 +4577,7 @@ func (u ConformanceHeldJobDescription) Member() (any, error) {
 // ConformanceHeldJobDescription admits, and how a value of it is read.
 var conformanceHeldJobDescriptionMembers = []unionMember{
 	{"MarkJobParams", readAs[MarkJobParams], []signature{{kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "density", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"highlighting"}}}}, {kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "tone", "density", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"commenting"}}, {"tone", []any{"scholarly", "explanatory", "conversational", "technical"}}}}, {kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "tone", "density", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"assessing"}}, {"tone", []any{"analytical", "critical", "balanced", "constructive"}}}}, {kind: objectKind, required: []string{"motivation", "entityTypes"}, allowed: []string{"motivation", "entityTypes", "includeDescriptiveReferences", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"linking"}}}}, {kind: objectKind, required: []string{"motivation", "schemaId", "categories"}, allowed: []string{"motivation", "schemaId", "categories", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"tagging"}}}}}},
-	{"GenerationJobParams", readAs[GenerationJobParams], []signature{{kind: objectKind, required: []string{"title", "storageUri", "context"}, fixed: []fixedValues{{"outputMediaType", []any{"text/plain", "text/markdown", "text/html", "text/css", "text/csv", "text/xml", "application/json", "application/xml", "application/yaml", "application/x-yaml", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip", "application/gzip", "application/x-tar", "application/x-7z-compressed", "application/octet-stream", "application/wasm", "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/bmp", "image/tiff", "image/x-icon", "application/vnd.apple.drawing", "video/mp4", "video/mpeg", "video/webm", "video/ogg", "video/quicktime", "video/x-msvideo", "audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/aac", "audio/flac", "text/javascript", "application/javascript", "text/x-typescript", "application/typescript", "text/x-python", "text/x-java", "text/x-c", "text/x-c++", "text/x-csharp", "text/x-go", "text/x-rust", "text/x-ruby", "text/x-php", "text/x-swift", "text/x-kotlin", "text/x-shell", "font/woff", "font/woff2", "font/ttf", "font/otf"}}}}}},
+	{"GenerationJobParams", readAs[GenerationJobParams], []signature{{kind: objectKind, required: []string{"title", "storageUri", "context"}, fixed: []fixedValues{{"outputMediaType", []any{"text/plain", "text/markdown", "text/html", "text/css", "text/csv", "text/xml", "application/json", "application/xml", "application/yaml", "application/x-yaml", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip", "application/gzip", "application/x-tar", "application/x-7z-compressed", "application/octet-stream", "application/wasm", "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/bmp", "image/tiff", "image/x-icon", "application/vnd.apple.drawing", "video/mp4", "video/mpeg", "video/webm", "video/ogg", "video/quicktime", "video/x-msvideo", "audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/aac", "audio/flac", "audio/mp4", "text/javascript", "application/javascript", "text/x-typescript", "application/typescript", "text/x-python", "text/x-java", "text/x-c", "text/x-c++", "text/x-csharp", "text/x-go", "text/x-rust", "text/x-ruby", "text/x-php", "text/x-swift", "text/x-kotlin", "text/x-shell", "font/woff", "font/woff2", "font/ttf", "font/otf"}}}}}},
 }
 
 // ConformanceHttpFetch A read over HTTP a live case expects the client to
@@ -4571,7 +4720,7 @@ var conformanceStepMembers = []unionMember{
 	{"ConformanceStepFrame", readAs[ConformanceStepFrame], []signature{{kind: objectKind, required: []string{"frame", "is"}, allowed: []string{"frame", "is"}}}},
 	{"ConformanceStepFrames", readAs[ConformanceStepFrames], []signature{{kind: objectKind, required: []string{"frames", "count"}, allowed: []string{"frames", "count"}}}},
 	{"ConformanceStepError", readAs[ConformanceStepError], []signature{{kind: objectKind, required: []string{"error"}, allowed: []string{"error"}}}},
-	{"ConformanceStepBackend", readAs[ConformanceStepBackend], []signature{{kind: objectKind, required: []string{"backend"}, allowed: []string{"backend", "with", "turnedAway"}, fixed: []fixedValues{{"backend", []any{"listen", "emit", "record", "content", "description", "annotations", "anchored-text", "uploaded", "added", "refuse", "unanswered", "answer-lost", "hold", "release", "rechunk", "carry", "cut", "down", "up", "archivist"}}}}}},
+	{"ConformanceStepBackend", readAs[ConformanceStepBackend], []signature{{kind: objectKind, required: []string{"backend"}, allowed: []string{"backend", "with", "turnedAway"}, fixed: []fixedValues{{"backend", []any{"listen", "emit", "record", "content", "description", "annotations", "anchored-text", "conversation", "conversation-run", "uploaded", "added", "refuse", "unanswered", "answer-lost", "hold", "release", "rechunk", "carry", "cut", "down", "up", "archivist"}}}}}},
 	{"ConformanceStepQuiet", readAs[ConformanceStepQuiet], []signature{{kind: objectKind, required: []string{"quiet"}, allowed: []string{"quiet"}}}},
 	{"ConformanceStepObserve", readAs[ConformanceStepObserve], []signature{{kind: objectKind, required: []string{"observe", "as"}, allowed: []string{"observe", "as"}}}},
 	{"ConformanceStepLeave", readAs[ConformanceStepLeave], []signature{{kind: objectKind, required: []string{"leave"}, allowed: []string{"leave"}}}},
@@ -4617,32 +4766,34 @@ type ConformanceStepBackendBackend string
 
 // The values of ConformanceStepBackendBackend.
 const (
-	ConformanceStepBackendBackendListen       ConformanceStepBackendBackend = "listen"
-	ConformanceStepBackendBackendEmit         ConformanceStepBackendBackend = "emit"
-	ConformanceStepBackendBackendRecord       ConformanceStepBackendBackend = "record"
-	ConformanceStepBackendBackendContent      ConformanceStepBackendBackend = "content"
-	ConformanceStepBackendBackendDescription  ConformanceStepBackendBackend = "description"
-	ConformanceStepBackendBackendAnnotations  ConformanceStepBackendBackend = "annotations"
-	ConformanceStepBackendBackendAnchoredText ConformanceStepBackendBackend = "anchored-text"
-	ConformanceStepBackendBackendUploaded     ConformanceStepBackendBackend = "uploaded"
-	ConformanceStepBackendBackendAdded        ConformanceStepBackendBackend = "added"
-	ConformanceStepBackendBackendRefuse       ConformanceStepBackendBackend = "refuse"
-	ConformanceStepBackendBackendUnanswered   ConformanceStepBackendBackend = "unanswered"
-	ConformanceStepBackendBackendAnswerLost   ConformanceStepBackendBackend = "answer-lost"
-	ConformanceStepBackendBackendHold         ConformanceStepBackendBackend = "hold"
-	ConformanceStepBackendBackendRelease      ConformanceStepBackendBackend = "release"
-	ConformanceStepBackendBackendRechunk      ConformanceStepBackendBackend = "rechunk"
-	ConformanceStepBackendBackendCarry        ConformanceStepBackendBackend = "carry"
-	ConformanceStepBackendBackendCut          ConformanceStepBackendBackend = "cut"
-	ConformanceStepBackendBackendDown         ConformanceStepBackendBackend = "down"
-	ConformanceStepBackendBackendUp           ConformanceStepBackendBackend = "up"
-	ConformanceStepBackendBackendArchivist    ConformanceStepBackendBackend = "archivist"
+	ConformanceStepBackendBackendListen          ConformanceStepBackendBackend = "listen"
+	ConformanceStepBackendBackendEmit            ConformanceStepBackendBackend = "emit"
+	ConformanceStepBackendBackendRecord          ConformanceStepBackendBackend = "record"
+	ConformanceStepBackendBackendContent         ConformanceStepBackendBackend = "content"
+	ConformanceStepBackendBackendDescription     ConformanceStepBackendBackend = "description"
+	ConformanceStepBackendBackendAnnotations     ConformanceStepBackendBackend = "annotations"
+	ConformanceStepBackendBackendAnchoredText    ConformanceStepBackendBackend = "anchored-text"
+	ConformanceStepBackendBackendConversation    ConformanceStepBackendBackend = "conversation"
+	ConformanceStepBackendBackendConversationRun ConformanceStepBackendBackend = "conversation-run"
+	ConformanceStepBackendBackendUploaded        ConformanceStepBackendBackend = "uploaded"
+	ConformanceStepBackendBackendAdded           ConformanceStepBackendBackend = "added"
+	ConformanceStepBackendBackendRefuse          ConformanceStepBackendBackend = "refuse"
+	ConformanceStepBackendBackendUnanswered      ConformanceStepBackendBackend = "unanswered"
+	ConformanceStepBackendBackendAnswerLost      ConformanceStepBackendBackend = "answer-lost"
+	ConformanceStepBackendBackendHold            ConformanceStepBackendBackend = "hold"
+	ConformanceStepBackendBackendRelease         ConformanceStepBackendBackend = "release"
+	ConformanceStepBackendBackendRechunk         ConformanceStepBackendBackend = "rechunk"
+	ConformanceStepBackendBackendCarry           ConformanceStepBackendBackend = "carry"
+	ConformanceStepBackendBackendCut             ConformanceStepBackendBackend = "cut"
+	ConformanceStepBackendBackendDown            ConformanceStepBackendBackend = "down"
+	ConformanceStepBackendBackendUp              ConformanceStepBackendBackend = "up"
+	ConformanceStepBackendBackendArchivist       ConformanceStepBackendBackend = "archivist"
 )
 
 // Valid is whether e is one of ConformanceStepBackendBackend's values.
 func (e ConformanceStepBackendBackend) Valid() bool {
 	switch e {
-	case ConformanceStepBackendBackendListen, ConformanceStepBackendBackendEmit, ConformanceStepBackendBackendRecord, ConformanceStepBackendBackendContent, ConformanceStepBackendBackendDescription, ConformanceStepBackendBackendAnnotations, ConformanceStepBackendBackendAnchoredText, ConformanceStepBackendBackendUploaded, ConformanceStepBackendBackendAdded, ConformanceStepBackendBackendRefuse, ConformanceStepBackendBackendUnanswered, ConformanceStepBackendBackendAnswerLost, ConformanceStepBackendBackendHold, ConformanceStepBackendBackendRelease, ConformanceStepBackendBackendRechunk, ConformanceStepBackendBackendCarry, ConformanceStepBackendBackendCut, ConformanceStepBackendBackendDown, ConformanceStepBackendBackendUp, ConformanceStepBackendBackendArchivist:
+	case ConformanceStepBackendBackendListen, ConformanceStepBackendBackendEmit, ConformanceStepBackendBackendRecord, ConformanceStepBackendBackendContent, ConformanceStepBackendBackendDescription, ConformanceStepBackendBackendAnnotations, ConformanceStepBackendBackendAnchoredText, ConformanceStepBackendBackendConversation, ConformanceStepBackendBackendConversationRun, ConformanceStepBackendBackendUploaded, ConformanceStepBackendBackendAdded, ConformanceStepBackendBackendRefuse, ConformanceStepBackendBackendUnanswered, ConformanceStepBackendBackendAnswerLost, ConformanceStepBackendBackendHold, ConformanceStepBackendBackendRelease, ConformanceStepBackendBackendRechunk, ConformanceStepBackendBackendCarry, ConformanceStepBackendBackendCut, ConformanceStepBackendBackendDown, ConformanceStepBackendBackendUp, ConformanceStepBackendBackendArchivist:
 		return true
 	}
 	return false
@@ -4874,11 +5025,13 @@ func (ConformanceStepObserve) memberOfConformanceStep() {}
 // ConformanceStepObserveObserve The live query.
 type ConformanceStepObserveObserve struct {
 	// Query The live query, by its name in definitions/tables/client/refresh.ml.
-	Query      string `json:"query"`
-	Resource   any    `json:"resource,omitempty"`
-	Annotation any    `json:"annotation,omitempty"`
-	Search     any    `json:"search,omitempty"`
-	Filters    any    `json:"filters,omitempty"`
+	Query        string `json:"query"`
+	Resource     any    `json:"resource,omitempty"`
+	Annotation   any    `json:"annotation,omitempty"`
+	Conversation any    `json:"conversation,omitempty"`
+	Run          any    `json:"run,omitempty"`
+	Search       any    `json:"search,omitempty"`
+	Filters      any    `json:"filters,omitempty"`
 }
 
 // ConformanceStepProgress An upload started with `as`, and not yet settled,
@@ -5336,6 +5489,303 @@ func (v ControlServiceGroupsGroupsItem) MarshalJSON() ([]byte, error) {
 	type written ControlServiceGroupsGroupsItem
 	v.Roles = listOf(v.Roles)
 	return json.Marshal(written(v))
+}
+
+// Conversation A conversation, as its log adds it up: its turns, and the runs
+// of a model over it with how each stands. The words of its messages are
+// their resources', and what a run called is in ConversationRunDetail.
+type Conversation struct {
+	ConversationId ConversationId `json:"conversationId"`
+	// Title What to call the conversation: the name it was given, or else the
+	// name of its first turn's message.
+	Title string `json:"title"`
+	// Name The name it was given last. Absent when it was given none.
+	Name *string `json:"name,omitempty"`
+	// Turns Its turns, in the order they were recorded. Each says which it comes
+	// after, so two that come after one turn are two branches.
+	Turns []ConversationTurn `json:"turns"`
+	// Runs Its runs, in the order they were started.
+	Runs []ConversationRun `json:"runs"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v Conversation) MarshalJSON() ([]byte, error) {
+	type written Conversation
+	v.Turns = listOf(v.Turns)
+	v.Runs = listOf(v.Runs)
+	return json.Marshal(written(v))
+}
+
+// ConversationCallToolsCommand Bus command to record the tool calls a model
+// made at once. It is sent before any of them is run, and a call whose
+// recording is refused is not made.
+type ConversationCallToolsCommand struct {
+	ConversationId ConversationId `json:"conversationId"`
+	RunId          RunId          `json:"runId"`
+	// Said What the model said beside its calls, in its own words. Absent when
+	// it said nothing.
+	Said *string `json:"said,omitempty"`
+	// Calls Each call, in the order the model made them.
+	Calls []ToolCall `json:"calls"`
+	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
+	// Clients do not set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ConversationCallToolsCommand) MarshalJSON() ([]byte, error) {
+	type written ConversationCallToolsCommand
+	v.Calls = listOf(v.Calls)
+	return json.Marshal(written(v))
+}
+
+// ConversationEndRunCommand Bus command to record that a run ended without an
+// answer. An application that starts again sends one for each run it left
+// open.
+type ConversationEndRunCommand struct {
+	ConversationId ConversationId `json:"conversationId"`
+	RunId          RunId          `json:"runId"`
+	Outcome        RunEnd         `json:"outcome"`
+	// Reason Why, in words: a failure's message, or what cut the run off. Absent
+	// when there is nothing to say.
+	Reason *string `json:"reason,omitempty"`
+	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
+	// Clients do not set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+}
+
+// ConversationNamedPayload Payload for mark:conversation-named domain event:
+// a conversation was given a name, in place of any it had.
+type ConversationNamedPayload struct {
+	ConversationId ConversationId `json:"conversationId"`
+	// Name What the conversation is called.
+	Name string `json:"name"`
+}
+
+// ConversationReference A conversation that refers to a resource: the
+// resource is the message of one of its turns, or a text a model was given in
+// it. It is one entry, however many of its turns and runs refer to the
+// resource.
+type ConversationReference struct {
+	Kind           ConversationReferenceKind `json:"kind"`
+	ConversationId ConversationId            `json:"conversationId"`
+	// Title What to call the conversation, as Conversation's `title` is. Absent
+	// where the Archivist did not say.
+	Title *string `json:"title,omitempty"`
+}
+
+func (ConversationReference) memberOfIncomingReference() {}
+func (ConversationReference) told() (string, string)     { return "kind", "conversation" }
+
+type ConversationReferenceKind string
+
+// The values of ConversationReferenceKind.
+const (
+	ConversationReferenceKindConversation ConversationReferenceKind = "conversation"
+)
+
+// Valid is whether e is one of ConversationReferenceKind's values.
+func (e ConversationReferenceKind) Valid() bool {
+	switch e {
+	case ConversationReferenceKindConversation:
+		return true
+	}
+	return false
+}
+
+// ConversationReturnToolCommand Bus command to record what became of one tool
+// call, and what the model is told of it.
+type ConversationReturnToolCommand struct {
+	ConversationId ConversationId  `json:"conversationId"`
+	RunId          RunId           `json:"runId"`
+	CallId         CallId          `json:"callId"`
+	Outcome        ToolCallOutcome `json:"outcome"`
+	// Told What the model was told of it, word for word: the tool's result, its
+	// failure, or that the person declined.
+	Told string `json:"told"`
+	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
+	// Clients do not set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+}
+
+// ConversationRun A run of a model over a conversation, as the conversation's
+// log recorded it: what it was given, and how it stands. Its calls are in
+// ConversationRunDetail.
+type ConversationRun struct {
+	RunId RunId `json:"runId"`
+	// AnswersTurnId The turn the run answers.
+	AnswersTurnId TurnId `json:"answersTurnId"`
+	// Given Each text the model was given beside the conversation, its
+	// instructions and its tool definitions, in the order it was given them.
+	// Empty when it was given none.
+	Given []ResourceAtChecksum `json:"given"`
+	// ShownFromTurnId The oldest turn whose message the model was shown: a turn
+	// on the way back from the one it answers, or that one.
+	ShownFromTurnId TurnId `json:"shownFromTurnId"`
+	// CallsShownFromTurnId The oldest turn from which on the model was also
+	// shown the tool calls and results of the runs that made the messages it was
+	// shown. Absent when it was shown none.
+	CallsShownFromTurnId *TurnId `json:"callsShownFromTurnId,omitempty"`
+	// By Who started the run: the event's `userId`.
+	By Agent `json:"by"`
+	// Instrument What they ran, by their own account: the model and its
+	// settings, and the application. Absent when they said nothing.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	// Started When the run's start was recorded.
+	Started string               `json:"started"`
+	State   ConversationRunState `json:"state"`
+	// Ended When what ended the run was recorded: its turn, or its end. Absent
+	// while it is open.
+	Ended *string `json:"ended,omitempty"`
+	// Reason Why, in words: a failure's message, or what cut the run off. Absent
+	// when there is nothing to say.
+	Reason *string `json:"reason,omitempty"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ConversationRun) MarshalJSON() ([]byte, error) {
+	type written ConversationRun
+	v.Given = listOf(v.Given)
+	return json.Marshal(written(v))
+}
+
+// ConversationRunDetail A run of a model over a conversation, with each tool
+// it called.
+type ConversationRunDetail struct {
+	ConversationId ConversationId  `json:"conversationId"`
+	Run            ConversationRun `json:"run"`
+	// Steps Each time the model called tools, in order.
+	Steps []ToolCallsMade `json:"steps"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ConversationRunDetail) MarshalJSON() ([]byte, error) {
+	type written ConversationRunDetail
+	v.Steps = listOf(v.Steps)
+	return json.Marshal(written(v))
+}
+
+// ConversationRunState How a run stands: `answered`, once a turn has its
+// answer; `failed` or `stopped`, as it was ended; and `open` until then. An
+// open run is under way, or was cut off, and nothing in the record tells the
+// two apart.
+type ConversationRunState string
+
+// The values of ConversationRunState.
+const (
+	ConversationRunStateOpen     ConversationRunState = "open"
+	ConversationRunStateAnswered ConversationRunState = "answered"
+	ConversationRunStateFailed   ConversationRunState = "failed"
+	ConversationRunStateStopped  ConversationRunState = "stopped"
+)
+
+// Valid is whether e is one of ConversationRunState's values.
+func (e ConversationRunState) Valid() bool {
+	switch e {
+	case ConversationRunStateOpen, ConversationRunStateAnswered, ConversationRunStateFailed, ConversationRunStateStopped:
+		return true
+	}
+	return false
+}
+
+// ConversationStartRunCommand Bus command to record that a model is being
+// given a conversation to answer. It is sent before the model is asked.
+type ConversationStartRunCommand struct {
+	ConversationId ConversationId `json:"conversationId"`
+	RunId          RunId          `json:"runId"`
+	// AnswersTurnId The turn the run answers.
+	AnswersTurnId TurnId `json:"answersTurnId"`
+	// GivenResourceIds Each text the model is given beside the conversation, by
+	// the resource that holds it, in the order it is given them: one that `POST
+	// /given-texts` made. Empty when it is given none.
+	GivenResourceIds []ResourceId `json:"givenResourceIds"`
+	// ShownFromTurnId The oldest turn whose message the model was shown: a turn
+	// on the way back from the one it answers, or that one.
+	ShownFromTurnId TurnId `json:"shownFromTurnId"`
+	// CallsShownFromTurnId The oldest turn from which on the model was also
+	// shown the tool calls and results of the runs that made the messages it was
+	// shown. Absent when it was shown none.
+	CallsShownFromTurnId *TurnId `json:"callsShownFromTurnId,omitempty"`
+	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
+	// Clients do not set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ConversationStartRunCommand) MarshalJSON() ([]byte, error) {
+	type written ConversationStartRunCommand
+	v.GivenResourceIds = listOf(v.GivenResourceIds)
+	return json.Marshal(written(v))
+}
+
+// ConversationSummary A conversation, as a list of them shows it.
+type ConversationSummary struct {
+	ConversationId ConversationId `json:"conversationId"`
+	// Title What to call the conversation: the name it was given, or else the
+	// name of its first turn's message.
+	Title string `json:"title"`
+	// Began When its first turn was recorded.
+	Began string `json:"began"`
+	// LastAddedTo When its latest turn was recorded. Neither a run nor a new
+	// name moves it.
+	LastAddedTo string `json:"lastAddedTo"`
+	// Writers Who has written in it: whoever added a turn, each once, in the
+	// order of their first.
+	Writers []Agent `json:"writers"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ConversationSummary) MarshalJSON() ([]byte, error) {
+	type written ConversationSummary
+	v.Writers = listOf(v.Writers)
+	return json.Marshal(written(v))
+}
+
+// ConversationTurn A turn of a conversation, as its log recorded it.
+type ConversationTurn struct {
+	TurnId TurnId `json:"turnId"`
+	// PriorTurnId The turn this one comes after. Absent for a turn that comes
+	// after none: the conversation's first, or a second beginning of it.
+	PriorTurnId *TurnId `json:"priorTurnId,omitempty"`
+	// Message The resource that is the turn's message, and the content it then
+	// had.
+	Message ResourceAtChecksum `json:"message"`
+	// RunId The run of a model that made the message. The turn ends it. Absent
+	// when no run did.
+	RunId *RunId `json:"runId,omitempty"`
+	// By Who added the turn: the event's `userId`.
+	By Agent `json:"by"`
+	// Instrument What they added it with, by their own account. Absent when they
+	// said nothing.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	// Added When the turn was recorded.
+	Added string `json:"added"`
 }
 
 type CreateAnnotationRequest struct {
@@ -6851,12 +7301,14 @@ func (e FollowerFollowingSweep) Valid() bool {
 	return false
 }
 
-// FragmentSelector W3C Web Annotation FragmentSelector for media fragment
-// identifiers (RFC 3778 for PDFs)
+// FragmentSelector W3C Web Annotation FragmentSelector: a part of a PDF,
+// named by an RFC 3778 fragment, or of audio or video, named by a Media
+// Fragments one. The resource's media type says which of the two its value is
+// read as, whether or not `conformsTo` does.
 type FragmentSelector struct {
 	Type FragmentSelectorType `json:"type"`
-	// Value Media fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for
-	// PDF)
+	// Value The fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30'
+	// of a PDF, 't=12.5,17' of audio or video)
 	Value string `json:"value"`
 	// ConformsTo URI identifying the fragment syntax specification
 	ConformsTo *string `json:"conformsTo,omitempty"`
@@ -7386,17 +7838,20 @@ type GatherFailed struct {
 	AnnotationId AnnotationId `json:"annotationId"`
 }
 
-// GatherReferencedByRequest Request for a page of the annotations elsewhere
-// that refer to a resource. The Librarian answers from the graph.
+// GatherReferencedByRequest Request for a page of the annotations elsewhere,
+// and the conversations, that refer to a resource. The Librarian answers from
+// the graph.
 type GatherReferencedByRequest struct {
 	ResourceId ResourceId `json:"resourceId"`
-	// Motivation The one motivation the annotations answered have. Every
-	// annotation that refers to the resource is answered where none is stated.
+	// Motivation The one motivation the annotations answered have. A
+	// conversation has none, so where one is stated annotations alone are
+	// answered. Where none is, every annotation and every conversation that
+	// refers to the resource is.
 	Motivation *Motivation `json:"motivation,omitempty"`
-	// Offset How many of the annotations that refer to the resource are passed
-	// over before the page begins.
+	// Offset How many of what refers to the resource are passed over before the
+	// page begins.
 	Offset *int `json:"offset,omitempty"`
-	// Limit The most annotations a page has.
+	// Limit The most entries a page has.
 	Limit *int `json:"limit,omitempty"`
 }
 
@@ -7894,15 +8349,16 @@ func (v GetEventsResponse) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// GetReferencedByResponse One page of the annotations elsewhere that refer to
-// a resource.
+// GetReferencedByResponse One page of the annotations elsewhere, and the
+// conversations, that refer to a resource.
 type GetReferencedByResponse struct {
-	ReferencedBy []GetReferencedByResponseReferencedByItem `json:"referencedBy"`
-	// Total How many annotations refer to the resource in all, of the motivation
-	// the request states where it states one, and not only on this page.
+	ReferencedBy []IncomingReference `json:"referencedBy"`
+	// Total How many annotations and conversations refer to the resource in all,
+	// or annotations alone, of the motivation the request states, where it
+	// states one, and not only on this page.
 	Total int `json:"total"`
-	// Offset How many of the annotations that refer to the resource were passed
-	// over before this page, as the request stated.
+	// Offset How many of what refers to the resource were passed over before
+	// this page, as the request stated.
 	Offset int `json:"offset"`
 	// Limit The limit the page was made with.
 	Limit int `json:"limit"`
@@ -7914,26 +8370,6 @@ func (v GetReferencedByResponse) MarshalJSON() ([]byte, error) {
 	type written GetReferencedByResponse
 	v.ReferencedBy = listOf(v.ReferencedBy)
 	return json.Marshal(written(v))
-}
-
-type GetReferencedByResponseReferencedByItem struct {
-	// Id Reference annotation ID
-	Id AnnotationId `json:"id"`
-	// ResourceName Name of the resource containing the reference. Absent where
-	// no description of that resource is held, and where its name is empty.
-	ResourceName *string                                       `json:"resourceName,omitempty"`
-	Target       GetReferencedByResponseReferencedByItemTarget `json:"target"`
-}
-
-type GetReferencedByResponseReferencedByItemTarget struct {
-	// Source ID of resource containing the reference
-	Source   ResourceId                                            `json:"source"`
-	Selector GetReferencedByResponseReferencedByItemTargetSelector `json:"selector"`
-}
-
-type GetReferencedByResponseReferencedByItemTargetSelector struct {
-	// Exact The selected text that references this resource
-	Exact string `json:"exact"`
 }
 
 type GetResourceByTokenResponse struct {
@@ -7967,6 +8403,40 @@ func (v GetTagSchemasResponse) MarshalJSON() ([]byte, error) {
 	type written GetTagSchemasResponse
 	v.TagSchemas = listOf(v.TagSchemas)
 	return json.Marshal(written(v))
+}
+
+// GivenTextKind Which text a model is given beside a conversation: its
+// `instructions`, or its `tool-definitions`. Each is what the text's resource
+// was made as.
+type GivenTextKind string
+
+// The values of GivenTextKind.
+const (
+	GivenTextKindInstructions    GivenTextKind = "instructions"
+	GivenTextKindToolDefinitions GivenTextKind = "tool-definitions"
+)
+
+// Valid is whether e is one of GivenTextKind's values.
+func (e GivenTextKind) Valid() bool {
+	switch e {
+	case GivenTextKindInstructions, GivenTextKindToolDefinitions:
+		return true
+	}
+	return false
+}
+
+// GivenTextUpload The multipart upload of a text a model is given beside a
+// conversation: its instructions, or the definitions of its tools. A client
+// sends it to the gateway's `POST /given-texts`, which forwards it untouched
+// to the Archivist's route of the same path. The same text is one resource,
+// whoever sends it and for whichever conversation, so an upload says nothing
+// else of it.
+type GivenTextUpload struct {
+	MadeAs GivenTextKind `json:"madeAs"`
+	// File The text, in UTF-8. Tool definitions are JSON, spelled in any way:
+	// the knowledge base keeps them as canonical JSON, so that the same tools
+	// are the same text.
+	File Binary `json:"file"`
 }
 
 // GraphAnnotationNode An annotation's graph presence. The node IS the
@@ -8108,9 +8578,9 @@ type GraphSchema struct {
 	Nodes GraphSchemaNodes `json:"nodes"`
 	// Relationships Each kind of relationship the graph holds.
 	Relationships GraphSchemaRelationships `json:"relationships"`
-	// Stub A link's target the graph has not been given yet: a node of its kind
-	// that holds its key and the marker, `true`, and nothing else. A node
-	// without the marker is no stub.
+	// Stub What a relationship goes to and the graph has not been given yet: a
+	// node of its kind that holds its key and the marker, `true`, and nothing
+	// else. A node without the marker is no stub.
 	Stub GraphSchemaStub `json:"stub"`
 }
 
@@ -8125,6 +8595,13 @@ type GraphSchemaNodes struct {
 	// EntityType A kind of node: its label, the codec row it holds, the property
 	// it is one of its kind by, and the properties a reader finds one by.
 	EntityType GraphSchemaNodesResource `json:"entityType"`
+	// Conversation A kind of node: its label, the codec row it holds, the
+	// property it is one of its kind by, and the properties a reader finds one
+	// by.
+	Conversation GraphSchemaNodesResource `json:"conversation"`
+	// Turn A kind of node: its label, the codec row it holds, the property it is
+	// one of its kind by, and the properties a reader finds one by.
+	Turn GraphSchemaNodesResource `json:"turn"`
 }
 
 // GraphSchemaNodesResource A kind of node: its label, the codec row it holds,
@@ -8163,6 +8640,18 @@ type GraphSchemaRelationships struct {
 	// TaggedAs A kind of relationship: its type, the kind of node it goes from
 	// and the kind it goes to, and what it says.
 	TaggedAs GraphSchemaRelationshipsBelongsTo `json:"taggedAs"`
+	// PartOf A kind of relationship: its type, the kind of node it goes from and
+	// the kind it goes to, and what it says.
+	PartOf GraphSchemaRelationshipsBelongsTo `json:"partOf"`
+	// ComesAfter A kind of relationship: its type, the kind of node it goes from
+	// and the kind it goes to, and what it says.
+	ComesAfter GraphSchemaRelationshipsBelongsTo `json:"comesAfter"`
+	// HasMessage A kind of relationship: its type, the kind of node it goes from
+	// and the kind it goes to, and what it says.
+	HasMessage GraphSchemaRelationshipsBelongsTo `json:"hasMessage"`
+	// WasGiven A kind of relationship: its type, the kind of node it goes from
+	// and the kind it goes to, and what it says.
+	WasGiven GraphSchemaRelationshipsBelongsTo `json:"wasGiven"`
 }
 
 // GraphSchemaRelationshipsBelongsTo A kind of relationship: its type, the
@@ -8178,9 +8667,9 @@ type GraphSchemaRelationshipsBelongsTo struct {
 	Says string `json:"says"`
 }
 
-// GraphSchemaStub A link's target the graph has not been given yet: a node of
-// its kind that holds its key and the marker, `true`, and nothing else. A
-// node without the marker is no stub.
+// GraphSchemaStub What a relationship goes to and the graph has not been
+// given yet: a node of its kind that holds its key and the marker, `true`,
+// and nothing else. A node without the marker is no stub.
 type GraphSchemaStub struct {
 	// Node The kind of node a stub is, by its name under `nodes`.
 	Node string `json:"node"`
@@ -8479,6 +8968,33 @@ func (v IdentityUsersListResult) MarshalJSON() ([]byte, error) {
 // Image The container image a service runs, as a registry names it:
 // `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
 type Image string
+
+// IncomingReference What refers to a resource from elsewhere: an annotation,
+// or a conversation. Tell them apart by `kind`.
+type IncomingReference struct {
+	union[IncomingReferenceMember]
+}
+
+// IncomingReferenceMember is a member of IncomingReference:
+// AnnotationReference, ConversationReference.
+type IncomingReferenceMember interface {
+	memberOfIncomingReference()
+}
+
+// Discriminator is the `kind` this value states.
+func (u IncomingReference) Discriminator() (string, error) { return u.stated("kind") }
+
+// Member is the member this value is: the one whose schema admits it.
+func (u IncomingReference) Member() (any, error) {
+	return u.member("IncomingReference", incomingReferenceMembers)
+}
+
+// incomingReferenceMembers is what each member of IncomingReference admits,
+// and how a value of it is read.
+var incomingReferenceMembers = []unionMember{
+	{"AnnotationReference", readAs[AnnotationReference], []signature{{kind: objectKind, required: []string{"kind", "id", "target"}, fixed: []fixedValues{{"kind", []any{"annotation"}}}}}},
+	{"ConversationReference", readAs[ConversationReference], []signature{{kind: objectKind, required: []string{"kind", "conversationId"}, fixed: []fixedValues{{"kind", []any{"conversation"}}}}}},
+}
 
 // Inference The engines a machine uses for a knowledge base: the providers it
 // reaches, and the provider and model each job and each Librarian actor is
@@ -11649,6 +12165,28 @@ func (e LinkingJobParamsMotivation) Valid() bool {
 	return false
 }
 
+// ListConversationsResponse One page of the knowledge base's conversations.
+type ListConversationsResponse struct {
+	// Conversations The conversation with the latest turn first, and by id where
+	// two were added to at one moment.
+	Conversations []ConversationSummary `json:"conversations"`
+	// Total How many conversations the request asks for in all, and not only on
+	// this page.
+	Total int `json:"total"`
+	// Offset How many were passed over before this page, as the request stated.
+	Offset int `json:"offset"`
+	// Limit The limit the page was made with.
+	Limit int `json:"limit"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ListConversationsResponse) MarshalJSON() ([]byte, error) {
+	type written ListConversationsResponse
+	v.Conversations = listOf(v.Conversations)
+	return json.Marshal(written(v))
+}
+
 type ListResourcesResponse struct {
 	Resources []ResourceDescriptor `json:"resources"`
 	Total     int                  `json:"total"`
@@ -11892,6 +12430,29 @@ func (v LogsFollowResult) MarshalJSON() ([]byte, error) {
 	type written LogsFollowResult
 	v.Services = listOf(v.Services)
 	return json.Marshal(written(v))
+}
+
+// MadeAs What a resource was made as, when it was made for a conversation: a
+// `message` of one, or a text a model was given, its `instructions` or its
+// `tool-definitions`. It is the Archivist's word, written when the resource
+// is made, and names no conversation: which one points to the resource is in
+// the conversation's own log.
+type MadeAs string
+
+// The values of MadeAs.
+const (
+	MadeAsMessage         MadeAs = "message"
+	MadeAsInstructions    MadeAs = "instructions"
+	MadeAsToolDefinitions MadeAs = "tool-definitions"
+)
+
+// Valid is whether e is one of MadeAs's values.
+func (e MadeAs) Valid() bool {
+	switch e {
+	case MadeAsMessage, MadeAsInstructions, MadeAsToolDefinitions:
+		return true
+	}
+	return false
 }
 
 // MarkArchiveCommand Bus command to archive a resource.
@@ -12258,6 +12819,22 @@ func (u MarkJobResult) Member() (any, error) { return u.member("MarkJobResult", 
 var markJobResultMembers = []unionMember{
 	{"MarkJobDone", readAs[MarkJobDone], []signature{{kind: objectKind, required: []string{"found", "persisted"}, allowed: []string{"found", "persisted", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}}},
 	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
+}
+
+// MarkNameConversationCommand Bus command to name a conversation, in place of
+// any name it has.
+type MarkNameConversationCommand struct {
+	ConversationId ConversationId `json:"conversationId"`
+	// Name What the conversation is called.
+	Name string `json:"name"`
+	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
+	// Clients do not set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 }
 
 // MarkRequestedEvent Emitted when the user requests a new mark (annotation)
@@ -13027,6 +13604,34 @@ func (e MemoryVectorsConfigType) Valid() bool {
 	return false
 }
 
+// MessageUpload The multipart upload of a turn with its message. A client
+// sends it to the gateway's `PUT
+// /conversations/{conversationId}/turns/{turnId}`, which forwards it
+// untouched to the Archivist's route of the same path. The Archivist makes
+// the message a resource, chooses where its file goes, and adds the turn. The
+// two ids of the path name the turn, so an upload sent again under them is
+// the same one.
+type MessageUpload struct {
+	// Name The message's name, as its resource has it. The first turn's is the
+	// conversation's title until the conversation is named.
+	Name string `json:"name"`
+	// File The message's bytes, as the part carries them.
+	File Binary `json:"file"`
+	// Format Media type of the message (e.g. text/markdown)
+	Format string `json:"format"`
+	// PriorTurnId The turn this one comes after. Absent for a turn that comes
+	// after none: the conversation's first, or a second beginning of it.
+	PriorTurnId *TurnId `json:"priorTurnId,omitempty"`
+	// RunId The run of a model that made the message. The turn ends it. Absent
+	// when no run did.
+	RunId *RunId `json:"runId,omitempty"`
+	// Instrument What the message was written with, when the uploader says: a
+	// JSON-stringified array of Instrument, never empty. The knowledge base
+	// records it on the event that makes the resource and on the one that adds
+	// the turn, as the uploader's own word.
+	Instrument *string `json:"instrument,omitempty"`
+}
+
 // Metadata What names a document, as Kubernetes names an object. Documents
 // refer to one another by `name`.
 type Metadata struct {
@@ -13303,6 +13908,7 @@ const (
 	OperationNameBrowseProfilesRequested          OperationName = "browse:profiles-requested"
 	OperationNameBrowseKbRequested                OperationName = "browse:kb-requested"
 	OperationNameBrowseDirectoryRequested         OperationName = "browse:directory-requested"
+	OperationNameBrowseConversationsRequested     OperationName = "browse:conversations-requested"
 	OperationNameFrameAddEntityType               OperationName = "frame:add-entity-type"
 	OperationNameFrameAddTagSchema                OperationName = "frame:add-tag-schema"
 	OperationNameGatherRequested                  OperationName = "gather:requested"
@@ -13316,12 +13922,17 @@ const (
 	OperationNameJobLimitsRequested               OperationName = "job:limits-requested"
 	OperationNameJobCancelRequested               OperationName = "job:cancel-requested"
 	OperationNameJobClaim                         OperationName = "job:claim"
+	OperationNameConversationStartRun             OperationName = "conversation:start-run"
+	OperationNameConversationCallTools            OperationName = "conversation:call-tools"
+	OperationNameConversationReturnTool           OperationName = "conversation:return-tool"
+	OperationNameConversationEndRun               OperationName = "conversation:end-run"
 	OperationNameMarkCreateRequest                OperationName = "mark:create-request"
 	OperationNameMarkCommit                       OperationName = "mark:commit"
 	OperationNameMarkDelete                       OperationName = "mark:delete"
 	OperationNameMarkArchive                      OperationName = "mark:archive"
 	OperationNameMarkUnarchive                    OperationName = "mark:unarchive"
 	OperationNameMarkUpdateEntityTypes            OperationName = "mark:update-entity-types"
+	OperationNameMarkNameConversation             OperationName = "mark:name-conversation"
 	OperationNameMatchSearchRequested             OperationName = "match:search-requested"
 	OperationNameMatchResourcesRequested          OperationName = "match:resources-requested"
 	OperationNameMatchLimitsRequested             OperationName = "match:limits-requested"
@@ -13333,12 +13944,13 @@ const (
 	OperationNameYieldCloneCreate                 OperationName = "yield:clone-create"
 	OperationNameYieldCloneResourceRequested      OperationName = "yield:clone-resource-requested"
 	OperationNameYieldCloneTokenRequested         OperationName = "yield:clone-token-requested"
+	OperationNameYieldAddTurn                     OperationName = "yield:add-turn"
 )
 
 // Valid is whether e is one of OperationName's values.
 func (e OperationName) Valid() bool {
 	switch e {
-	case OperationNameBindUpdateBody, OperationNameBrowseResourceRequested, OperationNameBrowseResourcesRequested, OperationNameBrowseAnnotationRequested, OperationNameBrowseAnnotationHistoryRequested, OperationNameBrowseEventsRequested, OperationNameBrowseEntityTypesRequested, OperationNameBrowseTagSchemasRequested, OperationNameBrowseEnginesRequested, OperationNameBrowseProfilesRequested, OperationNameBrowseKbRequested, OperationNameBrowseDirectoryRequested, OperationNameFrameAddEntityType, OperationNameFrameAddTagSchema, OperationNameGatherRequested, OperationNameGatherResourceRequested, OperationNameGatherSummaryRequested, OperationNameGatherReferencedByRequested, OperationNameGatherLimitsRequested, OperationNameJobCreate, OperationNameJobStatusRequested, OperationNameJobListRequested, OperationNameJobLimitsRequested, OperationNameJobCancelRequested, OperationNameJobClaim, OperationNameMarkCreateRequest, OperationNameMarkCommit, OperationNameMarkDelete, OperationNameMarkArchive, OperationNameMarkUnarchive, OperationNameMarkUpdateEntityTypes, OperationNameMatchSearchRequested, OperationNameMatchResourcesRequested, OperationNameMatchLimitsRequested, OperationNameWeaveRebuild, OperationNameSmeltRebuildAnchors, OperationNameYieldCreate, OperationNameYieldClonePersist, OperationNameYieldUpdate, OperationNameYieldCloneCreate, OperationNameYieldCloneResourceRequested, OperationNameYieldCloneTokenRequested:
+	case OperationNameBindUpdateBody, OperationNameBrowseResourceRequested, OperationNameBrowseResourcesRequested, OperationNameBrowseAnnotationRequested, OperationNameBrowseAnnotationHistoryRequested, OperationNameBrowseEventsRequested, OperationNameBrowseEntityTypesRequested, OperationNameBrowseTagSchemasRequested, OperationNameBrowseEnginesRequested, OperationNameBrowseProfilesRequested, OperationNameBrowseKbRequested, OperationNameBrowseDirectoryRequested, OperationNameBrowseConversationsRequested, OperationNameFrameAddEntityType, OperationNameFrameAddTagSchema, OperationNameGatherRequested, OperationNameGatherResourceRequested, OperationNameGatherSummaryRequested, OperationNameGatherReferencedByRequested, OperationNameGatherLimitsRequested, OperationNameJobCreate, OperationNameJobStatusRequested, OperationNameJobListRequested, OperationNameJobLimitsRequested, OperationNameJobCancelRequested, OperationNameJobClaim, OperationNameConversationStartRun, OperationNameConversationCallTools, OperationNameConversationReturnTool, OperationNameConversationEndRun, OperationNameMarkCreateRequest, OperationNameMarkCommit, OperationNameMarkDelete, OperationNameMarkArchive, OperationNameMarkUnarchive, OperationNameMarkUpdateEntityTypes, OperationNameMarkNameConversation, OperationNameMatchSearchRequested, OperationNameMatchResourcesRequested, OperationNameMatchLimitsRequested, OperationNameWeaveRebuild, OperationNameSmeltRebuildAnchors, OperationNameYieldCreate, OperationNameYieldClonePersist, OperationNameYieldUpdate, OperationNameYieldCloneCreate, OperationNameYieldCloneResourceRequested, OperationNameYieldCloneTokenRequested, OperationNameYieldAddTurn:
 		return true
 	}
 	return false
@@ -13796,6 +14408,41 @@ type PutBinaryRequest struct {
 	ArchiveOriginal *bool
 }
 
+// PutGivenTextRequest What uploading a text a model is given is handed: its
+// bytes, and which text it is. GivenTextUpload is the multipart body the
+// content transport sends of it.
+type PutGivenTextRequest struct {
+	MadeAs GivenTextKind
+	// File The text's bytes, opened for each sending of the upload.
+	File ByteSource
+}
+
+// PutMessageRequest What uploading a turn with its message is handed beside
+// the conversation's id and the turn's: the message's bytes, and what the
+// upload states of them and of the turn. Each member is as a caller holds it;
+// MessageUpload is the multipart body the content transport sends of it.
+type PutMessageRequest struct {
+	// Name The message's name, as its resource has it. The first turn's is the
+	// conversation's title until the conversation is named.
+	Name string
+	// File The message's bytes, opened for each sending of the upload: the
+	// multipart body's `file` part each time.
+	File ByteSource
+	// Format Media type of the message (e.g. text/markdown)
+	Format string
+	// PriorTurnId The turn this one comes after. Absent for a turn that comes
+	// after none: the conversation's first, or a second beginning of it.
+	PriorTurnId *TurnId
+	// RunId The run of a model that made the message. The turn ends it. Absent
+	// when no run did.
+	RunId *RunId
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument
+}
+
 // PutRepresentationRequest What uploading one more file of a resource is
 // handed: its bytes, and what the upload states of them. RepresentationUpload
 // is the multipart body the content transport sends of it.
@@ -14056,13 +14703,15 @@ func (e ReconciledSpanUniqueMatchAnchorMethod) Valid() bool {
 // definitions/tables/client/surface.ml's `gather.referencedBy` cases state
 // what is sent for one left out.
 type ReferencedByFilters struct {
-	// Motivation The one motivation the annotations answered have. Every
-	// annotation that refers to the resource is answered where none is stated.
+	// Motivation The one motivation the annotations answered have. A
+	// conversation has none, so where one is stated annotations alone are
+	// answered. Where none is, every annotation and every conversation that
+	// refers to the resource is.
 	Motivation *Motivation `json:"motivation,omitempty"`
-	// Offset How many of the annotations that refer to the resource are passed
-	// over before the page begins.
+	// Offset How many of what refers to the resource are passed over before the
+	// page begins.
 	Offset *int `json:"offset,omitempty"`
-	// Limit The most annotations a page has.
+	// Limit The most entries a page has.
 	Limit *int `json:"limit,omitempty"`
 }
 
@@ -14347,6 +14996,14 @@ type ResourceArchivedPayload struct {
 	Reason *string `json:"reason,omitempty"`
 }
 
+// ResourceAtChecksum A resource, and the content it had when it was pointed
+// to: the checksum of its display, as the Archivist read it from its record.
+type ResourceAtChecksum struct {
+	ResourceId ResourceId `json:"resourceId"`
+	// ContentChecksum SHA-256 of the content
+	ContentChecksum string `json:"contentChecksum"`
+}
+
 // ResourceClonedPayload Payload for yield:cloned domain event
 type ResourceClonedPayload struct {
 	Name            string        `json:"name"`
@@ -14401,6 +15058,11 @@ type ResourceCreatedPayload struct {
 	// as the create stated them. The resource's descriptor carries the same.
 	// Absent when the create stated none.
 	OriginatedFrom *ResourceOrigin `json:"originatedFrom,omitempty"`
+	// MadeAs What this resource was made as, when it was made for a
+	// conversation. The Archivist's own word, of an upload that only it may make
+	// one by: no other command or upload carries it. Absent for any other
+	// resource.
+	MadeAs *MadeAs `json:"madeAs,omitempty"`
 	// Generator Who made this resource: the verified emitter of the create, a
 	// person or software alike. Set by the knowledge base at write time, never
 	// sent by the emitter.
@@ -14484,6 +15146,11 @@ type ResourceDescriptor struct {
 	EntityTypes *[]string `json:"entityTypes,omitempty"`
 	// IsDraft Application-specific: Whether this resource is a draft
 	IsDraft *bool `json:"isDraft,omitempty"`
+	// MadeAs What the resource was made as, when it was made for a conversation,
+	// as its `yield:created` records it. Absent for any other: a clone of a
+	// message is a document of its own, and a document a turn points to stays
+	// one.
+	MadeAs *MadeAs `json:"madeAs,omitempty"`
 	// SourceAnnotationId Application-specific: ID of annotation that triggered
 	// generation
 	SourceAnnotationId *AnnotationId `json:"sourceAnnotationId,omitempty"`
@@ -15154,6 +15821,36 @@ func (v RootsListResult) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
+// RunEnd How a run ended without an answer: it `failed`, or somebody
+// `stopped` it. A run that answers is ended by its turn.
+type RunEnd string
+
+// The values of RunEnd.
+const (
+	RunEndFailed  RunEnd = "failed"
+	RunEndStopped RunEnd = "stopped"
+)
+
+// Valid is whether e is one of RunEnd's values.
+func (e RunEnd) Valid() bool {
+	switch e {
+	case RunEndFailed, RunEndStopped:
+		return true
+	}
+	return false
+}
+
+// RunEndedPayload Payload for conversation:run-ended domain event: a run
+// ended without an answer.
+type RunEndedPayload struct {
+	ConversationId ConversationId `json:"conversationId"`
+	RunId          RunId          `json:"runId"`
+	Outcome        RunEnd         `json:"outcome"`
+	// Reason Why, in words: a failure's message, or what cut the run off. Absent
+	// when there is nothing to say.
+	Reason *string `json:"reason,omitempty"`
+}
+
 // RunInstance A run's instance, by the name its caller gave it: unique among
 // the target's instances that run on this machine. A second dispatcher beside
 // the first is another instance. The launcher names the instance's container
@@ -15184,6 +15881,36 @@ func (e RunService) Valid() bool {
 		return true
 	}
 	return false
+}
+
+// RunStartedPayload Payload for conversation:run-started domain event: a
+// model was given a conversation to answer. With the texts it was given, the
+// turns from the oldest it was shown to the one it answers, and the calls and
+// results of their runs, what it read can be put together again.
+type RunStartedPayload struct {
+	ConversationId ConversationId `json:"conversationId"`
+	RunId          RunId          `json:"runId"`
+	// AnswersTurnId The turn the run answers.
+	AnswersTurnId TurnId `json:"answersTurnId"`
+	// Given Each text the model was given beside the conversation, its
+	// instructions and its tool definitions, in the order it was given them.
+	// Empty when it was given none.
+	Given []ResourceAtChecksum `json:"given"`
+	// ShownFromTurnId The oldest turn whose message the model was shown: a turn
+	// on the way back from the one it answers, or that one.
+	ShownFromTurnId TurnId `json:"shownFromTurnId"`
+	// CallsShownFromTurnId The oldest turn from which on the model was also
+	// shown the tool calls and results of the runs that made the messages it was
+	// shown. Absent when it was shown none.
+	CallsShownFromTurnId *TurnId `json:"callsShownFromTurnId,omitempty"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v RunStartedPayload) MarshalJSON() ([]byte, error) {
+	type written RunStartedPayload
+	v.Given = listOf(v.Given)
+	return json.Marshal(written(v))
 }
 
 // Runner Who runs a daemon: the launcher, from `image` with `resources`, or
@@ -15380,6 +16107,11 @@ type ScoredResource struct {
 	EntityTypes *[]string `json:"entityTypes,omitempty"`
 	// IsDraft Application-specific: Whether this resource is a draft
 	IsDraft *bool `json:"isDraft,omitempty"`
+	// MadeAs What the resource was made as, when it was made for a conversation,
+	// as its `yield:created` records it. Absent for any other: a clone of a
+	// message is a document of its own, and a document a turn points to stays
+	// one.
+	MadeAs *MadeAs `json:"madeAs,omitempty"`
 	// SourceAnnotationId Application-specific: ID of annotation that triggered
 	// generation
 	SourceAnnotationId *AnnotationId `json:"sourceAnnotationId,omitempty"`
@@ -17139,15 +17871,16 @@ type SmelterAppliedFollowsItem string
 
 // The values of SmelterAppliedFollowsItem.
 const (
-	SmelterAppliedFollowsItemResource   SmelterAppliedFollowsItem = "resource"
-	SmelterAppliedFollowsItemVocabulary SmelterAppliedFollowsItem = "vocabulary"
-	SmelterAppliedFollowsItemPrincipal  SmelterAppliedFollowsItem = "principal"
+	SmelterAppliedFollowsItemResource     SmelterAppliedFollowsItem = "resource"
+	SmelterAppliedFollowsItemVocabulary   SmelterAppliedFollowsItem = "vocabulary"
+	SmelterAppliedFollowsItemPrincipal    SmelterAppliedFollowsItem = "principal"
+	SmelterAppliedFollowsItemConversation SmelterAppliedFollowsItem = "conversation"
 )
 
 // Valid is whether e is one of SmelterAppliedFollowsItem's values.
 func (e SmelterAppliedFollowsItem) Valid() bool {
 	switch e {
-	case SmelterAppliedFollowsItemResource, SmelterAppliedFollowsItemVocabulary, SmelterAppliedFollowsItemPrincipal:
+	case SmelterAppliedFollowsItemResource, SmelterAppliedFollowsItemVocabulary, SmelterAppliedFollowsItemPrincipal, SmelterAppliedFollowsItemConversation:
 		return true
 	}
 	return false
@@ -17886,6 +18619,7 @@ const (
 	SupportedMediaTypeAudioWebm                                                            SupportedMediaType = "audio/webm"
 	SupportedMediaTypeAudioAac                                                             SupportedMediaType = "audio/aac"
 	SupportedMediaTypeAudioFlac                                                            SupportedMediaType = "audio/flac"
+	SupportedMediaTypeAudioMp4                                                             SupportedMediaType = "audio/mp4"
 	SupportedMediaTypeTextJavascript                                                       SupportedMediaType = "text/javascript"
 	SupportedMediaTypeApplicationJavascript                                                SupportedMediaType = "application/javascript"
 	SupportedMediaTypeTextXTypescript                                                      SupportedMediaType = "text/x-typescript"
@@ -17911,7 +18645,7 @@ const (
 // Valid is whether e is one of SupportedMediaType's values.
 func (e SupportedMediaType) Valid() bool {
 	switch e {
-	case SupportedMediaTypeTextPlain, SupportedMediaTypeTextMarkdown, SupportedMediaTypeTextHtml, SupportedMediaTypeTextCss, SupportedMediaTypeTextCsv, SupportedMediaTypeTextXml, SupportedMediaTypeApplicationJson, SupportedMediaTypeApplicationXml, SupportedMediaTypeApplicationYaml, SupportedMediaTypeApplicationXYaml, SupportedMediaTypeApplicationPdf, SupportedMediaTypeApplicationMsword, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentWordprocessingmlDocument, SupportedMediaTypeApplicationVndMsExcel, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentSpreadsheetmlSheet, SupportedMediaTypeApplicationVndMsPowerpoint, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentPresentationmlPresentation, SupportedMediaTypeApplicationZip, SupportedMediaTypeApplicationGzip, SupportedMediaTypeApplicationXTar, SupportedMediaTypeApplicationX7zCompressed, SupportedMediaTypeApplicationOctetStream, SupportedMediaTypeApplicationWasm, SupportedMediaTypeImagePng, SupportedMediaTypeImageJpeg, SupportedMediaTypeImageGif, SupportedMediaTypeImageWebp, SupportedMediaTypeImageSvgPlusXml, SupportedMediaTypeImageBmp, SupportedMediaTypeImageTiff, SupportedMediaTypeImageXIcon, SupportedMediaTypeApplicationVndAppleDrawing, SupportedMediaTypeVideoMp4, SupportedMediaTypeVideoMpeg, SupportedMediaTypeVideoWebm, SupportedMediaTypeVideoOgg, SupportedMediaTypeVideoQuicktime, SupportedMediaTypeVideoXMsvideo, SupportedMediaTypeAudioMpeg, SupportedMediaTypeAudioWav, SupportedMediaTypeAudioOgg, SupportedMediaTypeAudioWebm, SupportedMediaTypeAudioAac, SupportedMediaTypeAudioFlac, SupportedMediaTypeTextJavascript, SupportedMediaTypeApplicationJavascript, SupportedMediaTypeTextXTypescript, SupportedMediaTypeApplicationTypescript, SupportedMediaTypeTextXPython, SupportedMediaTypeTextXJava, SupportedMediaTypeTextXC, SupportedMediaTypeTextXCPlusPlus, SupportedMediaTypeTextXCsharp, SupportedMediaTypeTextXGo, SupportedMediaTypeTextXRust, SupportedMediaTypeTextXRuby, SupportedMediaTypeTextXPhp, SupportedMediaTypeTextXSwift, SupportedMediaTypeTextXKotlin, SupportedMediaTypeTextXShell, SupportedMediaTypeFontWoff, SupportedMediaTypeFontWoff2, SupportedMediaTypeFontTtf, SupportedMediaTypeFontOtf:
+	case SupportedMediaTypeTextPlain, SupportedMediaTypeTextMarkdown, SupportedMediaTypeTextHtml, SupportedMediaTypeTextCss, SupportedMediaTypeTextCsv, SupportedMediaTypeTextXml, SupportedMediaTypeApplicationJson, SupportedMediaTypeApplicationXml, SupportedMediaTypeApplicationYaml, SupportedMediaTypeApplicationXYaml, SupportedMediaTypeApplicationPdf, SupportedMediaTypeApplicationMsword, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentWordprocessingmlDocument, SupportedMediaTypeApplicationVndMsExcel, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentSpreadsheetmlSheet, SupportedMediaTypeApplicationVndMsPowerpoint, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentPresentationmlPresentation, SupportedMediaTypeApplicationZip, SupportedMediaTypeApplicationGzip, SupportedMediaTypeApplicationXTar, SupportedMediaTypeApplicationX7zCompressed, SupportedMediaTypeApplicationOctetStream, SupportedMediaTypeApplicationWasm, SupportedMediaTypeImagePng, SupportedMediaTypeImageJpeg, SupportedMediaTypeImageGif, SupportedMediaTypeImageWebp, SupportedMediaTypeImageSvgPlusXml, SupportedMediaTypeImageBmp, SupportedMediaTypeImageTiff, SupportedMediaTypeImageXIcon, SupportedMediaTypeApplicationVndAppleDrawing, SupportedMediaTypeVideoMp4, SupportedMediaTypeVideoMpeg, SupportedMediaTypeVideoWebm, SupportedMediaTypeVideoOgg, SupportedMediaTypeVideoQuicktime, SupportedMediaTypeVideoXMsvideo, SupportedMediaTypeAudioMpeg, SupportedMediaTypeAudioWav, SupportedMediaTypeAudioOgg, SupportedMediaTypeAudioWebm, SupportedMediaTypeAudioAac, SupportedMediaTypeAudioFlac, SupportedMediaTypeAudioMp4, SupportedMediaTypeTextJavascript, SupportedMediaTypeApplicationJavascript, SupportedMediaTypeTextXTypescript, SupportedMediaTypeApplicationTypescript, SupportedMediaTypeTextXPython, SupportedMediaTypeTextXJava, SupportedMediaTypeTextXC, SupportedMediaTypeTextXCPlusPlus, SupportedMediaTypeTextXCsharp, SupportedMediaTypeTextXGo, SupportedMediaTypeTextXRust, SupportedMediaTypeTextXRuby, SupportedMediaTypeTextXPhp, SupportedMediaTypeTextXSwift, SupportedMediaTypeTextXKotlin, SupportedMediaTypeTextXShell, SupportedMediaTypeFontWoff, SupportedMediaTypeFontWoff2, SupportedMediaTypeFontTtf, SupportedMediaTypeFontOtf:
 		return true
 	}
 	return false
@@ -18328,6 +19062,129 @@ func (e TextualBodyType) Valid() bool {
 	return false
 }
 
+// ToolArgument A value within a tool call's arguments: any JSON, with no
+// member, at any depth, under a name a credential goes by.
+type ToolArgument any
+
+// ToolArguments A tool call's arguments, by name, as the model gave them, in
+// no model API's shape. A member under a name a credential goes by is
+// refused, however deep in them it is; a credential under any other name is
+// recorded as any argument is.
+type ToolArguments map[string]ToolArgument
+
+// ToolCall A model's call of a tool: which tool, and with what.
+type ToolCall struct {
+	CallId CallId `json:"callId"`
+	// Tool The tool's name, as the model was given it.
+	Tool      string        `json:"tool"`
+	Arguments ToolArguments `json:"arguments"`
+}
+
+// ToolCallMade A tool call of a run, with what became of it.
+type ToolCallMade struct {
+	CallId CallId `json:"callId"`
+	// Tool The tool's name, as the model was given it.
+	Tool      string        `json:"tool"`
+	Arguments ToolArguments `json:"arguments"`
+	// Result What became of it. Absent until that is recorded: the call was cut
+	// off, or is under way.
+	Result *ToolCallResult `json:"result,omitempty"`
+}
+
+// ToolCallOutcome What became of a tool call: the tool `returned`, it
+// `failed`, or the person `declined` the call, so that it was never made.
+type ToolCallOutcome string
+
+// The values of ToolCallOutcome.
+const (
+	ToolCallOutcomeReturned ToolCallOutcome = "returned"
+	ToolCallOutcomeFailed   ToolCallOutcome = "failed"
+	ToolCallOutcomeDeclined ToolCallOutcome = "declined"
+)
+
+// Valid is whether e is one of ToolCallOutcome's values.
+func (e ToolCallOutcome) Valid() bool {
+	switch e {
+	case ToolCallOutcomeReturned, ToolCallOutcomeFailed, ToolCallOutcomeDeclined:
+		return true
+	}
+	return false
+}
+
+// ToolCallResult What became of a tool call, and what the model was told, as
+// the conversation's log recorded it.
+type ToolCallResult struct {
+	Outcome ToolCallOutcome `json:"outcome"`
+	// Told What the model was told of it, word for word: the tool's result, its
+	// failure, or that the person declined.
+	Told string `json:"told"`
+	// By Who recorded it: the event's `userId`.
+	By Agent `json:"by"`
+	// Instrument What they recorded it with, by their own account: the
+	// application, or the program that ran the tool. Absent when they said
+	// nothing.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	// Returned When it was recorded.
+	Returned string `json:"returned"`
+}
+
+// ToolCallsMade The tools a model called at once in a run, and what it said
+// beside them.
+type ToolCallsMade struct {
+	// Said What the model said beside its calls, in its own words. Absent when
+	// it said nothing.
+	Said *string `json:"said,omitempty"`
+	// Calls Each call, in the order the model made them.
+	Calls []ToolCallMade `json:"calls"`
+	// By Who recorded the calls: the event's `userId`.
+	By Agent `json:"by"`
+	// Instrument What the calls were made with, by their own account. Absent
+	// when they said nothing.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	// Called When the calls were recorded, before any was run.
+	Called string `json:"called"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ToolCallsMade) MarshalJSON() ([]byte, error) {
+	type written ToolCallsMade
+	v.Calls = listOf(v.Calls)
+	return json.Marshal(written(v))
+}
+
+// ToolReturnedPayload Payload for conversation:tool-returned domain event:
+// what became of one tool call, and what the model was told.
+type ToolReturnedPayload struct {
+	ConversationId ConversationId  `json:"conversationId"`
+	RunId          RunId           `json:"runId"`
+	CallId         CallId          `json:"callId"`
+	Outcome        ToolCallOutcome `json:"outcome"`
+	// Told What the model was told of it, word for word: the tool's result, its
+	// failure, or that the person declined.
+	Told string `json:"told"`
+}
+
+// ToolsCalledPayload Payload for conversation:tools-called domain event: a
+// model called tools, all at once. It is recorded before any of them is run.
+type ToolsCalledPayload struct {
+	ConversationId ConversationId `json:"conversationId"`
+	RunId          RunId          `json:"runId"`
+	// Said What the model said beside its calls, in its own words. Absent when
+	// it said nothing.
+	Said *string `json:"said,omitempty"`
+	// Calls Each call, in the order the model made them.
+	Calls []ToolCall `json:"calls"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ToolsCalledPayload) MarshalJSON() ([]byte, error) {
+	type written ToolsCalledPayload
+	v.Calls = listOf(v.Calls)
+	return json.Marshal(written(v))
+}
+
 // TraceCarrier A W3C trace context, as a relayed frame's trace field carries
 // it (definitions/tables/bus/registry.ml `trace`) and a held job states it as
 // its `trace`: the trace a frame was sent under, so its reader's work is
@@ -18337,6 +19194,22 @@ type TraceCarrier struct {
 	Traceparent string `json:"traceparent"`
 	// Tracestate W3C `tracestate`, when the trace has one.
 	Tracestate *string `json:"tracestate,omitempty"`
+}
+
+// TurnAddedPayload Payload for yield:turn-added domain event: a message
+// joined a conversation.
+type TurnAddedPayload struct {
+	ConversationId ConversationId `json:"conversationId"`
+	TurnId         TurnId         `json:"turnId"`
+	// PriorTurnId The turn this one comes after. Absent for a turn that comes
+	// after none: the conversation's first, or a second beginning of it.
+	PriorTurnId *TurnId `json:"priorTurnId,omitempty"`
+	// Message The resource that is the turn's message, and the content it then
+	// had.
+	Message ResourceAtChecksum `json:"message"`
+	// RunId The run of a model that made the message. The turn ends it. Absent
+	// when no run did.
+	RunId *RunId `json:"runId,omitempty"`
 }
 
 // UnitCursor The furthest a single unit got, and what it had counted when it
@@ -18400,6 +19273,7 @@ const (
 	UnscopedChannelNameYieldCloned                      UnscopedChannelName = "yield:cloned"
 	UnscopedChannelNameYieldUpdated                     UnscopedChannelName = "yield:updated"
 	UnscopedChannelNameYieldMoved                       UnscopedChannelName = "yield:moved"
+	UnscopedChannelNameYieldTurnAdded                   UnscopedChannelName = "yield:turn-added"
 	UnscopedChannelNameYieldCreate                      UnscopedChannelName = "yield:create"
 	UnscopedChannelNameYieldClonePersist                UnscopedChannelName = "yield:clone-persist"
 	UnscopedChannelNameYieldUpdate                      UnscopedChannelName = "yield:update"
@@ -18419,6 +19293,10 @@ const (
 	UnscopedChannelNameYieldCloneResourceFailed         UnscopedChannelName = "yield:clone-resource-failed"
 	UnscopedChannelNameYieldCloneCreated                UnscopedChannelName = "yield:clone-created"
 	UnscopedChannelNameYieldCloneCreateFailed           UnscopedChannelName = "yield:clone-create-failed"
+	UnscopedChannelNameYieldAddTurn                     UnscopedChannelName = "yield:add-turn"
+	UnscopedChannelNameYieldAddTurnOk                   UnscopedChannelName = "yield:add-turn-ok"
+	UnscopedChannelNameYieldAddTurnFailed               UnscopedChannelName = "yield:add-turn-failed"
+	UnscopedChannelNameMarkConversationNamed            UnscopedChannelName = "mark:conversation-named"
 	UnscopedChannelNameMarkCreateRequest                UnscopedChannelName = "mark:create-request"
 	UnscopedChannelNameMarkDelete                       UnscopedChannelName = "mark:delete"
 	UnscopedChannelNameMarkUpdateBody                   UnscopedChannelName = "mark:update-body"
@@ -18438,6 +19316,9 @@ const (
 	UnscopedChannelNameMarkUnarchiveFailed              UnscopedChannelName = "mark:unarchive-failed"
 	UnscopedChannelNameMarkUpdateEntityTypesOk          UnscopedChannelName = "mark:update-entity-types-ok"
 	UnscopedChannelNameMarkUpdateEntityTypesFailed      UnscopedChannelName = "mark:update-entity-types-failed"
+	UnscopedChannelNameMarkNameConversation             UnscopedChannelName = "mark:name-conversation"
+	UnscopedChannelNameMarkNameConversationOk           UnscopedChannelName = "mark:name-conversation-ok"
+	UnscopedChannelNameMarkNameConversationFailed       UnscopedChannelName = "mark:name-conversation-failed"
 	UnscopedChannelNameMarkBodyUpdateFailed             UnscopedChannelName = "mark:body-update-failed"
 	UnscopedChannelNameMarkRequested                    UnscopedChannelName = "mark:requested"
 	UnscopedChannelNameMarkSubmit                       UnscopedChannelName = "mark:submit"
@@ -18516,6 +19397,9 @@ const (
 	UnscopedChannelNameBrowseDirectoryRequested         UnscopedChannelName = "browse:directory-requested"
 	UnscopedChannelNameBrowseDirectoryResult            UnscopedChannelName = "browse:directory-result"
 	UnscopedChannelNameBrowseDirectoryFailed            UnscopedChannelName = "browse:directory-failed"
+	UnscopedChannelNameBrowseConversationsRequested     UnscopedChannelName = "browse:conversations-requested"
+	UnscopedChannelNameBrowseConversationsResult        UnscopedChannelName = "browse:conversations-result"
+	UnscopedChannelNameBrowseConversationsFailed        UnscopedChannelName = "browse:conversations-failed"
 	UnscopedChannelNameBrowseClick                      UnscopedChannelName = "browse:click"
 	UnscopedChannelNameBrowseResourceOpen               UnscopedChannelName = "browse:resource-open"
 	UnscopedChannelNameBrowseResourceViewed             UnscopedChannelName = "browse:resource-viewed"
@@ -18560,6 +19444,22 @@ const (
 	UnscopedChannelNameJobClaimFailed                   UnscopedChannelName = "job:claim-failed"
 	UnscopedChannelNameJobCancelOk                      UnscopedChannelName = "job:cancel-ok"
 	UnscopedChannelNameJobCancelFailed                  UnscopedChannelName = "job:cancel-failed"
+	UnscopedChannelNameConversationRunStarted           UnscopedChannelName = "conversation:run-started"
+	UnscopedChannelNameConversationToolsCalled          UnscopedChannelName = "conversation:tools-called"
+	UnscopedChannelNameConversationToolReturned         UnscopedChannelName = "conversation:tool-returned"
+	UnscopedChannelNameConversationRunEnded             UnscopedChannelName = "conversation:run-ended"
+	UnscopedChannelNameConversationStartRun             UnscopedChannelName = "conversation:start-run"
+	UnscopedChannelNameConversationStartRunOk           UnscopedChannelName = "conversation:start-run-ok"
+	UnscopedChannelNameConversationStartRunFailed       UnscopedChannelName = "conversation:start-run-failed"
+	UnscopedChannelNameConversationCallTools            UnscopedChannelName = "conversation:call-tools"
+	UnscopedChannelNameConversationCallToolsOk          UnscopedChannelName = "conversation:call-tools-ok"
+	UnscopedChannelNameConversationCallToolsFailed      UnscopedChannelName = "conversation:call-tools-failed"
+	UnscopedChannelNameConversationReturnTool           UnscopedChannelName = "conversation:return-tool"
+	UnscopedChannelNameConversationReturnToolOk         UnscopedChannelName = "conversation:return-tool-ok"
+	UnscopedChannelNameConversationReturnToolFailed     UnscopedChannelName = "conversation:return-tool-failed"
+	UnscopedChannelNameConversationEndRun               UnscopedChannelName = "conversation:end-run"
+	UnscopedChannelNameConversationEndRunOk             UnscopedChannelName = "conversation:end-run-ok"
+	UnscopedChannelNameConversationEndRunFailed         UnscopedChannelName = "conversation:end-run-failed"
 	UnscopedChannelNameWeaveApplied                     UnscopedChannelName = "weave:applied"
 	UnscopedChannelNameSmeltSettled                     UnscopedChannelName = "smelt:settled"
 	UnscopedChannelNameWeaveRebuild                     UnscopedChannelName = "weave:rebuild"
@@ -18580,7 +19480,7 @@ const (
 // Valid is whether e is one of UnscopedChannelName's values.
 func (e UnscopedChannelName) Valid() bool {
 	switch e {
-	case UnscopedChannelNameYieldCreated, UnscopedChannelNameYieldCloned, UnscopedChannelNameYieldUpdated, UnscopedChannelNameYieldMoved, UnscopedChannelNameYieldCreate, UnscopedChannelNameYieldClonePersist, UnscopedChannelNameYieldUpdate, UnscopedChannelNameYieldClone, UnscopedChannelNameYieldCloneTokenRequested, UnscopedChannelNameYieldCloneResourceRequested, UnscopedChannelNameYieldCloneCreate, UnscopedChannelNameYieldCreateOk, UnscopedChannelNameYieldCreateFailed, UnscopedChannelNameYieldClonePersistOk, UnscopedChannelNameYieldClonePersistFailed, UnscopedChannelNameYieldUpdateOk, UnscopedChannelNameYieldUpdateFailed, UnscopedChannelNameYieldCloneTokenGenerated, UnscopedChannelNameYieldCloneTokenFailed, UnscopedChannelNameYieldCloneResourceResult, UnscopedChannelNameYieldCloneResourceFailed, UnscopedChannelNameYieldCloneCreated, UnscopedChannelNameYieldCloneCreateFailed, UnscopedChannelNameMarkCreateRequest, UnscopedChannelNameMarkDelete, UnscopedChannelNameMarkUpdateBody, UnscopedChannelNameMarkArchive, UnscopedChannelNameMarkUnarchive, UnscopedChannelNameMarkUpdateEntityTypes, UnscopedChannelNameMarkCreateOk, UnscopedChannelNameMarkCreateFailed, UnscopedChannelNameMarkCommit, UnscopedChannelNameMarkCommitOk, UnscopedChannelNameMarkCommitFailed, UnscopedChannelNameMarkDeleteOk, UnscopedChannelNameMarkDeleteFailed, UnscopedChannelNameMarkArchiveOk, UnscopedChannelNameMarkArchiveFailed, UnscopedChannelNameMarkUnarchiveOk, UnscopedChannelNameMarkUnarchiveFailed, UnscopedChannelNameMarkUpdateEntityTypesOk, UnscopedChannelNameMarkUpdateEntityTypesFailed, UnscopedChannelNameMarkBodyUpdateFailed, UnscopedChannelNameMarkRequested, UnscopedChannelNameMarkSubmit, UnscopedChannelNameMarkDelegateTimeout, UnscopedChannelNameMarkCreateError, UnscopedChannelNameMarkDeleteError, UnscopedChannelNameBindBodyError, UnscopedChannelNameFrameEntityTypeAdded, UnscopedChannelNameFrameTagSchemaAdded, UnscopedChannelNameFrameAddEntityType, UnscopedChannelNameFrameAddTagSchema, UnscopedChannelNameFrameEntityTypeAddOk, UnscopedChannelNameFrameEntityTypeAddFailed, UnscopedChannelNameFrameTagSchemaAddOk, UnscopedChannelNameFrameTagSchemaAddFailed, UnscopedChannelNamePrincipalProfiled, UnscopedChannelNamePrincipalProfile, UnscopedChannelNameBindInitiate, UnscopedChannelNameBindUpdateBody, UnscopedChannelNameBindBodyUpdated, UnscopedChannelNameBindBodyUpdateFailed, UnscopedChannelNameMatchSearchRequested, UnscopedChannelNameMatchSearchResults, UnscopedChannelNameMatchSearchFailed, UnscopedChannelNameMatchResourcesRequested, UnscopedChannelNameMatchResourcesResult, UnscopedChannelNameMatchResourcesFailed, UnscopedChannelNameMatchLimitsRequested, UnscopedChannelNameMatchLimitsResult, UnscopedChannelNameMatchLimitsFailed, UnscopedChannelNameGatherRequested, UnscopedChannelNameGatherComplete, UnscopedChannelNameGatherFailed, UnscopedChannelNameGatherResourceRequested, UnscopedChannelNameGatherResourceComplete, UnscopedChannelNameGatherResourceFailed, UnscopedChannelNameGatherSummaryRequested, UnscopedChannelNameGatherSummaryResult, UnscopedChannelNameGatherSummaryFailed, UnscopedChannelNameGatherReferencedByRequested, UnscopedChannelNameGatherReferencedByResult, UnscopedChannelNameGatherReferencedByFailed, UnscopedChannelNameGatherLimitsRequested, UnscopedChannelNameGatherLimitsResult, UnscopedChannelNameGatherLimitsFailed, UnscopedChannelNameBrowseResourceRequested, UnscopedChannelNameBrowseResourceResult, UnscopedChannelNameBrowseResourceFailed, UnscopedChannelNameBrowseResourcesRequested, UnscopedChannelNameBrowseResourcesResult, UnscopedChannelNameBrowseResourcesFailed, UnscopedChannelNameBrowseAnnotationRequested, UnscopedChannelNameBrowseAnnotationResult, UnscopedChannelNameBrowseAnnotationFailed, UnscopedChannelNameBrowseEventsRequested, UnscopedChannelNameBrowseEventsResult, UnscopedChannelNameBrowseEventsFailed, UnscopedChannelNameBrowseAnnotationHistoryRequested, UnscopedChannelNameBrowseAnnotationHistoryResult, UnscopedChannelNameBrowseAnnotationHistoryFailed, UnscopedChannelNameBrowseEntityTypesRequested, UnscopedChannelNameBrowseEntityTypesResult, UnscopedChannelNameBrowseEntityTypesFailed, UnscopedChannelNameBrowseTagSchemasRequested, UnscopedChannelNameBrowseTagSchemasResult, UnscopedChannelNameBrowseTagSchemasFailed, UnscopedChannelNameBrowseEnginesRequested, UnscopedChannelNameBrowseEnginesResult, UnscopedChannelNameBrowseEnginesFailed, UnscopedChannelNameBrowseProfilesRequested, UnscopedChannelNameBrowseProfilesResult, UnscopedChannelNameBrowseProfilesFailed, UnscopedChannelNameBrowseKbRequested, UnscopedChannelNameBrowseKbResult, UnscopedChannelNameBrowseKbFailed, UnscopedChannelNameBrowseDirectoryRequested, UnscopedChannelNameBrowseDirectoryResult, UnscopedChannelNameBrowseDirectoryFailed, UnscopedChannelNameBrowseClick, UnscopedChannelNameBrowseResourceOpen, UnscopedChannelNameBrowseResourceViewed, UnscopedChannelNameBrowseEntityTypeClicked, UnscopedChannelNamePanelToggle, UnscopedChannelNamePanelOpen, UnscopedChannelNamePanelClose, UnscopedChannelNameShellSidebarToggle, UnscopedChannelNameTabsClose, UnscopedChannelNameTabsReorder, UnscopedChannelNameNavLinkClicked, UnscopedChannelNameNavPush, UnscopedChannelNameNavExternal, UnscopedChannelNameBeckonHover, UnscopedChannelNameBeckonFocus, UnscopedChannelNameBeckonSparkle, UnscopedChannelNameJobStart, UnscopedChannelNameJobAssign, UnscopedChannelNameJobReportProgress, UnscopedChannelNameJobComplete, UnscopedChannelNameJobFail, UnscopedChannelNameJobCheckpoint, UnscopedChannelNameJobQueued, UnscopedChannelNameJobCancelRequested, UnscopedChannelNameJobCancel, UnscopedChannelNameJobConclude, UnscopedChannelNameJobAnnounce, UnscopedChannelNameJobLimitsRequested, UnscopedChannelNameJobLimitsResult, UnscopedChannelNameJobLimitsFailed, UnscopedChannelNameJobStatusRequested, UnscopedChannelNameJobListRequested, UnscopedChannelNameJobCreate, UnscopedChannelNameJobClaim, UnscopedChannelNameJobStatusResult, UnscopedChannelNameJobStatusFailed, UnscopedChannelNameJobListResult, UnscopedChannelNameJobListFailed, UnscopedChannelNameJobCreated, UnscopedChannelNameJobCreateFailed, UnscopedChannelNameJobClaimed, UnscopedChannelNameJobClaimFailed, UnscopedChannelNameJobCancelOk, UnscopedChannelNameJobCancelFailed, UnscopedChannelNameWeaveApplied, UnscopedChannelNameSmeltSettled, UnscopedChannelNameWeaveRebuild, UnscopedChannelNameWeaveRebuildOk, UnscopedChannelNameWeaveRebuildFailed, UnscopedChannelNameSmeltRebuildAnchors, UnscopedChannelNameSmeltRebuildAnchorsOk, UnscopedChannelNameSmeltRebuildAnchorsFailed, UnscopedChannelNameSettingsThemeChanged, UnscopedChannelNameSettingsLineNumbersToggled, UnscopedChannelNameSettingsLocaleChanged, UnscopedChannelNameSettingsHoverDelayChanged, UnscopedChannelNameBusResumeGap, UnscopedChannelNameSessionJoined, UnscopedChannelNameSessionLeft:
+	case UnscopedChannelNameYieldCreated, UnscopedChannelNameYieldCloned, UnscopedChannelNameYieldUpdated, UnscopedChannelNameYieldMoved, UnscopedChannelNameYieldTurnAdded, UnscopedChannelNameYieldCreate, UnscopedChannelNameYieldClonePersist, UnscopedChannelNameYieldUpdate, UnscopedChannelNameYieldClone, UnscopedChannelNameYieldCloneTokenRequested, UnscopedChannelNameYieldCloneResourceRequested, UnscopedChannelNameYieldCloneCreate, UnscopedChannelNameYieldCreateOk, UnscopedChannelNameYieldCreateFailed, UnscopedChannelNameYieldClonePersistOk, UnscopedChannelNameYieldClonePersistFailed, UnscopedChannelNameYieldUpdateOk, UnscopedChannelNameYieldUpdateFailed, UnscopedChannelNameYieldCloneTokenGenerated, UnscopedChannelNameYieldCloneTokenFailed, UnscopedChannelNameYieldCloneResourceResult, UnscopedChannelNameYieldCloneResourceFailed, UnscopedChannelNameYieldCloneCreated, UnscopedChannelNameYieldCloneCreateFailed, UnscopedChannelNameYieldAddTurn, UnscopedChannelNameYieldAddTurnOk, UnscopedChannelNameYieldAddTurnFailed, UnscopedChannelNameMarkConversationNamed, UnscopedChannelNameMarkCreateRequest, UnscopedChannelNameMarkDelete, UnscopedChannelNameMarkUpdateBody, UnscopedChannelNameMarkArchive, UnscopedChannelNameMarkUnarchive, UnscopedChannelNameMarkUpdateEntityTypes, UnscopedChannelNameMarkCreateOk, UnscopedChannelNameMarkCreateFailed, UnscopedChannelNameMarkCommit, UnscopedChannelNameMarkCommitOk, UnscopedChannelNameMarkCommitFailed, UnscopedChannelNameMarkDeleteOk, UnscopedChannelNameMarkDeleteFailed, UnscopedChannelNameMarkArchiveOk, UnscopedChannelNameMarkArchiveFailed, UnscopedChannelNameMarkUnarchiveOk, UnscopedChannelNameMarkUnarchiveFailed, UnscopedChannelNameMarkUpdateEntityTypesOk, UnscopedChannelNameMarkUpdateEntityTypesFailed, UnscopedChannelNameMarkNameConversation, UnscopedChannelNameMarkNameConversationOk, UnscopedChannelNameMarkNameConversationFailed, UnscopedChannelNameMarkBodyUpdateFailed, UnscopedChannelNameMarkRequested, UnscopedChannelNameMarkSubmit, UnscopedChannelNameMarkDelegateTimeout, UnscopedChannelNameMarkCreateError, UnscopedChannelNameMarkDeleteError, UnscopedChannelNameBindBodyError, UnscopedChannelNameFrameEntityTypeAdded, UnscopedChannelNameFrameTagSchemaAdded, UnscopedChannelNameFrameAddEntityType, UnscopedChannelNameFrameAddTagSchema, UnscopedChannelNameFrameEntityTypeAddOk, UnscopedChannelNameFrameEntityTypeAddFailed, UnscopedChannelNameFrameTagSchemaAddOk, UnscopedChannelNameFrameTagSchemaAddFailed, UnscopedChannelNamePrincipalProfiled, UnscopedChannelNamePrincipalProfile, UnscopedChannelNameBindInitiate, UnscopedChannelNameBindUpdateBody, UnscopedChannelNameBindBodyUpdated, UnscopedChannelNameBindBodyUpdateFailed, UnscopedChannelNameMatchSearchRequested, UnscopedChannelNameMatchSearchResults, UnscopedChannelNameMatchSearchFailed, UnscopedChannelNameMatchResourcesRequested, UnscopedChannelNameMatchResourcesResult, UnscopedChannelNameMatchResourcesFailed, UnscopedChannelNameMatchLimitsRequested, UnscopedChannelNameMatchLimitsResult, UnscopedChannelNameMatchLimitsFailed, UnscopedChannelNameGatherRequested, UnscopedChannelNameGatherComplete, UnscopedChannelNameGatherFailed, UnscopedChannelNameGatherResourceRequested, UnscopedChannelNameGatherResourceComplete, UnscopedChannelNameGatherResourceFailed, UnscopedChannelNameGatherSummaryRequested, UnscopedChannelNameGatherSummaryResult, UnscopedChannelNameGatherSummaryFailed, UnscopedChannelNameGatherReferencedByRequested, UnscopedChannelNameGatherReferencedByResult, UnscopedChannelNameGatherReferencedByFailed, UnscopedChannelNameGatherLimitsRequested, UnscopedChannelNameGatherLimitsResult, UnscopedChannelNameGatherLimitsFailed, UnscopedChannelNameBrowseResourceRequested, UnscopedChannelNameBrowseResourceResult, UnscopedChannelNameBrowseResourceFailed, UnscopedChannelNameBrowseResourcesRequested, UnscopedChannelNameBrowseResourcesResult, UnscopedChannelNameBrowseResourcesFailed, UnscopedChannelNameBrowseAnnotationRequested, UnscopedChannelNameBrowseAnnotationResult, UnscopedChannelNameBrowseAnnotationFailed, UnscopedChannelNameBrowseEventsRequested, UnscopedChannelNameBrowseEventsResult, UnscopedChannelNameBrowseEventsFailed, UnscopedChannelNameBrowseAnnotationHistoryRequested, UnscopedChannelNameBrowseAnnotationHistoryResult, UnscopedChannelNameBrowseAnnotationHistoryFailed, UnscopedChannelNameBrowseEntityTypesRequested, UnscopedChannelNameBrowseEntityTypesResult, UnscopedChannelNameBrowseEntityTypesFailed, UnscopedChannelNameBrowseTagSchemasRequested, UnscopedChannelNameBrowseTagSchemasResult, UnscopedChannelNameBrowseTagSchemasFailed, UnscopedChannelNameBrowseEnginesRequested, UnscopedChannelNameBrowseEnginesResult, UnscopedChannelNameBrowseEnginesFailed, UnscopedChannelNameBrowseProfilesRequested, UnscopedChannelNameBrowseProfilesResult, UnscopedChannelNameBrowseProfilesFailed, UnscopedChannelNameBrowseKbRequested, UnscopedChannelNameBrowseKbResult, UnscopedChannelNameBrowseKbFailed, UnscopedChannelNameBrowseDirectoryRequested, UnscopedChannelNameBrowseDirectoryResult, UnscopedChannelNameBrowseDirectoryFailed, UnscopedChannelNameBrowseConversationsRequested, UnscopedChannelNameBrowseConversationsResult, UnscopedChannelNameBrowseConversationsFailed, UnscopedChannelNameBrowseClick, UnscopedChannelNameBrowseResourceOpen, UnscopedChannelNameBrowseResourceViewed, UnscopedChannelNameBrowseEntityTypeClicked, UnscopedChannelNamePanelToggle, UnscopedChannelNamePanelOpen, UnscopedChannelNamePanelClose, UnscopedChannelNameShellSidebarToggle, UnscopedChannelNameTabsClose, UnscopedChannelNameTabsReorder, UnscopedChannelNameNavLinkClicked, UnscopedChannelNameNavPush, UnscopedChannelNameNavExternal, UnscopedChannelNameBeckonHover, UnscopedChannelNameBeckonFocus, UnscopedChannelNameBeckonSparkle, UnscopedChannelNameJobStart, UnscopedChannelNameJobAssign, UnscopedChannelNameJobReportProgress, UnscopedChannelNameJobComplete, UnscopedChannelNameJobFail, UnscopedChannelNameJobCheckpoint, UnscopedChannelNameJobQueued, UnscopedChannelNameJobCancelRequested, UnscopedChannelNameJobCancel, UnscopedChannelNameJobConclude, UnscopedChannelNameJobAnnounce, UnscopedChannelNameJobLimitsRequested, UnscopedChannelNameJobLimitsResult, UnscopedChannelNameJobLimitsFailed, UnscopedChannelNameJobStatusRequested, UnscopedChannelNameJobListRequested, UnscopedChannelNameJobCreate, UnscopedChannelNameJobClaim, UnscopedChannelNameJobStatusResult, UnscopedChannelNameJobStatusFailed, UnscopedChannelNameJobListResult, UnscopedChannelNameJobListFailed, UnscopedChannelNameJobCreated, UnscopedChannelNameJobCreateFailed, UnscopedChannelNameJobClaimed, UnscopedChannelNameJobClaimFailed, UnscopedChannelNameJobCancelOk, UnscopedChannelNameJobCancelFailed, UnscopedChannelNameConversationRunStarted, UnscopedChannelNameConversationToolsCalled, UnscopedChannelNameConversationToolReturned, UnscopedChannelNameConversationRunEnded, UnscopedChannelNameConversationStartRun, UnscopedChannelNameConversationStartRunOk, UnscopedChannelNameConversationStartRunFailed, UnscopedChannelNameConversationCallTools, UnscopedChannelNameConversationCallToolsOk, UnscopedChannelNameConversationCallToolsFailed, UnscopedChannelNameConversationReturnTool, UnscopedChannelNameConversationReturnToolOk, UnscopedChannelNameConversationReturnToolFailed, UnscopedChannelNameConversationEndRun, UnscopedChannelNameConversationEndRunOk, UnscopedChannelNameConversationEndRunFailed, UnscopedChannelNameWeaveApplied, UnscopedChannelNameSmeltSettled, UnscopedChannelNameWeaveRebuild, UnscopedChannelNameWeaveRebuildOk, UnscopedChannelNameWeaveRebuildFailed, UnscopedChannelNameSmeltRebuildAnchors, UnscopedChannelNameSmeltRebuildAnchorsOk, UnscopedChannelNameSmeltRebuildAnchorsFailed, UnscopedChannelNameSettingsThemeChanged, UnscopedChannelNameSettingsLineNumbersToggled, UnscopedChannelNameSettingsLocaleChanged, UnscopedChannelNameSettingsHoverDelayChanged, UnscopedChannelNameBusResumeGap, UnscopedChannelNameSessionJoined, UnscopedChannelNameSessionLeft:
 		return true
 	}
 	return false
@@ -18938,15 +19838,16 @@ type WeaverFoldedFollowsItem string
 
 // The values of WeaverFoldedFollowsItem.
 const (
-	WeaverFoldedFollowsItemResource   WeaverFoldedFollowsItem = "resource"
-	WeaverFoldedFollowsItemVocabulary WeaverFoldedFollowsItem = "vocabulary"
-	WeaverFoldedFollowsItemPrincipal  WeaverFoldedFollowsItem = "principal"
+	WeaverFoldedFollowsItemResource     WeaverFoldedFollowsItem = "resource"
+	WeaverFoldedFollowsItemVocabulary   WeaverFoldedFollowsItem = "vocabulary"
+	WeaverFoldedFollowsItemPrincipal    WeaverFoldedFollowsItem = "principal"
+	WeaverFoldedFollowsItemConversation WeaverFoldedFollowsItem = "conversation"
 )
 
 // Valid is whether e is one of WeaverFoldedFollowsItem's values.
 func (e WeaverFoldedFollowsItem) Valid() bool {
 	switch e {
-	case WeaverFoldedFollowsItemResource, WeaverFoldedFollowsItemVocabulary, WeaverFoldedFollowsItemPrincipal:
+	case WeaverFoldedFollowsItemResource, WeaverFoldedFollowsItemVocabulary, WeaverFoldedFollowsItemPrincipal, WeaverFoldedFollowsItemConversation:
 		return true
 	}
 	return false
@@ -19002,10 +19903,12 @@ func (e WeaverHealthReconcilePhase) Valid() bool {
 type WeaverHealthReconcileSummary struct {
 	// ResourcesChecked How many resources it checked.
 	ResourcesChecked int `json:"resourcesChecked"`
-	// Divergent How many of them were divergent: the graph held them otherwise
+	// ConversationsChecked How many conversations it checked.
+	ConversationsChecked int `json:"conversationsChecked"`
+	// Divergent How many of either were divergent: the graph held them otherwise
 	// than the record.
 	Divergent int `json:"divergent"`
-	// Healed How many divergent resources it rebuilt.
+	// Healed How many of the divergent it rebuilt.
 	Healed int `json:"healed"`
 	// HealFailures How many it did not heal, because the rebuild stopped at an
 	// event it could not apply.
@@ -19610,6 +20513,31 @@ type WorkloadStatusQueue struct {
 	Completed *int `json:"completed,omitempty"`
 	// Failed Jobs finally failed since worker start.
 	Failed *int `json:"failed,omitempty"`
+}
+
+// YieldAddTurnCommand Bus command to add a turn whose message is a resource
+// the knowledge base already holds. A message that is not there yet is
+// uploaded with its turn, at `PUT
+// /conversations/{conversationId}/turns/{turnId}`.
+type YieldAddTurnCommand struct {
+	ConversationId ConversationId `json:"conversationId"`
+	TurnId         TurnId         `json:"turnId"`
+	// PriorTurnId The turn this one comes after. Absent for a turn that comes
+	// after none: the conversation's first, or a second beginning of it.
+	PriorTurnId *TurnId `json:"priorTurnId,omitempty"`
+	// ResourceId The resource that is the turn's message.
+	ResourceId ResourceId `json:"resourceId"`
+	// RunId The run of a model that made the message. The turn ends it. Absent
+	// when no run did.
+	RunId *RunId `json:"runId,omitempty"`
+	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
+	// Clients do not set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 }
 
 // YieldCloneCreateCommand Bus command to create a cloned resource from a
