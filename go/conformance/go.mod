@@ -38,3 +38,7 @@ require (
 
 // The SDK the drivers put through the suite is the one in this checkout.
 replace github.com/xynolog/sdk/go => ../
+
+// The SDK's tests read this checkout's printed tree. The drivers import none
+// of it, and Go resolves what the SDK's module names all the same.
+replace github.com/xynolog/sdk/go/protocoldata => ../protocoldata

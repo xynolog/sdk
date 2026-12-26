@@ -46,6 +46,7 @@ updates:
     directories:
       - /go
       - /go/conformance
+      - /go/protocoldata
       - /scripts/go-module-zip
     schedule:
       interval: cron
