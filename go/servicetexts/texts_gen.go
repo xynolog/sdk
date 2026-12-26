@@ -133,8 +133,9 @@ func ArchivistMessagesUnsentTooLarge(bytes string, maxBodyBytes string) string {
 
 // ArchivistMessagesUnsentNotSent fills
 // protocol/specs/src/archivist/messages.json, /unsent/1/message. Any other
-// reply that cannot be sent, once the transport gives up: `{why}` is why,
-// which varies.
+// reply that cannot be sent, once the transport gives up, but a
+// `mark:commit-ok`, which is logged and not answered (ARCHIVIST.md §
+// Commands): `{why}` is why, which varies.
 func ArchivistMessagesUnsentNotSent(why string) string {
 	return "The answer could not be sent: " + why
 }
@@ -597,6 +598,16 @@ func ArchivistMessagesHttpRepresentationPlaceEmpty(uri string) string {
 // is its event file's path, and `{line}` its line number, counted from 1.
 func ArchivistMessagesLoggedNotAnEventFieldsWhat(path string, line string) string {
 	return path + " line " + line + " is not an event"
+}
+
+// ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory fills
+// protocol/specs/src/archivist/messages.json, /logged/2/fields/directory. The
+// first directory in the life of the process that the storage under it cannot
+// flush, as the system says with `EINVAL`: `{directory}` is its path. The
+// Archivist flushes the root when it starts, so each start on such storage
+// logs this.
+func ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(directory string) string {
+	return directory
 }
 
 // DispatcherMessagesRefusalsCreateWithoutUser fills

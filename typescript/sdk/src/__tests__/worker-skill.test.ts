@@ -602,12 +602,11 @@ describe('the complete worker of the xynolog-worker skill', () => {
       'instrument',
     ])
       expect(highlight).not.toHaveProperty(unsaid);
-    // And it reports what it proposed and what the record holds, established by the record's acknowledgement.
+    // And it reports what it proposed and what the record holds.
     expect(complete).toEqual({
       ...identity,
       instrument,
       result: { found: 1, persisted: 1 },
-      durability: 'acknowledged',
     });
 
     // It signed in as its account, by its key: the issuer's token is its bearer, and the gateway named it. Nothing is exchanged.

@@ -180,7 +180,6 @@ val discovery_state : [ `DiscoveryState ] descriptor
 val discovery_unchanged : [ `DiscoveryUnchanged ] descriptor
 val dispatcher_config : [ `DispatcherConfig ] descriptor
 val dispatcher_health : [ `DispatcherHealth ] descriptor
-val durability_evidence : [ `DurabilityEvidence ] descriptor
 val embedding_config : [ `EmbeddingConfig ] descriptor
 val engine : [ `Engine ] descriptor
 val engine_entry : [ `EngineEntry ] descriptor

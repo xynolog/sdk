@@ -124,6 +124,9 @@ the coming release's, and gathers its changes as they land.
   `sdk/wire/content-add-representation`, `sdk/wire/representation-answer-lost`
   and `sdk/wire/representation-refused` (protocol#301).
   `ConformanceStepBackendBackend` gains `Added`.
+- `ServiceTexts` gains a function for the path of a directory that the
+  Archivist's storage cannot flush, which the Archivist logs when it starts,
+  `ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory` (protocol#300).
 
 ### Changed
 
@@ -187,10 +190,20 @@ the coming release's, and gathers its changes as they land.
   worker went silent is given as the `job:fail` it stands for: a
   `JobEvent<T>.Failed` when the queue will try the job again, and a `JobError`,
   `job.failed`, with its `FailureClass` when it will not.
-- A commit nobody acknowledged is `DurabilityEvidence.ProbeUnreachable` when the
-  question whether its last annotation is recorded is answered with
-  `peer-unavailable` (protocol#278), which says that no service is connected to
-  answer. It was `ProbeRefused`, as every other failure answered still is.
+- **Breaking:** a held job's `CommitAsync` that nobody answered is sent again,
+  for up to two minutes from the call, where the SDK asked whether the batch's
+  last annotation was recorded (protocol#302). A sending waits
+  `ClaimOptions.MarkCommitTimeoutMs`, and the commit twice that; the new
+  `ClaimOptions.MarkCommitAgainMs` is how long after any other failure it is
+  sent again. An answer that cannot be read is still no yes: the commit is sent
+  again once, where it failed at once, and then fails with `error`. Settling the
+  job, or stopping the worker, does not wait for a commit, and one still waiting
+  fails with `BusRequestErrorCode.Closed`, `bus.closed`. `DurabilityEvidence` is
+  gone, with the `Durability` of `MarkJobCompleteCommand`,
+  `YieldJobCompleteCommand`, `JobFailCommand`, `JobCompletedPayload` and
+  `JobFailedPayload`. `WorkerRules.JobCommitChannels` are only the replies of
+  `mark:commit`: a worker that asks for an annotation itself names the replies
+  of `browse:annotation-requested` too.
 - The name a clone's content is stored under never ends in `.dat`, which no row
   of the registry states: a media type the registry has no row for is an error.
 - Protocol 9068158 (protocol#282): `ProtocolData.AnnotationsSvgSizeCases` reads

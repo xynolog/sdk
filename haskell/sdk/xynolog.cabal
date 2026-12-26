@@ -387,7 +387,6 @@ library internal
     Xynolog.Internal.Generated.Models.DispatcherConfig
     Xynolog.Internal.Generated.Models.DispatcherHealth
     Xynolog.Internal.Generated.Models.DispatcherMessages
-    Xynolog.Internal.Generated.Models.DurabilityEvidence
     Xynolog.Internal.Generated.Models.EmbeddingConfig
     Xynolog.Internal.Generated.Models.EmbeddingRequests
     Xynolog.Internal.Generated.Models.EmptyBusPayload

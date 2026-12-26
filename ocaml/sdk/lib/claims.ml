@@ -27,6 +27,7 @@ type t = {
   accepts : Yojson.Safe.t;
   timeout_ms : int option;
   commit_timeout_ms : int option;
+  commit_again_ms : int option;
   stall_ms : int;
   stall_check_ms : int;
   trace : unit -> Records.Trace_carrier.t option;
@@ -44,7 +45,7 @@ type t = {
   stop_now : unit Promise.u;
 }
 
-let make client ?timeout_ms ?commit_timeout_ms
+let make client ?timeout_ms ?commit_timeout_ms ?commit_again_ms
     ?(stall_ms = Worker.default_stall_ms)
     ?(stall_check_ms = Worker.default_stall_check_ms) ?(trace = fun () -> None)
     ?(on_cancel = ignore) filters =
@@ -60,6 +61,7 @@ let make client ?timeout_ms ?commit_timeout_ms
     accepts;
     timeout_ms;
     commit_timeout_ms;
+    commit_again_ms;
     stall_ms;
     stall_check_ms;
     trace;
@@ -246,7 +248,7 @@ let next t =
         match
           Worker.claim ~on_activity:activity ~on_settled
             ?timeout_ms:t.timeout_ms ?commit_timeout_ms:t.commit_timeout_ms
-            ?trace:(t.trace ()) bus
+            ?commit_again_ms:t.commit_again_ms ?trace:(t.trace ()) bus
             (Client_core.http t.client)
             ~client_id:(Client_core.client_id t.client)
             ~correlation_id:(Client_core.next_key t.client)
@@ -288,8 +290,11 @@ let stop ?(settle = true) t =
   if not (stopped t) then (
     Promise.resolve t.stop_now ();
     Option.iter (fun release -> release ()) t.release;
-    if settle then
-      Option.iter (fun job -> Worker.fail job ~error:"worker stopped") t.held;
+    Option.iter
+      (fun job ->
+        if settle then Worker.fail job ~error:"worker stopped"
+        else Worker.end_commits job)
+      t.held;
     t.held <- None;
     t.activity <- { t.activity with active_job = None };
     Kept_for_first_reader.close t.refusals;

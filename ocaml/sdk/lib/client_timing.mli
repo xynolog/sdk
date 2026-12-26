@@ -25,6 +25,7 @@ val job_claim_timeout_ms : int
 val held_job_stall_ms : int
 val held_job_stall_check_ms : int
 val mark_commit_timeout_ms : int
+val mark_commit_again_ms : int
 val generated_text_asks_count : int
 val pdf_compile_timeout_ms : int
 val inference_timeout_ms : int

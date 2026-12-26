@@ -47,7 +47,7 @@ public static class ServiceTexts
     /// <summary>A reply whose JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. protocol/specs/src/archivist/messages.json, /unsent/0/message.</summary>
     public static string ArchivistMessagesUnsentTooLarge(string bytes, string maxBodyBytes) => global::System.String.Concat("The answer could not be sent: it is ", bytes, " bytes, and a bus message may be ", maxBodyBytes);
 
-    /// <summary>Any other reply that cannot be sent, once the transport gives up: `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /unsent/1/message.</summary>
+    /// <summary>Any other reply that cannot be sent, once the transport gives up, but a `mark:commit-ok`, which is logged and not answered (ARCHIVIST.md § Commands): `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /unsent/1/message.</summary>
     public static string ArchivistMessagesUnsentNotSent(string why) => global::System.String.Concat("The answer could not be sent: ", why);
 
     /// <summary>A sender holding the worker role whose command cites no `jobId`. protocol/specs/src/archivist/messages.json, /refusals/0/message.</summary>
@@ -226,6 +226,9 @@ public static class ServiceTexts
 
     /// <summary>A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what.</summary>
     public static string ArchivistMessagesLoggedNotAnEventFieldsWhat(string path, string line) => global::System.String.Concat(path, " line ", line, " is not an event");
+
+    /// <summary>The first directory in the life of the process that the storage under it cannot flush, as the system says with `EINVAL`: `{directory}` is its path. The Archivist flushes the root when it starts, so each start on such storage logs this. protocol/specs/src/archivist/messages.json, /logged/2/fields/directory.</summary>
+    public static string ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(string directory) => directory;
 
     /// <summary>A `job:create` with no `_userId` (check 1). The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. protocol/specs/src/dispatcher/messages.json, /refusals/0/message.</summary>
     public static string DispatcherMessagesRefusalsCreateWithoutUser() => "_userId is required (injected by bus gateway)";

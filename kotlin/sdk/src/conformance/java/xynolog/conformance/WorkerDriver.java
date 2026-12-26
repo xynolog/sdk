@@ -375,7 +375,7 @@ public final class WorkerDriver {
         return working(args, job -> job.checkpointFuture(checkpoint));
     }
 
-    /** The held job commits for itself: it cites its own id, and remembers what the commit observed for its settle. */
+    /** The held job commits for itself: it cites its own id. */
     private CompletableFuture<JsonElement> commit(JsonObject args) {
         ResourceId resource;
         try {

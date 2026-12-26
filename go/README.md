@@ -739,7 +739,14 @@ func Run(ctx context.Context, client *xynolog.Client, model, provider string) er
 - **A held job commits for itself**:
   `job.Commit(ctx, resourceID, annotations, &instrument)` sends the batch as
   `mark:commit`, citing the job, and returns once the record has it. A worker
-  that commits names `xynolog.JobCommitChannels` in its stream as well.
+  that commits names `xynolog.JobCommitChannels` in its stream as well. When
+  the record's answer is lost, the job sends the same batch again, for up to
+  two minutes, and the record appends each annotation once, by its id. The
+  record's refusal fails the commit at once.
+- **A settle ends a commit that waits.** `Complete`, `Fail`, `Cancel` and
+  `claims.Close()` do not wait for the record: the commit fails as
+  `bus.closed`. One whose context is done fails with the context's error.
+  Nothing more is sent, and the record may still have the batch.
 - **Each act says what it was done with.** `Start`, `Commit`, `Complete` and
   `Fail` take an `instrument`, nil for none. A worker states it on `Start`, on
   each `Commit`, on the upload of what a `yield` job made, and on `Complete`,

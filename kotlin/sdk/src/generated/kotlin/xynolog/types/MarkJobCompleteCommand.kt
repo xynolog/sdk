@@ -33,7 +33,6 @@ public data class MarkJobCompleteCommand(
     /** Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows. */
     public val attempt: Long? = null,
     public val result: MarkJobResult? = null,
-    public val durability: DurabilityEvidence? = null,
 ) : JobCompleteCommand {
     /** How Java makes a `MarkJobCompleteCommand`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -44,7 +43,6 @@ public data class MarkJobCompleteCommand(
         private var instrument: kotlin.collections.List<Instrument>? = null
         private var attempt: Long? = null
         private var result: MarkJobResult? = null
-        private var durability: DurabilityEvidence? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
@@ -52,9 +50,8 @@ public data class MarkJobCompleteCommand(
         public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
         public fun attempt(attempt: Long?): Builder = apply { this.attempt = attempt }
         public fun result(result: MarkJobResult?): Builder = apply { this.result = result }
-        public fun durability(durability: DurabilityEvidence?): Builder = apply { this.durability = durability }
 
-        public fun build(): MarkJobCompleteCommand = MarkJobCompleteCommand(userId = userId, instrument = instrument, resourceId = resourceId, jobId = jobId, attempt = attempt, result = result, durability = durability)
+        public fun build(): MarkJobCompleteCommand = MarkJobCompleteCommand(userId = userId, instrument = instrument, resourceId = resourceId, jobId = jobId, attempt = attempt, result = result)
     }
 
     public companion object {

@@ -21,10 +21,8 @@ JOB_CLAIM_CHANNELS: Final[tuple[str, ...]] = (
 )
 
 # The channels a stream names for client/surface.json's jobCommitChannels: the replies of
-# mark:commit and browse:annotation-requested.
+# mark:commit.
 JOB_COMMIT_CHANNELS: Final[tuple[str, ...]] = (
     "mark:commit-ok",
     "mark:commit-failed",
-    "browse:annotation-result",
-    "browse:annotation-failed",
 )

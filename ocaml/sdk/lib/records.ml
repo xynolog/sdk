@@ -287,6 +287,7 @@ module Claim_options = struct
     held_job_stall_ms : int option;
     held_job_stall_check_ms : int option;
     mark_commit_timeout_ms : int option;
+    mark_commit_again_ms : int option;
   }
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
@@ -304,6 +305,7 @@ module Claim_options = struct
         let* mark_commit_timeout_ms =
           optional int "markCommitTimeoutMs" members
         in
+        let* mark_commit_again_ms = optional int "markCommitAgainMs" members in
         Ok
           {
             accepts;
@@ -311,6 +313,7 @@ module Claim_options = struct
             held_job_stall_ms;
             held_job_stall_check_ms;
             mark_commit_timeout_ms;
+            mark_commit_again_ms;
           }
     | _ -> malformed ""
 
@@ -326,6 +329,7 @@ module Claim_options = struct
             Option.map json_int value.held_job_stall_check_ms );
           ( "markCommitTimeoutMs",
             Option.map json_int value.mark_commit_timeout_ms );
+          ("markCommitAgainMs", Option.map json_int value.mark_commit_again_ms);
         ]
 end
 
@@ -3644,7 +3648,6 @@ module Job_completed_payload = struct
     result_resource_id : string option;
     annotation_uri : string option;
     result : (string * Yojson.Raw.t) list option;
-    durability : Enums.Durability_evidence.t option;
   }
 
   let project fields =
@@ -3659,8 +3662,6 @@ module Job_completed_payload = struct
       result_resource_id = maybe reader string "resultResourceId";
       annotation_uri = maybe reader string "annotationUri";
       result = maybe reader (map raw) "result";
-      durability =
-        maybe reader (enum Enums.Durability_evidence.of_string) "durability";
     }
 
   let of_model (model : [ `JobCompletedPayload ] Models.t) =
@@ -3678,10 +3679,6 @@ module Job_completed_payload = struct
         ("resultResourceId", Option.map json_string value.result_resource_id);
         ("annotationUri", Option.map json_string value.annotation_uri);
         ("result", Option.map (json_map json_raw) value.result);
-        ( "durability",
-          Option.map
-            (json_enum Enums.Durability_evidence.to_string)
-            value.durability );
       ]
 
   let to_model value =
@@ -3788,7 +3785,6 @@ module Job_failed_payload = struct
     error : string;
     failure_class : Enums.Failure_class.t option;
     will_retry : bool option;
-    durability : Enums.Durability_evidence.t option;
   }
 
   let project fields =
@@ -3802,8 +3798,6 @@ module Job_failed_payload = struct
       failure_class =
         maybe reader (enum Enums.Failure_class.of_string) "failureClass";
       will_retry = maybe reader bool "willRetry";
-      durability =
-        maybe reader (enum Enums.Durability_evidence.of_string) "durability";
     }
 
   let of_model (model : [ `JobFailedPayload ] Models.t) =
@@ -3822,10 +3816,6 @@ module Job_failed_payload = struct
             (json_enum Enums.Failure_class.to_string)
             value.failure_class );
         ("willRetry", Option.map json_bool value.will_retry);
-        ( "durability",
-          Option.map
-            (json_enum Enums.Durability_evidence.to_string)
-            value.durability );
       ]
 
   let to_model value =
@@ -16919,7 +16909,6 @@ module Job_fail_command = struct
     unit_cursors : (string * Unit_cursor.t) list option;
     failure_class : Enums.Failure_class.t option;
     will_retry : bool option;
-    durability : Enums.Durability_evidence.t option;
   }
 
   let project fields =
@@ -16939,8 +16928,6 @@ module Job_fail_command = struct
       failure_class =
         maybe reader (enum Enums.Failure_class.of_string) "failureClass";
       will_retry = maybe reader bool "willRetry";
-      durability =
-        maybe reader (enum Enums.Durability_evidence.of_string) "durability";
     }
 
   let of_model (model : [ `JobFailCommand ] Models.t) =
@@ -16967,10 +16954,6 @@ module Job_fail_command = struct
             (json_enum Enums.Failure_class.to_string)
             value.failure_class );
         ("willRetry", Option.map json_bool value.will_retry);
-        ( "durability",
-          Option.map
-            (json_enum Enums.Durability_evidence.to_string)
-            value.durability );
       ]
 
   let to_model value =
@@ -17862,7 +17845,6 @@ module Mark_job_complete_command = struct
     job_type : Job_type.t;
     attempt : int option;
     result : Mark_job_result.t option;
-    durability : Enums.Durability_evidence.t option;
   }
 
   let project fields =
@@ -17875,8 +17857,6 @@ module Mark_job_complete_command = struct
       job_type = required reader (enum Job_type.of_string) "jobType";
       attempt = maybe reader int "attempt";
       result = maybe reader Mark_job_result.read "result";
-      durability =
-        maybe reader (enum Enums.Durability_evidence.of_string) "durability";
     }
 
   let of_model (model : [ `MarkJobCompleteCommand ] Models.t) =
@@ -17893,10 +17873,6 @@ module Mark_job_complete_command = struct
         ("jobType", Some ((json_enum Job_type.to_string) value.job_type));
         ("attempt", Option.map json_int value.attempt);
         ("result", Option.map Mark_job_result.to_json value.result);
-        ( "durability",
-          Option.map
-            (json_enum Enums.Durability_evidence.to_string)
-            value.durability );
       ]
 
   let to_model value =
@@ -17921,7 +17897,6 @@ module Yield_job_complete_command = struct
     attempt : int option;
     annotation_id : string option;
     result : Yield_job_result.t option;
-    durability : Enums.Durability_evidence.t option;
   }
 
   let project fields =
@@ -17935,8 +17910,6 @@ module Yield_job_complete_command = struct
       attempt = maybe reader int "attempt";
       annotation_id = maybe reader string "annotationId";
       result = maybe reader Yield_job_result.read "result";
-      durability =
-        maybe reader (enum Enums.Durability_evidence.of_string) "durability";
     }
 
   let of_model (model : [ `YieldJobCompleteCommand ] Models.t) =
@@ -17954,10 +17927,6 @@ module Yield_job_complete_command = struct
         ("attempt", Option.map json_int value.attempt);
         ("annotationId", Option.map json_string value.annotation_id);
         ("result", Option.map Yield_job_result.to_json value.result);
-        ( "durability",
-          Option.map
-            (json_enum Enums.Durability_evidence.to_string)
-            value.durability );
       ]
 
   let to_model value =
@@ -22342,17 +22311,7 @@ module Job_complete_command = struct
           kind = Object_kind;
           required = [ "resourceId"; "jobId"; "jobType" ];
           allowed = None;
-          fixed =
-            [
-              ("jobType", [ Text_value "mark" ]);
-              ( "durability",
-                [
-                  Text_value "acknowledged";
-                  Text_value "probe-confirmed";
-                  Text_value "probe-refused";
-                  Text_value "probe-unreachable";
-                ] );
-            ];
+          fixed = [ ("jobType", [ Text_value "mark" ]) ];
           values = None;
         };
       ];
@@ -22361,17 +22320,7 @@ module Job_complete_command = struct
           kind = Object_kind;
           required = [ "resourceId"; "jobId"; "jobType" ];
           allowed = None;
-          fixed =
-            [
-              ("jobType", [ Text_value "yield" ]);
-              ( "durability",
-                [
-                  Text_value "acknowledged";
-                  Text_value "probe-confirmed";
-                  Text_value "probe-refused";
-                  Text_value "probe-unreachable";
-                ] );
-            ];
+          fixed = [ ("jobType", [ Text_value "yield" ]) ];
           values = None;
         };
       ];

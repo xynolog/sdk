@@ -472,6 +472,12 @@ internal object ServiceTextRows {
             filled = ServiceTexts.archivistMessagesLoggedNotAnEventFieldsWhat(path = "{path}", line = "{line}"),
         ),
         ServiceTextRow(
+            function = "archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory",
+            table = "archivist/messages.json",
+            place = listOf("logged", "2", "fields", "directory"),
+            filled = ServiceTexts.archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(directory = "{directory}"),
+        ),
+        ServiceTextRow(
             function = "dispatcherMessagesRefusalsCreateWithoutUser",
             table = "dispatcher/messages.json",
             place = listOf("refusals", "0", "message"),

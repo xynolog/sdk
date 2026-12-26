@@ -4,19 +4,20 @@ The rules are protocol/contract/WORKER-CONTRACT.md's, and the worker conformance
 suite (protocol/conformance/worker) holds them on the wire. These are the same
 rules over a transport the test answers by hand: the stand-in dispatcher
 below answers each `job:claim` with what a test offered, refused, or with
-nothing pending, and the stand-in record answers each commit and each
-question asked about one. Two tables are run here too: whether a job matches
-a filter, and whether a failed job is retried.
+nothing pending, and the stand-in record answers each commit. Two tables are
+run here too: whether a job matches a filter, and whether a failed job is
+retried.
 """
 
 import asyncio
 from collections import deque
-from collections.abc import AsyncGenerator, Collection, Generator, Mapping, Sequence
+from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Coroutine, Generator, Mapping, Sequence
 from contextlib import asynccontextmanager, contextmanager
-from typing import Final, get_args
+from functools import partial
+from typing import Final
 
 import pytest
-from aio import Heard, hurried, pass_time, run, soon, turns
+from aio import Heard, StillLoop, pass_time, run, run_still, soon, turns, until
 from checkout import PROTOCOL
 from json_values import JsonObject, objects, text
 from opentelemetry import context as otel_context
@@ -26,6 +27,7 @@ from pydantic import JsonValue, TypeAdapter
 from test_corpus_payloads import BOUND, resolved
 
 from xynolog import protocol_data, telemetry
+from xynolog.bus import reply_channels_for
 from xynolog.claims import (
     JOB_CLAIM_CHANNELS,
     JOB_COMMIT_CHANNELS,
@@ -36,11 +38,14 @@ from xynolog.claims import (
     will_retry_after,
 )
 from xynolog.client import XynologClient
-from xynolog.errors import BusRequestError, TransportError
+from xynolog.error_codes import BUS_REQUEST_ERROR_CODES, TRANSPORT_ERROR_CODES
+from xynolog.errors import BusRequestError, TransportError, XynologError
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId
 from xynolog.job_filter import job_matches_filter
 from xynolog.model import written
+from xynolog.operations import MARK_COMMIT
+from xynolog.retry import FOLLOW, RetryFacts
 from xynolog.testing import (
     Delay,
     Deliver,
@@ -48,18 +53,15 @@ from xynolog.testing import (
     FaultAction,
     FaultyTransport,
     InMemoryContent,
-    RejectEmit,
     RequestLogEntry,
     StubGateway,
 )
-from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MARK_COMMIT_TIMEOUT_MS, ClientTiming
+from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MARK_COMMIT_AGAIN_MS, MARK_COMMIT_TIMEOUT_MS, ClientTiming
 from xynolog.transport import ConnectionState, Frame, FrameSink, PendingReply, ResourceHold, Transport
 from xynolog.types import (
     Annotation,
     ClaimOptions,
     ClaimRefusal,
-    CommandErrorCode,
-    DurabilityEvidence,
     FrameRefusal,
     Instrument,
     JobCheckpoint,
@@ -70,6 +72,7 @@ from xynolog.types import (
     JobReached,
     JobType,
     MarkJobDone,
+    RequestFailureCode,
     TraceCarrier,
     UnitCursor,
     YieldJobDone,
@@ -99,24 +102,16 @@ def steps(case: str) -> list[JsonObject]:
     return objects(stated["steps"], f"{case}'s steps")
 
 
-REQUESTS: Final = ("job:claim", "mark:commit", "browse:annotation-requested")
-"""What a worker asks and waits to be answered: its claims, its commits, and the question an unacknowledged commit asks."""
+REQUESTS: Final = ("job:claim", "mark:commit")
+"""What a worker asks and waits to be answered: its claims, and its commits."""
 WORKER: Final = (*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS)
 """What a worker's stream names: what its claims read, and what its commits await."""
-NOT_THERE: Final[JsonObject] = {"message": "Annotation not found", "code": "not-found"}
-"""What the record answers when it is asked of an annotation it does not hold."""
-WIRE_CODES: Final[tuple[CommandErrorCode, ...]] = get_args(get_args(CommandErrorCode.__value__)[0])
-"""Every code the wire lists for a failure."""
-UNCONNECTED: Final[CommandErrorCode] = "peer-unavailable"
-"""The code of the one failure the gateway answers a question with itself: no service is connected to answer it."""
-REFUSALS: Final[dict[str, JsonObject]] = {
-    **{code: {"message": "refused", "code": code} for code in WIRE_CODES if code != UNCONNECTED},
-    "a code from a later peer": {"message": "a code from a later peer", "code": "not-a-code-yet"},
-    "no code": {"message": "the view is unreadable"},
-}
-"""The failures a service answers a question with, by the code each states."""
-QUICK: Final = 200
-"""A commit's wait, in milliseconds, for a scenario that passes the loop's clock a step at a time."""
+NOBODY_RECORDS: Final[JsonObject] = {"message": "nobody answers mark:commit", "code": "peer-unavailable"}
+"""What the gateway answers a commit with while no service that records annotations is connected."""
+COMMIT_WAIT: Final = MARK_COMMIT_TIMEOUT_MS / 1000
+"""How long one sending of a commit waits for its answer, in seconds. The commit has twice this."""
+COMMIT_AGAIN: Final = MARK_COMMIT_AGAIN_MS / 1000
+"""How long after a sending failed the next is sent, in seconds, where it did not fail for want of time."""
 
 
 def running(job_id: str, job_type: str = "mark", *, params: JsonObject, metadata: JsonObject | None = None) -> JsonObject:
@@ -198,11 +193,11 @@ def made(annotation_id: str) -> Annotation:
 
 
 class NotTaking:
-    """`transport`, but for what is said on `refused`: each is sent, and the gateway does not take it, so its emit raises."""
+    """`transport`, but for what is said on a channel of `refused`: it is sent, and its emit raises that channel's failure."""
 
-    def __init__(self, transport: FaultyTransport, refused: Collection[str]) -> None:
+    def __init__(self, transport: FaultyTransport, refused: Mapping[str, Callable[[str], XynologError]]) -> None:
         self._transport: Final = transport
-        self._refused: Final = frozenset(refused)
+        self._refused: Final = refused
 
     @property
     def base_url(self) -> str:
@@ -213,7 +208,7 @@ class NotTaking:
     ) -> int | None:
         sent = await self._transport.emit(channel, payload, scope=scope, correlation_id=correlation_id)
         if channel in self._refused:
-            raise TransportError("error", f"the gateway did not take {channel}")
+            raise self._refused[channel](f"the gateway did not take {channel}")
         return sent
 
     def frames(self, channel: str) -> Events[Frame | FrameRefusal]:
@@ -245,26 +240,30 @@ class NotTaking:
 class World:
     """A client, a stand-in dispatcher that answers its claims, and a stand-in record that answers its commits.
 
-    The record acknowledges every commit, and answers every question about an
-    annotation with that annotation, unless a test has it do otherwise. Its
-    stream names `channels`: a worker's, `WORKER`, or what a test names. What
-    the `wire` does to each request in turn is the transport's schedule: a
-    reply it drops is an answer nobody receives. What is said on a channel of
-    `not_taken` is sent, and the gateway does not take it.
+    The record acknowledges every commit, unless a test has it do otherwise.
+    Its stream names `channels`: a worker's, `WORKER`, or what a test names.
+    What the `wire` does to each request in turn is the transport's schedule,
+    begun again at its end: a reply it drops is an answer nobody receives.
+    What is said on a channel of `not_taken` is sent, and the gateway does not
+    take it: its emit raises that channel's failure, made of its message.
     """
 
-    def __init__(self, *, channels: tuple[str, ...], wire: Sequence[FaultAction] = (), not_taken: Collection[str] = ()) -> None:
+    def __init__(
+        self,
+        *,
+        channels: tuple[str, ...],
+        wire: Sequence[FaultAction] = (),
+        not_taken: Mapping[str, Callable[[str], XynologError]] | None = None,
+    ) -> None:
         self.offered: Final[deque[JsonObject]] = deque()
         self.refusals: Final[deque[JsonObject]] = deque()
-        self.refusing_commits = False
-        """Whether the record refuses each commit, where it would acknowledge it."""
-        self.asked_of: Final[dict[str, JsonObject]] = {}
-        """The failure the record answers a question about an annotation with, by the annotation's id."""
+        self.commit_refusals: Final[deque[JsonObject]] = deque()
+        """The failure each next sending of a commit is answered with, in order, where the record would acknowledge it."""
         self.claimed_in: Final[list[str | None]] = []
         """The trace each claim was made in, in order: its id, or nothing for a claim made in none."""
         self.transport: Final = FaultyTransport(wire, make_response=self._answer, channels=channels)
         self.transport.refuse_when(self._refusal)
-        over: Transport = NotTaking(self.transport, not_taken) if not_taken else self.transport
+        over: Transport = self.transport if not_taken is None else NotTaking(self.transport, not_taken)
         self.client: Final = XynologClient(over, InMemoryContent(), StubGateway(), timing=ClientTiming())
 
     def _refusal(self, operation: str, payload: Mapping[str, JsonValue]) -> JsonObject | None:
@@ -277,9 +276,7 @@ class World:
                     return self.refusals.popleft()
                 return None if self.offered else {"message": "No pending job matches", "code": "none-pending"}
             case "mark:commit":
-                return {"message": "the record could not append"} if self.refusing_commits else None
-            case "browse:annotation-requested":
-                return self.asked_of.get(text(payload["annotationId"], "annotationId"))
+                return self.commit_refusals.popleft() if self.commit_refusals else None
             case _:
                 return None
 
@@ -290,8 +287,6 @@ class World:
             case "mark:commit":
                 ids = [committed["id"] for committed in objects(payload["annotations"], "annotations")]
                 return {"persisted": len(ids), "annotationIds": ids}
-            case "browse:annotation-requested":
-                return {"annotation": annotation(text(payload["annotationId"], "annotationId")), "resource": None, "resolvedResource": None}
             case _:
                 raise AssertionError(f"nothing is scripted to answer {operation}")
 
@@ -364,59 +359,34 @@ def now[T](watched: Watched[T]) -> T:
     return watched.value
 
 
-def wire_for(*observed: DurabilityEvidence) -> list[FaultAction]:
-    """What the wire does to each request of a worker that claims one job and commits once for each of `observed`, in order.
-
-    A schedule counts every request: the claim, each commit, and the question
-    that follows a commit whose acknowledgement is lost. A lost
-    acknowledgement is a reply the wire drops, and so is an answer to the
-    question that never comes.
-    """
-    wire: list[FaultAction] = [Deliver()]
-    for how in observed:
-        match how:
-            case "acknowledged":
-                wire.append(Deliver())
-            case "probe-confirmed" | "probe-refused":
-                wire.extend((DropReply(), Deliver()))
-            case "probe-unreachable":
-                wire.extend((DropReply(), DropReply()))
-    # The claim the settle makes.
-    wire.append(Deliver())
-    return wire
-
-
-async def commit_observing(w: World, job: HeldJob, how: DurabilityEvidence, annotation_id: str = "ann-1") -> BusRequestError | None:
-    """Commit one annotation, the record played so that the commit observes `how` on a wire that is `wire_for` it.
-
-    Nothing when the commit is established, and what it raised when it is not.
-    """
-    if how == "probe-refused":
-        w.asked_of[annotation_id] = NOT_THERE
-    try:
-        await hurried(job.commit(RESOURCE, [made(annotation_id)]))
-    except BusRequestError as failed:
-        return failed
-    return None
-
-
 @asynccontextmanager
-async def having_committed(*observed: DurabilityEvidence) -> AsyncGenerator[tuple[World, HeldJob]]:
-    """A worker that holds `job-1` and has committed once for each of `observed`, in order. Leaving the block stops it."""
-    w = World(channels=WORKER, wire=wire_for(*observed))
+async def holding(
+    w: World, *, timeout_ms: int = MARK_COMMIT_TIMEOUT_MS, again_ms: int = MARK_COMMIT_AGAIN_MS
+) -> AsyncGenerator[tuple[Claims, HeldJob]]:
+    """The claims of a worker of `w`, and `job-1`, which it holds. Leaving the block stops the worker and ends the world."""
     w.offered.append(running("job-1", params=highlighting()))
-    async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
-        job = await held(claims)
-        for at, how in enumerate(observed):
-            failed = await commit_observing(w, job, how, f"ann-{at}")
-            if how in ("acknowledged", "probe-confirmed"):
-                assert failed is None, f"{how} establishes the commit"
-            else:
-                assert failed is not None, f"{how} does not"
-                assert failed.code == "bus.timeout"
-        assert len(w.sent("mark:commit")) == len(observed)
-        yield w, job
+    options = ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=timeout_ms, mark_commit_again_ms=again_ms)
+    async with w.client.job.claim(options) as claims:
+        yield claims, await held(claims)
     await w.over()
+
+
+async def begun(commit: Coroutine[object, object, None]) -> asyncio.Task[None]:
+    """`commit`, begun: its first sending is out, and an answer the wire neither delays nor drops has come."""
+    committing = asyncio.create_task(commit)
+    await turns()
+    return committing
+
+
+async def ended(committing: asyncio.Task[None]) -> RequestFailureCode | None:
+    """What a commit that is over by now ended with: the code it failed with, or nothing when it was established."""
+    await turns()
+    assert committing.done(), "the commit still waits"
+    failed = committing.exception()
+    if failed is None:
+        return None
+    assert isinstance(failed, BusRequestError | TransportError), failed
+    return failed.code
 
 
 # ── The two tables ──────────────────────────────────────────────
@@ -657,7 +627,7 @@ def test_a_held_job_says_its_whole_lifecycle_itself() -> None:
             await job.start()
             await job.progress(JobProgress(percentage=40))
             await job.checkpoint(JobCheckpoint(completed_units=["Person"], unit_cursors={"Place": UnitCursor.model_validate(cursor)}))
-            assert await commit_observing(w, job, "acknowledged") is None
+            await soon(job.commit(RESOURCE, [made("ann-1")]))
             await job.complete(MarkJobDone(found=9, persisted=7))
             with pytest.raises(RuntimeError, match="already settled"):
                 await job.fail("too late")
@@ -667,7 +637,7 @@ def test_a_held_job_says_its_whole_lifecycle_itself() -> None:
             ("job:start", identity),
             ("job:report-progress", {**identity, "percentage": 40, "progress": {"percentage": 40}}),
             ("job:checkpoint", {"jobId": "job-1", "completedUnits": ["Person"], "unitCursors": {"Place": cursor}}),
-            ("job:complete", {**identity, "result": {"found": 9, "persisted": 7}, "durability": "acknowledged"}),
+            ("job:complete", {**identity, "result": {"found": 9, "persisted": 7}}),
         ]
         await w.over()
 
@@ -759,7 +729,7 @@ def test_a_job_whose_params_are_not_its_job_types_is_failed_in_the_trace_its_rep
 
 def test_a_job_whose_params_are_not_its_job_types_is_settled_here_even_when_the_gateway_does_not_take_its_failure() -> None:
     async def scenario() -> None:
-        w = World(channels=WORKER, not_taken=("job:fail",))
+        w = World(channels=WORKER, not_taken={"job:fail": partial(TransportError, "error")})
         w.offered.extend(
             [
                 running("job-1", metadata={"retryCount": 1, "maxRetries": 3}, params={"motivation": "highlighting", "density": "many"}),
@@ -779,7 +749,7 @@ def test_a_job_whose_params_are_not_its_job_types_is_settled_here_even_when_the_
 
 def test_a_stop_whose_failure_the_gateway_does_not_take_still_stops() -> None:
     async def scenario() -> None:
-        w = World(channels=WORKER, not_taken=("job:fail",))
+        w = World(channels=WORKER, not_taken={"job:fail": partial(TransportError, "error")})
         w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             held_when_stopped = await held(claims)
@@ -896,36 +866,32 @@ def test_a_failure_says_whether_it_will_be_retried_and_a_cancel_says_only_what_i
                 running("job-1", metadata={"retryCount": 0, "maxRetries": 1}, params=highlighting()),
                 running("job-2", metadata={"retryCount": 1, "maxRetries": 1}, params=highlighting()),
                 running("job-3", params=highlighting()),
+                running("job-4", params=highlighting()),
             ]
         )
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             await (await held(claims)).fail("the model timed out", JobFailure(completed_units=["Person"]))
             await (await held(claims)).fail("the model timed out")
             await (await held(claims)).cancel(JobReached(completed_units=["Person"]))
+            # A failure no second attempt can change.
+            await (await held(claims)).fail("the resource has no text", JobFailure(failure_class="deterministic"))
 
         base: JsonObject = {"resourceId": "res-1", "jobType": "mark"}
         assert w.sent("job:fail") == [
             # A class the worker does not know is not stated.
             {**base, "jobId": "job-1", "attempt": 1, "error": "the model timed out", "completedUnits": ["Person"], "willRetry": True},
             {**base, "jobId": "job-2", "attempt": 2, "error": "the model timed out", "willRetry": False},
-        ]
-        assert w.sent("job:cancel") == [{**base, "jobId": "job-3", "completedUnits": ["Person"]}]
-        await w.over()
-
-        # A failure no second attempt can change, of a job one of whose commits was not established.
-        async with having_committed("probe-refused") as (known, job):
-            await job.fail("the resource has no text", JobFailure(failure_class="deterministic"))
-        assert known.sent("job:fail") == [
             {
                 **base,
-                "jobId": "job-1",
+                "jobId": "job-4",
                 "attempt": 1,
                 "error": "the resource has no text",
                 "failureClass": "deterministic",
                 "willRetry": False,
-                "durability": "probe-refused",
-            }
+            },
         ]
+        assert w.sent("job:cancel") == [{**base, "jobId": "job-3", "completedUnits": ["Person"]}]
+        await w.over()
 
     run(scenario())
 
@@ -1061,7 +1027,7 @@ def test_each_message_of_a_held_job_says_what_its_own_call_was_given_and_one_giv
 
 def test_what_the_sdk_says_of_itself_says_nothing_of_what_the_workers_calls_were_done_with() -> None:
     async def scenario() -> None:
-        w = World(channels=WORKER, wire=[*wire_for("probe-confirmed"), *wire_for("acknowledged")])
+        w = World(channels=WORKER)
         untitled = generation(gathered({"kind": "resource", "resource": described("res-1")}))
         del untitled["title"]
         w.offered.extend(
@@ -1071,16 +1037,14 @@ def test_what_the_sdk_says_of_itself_says_nothing_of_what_the_workers_calls_were
                 running("job-3", params=highlighting()),
             ]
         )
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             async with await held(claims) as job:
                 await job.start(used("a model"))
-                await hurried(job.commit(RESOURCE, [made("ann-1")], used("a model")))
+                await soon(job.commit(RESOURCE, [made("ann-1")], used("a model")))
             job = await held(claims)
             await job.start(used("a model"))
             await soon(job.commit(RESOURCE, [made("ann-2")], used("a model")))
 
-        # Nobody acknowledged the first commit, so the record was asked what it holds.
-        assert w.sent("browse:annotation-requested") == [{"resourceId": "res-1", "annotationId": "ann-1"}]
         given = [("job:start", said_with("a model")), ("mark:commit", said_with("a model"))]
         # Left without being settled.
         assert done_with(w, "job-1") == [*given, ("job:fail", {})]
@@ -1093,37 +1057,33 @@ def test_what_the_sdk_says_of_itself_says_nothing_of_what_the_workers_calls_were
     run(scenario())
 
 
-# ── A held job commits for itself (WORKER-CONTRACT A1, A4, A5, A6) ──
+# ── A held job commits for itself (WORKER-CONTRACT A1, A4, A5, L10) ──
+
+
+def test_what_a_workers_stream_names_for_its_commits_is_the_replies_of_a_commit() -> None:
+    assert reply_channels_for(MARK_COMMIT) == JOB_COMMIT_CHANNELS
 
 
 def test_a_stream_that_does_not_name_what_a_commit_awaits_carries_a_workers_claims_and_none_of_its_commits() -> None:
     async def scenario() -> None:
         # A worker that never commits names nothing more, and claims as any other.
         w = World(channels=JOB_CLAIM_CHANNELS)
-        w.offered.append(running("job-1", params=highlighting()))
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
-            job = await held(claims)
-            with pytest.raises(BusRequestError) as refused:
-                await job.commit(RESOURCE, [made("ann-1")])
-            assert refused.value.code == "bus.unsubscribed"
+        async with holding(w) as (_, job):
+            assert await ended(await begun(job.commit(RESOURCE, [made("ann-1")]))) == "bus.unsubscribed"
             assert w.sent("mark:commit") == []
             await job.fail("its stream names no reply to a commit")
-        assert "durability" not in w.sent("job:fail")[0]
-        await w.over()
 
-    run(scenario())
+    run_still(scenario())
 
 
 def test_a_commit_cites_the_job_and_is_established_when_the_record_acknowledges_it_and_not_before() -> None:
     async def scenario() -> None:
-        # The acknowledgement takes half a minute to arrive: inside the commit's wait, which is the table's.
+        # The acknowledgement takes half a minute to arrive: inside the wait of the commit's first sending.
         w = World(channels=WORKER, wire=[Deliver(), Delay(30_000), Deliver()])
-        w.offered.append(running("job-1", params=highlighting()))
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
-            job = await held(claims)
+        async with holding(w) as (claims, job):
             before = claims.vitals()
             # A job commits on more than one resource: here, on one that is not its own.
-            committing = asyncio.ensure_future(job.commit(ResourceId("res-new"), [made("ann-1"), made("ann-2")]))
+            committing = await begun(job.commit(ResourceId("res-new"), [made("ann-1"), made("ann-2")]))
             await pass_time(29.0)
             assert w.sent("mark:commit") == [
                 {"resourceId": "res-new", "annotations": [annotation("ann-1"), annotation("ann-2")], "jobId": "job-1"}
@@ -1132,9 +1092,9 @@ def test_a_commit_cites_the_job_and_is_established_when_the_record_acknowledges_
             assert commit.correlation_id is not None, "a request, answered at its correlation id"
             assert not committing.done(), "the gateway taking the message says nothing of the record"
 
-            await pass_time(2.0)
-            await soon(committing)
-            assert w.sent("browse:annotation-requested") == [], "nothing is asked of a commit the record acknowledged"
+            await pass_time(1.0)
+            assert await ended(committing) is None
+            assert len(w.requested("mark:commit")) == 1
             assert w.said() == [], "a commit is no lifecycle message"
             assert claims.vitals() == before, "and no activity"
 
@@ -1142,51 +1102,33 @@ def test_a_commit_cites_the_job_and_is_established_when_the_record_acknowledges_
             await job.start()
             await finish(job)
         assert w.sent("job:complete") == [
-            {
-                "resourceId": "res-1",
-                "jobId": "job-1",
-                "jobType": "mark",
-                "attempt": 1,
-                "result": {"found": 0, "persisted": 0},
-                "durability": "acknowledged",
-            }
+            {"resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "result": {"found": 0, "persisted": 0}}
         ]
-        await w.over()
 
-    run(scenario())
+    run_still(scenario())
 
 
-def test_a_batch_of_no_annotations_is_no_commit_and_a_job_that_committed_nothing_states_nothing_of_its_commits() -> None:
+def test_a_batch_of_no_annotations_is_no_commit() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.extend([running("job-1", params=highlighting()), running("job-2", params=highlighting())])
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
-            job = await held(claims)
-            await job.commit(RESOURCE, [])
+        async with holding(w) as (_, job):
+            assert await ended(await begun(job.commit(RESOURCE, []))) is None
             assert w.requested("mark:commit") == []
             await finish(job)
-            await (await held(claims)).fail("the model timed out")
 
-        identity: JsonObject = {"resourceId": "res-1", "jobType": "mark", "attempt": 1}
-        assert w.sent("job:complete") == [{**identity, "jobId": "job-1", "result": {"found": 0, "persisted": 0}}]
-        assert w.sent("job:fail") == [{**identity, "jobId": "job-2", "error": "the model timed out", "willRetry": True}]
-        await w.over()
-
-    run(scenario())
+    run_still(scenario())
 
 
-def test_a_commit_the_record_refuses_raises_the_records_reason_and_nothing_is_asked_or_observed() -> None:
+def test_a_commit_the_record_refuses_raises_the_records_reason_at_once_and_is_not_sent_again() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(running("job-1", params=highlighting()))
-        w.refusing_commits = True
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
-            job = await held(claims)
+        w.commit_refusals.append({"message": "the record could not append"})
+        async with holding(w) as (_, job):
             with pytest.raises(BusRequestError) as refused:
                 await soon(job.commit(RESOURCE, [made("ann-1")]))
             assert (refused.value.code, refused.value.message) == ("bus.rejected", "the record could not append")
-            await pass_time(1.0, step=0.25)
-            assert w.requested("browse:annotation-requested") == [], "the record has answered"
+            await pass_time(2 * COMMIT_WAIT)
+            assert len(w.requested("mark:commit")) == 1, "the record has answered"
             await job.fail("the record could not append")
 
         assert w.sent("job:fail") == [
@@ -1199,283 +1141,339 @@ def test_a_commit_the_record_refuses_raises_the_records_reason_and_nothing_is_as
                 "willRetry": True,
             }
         ]
-        await w.over()
 
     run(scenario())
 
 
-def test_a_commit_nobody_acknowledges_asks_whether_the_batchs_last_annotation_is_on_the_resource_and_is_established_when_it_is() -> None:
+def test_a_commit_nobody_answers_is_sent_again_at_once_as_a_request_of_its_own() -> None:
     async def scenario() -> None:
-        w = World(channels=WORKER, wire=wire_for("probe-confirmed"))
-        w.offered.append(running("job-1", params=highlighting()))
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
-            job = await held(claims)
-            await hurried(job.commit(ResourceId("res-new"), [made("ann-1"), made("ann-2")]))
+        w = World(channels=WORKER, wire=[Deliver(), DropReply(), Deliver()])
+        async with holding(w) as (_, job):
+            committing = await begun(job.commit(ResourceId("res-new"), [made("ann-1"), made("ann-2")], used("a model")))
+            await pass_time(COMMIT_WAIT - 1)
+            assert len(w.requested("mark:commit")) == 1, "nothing is sent while the answer may still come"
+            await pass_time(1)
+            assert await ended(committing) is None
 
-            # The last, on the resource the batch was for.
-            assert w.sent("browse:annotation-requested") == [{"resourceId": "res-new", "annotationId": "ann-2"}]
-            (question,) = w.requested("browse:annotation-requested")
-            assert question.correlation_id is not None
-            assert len(w.requested("mark:commit")) == 1, "the record is asked what it holds; the batch is not sent again"
+            first, second = w.requested("mark:commit")
+            assert first.payload == {
+                "resourceId": "res-new",
+                "annotations": [annotation("ann-1"), annotation("ann-2")],
+                "jobId": "job-1",
+                **said_with("a model"),
+            }
+            assert second.payload == first.payload
+            assert None not in (first.correlation_id, second.correlation_id)
+            assert first.correlation_id != second.correlation_id
             await finish(job)
 
-        assert w.sent("job:complete")[0]["durability"] == "probe-confirmed"
-        await w.over()
-
-    run(scenario())
+    run_still(scenario())
 
 
-@pytest.mark.parametrize("refusal", REFUSALS.values(), ids=REFUSALS)
-def test_answered_with_a_refusal_the_commit_raises_what_its_unanswered_request_did_and_the_failure_says_what_was_observed(
-    refusal: JsonObject,
-) -> None:
-    assert UNCONNECTED in WIRE_CODES, "the wire's codes are not read"
-
+def test_a_commit_nobody_ever_answers_fails_as_its_second_sending_did() -> None:
     async def scenario() -> None:
-        w = World(channels=WORKER, wire=wire_for("probe-refused"))
-        w.asked_of["ann-1"] = refusal
-        w.offered.append(running("job-1", params=highlighting()))
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
-            job = await held(claims)
-            with pytest.raises(BusRequestError) as failed:
-                await hurried(job.commit(RESOURCE, [made("ann-1")]))
+        # Each sending's answer is lost: the schedule begins again at its end, so each is stated.
+        w = World(channels=WORKER, wire=[Deliver(), DropReply(), DropReply()])
+        async with holding(w) as (_, job):
+            committing = await begun(job.commit(RESOURCE, [made("ann-1")]))
+            await pass_time(2 * COMMIT_WAIT - 1)
+            assert len(w.requested("mark:commit")) == 2
+            assert not committing.done(), "the second is waited for as long as the first"
+            await pass_time(1)
+            assert await ended(committing) == "bus.timeout"
+            await pass_time(COMMIT_WAIT)
+            assert len(w.requested("mark:commit")) == 2
+            assert w.transport.pending_replies == []
+            await finish(job)
 
-            # The failure of the `mark:commit` request itself, and not one made
-            # of it, nor the question's: that one carries what the record answered.
-            assert (failed.value.code, failed.value.message) == ("bus.timeout", f"Bus request timed out after {QUICK}ms on mark:commit-ok")
-            assert failed.value.failure is None
-            assert len(w.requested("browse:annotation-requested")) == 1
-            await job.fail("the commit was not established")
-
-        assert w.sent("job:fail") == [
-            {
-                "resourceId": "res-1",
-                "jobId": "job-1",
-                "jobType": "mark",
-                "attempt": 1,
-                "error": "the commit was not established",
-                "willRetry": True,
-                "durability": "probe-refused",
-            }
-        ]
-        await w.over()
-
-    run(scenario())
+    run_still(scenario())
 
 
-def test_not_answered_the_commit_waits_as_long_again_raises_the_same_and_the_failure_says_that_nobody_answered() -> None:
-    async def scenario() -> None:
-        w = World(channels=WORKER, wire=wire_for("probe-unreachable"))
-        w.offered.append(running("job-1", params=highlighting()))
-        # Each wait is the table's: for the acknowledgement, and then for the answer.
-        wait = MARK_COMMIT_TIMEOUT_MS / 1000
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
-            job = await held(claims)
-            committing = asyncio.ensure_future(job.commit(RESOURCE, [made("ann-1")]))
-            await pass_time(wait - 1)
-            assert w.requested("browse:annotation-requested") == [], "nothing is asked while the acknowledgement may still come"
-            await pass_time(2)
-            assert len(w.requested("browse:annotation-requested")) == 1
-            await pass_time(wait - 2)
-            assert not committing.done(), "the answer is waited for as long again"
-            await pass_time(2)
-            with pytest.raises(BusRequestError) as failed:
-                await soon(committing)
-            assert (failed.value.code, failed.value.message) == (
-                "bus.timeout",
-                f"Bus request timed out after {MARK_COMMIT_TIMEOUT_MS}ms on mark:commit-ok",
-            )
-            assert len(w.requested("browse:annotation-requested")) == 1
-            await job.fail("the commit was not established")
-
-        assert w.sent("job:fail")[0]["durability"] == "probe-unreachable"
-        await w.over()
-
-    run(scenario())
-
-
-# What establishes a commit is that the record answered, and not what this SDK
-# makes of the answer: neither reply is read.
-def test_an_acknowledgement_this_sdk_cannot_type_establishes_the_commit_all_the_same() -> None:
+# An answer that cannot be read is no yes, and no refusal either.
+@pytest.mark.parametrize(("unread", "outcome"), [(1, None), (2, "error")])
+def test_a_commit_answered_with_what_cannot_be_read_is_sent_again_once(unread: int, outcome: RequestFailureCode | None) -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(running("job-1", params=highlighting()))
-        w.transport.queue_reply("mark:commit", [{"stored": "every one of them"}])
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
-            job = await held(claims)
-            await soon(job.commit(RESOURCE, [made("ann-1")]))
-            assert w.requested("browse:annotation-requested") == [], "the record has answered"
+        unreadable: JsonObject = {"stored": "every one of them"}
+        w.transport.queue_reply("mark:commit", [unreadable] * unread)
+        async with holding(w) as (_, job):
+            committing = await begun(job.commit(RESOURCE, [made("ann-1")]))
+            await pass_time(COMMIT_AGAIN - 1)
+            assert len(w.requested("mark:commit")) == 1
+            assert not committing.done()
+            await pass_time(1)
+            assert await ended(committing) == outcome
+            await pass_time(2 * COMMIT_WAIT)
+            assert len(w.requested("mark:commit")) == 2
             await finish(job)
 
-        assert w.sent("job:complete")[0]["durability"] == "acknowledged"
-        await w.over()
-
-    run(scenario())
+    run_still(scenario())
 
 
-def test_an_answer_this_sdk_cannot_type_establishes_the_commit_all_the_same() -> None:
+FAILURES: Final[dict[str, Callable[[str], BusRequestError | TransportError]]] = {
+    **{code: partial(BusRequestError, code) for code in BUS_REQUEST_ERROR_CODES},
+    **{code: partial(TransportError, code) for code in TRANSPORT_ERROR_CODES},
+}
+"""What makes a failure of each code a request fails with, of its message."""
+SENDINGS: Final = 2 * MARK_COMMIT_TIMEOUT_MS // MARK_COMMIT_AGAIN_MS
+"""How many sendings a commit's time holds when each fails at once and the next follows after `MARK_COMMIT_AGAIN_MS`."""
+
+
+def sendings_of(code: RequestFailureCode) -> int:
+    """How many sendings a commit makes when each fails at once with `code`."""
+    if code in ("bus.timeout", "error"):
+        return 2
+    return SENDINGS if FOLLOW.retryable(RetryFacts(code=code)) else 1
+
+
+@pytest.mark.parametrize("stated", FAILURES)
+def test_a_commit_is_sent_again_after_a_failure_the_follow_rule_names_once_after_error_and_after_no_other(stated: str) -> None:
     async def scenario() -> None:
-        w = World(channels=WORKER, wire=wire_for("probe-confirmed"))
-        w.offered.append(running("job-1", params=highlighting()))
-        w.transport.queue_reply("browse:annotation-requested", [{"held": True}])
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
-            job = await held(claims)
-            await hurried(job.commit(RESOURCE, [made("ann-1")]))
-            assert len(w.requested("browse:annotation-requested")) == 1
+        failing = FAILURES[stated]
+        w = World(channels=WORKER, not_taken={"mark:commit": failing})
+        async with holding(w) as (_, job):
+            committing = await begun(job.commit(RESOURCE, [made("ann-1")]))
+            await pass_time(2 * COMMIT_WAIT)
+            code = failing("").code
+            assert await ended(committing) == code
+            assert len(w.requested("mark:commit")) == sendings_of(code)
             await finish(job)
 
-        assert w.sent("job:complete")[0]["durability"] == "probe-confirmed"
-        await w.over()
-
-    run(scenario())
+    run_still(scenario())
 
 
-def test_a_question_that_fails_with_no_reply_or_for_want_of_a_connected_service_is_one_nobody_answered() -> None:
-    async def observed(w: World) -> JsonValue:
-        w.offered.append(running("job-1", params=highlighting()))
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
-            job = await held(claims)
-            with pytest.raises(BusRequestError) as failed:
-                await hurried(job.commit(RESOURCE, [made("ann-1")]))
-            # The commit's own failure, never the question's.
-            assert (failed.value.code, failed.value.message) == ("bus.timeout", f"Bus request timed out after {QUICK}ms on mark:commit-ok")
-            await job.fail("the commit was not established")
-        await w.over()
-        return w.sent("job:fail")[0]["durability"]
+def test_a_commit_is_over_when_its_next_sending_would_begin_as_its_time_ends() -> None:
+    async def scenario() -> None:
+        w = World(channels=WORKER)
+        w.commit_refusals.extend([NOBODY_RECORDS] * (SENDINGS + 1))
+        async with holding(w) as (_, job):
+            committing = await begun(job.commit(RESOURCE, [made("ann-1")]))
+            await pass_time(2 * COMMIT_WAIT - COMMIT_AGAIN - 1)
+            assert len(w.requested("mark:commit")) == SENDINGS - 1
+            assert not committing.done()
+            await pass_time(1)
+            assert await ended(committing) == "bus.peer-unavailable", "it does not wait out the time it has no use for"
+            assert len(w.requested("mark:commit")) == SENDINGS
+            await finish(job)
+
+    run_still(scenario())
+
+
+def test_a_wait_that_runs_past_its_commits_time_is_followed_by_no_sending() -> None:
+    async def scenario() -> None:
+        loop = asyncio.get_running_loop()
+        assert isinstance(loop, StillLoop)
+        w = World(channels=WORKER)
+        w.commit_refusals.append(NOBODY_RECORDS)
+        async with holding(w) as (_, job):
+            committing = await begun(job.commit(RESOURCE, [made("ann-1")]))
+            # In one step, as on a machine that slept through the wait.
+            loop.move(2 * COMMIT_WAIT)
+            assert await ended(committing) == "bus.peer-unavailable", "it fails as its last sending did"
+            assert len(w.requested("mark:commit")) == 1
+            await finish(job)
+
+    run_still(scenario())
+
+
+def test_a_sending_waits_no_longer_than_what_is_left_of_its_commits_time_and_is_the_last() -> None:
+    async def scenario() -> None:
+        w = World(channels=WORKER, wire=[Deliver(), Deliver(), DropReply()])
+        w.commit_refusals.append(NOBODY_RECORDS)
+        async with holding(w, timeout_ms=1_000, again_ms=1_500) as (_, job):
+            committing = await begun(job.commit(RESOURCE, [made("ann-1")]))
+            # Sent again at 1.5 of its 2 seconds, and given the half that is left.
+            await pass_time(1.75, step=0.25)
+            assert len(w.requested("mark:commit")) == 2
+            assert not committing.done()
+            await pass_time(0.25)
+            assert await ended(committing) == "bus.timeout"
+            await pass_time(2.0, step=0.25)
+            assert len(w.requested("mark:commit")) == 2
+            await finish(job)
+
+    run_still(scenario())
+
+
+def test_a_commit_sends_the_batch_it_was_called_with_whatever_its_caller_does_with_the_list_since() -> None:
+    async def scenario() -> None:
+        w = World(channels=WORKER, wire=[Deliver(), DropReply(), Deliver()])
+        async with holding(w) as (_, job):
+            batch = [made("ann-1"), made("ann-2")]
+            commit = job.commit(RESOURCE, batch)
+            batch.clear()
+            committing = await begun(commit)
+            batch.append(made("ann-3"))
+            await pass_time(COMMIT_WAIT)
+            assert await ended(committing) is None
+            sent: JsonObject = {"resourceId": "res-1", "annotations": [annotation("ann-1"), annotation("ann-2")], "jobId": "job-1"}
+            assert w.sent("mark:commit") == [sent, sent]
+            await finish(job)
+
+    run_still(scenario())
+
+
+WAITS: Final[dict[str, FaultAction]] = {"for an answer": DropReply(), "between two sendings": Deliver()}
+"""What a commit is waiting for, by what the wire does to the refusal its first sending is answered with: loses it, or delivers it."""
+
+
+async def let_go(job: HeldJob) -> None:
+    """Leave `job`'s block with the job unsettled."""
+    async with job:
+        pass
+
+
+ENDINGS: Final[dict[str, tuple[str, Callable[[Claims, HeldJob], Awaitable[None]]]]] = {
+    "completed": ("job:complete", lambda _, job: finish(job)),
+    "failed": ("job:fail", lambda _, job: job.fail("the model timed out")),
+    "cancelled": ("job:cancel", lambda _, job: job.cancel()),
+    "let go of": ("job:fail", lambda _, job: let_go(job)),
+    "stopped with its worker": ("job:fail", lambda claims, _: claims.aclose()),
+}
+"""Each way a job ends here: the outcome its worker says, and what is done."""
+
+
+# WORKER-CONTRACT L10.
+@pytest.mark.parametrize("waiting", WAITS)
+@pytest.mark.parametrize("ending", ENDINGS)
+def test_a_job_that_ends_waits_for_none_of_its_commits_and_each_fails_at_once_as_closed(ending: str, waiting: str) -> None:
+    outcome, end = ENDINGS[ending]
+    wire = WAITS[waiting]
 
     async def scenario() -> None:
-        # The gateway did not take the question.
-        assert await observed(World(channels=WORKER, wire=[Deliver(), DropReply(), RejectEmit(), Deliver()])) == "probe-unreachable"
+        # The claim, and the first sending of each of two commits.
+        w = World(channels=WORKER, wire=[Deliver(), wire, wire])
+        w.commit_refusals.extend([NOBODY_RECORDS, NOBODY_RECORDS])
+        async with holding(w) as (claims, job):
+            commits = [await begun(job.commit(RESOURCE, [made(annotation_id)])) for annotation_id in ("ann-1", "ann-2")]
+            await pass_time(COMMIT_AGAIN / 2)
+            assert len(w.requested("mark:commit")) == 2
+            assert len(w.transport.pending_replies) == (2 if waiting == "for an answer" else 0)
+            assert not any(committing.done() for committing in commits)
 
-        # The gateway answered that no service is connected.
-        unconnected = World(channels=WORKER, wire=wire_for("probe-refused"))
-        unconnected.asked_of["ann-1"] = {"message": "nobody answers browse:annotation-requested", "code": UNCONNECTED}
-        assert await observed(unconnected) == "probe-unreachable"
+            ending_it = asyncio.ensure_future(end(claims, job))
+            # The clock stands still, so what waited for a commit would not come about.
+            await until(ending_it.done)
+            assert [channel for channel, _ in w.said()] == [outcome]
+            assert [await ended(committing) for committing in commits] == ["bus.closed", "bus.closed"]
+            await pass_time(2 * COMMIT_WAIT)
+            assert len(w.requested("mark:commit")) == 2, "nothing more of them is sent"
+            assert w.transport.pending_replies == []
 
-        # The stream names the commit's replies, and not the question's.
-        unnamed = (*JOB_CLAIM_CHANNELS, "mark:commit-ok", "mark:commit-failed")
-        assert await observed(World(channels=unnamed, wire=[Deliver(), DropReply(), Deliver()])) == "probe-unreachable"
-
-    run(scenario())
+    run_still(scenario())
 
 
-def test_any_other_failure_of_the_commits_request_is_raised_as_it_is_and_nothing_is_asked_or_observed() -> None:
+def test_no_sending_follows_the_outcome_of_a_job_settled_as_its_commit_falls_due_to_be_sent_again() -> None:
     async def scenario() -> None:
-        w = World(channels=WORKER, wire=[Deliver(), RejectEmit(), Deliver()])
-        w.offered.append(running("job-1", params=highlighting()))
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
-            job = await held(claims)
-            with pytest.raises(TransportError, match="emit rejected by schedule on mark:commit"):
-                await soon(job.commit(RESOURCE, [made("ann-1")]))
-            await pass_time(1.0, step=0.25)
-            assert w.requested("browse:annotation-requested") == []
-            await job.fail("the gateway did not take the commit")
+        loop = asyncio.get_running_loop()
+        assert isinstance(loop, StillLoop)
+        outcomes: set[RequestFailureCode | None] = set()
+        # The settle comes at each turn the loop takes from the sending's falling due to its answer.
+        for turn in range(10):
+            w = World(channels=WORKER)
+            w.commit_refusals.append(NOBODY_RECORDS)
+            async with holding(w) as (_, job):
+                committing = await begun(job.commit(RESOURCE, [made("ann-1")]))
+                loop.move(COMMIT_AGAIN)
+                await turns(turn)
+                await job.fail("the model timed out")
+                outcomes.add(await ended(committing))
+                await pass_time(2 * COMMIT_WAIT)
+                sent = [frame.channel for frame in w.transport.emitted if frame.channel != "job:claim"]
+                assert sent[-1] == "job:fail", f"settled {turn} turns after"
+        assert outcomes == {None, "bus.closed"}, "it was settled both before the answer and after it"
 
-        assert "durability" not in w.sent("job:fail")[0]
-        await w.over()
+    run_still(scenario())
 
-    run(scenario())
+
+def test_a_cancellation_asked_of_the_job_ends_no_commit() -> None:
+    async def scenario() -> None:
+        w = World(channels=WORKER, wire=[Deliver(), DropReply(), Deliver()])
+        async with holding(w) as (_, job):
+            committing = await begun(job.commit(RESOURCE, [made("ann-1")]))
+            w.relay("job:cancel-requested", {"jobId": "job-1"})
+            await turns()
+            assert now(job.cancelled) is True
+            await pass_time(COMMIT_WAIT)
+            assert await ended(committing) is None
+            assert len(w.requested("mark:commit")) == 2
+            await job.cancel()
+
+    run_still(scenario())
+
+
+@pytest.mark.parametrize("waiting", WAITS)
+def test_a_commit_its_caller_abandons_is_not_sent_again_and_its_job_is_still_held(waiting: str) -> None:
+    async def scenario() -> None:
+        w = World(channels=WORKER, wire=[Deliver(), WAITS[waiting]])
+        w.commit_refusals.append(NOBODY_RECORDS)
+        async with holding(w) as (_, job):
+            committing = await begun(job.commit(RESOURCE, [made("ann-1")]))
+            await pass_time(COMMIT_AGAIN / 2)
+            committing.cancel()
+            await turns()
+            assert committing.cancelled(), "its caller's own cancellation, and no failure of the commit"
+            await pass_time(2 * COMMIT_WAIT)
+            assert len(w.requested("mark:commit")) == 1
+            assert w.transport.pending_replies == []
+            assert w.said() == []
+            assert not job.settled
+            await job.cancel()
+
+    run_still(scenario())
+
+
+@pytest.mark.parametrize("settled_first", [True, False])
+def test_a_commit_abandoned_as_its_job_is_settled_is_its_callers_cancellation_whichever_came_first(settled_first: bool) -> None:
+    async def scenario() -> None:
+        w = World(channels=WORKER)
+        w.commit_refusals.append(NOBODY_RECORDS)
+        async with holding(w) as (_, job):
+            committing = await begun(job.commit(RESOURCE, [made("ann-1")]))
+            if settled_first:
+                settling = asyncio.create_task(job.fail("the model timed out"))
+                await turns(1)
+                assert job.settled
+                committing.cancel()
+                await settling
+            else:
+                committing.cancel()
+                await job.fail("the model timed out")
+            await turns()
+            assert committing.cancelled()
+
+    run_still(scenario())
 
 
 def test_a_settled_job_commits_nothing() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(running("job-1", params=highlighting()))
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
-            job = await held(claims)
+        async with holding(w) as (_, job):
             await finish(job)
-            with pytest.raises(RuntimeError, match="already settled"):
-                await job.commit(RESOURCE, [made("ann-1")])
+            batches: list[list[Annotation]] = [[made("ann-1")], []]
+            for batch in batches:
+                with pytest.raises(RuntimeError, match="already settled: it cannot say mark:commit"):
+                    await job.commit(RESOURCE, batch)
             assert w.requested("mark:commit") == []
-        await w.over()
 
-    run(scenario())
-
-
-# WORKER-CONTRACT A6. The job remembers the weakest of what its commits
-# observed: acknowledged, then established by asking, then not established.
-# The two ways of not being established are equally weak, and the first seen
-# is kept.
-ESTABLISHED: Final[list[tuple[list[DurabilityEvidence], DurabilityEvidence]]] = [
-    (["acknowledged"], "acknowledged"),
-    (["acknowledged", "acknowledged"], "acknowledged"),
-    (["probe-confirmed"], "probe-confirmed"),
-    (["acknowledged", "probe-confirmed"], "probe-confirmed"),
-    (["probe-confirmed", "acknowledged"], "probe-confirmed"),
-    (["acknowledged", "probe-confirmed", "acknowledged"], "probe-confirmed"),
-]
-NOT_ESTABLISHED: Final[list[tuple[list[DurabilityEvidence], DurabilityEvidence]]] = [
-    (["probe-refused"], "probe-refused"),
-    (["probe-unreachable"], "probe-unreachable"),
-    (["acknowledged", "probe-refused"], "probe-refused"),
-    (["probe-confirmed", "probe-unreachable"], "probe-unreachable"),
-    (["probe-refused", "acknowledged"], "probe-refused"),
-    (["probe-unreachable", "probe-confirmed"], "probe-unreachable"),
-    (["probe-refused", "probe-unreachable"], "probe-refused"),
-    (["probe-unreachable", "probe-refused"], "probe-unreachable"),
-]
+    run_still(scenario())
 
 
-def test_a_completion_says_the_weakest_of_what_the_jobs_commits_observed() -> None:
+def test_a_yield_job_commits_as_a_mark_job_does() -> None:
     async def scenario() -> None:
-        for observed, weakest in (*ESTABLISHED, *NOT_ESTABLISHED):
-            async with having_committed(*observed) as (w, job):
-                await finish(job)
-            assert [said["durability"] for said in w.sent("job:complete")] == [weakest], observed
-
-    run(scenario())
-
-
-def test_a_failure_says_what_a_commit_that_was_not_established_observed_and_nothing_of_commits_that_all_were() -> None:
-    async def scenario() -> None:
-        for observed, weakest in NOT_ESTABLISHED:
-            async with having_committed(*observed) as (w, job):
-                await job.fail("the commit was not established")
-            assert [said["durability"] for said in w.sent("job:fail")] == [weakest], observed
-
-        for observed, _ in ESTABLISHED:
-            async with having_committed(*observed) as (w, job):
-                await job.fail("the model timed out")
-            (said,) = w.sent("job:fail")
-            assert "durability" not in said, observed
-
-    run(scenario())
-
-
-def test_a_cancel_says_nothing_of_the_jobs_commits_and_a_job_failed_for_its_worker_says_what_an_unestablished_one_observed() -> None:
-    async def scenario() -> None:
-        async with having_committed("probe-refused") as (w, job):
-            await job.cancel()
-        assert w.sent("job:cancel") == [{"resourceId": "res-1", "jobId": "job-1", "jobType": "mark"}]
-
-        async with having_committed("probe-unreachable") as (w, job):
-            pass  # The worker stops while it holds the job.
-        (stopped,) = w.sent("job:fail")
-        assert (stopped["error"], stopped["durability"]) == ("The worker stopped while it held the job", "probe-unreachable")
-
-        async with having_committed("probe-refused") as (w, job), job:
-            pass  # Held, and left without being settled.
-        (left,) = w.sent("job:fail")
-        assert (left["error"], left["durability"]) == ("The worker let go of the job without settling it", "probe-refused")
-
-    run(scenario())
-
-
-def test_a_yield_job_commits_and_says_how_its_commits_were_established_as_a_mark_job_does() -> None:
-    async def scenario() -> None:
-        w = World(channels=WORKER, wire=wire_for("probe-confirmed"))
+        w = World(channels=WORKER)
         w.offered.append(running("job-1", "yield", params=generation(gathered({"kind": "resource", "resource": described("res-1")}))))
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             job = await held(claims)
             assert isinstance(job, HeldYieldJob)
             assert job.annotation_id is None, "focused on a resource, it is anchored to none"
-            assert await commit_observing(w, job, "probe-confirmed") is None
+            await soon(job.commit(RESOURCE, [made("ann-1")]))
             await job.complete(
                 YieldJobDone(resource_id=job.resource_id, resource_name="Ouranos", truncated=False, citations=2, citations_dropped=1)
             )
 
-        assert w.sent("mark:commit")[0]["jobId"] == "job-1"
-        assert w.sent("job:complete")[0]["durability"] == "probe-confirmed"
+        assert w.sent("mark:commit") == [{"resourceId": "res-1", "annotations": [annotation("ann-1")], "jobId": "job-1"}]
+        assert [channel for channel, _ in w.said()] == ["job:complete"]
         await w.over()
 
     run(scenario())
@@ -1719,18 +1717,22 @@ def sent_by_the_jobs(w: World) -> list[tuple[str, str | None]]:
 
 def test_a_held_job_sends_in_its_own_trace_from_code_running_in_a_span_of_another() -> None:
     async def scenario() -> None:
-        # job-1's claim, its acknowledged commit, its unacknowledged one and the question that commit asks; the claims after each settle.
-        w = World(channels=WORKER, wire=[Deliver(), Deliver(), DropReply(), Deliver(), Deliver(), Deliver(), Deliver()])
+        # job-1's claim, its first commit, and three sendings of its second, one unanswered; then the claim each settle makes.
+        w = World(channels=WORKER, wire=[Deliver(), Deliver(), Deliver(), DropReply(), Deliver(), Deliver(), Deliver(), Deliver()])
         w.offered.extend(running(job_id, params=highlighting()) for job_id in ("job-1", "job-2", "job-3"))
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             first = await held(claims)
             # A worker's code serving something else, in a span of that other trace.
             with in_span(9):
                 await first.start()
                 await first.progress(JobProgress(percentage=40))
                 await first.checkpoint(JobCheckpoint(completed_units=["Person"]))
-                assert await commit_observing(w, first, "acknowledged", "ann-1") is None
-                assert await commit_observing(w, first, "probe-confirmed", "ann-2") is None
+                assert await ended(await begun(first.commit(RESOURCE, [made("ann-1")]))) is None
+                # Refused as nobody is connected, then unanswered, then established.
+                w.commit_refusals.append(NOBODY_RECORDS)
+                committing = await begun(first.commit(RESOURCE, [made("ann-2")]))
+                await pass_time(COMMIT_AGAIN + COMMIT_WAIT)
+                assert await ended(committing) is None
                 await finish(first)
             second = await held(claims)
             with in_span(9):
@@ -1747,40 +1749,43 @@ def test_a_held_job_sends_in_its_own_trace_from_code_running_in_a_span_of_anothe
             ("job:checkpoint", first_trace),
             ("mark:commit", first_trace),
             ("mark:commit", first_trace),
-            ("browse:annotation-requested", first_trace),
+            ("mark:commit", first_trace),
+            ("mark:commit", first_trace),
             ("job:complete", first_trace),
             ("job:fail", second_trace),
             ("job:cancel", third_trace),
         ]
         await w.over()
 
-    run(scenario())
+    run_still(scenario())
 
 
 def test_a_held_job_sends_in_the_span_current_where_it_sends_when_that_span_is_of_its_own_trace() -> None:
     async def scenario() -> None:
-        # The claim, a commit nobody acknowledges and the question it asks, and the claim the settle makes.
+        # The claim, two sendings of a commit, the first unanswered, and the claim the settle makes.
         w = World(channels=WORKER, wire=[Deliver(), DropReply(), Deliver(), Deliver()])
         w.offered.append(running("job-1", params=highlighting()))
-        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             job = await held(claims)
             # A span the worker's code opened for the job, in the job's trace: it is kept, so the worker's spans for the job nest.
             worked_in = f"00-{trace_of(job.trace)}-{'5' * 16}-01"
             assert worked_in != job.trace.traceparent
             with in_span_of(trace_of(job.trace), "5" * 16):
                 await job.start()
-                assert await commit_observing(w, job, "probe-confirmed") is None
+                committing = await begun(job.commit(RESOURCE, [made("ann-1")]))
+                await pass_time(COMMIT_WAIT)
+                assert await ended(committing) is None
                 await finish(job)
 
         assert sent_by_the_jobs(w) == [
             ("job:start", worked_in),
             ("mark:commit", worked_in),
-            ("browse:annotation-requested", worked_in),
+            ("mark:commit", worked_in),
             ("job:complete", worked_in),
         ]
         await w.over()
 
-    run(scenario())
+    run_still(scenario())
 
 
 def started() -> str | None:

@@ -700,6 +700,8 @@ export class Bus {
       } catch (emitError) {
         releaseTracking?.();
         if (ended.aborted) throw ended.reason;
+        // No reply can come, so what waits for one ends, and its deadline.
+        due.abort(emitError);
         throw emitError;
       }
     }

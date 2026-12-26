@@ -23,6 +23,16 @@ public protocol HeldJob: Sendable {
   func start(instrument: [Instrument]?) async throws
   func progress(_ progress: JobProgress) async throws
   func checkpoint(_ checkpoint: JobCheckpoint) async throws
+  /// Sends `annotations`, a batch that cites the job, to the record, and returns once the record
+  /// has answered that it holds them. An empty batch sends nothing.
+  ///
+  /// The record's refusal fails the commit at once. Where no answer comes, or one that cannot be
+  /// read, the same batch is sent again, for up to twice `ClaimOptions.markCommitTimeoutMs`
+  /// (WORKER-CONTRACT A5): an annotation is recorded once, by its `id`. A commit that is over fails
+  /// as its last sending did, and the record may hold the batch all the same.
+  ///
+  /// One that still waits when the job is settled, or when its worker stops, fails then as
+  /// `busClosed` (WORKER-CONTRACT L10). To abandon one, cancel its task. Neither sends it again.
   func commit(resourceId: ResourceId, annotations: [Annotation], instrument: [Instrument]?)
     async throws
   func fail(_ message: String, failure: JobFailure?, instrument: [Instrument]?) async throws
@@ -79,12 +89,6 @@ func sayAsJob<Payload>(
     trace: jobSendingTrace(trace))
 }
 
-/// The codes of a request its service refused: every one a failure reply gives but
-/// `peer-unavailable`'s, the gateway's word that no service is connected to answer.
-private let refusals = Set(
-  CommandErrorCode.allCases.filter { $0 != .peerUnavailable }.map(busRequestCode(for:))
-    + [unrecognizedBusFailure])
-
 protocol WorkerLease: HeldJob, AnyObject {
   func signalCancellation() async
 }
@@ -105,7 +109,8 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
   private var begun = false
   private var operating = false
   private var waiters: [CheckedContinuation<Void, Never>] = []
-  private var durability: DurabilityEvidence?
+  /// The commits that wait for the record. The job's settling ends each.
+  private var committing: [UUID: Task<Void, any Error>] = [:]
 
   init(
     record: JobRunning, description: Description, annotationId: AnnotationId?,
@@ -205,49 +210,77 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
   func commit(resourceId: ResourceId, annotations: [Annotation], instrument: [Instrument]?)
     async throws
   {
-    await enter()
-    defer { leave() }
+    let spent = stopwatch(clock)
+    // It takes no turn among the job's messages (`enter`): a settle would wait behind it, which
+    // WORKER-CONTRACT L10 forbids.
     try requireUnsettled()
-    guard let last = annotations.last else { return }
+    guard !annotations.isEmpty else { return }
+    let batch = try wirePayload(
+      MarkCommitCommand(
+        instrument: instrument, jobId: record.jobId, resourceId: resourceId,
+        annotations: annotations))
     let sendingTrace = jobSendingTrace(trace)
+    let id = UUID()
+    let establishing: Task<Void, any Error> = spawn {
+      try await self.establish(batch, in: sendingTrace, spent: spent)
+    }
+    committing[id] = establishing
+    defer { committing[id] = nil }
     do {
-      _ = try await resultOf(
-        Operations.markCommit.request.name,
-        wirePayload(
-          MarkCommitCommand(
-            instrument: instrument, jobId: record.jobId, resourceId: resourceId,
-            annotations: annotations)),
-        over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: sendingTrace,
-        enqueued: nil)
-      observed(.acknowledged)
-    } catch let timeout as BusRequestError where timeout.reason == .busTimeout {
-      do {
-        _ = try await resultOf(
-          Operations.browseAnnotationRequested.request.name,
-          wirePayload(BrowseAnnotationRequest(resourceId: resourceId, annotationId: last.id)),
-          over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: sendingTrace,
-          enqueued: nil)
-        observed(.probeConfirmed)
-      } catch let refusal as BusRequestError where refusals.contains(refusal.reason) {
-        observed(.probeRefused)
-        throw timeout
-      } catch {
-        observed(.probeUnreachable)
-        throw timeout
+      try await withTaskCancellationHandler {
+        try await establishing.value
+      } onCancel: {
+        establishing.cancel()
       }
+    } catch is CancellationError where settled && !Task.isCancelled {
+      let commit = Operations.markCommit.request.name
+      throw BusRequestError(
+        .busClosed, "Job \(record.jobId.value) was settled while \(commit) waited for the record")
     }
   }
 
-  private func observed(_ evidence: DurabilityEvidence) {
-    if let durability, weakness(durability) >= weakness(evidence) { return }
-    durability = evidence
-  }
-
-  private func weakness(_ evidence: DurabilityEvidence) -> Int {
-    switch evidence {
-    case .acknowledged: return 0
-    case .probeConfirmed: return 1
-    case .probeRefused, .probeUnreachable: return 2
+  /// Sends `batch` until the record answers for it, or until twice `commitTimeoutMs` is `spent`
+  /// since the commit's call (WORKER-CONTRACT A5). A commit that is over fails as its last sending
+  /// did.
+  private nonisolated func establish(
+    _ batch: [String: JSONValue], in trace: TraceCarrier, spent: @Sendable () -> Duration
+  ) async throws {
+    let eachMs = options.commitTimeoutMs
+    let time = Duration.milliseconds(eachMs) * 2
+    var left = time - spent()
+    var timedOut = false
+    var unread = false
+    while true {
+      let givenMs = min(eachMs, max(0, wholeMilliseconds(left)))
+      let failed: any RequestFailure
+      do {
+        let answer = try await resultOf(
+          Operations.markCommit.request.name, batch, over: transport, timeoutMs: givenMs,
+          clock: clock, trace: trace, enqueued: nil)
+        _ = try readAnswer(answer, to: Operations.markCommit)
+        return
+      } catch let failure as any RequestFailure {
+        failed = failure
+      }
+      try Task.checkCancellation()
+      let againMs: Int
+      switch failed.requestFailureCode {
+      case .busRequest(.busTimeout):
+        if timedOut || givenMs < eachMs { throw failed }
+        timedOut = true
+        againMs = 0
+      case .transport(.error) where !unread:
+        unread = true
+        againMs = options.commitAgainMs
+      default:
+        guard failed.isAskedAgain else { throw failed }
+        againMs = options.commitAgainMs
+      }
+      if spent() + Duration.milliseconds(againMs) >= time { throw failed }
+      try await sleepMilliseconds(againMs, on: clock)
+      // The sleep can end late.
+      left = time - spent()
+      if left <= .zero { throw failed }
     }
   }
 
@@ -256,6 +289,7 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
   ) async throws {
     try requireUnsettled()
     settled = true
+    for commit in committing.values { commit.cancel() }
     do {
       try await sayAsJob(channel, payload, over: transport, in: trace)
     } catch {
@@ -273,7 +307,6 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
   func fail(_ message: String, failure: JobFailure?, instrument: [Instrument]?) async throws {
     await enter()
     defer { leave() }
-    let notEstablished = durability.flatMap { weakness($0) == 2 ? $0 : nil }
     try await settle(
       Channels.jobFail,
       JobFailCommand(
@@ -283,8 +316,7 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
         failureClass: failure?.failureClass,
         willRetry: willRetryAfter(
           retryCount: record.retryCount, maxRetries: record.maxRetries,
-          failureClass: failure?.failureClass),
-        durability: notEstablished))
+          failureClass: failure?.failureClass)))
   }
 
   func cancel(_ reached: JobReached? = nil) async throws {
@@ -308,7 +340,7 @@ extension HeldWork: HeldMarkJob where Result == MarkJobResult, Description == Ma
       .markJobCompleteCommand(
         MarkJobCompleteCommand(
           instrument: instrument, resourceId: record.resourceId, jobId: record.jobId,
-          attempt: attempt, result: result, durability: durability)),
+          attempt: attempt, result: result)),
       completed: true)
   }
 }
@@ -323,8 +355,7 @@ where Result == YieldJobResult, Description == GenerationJobParams {
       .yieldJobCompleteCommand(
         YieldJobCompleteCommand(
           instrument: instrument, resourceId: record.resourceId, jobId: record.jobId,
-          attempt: attempt, annotationId: annotationId,
-          result: result, durability: durability)),
+          attempt: attempt, annotationId: annotationId, result: result)),
       completed: true)
   }
 }

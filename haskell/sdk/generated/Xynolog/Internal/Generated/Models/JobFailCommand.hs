@@ -9,7 +9,6 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
-import Xynolog.Internal.Generated.Models.DurabilityEvidence
 import Xynolog.Internal.Generated.Models.FailureClass
 import Xynolog.Internal.Generated.Models.Instrument
 import Xynolog.Internal.Generated.Models.JobId
@@ -31,13 +30,12 @@ data JobFailCommand = JobFailCommand
     jobFailCommandCompletedUnits :: Maybe [Text],
     jobFailCommandUnitCursors :: Maybe (KM.KeyMap UnitCursor),
     jobFailCommandFailureClass :: Maybe FailureClass,
-    jobFailCommandWillRetry :: Maybe Bool,
-    jobFailCommandDurability :: Maybe DurabilityEvidence
+    jobFailCommandWillRetry :: Maybe Bool
   }
   deriving (Eq, Show)
 
-instance FromJSON JobFailCommand where parseJSON = checked "JobFailCommand" $ withObject "JobFailCommand" (\fields -> JobFailCommand <$> optional fields "_userId" <*> optional fields "instrument" <*> (fields .: "resourceId") <*> (fields .: "jobId") <*> (fields .: "jobType") <*> optional fields "attempt" <*> optional fields "annotationId" <*> (fields .: "error") <*> optional fields "completedUnits" <*> optional fields "unitCursors" <*> optional fields "failureClass" <*> optional fields "willRetry" <*> optional fields "durability")
+instance FromJSON JobFailCommand where parseJSON = checked "JobFailCommand" $ withObject "JobFailCommand" (\fields -> JobFailCommand <$> optional fields "_userId" <*> optional fields "instrument" <*> (fields .: "resourceId") <*> (fields .: "jobId") <*> (fields .: "jobType") <*> optional fields "attempt" <*> optional fields "annotationId" <*> (fields .: "error") <*> optional fields "completedUnits" <*> optional fields "unitCursors" <*> optional fields "failureClass" <*> optional fields "willRetry")
 
-instance ToJSON JobFailCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (jobFailCommandUserId value), optionalPair "instrument" (jobFailCommandInstrument value), [("resourceId", toJSON (jobFailCommandResourceId value))], [("jobId", toJSON (jobFailCommandJobId value))], [("jobType", toJSON (jobFailCommandJobType value))], optionalPair "attempt" (jobFailCommandAttempt value), optionalPair "annotationId" (jobFailCommandAnnotationId value), [("error", toJSON (jobFailCommandError value))], optionalPair "completedUnits" (jobFailCommandCompletedUnits value), optionalPair "unitCursors" (jobFailCommandUnitCursors value), optionalPair "failureClass" (jobFailCommandFailureClass value), optionalPair "willRetry" (jobFailCommandWillRetry value), optionalPair "durability" (jobFailCommandDurability value)]))
+instance ToJSON JobFailCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (jobFailCommandUserId value), optionalPair "instrument" (jobFailCommandInstrument value), [("resourceId", toJSON (jobFailCommandResourceId value))], [("jobId", toJSON (jobFailCommandJobId value))], [("jobType", toJSON (jobFailCommandJobType value))], optionalPair "attempt" (jobFailCommandAttempt value), optionalPair "annotationId" (jobFailCommandAnnotationId value), [("error", toJSON (jobFailCommandError value))], optionalPair "completedUnits" (jobFailCommandCompletedUnits value), optionalPair "unitCursors" (jobFailCommandUnitCursors value), optionalPair "failureClass" (jobFailCommandFailureClass value), optionalPair "willRetry" (jobFailCommandWillRetry value)]))
 
 instance Held JobFailCommand where heldAs _ = Component "JobFailCommand"

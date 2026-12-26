@@ -156,7 +156,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
     {
       name: 'not-sent',
       situation:
-        'Any other reply that cannot be sent, once the transport gives up: `{why}` is why, which varies.',
+        'Any other reply that cannot be sent, once the transport gives up, but a `mark:commit-ok`, which is logged and not answered (ARCHIVIST.md § Commands): `{why}` is why, which varies.',
       message: 'The answer could not be sent: {why}',
     },
   ],
@@ -692,6 +692,17 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'A generated resource recorded, whose link from the annotation it was generated for could not be recorded.',
       message: 'A generated resource was not linked from its annotation',
       fields: {},
+    },
+    {
+      name: 'directory-not-flushed',
+      level: 'warn',
+      situation:
+        'The first directory in the life of the process that the storage under it cannot flush, as the system says with `EINVAL`: `{directory}` is its path. The Archivist flushes the root when it starts, so each start on such storage logs this.',
+      message:
+        'This storage cannot flush a directory: a power cut may take files made shortly before it, new resources and their history among them',
+      fields: {
+        directory: '{directory}',
+      },
     },
     {
       name: 'completion-of-another-verb',

@@ -466,7 +466,8 @@ let table : t =
             name = "not-sent";
             situation =
               "Any other reply that cannot be sent, once the transport gives \
-               up: `{why}` is why, which varies.";
+               up, but a `mark:commit-ok`, which is logged and not answered \
+               (ARCHIVIST.md \194\167 Commands): `{why}` is why, which varies.";
             message = "The answer could not be sent: {why}";
           }
            : unsent_item);
@@ -1217,6 +1218,21 @@ let table : t =
                it was generated for could not be recorded.";
             message = "A generated resource was not linked from its annotation";
             fields = [];
+          }
+           : logged_item);
+         ({
+            name = "directory-not-flushed";
+            level = (Warn : log_level);
+            situation =
+              "The first directory in the life of the process that the storage \
+               under it cannot flush, as the system says with `EINVAL`: \
+               `{directory}` is its path. The Archivist flushes the root when \
+               it starts, so each start on such storage logs this.";
+            message =
+              "This storage cannot flush a directory: a power cut may take \
+               files made shortly before it, new resources and their history \
+               among them";
+            fields = [ ("directory", "{directory}") ];
           }
            : logged_item);
          ({

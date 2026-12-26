@@ -15,5 +15,4 @@ public sealed record YieldJobCompleteCommand
     [global::Xynolog.Serialization.Wire("attempt")] public long? Attempt { get; init; }
     [global::Xynolog.Serialization.Wire("annotationId")] public global::Xynolog.Identifiers.AnnotationId? AnnotationId { get; init; }
     [global::Xynolog.Serialization.Wire("result")] public global::Xynolog.Types.YieldJobResult? Result { get; init; }
-    [global::Xynolog.Serialization.Wire("durability")] public global::Xynolog.Types.DurabilityEvidence? Durability { get; init; }
 }

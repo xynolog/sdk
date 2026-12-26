@@ -7,6 +7,7 @@ extension ClaimOptions {
   var stallMs: Int { heldJobStallMs ?? Timings.heldJobStallMs }
   var stallCheckMs: Int { max(1, heldJobStallCheckMs ?? Timings.heldJobStallCheckMs) }
   var commitTimeoutMs: Int { markCommitTimeoutMs ?? Timings.markCommitTimeoutMs }
+  var commitAgainMs: Int { markCommitAgainMs ?? Timings.markCommitAgainMs }
 }
 
 extension ClaimRefusal: Error {}
@@ -265,14 +266,7 @@ public actor Claims: AsyncSequence {
         let frame = try await resultOf(
           Operations.jobClaim.request.name, wirePayload(command), over: transport,
           timeoutMs: options.claimTimeoutMs, clock: clock, trace: nil, enqueued: nil)
-        let claimed = Operations.jobClaim.result
-        let answer: JobClaimedResult
-        do throws(Fault) {
-          answer = try Xynolog.held(
-            JobClaimedResult.self, frame.payload, on: claimed.name, stamps: claimed.stamps)
-        } catch {
-          throw TransportError(.error, notTheChannels(claimed.name, error))
-        }
+        let answer = try readAnswer(frame, to: Operations.jobClaim)
         await self?.take(answer.response, trace: frame.trace ?? freshTrace())
       } catch {
         if !Task.isCancelled { await self?.refuse(error) }

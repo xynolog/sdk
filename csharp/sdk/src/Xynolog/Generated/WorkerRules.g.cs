@@ -7,6 +7,6 @@ public static partial class WorkerRules
 {
     /// <summary>The channels a stream names for client/surface.json's jobClaimChannels: the replies of job:claim, then job:queued and job:cancel-requested.</summary>
     public static readonly IReadOnlyList<string> JobClaimChannels = ["job:claimed", "job:claim-failed", "job:queued", "job:cancel-requested"];
-    /// <summary>The channels a stream names for client/surface.json's jobCommitChannels: the replies of mark:commit and browse:annotation-requested.</summary>
-    public static readonly IReadOnlyList<string> JobCommitChannels = ["mark:commit-ok", "mark:commit-failed", "browse:annotation-result", "browse:annotation-failed"];
+    /// <summary>The channels a stream names for client/surface.json's jobCommitChannels: the replies of mark:commit.</summary>
+    public static readonly IReadOnlyList<string> JobCommitChannels = ["mark:commit-ok", "mark:commit-failed"];
 }

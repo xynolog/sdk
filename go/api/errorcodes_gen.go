@@ -19,7 +19,8 @@ const (
 	// does not list, which is read as none.
 	BusRequestErrorCodeRejected BusRequestErrorCode = "bus.rejected"
 	// The bus stopped before a reply came: its client was disposed, or its
-	// transport closed.
+	// transport closed. A held job's commit fails so too, when the job is
+	// settled or its worker stops before the record has answered.
 	BusRequestErrorCodeClosed BusRequestErrorCode = "bus.closed"
 	// The peer says that what it was asked for is not there: a resource, or an
 	// annotation, its knowledge base does not have, or a job the queue has no

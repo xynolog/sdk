@@ -303,8 +303,7 @@ const operations: Record<
     );
   },
 
-  // The held job commits for itself: it cites its own id, and remembers what
-  // the commit observed for its settle.
+  // The held job commits for itself: it cites its own id.
   async commit(args) {
     const annotations = args['annotations'];
     if (!Array.isArray(annotations))

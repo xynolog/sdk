@@ -118,7 +118,7 @@ public func archivistMessagesUnsentTooLarge(bytes: String, maxBodyBytes: String)
   ].joined()
 }
 
-/// Any other reply that cannot be sent, once the transport gives up: `{why}` is why, which varies.
+/// Any other reply that cannot be sent, once the transport gives up, but a `mark:commit-ok`, which is logged and not answered (ARCHIVIST.md § Commands): `{why}` is why, which varies.
 ///
 /// protocol/specs/src/archivist/messages.json, /unsent/1/message.
 public func archivistMessagesUnsentNotSent(why: String) -> String {
@@ -558,6 +558,13 @@ public func archivistMessagesHttpRepresentationPlaceEmpty(uri: String) -> String
 /// protocol/specs/src/archivist/messages.json, /logged/0/fields/what.
 public func archivistMessagesLoggedNotAnEventFieldsWhat(path: String, line: String) -> String {
   return [path, " line ", line, " is not an event"].joined()
+}
+
+/// The first directory in the life of the process that the storage under it cannot flush, as the system says with `EINVAL`: `{directory}` is its path. The Archivist flushes the root when it starts, so each start on such storage logs this.
+///
+/// protocol/specs/src/archivist/messages.json, /logged/2/fields/directory.
+public func archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(directory: String) -> String {
+  return [directory].joined()
 }
 
 /// A `job:create` with no `_userId` (check 1). The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so.

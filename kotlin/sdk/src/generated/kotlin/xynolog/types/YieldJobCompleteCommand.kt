@@ -37,7 +37,6 @@ public data class YieldJobCompleteCommand(
     @get:JvmExposeBoxed
     public val annotationId: AnnotationId? = null,
     public val result: YieldJobResult? = null,
-    public val durability: DurabilityEvidence? = null,
 ) : JobCompleteCommand {
     /** How Java makes a `YieldJobCompleteCommand`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -49,7 +48,6 @@ public data class YieldJobCompleteCommand(
         private var attempt: Long? = null
         private var annotationId: AnnotationId? = null
         private var result: YieldJobResult? = null
-        private var durability: DurabilityEvidence? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
@@ -61,9 +59,8 @@ public data class YieldJobCompleteCommand(
         public fun annotationId(annotationId: AnnotationId?): Builder = apply { this.annotationId = annotationId }
 
         public fun result(result: YieldJobResult?): Builder = apply { this.result = result }
-        public fun durability(durability: DurabilityEvidence?): Builder = apply { this.durability = durability }
 
-        public fun build(): YieldJobCompleteCommand = YieldJobCompleteCommand(userId = userId, instrument = instrument, resourceId = resourceId, jobId = jobId, attempt = attempt, annotationId = annotationId, result = result, durability = durability)
+        public fun build(): YieldJobCompleteCommand = YieldJobCompleteCommand(userId = userId, instrument = instrument, resourceId = resourceId, jobId = jobId, attempt = attempt, annotationId = annotationId, result = result)
     }
 
     public companion object {

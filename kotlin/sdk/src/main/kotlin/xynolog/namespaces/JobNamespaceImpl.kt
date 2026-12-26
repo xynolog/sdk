@@ -59,11 +59,12 @@ public class JobNamespaceImpl internal constructor(private val links: Links) : J
      * (protocol/contract/WORKER-CONTRACT.md). Nothing is claimed until they
      * are first read. A claim waits `jobClaimTimeoutMs` for its answer; a held
      * job silent for `heldJobStallMs` is stalled, looked for every
-     * `heldJobStallCheckMs`; each of a commit's requests waits
-     * `markCommitTimeoutMs`, each client/timing.json's when `options` states
-     * none. The transport's stream names the replies of `job:claim`,
-     * `job:queued` and `job:cancel-requested`, and, for a worker that commits,
-     * the replies of `mark:commit` and `browse:annotation-requested`.
+     * `heldJobStallCheckMs`; each sending of a commit waits
+     * `markCommitTimeoutMs`, and one that failed otherwise than by its time is
+     * followed by the next `markCommitAgainMs` later; each client/timing.json's
+     * when `options` states none. The transport's stream names the replies of
+     * `job:claim`, `job:queued` and `job:cancel-requested`, and, for a worker
+     * that commits, the replies of `mark:commit`.
      */
     override fun claim(options: ClaimOptions): Claims = Claims(links.transport, links.wire, options, links.scope, links.clock)
 

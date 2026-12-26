@@ -8,8 +8,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import xynolog.bus.OPERATIONS
+import xynolog.errors.TransportError
 import xynolog.testing.FaultAction
 import xynolog.testing.FaultyTransport
 import xynolog.transport.Frame
@@ -64,11 +64,11 @@ internal fun annotation(id: String): JsonObject = obj(
 
 /**
  * A stand-in for the dispatcher, which answers claims, and for the record,
- * which acknowledges every commit and answers every question about an
- * annotation with it, unless a test has it do otherwise: the answers of a
- * `FaultyTransport` (`transport`) whose `wire` says what happens to each
- * request's reply in turn, every reply delivered when it says nothing. Its
- * stream names `channels`. Replies come a turn after the request, on `clock`.
+ * which acknowledges every commit unless a test has it do otherwise: the
+ * answers of a `FaultyTransport` (`transport`) whose `wire` says what happens
+ * to each request's reply in turn, every reply delivered when it says nothing.
+ * It answers no other request. Its stream names `channels`. Replies come a turn
+ * after the request, on `clock`.
  */
 internal class Desk(clock: CoroutineContext, channels: Collection<String>, wire: List<FaultAction> = emptyList()) {
     /** The jobs the dispatcher hands out, in order: none pending once they are spent. */
@@ -77,11 +77,11 @@ internal class Desk(clock: CoroutineContext, channels: Collection<String>, wire:
     /** The failures the dispatcher answers claims with first, in order. */
     val refusals = ArrayDeque<JsonObject>()
 
-    /** Whether the record refuses each commit. */
-    var refusingCommits = false
+    /** The failures commits are answered with first, in order: null in the place of one the record answers. */
+    val commitRefusals = ArrayDeque<JsonObject?>()
 
-    /** The failure the record answers a question about an annotation with, by the annotation's id. */
-    val askedOf = mutableMapOf<String, JsonObject>()
+    /** The failures the emits of commits meet first, in order: none of them reaches the record. */
+    val commitEmitFailures = ArrayDeque<TransportError>()
 
     /** The trace each claim was made in, in order: its id, or none. */
     val claimedIn = mutableListOf<String?>()
@@ -107,18 +107,17 @@ internal class Desk(clock: CoroutineContext, channels: Collection<String>, wire:
             claimedIn += Span.current().spanContext.takeIf { it.isValid }?.traceId
             refusals.removeFirstOrNull() ?: if (offered.isEmpty()) obj("message" to "No pending job matches", "code" to "none-pending") else null
         }
-        "mark:commit" -> if (refusingCommits) obj("message" to "the record could not append") else null
-        "browse:annotation-requested" -> askedOf[payload.getValue("annotationId").jsonPrimitive.content]
+        "mark:commit" -> commitRefusals.removeFirstOrNull()
         else -> null
     }
 
     private fun answer(operation: String, payload: JsonObject): JsonElement = when (operation) {
         "job:claim" -> offered.removeFirst()
         "mark:commit" -> {
+            commitEmitFailures.removeFirstOrNull()?.let { throw it }
             val ids = payload.getValue("annotations").jsonArray.map { it.jsonObject.getValue("id") }
             obj("persisted" to ids.size, "annotationIds" to JsonArray(ids))
         }
-        "browse:annotation-requested" -> obj("annotation" to annotation(payload.getValue("annotationId").jsonPrimitive.content), "resource" to null, "resolvedResource" to null)
         else -> error("nothing is scripted to answer $operation")
     }
 }

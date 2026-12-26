@@ -195,8 +195,9 @@ export function archivistMessagesUnsentTooLarge(placeholders: {
 }
 
 /**
- * Any other reply that cannot be sent, once the transport gives up: `{why}` is
- * why, which varies.
+ * Any other reply that cannot be sent, once the transport gives up, but a
+ * `mark:commit-ok`, which is logged and not answered (ARCHIVIST.md § Commands):
+ * `{why}` is why, which varies.
  *
  * protocol/specs/src/archivist/messages.json, /unsent/1/message.
  */
@@ -856,6 +857,20 @@ export function archivistMessagesLoggedNotAnEventFieldsWhat(placeholders: {
   readonly line: string;
 }): string {
   return `${placeholders.path} line ${placeholders.line} is not an event`;
+}
+
+/**
+ * The first directory in the life of the process that the storage under it
+ * cannot flush, as the system says with `EINVAL`: `{directory}` is its path.
+ * The Archivist flushes the root when it starts, so each start on such storage
+ * logs this.
+ *
+ * protocol/specs/src/archivist/messages.json, /logged/2/fields/directory.
+ */
+export function archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(placeholders: {
+  readonly directory: string;
+}): string {
+  return `${placeholders.directory}`;
 }
 
 /**

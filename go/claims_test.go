@@ -6,9 +6,8 @@ package xynolog
 // suite holds them on the wire. These are the same rules over a transport the
 // test answers by hand: the stand-in dispatcher below answers each job:claim
 // with what a test offered, refused, or with nothing pending, and the
-// stand-in record answers each commit and each question asked about one. Two
-// tables are run here too: whether a job matches a filter, and whether a
-// failed job is retried.
+// stand-in record answers each commit. Two tables are run here too: whether a
+// job matches a filter, and whether a failed job is retried.
 
 import (
 	"context"
@@ -173,10 +172,31 @@ func (w *workerWire) lifecycle() []sentFrame {
 	return slices.Clone(w.said)
 }
 
+// committed is what becomes of one mark:commit: its reply's payload and
+// whether that is the failure, or lost, when no reply comes.
+type committed struct {
+	reply         string
+	refused, lost bool
+}
+
+var (
+	acknowledged = committed{reply: `{"response": {"persisted": 1, "annotationIds": ["ann-1"]}}`}
+	lost         = committed{lost: true}
+	// unreadable is a mark:commit-ok that is none: it lacks what it must hold.
+	unreadable = committed{reply: `{"response": {}}`}
+)
+
+// refusedAs is a mark:commit-failed under code; one under no code for "".
+func refusedAs(code api.CommandErrorCode) committed {
+	if code == "" {
+		return committed{reply: `{"message": "the record could not append"}`, refused: true}
+	}
+	return committed{reply: fmt.Sprintf(`{"message": "refused", "code": %q}`, code), refused: true}
+}
+
 // claimWorld is a client, a stand-in dispatcher that answers its claims, and
 // a stand-in record that answers its commits. The record acknowledges every
-// commit, and answers every question about an annotation with that
-// annotation, unless a test has it do otherwise.
+// commit, unless a test has it do otherwise.
 type claimWorld struct {
 	wire   *workerWire
 	client *Client
@@ -184,16 +204,9 @@ type claimWorld struct {
 	mu       sync.Mutex
 	offered  []string
 	refusals []string
-	// refusingCommits has the record refuse each commit.
-	refusingCommits bool
-	// unacknowledged is how many of the next commits no acknowledgement
-	// reaches.
-	unacknowledged int
-	// unanswered is how many of the next questions no answer reaches.
-	unanswered int
-	// askedOf is the failure the record answers a question about an
-	// annotation with, by the annotation's id.
-	askedOf map[string]string
+	// commits is what becomes of the next commits, in order. One after them is
+	// acknowledged.
+	commits []committed
 	// claimTurns, when a test makes it, holds each claim in flight until
 	// the test gives it a turn, or closes it.
 	claimTurns chan struct{}
@@ -201,7 +214,7 @@ type claimWorld struct {
 
 func newClaimWorld(t *testing.T) *claimWorld {
 	t.Helper()
-	w := &claimWorld{wire: newWorkerWire(), askedOf: map[string]string{}}
+	w := &claimWorld{wire: newWorkerWire()}
 	w.wire.answer = w.answer
 	w.client = NewClient(ClientConfig{Transport: w.wire, Timing: DefaultClientTiming()})
 	t.Cleanup(func() {
@@ -237,24 +250,11 @@ func (w *claimWorld) answer(request bus.Channel, payload map[string]any) (string
 		w.offered = w.offered[1:]
 		return `{"response": ` + job + `}`, false, true
 	case bus.MarkCommit.Request().Channel():
-		if w.unacknowledged > 0 {
-			w.unacknowledged--
-			return "", false, false
+		next := acknowledged
+		if len(w.commits) > 0 {
+			next, w.commits = w.commits[0], w.commits[1:]
 		}
-		if w.refusingCommits {
-			return `{"message": "the record could not append"}`, true, true
-		}
-		return `{"response": {"persisted": 1, "annotationIds": ["ann-1"]}}`, false, true
-	case bus.BrowseAnnotationRequested.Request().Channel():
-		if w.unanswered > 0 {
-			w.unanswered--
-			return "", false, false
-		}
-		id, _ := payload["annotationId"].(string)
-		if refusal, ok := w.askedOf[id]; ok {
-			return refusal, true, true
-		}
-		return `{"response": {"annotation": ` + annotationJSON(id) + `, "resource": null, "resolvedResource": null}}`, false, true
+		return next.reply, next.refused, !next.lost
 	}
 	return `{"message": "nothing is scripted to answer this"}`, true, true
 }
@@ -446,30 +446,22 @@ func TestWhetherAFailedJobIsRetriedIsTheTablesAnswer(t *testing.T) {
 	}
 }
 
-// Every class of failure, and every observation of a commit, the spec names
-// has its answer here, and nothing the spec does not name does.
-func TestEveryFailureClassAndEveryObservationTheSpecNamesIsAnswered(t *testing.T) {
-	var classes, evidence []string
-	for class := range maps.Keys(retriedClasses) {
-		classes = append(classes, string(class))
+// Every class of failure the spec names has its answer here, and nothing the
+// spec does not name does.
+func TestEveryFailureClassTheSpecNamesIsAnswered(t *testing.T) {
+	var answered []string
+	for class := range retriedClasses {
+		answered = append(answered, string(class))
 	}
-	for observed := range maps.Keys(weakness) {
-		evidence = append(evidence, string(observed))
+	slices.Sort(answered)
+	var stated struct {
+		Enum []string `json:"enum"`
 	}
-	for schema, answered := range map[string][]string{
-		"https://xynolog.org/protocol/FailureClass.json":       classes,
-		"https://xynolog.org/protocol/DurabilityEvidence.json": evidence,
-	} {
-		slices.Sort(answered)
-		var stated struct {
-			Enum []string `json:"enum"`
-		}
-		if err := json.Unmarshal(protocoldata.LoadSchema(protocolroot.Root, schema), &stated); err != nil {
-			t.Fatal(err)
-		}
-		if !slices.Equal(slices.Sorted(slices.Values(stated.Enum)), answered) {
-			t.Errorf("%s names %v, and this SDK answers %v", schema, stated.Enum, answered)
-		}
+	if err := json.Unmarshal(protocoldata.LoadSchema(protocolroot.Root, "https://xynolog.org/protocol/FailureClass.json"), &stated); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(stated.Enum)), answered) {
+		t.Errorf("the spec names %v, and this SDK answers %v", stated.Enum, answered)
 	}
 }
 
@@ -740,7 +732,7 @@ func TestAHeldJobSaysItsWholeLifecycleItself(t *testing.T) {
 		{"job:start", `{` + identity + `}`},
 		{"job:report-progress", `{` + identity + `, "percentage": 40, "progress": {"percentage": 40}}`},
 		{"job:checkpoint", `{"jobId": "job-1", "completedUnits": ["Person"], "unitCursors": {"Place": ` + cursor + `}}`},
-		{"job:complete", `{` + identity + `, "result": {"found": 9, "persisted": 7}, "durability": "acknowledged"}`},
+		{"job:complete", `{` + identity + `, "result": {"found": 9, "persisted": 7}}`},
 	}
 	said := w.wire.lifecycle()
 	if len(said) != len(want) {
@@ -1022,157 +1014,288 @@ func TestClosingTheClientEndsTheClaimsForWhoeverRangesOverThem(t *testing.T) {
 	})
 }
 
-func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationIsThere(t *testing.T) {
-	ctx := context.Background()
-	batch := func(t *testing.T) []api.Annotation {
-		return []api.Annotation{readJSON[api.Annotation](t, annotationJSON("ann-0")), readJSON[api.Annotation](t, annotationJSON("ann-1"))}
-	}
-	held := func(t *testing.T, w *claimWorld) (*HeldMarkJob, *Claims) {
+// commitOf has job commit two annotations, and is what came of it, and how
+// long it took.
+func commitOf(t *testing.T, ctx context.Context, job HeldJob) (time.Duration, error) {
+	t.Helper()
+	batch := []api.Annotation{readJSON[api.Annotation](t, annotationJSON("ann-0")), readJSON[api.Annotation](t, annotationJSON("ann-1"))}
+	began := time.Now()
+	err := job.Commit(ctx, job.ResourceId(), batch, &[]api.Instrument{{Name: "gemma3:27b"}})
+	return time.Since(began), err
+}
+
+// committing runs a test of a held job's commits, on a clock of its own: the
+// record does each of becomes with the commits, in order.
+func committing(t *testing.T, becomes []committed, test func(t *testing.T, w *claimWorld, claims *Claims, job *HeldMarkJob)) {
+	t.Helper()
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		w.commits = slices.Clone(becomes)
 		w.offer(running("job-1", "mark", "", highlighting))
-		// With a commit's wait a test can sit out.
-		options := claiming(t, everything)
-		options.MarkCommitTimeoutMs = new(100)
-		claims := w.client.Job.Claim(options)
-		return pulling(t, claims).held(t).(*HeldMarkJob), claims
-	}
-
-	t.Run("acknowledged, citing the job", func(t *testing.T) {
-		w := newClaimWorld(t)
-		job, claims := held(t, w)
+		claims := w.client.Job.Claim(claiming(t, everything))
 		defer claims.Close()
-		if err := job.Commit(ctx, job.ResourceId(), batch(t), nil); err != nil {
-			t.Fatal(err)
-		}
-		committed := w.wire.sent(bus.MarkCommit.Request().Channel())
-		if len(committed) != 1 || readJSON[map[string]any](t, committed[0])["jobId"] != "job-1" {
-			t.Fatalf("committed %v", committed)
-		}
-		if asked := w.wire.sent(bus.BrowseAnnotationRequested.Request().Channel()); len(asked) != 0 {
-			t.Fatalf("asked %v", asked)
-		}
+		test(t, w, claims, pulling(t, claims).held(t).(*HeldMarkJob))
 	})
+}
 
-	t.Run("a batch of no annotations is no commit, and a job that committed nothing states nothing", func(t *testing.T) {
-		w := newClaimWorld(t)
-		job, claims := held(t, w)
-		defer claims.Close()
-		if err := job.Commit(ctx, job.ResourceId(), nil, nil); err != nil {
-			t.Fatal(err)
-		}
-		if err := job.Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 0, "persisted": 0}`), nil); err != nil {
-			t.Fatal(err)
-		}
-		if committed := w.wire.sent(bus.MarkCommit.Request().Channel()); len(committed) != 0 {
-			t.Fatalf("committed %v", committed)
-		}
-		if _, stated := readJSON[map[string]any](t, w.wire.sent(bus.JobComplete.Channel())[0])["durability"]; stated {
-			t.Fatal("the completion states durability")
-		}
-	})
+// commitsSent is every mark:commit sent, in order.
+func (w *claimWorld) commitsSent() []string { return w.wire.sent(bus.MarkCommit.Request().Channel()) }
 
-	t.Run("refused by the record: its reason, and nothing is asked", func(t *testing.T) {
-		w := newClaimWorld(t)
-		w.refusingCommits = true
-		job, claims := held(t, w)
-		defer claims.Close()
-		var refused *BusRequestError
-		if err := job.Commit(ctx, job.ResourceId(), batch(t), nil); !errors.As(err, &refused) || refused.Message != "the record could not append" {
-			t.Fatalf("committed with %v", err)
-		}
-		if asked := w.wire.sent(bus.BrowseAnnotationRequested.Request().Channel()); len(asked) != 0 {
-			t.Fatalf("asked %v", asked)
-		}
-	})
-
-	t.Run("unacknowledged, and its last annotation is there", func(t *testing.T) {
-		w := newClaimWorld(t)
-		w.unacknowledged = 1
-		job, claims := held(t, w)
-		defer claims.Close()
-		if err := job.Commit(ctx, job.ResourceId(), batch(t), &[]api.Instrument{{Name: "gemma3:27b"}}); err != nil {
-			t.Fatal(err)
-		}
-		// The question carries nothing of the commit's instrument (L9).
-		asked := w.wire.sent(bus.BrowseAnnotationRequested.Request().Channel())
-		if len(asked) != 1 || !sameJSON(t, asked[0], `{"resourceId": "res-1", "annotationId": "ann-1"}`) {
-			t.Fatalf("asked %v", asked)
-		}
-		if err := job.Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 2, "persisted": 2}`), nil); err != nil {
-			t.Fatal(err)
-		}
-		if durability := readJSON[map[string]any](t, w.wire.sent(bus.JobComplete.Channel())[0])["durability"]; durability != "probe-confirmed" {
-			t.Fatalf("the completion states %v", durability)
-		}
-	})
-
-	// The question answered with a failure: under each code the wire lists,
-	// under one it does not yet, and under none.
-	failures := map[string]string{
-		"a code from a later peer": `{"message": "a code from a later peer", "code": "not-a-code-yet"}`,
-		"no code":                  `{"message": "the view is unreadable"}`,
+// failedUnder is the code err, a request's failure, has; "" for no error, and
+// a fatal for any other.
+func failedUnder(t *testing.T, err error) api.RequestFailureCode {
+	t.Helper()
+	if err == nil {
+		return ""
 	}
-	for _, code := range api.CodeVocabularies["busRequest"] {
-		if wire, stated := api.BusRequestErrorCode(code).Wire(); stated {
-			failures[string(wire)] = fmt.Sprintf(`{"message": "refused", "code": %q}`, wire)
-		}
+	var failure RequestFailure
+	if !errors.As(err, &failure) {
+		t.Fatalf("failed with %v, which is no request's failure", err)
 	}
-	const unconnected = string(api.CommandErrorCodePeerUnavailable)
-	if _, listed := failures[unconnected]; !listed {
-		t.Fatalf("no failure is under %s: %v", unconnected, failures)
-	}
-	for stated, failure := range failures {
-		observed := "probe-refused"
-		if stated == unconnected {
-			observed = "probe-unreachable"
-		}
-		t.Run("unacknowledged, and answered with a failure under "+stated, func(t *testing.T) {
-			w := newClaimWorld(t)
-			w.unacknowledged = 1
-			w.askedOf["ann-1"] = failure
-			job, claims := held(t, w)
-			defer claims.Close()
-			var timedOut *BusRequestError
-			if err := job.Commit(ctx, job.ResourceId(), batch(t), nil); !errors.As(err, &timedOut) || timedOut.Code != api.BusRequestErrorCodeTimeout {
-				t.Fatalf("committed with %v", err)
-			}
-			if err := job.Fail(ctx, "a commit was not established", api.JobFailure{}, nil); err != nil {
-				t.Fatal(err)
-			}
-			if durability := readJSON[map[string]any](t, w.wire.sent(bus.JobFail.Channel())[0])["durability"]; durability != observed {
-				t.Fatalf("the failure states %v", durability)
-			}
+	return failure.RequestFailureCode()
+}
+
+// WORKER-CONTRACT A5: which failures of a sending have the batch sent again,
+// when, and when the commit is over.
+func TestACommitIsSentAgainUntilTheRecordAnswersOrItsTimeIsSpent(t *testing.T) {
+	const (
+		each  = timing.MarkCommitTimeout
+		again = timing.MarkCommitAgain
+	)
+	timedOut := api.RequestFailureCodeOfBusRequest(api.BusRequestErrorCodeTimeout)
+	unconnected := refusedAs(api.CommandErrorCodePeerUnavailable)
+	for _, one := range []struct {
+		name    string
+		becomes []committed
+		sent    int
+		took    time.Duration
+		failed  api.RequestFailureCode
+	}{
+		{"acknowledged", []committed{acknowledged}, 1, 0, ""},
+		{"lost once: again at once", []committed{lost, acknowledged}, 2, each, ""},
+		{"lost twice: over", []committed{lost, lost, acknowledged}, 2, 2 * each, timedOut},
+		{"nobody connected: again after the wait, each time", []committed{unconnected, unconnected, acknowledged}, 3, 2 * again, ""},
+		{"nobody ever connected: over when the next would begin at its end", slices.Repeat([]committed{unconnected}, 100), int(2 * each / again), 2*each - again, unconnected.code()},
+		{"unreadable once: again after the wait", []committed{unreadable, acknowledged}, 2, again, ""},
+		{"unreadable twice: over", []committed{unreadable, unreadable, acknowledged}, 2, again, api.RequestFailureCodeOfTransport(api.TransportErrorCodeError)},
+		{"lost, then nobody connected, then lost: over", []committed{lost, unconnected, lost, acknowledged}, 3, 2 * each, timedOut},
+		{"nobody connected, then lost, then lost: the last given what is left", []committed{unconnected, lost, lost, acknowledged}, 3, 2 * each, timedOut},
+	} {
+		t.Run(one.name, func(t *testing.T) {
+			committing(t, one.becomes, func(t *testing.T, w *claimWorld, _ *Claims, job *HeldMarkJob) {
+				took, err := commitOf(t, context.Background(), job)
+				if failed := failedUnder(t, err); failed != one.failed || took != one.took {
+					t.Errorf("failed as %q after %v, want %q after %v", failed, took, one.failed, one.took)
+				}
+				sent := w.commitsSent()
+				if len(sent) != one.sent {
+					t.Fatalf("sent %d times, want %d", len(sent), one.sent)
+				}
+				for _, batch := range sent {
+					if batch != sent[0] {
+						t.Errorf("sent %s, and then %s", sent[0], batch)
+					}
+				}
+				if asked := w.wire.sent(bus.BrowseAnnotationRequested.Request().Channel()); len(asked) != 0 {
+					t.Errorf("asked %v", asked)
+				}
+			})
 		})
 	}
+}
 
-	t.Run("unacknowledged, and nobody answers the question", func(t *testing.T) {
-		w := newClaimWorld(t)
-		w.unacknowledged, w.unanswered = 1, 1
-		job, claims := held(t, w)
-		defer claims.Close()
-		if err := job.Commit(ctx, job.ResourceId(), batch(t), nil); err == nil {
-			t.Fatal("a commit nobody answered was established")
+// code is the code a request answered with this failure has.
+func (c committed) code() api.RequestFailureCode {
+	var failure api.CommandError
+	if err := json.Unmarshal([]byte(c.reply), &failure); err != nil {
+		panic(err)
+	}
+	return api.RequestFailureCodeOfBusRequest(api.BusRequestErrorCodeOfWire(failure.Code))
+}
+
+// WORKER-CONTRACT A5: the record's refusal fails the commit at once, with its
+// reason, under each code the wire lists and under none. Only a code the
+// follow rule names has the batch sent again.
+func TestACommitTheRecordRefusesIsSentAgainOnlyUnderACodeTheFollowRuleNames(t *testing.T) {
+	refusals := map[string]committed{"no code": refusedAs("")}
+	for _, code := range api.CodeVocabularies["busRequest"] {
+		if wire, stated := api.BusRequestErrorCode(code).Wire(); stated {
+			refusals[string(wire)] = refusedAs(wire)
 		}
-		if err := job.Fail(ctx, "a commit was not established", api.JobFailure{}, nil); err != nil {
+	}
+	followed := 0
+	for name, refusal := range refusals {
+		code := refusal.code()
+		want := 1
+		if RetryRuleFollow.Retryable(RetryFacts{Code: &code}) {
+			want, followed = 2, followed+1
+		}
+		t.Run(name, func(t *testing.T) {
+			committing(t, []committed{refusal}, func(t *testing.T, w *claimWorld, _ *Claims, job *HeldMarkJob) {
+				_, err := commitOf(t, context.Background(), job)
+				if sent := len(w.commitsSent()); sent != want || (err == nil) != (want == 2) {
+					t.Errorf("sent %d times, want %d, and failed with %v", sent, want, err)
+				}
+				if want == 1 && failedUnder(t, err) != code {
+					t.Errorf("failed with %v, want its refusal's code %s", err, code)
+				}
+			})
+		})
+	}
+	if followed == 0 || followed == len(refusals) {
+		t.Errorf("%d of %d refusals are sent again: the two sides are not both tried", followed, len(refusals))
+	}
+}
+
+func TestACommitCitesItsJobAndABatchOfNoAnnotationsIsNone(t *testing.T) {
+	committing(t, nil, func(t *testing.T, w *claimWorld, _ *Claims, job *HeldMarkJob) {
+		if err := job.Commit(context.Background(), job.ResourceId(), nil, nil); err != nil {
 			t.Fatal(err)
 		}
-		if durability := readJSON[map[string]any](t, w.wire.sent(bus.JobFail.Channel())[0])["durability"]; durability != "probe-unreachable" {
-			t.Fatalf("the failure states %v", durability)
+		if sent := w.commitsSent(); len(sent) != 0 {
+			t.Fatalf("sent %v", sent)
+		}
+		if _, err := commitOf(t, context.Background(), job); err != nil {
+			t.Fatal(err)
+		}
+		if sent := w.commitsSent(); len(sent) != 1 || readJSON[map[string]any](t, sent[0])["jobId"] != "job-1" {
+			t.Fatalf("sent %v", sent)
 		}
 	})
+}
 
-	t.Run("a stream that names no reply to a commit carries none of its commits", func(t *testing.T) {
-		w := newClaimWorld(t)
-		w.wire.channels = JobClaimChannels
-		job, claims := held(t, w)
-		defer claims.Close()
-		var refused *BusRequestError
-		if err := job.Commit(ctx, job.ResourceId(), batch(t), nil); !errors.As(err, &refused) || refused.Code != api.BusRequestErrorCodeUnsubscribed {
-			t.Fatalf("committed with %v", err)
+// WORKER-CONTRACT A5: the batch sent again is the one the commit was called
+// with, whatever its caller has done with the slice since.
+func TestABatchSentAgainIsTheOneTheCommitWasCalledWith(t *testing.T) {
+	committing(t, []committed{lost}, func(t *testing.T, w *claimWorld, _ *Claims, job *HeldMarkJob) {
+		batch := []api.Annotation{readJSON[api.Annotation](t, annotationJSON("ann-0"))}
+		over := make(chan error, 1)
+		go func() { over <- job.Commit(context.Background(), job.ResourceId(), batch, nil) }()
+		synctest.Wait()
+		batch[0] = readJSON[api.Annotation](t, annotationJSON("ann-1"))
+		if err := <-over; err != nil {
+			t.Fatal(err)
 		}
-		if committed := w.wire.sent(bus.MarkCommit.Request().Channel()); len(committed) != 0 {
-			t.Fatalf("committed %v", committed)
+		if sent := w.commitsSent(); len(sent) != 2 || sent[0] != sent[1] {
+			t.Fatalf("sent %v", sent)
 		}
 	})
+}
+
+// WORKER-CONTRACT L10: what ends a commit that waits, in the wait for an
+// answer and in the wait between two sendings, does not wait with it, and
+// nothing more is sent.
+func TestACommitThatWaitsIsEndedByASettleAStopOrItsCaller(t *testing.T) {
+	unconnected := refusedAs(api.CommandErrorCodePeerUnavailable)
+	waits := map[string][]committed{
+		"while it waits for the answer": {lost},
+		"between two sendings":          {unconnected},
+	}
+	closed := api.RequestFailureCodeOfBusRequest(api.BusRequestErrorCodeClosed)
+	ends := map[string]struct {
+		end      func(t *testing.T, claims *Claims, job *HeldMarkJob, abandon context.CancelFunc)
+		settled  bool
+		saidLast bus.Channel
+	}{
+		"completed": {func(t *testing.T, _ *Claims, job *HeldMarkJob, _ context.CancelFunc) { finish(t, job) }, true, bus.JobComplete.Channel()},
+		"failed": {func(t *testing.T, _ *Claims, job *HeldMarkJob, _ context.CancelFunc) {
+			if err := job.Fail(context.Background(), "the work failed", api.JobFailure{}, nil); err != nil {
+				t.Error(err)
+			}
+		}, true, bus.JobFail.Channel()},
+		"cancelled": {func(t *testing.T, _ *Claims, job *HeldMarkJob, _ context.CancelFunc) {
+			if err := job.Cancel(context.Background(), api.JobReached{}); err != nil {
+				t.Error(err)
+			}
+		}, true, bus.JobCancel.Channel()},
+		"stopped":   {func(_ *testing.T, claims *Claims, _ *HeldMarkJob, _ context.CancelFunc) { claims.Close() }, true, bus.JobFail.Channel()},
+		"abandoned": {func(_ *testing.T, _ *Claims, _ *HeldMarkJob, abandon context.CancelFunc) { abandon() }, false, ""},
+	}
+	for waiting, becomes := range waits {
+		for how, one := range ends {
+			t.Run(how+" "+waiting, func(t *testing.T) {
+				committing(t, becomes, func(t *testing.T, w *claimWorld, claims *Claims, job *HeldMarkJob) {
+					ctx, abandon := context.WithCancel(context.Background())
+					defer abandon()
+					type outcome struct {
+						took time.Duration
+						err  error
+					}
+					over := make(chan outcome, 1)
+					go func() {
+						took, err := commitOf(t, ctx, job)
+						over <- outcome{took, err}
+					}()
+					time.Sleep(time.Second)
+					one.end(t, claims, job, abandon)
+					ended := <-over
+					if ended.took != time.Second {
+						t.Errorf("the commit went on for %v after its end", ended.took-time.Second)
+					}
+					switch {
+					case !one.settled && !errors.Is(ended.err, context.Canceled):
+						t.Errorf("failed with %v, want its context's error", ended.err)
+					case one.settled && failedUnder(t, ended.err) != closed:
+						t.Errorf("failed with %v, want %s", ended.err, closed)
+					}
+					time.Sleep(4 * timing.MarkCommitTimeout)
+					if sent := w.commitsSent(); len(sent) != 1 {
+						t.Errorf("sent %d times, want once", len(sent))
+					}
+					said := w.wire.lifecycle()
+					if one.settled && (len(said) == 0 || said[len(said)-1].channel != one.saidLast) {
+						t.Errorf("said %v, want %s last", said, one.saidLast)
+					}
+					if !one.settled && len(said) != 0 {
+						t.Errorf("said %v of a commit its caller abandoned", said)
+					}
+				})
+			})
+		}
+	}
+}
+
+// WORKER-CONTRACT L10, X1: a cancellation asked of the job ends no commit.
+func TestACancellationAskedOfAJobEndsNoCommit(t *testing.T) {
+	committing(t, []committed{lost}, func(t *testing.T, w *claimWorld, _ *Claims, job *HeldMarkJob) {
+		over := make(chan error, 1)
+		go func() {
+			_, err := commitOf(t, context.Background(), job)
+			over <- err
+		}()
+		synctest.Wait()
+		w.wire.relay(bus.JobCancelRequested.Request().Channel(), `{"jobId": "job-1"}`)
+		synctest.Wait()
+		if !job.Cancelled().Value() {
+			t.Fatal("the cancellation was not signalled")
+		}
+		if err := <-over; err != nil {
+			t.Fatal(err)
+		}
+		if sent := w.commitsSent(); len(sent) != 2 {
+			t.Fatalf("sent %d times, want twice", len(sent))
+		}
+	})
+}
+
+func TestAStreamThatNamesNoReplyToACommitCarriesNone(t *testing.T) {
+	committing(t, nil, func(t *testing.T, w *claimWorld, _ *Claims, job *HeldMarkJob) {
+		w.wire.channels = JobClaimChannels
+		_, err := commitOf(t, context.Background(), job)
+		if failed := failedUnder(t, err); failed != api.RequestFailureCodeOfBusRequest(api.BusRequestErrorCodeUnsubscribed) {
+			t.Fatalf("failed with %v", err)
+		}
+		if sent := w.commitsSent(); len(sent) != 0 {
+			t.Fatalf("sent %v", sent)
+		}
+	})
+}
+
+func TestTheChannelsOfAWorkerThatCommitsAreTheRepliesOfACommit(t *testing.T) {
+	replies := bus.MarkCommit.Replies()
+	if want := []bus.Channel{replies.Result, replies.Failure}; !slices.Equal(JobCommitChannels, want) {
+		t.Errorf("JobCommitChannels is %v, want %v", JobCommitChannels, want)
+	}
 }
 
 func TestVitalsSayWhatTheWorkerHoldsAndHasDoneAndASilentHeldJobIsStalled(t *testing.T) {
@@ -1438,11 +1561,11 @@ func sentInTrace(t *testing.T, w *workerWire, want api.TraceCarrier) []bus.Chann
 	return channels
 }
 
-// everyKindOfMessage is a job's start, a commit nobody acknowledges and the
-// question it asks, and the job's completion: each kind of message a held job
+// everyKindOfMessage is a job's start, a commit whose first answer is lost,
+// sent twice, and the job's completion: each kind of message a held job
 // sends.
 var everyKindOfMessage = []bus.Channel{
-	bus.JobStart.Channel(), bus.MarkCommit.Request().Channel(), bus.BrowseAnnotationRequested.Request().Channel(), bus.JobComplete.Channel(),
+	bus.JobStart.Channel(), bus.MarkCommit.Request().Channel(), bus.MarkCommit.Request().Channel(), bus.JobComplete.Channel(),
 }
 
 // sayingEveryKindOfMessage has job, under ctx, send everyKindOfMessage.
@@ -1459,47 +1582,48 @@ func sayingEveryKindOfMessage(t *testing.T, ctx context.Context, job *HeldMarkJo
 	}
 }
 
-// heldUnacknowledged is a mark job held in the trace its reply arrived in,
-// whose first commit nobody acknowledges, with a commit's wait a test can sit
-// out.
-func heldUnacknowledged(t *testing.T) (*claimWorld, *HeldMarkJob) {
+// unacknowledged runs test with a mark job held in the trace its reply arrived
+// in, whose first commit's answer is lost.
+func unacknowledged(t *testing.T, test func(t *testing.T, w *claimWorld, job *HeldMarkJob)) {
 	t.Helper()
-	w := newClaimWorld(t)
-	w.wire.replyTrace = &api.TraceCarrier{Traceparent: "00-11111111111111111111111111111111-1111111111111111-01"}
-	w.unacknowledged = 1
-	w.offer(running("job-1", "mark", "", highlighting))
-	options := claiming(t, everything)
-	options.MarkCommitTimeoutMs = new(100)
-	claims := w.client.Job.Claim(options)
-	t.Cleanup(claims.Close)
-	return w, pulling(t, claims).held(t).(*HeldMarkJob)
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		w.wire.replyTrace = &api.TraceCarrier{Traceparent: "00-11111111111111111111111111111111-1111111111111111-01"}
+		w.commits = []committed{lost}
+		w.offer(running("job-1", "mark", "", highlighting))
+		claims := w.client.Job.Claim(claiming(t, everything))
+		defer claims.Close()
+		test(t, w, pulling(t, claims).held(t).(*HeldMarkJob))
+	})
 }
 
 // WORKER-CONTRACT T1: a held job sends every message in its own trace. Code
 // serving something else, in a span of another trace, has the job send each
 // kind of message: each goes in the job's trace, continuing its carrier.
 func TestAHeldJobSendsInItsOwnTraceUnderASpanOfAnother(t *testing.T) {
-	w, job := heldUnacknowledged(t)
-	other := api.TraceCarrier{Traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"}
-	elsewhere, span := (&sampling.Tracer{}).Start(Continuing(context.Background(), &other), "elsewhere")
-	defer span.End()
-	sayingEveryKindOfMessage(t, elsewhere, job)
-	if sent := sentInTrace(t, w.wire, job.Trace()); !slices.Equal(sent, everyKindOfMessage) {
-		t.Errorf("sent %v", sent)
-	}
+	unacknowledged(t, func(t *testing.T, w *claimWorld, job *HeldMarkJob) {
+		other := api.TraceCarrier{Traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"}
+		elsewhere, span := (&sampling.Tracer{}).Start(Continuing(context.Background(), &other), "elsewhere")
+		defer span.End()
+		sayingEveryKindOfMessage(t, elsewhere, job)
+		if sent := sentInTrace(t, w.wire, job.Trace()); !slices.Equal(sent, everyKindOfMessage) {
+			t.Errorf("sent %v", sent)
+		}
+	})
 }
 
 // WORKER-CONTRACT T1: a worker's own span for a job, in the job's trace, is
 // kept: what the job sends under it is sent in that span.
 func TestAHeldJobSendsInTheWorkersSpanForIt(t *testing.T) {
-	w, job := heldUnacknowledged(t)
-	stated := job.Trace()
-	forTheJob, span := (&sampling.Tracer{}).Start(Continuing(context.Background(), &stated), "job:mark")
-	defer span.End()
-	sayingEveryKindOfMessage(t, forTheJob, job)
-	if sent := sentInTrace(t, w.wire, *wiretrace.Active(forTheJob)); !slices.Equal(sent, everyKindOfMessage) {
-		t.Errorf("sent %v", sent)
-	}
+	unacknowledged(t, func(t *testing.T, w *claimWorld, job *HeldMarkJob) {
+		stated := job.Trace()
+		forTheJob, span := (&sampling.Tracer{}).Start(Continuing(context.Background(), &stated), "job:mark")
+		defer span.End()
+		sayingEveryKindOfMessage(t, forTheJob, job)
+		if sent := sentInTrace(t, w.wire, *wiretrace.Active(forTheJob)); !slices.Equal(sent, everyKindOfMessage) {
+			t.Errorf("sent %v", sent)
+		}
+	})
 }
 
 // WORKER-CONTRACT T1: a held job states a trace all the same when the

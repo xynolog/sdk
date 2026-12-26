@@ -14,5 +14,4 @@ public sealed record JobFailedPayload
     [global::Xynolog.Serialization.Wire("error")] public required string Error { get; init; }
     [global::Xynolog.Serialization.Wire("failureClass")] public global::Xynolog.Types.FailureClass? FailureClass { get; init; }
     [global::Xynolog.Serialization.Wire("willRetry")] public bool? WillRetry { get; init; }
-    [global::Xynolog.Serialization.Wire("durability")] public global::Xynolog.Types.DurabilityEvidence? Durability { get; init; }
 }

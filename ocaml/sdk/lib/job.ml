@@ -97,5 +97,6 @@ let cancel client job =
 let claim client (options : R.Claim_options.t) =
   Claims.make client ?timeout_ms:options.job_claim_timeout_ms
     ?commit_timeout_ms:options.mark_commit_timeout_ms
+    ?commit_again_ms:options.mark_commit_again_ms
     ?stall_ms:options.held_job_stall_ms
     ?stall_check_ms:options.held_job_stall_check_ms options.accepts

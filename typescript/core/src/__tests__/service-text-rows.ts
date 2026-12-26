@@ -76,6 +76,7 @@ import {
   archivistMessagesHttpRepresentationPlaceTaken,
   archivistMessagesHttpRepresentationPlaceEmpty,
   archivistMessagesLoggedNotAnEventFieldsWhat,
+  archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory,
   dispatcherMessagesRefusalsCreateWithoutUser,
   dispatcherMessagesRefusalsEntityTypeNotRegistered,
   dispatcherMessagesRefusalsTagSchemaNotRegistered,
@@ -905,6 +906,14 @@ export const ROWS: readonly Row[] = [
     filled: archivistMessagesLoggedNotAnEventFieldsWhat({
       path: '{path}',
       line: '{line}',
+    }),
+  },
+  {
+    function: 'archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory',
+    table: 'archivist/messages.json',
+    place: ['logged', '2', 'fields', 'directory'],
+    filled: archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory({
+      directory: '{directory}',
     }),
   },
   {

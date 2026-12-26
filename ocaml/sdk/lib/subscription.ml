@@ -145,6 +145,7 @@ let set_state t state =
     Promise.resolve wake ())
 
 let state t = t.state
+let clock t = t.clock
 
 let rec await_state_change t ~from =
   if t.state <> from || t.state = Enums.Connection_state.Closed then t.state

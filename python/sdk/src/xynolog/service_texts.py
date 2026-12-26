@@ -82,6 +82,7 @@ __all__ = [
     "archivist_messages_http_representation_place_taken",
     "archivist_messages_http_representation_place_empty",
     "archivist_messages_logged_not_an_event_fields_what",
+    "archivist_messages_logged_directory_not_flushed_fields_directory",
     "dispatcher_messages_refusals_create_without_user",
     "dispatcher_messages_refusals_entity_type_not_registered",
     "dispatcher_messages_refusals_tag_schema_not_registered",
@@ -508,8 +509,9 @@ def archivist_messages_unsent_too_large(*, bytes: str, max_body_bytes: str) -> s
 
 
 def archivist_messages_unsent_not_sent(*, why: str) -> str:
-    """Any other reply that cannot be sent, once the transport gives up: `{why}` is why, which
-    varies. protocol/specs/src/archivist/messages.json, /unsent/1/message.
+    """Any other reply that cannot be sent, once the transport gives up, but a `mark:commit-ok`,
+    which is logged and not answered (ARCHIVIST.md § Commands): `{why}` is why, which varies.
+    protocol/specs/src/archivist/messages.json, /unsent/1/message.
     """
     return "The answer could not be sent: " + why
 
@@ -963,6 +965,15 @@ def archivist_messages_logged_not_an_event_fields_what(*, path: str, line: str) 
     protocol/specs/src/archivist/messages.json, /logged/0/fields/what.
     """
     return path + " line " + line + " is not an event"
+
+
+def archivist_messages_logged_directory_not_flushed_fields_directory(*, directory: str) -> str:
+    """The first directory in the life of the process that the storage under it cannot flush, as
+    the system says with `EINVAL`: `{directory}` is its path. The Archivist flushes the root
+    when it starts, so each start on such storage logs this.
+    protocol/specs/src/archivist/messages.json, /logged/2/fields/directory.
+    """
+    return directory
 
 
 def dispatcher_messages_refusals_create_without_user() -> str:

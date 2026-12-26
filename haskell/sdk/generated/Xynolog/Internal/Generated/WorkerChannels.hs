@@ -9,4 +9,4 @@ jobClaimChannels :: [Text]
 jobClaimChannels = [channelName JobClaimed, channelName JobClaimFailed, channelName JobQueued, channelName JobCancelRequested]
 
 jobCommitChannels :: [Text]
-jobCommitChannels = [channelName MarkCommitOk, channelName MarkCommitFailed, channelName BrowseAnnotationResult, channelName BrowseAnnotationFailed]
+jobCommitChannels = [channelName MarkCommitOk, channelName MarkCommitFailed]

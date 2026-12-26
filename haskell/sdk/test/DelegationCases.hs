@@ -307,7 +307,6 @@ statusCases samples = do
             { markJobCompleteCommandUserId = Nothing,
               markJobCompleteCommandInstrument = Nothing,
               markJobCompleteCommandAttempt = Nothing,
-              markJobCompleteCommandDurability = Nothing,
               markJobCompleteCommandJobId = jobId rig,
               markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark,
               markJobCompleteCommandResourceId = resourceId rig,

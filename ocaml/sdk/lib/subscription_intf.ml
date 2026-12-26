@@ -1,6 +1,7 @@
 (* What a subscription is to a reader outside the library: Subscription's
    interface but [take_up_places], which the client alone calls as it takes up
-   the places it keeps (xynolog.mli). *)
+   the places it keeps, and [clock], which a held job's commit waits by
+   (xynolog.mli). *)
 
 module type S = sig
   type t

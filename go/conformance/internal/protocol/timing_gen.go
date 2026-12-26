@@ -44,5 +44,6 @@ func claimOptionsRows(options *api.ClaimOptions) map[string]timingRow {
 		"heldJobStallMs":      optionRow(&options.HeldJobStallMs),
 		"heldJobStallCheckMs": optionRow(&options.HeldJobStallCheckMs),
 		"markCommitTimeoutMs": optionRow(&options.MarkCommitTimeoutMs),
+		"markCommitAgainMs":   optionRow(&options.MarkCommitAgainMs),
 	}
 }

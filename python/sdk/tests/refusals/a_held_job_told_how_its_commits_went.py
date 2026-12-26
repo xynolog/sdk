@@ -1,4 +1,4 @@
-"""How a held job's commits were established is the job's own to say: no settle is told it."""
+"""A settle is told nothing of how the job's commits went: a commit's own caller is told that."""
 
 from xynolog.claims import HeldMarkJob, HeldYieldJob
 from xynolog.types import MarkJobDone, YieldJobDone

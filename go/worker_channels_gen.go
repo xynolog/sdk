@@ -15,11 +15,8 @@ var JobClaimChannels = []bus.Channel{
 	"job:cancel-requested",
 }
 
-// JobCommitChannels is the replies of mark:commit and
-// browse:annotation-requested.
+// JobCommitChannels is the replies of mark:commit.
 var JobCommitChannels = []bus.Channel{
 	"mark:commit-ok",
 	"mark:commit-failed",
-	"browse:annotation-result",
-	"browse:annotation-failed",
 }

@@ -159,8 +159,9 @@ let archivist_messages_unsent_too_large ~bytes ~max_body_bytes =
 let archivist_messages_unsent_not_sent ~why =
   String.concat "" [ "The answer could not be sent: "; why ]
 [@@ocaml.doc
-  "Any other reply that cannot be sent, once the transport gives up: \
-   `\\{why\\}` is why, which varies. \
+  "Any other reply that cannot be sent, once the transport gives up, but a \
+   `mark:commit-ok`, which is logged and not answered (ARCHIVIST.md \194\167 \
+   Commands): `\\{why\\}` is why, which varies. \
    protocol/specs/src/archivist/messages.json, /unsent/1/message."]
 
 let archivist_messages_refusals_uncited_worker ~channel =
@@ -613,6 +614,16 @@ let archivist_messages_logged_not_an_event_fields_what ~path ~line =
    `\\{path\\}` is its event file's path, and `\\{line\\}` its line number, \
    counted from 1. protocol/specs/src/archivist/messages.json, \
    /logged/0/fields/what."]
+
+let archivist_messages_logged_directory_not_flushed_fields_directory ~directory
+    =
+  String.concat "" [ directory ]
+[@@ocaml.doc
+  "The first directory in the life of the process that the storage under it \
+   cannot flush, as the system says with `EINVAL`: `\\{directory\\}` is its \
+   path. The Archivist flushes the root when it starts, so each start on such \
+   storage logs this. protocol/specs/src/archivist/messages.json, \
+   /logged/2/fields/directory."]
 
 let dispatcher_messages_refusals_create_without_user () =
   "_userId is required (injected by bus gateway)"

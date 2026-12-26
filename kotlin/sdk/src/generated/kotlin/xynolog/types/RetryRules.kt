@@ -22,7 +22,7 @@ public data class RetryRules(
     public val transport: RetryRulesTransport,
     /** Exchanging a refresh token at its issuer, asked about the issuer's answer. */
     public val refresh: RetryRulesRefresh,
-    /** A job's follower's ask for the job's status (`job:status-requested`), asked about the code the ask failed with (contract/JOBS.md § Following a job). */
+    /** A request its sender sends again itself, asked about the code it failed with: a job's follower's ask for the job's status (`job:status-requested`, contract/JOBS.md § Following a job), and a held job's commit (`mark:commit`, contract/WORKER-CONTRACT.md § Committing annotations). */
     public val follow: RetryRulesFollow,
 ) {
     /** How Java makes a `RetryRules`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
