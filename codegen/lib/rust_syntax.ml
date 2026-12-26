@@ -167,7 +167,6 @@ type expr =
   | Str of string
   | Char of Uchar.t
   | Path of string list
-  | Qualified of ty * ty * string list  (** [<T as U>::name] *)
   | Instance of string list * ty list
       (** A generic function's instance: [path::<T, U>]. *)
   | Wild
@@ -606,11 +605,6 @@ and lay_out e shape =
   | Str s -> Some (quote s)
   | Char c -> atom (char_literal c) shape
   | Path segments -> atom (path segments) shape
-  | Qualified (t, trait_, segments) ->
-      atom
-        (Printf.sprintf "<%s as %s>::%s" (type_text t) (type_text trait_)
-           (path segments))
-        shape
   | Instance (segments, types) ->
       atom
         (Printf.sprintf "%s::<%s>" (path segments)

@@ -9,7 +9,7 @@ use xynolog::bus::{Bus, StreamError, heard};
 use xynolog::channels::{
     BRIDGED_CHANNELS, BeckonFocus, BrowseEntityTypesRequested, BrowseEntityTypesResult,
     BrowseResourceFailed, Channel, JobCreate, MarkAdded, MarkArchived, MarkEntityTagAdded,
-    MarkEntityTagRemoved, Recorded, Request, YieldCreate, YieldCreated,
+    MarkEntityTagRemoved, Recorded, Request, YieldCreated,
 };
 use xynolog::client::ClientTiming;
 use xynolog::errors::{RequestFailure, TransportErrorCode};
@@ -42,9 +42,6 @@ fn a_channels_type_names_it_and_an_operations_request_names_its_replies() {
     assert_eq!(JobCreate::NAME, "job:create");
     assert_eq!(<JobCreate as Request>::Result::NAME, "job:created");
     assert_eq!(<JobCreate as Request>::Failure::NAME, "job:create-failed");
-    // A stamp is the payload's only where its schema declares it.
-    assert!(YieldCreate::STAMPS.contains(&"_userId"));
-    assert!(BeckonFocus::STAMPS.is_empty());
 }
 
 #[tokio::test]

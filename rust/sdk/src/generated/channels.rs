@@ -2,66 +2,26 @@
 // Regenerate: make generate (codegen/lib/bus/rust.ml)
 /// The channels a full client hears globally, which it gives its transport: every operation's result and failure, and the events sent to every client.
 pub const BRIDGED_CHANNELS: &[&str] = &[
-    "bind:body-updated",
-    "bind:body-update-failed",
-    "browse:resource-result",
-    "browse:resource-failed",
-    "browse:resources-result",
-    "browse:resources-failed",
-    "browse:annotation-result",
-    "browse:annotation-failed",
-    "browse:annotation-history-result",
-    "browse:annotation-history-failed",
-    "browse:events-result",
-    "browse:events-failed",
-    "browse:entity-types-result",
-    "browse:entity-types-failed",
-    "browse:tag-schemas-result",
-    "browse:tag-schemas-failed",
-    "browse:engines-result",
-    "browse:engines-failed",
-    "browse:profiles-result",
-    "browse:profiles-failed",
-    "browse:kb-result",
-    "browse:kb-failed",
-    "browse:directory-result",
-    "browse:directory-failed",
-    "browse:conversations-result",
-    "browse:conversations-failed",
-    "frame:entity-type-add-ok",
-    "frame:entity-type-add-failed",
-    "frame:tag-schema-add-ok",
-    "frame:tag-schema-add-failed",
-    "gather:complete",
-    "gather:failed",
-    "gather:resource-complete",
-    "gather:resource-failed",
-    "gather:summary-result",
-    "gather:summary-failed",
-    "gather:referenced-by-result",
-    "gather:referenced-by-failed",
-    "gather:limits-result",
-    "gather:limits-failed",
-    "job:created",
-    "job:create-failed",
-    "job:status-result",
-    "job:status-failed",
-    "job:list-result",
-    "job:list-failed",
-    "job:limits-result",
-    "job:limits-failed",
-    "job:cancel-ok",
-    "job:cancel-failed",
-    "job:claimed",
-    "job:claim-failed",
-    "conversation:start-run-ok",
-    "conversation:start-run-failed",
-    "conversation:call-tools-ok",
-    "conversation:call-tools-failed",
-    "conversation:return-tool-ok",
-    "conversation:return-tool-failed",
-    "conversation:end-run-ok",
-    "conversation:end-run-failed",
+    "yield:created",
+    "yield:cloned",
+    "yield:updated",
+    "yield:moved",
+    "yield:turn-added",
+    "yield:create-ok",
+    "yield:create-failed",
+    "yield:clone-persist-ok",
+    "yield:clone-persist-failed",
+    "yield:update-ok",
+    "yield:update-failed",
+    "yield:clone-token-generated",
+    "yield:clone-token-failed",
+    "yield:clone-resource-result",
+    "yield:clone-resource-failed",
+    "yield:clone-created",
+    "yield:clone-create-failed",
+    "yield:add-turn-ok",
+    "yield:add-turn-failed",
+    "mark:conversation-named",
     "mark:create-ok",
     "mark:create-failed",
     "mark:commit-ok",
@@ -76,62 +36,102 @@ pub const BRIDGED_CHANNELS: &[&str] = &[
     "mark:update-entity-types-failed",
     "mark:name-conversation-ok",
     "mark:name-conversation-failed",
+    "frame:entity-type-added",
+    "frame:tag-schema-added",
+    "frame:entity-type-add-ok",
+    "frame:entity-type-add-failed",
+    "frame:tag-schema-add-ok",
+    "frame:tag-schema-add-failed",
+    "bind:body-updated",
+    "bind:body-update-failed",
     "match:search-results",
     "match:search-failed",
     "match:resources-result",
     "match:resources-failed",
     "match:limits-result",
     "match:limits-failed",
-    "weave:rebuild-ok",
-    "weave:rebuild-failed",
-    "smelt:rebuild-anchors-ok",
-    "smelt:rebuild-anchors-failed",
-    "yield:create-ok",
-    "yield:create-failed",
-    "yield:clone-persist-ok",
-    "yield:clone-persist-failed",
-    "yield:update-ok",
-    "yield:update-failed",
-    "yield:clone-created",
-    "yield:clone-create-failed",
-    "yield:clone-resource-result",
-    "yield:clone-resource-failed",
-    "yield:clone-token-generated",
-    "yield:clone-token-failed",
-    "yield:add-turn-ok",
-    "yield:add-turn-failed",
+    "gather:complete",
+    "gather:failed",
+    "gather:resource-complete",
+    "gather:resource-failed",
+    "gather:summary-result",
+    "gather:summary-failed",
+    "gather:referenced-by-result",
+    "gather:referenced-by-failed",
+    "gather:limits-result",
+    "gather:limits-failed",
+    "browse:resource-result",
+    "browse:resource-failed",
+    "browse:resources-result",
+    "browse:resources-failed",
+    "browse:annotation-result",
+    "browse:annotation-failed",
+    "browse:events-result",
+    "browse:events-failed",
+    "browse:annotation-history-result",
+    "browse:annotation-history-failed",
+    "browse:entity-types-result",
+    "browse:entity-types-failed",
+    "browse:tag-schemas-result",
+    "browse:tag-schemas-failed",
+    "browse:engines-result",
+    "browse:engines-failed",
+    "browse:profiles-result",
+    "browse:profiles-failed",
+    "browse:kb-result",
+    "browse:kb-failed",
+    "browse:directory-result",
+    "browse:directory-failed",
+    "browse:conversations-result",
+    "browse:conversations-failed",
+    "browse:click",
+    "browse:resource-open",
+    "browse:resource-viewed",
+    "beckon:focus",
+    "beckon:sparkle",
     "job:report-progress",
     "job:complete",
     "job:fail",
     "job:conclude",
     "job:announce",
-    "smelt:settled",
-    "frame:entity-type-added",
-    "frame:tag-schema-added",
-    "yield:created",
-    "yield:updated",
-    "yield:cloned",
-    "yield:moved",
-    "beckon:focus",
-    "beckon:sparkle",
-    "bus:resume-gap",
-    "browse:resource-open",
-    "browse:resource-viewed",
-    "session:joined",
-    "session:left",
-    "browse:click",
-    "yield:turn-added",
-    "mark:conversation-named",
+    "job:limits-result",
+    "job:limits-failed",
+    "job:status-result",
+    "job:status-failed",
+    "job:list-result",
+    "job:list-failed",
+    "job:created",
+    "job:create-failed",
+    "job:claimed",
+    "job:claim-failed",
+    "job:cancel-ok",
+    "job:cancel-failed",
     "conversation:run-started",
     "conversation:run-ended",
+    "conversation:start-run-ok",
+    "conversation:start-run-failed",
+    "conversation:call-tools-ok",
+    "conversation:call-tools-failed",
+    "conversation:return-tool-ok",
+    "conversation:return-tool-failed",
+    "conversation:end-run-ok",
+    "conversation:end-run-failed",
+    "smelt:settled",
+    "weave:rebuild-ok",
+    "weave:rebuild-failed",
+    "smelt:rebuild-anchors-ok",
+    "smelt:rebuild-anchors-failed",
+    "bus:resume-gap",
+    "session:joined",
+    "session:left",
 ];
 /// The channels a resource's scope carries: what holding a resource adds to a client's stream.
 pub const RESOURCE_SCOPED_CHANNELS: &[&str] = &[
-    "mark:body-updated",
     "yield:representation-added",
     "yield:representation-removed",
     "mark:added",
     "mark:removed",
+    "mark:body-updated",
     "mark:entity-tag-added",
     "mark:entity-tag-removed",
     "mark:archived",
@@ -178,21 +178,83 @@ pub const PERSISTED_EVENT_TYPES: &[&str] = &[
 pub const TRACE_FIELD: &str = "_trace";
 /// The member a gateway stamps a payload's emitter under: no part of what was asked.
 pub const USER_FIELD: &str = "_userId";
-/// Where a channel sits relative to the hub.
+/// What a channel's payload is. A component is a schema of Protocol's. `crate::types` has its type under the same name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ChannelDirection {
-    /// Emitted toward it: an operation's request, or a command.
-    Outbound,
-    /// Delivered from it: a reply, or an event of an audience.
-    Inbound,
-    /// Never on the wire.
-    InProcess,
+pub enum ChannelShape {
+    /// A component.
+    Schema { component: &'static str },
+    /// An object whose `response` is a component. Its type is `Response`.
+    Envelope { component: &'static str },
+    /// A stored event: the channel carries an event of the record.
+    StoredEvent {
+        /// The component of the event's own payload.
+        payload: &'static str,
+        /// Whether it is published with the annotation it changed, as the view then holds it, in the event's `annotation`. That may be absent: one the view does not hold is left out, and an event sent again never has it.
+        enriched: bool,
+        /// The stream it is recorded in.
+        stream: RecordStream,
+    },
+    /// Nothing.
+    Void,
+    /// An empty object.
+    Empty,
+}
+
+/// The stream of the record that an event is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RecordStream {
+    /// What it is of.
+    pub kind: RecordStreamKind,
+    /// The member of the stored event that says which one, as a JSON Pointer; absent where the record has one stream of the kind.
+    pub named_by: Option<&'static str>,
+}
+
+/// What a stream of the record is of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecordStreamKind {
+    /// One resource: its own stream.
+    Resource,
+    /// The knowledge base's vocabulary.
+    Vocabulary,
+    /// One principal: its own stream.
+    Principal,
+    /// One conversation: its own stream.
+    Conversation,
+}
+
+/// What a channel that crosses the wire outside any operation is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChannelKind {
+    /// A directive to the one handler that owns it. No reply.
+    Command,
+    /// A fact, announced after it happened. No reply.
+    Event,
+}
+
+/// Who receives a channel that crosses the wire outside any operation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChannelAudience {
+    /// Every full client subscribes to it.
+    Everyone,
+    /// The clients that hold its resource's scope. A client that names the channel on no scope hears it too.
+    Scoped,
+    /// Only a client that names it: a worker, a service or the gateway.
+    Declared,
+}
+
+/// What emitting a channel does to the knowledge base.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChannelEffect {
+    /// It changes it.
+    Writes,
+    /// It only asks it something.
+    Reads,
 }
 
 /// What a subscriber is promised about a frame on a channel when its stream drops (protocol/contract/TRANSPORT-CONTRACT.md § Delivery).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelDelivery {
-    /// A recorded event on its resource's scope: what a subscriber missed is sent again.
+    /// An event of the record, to a subscriber that holds its resource's scope. What it missed is sent again while the record holds it, and where it cannot be, `bus:resume-gap` says so on that scope. The event is published with no scope too, and nothing replays that copy.
     Positioned,
     /// The reply to a request, routed to the client that asked, and sent again while it is retained.
     Correlated,
@@ -211,2512 +273,3883 @@ pub enum MayEmit {
     Nobody,
 }
 
-/// A channel's attributes.
+/// The facts of a channel: what Protocol's bus registry states of it, how it is delivered, and the stamps its payload declares.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ChannelAttributes {
-    /// The event log keeps it: it is an event of the record.
-    pub recorded: bool,
-    pub direction: ChannelDirection,
-    /// Whether emitting it changes the knowledge base, or only asks it something; absent on a channel nobody emits.
-    pub writes: Option<bool>,
+pub struct ChannelFacts {
+    /// What its payload is.
+    pub shape: ChannelShape,
+    /// The component a payload emitted on it is validated against; absent where it is validated against none. Having one does not say that it may be emitted: the gateway asks who may emit it first.
+    pub validate: Option<&'static str>,
+    /// Absent on an operation's channel, and on one that never crosses the wire.
+    pub kind: Option<ChannelKind>,
+    /// Absent on an operation's channel, and on one that never crosses the wire. Absent does not mean one receiver.
+    pub audience: Option<ChannelAudience>,
+    /// Absent on every channel but a request and a command, which ask the knowledge base to act: a reply and an event report what has already happened. Absent does not mean it only reads.
+    pub effect: Option<ChannelEffect>,
+    /// Whether it never crosses the wire.
+    pub in_process: bool,
+    /// Who may emit it through the gateway, as the registry's `mayEmit` decides. The gateway refuses an emit from anyone else, before it reads the payload. Whether one request is granted is the answering service's, which may still refuse it.
+    pub may_emit: MayEmit,
+    /// Whether its emitter may say what they did it with, in the payload's `instrument`. A stored event has an instrument of its own, which this is not about.
+    pub instrument: bool,
     /// Absent exactly when the channel never crosses the wire.
     pub delivery: Option<ChannelDelivery>,
-    /// Who may emit it through the gateway, as the registry's `mayEmit` decides.
-    pub may_emit: MayEmit,
+    /// The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's. It is left out of what a reader is given.
+    pub stamps: &'static [&'static str],
 }
 
-/// Each channel's attributes, by its name.
-pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
+/// Each channel's facts, by its name, in the registry's order.
+pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
     (
         "yield:created",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "ResourceCreatedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "yield:cloned",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "ResourceClonedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "yield:updated",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "ResourceUpdatedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "yield:moved",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "ResourceMovedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "yield:representation-added",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "RepresentationAddedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "yield:representation-removed",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "RepresentationRemovedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "yield:turn-added",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "TurnAddedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "yield:create",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "YieldCreateCommand",
+            },
+            validate: Some("YieldCreateCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_roles", "_userId"],
         },
     ),
     (
         "yield:clone-persist",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "YieldClonePersistCommand",
+            },
+            validate: Some("YieldClonePersistCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "yield:update",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "YieldUpdateCommand",
+            },
+            validate: Some("YieldUpdateCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "yield:clone",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Void,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "yield:clone-token-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "YieldCloneTokenRequest",
+            },
+            validate: Some("YieldCloneTokenRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "yield:clone-resource-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "YieldCloneResourceRequest",
+            },
+            validate: Some("YieldCloneResourceRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "yield:clone-create",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "YieldCloneCreateCommand",
+            },
+            validate: Some("YieldCloneCreateCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "yield:create-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "YieldCreateOk",
+            },
+            validate: Some("YieldCreateOk"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:create-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:clone-persist-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "YieldClonePersistOk",
+            },
+            validate: Some("YieldClonePersistOk"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:clone-persist-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:update-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "YieldUpdateOk",
+            },
+            validate: Some("YieldUpdateOk"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:update-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:clone-token-generated",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Envelope {
+                component: "CloneResourceWithTokenResponse",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:clone-token-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:clone-resource-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Envelope {
+                component: "GetResourceByTokenResponse",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:clone-resource-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:clone-created",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "YieldCloneCreated",
+            },
+            validate: Some("YieldCloneCreated"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:clone-create-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:add-turn",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "YieldAddTurnCommand",
+            },
+            validate: Some("YieldAddTurnCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "yield:add-turn-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Empty,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "yield:add-turn-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:added",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "AnnotationAddedPayload",
+                enriched: true,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "mark:removed",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "AnnotationRemovedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "mark:body-updated",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "AnnotationBodyUpdatedPayload",
+                enriched: true,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "mark:entity-tag-added",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "EntityTagChangedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "mark:entity-tag-removed",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "EntityTagChangedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "mark:archived",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "ResourceArchivedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "mark:unarchived",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "ResourceUnarchivedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "mark:conversation-named",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "ConversationNamedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "mark:create-request",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkCreateRequest",
+            },
+            validate: Some("MarkCreateRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "mark:delete",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkDeleteCommand",
+            },
+            validate: Some("MarkDeleteCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "mark:update-body",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkUpdateBodyCommand",
+            },
+            validate: Some("MarkUpdateBodyCommand"),
+            kind: Some(ChannelKind::Command),
+            audience: Some(ChannelAudience::Declared),
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "mark:archive",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkArchiveCommand",
+            },
+            validate: Some("MarkArchiveCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "mark:unarchive",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkUnarchiveCommand",
+            },
+            validate: Some("MarkUnarchiveCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "mark:update-entity-types",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkUpdateEntityTypesCommand",
+            },
+            validate: Some("MarkUpdateEntityTypesCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "mark:create-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkCreateOk",
+            },
+            validate: Some("MarkCreateOk"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:create-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:commit",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkCommitCommand",
+            },
+            validate: Some("MarkCommitCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_roles", "_userId"],
         },
     ),
     (
         "mark:commit-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkCommitOk",
+            },
+            validate: Some("MarkCommitOk"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:commit-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:delete-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkDeleteOk",
+            },
+            validate: Some("MarkDeleteOk"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:delete-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:archive-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Empty,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:archive-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:unarchive-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Empty,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:unarchive-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:update-entity-types-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Empty,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:update-entity-types-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:name-conversation",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkNameConversationCommand",
+            },
+            validate: Some("MarkNameConversationCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "mark:name-conversation-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Empty,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:name-conversation-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "mark:body-update-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Declared),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "mark:requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkRequestedEvent",
+            },
+            validate: Some("MarkRequestedEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "mark:submit",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkSubmitEvent",
+            },
+            validate: Some("MarkSubmitEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "mark:delegate-timeout",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MarkDelegateTimeoutEvent",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "mark:create-error",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "ResourceErrorEvent",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "mark:delete-error",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "ResourceErrorEvent",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "bind:body-error",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "ResourceErrorEvent",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "frame:entity-type-added",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "EntityTypeAddedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Vocabulary,
+                    named_by: None,
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "frame:tag-schema-added",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "TagSchemaAddedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Vocabulary,
+                    named_by: None,
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "frame:add-entity-type",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "FrameAddEntityTypeCommand",
+            },
+            validate: Some("FrameAddEntityTypeCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "frame:add-tag-schema",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "FrameAddTagSchemaCommand",
+            },
+            validate: Some("FrameAddTagSchemaCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "frame:entity-type-add-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "FrameAddOk",
+            },
+            validate: Some("FrameAddOk"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "frame:entity-type-add-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "frame:tag-schema-add-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "FrameAddOk",
+            },
+            validate: Some("FrameAddOk"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "frame:tag-schema-add-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "principal:profiled",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "PrincipalProfiledPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Principal,
+                    named_by: Some("/userId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Declared),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "principal:profile",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "PrincipalProfileCommand",
+            },
+            validate: None,
+            kind: Some(ChannelKind::Command),
+            audience: Some(ChannelAudience::Declared),
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "bind:initiate",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BindInitiateCommand",
+            },
+            validate: Some("BindInitiateCommand"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "bind:update-body",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BindUpdateBodyCommand",
+            },
+            validate: Some("BindUpdateBodyCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "bind:body-updated",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BindBodyUpdated",
+            },
+            validate: Some("BindBodyUpdated"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "bind:body-update-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "match:search-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MatchSearchRequest",
+            },
+            validate: Some("MatchSearchRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "match:search-results",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MatchSearchResult",
+            },
+            validate: Some("MatchSearchResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "match:search-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MatchSearchFailed",
+            },
+            validate: Some("MatchSearchFailed"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "match:resources-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MatchResourcesRequest",
+            },
+            validate: Some("MatchResourcesRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "match:resources-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "MatchResourcesResult",
+            },
+            validate: Some("MatchResourcesResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "match:resources-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "match:limits-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "InferenceLimitsRequest",
+            },
+            validate: Some("InferenceLimitsRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "match:limits-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "InferenceLimitsResult",
+            },
+            validate: Some("InferenceLimitsResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "match:limits-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "gather:requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "GatherAnnotationRequest",
+            },
+            validate: Some("GatherAnnotationRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "gather:complete",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "GatherAnnotationComplete",
+            },
+            validate: Some("GatherAnnotationComplete"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "gather:failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "GatherFailed",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "gather:resource-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "GatherResourceRequest",
+            },
+            validate: Some("GatherResourceRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "gather:resource-complete",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "GatherResourceComplete",
+            },
+            validate: Some("GatherResourceComplete"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "gather:resource-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "GatherResourceFailed",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "gather:summary-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "GatherSummaryRequest",
+            },
+            validate: Some("GatherSummaryRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "gather:summary-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Envelope {
+                component: "ContextualSummaryResponse",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "gather:summary-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "gather:referenced-by-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "GatherReferencedByRequest",
+            },
+            validate: Some("GatherReferencedByRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "gather:referenced-by-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "GatherReferencedByResult",
+            },
+            validate: Some("GatherReferencedByResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "gather:referenced-by-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "gather:limits-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "InferenceLimitsRequest",
+            },
+            validate: Some("InferenceLimitsRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "gather:limits-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "InferenceLimitsResult",
+            },
+            validate: Some("InferenceLimitsResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "gather:limits-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:resource-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseResourceRequest",
+            },
+            validate: Some("BrowseResourceRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:resource-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseResourceResult",
+            },
+            validate: Some("BrowseResourceResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:resource-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:resources-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseResourcesRequest",
+            },
+            validate: Some("BrowseResourcesRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:resources-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseResourcesResult",
+            },
+            validate: Some("BrowseResourcesResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:resources-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:annotation-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseAnnotationRequest",
+            },
+            validate: Some("BrowseAnnotationRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:annotation-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseAnnotationResult",
+            },
+            validate: Some("BrowseAnnotationResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:annotation-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:events-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseEventsRequest",
+            },
+            validate: Some("BrowseEventsRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:events-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseEventsResult",
+            },
+            validate: Some("BrowseEventsResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:events-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:annotation-history-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseAnnotationHistoryRequest",
+            },
+            validate: Some("BrowseAnnotationHistoryRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:annotation-history-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseAnnotationHistoryResult",
+            },
+            validate: Some("BrowseAnnotationHistoryResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:annotation-history-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:entity-types-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseEntityTypesRequest",
+            },
+            validate: Some("BrowseEntityTypesRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:entity-types-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseEntityTypesResult",
+            },
+            validate: Some("BrowseEntityTypesResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:entity-types-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:tag-schemas-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseTagSchemasRequest",
+            },
+            validate: Some("BrowseTagSchemasRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:tag-schemas-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseTagSchemasResult",
+            },
+            validate: Some("BrowseTagSchemasResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:tag-schemas-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:engines-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseEnginesRequest",
+            },
+            validate: Some("BrowseEnginesRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:engines-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseEnginesResult",
+            },
+            validate: Some("BrowseEnginesResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:engines-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:profiles-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseProfilesRequest",
+            },
+            validate: Some("BrowseProfilesRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:profiles-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseProfilesResult",
+            },
+            validate: Some("BrowseProfilesResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:profiles-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:kb-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseKbRequest",
+            },
+            validate: Some("BrowseKbRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:kb-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseKbResult",
+            },
+            validate: Some("BrowseKbResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:kb-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:directory-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseDirectoryRequest",
+            },
+            validate: Some("BrowseDirectoryRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:directory-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseDirectoryResult",
+            },
+            validate: Some("BrowseDirectoryResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:directory-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseDirectoryFailed",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:conversations-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseConversationsRequest",
+            },
+            validate: Some("BrowseConversationsRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:conversations-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseConversationsResult",
+            },
+            validate: Some("BrowseConversationsResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:conversations-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "browse:click",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseClickEvent",
+            },
+            validate: Some("BrowseClickEvent"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:resource-open",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseResourceOpenEvent",
+            },
+            validate: Some("BrowseResourceOpenEvent"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:resource-viewed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseResourceViewedEvent",
+            },
+            validate: Some("BrowseResourceViewedEvent"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "browse:entity-type-clicked",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseEntityTypeClickedEvent",
+            },
+            validate: Some("BrowseEntityTypeClickedEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "panel:toggle",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowsePanelToggleEvent",
+            },
+            validate: Some("BrowsePanelToggleEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "panel:open",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowsePanelOpenEvent",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "panel:close",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Void,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "shell:sidebar-toggle",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Void,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "tabs:close",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseResourceCloseEvent",
+            },
+            validate: Some("BrowseResourceCloseEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "tabs:reorder",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseResourceReorderEvent",
+            },
+            validate: Some("BrowseResourceReorderEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "nav:link-clicked",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseLinkClickedEvent",
+            },
+            validate: Some("BrowseLinkClickedEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "nav:push",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseRouterPushEvent",
+            },
+            validate: Some("BrowseRouterPushEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "nav:external",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BrowseExternalNavigateEvent",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "beckon:hover",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BeckonHoverEvent",
+            },
+            validate: Some("BeckonHoverEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "beckon:focus",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BeckonFocusEvent",
+            },
+            validate: Some("BeckonFocusEvent"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "beckon:sparkle",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BeckonSparkleEvent",
+            },
+            validate: Some("BeckonSparkleEvent"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "job:started",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "JobStartedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "job:assigned",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "JobAssignedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "job:completed",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "JobCompletedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "job:failed",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "JobFailedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "job:cancelled",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Positioned),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "JobCancelledPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Scoped),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Positioned),
+            stamps: &[],
         },
     ),
     (
         "job:start",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobStartCommand",
+            },
+            validate: Some("JobStartCommand"),
+            kind: Some(ChannelKind::Command),
+            audience: Some(ChannelAudience::Declared),
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-worker"),
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "job:assign",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobAssignCommand",
+            },
+            validate: Some("JobAssignCommand"),
+            kind: Some(ChannelKind::Command),
+            audience: Some(ChannelAudience::Declared),
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "job:report-progress",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobReportProgressCommand",
+            },
+            validate: Some("JobReportProgressCommand"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-worker"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "job:complete",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobCompleteCommand",
+            },
+            validate: Some("JobCompleteCommand"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-worker"),
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "job:fail",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobFailCommand",
+            },
+            validate: Some("JobFailCommand"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-worker"),
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "job:checkpoint",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobCheckpointCommand",
+            },
+            validate: Some("JobCheckpointCommand"),
+            kind: Some(ChannelKind::Command),
+            audience: Some(ChannelAudience::Declared),
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-worker"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "job:queued",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobQueuedEvent",
+            },
+            validate: Some("JobQueuedEvent"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Declared),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "job:cancel-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobCancelRequest",
+            },
+            validate: Some("JobCancelRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "job:cancel",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobCancelCommand",
+            },
+            validate: Some("JobCancelCommand"),
+            kind: Some(ChannelKind::Command),
+            audience: Some(ChannelAudience::Declared),
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-worker"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "job:conclude",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobConclusion",
+            },
+            validate: Some("JobConclusion"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "job:announce",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobAnnouncement",
+            },
+            validate: Some("JobAnnouncement"),
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "job:limits-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "InferenceLimitsRequest",
+            },
+            validate: Some("InferenceLimitsRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "job:limits-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "InferenceLimitsResult",
+            },
+            validate: Some("InferenceLimitsResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-worker"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "job:limits-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-worker"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "job:status-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobStatusRequest",
+            },
+            validate: Some("JobStatusRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "job:list-requested",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(false),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobListRequest",
+            },
+            validate: Some("JobListRequest"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Reads),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "job:create",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobCreateCommand",
+            },
+            validate: Some("JobCreateCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_roles", "_userId"],
         },
     ),
     (
         "job:claim",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobClaimCommand",
+            },
+            validate: Some("JobClaimCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_roles", "_userId"],
         },
     ),
     (
         "job:status-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobStatusResult",
+            },
+            validate: Some("JobStatusResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "job:status-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "job:list-result",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobListResult",
+            },
+            validate: Some("JobListResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "job:list-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "job:created",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobCreatedResult",
+            },
+            validate: Some("JobCreatedResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "job:create-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "job:claimed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobClaimedResult",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "job:claim-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "job:cancel-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Envelope {
+                component: "JobCancelResult",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "job:cancel-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "conversation:run-started",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "RunStartedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "conversation:tools-called",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "ToolsCalledPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Declared),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "conversation:tool-returned",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "ToolReturnedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Declared),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "conversation:run-ended",
-        ChannelAttributes {
-            recorded: true,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::StoredEvent {
+                payload: "RunEndedPayload",
+                enriched: false,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "conversation:start-run",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "ConversationStartRunCommand",
+            },
+            validate: Some("ConversationStartRunCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "conversation:start-run-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Empty,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "conversation:start-run-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "conversation:call-tools",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "ConversationCallToolsCommand",
+            },
+            validate: Some("ConversationCallToolsCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "conversation:call-tools-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Empty,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "conversation:call-tools-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "conversation:return-tool",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "ConversationReturnToolCommand",
+            },
+            validate: Some("ConversationReturnToolCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "conversation:return-tool-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Empty,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "conversation:return-tool-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "conversation:end-run",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "ConversationEndRunCommand",
+            },
+            validate: Some("ConversationEndRunCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: true,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "conversation:end-run-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Empty,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "conversation:end-run-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: Some("CommandError"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "weave:applied",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "WeaveApplied",
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Declared),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "smelt:settled",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "SmeltSettled",
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "weave:rebuild",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "WeaveRebuildCommand",
+            },
+            validate: Some("WeaveRebuildCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "weave:rebuild-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Empty,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "weave:rebuild-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "smelt:rebuild-anchors",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Outbound,
-            writes: Some(true),
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "SmeltRebuildAnchorsCommand",
+            },
+            validate: Some("SmeltRebuildAnchorsCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
             may_emit: MayEmit::Anyone,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_userId"],
         },
     ),
     (
         "smelt:rebuild-anchors-ok",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Empty,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "smelt:rebuild-anchors-failed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Correlated),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
         },
     ),
     (
         "settings:theme-changed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "SettingsThemeChangedEvent",
+            },
+            validate: Some("SettingsThemeChangedEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "settings:line-numbers-toggled",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Void,
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "settings:locale-changed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "SettingsLocaleChangedEvent",
+            },
+            validate: Some("SettingsLocaleChangedEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "settings:hover-delay-changed",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::InProcess,
-            writes: None,
-            delivery: None,
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "SettingsHoverDelayChangedEvent",
+            },
+            validate: Some("SettingsHoverDelayChangedEvent"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: true,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: None,
+            stamps: &[],
         },
     ),
     (
         "bus:resume-gap",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "BusResumeGap",
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "session:joined",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "SessionJoinedEvent",
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
     (
         "session:left",
-        ChannelAttributes {
-            recorded: false,
-            direction: ChannelDirection::Inbound,
-            writes: None,
-            delivery: Some(ChannelDelivery::Passing),
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "SessionLeftEvent",
+            },
+            validate: None,
+            kind: Some(ChannelKind::Event),
+            audience: Some(ChannelAudience::Everyone),
+            effect: None,
+            in_process: false,
             may_emit: MayEmit::Nobody,
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &[],
         },
     ),
-];
-
-/// Each channel, by its name, and the component schema the gateway validates a payload emitted on it against: none where it validates none.
-pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
-    ("yield:created", None),
-    ("yield:cloned", None),
-    ("yield:updated", None),
-    ("yield:moved", None),
-    ("yield:representation-added", None),
-    ("yield:representation-removed", None),
-    ("yield:turn-added", None),
-    ("yield:create", Some("YieldCreateCommand")),
-    ("yield:clone-persist", Some("YieldClonePersistCommand")),
-    ("yield:update", Some("YieldUpdateCommand")),
-    ("yield:clone", None),
-    (
-        "yield:clone-token-requested",
-        Some("YieldCloneTokenRequest"),
-    ),
-    (
-        "yield:clone-resource-requested",
-        Some("YieldCloneResourceRequest"),
-    ),
-    ("yield:clone-create", Some("YieldCloneCreateCommand")),
-    ("yield:create-ok", Some("YieldCreateOk")),
-    ("yield:create-failed", Some("CommandError")),
-    ("yield:clone-persist-ok", Some("YieldClonePersistOk")),
-    ("yield:clone-persist-failed", None),
-    ("yield:update-ok", Some("YieldUpdateOk")),
-    ("yield:update-failed", None),
-    ("yield:clone-token-generated", None),
-    ("yield:clone-token-failed", None),
-    ("yield:clone-resource-result", None),
-    ("yield:clone-resource-failed", None),
-    ("yield:clone-created", Some("YieldCloneCreated")),
-    ("yield:clone-create-failed", None),
-    ("yield:add-turn", Some("YieldAddTurnCommand")),
-    ("yield:add-turn-ok", None),
-    ("yield:add-turn-failed", Some("CommandError")),
-    ("mark:added", None),
-    ("mark:removed", None),
-    ("mark:body-updated", None),
-    ("mark:entity-tag-added", None),
-    ("mark:entity-tag-removed", None),
-    ("frame:entity-type-added", None),
-    ("frame:tag-schema-added", None),
-    ("mark:archived", None),
-    ("mark:unarchived", None),
-    ("mark:conversation-named", None),
-    ("mark:create-request", Some("MarkCreateRequest")),
-    ("mark:delete", Some("MarkDeleteCommand")),
-    ("mark:update-body", Some("MarkUpdateBodyCommand")),
-    ("mark:archive", Some("MarkArchiveCommand")),
-    ("mark:unarchive", Some("MarkUnarchiveCommand")),
-    (
-        "mark:update-entity-types",
-        Some("MarkUpdateEntityTypesCommand"),
-    ),
-    ("frame:add-entity-type", Some("FrameAddEntityTypeCommand")),
-    ("frame:add-tag-schema", Some("FrameAddTagSchemaCommand")),
-    ("mark:create-ok", Some("MarkCreateOk")),
-    ("mark:create-failed", Some("CommandError")),
-    ("mark:commit", Some("MarkCommitCommand")),
-    ("mark:commit-ok", Some("MarkCommitOk")),
-    ("mark:commit-failed", Some("CommandError")),
-    ("mark:delete-ok", Some("MarkDeleteOk")),
-    ("mark:delete-failed", Some("CommandError")),
-    ("mark:archive-ok", None),
-    ("mark:archive-failed", Some("CommandError")),
-    ("mark:unarchive-ok", None),
-    ("mark:unarchive-failed", Some("CommandError")),
-    ("mark:update-entity-types-ok", None),
-    ("mark:update-entity-types-failed", Some("CommandError")),
-    (
-        "mark:name-conversation",
-        Some("MarkNameConversationCommand"),
-    ),
-    ("mark:name-conversation-ok", None),
-    ("mark:name-conversation-failed", Some("CommandError")),
-    ("mark:body-update-failed", Some("CommandError")),
-    ("frame:entity-type-add-ok", Some("FrameAddOk")),
-    ("frame:entity-type-add-failed", Some("CommandError")),
-    ("frame:tag-schema-add-ok", Some("FrameAddOk")),
-    ("frame:tag-schema-add-failed", Some("CommandError")),
-    ("principal:profiled", None),
-    ("principal:profile", None),
-    ("mark:requested", Some("MarkRequestedEvent")),
-    ("mark:submit", Some("MarkSubmitEvent")),
-    ("mark:delegate-timeout", None),
-    ("mark:create-error", None),
-    ("mark:delete-error", None),
-    ("bind:body-error", None),
-    ("bind:initiate", Some("BindInitiateCommand")),
-    ("bind:update-body", Some("BindUpdateBodyCommand")),
-    ("bind:body-updated", Some("BindBodyUpdated")),
-    ("bind:body-update-failed", Some("CommandError")),
-    ("match:search-requested", Some("MatchSearchRequest")),
-    ("match:search-results", Some("MatchSearchResult")),
-    ("match:search-failed", Some("MatchSearchFailed")),
-    ("match:resources-requested", Some("MatchResourcesRequest")),
-    ("match:resources-result", Some("MatchResourcesResult")),
-    ("match:resources-failed", None),
-    ("match:limits-requested", Some("InferenceLimitsRequest")),
-    ("match:limits-result", Some("InferenceLimitsResult")),
-    ("match:limits-failed", None),
-    ("gather:requested", Some("GatherAnnotationRequest")),
-    ("gather:complete", Some("GatherAnnotationComplete")),
-    ("gather:failed", None),
-    ("gather:resource-requested", Some("GatherResourceRequest")),
-    ("gather:resource-complete", Some("GatherResourceComplete")),
-    ("gather:resource-failed", None),
-    ("gather:summary-requested", Some("GatherSummaryRequest")),
-    ("gather:summary-result", None),
-    ("gather:summary-failed", None),
-    (
-        "gather:referenced-by-requested",
-        Some("GatherReferencedByRequest"),
-    ),
-    (
-        "gather:referenced-by-result",
-        Some("GatherReferencedByResult"),
-    ),
-    ("gather:referenced-by-failed", None),
-    ("gather:limits-requested", Some("InferenceLimitsRequest")),
-    ("gather:limits-result", Some("InferenceLimitsResult")),
-    ("gather:limits-failed", None),
-    ("browse:resource-requested", Some("BrowseResourceRequest")),
-    ("browse:resource-result", Some("BrowseResourceResult")),
-    ("browse:resource-failed", None),
-    ("browse:resources-requested", Some("BrowseResourcesRequest")),
-    ("browse:resources-result", Some("BrowseResourcesResult")),
-    ("browse:resources-failed", None),
-    (
-        "browse:annotation-requested",
-        Some("BrowseAnnotationRequest"),
-    ),
-    ("browse:annotation-result", Some("BrowseAnnotationResult")),
-    ("browse:annotation-failed", None),
-    ("browse:events-requested", Some("BrowseEventsRequest")),
-    ("browse:events-result", Some("BrowseEventsResult")),
-    ("browse:events-failed", None),
-    (
-        "browse:annotation-history-requested",
-        Some("BrowseAnnotationHistoryRequest"),
-    ),
-    (
-        "browse:annotation-history-result",
-        Some("BrowseAnnotationHistoryResult"),
-    ),
-    ("browse:annotation-history-failed", None),
-    (
-        "browse:entity-types-requested",
-        Some("BrowseEntityTypesRequest"),
-    ),
-    (
-        "browse:entity-types-result",
-        Some("BrowseEntityTypesResult"),
-    ),
-    ("browse:entity-types-failed", None),
-    (
-        "browse:tag-schemas-requested",
-        Some("BrowseTagSchemasRequest"),
-    ),
-    ("browse:tag-schemas-result", Some("BrowseTagSchemasResult")),
-    ("browse:tag-schemas-failed", None),
-    ("browse:engines-requested", Some("BrowseEnginesRequest")),
-    ("browse:engines-result", Some("BrowseEnginesResult")),
-    ("browse:engines-failed", None),
-    ("browse:profiles-requested", Some("BrowseProfilesRequest")),
-    ("browse:profiles-result", Some("BrowseProfilesResult")),
-    ("browse:profiles-failed", None),
-    ("browse:kb-requested", Some("BrowseKbRequest")),
-    ("browse:kb-result", Some("BrowseKbResult")),
-    ("browse:kb-failed", None),
-    ("browse:directory-requested", Some("BrowseDirectoryRequest")),
-    ("browse:directory-result", Some("BrowseDirectoryResult")),
-    ("browse:directory-failed", None),
-    (
-        "browse:conversations-requested",
-        Some("BrowseConversationsRequest"),
-    ),
-    (
-        "browse:conversations-result",
-        Some("BrowseConversationsResult"),
-    ),
-    ("browse:conversations-failed", Some("CommandError")),
-    ("browse:click", Some("BrowseClickEvent")),
-    ("browse:resource-open", Some("BrowseResourceOpenEvent")),
-    ("browse:resource-viewed", Some("BrowseResourceViewedEvent")),
-    (
-        "browse:entity-type-clicked",
-        Some("BrowseEntityTypeClickedEvent"),
-    ),
-    ("panel:toggle", Some("BrowsePanelToggleEvent")),
-    ("panel:open", None),
-    ("panel:close", None),
-    ("shell:sidebar-toggle", None),
-    ("tabs:close", Some("BrowseResourceCloseEvent")),
-    ("tabs:reorder", Some("BrowseResourceReorderEvent")),
-    ("nav:link-clicked", Some("BrowseLinkClickedEvent")),
-    ("nav:push", Some("BrowseRouterPushEvent")),
-    ("nav:external", None),
-    ("beckon:hover", Some("BeckonHoverEvent")),
-    ("beckon:focus", Some("BeckonFocusEvent")),
-    ("beckon:sparkle", Some("BeckonSparkleEvent")),
-    ("job:started", None),
-    ("job:assigned", None),
-    ("job:completed", None),
-    ("job:failed", None),
-    ("job:cancelled", None),
-    ("job:start", Some("JobStartCommand")),
-    ("job:assign", Some("JobAssignCommand")),
-    ("job:report-progress", Some("JobReportProgressCommand")),
-    ("job:complete", Some("JobCompleteCommand")),
-    ("job:fail", Some("JobFailCommand")),
-    ("job:checkpoint", Some("JobCheckpointCommand")),
-    ("job:queued", Some("JobQueuedEvent")),
-    ("job:cancel-requested", Some("JobCancelRequest")),
-    ("job:cancel", Some("JobCancelCommand")),
-    ("job:conclude", Some("JobConclusion")),
-    ("job:announce", Some("JobAnnouncement")),
-    ("job:limits-requested", Some("InferenceLimitsRequest")),
-    ("job:limits-result", Some("InferenceLimitsResult")),
-    ("job:limits-failed", None),
-    ("job:status-requested", Some("JobStatusRequest")),
-    ("job:list-requested", Some("JobListRequest")),
-    ("job:create", Some("JobCreateCommand")),
-    ("job:claim", Some("JobClaimCommand")),
-    ("job:status-result", Some("JobStatusResult")),
-    ("job:status-failed", None),
-    ("job:list-result", Some("JobListResult")),
-    ("job:list-failed", None),
-    ("job:created", Some("JobCreatedResult")),
-    ("job:create-failed", None),
-    ("job:claimed", None),
-    ("job:claim-failed", None),
-    ("job:cancel-ok", None),
-    ("job:cancel-failed", Some("CommandError")),
-    ("conversation:run-started", None),
-    ("conversation:tools-called", None),
-    ("conversation:tool-returned", None),
-    ("conversation:run-ended", None),
-    (
-        "conversation:start-run",
-        Some("ConversationStartRunCommand"),
-    ),
-    ("conversation:start-run-ok", None),
-    ("conversation:start-run-failed", Some("CommandError")),
-    (
-        "conversation:call-tools",
-        Some("ConversationCallToolsCommand"),
-    ),
-    ("conversation:call-tools-ok", None),
-    ("conversation:call-tools-failed", Some("CommandError")),
-    (
-        "conversation:return-tool",
-        Some("ConversationReturnToolCommand"),
-    ),
-    ("conversation:return-tool-ok", None),
-    ("conversation:return-tool-failed", Some("CommandError")),
-    ("conversation:end-run", Some("ConversationEndRunCommand")),
-    ("conversation:end-run-ok", None),
-    ("conversation:end-run-failed", Some("CommandError")),
-    ("settings:theme-changed", Some("SettingsThemeChangedEvent")),
-    ("settings:line-numbers-toggled", None),
-    (
-        "settings:locale-changed",
-        Some("SettingsLocaleChangedEvent"),
-    ),
-    (
-        "settings:hover-delay-changed",
-        Some("SettingsHoverDelayChangedEvent"),
-    ),
-    ("weave:applied", None),
-    ("smelt:settled", None),
-    ("weave:rebuild", Some("WeaveRebuildCommand")),
-    ("weave:rebuild-ok", None),
-    ("weave:rebuild-failed", None),
-    ("smelt:rebuild-anchors", Some("SmeltRebuildAnchorsCommand")),
-    ("smelt:rebuild-anchors-ok", None),
-    ("smelt:rebuild-anchors-failed", None),
-    ("bus:resume-gap", None),
-    ("session:joined", None),
-    ("session:left", None),
 ];
 /// `yield:created`
 pub struct YieldCreated;
 impl Channel for YieldCreated {
     const NAME: &'static str = "yield:created";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for YieldCreated {}
@@ -2730,7 +4163,6 @@ impl Recorded for YieldCreated {
 pub struct YieldCloned;
 impl Channel for YieldCloned {
     const NAME: &'static str = "yield:cloned";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for YieldCloned {}
@@ -2744,7 +4176,6 @@ impl Recorded for YieldCloned {
 pub struct YieldUpdated;
 impl Channel for YieldUpdated {
     const NAME: &'static str = "yield:updated";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for YieldUpdated {}
@@ -2758,7 +4189,6 @@ impl Recorded for YieldUpdated {
 pub struct YieldMoved;
 impl Channel for YieldMoved {
     const NAME: &'static str = "yield:moved";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for YieldMoved {}
@@ -2772,7 +4202,6 @@ impl Recorded for YieldMoved {
 pub struct YieldRepresentationAdded;
 impl Channel for YieldRepresentationAdded {
     const NAME: &'static str = "yield:representation-added";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for YieldRepresentationAdded {}
@@ -2786,7 +4215,6 @@ impl Recorded for YieldRepresentationAdded {
 pub struct YieldRepresentationRemoved;
 impl Channel for YieldRepresentationRemoved {
     const NAME: &'static str = "yield:representation-removed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for YieldRepresentationRemoved {}
@@ -2800,7 +4228,6 @@ impl Recorded for YieldRepresentationRemoved {
 pub struct YieldTurnAdded;
 impl Channel for YieldTurnAdded {
     const NAME: &'static str = "yield:turn-added";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for YieldTurnAdded {}
@@ -2814,7 +4241,6 @@ impl Recorded for YieldTurnAdded {
 pub struct YieldCreate;
 impl Channel for YieldCreate {
     const NAME: &'static str = "yield:create";
-    const STAMPS: &'static [&'static str] = &["_roles", "_userId"];
     type Payload = crate::types::YieldCreateCommand;
 }
 impl Unscoped for YieldCreate {}
@@ -2822,7 +4248,6 @@ impl Unscoped for YieldCreate {}
 pub struct YieldClonePersist;
 impl Channel for YieldClonePersist {
     const NAME: &'static str = "yield:clone-persist";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::YieldClonePersistCommand;
 }
 impl Unscoped for YieldClonePersist {}
@@ -2830,7 +4255,6 @@ impl Unscoped for YieldClonePersist {}
 pub struct YieldUpdate;
 impl Channel for YieldUpdate {
     const NAME: &'static str = "yield:update";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::YieldUpdateCommand;
 }
 impl Unscoped for YieldUpdate {}
@@ -2838,7 +4262,6 @@ impl Unscoped for YieldUpdate {}
 pub struct YieldClone;
 impl Channel for YieldClone {
     const NAME: &'static str = "yield:clone";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for YieldClone {}
@@ -2846,7 +4269,6 @@ impl Unscoped for YieldClone {}
 pub struct YieldCloneTokenRequested;
 impl Channel for YieldCloneTokenRequested {
     const NAME: &'static str = "yield:clone-token-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::YieldCloneTokenRequest;
 }
 impl Unscoped for YieldCloneTokenRequested {}
@@ -2854,7 +4276,6 @@ impl Unscoped for YieldCloneTokenRequested {}
 pub struct YieldCloneResourceRequested;
 impl Channel for YieldCloneResourceRequested {
     const NAME: &'static str = "yield:clone-resource-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::YieldCloneResourceRequest;
 }
 impl Unscoped for YieldCloneResourceRequested {}
@@ -2862,7 +4283,6 @@ impl Unscoped for YieldCloneResourceRequested {}
 pub struct YieldCloneCreate;
 impl Channel for YieldCloneCreate {
     const NAME: &'static str = "yield:clone-create";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::YieldCloneCreateCommand;
 }
 impl Unscoped for YieldCloneCreate {}
@@ -2870,7 +4290,6 @@ impl Unscoped for YieldCloneCreate {}
 pub struct YieldCreateOk;
 impl Channel for YieldCreateOk {
     const NAME: &'static str = "yield:create-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::YieldCreateOk;
 }
 impl Unscoped for YieldCreateOk {}
@@ -2878,7 +4297,6 @@ impl Unscoped for YieldCreateOk {}
 pub struct YieldCreateFailed;
 impl Channel for YieldCreateFailed {
     const NAME: &'static str = "yield:create-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for YieldCreateFailed {}
@@ -2886,7 +4304,6 @@ impl Unscoped for YieldCreateFailed {}
 pub struct YieldClonePersistOk;
 impl Channel for YieldClonePersistOk {
     const NAME: &'static str = "yield:clone-persist-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::YieldClonePersistOk;
 }
 impl Unscoped for YieldClonePersistOk {}
@@ -2894,7 +4311,6 @@ impl Unscoped for YieldClonePersistOk {}
 pub struct YieldClonePersistFailed;
 impl Channel for YieldClonePersistFailed {
     const NAME: &'static str = "yield:clone-persist-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for YieldClonePersistFailed {}
@@ -2902,7 +4318,6 @@ impl Unscoped for YieldClonePersistFailed {}
 pub struct YieldUpdateOk;
 impl Channel for YieldUpdateOk {
     const NAME: &'static str = "yield:update-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::YieldUpdateOk;
 }
 impl Unscoped for YieldUpdateOk {}
@@ -2910,7 +4325,6 @@ impl Unscoped for YieldUpdateOk {}
 pub struct YieldUpdateFailed;
 impl Channel for YieldUpdateFailed {
     const NAME: &'static str = "yield:update-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for YieldUpdateFailed {}
@@ -2918,7 +4332,6 @@ impl Unscoped for YieldUpdateFailed {}
 pub struct YieldCloneTokenGenerated;
 impl Channel for YieldCloneTokenGenerated {
     const NAME: &'static str = "yield:clone-token-generated";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Response<crate::types::CloneResourceWithTokenResponse>;
 }
 impl Unscoped for YieldCloneTokenGenerated {}
@@ -2926,7 +4339,6 @@ impl Unscoped for YieldCloneTokenGenerated {}
 pub struct YieldCloneTokenFailed;
 impl Channel for YieldCloneTokenFailed {
     const NAME: &'static str = "yield:clone-token-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for YieldCloneTokenFailed {}
@@ -2934,7 +4346,6 @@ impl Unscoped for YieldCloneTokenFailed {}
 pub struct YieldCloneResourceResult;
 impl Channel for YieldCloneResourceResult {
     const NAME: &'static str = "yield:clone-resource-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Response<crate::types::GetResourceByTokenResponse>;
 }
 impl Unscoped for YieldCloneResourceResult {}
@@ -2942,7 +4353,6 @@ impl Unscoped for YieldCloneResourceResult {}
 pub struct YieldCloneResourceFailed;
 impl Channel for YieldCloneResourceFailed {
     const NAME: &'static str = "yield:clone-resource-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for YieldCloneResourceFailed {}
@@ -2950,7 +4360,6 @@ impl Unscoped for YieldCloneResourceFailed {}
 pub struct YieldCloneCreated;
 impl Channel for YieldCloneCreated {
     const NAME: &'static str = "yield:clone-created";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::YieldCloneCreated;
 }
 impl Unscoped for YieldCloneCreated {}
@@ -2958,7 +4367,6 @@ impl Unscoped for YieldCloneCreated {}
 pub struct YieldCloneCreateFailed;
 impl Channel for YieldCloneCreateFailed {
     const NAME: &'static str = "yield:clone-create-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for YieldCloneCreateFailed {}
@@ -2966,7 +4374,6 @@ impl Unscoped for YieldCloneCreateFailed {}
 pub struct YieldAddTurn;
 impl Channel for YieldAddTurn {
     const NAME: &'static str = "yield:add-turn";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::YieldAddTurnCommand;
 }
 impl Unscoped for YieldAddTurn {}
@@ -2974,7 +4381,6 @@ impl Unscoped for YieldAddTurn {}
 pub struct YieldAddTurnOk;
 impl Channel for YieldAddTurnOk {
     const NAME: &'static str = "yield:add-turn-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for YieldAddTurnOk {}
@@ -2982,7 +4388,6 @@ impl Unscoped for YieldAddTurnOk {}
 pub struct YieldAddTurnFailed;
 impl Channel for YieldAddTurnFailed {
     const NAME: &'static str = "yield:add-turn-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for YieldAddTurnFailed {}
@@ -2990,7 +4395,6 @@ impl Unscoped for YieldAddTurnFailed {}
 pub struct MarkAdded;
 impl Channel for MarkAdded {
     const NAME: &'static str = "mark:added";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::EnrichedResourceEvent;
 }
 impl Scoped for MarkAdded {}
@@ -3004,7 +4408,6 @@ impl Recorded for MarkAdded {
 pub struct MarkRemoved;
 impl Channel for MarkRemoved {
     const NAME: &'static str = "mark:removed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for MarkRemoved {}
@@ -3018,7 +4421,6 @@ impl Recorded for MarkRemoved {
 pub struct MarkBodyUpdated;
 impl Channel for MarkBodyUpdated {
     const NAME: &'static str = "mark:body-updated";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::EnrichedResourceEvent;
 }
 impl Scoped for MarkBodyUpdated {}
@@ -3032,7 +4434,6 @@ impl Recorded for MarkBodyUpdated {
 pub struct MarkEntityTagAdded;
 impl Channel for MarkEntityTagAdded {
     const NAME: &'static str = "mark:entity-tag-added";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for MarkEntityTagAdded {}
@@ -3046,7 +4447,6 @@ impl Recorded for MarkEntityTagAdded {
 pub struct MarkEntityTagRemoved;
 impl Channel for MarkEntityTagRemoved {
     const NAME: &'static str = "mark:entity-tag-removed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for MarkEntityTagRemoved {}
@@ -3060,7 +4460,6 @@ impl Recorded for MarkEntityTagRemoved {
 pub struct MarkArchived;
 impl Channel for MarkArchived {
     const NAME: &'static str = "mark:archived";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for MarkArchived {}
@@ -3074,7 +4473,6 @@ impl Recorded for MarkArchived {
 pub struct MarkUnarchived;
 impl Channel for MarkUnarchived {
     const NAME: &'static str = "mark:unarchived";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for MarkUnarchived {}
@@ -3088,7 +4486,6 @@ impl Recorded for MarkUnarchived {
 pub struct MarkConversationNamed;
 impl Channel for MarkConversationNamed {
     const NAME: &'static str = "mark:conversation-named";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for MarkConversationNamed {}
@@ -3102,7 +4499,6 @@ impl Recorded for MarkConversationNamed {
 pub struct MarkCreateRequest;
 impl Channel for MarkCreateRequest {
     const NAME: &'static str = "mark:create-request";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MarkCreateRequest;
 }
 impl Unscoped for MarkCreateRequest {}
@@ -3110,7 +4506,6 @@ impl Unscoped for MarkCreateRequest {}
 pub struct MarkDelete;
 impl Channel for MarkDelete {
     const NAME: &'static str = "mark:delete";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::MarkDeleteCommand;
 }
 impl Unscoped for MarkDelete {}
@@ -3118,7 +4513,6 @@ impl Unscoped for MarkDelete {}
 pub struct MarkUpdateBody;
 impl Channel for MarkUpdateBody {
     const NAME: &'static str = "mark:update-body";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::MarkUpdateBodyCommand;
 }
 impl Unscoped for MarkUpdateBody {}
@@ -3126,7 +4520,6 @@ impl Unscoped for MarkUpdateBody {}
 pub struct MarkArchive;
 impl Channel for MarkArchive {
     const NAME: &'static str = "mark:archive";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::MarkArchiveCommand;
 }
 impl Unscoped for MarkArchive {}
@@ -3134,7 +4527,6 @@ impl Unscoped for MarkArchive {}
 pub struct MarkUnarchive;
 impl Channel for MarkUnarchive {
     const NAME: &'static str = "mark:unarchive";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::MarkUnarchiveCommand;
 }
 impl Unscoped for MarkUnarchive {}
@@ -3142,7 +4534,6 @@ impl Unscoped for MarkUnarchive {}
 pub struct MarkUpdateEntityTypes;
 impl Channel for MarkUpdateEntityTypes {
     const NAME: &'static str = "mark:update-entity-types";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::MarkUpdateEntityTypesCommand;
 }
 impl Unscoped for MarkUpdateEntityTypes {}
@@ -3150,7 +4541,6 @@ impl Unscoped for MarkUpdateEntityTypes {}
 pub struct MarkCreateOk;
 impl Channel for MarkCreateOk {
     const NAME: &'static str = "mark:create-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MarkCreateOk;
 }
 impl Unscoped for MarkCreateOk {}
@@ -3158,15 +4548,17 @@ impl Unscoped for MarkCreateOk {}
 pub struct MarkCreateFailed;
 impl Channel for MarkCreateFailed {
     const NAME: &'static str = "mark:create-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for MarkCreateFailed {}
 /// `mark:commit`
+///
+/// Persist a detection unit's annotations as ONE acknowledged batch. Answered only after every
+/// annotation is in the event log, so a worker can gate unit completion on durability instead of on
+/// emission — which is what makes an Archivist outage a delay rather than silent data loss.
 pub struct MarkCommit;
 impl Channel for MarkCommit {
     const NAME: &'static str = "mark:commit";
-    const STAMPS: &'static [&'static str] = &["_roles", "_userId"];
     type Payload = crate::types::MarkCommitCommand;
 }
 impl Unscoped for MarkCommit {}
@@ -3174,7 +4566,6 @@ impl Unscoped for MarkCommit {}
 pub struct MarkCommitOk;
 impl Channel for MarkCommitOk {
     const NAME: &'static str = "mark:commit-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MarkCommitOk;
 }
 impl Unscoped for MarkCommitOk {}
@@ -3182,7 +4573,6 @@ impl Unscoped for MarkCommitOk {}
 pub struct MarkCommitFailed;
 impl Channel for MarkCommitFailed {
     const NAME: &'static str = "mark:commit-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for MarkCommitFailed {}
@@ -3190,7 +4580,6 @@ impl Unscoped for MarkCommitFailed {}
 pub struct MarkDeleteOk;
 impl Channel for MarkDeleteOk {
     const NAME: &'static str = "mark:delete-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MarkDeleteOk;
 }
 impl Unscoped for MarkDeleteOk {}
@@ -3198,7 +4587,6 @@ impl Unscoped for MarkDeleteOk {}
 pub struct MarkDeleteFailed;
 impl Channel for MarkDeleteFailed {
     const NAME: &'static str = "mark:delete-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for MarkDeleteFailed {}
@@ -3206,7 +4594,6 @@ impl Unscoped for MarkDeleteFailed {}
 pub struct MarkArchiveOk;
 impl Channel for MarkArchiveOk {
     const NAME: &'static str = "mark:archive-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for MarkArchiveOk {}
@@ -3214,7 +4601,6 @@ impl Unscoped for MarkArchiveOk {}
 pub struct MarkArchiveFailed;
 impl Channel for MarkArchiveFailed {
     const NAME: &'static str = "mark:archive-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for MarkArchiveFailed {}
@@ -3222,7 +4608,6 @@ impl Unscoped for MarkArchiveFailed {}
 pub struct MarkUnarchiveOk;
 impl Channel for MarkUnarchiveOk {
     const NAME: &'static str = "mark:unarchive-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for MarkUnarchiveOk {}
@@ -3230,7 +4615,6 @@ impl Unscoped for MarkUnarchiveOk {}
 pub struct MarkUnarchiveFailed;
 impl Channel for MarkUnarchiveFailed {
     const NAME: &'static str = "mark:unarchive-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for MarkUnarchiveFailed {}
@@ -3238,7 +4622,6 @@ impl Unscoped for MarkUnarchiveFailed {}
 pub struct MarkUpdateEntityTypesOk;
 impl Channel for MarkUpdateEntityTypesOk {
     const NAME: &'static str = "mark:update-entity-types-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for MarkUpdateEntityTypesOk {}
@@ -3246,7 +4629,6 @@ impl Unscoped for MarkUpdateEntityTypesOk {}
 pub struct MarkUpdateEntityTypesFailed;
 impl Channel for MarkUpdateEntityTypesFailed {
     const NAME: &'static str = "mark:update-entity-types-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for MarkUpdateEntityTypesFailed {}
@@ -3254,7 +4636,6 @@ impl Unscoped for MarkUpdateEntityTypesFailed {}
 pub struct MarkNameConversation;
 impl Channel for MarkNameConversation {
     const NAME: &'static str = "mark:name-conversation";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::MarkNameConversationCommand;
 }
 impl Unscoped for MarkNameConversation {}
@@ -3262,7 +4643,6 @@ impl Unscoped for MarkNameConversation {}
 pub struct MarkNameConversationOk;
 impl Channel for MarkNameConversationOk {
     const NAME: &'static str = "mark:name-conversation-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for MarkNameConversationOk {}
@@ -3270,7 +4650,6 @@ impl Unscoped for MarkNameConversationOk {}
 pub struct MarkNameConversationFailed;
 impl Channel for MarkNameConversationFailed {
     const NAME: &'static str = "mark:name-conversation-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for MarkNameConversationFailed {}
@@ -3278,7 +4657,6 @@ impl Unscoped for MarkNameConversationFailed {}
 pub struct MarkBodyUpdateFailed;
 impl Channel for MarkBodyUpdateFailed {
     const NAME: &'static str = "mark:body-update-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for MarkBodyUpdateFailed {}
@@ -3286,7 +4664,6 @@ impl Unscoped for MarkBodyUpdateFailed {}
 pub struct MarkRequested;
 impl Channel for MarkRequested {
     const NAME: &'static str = "mark:requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MarkRequestedEvent;
 }
 impl Unscoped for MarkRequested {}
@@ -3294,7 +4671,6 @@ impl Unscoped for MarkRequested {}
 pub struct MarkSubmit;
 impl Channel for MarkSubmit {
     const NAME: &'static str = "mark:submit";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MarkSubmitEvent;
 }
 impl Unscoped for MarkSubmit {}
@@ -3302,7 +4678,6 @@ impl Unscoped for MarkSubmit {}
 pub struct MarkDelegateTimeout;
 impl Channel for MarkDelegateTimeout {
     const NAME: &'static str = "mark:delegate-timeout";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MarkDelegateTimeoutEvent;
 }
 impl Unscoped for MarkDelegateTimeout {}
@@ -3310,7 +4685,6 @@ impl Unscoped for MarkDelegateTimeout {}
 pub struct MarkCreateError;
 impl Channel for MarkCreateError {
     const NAME: &'static str = "mark:create-error";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::ResourceErrorEvent;
 }
 impl Unscoped for MarkCreateError {}
@@ -3318,7 +4692,6 @@ impl Unscoped for MarkCreateError {}
 pub struct MarkDeleteError;
 impl Channel for MarkDeleteError {
     const NAME: &'static str = "mark:delete-error";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::ResourceErrorEvent;
 }
 impl Unscoped for MarkDeleteError {}
@@ -3326,7 +4699,6 @@ impl Unscoped for MarkDeleteError {}
 pub struct BindBodyError;
 impl Channel for BindBodyError {
     const NAME: &'static str = "bind:body-error";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::ResourceErrorEvent;
 }
 impl Unscoped for BindBodyError {}
@@ -3334,7 +4706,6 @@ impl Unscoped for BindBodyError {}
 pub struct FrameEntityTypeAdded;
 impl Channel for FrameEntityTypeAdded {
     const NAME: &'static str = "frame:entity-type-added";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for FrameEntityTypeAdded {}
@@ -3348,7 +4719,6 @@ impl Recorded for FrameEntityTypeAdded {
 pub struct FrameTagSchemaAdded;
 impl Channel for FrameTagSchemaAdded {
     const NAME: &'static str = "frame:tag-schema-added";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for FrameTagSchemaAdded {}
@@ -3362,7 +4732,6 @@ impl Recorded for FrameTagSchemaAdded {
 pub struct FrameAddEntityType;
 impl Channel for FrameAddEntityType {
     const NAME: &'static str = "frame:add-entity-type";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::FrameAddEntityTypeCommand;
 }
 impl Unscoped for FrameAddEntityType {}
@@ -3370,7 +4739,6 @@ impl Unscoped for FrameAddEntityType {}
 pub struct FrameAddTagSchema;
 impl Channel for FrameAddTagSchema {
     const NAME: &'static str = "frame:add-tag-schema";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::FrameAddTagSchemaCommand;
 }
 impl Unscoped for FrameAddTagSchema {}
@@ -3378,7 +4746,6 @@ impl Unscoped for FrameAddTagSchema {}
 pub struct FrameEntityTypeAddOk;
 impl Channel for FrameEntityTypeAddOk {
     const NAME: &'static str = "frame:entity-type-add-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::FrameAddOk;
 }
 impl Unscoped for FrameEntityTypeAddOk {}
@@ -3386,7 +4753,6 @@ impl Unscoped for FrameEntityTypeAddOk {}
 pub struct FrameEntityTypeAddFailed;
 impl Channel for FrameEntityTypeAddFailed {
     const NAME: &'static str = "frame:entity-type-add-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for FrameEntityTypeAddFailed {}
@@ -3394,7 +4760,6 @@ impl Unscoped for FrameEntityTypeAddFailed {}
 pub struct FrameTagSchemaAddOk;
 impl Channel for FrameTagSchemaAddOk {
     const NAME: &'static str = "frame:tag-schema-add-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::FrameAddOk;
 }
 impl Unscoped for FrameTagSchemaAddOk {}
@@ -3402,7 +4767,6 @@ impl Unscoped for FrameTagSchemaAddOk {}
 pub struct FrameTagSchemaAddFailed;
 impl Channel for FrameTagSchemaAddFailed {
     const NAME: &'static str = "frame:tag-schema-add-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for FrameTagSchemaAddFailed {}
@@ -3410,7 +4774,6 @@ impl Unscoped for FrameTagSchemaAddFailed {}
 pub struct PrincipalProfiled;
 impl Channel for PrincipalProfiled {
     const NAME: &'static str = "principal:profiled";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for PrincipalProfiled {}
@@ -3424,7 +4787,6 @@ impl Recorded for PrincipalProfiled {
 pub struct PrincipalProfile;
 impl Channel for PrincipalProfile {
     const NAME: &'static str = "principal:profile";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::PrincipalProfileCommand;
 }
 impl Unscoped for PrincipalProfile {}
@@ -3432,7 +4794,6 @@ impl Unscoped for PrincipalProfile {}
 pub struct BindInitiate;
 impl Channel for BindInitiate {
     const NAME: &'static str = "bind:initiate";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BindInitiateCommand;
 }
 impl Unscoped for BindInitiate {}
@@ -3440,7 +4801,6 @@ impl Unscoped for BindInitiate {}
 pub struct BindUpdateBody;
 impl Channel for BindUpdateBody {
     const NAME: &'static str = "bind:update-body";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::BindUpdateBodyCommand;
 }
 impl Unscoped for BindUpdateBody {}
@@ -3448,7 +4808,6 @@ impl Unscoped for BindUpdateBody {}
 pub struct BindBodyUpdated;
 impl Channel for BindBodyUpdated {
     const NAME: &'static str = "bind:body-updated";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BindBodyUpdated;
 }
 impl Unscoped for BindBodyUpdated {}
@@ -3456,7 +4815,6 @@ impl Unscoped for BindBodyUpdated {}
 pub struct BindBodyUpdateFailed;
 impl Channel for BindBodyUpdateFailed {
     const NAME: &'static str = "bind:body-update-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BindBodyUpdateFailed {}
@@ -3464,7 +4822,6 @@ impl Unscoped for BindBodyUpdateFailed {}
 pub struct MatchSearchRequested;
 impl Channel for MatchSearchRequested {
     const NAME: &'static str = "match:search-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MatchSearchRequest;
 }
 impl Unscoped for MatchSearchRequested {}
@@ -3472,7 +4829,6 @@ impl Unscoped for MatchSearchRequested {}
 pub struct MatchSearchResults;
 impl Channel for MatchSearchResults {
     const NAME: &'static str = "match:search-results";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MatchSearchResult;
 }
 impl Unscoped for MatchSearchResults {}
@@ -3480,7 +4836,6 @@ impl Unscoped for MatchSearchResults {}
 pub struct MatchSearchFailed;
 impl Channel for MatchSearchFailed {
     const NAME: &'static str = "match:search-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MatchSearchFailed;
 }
 impl Unscoped for MatchSearchFailed {}
@@ -3488,7 +4843,6 @@ impl Unscoped for MatchSearchFailed {}
 pub struct MatchResourcesRequested;
 impl Channel for MatchResourcesRequested {
     const NAME: &'static str = "match:resources-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MatchResourcesRequest;
 }
 impl Unscoped for MatchResourcesRequested {}
@@ -3496,7 +4850,6 @@ impl Unscoped for MatchResourcesRequested {}
 pub struct MatchResourcesResult;
 impl Channel for MatchResourcesResult {
     const NAME: &'static str = "match:resources-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::MatchResourcesResult;
 }
 impl Unscoped for MatchResourcesResult {}
@@ -3504,7 +4857,6 @@ impl Unscoped for MatchResourcesResult {}
 pub struct MatchResourcesFailed;
 impl Channel for MatchResourcesFailed {
     const NAME: &'static str = "match:resources-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for MatchResourcesFailed {}
@@ -3512,7 +4864,6 @@ impl Unscoped for MatchResourcesFailed {}
 pub struct MatchLimitsRequested;
 impl Channel for MatchLimitsRequested {
     const NAME: &'static str = "match:limits-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::InferenceLimitsRequest;
 }
 impl Unscoped for MatchLimitsRequested {}
@@ -3520,7 +4871,6 @@ impl Unscoped for MatchLimitsRequested {}
 pub struct MatchLimitsResult;
 impl Channel for MatchLimitsResult {
     const NAME: &'static str = "match:limits-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::InferenceLimitsResult;
 }
 impl Unscoped for MatchLimitsResult {}
@@ -3528,7 +4878,6 @@ impl Unscoped for MatchLimitsResult {}
 pub struct MatchLimitsFailed;
 impl Channel for MatchLimitsFailed {
     const NAME: &'static str = "match:limits-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for MatchLimitsFailed {}
@@ -3536,7 +4885,6 @@ impl Unscoped for MatchLimitsFailed {}
 pub struct GatherRequested;
 impl Channel for GatherRequested {
     const NAME: &'static str = "gather:requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::GatherAnnotationRequest;
 }
 impl Unscoped for GatherRequested {}
@@ -3544,7 +4892,6 @@ impl Unscoped for GatherRequested {}
 pub struct GatherComplete;
 impl Channel for GatherComplete {
     const NAME: &'static str = "gather:complete";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::GatherAnnotationComplete;
 }
 impl Unscoped for GatherComplete {}
@@ -3552,7 +4899,6 @@ impl Unscoped for GatherComplete {}
 pub struct GatherFailed;
 impl Channel for GatherFailed {
     const NAME: &'static str = "gather:failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::GatherFailed;
 }
 impl Unscoped for GatherFailed {}
@@ -3560,7 +4906,6 @@ impl Unscoped for GatherFailed {}
 pub struct GatherResourceRequested;
 impl Channel for GatherResourceRequested {
     const NAME: &'static str = "gather:resource-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::GatherResourceRequest;
 }
 impl Unscoped for GatherResourceRequested {}
@@ -3568,7 +4913,6 @@ impl Unscoped for GatherResourceRequested {}
 pub struct GatherResourceComplete;
 impl Channel for GatherResourceComplete {
     const NAME: &'static str = "gather:resource-complete";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::GatherResourceComplete;
 }
 impl Unscoped for GatherResourceComplete {}
@@ -3576,7 +4920,6 @@ impl Unscoped for GatherResourceComplete {}
 pub struct GatherResourceFailed;
 impl Channel for GatherResourceFailed {
     const NAME: &'static str = "gather:resource-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::GatherResourceFailed;
 }
 impl Unscoped for GatherResourceFailed {}
@@ -3584,7 +4927,6 @@ impl Unscoped for GatherResourceFailed {}
 pub struct GatherSummaryRequested;
 impl Channel for GatherSummaryRequested {
     const NAME: &'static str = "gather:summary-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::GatherSummaryRequest;
 }
 impl Unscoped for GatherSummaryRequested {}
@@ -3592,7 +4934,6 @@ impl Unscoped for GatherSummaryRequested {}
 pub struct GatherSummaryResult;
 impl Channel for GatherSummaryResult {
     const NAME: &'static str = "gather:summary-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Response<crate::types::ContextualSummaryResponse>;
 }
 impl Unscoped for GatherSummaryResult {}
@@ -3600,7 +4941,6 @@ impl Unscoped for GatherSummaryResult {}
 pub struct GatherSummaryFailed;
 impl Channel for GatherSummaryFailed {
     const NAME: &'static str = "gather:summary-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for GatherSummaryFailed {}
@@ -3608,7 +4948,6 @@ impl Unscoped for GatherSummaryFailed {}
 pub struct GatherReferencedByRequested;
 impl Channel for GatherReferencedByRequested {
     const NAME: &'static str = "gather:referenced-by-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::GatherReferencedByRequest;
 }
 impl Unscoped for GatherReferencedByRequested {}
@@ -3616,7 +4955,6 @@ impl Unscoped for GatherReferencedByRequested {}
 pub struct GatherReferencedByResult;
 impl Channel for GatherReferencedByResult {
     const NAME: &'static str = "gather:referenced-by-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::GatherReferencedByResult;
 }
 impl Unscoped for GatherReferencedByResult {}
@@ -3624,7 +4962,6 @@ impl Unscoped for GatherReferencedByResult {}
 pub struct GatherReferencedByFailed;
 impl Channel for GatherReferencedByFailed {
     const NAME: &'static str = "gather:referenced-by-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for GatherReferencedByFailed {}
@@ -3632,7 +4969,6 @@ impl Unscoped for GatherReferencedByFailed {}
 pub struct GatherLimitsRequested;
 impl Channel for GatherLimitsRequested {
     const NAME: &'static str = "gather:limits-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::InferenceLimitsRequest;
 }
 impl Unscoped for GatherLimitsRequested {}
@@ -3640,7 +4976,6 @@ impl Unscoped for GatherLimitsRequested {}
 pub struct GatherLimitsResult;
 impl Channel for GatherLimitsResult {
     const NAME: &'static str = "gather:limits-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::InferenceLimitsResult;
 }
 impl Unscoped for GatherLimitsResult {}
@@ -3648,7 +4983,6 @@ impl Unscoped for GatherLimitsResult {}
 pub struct GatherLimitsFailed;
 impl Channel for GatherLimitsFailed {
     const NAME: &'static str = "gather:limits-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for GatherLimitsFailed {}
@@ -3656,7 +4990,6 @@ impl Unscoped for GatherLimitsFailed {}
 pub struct BrowseResourceRequested;
 impl Channel for BrowseResourceRequested {
     const NAME: &'static str = "browse:resource-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseResourceRequest;
 }
 impl Unscoped for BrowseResourceRequested {}
@@ -3664,7 +4997,6 @@ impl Unscoped for BrowseResourceRequested {}
 pub struct BrowseResourceResult;
 impl Channel for BrowseResourceResult {
     const NAME: &'static str = "browse:resource-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseResourceResult;
 }
 impl Unscoped for BrowseResourceResult {}
@@ -3672,7 +5004,6 @@ impl Unscoped for BrowseResourceResult {}
 pub struct BrowseResourceFailed;
 impl Channel for BrowseResourceFailed {
     const NAME: &'static str = "browse:resource-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BrowseResourceFailed {}
@@ -3680,7 +5011,6 @@ impl Unscoped for BrowseResourceFailed {}
 pub struct BrowseResourcesRequested;
 impl Channel for BrowseResourcesRequested {
     const NAME: &'static str = "browse:resources-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseResourcesRequest;
 }
 impl Unscoped for BrowseResourcesRequested {}
@@ -3688,7 +5018,6 @@ impl Unscoped for BrowseResourcesRequested {}
 pub struct BrowseResourcesResult;
 impl Channel for BrowseResourcesResult {
     const NAME: &'static str = "browse:resources-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseResourcesResult;
 }
 impl Unscoped for BrowseResourcesResult {}
@@ -3696,7 +5025,6 @@ impl Unscoped for BrowseResourcesResult {}
 pub struct BrowseResourcesFailed;
 impl Channel for BrowseResourcesFailed {
     const NAME: &'static str = "browse:resources-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BrowseResourcesFailed {}
@@ -3704,7 +5032,6 @@ impl Unscoped for BrowseResourcesFailed {}
 pub struct BrowseAnnotationRequested;
 impl Channel for BrowseAnnotationRequested {
     const NAME: &'static str = "browse:annotation-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseAnnotationRequest;
 }
 impl Unscoped for BrowseAnnotationRequested {}
@@ -3712,7 +5039,6 @@ impl Unscoped for BrowseAnnotationRequested {}
 pub struct BrowseAnnotationResult;
 impl Channel for BrowseAnnotationResult {
     const NAME: &'static str = "browse:annotation-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseAnnotationResult;
 }
 impl Unscoped for BrowseAnnotationResult {}
@@ -3720,7 +5046,6 @@ impl Unscoped for BrowseAnnotationResult {}
 pub struct BrowseAnnotationFailed;
 impl Channel for BrowseAnnotationFailed {
     const NAME: &'static str = "browse:annotation-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BrowseAnnotationFailed {}
@@ -3728,7 +5053,6 @@ impl Unscoped for BrowseAnnotationFailed {}
 pub struct BrowseEventsRequested;
 impl Channel for BrowseEventsRequested {
     const NAME: &'static str = "browse:events-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseEventsRequest;
 }
 impl Unscoped for BrowseEventsRequested {}
@@ -3736,7 +5060,6 @@ impl Unscoped for BrowseEventsRequested {}
 pub struct BrowseEventsResult;
 impl Channel for BrowseEventsResult {
     const NAME: &'static str = "browse:events-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseEventsResult;
 }
 impl Unscoped for BrowseEventsResult {}
@@ -3744,7 +5067,6 @@ impl Unscoped for BrowseEventsResult {}
 pub struct BrowseEventsFailed;
 impl Channel for BrowseEventsFailed {
     const NAME: &'static str = "browse:events-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BrowseEventsFailed {}
@@ -3752,7 +5074,6 @@ impl Unscoped for BrowseEventsFailed {}
 pub struct BrowseAnnotationHistoryRequested;
 impl Channel for BrowseAnnotationHistoryRequested {
     const NAME: &'static str = "browse:annotation-history-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseAnnotationHistoryRequest;
 }
 impl Unscoped for BrowseAnnotationHistoryRequested {}
@@ -3760,7 +5081,6 @@ impl Unscoped for BrowseAnnotationHistoryRequested {}
 pub struct BrowseAnnotationHistoryResult;
 impl Channel for BrowseAnnotationHistoryResult {
     const NAME: &'static str = "browse:annotation-history-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseAnnotationHistoryResult;
 }
 impl Unscoped for BrowseAnnotationHistoryResult {}
@@ -3768,7 +5088,6 @@ impl Unscoped for BrowseAnnotationHistoryResult {}
 pub struct BrowseAnnotationHistoryFailed;
 impl Channel for BrowseAnnotationHistoryFailed {
     const NAME: &'static str = "browse:annotation-history-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BrowseAnnotationHistoryFailed {}
@@ -3776,7 +5095,6 @@ impl Unscoped for BrowseAnnotationHistoryFailed {}
 pub struct BrowseEntityTypesRequested;
 impl Channel for BrowseEntityTypesRequested {
     const NAME: &'static str = "browse:entity-types-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseEntityTypesRequest;
 }
 impl Unscoped for BrowseEntityTypesRequested {}
@@ -3784,7 +5102,6 @@ impl Unscoped for BrowseEntityTypesRequested {}
 pub struct BrowseEntityTypesResult;
 impl Channel for BrowseEntityTypesResult {
     const NAME: &'static str = "browse:entity-types-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseEntityTypesResult;
 }
 impl Unscoped for BrowseEntityTypesResult {}
@@ -3792,7 +5109,6 @@ impl Unscoped for BrowseEntityTypesResult {}
 pub struct BrowseEntityTypesFailed;
 impl Channel for BrowseEntityTypesFailed {
     const NAME: &'static str = "browse:entity-types-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BrowseEntityTypesFailed {}
@@ -3800,7 +5116,6 @@ impl Unscoped for BrowseEntityTypesFailed {}
 pub struct BrowseTagSchemasRequested;
 impl Channel for BrowseTagSchemasRequested {
     const NAME: &'static str = "browse:tag-schemas-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseTagSchemasRequest;
 }
 impl Unscoped for BrowseTagSchemasRequested {}
@@ -3808,7 +5123,6 @@ impl Unscoped for BrowseTagSchemasRequested {}
 pub struct BrowseTagSchemasResult;
 impl Channel for BrowseTagSchemasResult {
     const NAME: &'static str = "browse:tag-schemas-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseTagSchemasResult;
 }
 impl Unscoped for BrowseTagSchemasResult {}
@@ -3816,7 +5130,6 @@ impl Unscoped for BrowseTagSchemasResult {}
 pub struct BrowseTagSchemasFailed;
 impl Channel for BrowseTagSchemasFailed {
     const NAME: &'static str = "browse:tag-schemas-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BrowseTagSchemasFailed {}
@@ -3824,7 +5137,6 @@ impl Unscoped for BrowseTagSchemasFailed {}
 pub struct BrowseEnginesRequested;
 impl Channel for BrowseEnginesRequested {
     const NAME: &'static str = "browse:engines-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseEnginesRequest;
 }
 impl Unscoped for BrowseEnginesRequested {}
@@ -3832,7 +5144,6 @@ impl Unscoped for BrowseEnginesRequested {}
 pub struct BrowseEnginesResult;
 impl Channel for BrowseEnginesResult {
     const NAME: &'static str = "browse:engines-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseEnginesResult;
 }
 impl Unscoped for BrowseEnginesResult {}
@@ -3840,7 +5151,6 @@ impl Unscoped for BrowseEnginesResult {}
 pub struct BrowseEnginesFailed;
 impl Channel for BrowseEnginesFailed {
     const NAME: &'static str = "browse:engines-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BrowseEnginesFailed {}
@@ -3848,7 +5158,6 @@ impl Unscoped for BrowseEnginesFailed {}
 pub struct BrowseProfilesRequested;
 impl Channel for BrowseProfilesRequested {
     const NAME: &'static str = "browse:profiles-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseProfilesRequest;
 }
 impl Unscoped for BrowseProfilesRequested {}
@@ -3856,7 +5165,6 @@ impl Unscoped for BrowseProfilesRequested {}
 pub struct BrowseProfilesResult;
 impl Channel for BrowseProfilesResult {
     const NAME: &'static str = "browse:profiles-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseProfilesResult;
 }
 impl Unscoped for BrowseProfilesResult {}
@@ -3864,7 +5172,6 @@ impl Unscoped for BrowseProfilesResult {}
 pub struct BrowseProfilesFailed;
 impl Channel for BrowseProfilesFailed {
     const NAME: &'static str = "browse:profiles-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BrowseProfilesFailed {}
@@ -3872,7 +5179,6 @@ impl Unscoped for BrowseProfilesFailed {}
 pub struct BrowseKbRequested;
 impl Channel for BrowseKbRequested {
     const NAME: &'static str = "browse:kb-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseKbRequest;
 }
 impl Unscoped for BrowseKbRequested {}
@@ -3880,7 +5186,6 @@ impl Unscoped for BrowseKbRequested {}
 pub struct BrowseKbResult;
 impl Channel for BrowseKbResult {
     const NAME: &'static str = "browse:kb-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseKbResult;
 }
 impl Unscoped for BrowseKbResult {}
@@ -3888,7 +5193,6 @@ impl Unscoped for BrowseKbResult {}
 pub struct BrowseKbFailed;
 impl Channel for BrowseKbFailed {
     const NAME: &'static str = "browse:kb-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BrowseKbFailed {}
@@ -3896,7 +5200,6 @@ impl Unscoped for BrowseKbFailed {}
 pub struct BrowseDirectoryRequested;
 impl Channel for BrowseDirectoryRequested {
     const NAME: &'static str = "browse:directory-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseDirectoryRequest;
 }
 impl Unscoped for BrowseDirectoryRequested {}
@@ -3904,7 +5207,6 @@ impl Unscoped for BrowseDirectoryRequested {}
 pub struct BrowseDirectoryResult;
 impl Channel for BrowseDirectoryResult {
     const NAME: &'static str = "browse:directory-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseDirectoryResult;
 }
 impl Unscoped for BrowseDirectoryResult {}
@@ -3912,7 +5214,6 @@ impl Unscoped for BrowseDirectoryResult {}
 pub struct BrowseDirectoryFailed;
 impl Channel for BrowseDirectoryFailed {
     const NAME: &'static str = "browse:directory-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseDirectoryFailed;
 }
 impl Unscoped for BrowseDirectoryFailed {}
@@ -3920,7 +5221,6 @@ impl Unscoped for BrowseDirectoryFailed {}
 pub struct BrowseConversationsRequested;
 impl Channel for BrowseConversationsRequested {
     const NAME: &'static str = "browse:conversations-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseConversationsRequest;
 }
 impl Unscoped for BrowseConversationsRequested {}
@@ -3928,7 +5228,6 @@ impl Unscoped for BrowseConversationsRequested {}
 pub struct BrowseConversationsResult;
 impl Channel for BrowseConversationsResult {
     const NAME: &'static str = "browse:conversations-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseConversationsResult;
 }
 impl Unscoped for BrowseConversationsResult {}
@@ -3936,7 +5235,6 @@ impl Unscoped for BrowseConversationsResult {}
 pub struct BrowseConversationsFailed;
 impl Channel for BrowseConversationsFailed {
     const NAME: &'static str = "browse:conversations-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for BrowseConversationsFailed {}
@@ -3944,7 +5242,6 @@ impl Unscoped for BrowseConversationsFailed {}
 pub struct BrowseClick;
 impl Channel for BrowseClick {
     const NAME: &'static str = "browse:click";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseClickEvent;
 }
 impl Unscoped for BrowseClick {}
@@ -3952,7 +5249,6 @@ impl Unscoped for BrowseClick {}
 pub struct BrowseResourceOpen;
 impl Channel for BrowseResourceOpen {
     const NAME: &'static str = "browse:resource-open";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseResourceOpenEvent;
 }
 impl Unscoped for BrowseResourceOpen {}
@@ -3960,7 +5256,6 @@ impl Unscoped for BrowseResourceOpen {}
 pub struct BrowseResourceViewed;
 impl Channel for BrowseResourceViewed {
     const NAME: &'static str = "browse:resource-viewed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseResourceViewedEvent;
 }
 impl Unscoped for BrowseResourceViewed {}
@@ -3968,7 +5263,6 @@ impl Unscoped for BrowseResourceViewed {}
 pub struct BrowseEntityTypeClicked;
 impl Channel for BrowseEntityTypeClicked {
     const NAME: &'static str = "browse:entity-type-clicked";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseEntityTypeClickedEvent;
 }
 impl Unscoped for BrowseEntityTypeClicked {}
@@ -3976,7 +5270,6 @@ impl Unscoped for BrowseEntityTypeClicked {}
 pub struct PanelToggle;
 impl Channel for PanelToggle {
     const NAME: &'static str = "panel:toggle";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowsePanelToggleEvent;
 }
 impl Unscoped for PanelToggle {}
@@ -3984,7 +5277,6 @@ impl Unscoped for PanelToggle {}
 pub struct PanelOpen;
 impl Channel for PanelOpen {
     const NAME: &'static str = "panel:open";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowsePanelOpenEvent;
 }
 impl Unscoped for PanelOpen {}
@@ -3992,7 +5284,6 @@ impl Unscoped for PanelOpen {}
 pub struct PanelClose;
 impl Channel for PanelClose {
     const NAME: &'static str = "panel:close";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for PanelClose {}
@@ -4000,7 +5291,6 @@ impl Unscoped for PanelClose {}
 pub struct ShellSidebarToggle;
 impl Channel for ShellSidebarToggle {
     const NAME: &'static str = "shell:sidebar-toggle";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for ShellSidebarToggle {}
@@ -4008,7 +5298,6 @@ impl Unscoped for ShellSidebarToggle {}
 pub struct TabsClose;
 impl Channel for TabsClose {
     const NAME: &'static str = "tabs:close";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseResourceCloseEvent;
 }
 impl Unscoped for TabsClose {}
@@ -4016,7 +5305,6 @@ impl Unscoped for TabsClose {}
 pub struct TabsReorder;
 impl Channel for TabsReorder {
     const NAME: &'static str = "tabs:reorder";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseResourceReorderEvent;
 }
 impl Unscoped for TabsReorder {}
@@ -4024,7 +5312,6 @@ impl Unscoped for TabsReorder {}
 pub struct NavLinkClicked;
 impl Channel for NavLinkClicked {
     const NAME: &'static str = "nav:link-clicked";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseLinkClickedEvent;
 }
 impl Unscoped for NavLinkClicked {}
@@ -4032,7 +5319,6 @@ impl Unscoped for NavLinkClicked {}
 pub struct NavPush;
 impl Channel for NavPush {
     const NAME: &'static str = "nav:push";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseRouterPushEvent;
 }
 impl Unscoped for NavPush {}
@@ -4040,7 +5326,6 @@ impl Unscoped for NavPush {}
 pub struct NavExternal;
 impl Channel for NavExternal {
     const NAME: &'static str = "nav:external";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BrowseExternalNavigateEvent;
 }
 impl Unscoped for NavExternal {}
@@ -4048,7 +5333,6 @@ impl Unscoped for NavExternal {}
 pub struct BeckonHover;
 impl Channel for BeckonHover {
     const NAME: &'static str = "beckon:hover";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BeckonHoverEvent;
 }
 impl Unscoped for BeckonHover {}
@@ -4056,7 +5340,6 @@ impl Unscoped for BeckonHover {}
 pub struct BeckonFocus;
 impl Channel for BeckonFocus {
     const NAME: &'static str = "beckon:focus";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BeckonFocusEvent;
 }
 impl Unscoped for BeckonFocus {}
@@ -4064,7 +5347,6 @@ impl Unscoped for BeckonFocus {}
 pub struct BeckonSparkle;
 impl Channel for BeckonSparkle {
     const NAME: &'static str = "beckon:sparkle";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BeckonSparkleEvent;
 }
 impl Unscoped for BeckonSparkle {}
@@ -4072,7 +5354,6 @@ impl Unscoped for BeckonSparkle {}
 pub struct JobStarted;
 impl Channel for JobStarted {
     const NAME: &'static str = "job:started";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for JobStarted {}
@@ -4086,7 +5367,6 @@ impl Recorded for JobStarted {
 pub struct JobAssigned;
 impl Channel for JobAssigned {
     const NAME: &'static str = "job:assigned";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for JobAssigned {}
@@ -4100,7 +5380,6 @@ impl Recorded for JobAssigned {
 pub struct JobCompleted;
 impl Channel for JobCompleted {
     const NAME: &'static str = "job:completed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for JobCompleted {}
@@ -4114,7 +5393,6 @@ impl Recorded for JobCompleted {
 pub struct JobFailed;
 impl Channel for JobFailed {
     const NAME: &'static str = "job:failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for JobFailed {}
@@ -4128,7 +5406,6 @@ impl Recorded for JobFailed {
 pub struct JobCancelled;
 impl Channel for JobCancelled {
     const NAME: &'static str = "job:cancelled";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Scoped for JobCancelled {}
@@ -4142,7 +5419,6 @@ impl Recorded for JobCancelled {
 pub struct JobStart;
 impl Channel for JobStart {
     const NAME: &'static str = "job:start";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::JobStartCommand;
 }
 impl Unscoped for JobStart {}
@@ -4150,7 +5426,6 @@ impl Unscoped for JobStart {}
 pub struct JobAssign;
 impl Channel for JobAssign {
     const NAME: &'static str = "job:assign";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::JobAssignCommand;
 }
 impl Unscoped for JobAssign {}
@@ -4158,7 +5433,6 @@ impl Unscoped for JobAssign {}
 pub struct JobReportProgress;
 impl Channel for JobReportProgress {
     const NAME: &'static str = "job:report-progress";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::JobReportProgressCommand;
 }
 impl Unscoped for JobReportProgress {}
@@ -4166,7 +5440,6 @@ impl Unscoped for JobReportProgress {}
 pub struct JobComplete;
 impl Channel for JobComplete {
     const NAME: &'static str = "job:complete";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::JobCompleteCommand;
 }
 impl Unscoped for JobComplete {}
@@ -4174,7 +5447,6 @@ impl Unscoped for JobComplete {}
 pub struct JobFail;
 impl Channel for JobFail {
     const NAME: &'static str = "job:fail";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::JobFailCommand;
 }
 impl Unscoped for JobFail {}
@@ -4182,7 +5454,6 @@ impl Unscoped for JobFail {}
 pub struct JobCheckpoint;
 impl Channel for JobCheckpoint {
     const NAME: &'static str = "job:checkpoint";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::JobCheckpointCommand;
 }
 impl Unscoped for JobCheckpoint {}
@@ -4190,7 +5461,6 @@ impl Unscoped for JobCheckpoint {}
 pub struct JobQueued;
 impl Channel for JobQueued {
     const NAME: &'static str = "job:queued";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::JobQueuedEvent;
 }
 impl Unscoped for JobQueued {}
@@ -4198,7 +5468,6 @@ impl Unscoped for JobQueued {}
 pub struct JobCancelRequested;
 impl Channel for JobCancelRequested {
     const NAME: &'static str = "job:cancel-requested";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::JobCancelRequest;
 }
 impl Unscoped for JobCancelRequested {}
@@ -4206,7 +5475,6 @@ impl Unscoped for JobCancelRequested {}
 pub struct JobCancel;
 impl Channel for JobCancel {
     const NAME: &'static str = "job:cancel";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::JobCancelCommand;
 }
 impl Unscoped for JobCancel {}
@@ -4214,7 +5482,6 @@ impl Unscoped for JobCancel {}
 pub struct JobConclude;
 impl Channel for JobConclude {
     const NAME: &'static str = "job:conclude";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::JobConclusion;
 }
 impl Unscoped for JobConclude {}
@@ -4222,7 +5489,6 @@ impl Unscoped for JobConclude {}
 pub struct JobAnnounce;
 impl Channel for JobAnnounce {
     const NAME: &'static str = "job:announce";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::JobAnnouncement;
 }
 impl Unscoped for JobAnnounce {}
@@ -4230,7 +5496,6 @@ impl Unscoped for JobAnnounce {}
 pub struct JobLimitsRequested;
 impl Channel for JobLimitsRequested {
     const NAME: &'static str = "job:limits-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::InferenceLimitsRequest;
 }
 impl Unscoped for JobLimitsRequested {}
@@ -4238,7 +5503,6 @@ impl Unscoped for JobLimitsRequested {}
 pub struct JobLimitsResult;
 impl Channel for JobLimitsResult {
     const NAME: &'static str = "job:limits-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::InferenceLimitsResult;
 }
 impl Unscoped for JobLimitsResult {}
@@ -4246,7 +5510,6 @@ impl Unscoped for JobLimitsResult {}
 pub struct JobLimitsFailed;
 impl Channel for JobLimitsFailed {
     const NAME: &'static str = "job:limits-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for JobLimitsFailed {}
@@ -4254,7 +5517,6 @@ impl Unscoped for JobLimitsFailed {}
 pub struct JobStatusRequested;
 impl Channel for JobStatusRequested {
     const NAME: &'static str = "job:status-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::JobStatusRequest;
 }
 impl Unscoped for JobStatusRequested {}
@@ -4262,7 +5524,6 @@ impl Unscoped for JobStatusRequested {}
 pub struct JobListRequested;
 impl Channel for JobListRequested {
     const NAME: &'static str = "job:list-requested";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::JobListRequest;
 }
 impl Unscoped for JobListRequested {}
@@ -4270,7 +5531,6 @@ impl Unscoped for JobListRequested {}
 pub struct JobCreate;
 impl Channel for JobCreate {
     const NAME: &'static str = "job:create";
-    const STAMPS: &'static [&'static str] = &["_roles", "_userId"];
     type Payload = crate::types::JobCreateCommand;
 }
 impl Unscoped for JobCreate {}
@@ -4278,7 +5538,6 @@ impl Unscoped for JobCreate {}
 pub struct JobClaim;
 impl Channel for JobClaim {
     const NAME: &'static str = "job:claim";
-    const STAMPS: &'static [&'static str] = &["_roles", "_userId"];
     type Payload = crate::types::JobClaimCommand;
 }
 impl Unscoped for JobClaim {}
@@ -4286,7 +5545,6 @@ impl Unscoped for JobClaim {}
 pub struct JobStatusResult;
 impl Channel for JobStatusResult {
     const NAME: &'static str = "job:status-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::JobStatusResult;
 }
 impl Unscoped for JobStatusResult {}
@@ -4294,7 +5552,6 @@ impl Unscoped for JobStatusResult {}
 pub struct JobStatusFailed;
 impl Channel for JobStatusFailed {
     const NAME: &'static str = "job:status-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for JobStatusFailed {}
@@ -4302,7 +5559,6 @@ impl Unscoped for JobStatusFailed {}
 pub struct JobListResult;
 impl Channel for JobListResult {
     const NAME: &'static str = "job:list-result";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::JobListResult;
 }
 impl Unscoped for JobListResult {}
@@ -4310,7 +5566,6 @@ impl Unscoped for JobListResult {}
 pub struct JobListFailed;
 impl Channel for JobListFailed {
     const NAME: &'static str = "job:list-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for JobListFailed {}
@@ -4318,7 +5573,6 @@ impl Unscoped for JobListFailed {}
 pub struct JobCreated;
 impl Channel for JobCreated {
     const NAME: &'static str = "job:created";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::JobCreatedResult;
 }
 impl Unscoped for JobCreated {}
@@ -4326,7 +5580,6 @@ impl Unscoped for JobCreated {}
 pub struct JobCreateFailed;
 impl Channel for JobCreateFailed {
     const NAME: &'static str = "job:create-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for JobCreateFailed {}
@@ -4334,7 +5587,6 @@ impl Unscoped for JobCreateFailed {}
 pub struct JobClaimed;
 impl Channel for JobClaimed {
     const NAME: &'static str = "job:claimed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::JobClaimedResult;
 }
 impl Unscoped for JobClaimed {}
@@ -4342,7 +5594,6 @@ impl Unscoped for JobClaimed {}
 pub struct JobClaimFailed;
 impl Channel for JobClaimFailed {
     const NAME: &'static str = "job:claim-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for JobClaimFailed {}
@@ -4350,7 +5601,6 @@ impl Unscoped for JobClaimFailed {}
 pub struct JobCancelOk;
 impl Channel for JobCancelOk {
     const NAME: &'static str = "job:cancel-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Response<crate::types::JobCancelResult>;
 }
 impl Unscoped for JobCancelOk {}
@@ -4358,7 +5608,6 @@ impl Unscoped for JobCancelOk {}
 pub struct JobCancelFailed;
 impl Channel for JobCancelFailed {
     const NAME: &'static str = "job:cancel-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for JobCancelFailed {}
@@ -4366,7 +5615,6 @@ impl Unscoped for JobCancelFailed {}
 pub struct ConversationRunStarted;
 impl Channel for ConversationRunStarted {
     const NAME: &'static str = "conversation:run-started";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for ConversationRunStarted {}
@@ -4380,7 +5628,6 @@ impl Recorded for ConversationRunStarted {
 pub struct ConversationToolsCalled;
 impl Channel for ConversationToolsCalled {
     const NAME: &'static str = "conversation:tools-called";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for ConversationToolsCalled {}
@@ -4394,7 +5641,6 @@ impl Recorded for ConversationToolsCalled {
 pub struct ConversationToolReturned;
 impl Channel for ConversationToolReturned {
     const NAME: &'static str = "conversation:tool-returned";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for ConversationToolReturned {}
@@ -4408,7 +5654,6 @@ impl Recorded for ConversationToolReturned {
 pub struct ConversationRunEnded;
 impl Channel for ConversationRunEnded {
     const NAME: &'static str = "conversation:run-ended";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::StoredEventResponse;
 }
 impl Unscoped for ConversationRunEnded {}
@@ -4422,7 +5667,6 @@ impl Recorded for ConversationRunEnded {
 pub struct ConversationStartRun;
 impl Channel for ConversationStartRun {
     const NAME: &'static str = "conversation:start-run";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::ConversationStartRunCommand;
 }
 impl Unscoped for ConversationStartRun {}
@@ -4430,7 +5674,6 @@ impl Unscoped for ConversationStartRun {}
 pub struct ConversationStartRunOk;
 impl Channel for ConversationStartRunOk {
     const NAME: &'static str = "conversation:start-run-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for ConversationStartRunOk {}
@@ -4438,7 +5681,6 @@ impl Unscoped for ConversationStartRunOk {}
 pub struct ConversationStartRunFailed;
 impl Channel for ConversationStartRunFailed {
     const NAME: &'static str = "conversation:start-run-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for ConversationStartRunFailed {}
@@ -4446,7 +5688,6 @@ impl Unscoped for ConversationStartRunFailed {}
 pub struct ConversationCallTools;
 impl Channel for ConversationCallTools {
     const NAME: &'static str = "conversation:call-tools";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::ConversationCallToolsCommand;
 }
 impl Unscoped for ConversationCallTools {}
@@ -4454,7 +5695,6 @@ impl Unscoped for ConversationCallTools {}
 pub struct ConversationCallToolsOk;
 impl Channel for ConversationCallToolsOk {
     const NAME: &'static str = "conversation:call-tools-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for ConversationCallToolsOk {}
@@ -4462,7 +5702,6 @@ impl Unscoped for ConversationCallToolsOk {}
 pub struct ConversationCallToolsFailed;
 impl Channel for ConversationCallToolsFailed {
     const NAME: &'static str = "conversation:call-tools-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for ConversationCallToolsFailed {}
@@ -4470,7 +5709,6 @@ impl Unscoped for ConversationCallToolsFailed {}
 pub struct ConversationReturnTool;
 impl Channel for ConversationReturnTool {
     const NAME: &'static str = "conversation:return-tool";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::ConversationReturnToolCommand;
 }
 impl Unscoped for ConversationReturnTool {}
@@ -4478,7 +5716,6 @@ impl Unscoped for ConversationReturnTool {}
 pub struct ConversationReturnToolOk;
 impl Channel for ConversationReturnToolOk {
     const NAME: &'static str = "conversation:return-tool-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for ConversationReturnToolOk {}
@@ -4486,7 +5723,6 @@ impl Unscoped for ConversationReturnToolOk {}
 pub struct ConversationReturnToolFailed;
 impl Channel for ConversationReturnToolFailed {
     const NAME: &'static str = "conversation:return-tool-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for ConversationReturnToolFailed {}
@@ -4494,7 +5730,6 @@ impl Unscoped for ConversationReturnToolFailed {}
 pub struct ConversationEndRun;
 impl Channel for ConversationEndRun {
     const NAME: &'static str = "conversation:end-run";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::ConversationEndRunCommand;
 }
 impl Unscoped for ConversationEndRun {}
@@ -4502,7 +5737,6 @@ impl Unscoped for ConversationEndRun {}
 pub struct ConversationEndRunOk;
 impl Channel for ConversationEndRunOk {
     const NAME: &'static str = "conversation:end-run-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for ConversationEndRunOk {}
@@ -4510,15 +5744,18 @@ impl Unscoped for ConversationEndRunOk {}
 pub struct ConversationEndRunFailed;
 impl Channel for ConversationEndRunFailed {
     const NAME: &'static str = "conversation:end-run-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for ConversationEndRunFailed {}
 /// `weave:applied`
+///
+/// Emitted by the Weaver after applying an event (or a batch's last event) for a resource to the
+/// graph. `sequenceNumber` is the resource-stream sequence of the last applied event. Folded by the
+/// Librarian's `WeaveProgress` into a process-local applied map that its `when_applied` barrier
+/// awaits. The Weaver runs as its own process, so the signal reaches the fold over the bus.
 pub struct WeaveApplied;
 impl Channel for WeaveApplied {
     const NAME: &'static str = "weave:applied";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::WeaveApplied;
 }
 impl Unscoped for WeaveApplied {}
@@ -4526,7 +5763,6 @@ impl Unscoped for WeaveApplied {}
 pub struct SmeltSettled;
 impl Channel for SmeltSettled {
     const NAME: &'static str = "smelt:settled";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::SmeltSettled;
 }
 impl Unscoped for SmeltSettled {}
@@ -4534,7 +5770,6 @@ impl Unscoped for SmeltSettled {}
 pub struct WeaveRebuild;
 impl Channel for WeaveRebuild {
     const NAME: &'static str = "weave:rebuild";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::WeaveRebuildCommand;
 }
 impl Unscoped for WeaveRebuild {}
@@ -4542,7 +5777,6 @@ impl Unscoped for WeaveRebuild {}
 pub struct WeaveRebuildOk;
 impl Channel for WeaveRebuildOk {
     const NAME: &'static str = "weave:rebuild-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for WeaveRebuildOk {}
@@ -4550,7 +5784,6 @@ impl Unscoped for WeaveRebuildOk {}
 pub struct WeaveRebuildFailed;
 impl Channel for WeaveRebuildFailed {
     const NAME: &'static str = "weave:rebuild-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for WeaveRebuildFailed {}
@@ -4558,7 +5791,6 @@ impl Unscoped for WeaveRebuildFailed {}
 pub struct SmeltRebuildAnchors;
 impl Channel for SmeltRebuildAnchors {
     const NAME: &'static str = "smelt:rebuild-anchors";
-    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::SmeltRebuildAnchorsCommand;
 }
 impl Unscoped for SmeltRebuildAnchors {}
@@ -4566,7 +5798,6 @@ impl Unscoped for SmeltRebuildAnchors {}
 pub struct SmeltRebuildAnchorsOk;
 impl Channel for SmeltRebuildAnchorsOk {
     const NAME: &'static str = "smelt:rebuild-anchors-ok";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for SmeltRebuildAnchorsOk {}
@@ -4574,7 +5805,6 @@ impl Unscoped for SmeltRebuildAnchorsOk {}
 pub struct SmeltRebuildAnchorsFailed;
 impl Channel for SmeltRebuildAnchorsFailed {
     const NAME: &'static str = "smelt:rebuild-anchors-failed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for SmeltRebuildAnchorsFailed {}
@@ -4582,7 +5812,6 @@ impl Unscoped for SmeltRebuildAnchorsFailed {}
 pub struct SettingsThemeChanged;
 impl Channel for SettingsThemeChanged {
     const NAME: &'static str = "settings:theme-changed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::SettingsThemeChangedEvent;
 }
 impl Unscoped for SettingsThemeChanged {}
@@ -4590,7 +5819,6 @@ impl Unscoped for SettingsThemeChanged {}
 pub struct SettingsLineNumbersToggled;
 impl Channel for SettingsLineNumbersToggled {
     const NAME: &'static str = "settings:line-numbers-toggled";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = Empty;
 }
 impl Unscoped for SettingsLineNumbersToggled {}
@@ -4598,7 +5826,6 @@ impl Unscoped for SettingsLineNumbersToggled {}
 pub struct SettingsLocaleChanged;
 impl Channel for SettingsLocaleChanged {
     const NAME: &'static str = "settings:locale-changed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::SettingsLocaleChangedEvent;
 }
 impl Unscoped for SettingsLocaleChanged {}
@@ -4606,15 +5833,18 @@ impl Unscoped for SettingsLocaleChanged {}
 pub struct SettingsHoverDelayChanged;
 impl Channel for SettingsHoverDelayChanged {
     const NAME: &'static str = "settings:hover-delay-changed";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::SettingsHoverDelayChangedEvent;
 }
 impl Unscoped for SettingsHoverDelayChanged {}
 /// `bus:resume-gap`
+///
+/// Written by the `/bus/subscribe` handler when a scoped entry's `lastEventId` cannot be honoured —
+/// the watermark is unparseable or names another scope, the record no longer holds the events after
+/// it, or the record could not be read. The client falls back to invalidating what it caches for
+/// that scope and re-reading it.
 pub struct BusResumeGap;
 impl Channel for BusResumeGap {
     const NAME: &'static str = "bus:resume-gap";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::BusResumeGap;
 }
 impl Unscoped for BusResumeGap {}
@@ -4622,7 +5852,6 @@ impl Unscoped for BusResumeGap {}
 pub struct SessionJoined;
 impl Channel for SessionJoined {
     const NAME: &'static str = "session:joined";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::SessionJoinedEvent;
 }
 impl Unscoped for SessionJoined {}
@@ -4630,7 +5859,6 @@ impl Unscoped for SessionJoined {}
 pub struct SessionLeft;
 impl Channel for SessionLeft {
     const NAME: &'static str = "session:left";
-    const STAMPS: &'static [&'static str] = &[];
     type Payload = crate::types::SessionLeftEvent;
 }
 impl Unscoped for SessionLeft {}
@@ -5747,235 +6975,6 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             reference: Some("SessionLeftEvent"),
             ..NONE
         },
-        other => panic!("{other} is no channel of the registry"),
-    }
-}
-/// The stamps each channel's payload type declares (`Channel::STAMPS`), by
-/// the channel's name.
-pub(crate) fn payload_stamps(channel: &str) -> &'static [&'static str] {
-    match channel {
-        "yield:created" => <YieldCreated as Channel>::STAMPS,
-        "yield:cloned" => <YieldCloned as Channel>::STAMPS,
-        "yield:updated" => <YieldUpdated as Channel>::STAMPS,
-        "yield:moved" => <YieldMoved as Channel>::STAMPS,
-        "yield:representation-added" => <YieldRepresentationAdded as Channel>::STAMPS,
-        "yield:representation-removed" => <YieldRepresentationRemoved as Channel>::STAMPS,
-        "yield:turn-added" => <YieldTurnAdded as Channel>::STAMPS,
-        "yield:create" => <YieldCreate as Channel>::STAMPS,
-        "yield:clone-persist" => <YieldClonePersist as Channel>::STAMPS,
-        "yield:update" => <YieldUpdate as Channel>::STAMPS,
-        "yield:clone" => <YieldClone as Channel>::STAMPS,
-        "yield:clone-token-requested" => <YieldCloneTokenRequested as Channel>::STAMPS,
-        "yield:clone-resource-requested" => <YieldCloneResourceRequested as Channel>::STAMPS,
-        "yield:clone-create" => <YieldCloneCreate as Channel>::STAMPS,
-        "yield:create-ok" => <YieldCreateOk as Channel>::STAMPS,
-        "yield:create-failed" => <YieldCreateFailed as Channel>::STAMPS,
-        "yield:clone-persist-ok" => <YieldClonePersistOk as Channel>::STAMPS,
-        "yield:clone-persist-failed" => <YieldClonePersistFailed as Channel>::STAMPS,
-        "yield:update-ok" => <YieldUpdateOk as Channel>::STAMPS,
-        "yield:update-failed" => <YieldUpdateFailed as Channel>::STAMPS,
-        "yield:clone-token-generated" => <YieldCloneTokenGenerated as Channel>::STAMPS,
-        "yield:clone-token-failed" => <YieldCloneTokenFailed as Channel>::STAMPS,
-        "yield:clone-resource-result" => <YieldCloneResourceResult as Channel>::STAMPS,
-        "yield:clone-resource-failed" => <YieldCloneResourceFailed as Channel>::STAMPS,
-        "yield:clone-created" => <YieldCloneCreated as Channel>::STAMPS,
-        "yield:clone-create-failed" => <YieldCloneCreateFailed as Channel>::STAMPS,
-        "yield:add-turn" => <YieldAddTurn as Channel>::STAMPS,
-        "yield:add-turn-ok" => <YieldAddTurnOk as Channel>::STAMPS,
-        "yield:add-turn-failed" => <YieldAddTurnFailed as Channel>::STAMPS,
-        "mark:added" => <MarkAdded as Channel>::STAMPS,
-        "mark:removed" => <MarkRemoved as Channel>::STAMPS,
-        "mark:body-updated" => <MarkBodyUpdated as Channel>::STAMPS,
-        "mark:entity-tag-added" => <MarkEntityTagAdded as Channel>::STAMPS,
-        "mark:entity-tag-removed" => <MarkEntityTagRemoved as Channel>::STAMPS,
-        "mark:archived" => <MarkArchived as Channel>::STAMPS,
-        "mark:unarchived" => <MarkUnarchived as Channel>::STAMPS,
-        "mark:conversation-named" => <MarkConversationNamed as Channel>::STAMPS,
-        "mark:create-request" => <MarkCreateRequest as Channel>::STAMPS,
-        "mark:delete" => <MarkDelete as Channel>::STAMPS,
-        "mark:update-body" => <MarkUpdateBody as Channel>::STAMPS,
-        "mark:archive" => <MarkArchive as Channel>::STAMPS,
-        "mark:unarchive" => <MarkUnarchive as Channel>::STAMPS,
-        "mark:update-entity-types" => <MarkUpdateEntityTypes as Channel>::STAMPS,
-        "mark:create-ok" => <MarkCreateOk as Channel>::STAMPS,
-        "mark:create-failed" => <MarkCreateFailed as Channel>::STAMPS,
-        "mark:commit" => <MarkCommit as Channel>::STAMPS,
-        "mark:commit-ok" => <MarkCommitOk as Channel>::STAMPS,
-        "mark:commit-failed" => <MarkCommitFailed as Channel>::STAMPS,
-        "mark:delete-ok" => <MarkDeleteOk as Channel>::STAMPS,
-        "mark:delete-failed" => <MarkDeleteFailed as Channel>::STAMPS,
-        "mark:archive-ok" => <MarkArchiveOk as Channel>::STAMPS,
-        "mark:archive-failed" => <MarkArchiveFailed as Channel>::STAMPS,
-        "mark:unarchive-ok" => <MarkUnarchiveOk as Channel>::STAMPS,
-        "mark:unarchive-failed" => <MarkUnarchiveFailed as Channel>::STAMPS,
-        "mark:update-entity-types-ok" => <MarkUpdateEntityTypesOk as Channel>::STAMPS,
-        "mark:update-entity-types-failed" => <MarkUpdateEntityTypesFailed as Channel>::STAMPS,
-        "mark:name-conversation" => <MarkNameConversation as Channel>::STAMPS,
-        "mark:name-conversation-ok" => <MarkNameConversationOk as Channel>::STAMPS,
-        "mark:name-conversation-failed" => <MarkNameConversationFailed as Channel>::STAMPS,
-        "mark:body-update-failed" => <MarkBodyUpdateFailed as Channel>::STAMPS,
-        "mark:requested" => <MarkRequested as Channel>::STAMPS,
-        "mark:submit" => <MarkSubmit as Channel>::STAMPS,
-        "mark:delegate-timeout" => <MarkDelegateTimeout as Channel>::STAMPS,
-        "mark:create-error" => <MarkCreateError as Channel>::STAMPS,
-        "mark:delete-error" => <MarkDeleteError as Channel>::STAMPS,
-        "bind:body-error" => <BindBodyError as Channel>::STAMPS,
-        "frame:entity-type-added" => <FrameEntityTypeAdded as Channel>::STAMPS,
-        "frame:tag-schema-added" => <FrameTagSchemaAdded as Channel>::STAMPS,
-        "frame:add-entity-type" => <FrameAddEntityType as Channel>::STAMPS,
-        "frame:add-tag-schema" => <FrameAddTagSchema as Channel>::STAMPS,
-        "frame:entity-type-add-ok" => <FrameEntityTypeAddOk as Channel>::STAMPS,
-        "frame:entity-type-add-failed" => <FrameEntityTypeAddFailed as Channel>::STAMPS,
-        "frame:tag-schema-add-ok" => <FrameTagSchemaAddOk as Channel>::STAMPS,
-        "frame:tag-schema-add-failed" => <FrameTagSchemaAddFailed as Channel>::STAMPS,
-        "principal:profiled" => <PrincipalProfiled as Channel>::STAMPS,
-        "principal:profile" => <PrincipalProfile as Channel>::STAMPS,
-        "bind:initiate" => <BindInitiate as Channel>::STAMPS,
-        "bind:update-body" => <BindUpdateBody as Channel>::STAMPS,
-        "bind:body-updated" => <BindBodyUpdated as Channel>::STAMPS,
-        "bind:body-update-failed" => <BindBodyUpdateFailed as Channel>::STAMPS,
-        "match:search-requested" => <MatchSearchRequested as Channel>::STAMPS,
-        "match:search-results" => <MatchSearchResults as Channel>::STAMPS,
-        "match:search-failed" => <MatchSearchFailed as Channel>::STAMPS,
-        "match:resources-requested" => <MatchResourcesRequested as Channel>::STAMPS,
-        "match:resources-result" => <MatchResourcesResult as Channel>::STAMPS,
-        "match:resources-failed" => <MatchResourcesFailed as Channel>::STAMPS,
-        "match:limits-requested" => <MatchLimitsRequested as Channel>::STAMPS,
-        "match:limits-result" => <MatchLimitsResult as Channel>::STAMPS,
-        "match:limits-failed" => <MatchLimitsFailed as Channel>::STAMPS,
-        "gather:requested" => <GatherRequested as Channel>::STAMPS,
-        "gather:complete" => <GatherComplete as Channel>::STAMPS,
-        "gather:failed" => <GatherFailed as Channel>::STAMPS,
-        "gather:resource-requested" => <GatherResourceRequested as Channel>::STAMPS,
-        "gather:resource-complete" => <GatherResourceComplete as Channel>::STAMPS,
-        "gather:resource-failed" => <GatherResourceFailed as Channel>::STAMPS,
-        "gather:summary-requested" => <GatherSummaryRequested as Channel>::STAMPS,
-        "gather:summary-result" => <GatherSummaryResult as Channel>::STAMPS,
-        "gather:summary-failed" => <GatherSummaryFailed as Channel>::STAMPS,
-        "gather:referenced-by-requested" => <GatherReferencedByRequested as Channel>::STAMPS,
-        "gather:referenced-by-result" => <GatherReferencedByResult as Channel>::STAMPS,
-        "gather:referenced-by-failed" => <GatherReferencedByFailed as Channel>::STAMPS,
-        "gather:limits-requested" => <GatherLimitsRequested as Channel>::STAMPS,
-        "gather:limits-result" => <GatherLimitsResult as Channel>::STAMPS,
-        "gather:limits-failed" => <GatherLimitsFailed as Channel>::STAMPS,
-        "browse:resource-requested" => <BrowseResourceRequested as Channel>::STAMPS,
-        "browse:resource-result" => <BrowseResourceResult as Channel>::STAMPS,
-        "browse:resource-failed" => <BrowseResourceFailed as Channel>::STAMPS,
-        "browse:resources-requested" => <BrowseResourcesRequested as Channel>::STAMPS,
-        "browse:resources-result" => <BrowseResourcesResult as Channel>::STAMPS,
-        "browse:resources-failed" => <BrowseResourcesFailed as Channel>::STAMPS,
-        "browse:annotation-requested" => <BrowseAnnotationRequested as Channel>::STAMPS,
-        "browse:annotation-result" => <BrowseAnnotationResult as Channel>::STAMPS,
-        "browse:annotation-failed" => <BrowseAnnotationFailed as Channel>::STAMPS,
-        "browse:events-requested" => <BrowseEventsRequested as Channel>::STAMPS,
-        "browse:events-result" => <BrowseEventsResult as Channel>::STAMPS,
-        "browse:events-failed" => <BrowseEventsFailed as Channel>::STAMPS,
-        "browse:annotation-history-requested" => {
-            <BrowseAnnotationHistoryRequested as Channel>::STAMPS
-        }
-        "browse:annotation-history-result" => <BrowseAnnotationHistoryResult as Channel>::STAMPS,
-        "browse:annotation-history-failed" => <BrowseAnnotationHistoryFailed as Channel>::STAMPS,
-        "browse:entity-types-requested" => <BrowseEntityTypesRequested as Channel>::STAMPS,
-        "browse:entity-types-result" => <BrowseEntityTypesResult as Channel>::STAMPS,
-        "browse:entity-types-failed" => <BrowseEntityTypesFailed as Channel>::STAMPS,
-        "browse:tag-schemas-requested" => <BrowseTagSchemasRequested as Channel>::STAMPS,
-        "browse:tag-schemas-result" => <BrowseTagSchemasResult as Channel>::STAMPS,
-        "browse:tag-schemas-failed" => <BrowseTagSchemasFailed as Channel>::STAMPS,
-        "browse:engines-requested" => <BrowseEnginesRequested as Channel>::STAMPS,
-        "browse:engines-result" => <BrowseEnginesResult as Channel>::STAMPS,
-        "browse:engines-failed" => <BrowseEnginesFailed as Channel>::STAMPS,
-        "browse:profiles-requested" => <BrowseProfilesRequested as Channel>::STAMPS,
-        "browse:profiles-result" => <BrowseProfilesResult as Channel>::STAMPS,
-        "browse:profiles-failed" => <BrowseProfilesFailed as Channel>::STAMPS,
-        "browse:kb-requested" => <BrowseKbRequested as Channel>::STAMPS,
-        "browse:kb-result" => <BrowseKbResult as Channel>::STAMPS,
-        "browse:kb-failed" => <BrowseKbFailed as Channel>::STAMPS,
-        "browse:directory-requested" => <BrowseDirectoryRequested as Channel>::STAMPS,
-        "browse:directory-result" => <BrowseDirectoryResult as Channel>::STAMPS,
-        "browse:directory-failed" => <BrowseDirectoryFailed as Channel>::STAMPS,
-        "browse:conversations-requested" => <BrowseConversationsRequested as Channel>::STAMPS,
-        "browse:conversations-result" => <BrowseConversationsResult as Channel>::STAMPS,
-        "browse:conversations-failed" => <BrowseConversationsFailed as Channel>::STAMPS,
-        "browse:click" => <BrowseClick as Channel>::STAMPS,
-        "browse:resource-open" => <BrowseResourceOpen as Channel>::STAMPS,
-        "browse:resource-viewed" => <BrowseResourceViewed as Channel>::STAMPS,
-        "browse:entity-type-clicked" => <BrowseEntityTypeClicked as Channel>::STAMPS,
-        "panel:toggle" => <PanelToggle as Channel>::STAMPS,
-        "panel:open" => <PanelOpen as Channel>::STAMPS,
-        "panel:close" => <PanelClose as Channel>::STAMPS,
-        "shell:sidebar-toggle" => <ShellSidebarToggle as Channel>::STAMPS,
-        "tabs:close" => <TabsClose as Channel>::STAMPS,
-        "tabs:reorder" => <TabsReorder as Channel>::STAMPS,
-        "nav:link-clicked" => <NavLinkClicked as Channel>::STAMPS,
-        "nav:push" => <NavPush as Channel>::STAMPS,
-        "nav:external" => <NavExternal as Channel>::STAMPS,
-        "beckon:hover" => <BeckonHover as Channel>::STAMPS,
-        "beckon:focus" => <BeckonFocus as Channel>::STAMPS,
-        "beckon:sparkle" => <BeckonSparkle as Channel>::STAMPS,
-        "job:started" => <JobStarted as Channel>::STAMPS,
-        "job:assigned" => <JobAssigned as Channel>::STAMPS,
-        "job:completed" => <JobCompleted as Channel>::STAMPS,
-        "job:failed" => <JobFailed as Channel>::STAMPS,
-        "job:cancelled" => <JobCancelled as Channel>::STAMPS,
-        "job:start" => <JobStart as Channel>::STAMPS,
-        "job:assign" => <JobAssign as Channel>::STAMPS,
-        "job:report-progress" => <JobReportProgress as Channel>::STAMPS,
-        "job:complete" => <JobComplete as Channel>::STAMPS,
-        "job:fail" => <JobFail as Channel>::STAMPS,
-        "job:checkpoint" => <JobCheckpoint as Channel>::STAMPS,
-        "job:queued" => <JobQueued as Channel>::STAMPS,
-        "job:cancel-requested" => <JobCancelRequested as Channel>::STAMPS,
-        "job:cancel" => <JobCancel as Channel>::STAMPS,
-        "job:conclude" => <JobConclude as Channel>::STAMPS,
-        "job:announce" => <JobAnnounce as Channel>::STAMPS,
-        "job:limits-requested" => <JobLimitsRequested as Channel>::STAMPS,
-        "job:limits-result" => <JobLimitsResult as Channel>::STAMPS,
-        "job:limits-failed" => <JobLimitsFailed as Channel>::STAMPS,
-        "job:status-requested" => <JobStatusRequested as Channel>::STAMPS,
-        "job:list-requested" => <JobListRequested as Channel>::STAMPS,
-        "job:create" => <JobCreate as Channel>::STAMPS,
-        "job:claim" => <JobClaim as Channel>::STAMPS,
-        "job:status-result" => <JobStatusResult as Channel>::STAMPS,
-        "job:status-failed" => <JobStatusFailed as Channel>::STAMPS,
-        "job:list-result" => <JobListResult as Channel>::STAMPS,
-        "job:list-failed" => <JobListFailed as Channel>::STAMPS,
-        "job:created" => <JobCreated as Channel>::STAMPS,
-        "job:create-failed" => <JobCreateFailed as Channel>::STAMPS,
-        "job:claimed" => <JobClaimed as Channel>::STAMPS,
-        "job:claim-failed" => <JobClaimFailed as Channel>::STAMPS,
-        "job:cancel-ok" => <JobCancelOk as Channel>::STAMPS,
-        "job:cancel-failed" => <JobCancelFailed as Channel>::STAMPS,
-        "conversation:run-started" => <ConversationRunStarted as Channel>::STAMPS,
-        "conversation:tools-called" => <ConversationToolsCalled as Channel>::STAMPS,
-        "conversation:tool-returned" => <ConversationToolReturned as Channel>::STAMPS,
-        "conversation:run-ended" => <ConversationRunEnded as Channel>::STAMPS,
-        "conversation:start-run" => <ConversationStartRun as Channel>::STAMPS,
-        "conversation:start-run-ok" => <ConversationStartRunOk as Channel>::STAMPS,
-        "conversation:start-run-failed" => <ConversationStartRunFailed as Channel>::STAMPS,
-        "conversation:call-tools" => <ConversationCallTools as Channel>::STAMPS,
-        "conversation:call-tools-ok" => <ConversationCallToolsOk as Channel>::STAMPS,
-        "conversation:call-tools-failed" => <ConversationCallToolsFailed as Channel>::STAMPS,
-        "conversation:return-tool" => <ConversationReturnTool as Channel>::STAMPS,
-        "conversation:return-tool-ok" => <ConversationReturnToolOk as Channel>::STAMPS,
-        "conversation:return-tool-failed" => <ConversationReturnToolFailed as Channel>::STAMPS,
-        "conversation:end-run" => <ConversationEndRun as Channel>::STAMPS,
-        "conversation:end-run-ok" => <ConversationEndRunOk as Channel>::STAMPS,
-        "conversation:end-run-failed" => <ConversationEndRunFailed as Channel>::STAMPS,
-        "weave:applied" => <WeaveApplied as Channel>::STAMPS,
-        "smelt:settled" => <SmeltSettled as Channel>::STAMPS,
-        "weave:rebuild" => <WeaveRebuild as Channel>::STAMPS,
-        "weave:rebuild-ok" => <WeaveRebuildOk as Channel>::STAMPS,
-        "weave:rebuild-failed" => <WeaveRebuildFailed as Channel>::STAMPS,
-        "smelt:rebuild-anchors" => <SmeltRebuildAnchors as Channel>::STAMPS,
-        "smelt:rebuild-anchors-ok" => <SmeltRebuildAnchorsOk as Channel>::STAMPS,
-        "smelt:rebuild-anchors-failed" => <SmeltRebuildAnchorsFailed as Channel>::STAMPS,
-        "settings:theme-changed" => <SettingsThemeChanged as Channel>::STAMPS,
-        "settings:line-numbers-toggled" => <SettingsLineNumbersToggled as Channel>::STAMPS,
-        "settings:locale-changed" => <SettingsLocaleChanged as Channel>::STAMPS,
-        "settings:hover-delay-changed" => <SettingsHoverDelayChanged as Channel>::STAMPS,
-        "bus:resume-gap" => <BusResumeGap as Channel>::STAMPS,
-        "session:joined" => <SessionJoined as Channel>::STAMPS,
-        "session:left" => <SessionLeft as Channel>::STAMPS,
         other => panic!("{other} is no channel of the registry"),
     }
 }
