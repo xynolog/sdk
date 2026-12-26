@@ -7,8 +7,8 @@
    value is written with its type, so no label or constructor two types
    share is ambiguous. The OCaml SDK carries each table of
    [Roots.carried_tables] as a module of these and [table], its value
-   ([Table_value]); its loader, Protocol_data, declares every other table's
-   types so ([Loaders.Ocaml]). *)
+   ([Table_value]); its tests' loader, Protocol_data, declares every other
+   table's types so ([Loaders.Ocaml]). *)
 
 module M = Xynolog_protocol_model.Model
 module O = Ocaml_syntax

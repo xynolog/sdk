@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using Xynolog.Protocol;
 using Xynolog.Session;
 using Xunit;
 

@@ -24,7 +24,7 @@ let writer =
   | Some writer -> writer
   | None -> failwith "Haskell's loader writer is not registered"
 
-let path = "haskell/sdk/generated/Xynolog/ProtocolData.hs"
+let path = "haskell/sdk/test/Xynolog/ProtocolData.hs"
 let strings = Alcotest.(list string)
 
 let module_ =

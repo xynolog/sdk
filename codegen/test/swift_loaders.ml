@@ -1,4 +1,4 @@
-(* Swift's typed loaders (enum ProtocolData of the Xynolog module) of the
+(* Swift's typed loaders (enum ProtocolData of the SDK's test target) of the
    pinned Protocol: a loader for each item of the catalog, named as the census
    looks for it, and each table read as the type the catalog says Roots gives
    it: the models', of that name, which Models.swift declares; else one
@@ -32,7 +32,7 @@ let files =
       List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
       exit 1
 
-let directory = "swift/sdk/Sources/Xynolog/Generated/"
+let directory = "swift/sdk/Tests/XynologTests/Generated/"
 
 let text path =
   match List.find_opt (fun (f : Output.file) -> f.path = path) files with

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using Xynolog.Errors;
-using Xynolog.Protocol;
 using Xynolog.State;
 using Xynolog.Types;
 using Xunit;

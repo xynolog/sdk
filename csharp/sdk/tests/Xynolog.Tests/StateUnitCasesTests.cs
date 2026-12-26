@@ -5,7 +5,6 @@ using System.Text.Json.Serialization.Metadata;
 using System.Threading.Channels;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
-using Xynolog.Protocol;
 using Xynolog.State;
 using Xynolog.Types;
 using Xunit;

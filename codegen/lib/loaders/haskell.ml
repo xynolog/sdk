@@ -1,14 +1,14 @@
-(* Haskell's loader writer: module Xynolog.ProtocolData of the xynolog
-   package, which a test of this repository's or of a product's imports
-   qualified as ProtocolData to read Protocol's printed tree, laid at the
-   root it names. For each table, a function that reads it as its type:
+(* Haskell's loader writer: module Xynolog.ProtocolData of the SDK's tests,
+   which a test imports qualified as ProtocolData to read Protocol's printed
+   tree, laid at the root it names. It is an autogen module of the test
+   suite, so the source distribution leaves it out. For each table, a function that reads it as its type:
    Xynolog.Types', where Roots gives the table one ([Catalog.typed]) or
    Xynolog.Tables carries it ([Haskell_sdk.Carried_tables]), else one this
    module declares from the table's model ([Haskell_sdk.Table_models]). For
    each schema, by its $id, each OpenAPI document, bundled, and each suite of
    the corpus, the JSON as it is. Beside them the lists of what it has: every
    table, with its loader's read of it written back as JSON and the file as
-   JSON, and every schema's $id. Each reads through Xynolog.Internal.PrintedTree, which reads
+   JSON, and every schema's $id. Each reads through PrintedTree, which reads
    a file of the tree as it is printed and fails, naming the file, where the
    tree is not laid as the model says. *)
 
@@ -260,7 +260,7 @@ let files (catalog : Catalog.t) =
         @ List.map document_loader catalog.documents
         @ (corpus_case :: List.map suite_loader catalog.suites)
       in
-      let path = H.path ~under:"generated" module_name in
+      let path = H.path ~under:"test" module_name in
       let types, constructors, values = declared body in
       match
         List.concat_map
@@ -284,7 +284,7 @@ let files (catalog : Catalog.t) =
           in
           Ok
             [
-              H.file ~under:"generated"
+              H.file ~under:"test"
                 {
                   banner =
                     Banner.lines ~from_:"the catalog of Protocol's printed tree"
@@ -294,7 +294,7 @@ let files (catalog : Catalog.t) =
                   imports =
                     Models.imports body []
                     @ [
-                        H.import "Xynolog.Internal.PrintedTree"
+                        H.import "PrintedTree"
                           ~items:(List.map (fun n -> H.Plain n) tree);
                         H.import "Xynolog.Types" ~qualified:"Types";
                       ];

@@ -29,6 +29,8 @@ TREE = "protocol/tree.tar"
 VERSION = "1.2.3"
 SDIST = f"haskell/xynolog-{VERSION}.tar.gz"
 WHEEL = f"python/xynolog-{VERSION}-py3-none-any.whl"
+NUPKG = f"csharp/Xynolog.{VERSION}.nupkg"
+ASSEMBLY = "lib/net11.0/Xynolog.dll"
 FILES = {
     "specs/src/a.json": b'{\n  "a": 1\n}\n',
     "specs/openapi.json": b'{\n  "openapi": "3.1.0"\n}\n',
@@ -50,12 +52,12 @@ def verifier() -> ModuleType:
     return module
 
 
-def wheel(members: list[str]) -> bytes:
-    """A wheel that holds each member, empty."""
+def zipped(members: dict[str, bytes]) -> bytes:
+    """A zip that holds each member."""
     written = io.BytesIO()
     with zipfile.ZipFile(written, "w") as archive:
-        for member in members:
-            archive.writestr(member, b"")
+        for member, data in members.items():
+            archive.writestr(member, data)
     return written.getvalue()
 
 
@@ -97,22 +99,30 @@ class Bundle:
         ]
         self.write_manifest()
 
-    def add_wheel(self, members: list[str], *, published: bool) -> None:
-        """A Python wheel of the given members, as the bundle's, which release publishes or not."""
-        data = wheel(members)
-        (self.root / "python").mkdir(exist_ok=True)
-        (self.root / WHEEL).write_bytes(data)
+    def add_zip(self, path: str, ecosystem: str, package: str, members: dict[str, bytes], *, published: bool) -> None:
+        """A package file that is a zip of the given members, as the bundle's, which release publishes or not."""
+        data = zipped(members)
+        (self.root / path).parent.mkdir(exist_ok=True)
+        (self.root / path).write_bytes(data)
         self.artifacts.append(
             {
-                "ecosystem": "python",
-                "package": "xynolog",
+                "ecosystem": ecosystem,
+                "package": package,
                 "version": VERSION,
-                "path": WHEEL,
+                "path": path,
                 "sha256": sha256(data),
                 "published": published,
             }
         )
         self.write_manifest()
+
+    def add_wheel(self, members: list[str], *, published: bool) -> None:
+        """A Python wheel of the given members, each empty."""
+        self.add_zip(WHEEL, "python", "xynolog", dict.fromkeys(members, b""), published=published)
+
+    def add_nupkg(self, assembly: bytes) -> None:
+        """The NuGet package of an assembly, which release publishes."""
+        self.add_zip(NUPKG, "nuget", "Xynolog", {"Xynolog.nuspec": b"", ASSEMBLY: assembly}, published=True)
 
     def write_tree(self, data: bytes) -> None:
         (self.root / "protocol").mkdir(exist_ok=True)
@@ -233,6 +243,15 @@ class VerifyArtifactBundle(unittest.TestCase):
             with self.subTest(languages=languages):
                 refusal = self.bundle.verify_holding({"python"}, *languages)
                 assert refusal == f"{WHEEL} carries a loader (xynolog/protocol_data.py); no published artifact carries one", refusal
+
+    def test_refuses_a_loader_among_the_types_of_a_published_assembly(self) -> None:
+        self.bundle.add_nupkg(b"MZ\x00Session\x00ProtocolData\x00")
+        refusal = self.bundle.verify_holding({"csharp"})
+        assert refusal == f"{NUPKG} carries a loader (ProtocolData in {ASSEMBLY}); no published artifact carries one", refusal
+
+    def test_takes_a_published_assembly_with_no_loader(self) -> None:
+        self.bundle.add_nupkg(b"MZ\x00Session\x00ProtocolTables\x00")
+        assert self.bundle.verify_holding({"csharp"}) is None
 
     def test_takes_a_loader_in_a_package_no_registry_takes(self) -> None:
         self.bundle.add_wheel(["xynolog_protocol_data/__init__.py", "xynolog_protocol_data/protocol_data.py"], published=False)

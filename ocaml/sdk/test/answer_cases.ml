@@ -5,9 +5,9 @@
 
 open Eio.Std
 open Xynolog
-module Cases = Xynolog.Protocol_data.Bus_answer_cases
+module Cases = Protocol_data.Bus_answer_cases
 
-let bus_answer_cases = Xynolog.Protocol_data.bus_answer_cases Protocol_root.root
+let bus_answer_cases = Protocol_data.bus_answer_cases Protocol_root.root
 
 module J = Yojson.Safe.Util
 

@@ -81,14 +81,13 @@ let rec substitute fixture = function
   | `List values -> `List (List.map (substitute fixture) values)
   | value -> value
 
-module Units = Xynolog.Protocol_data.Client_state_units
+module Units = Protocol_data.Client_state_units
 
-let client_state_units =
-  Xynolog.Protocol_data.client_state_units Protocol_root.root
+let client_state_units = Protocol_data.client_state_units Protocol_root.root
 
-module Timing = Xynolog.Protocol_data.Client_timing
+module Timing = Protocol_data.Client_timing
 
-let client_timing = Xynolog.Protocol_data.client_timing Protocol_root.root
+let client_timing = Protocol_data.client_timing Protocol_root.root
 
 (* A timing of client/timing.json that is a duration, in milliseconds. *)
 let duration name =

@@ -59,7 +59,7 @@ private func derivedID(
     try ProtocolData.tables.first {
       try $0.load(Checkout.tree) is ProtocolData.AnnotationsIdCasesTable
     })
-  let stated: StatedJSON = try readTable(Checkout.tree, table.file)
+  let stated: StatedJSON = try readPrinted(Checkout.tree, table.file)
   let statedCases = try #require(try stated.member("cases")).items
   let rows = try ProtocolData.annotationsIdCases(Checkout.tree).cases
   #expect(rows.count == statedCases.count)

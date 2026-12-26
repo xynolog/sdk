@@ -5,7 +5,6 @@ using System.Text.Json.Nodes;
 using Xynolog.Authorization;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
-using Xynolog.Protocol;
 using Xynolog.Registry;
 using Xynolog.SignIn;
 using Xynolog.Storage;

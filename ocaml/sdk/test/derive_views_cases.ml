@@ -1,10 +1,10 @@
 (* Each case of Protocol's derive-views cases: the views read off a knowledge
    graph for its main resource, and for its focal annotation where a case
    states one, held to the views the case states. *)
-module T = Xynolog.Protocol_data.Librarian_derive_views_cases
+module T = Protocol_data.Librarian_derive_views_cases
 
 let librarian_derive_views_cases =
-  Xynolog.Protocol_data.librarian_derive_views_cases Protocol_root.root
+  Protocol_data.librarian_derive_views_cases Protocol_root.root
 
 module Models = Xynolog.Models
 module Identifiers = Xynolog.Identifiers

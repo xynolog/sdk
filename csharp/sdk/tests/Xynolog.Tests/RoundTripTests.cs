@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Xynolog.Protocol;
 using Xynolog.Serialization;
 using Xynolog.Types;
 using Xunit;

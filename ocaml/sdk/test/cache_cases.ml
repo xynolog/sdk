@@ -4,14 +4,13 @@
 
 open Eio.Std
 open Xynolog
-module Cases = Xynolog.Protocol_data.Session_cache_cases
+module Cases = Protocol_data.Session_cache_cases
 
-let session_cache_cases =
-  Xynolog.Protocol_data.session_cache_cases Protocol_root.root
+let session_cache_cases = Protocol_data.session_cache_cases Protocol_root.root
 
-module Stored = Xynolog.Protocol_data.Session_stored
+module Stored = Protocol_data.Session_stored
 
-let session_stored = Xynolog.Protocol_data.session_stored Protocol_root.root
+let session_stored = Protocol_data.session_stored Protocol_root.root
 
 module J = Yojson.Safe.Util
 

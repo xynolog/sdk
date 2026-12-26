@@ -161,6 +161,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `Xynolog.Protocol.ProtocolData` and the types it reads
+  Protocol's test tables as are gone from the package: only this repository's
+  tests read Protocol's printed tree, through a loader of their own. The types
+  of the tables the SDK carries stay, in `Xynolog.Types`.
 - **Breaking:** Protocol c307272 (protocol#267):
   `ResourceDescriptor.OriginatedFrom` and `ScoredResource.OriginatedFrom` are
   a `ResourceOrigin`, where each was a `string` that no released service
@@ -236,17 +240,6 @@ the coming release's, and gathers its changes as they land.
   of `browse:annotation-requested` too.
 - The name a clone's content is stored under never ends in `.dat`, which no row
   of the registry states: a media type the registry has no row for is an error.
-- Protocol 9068158 (protocol#282): `ProtocolData.AnnotationsSvgSizeCases` reads
-  Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in whose
-  pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The SDK
-  draws no region, so it runs none of its cases. That GIF, WebP, SVG, BMP, TIFF
-  and ICO are viewed and annotated as PNG is changes nothing the SDK does.
-- Protocol 869db68 (protocol#284): `ProtocolData.AnnotationsMediaFragmentCases`
-  reads Protocol's new `annotations/media-fragment-cases.json`, the spans of a
-  recording that a `FragmentSelector` names, and how one is written, as
-  `AnnotationsMediaFragmentCasesTable`. The SDK reads no span and writes none,
-  so it runs none of its cases. That audio and video have a viewer and can be
-  annotated changes nothing the SDK does.
 - Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`, which
   `SupportedMediaType` gains as `AudioMp4`.
 - **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive

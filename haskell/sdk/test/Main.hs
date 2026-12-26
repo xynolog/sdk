@@ -46,7 +46,7 @@ import NumberCases (numberCases)
 import OpenResourceCases (openResourceCases)
 import PersistedCases (persistedCases)
 import PersistenceCases (persistenceCases)
-import ProtocolDataCases (protocolDataCases)
+import PrintedTreeCases (printedTreeCases)
 import RefreshCases (refreshCases)
 import RegistryCases (registryCases)
 import RegistryErrorsCases (registryErrorsCases)
@@ -608,7 +608,7 @@ main = do
 runCases :: FilePath -> IO ()
 runCases root = do
   let protocol = root </> "protocol"
-  protocolDataCases protocol
+  printedTreeCases protocol
   defaultTimingCensus root
   busLogCases protocol
   identityCases protocol

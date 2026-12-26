@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Xynolog.Protocol;
 using Xynolog.Serialization;
 using Xunit;
 
@@ -18,7 +17,7 @@ public sealed class ProtocolDataTests
         {
             var read = table.Load(ProtocolTree.Root);
             var written = AsTheWireWrites(JsonSerializer.SerializeToElement(read, read.GetType()));
-            var stated = AsTheWireWrites(ProtocolTable.LoadJson(ProtocolTree.Root, table.File));
+            var stated = AsTheWireWrites(ProtocolTree.LoadJson(ProtocolTree.Root, table.File));
             Assert.True(JsonElement.DeepEquals(stated, written), table.File + " is not written back as it was read: " + written.GetRawText());
         }
     }

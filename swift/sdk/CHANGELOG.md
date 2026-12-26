@@ -93,8 +93,6 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance driver's `put` and `upload` take an `instrument`, and so
   does each of their `representations`. The worker conformance driver's `start`,
   `commit`, `complete` and `fail` take one.
-- The bus registry states which commands may say what they were done with
-  (protocol#279): `ProtocolData.BusRegistryTable` gains `instrument`.
 - `PrincipalDid` (protocol#296): the DID of a person or of an agent, a kind of
   id of its own, which `PrincipalDid(_:)` makes.
 - `ArchivistStreamName` (protocol#296): what a log of a knowledge base's record
@@ -150,6 +148,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `ProtocolData`, `ProtocolDataFault` and the types they read
+  Protocol's test tables as are gone from the package: only this repository's
+  tests read Protocol's printed tree, through a loader of their own. An
+  application compiles about 22,000 lines fewer. The types of the tables the
+  SDK carries stay.
 - **Breaking:** Protocol c307272 (protocol#267):
   `ResourceDescriptor.originatedFrom` and `ScoredResource.originatedFrom` are
   a `ResourceOrigin`, where each was a `String` that no released service
@@ -221,18 +224,9 @@ the coming release's, and gathers its changes as they land.
 - GIF, WebP, SVG, BMP, TIFF and ICO are viewed and annotated as PNG and JPEG are
   (Protocol 9068158, protocol#282): in `mediaTypes` the `render` of each is
   `image` and its `anchoring` `spatial`, where both were `none`.
-- Protocol 9068158 (protocol#282): `ProtocolData.annotationsSvgSizeCases` reads
-  Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in whose
-  pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The SDK
-  draws no region, so it runs none of its cases.
 - Audio and video can be annotated, at a span of their time (Protocol 869db68,
   protocol#284): in `mediaTypes` the `render` of each of their types is `audio`
   or `video` and its `anchoring` `media-fragment`, where both were `none`.
-- Protocol 869db68 (protocol#284): `ProtocolData.annotationsMediaFragmentCases`
-  reads Protocol's new `annotations/media-fragment-cases.json`, the spans of a
-  recording that a `FragmentSelector` names, and how one is written, as
-  `AnnotationsMediaFragmentCasesTable`. The SDK reads no span and writes none,
-  so it runs none of its cases.
 - **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
   which `SupportedMediaType` gains as `audioMp4`. A `switch` that names every
   case names it too.

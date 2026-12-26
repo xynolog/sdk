@@ -14,7 +14,7 @@
 module M = Xynolog_protocol_model.Model
 module C = Csharp_syntax
 
-let namespace = "Xynolog.Protocol"
+let namespace = "Xynolog.Tests"
 let serialization = "global::Xynolog.Serialization."
 let collections = "global::System.Collections.Generic."
 let refuse fmt = Models.refuse fmt

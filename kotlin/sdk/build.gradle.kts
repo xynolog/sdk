@@ -21,18 +21,17 @@ kotlin {
         allWarningsAsErrors = true
     }
     // The dump holds the API written by hand: what the generator writes is
-    // the spec's, marked Generated, and a change to the spec changes it. So
-    // are the types xynolog.protocoldata reads Protocol's tables as, each
-    // written from its table's model. A filter of an annotation leaves out
-    // its class alone, so the classes within the generated types' (their
-    // builders, their members, the cases of a variant, and the serialization
-    // plugin's companions and serializers) are left out by name: no class
-    // written by hand in those packages has one within it.
+    // the spec's, marked Generated, and a change to the spec changes it. A
+    // filter of an annotation leaves out its class alone, so the classes
+    // within the generated types' (their builders, their members, the cases
+    // of a variant, and the serialization plugin's companions and
+    // serializers) are left out by name: no class written by hand in those
+    // packages has one within it.
     @OptIn(ExperimentalAbiValidation::class)
     abiValidation {
         filters {
             exclude {
-                byNames.addAll("xynolog.types.*.**", "xynolog.identifiers.*.**", "xynolog.protocoldata.*.**")
+                byNames.addAll("xynolog.types.*.**", "xynolog.identifiers.*.**")
                 annotatedWith.add("xynolog.Generated")
             }
         }

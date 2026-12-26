@@ -1,4 +1,4 @@
-(* The typed loaders: in each SDK's package, a module that reads Protocol's
+(* The typed loaders: for each SDK's tests, a module that reads Protocol's
    printed tree, given the tree's root, into the SDK's own types, for every
    item the catalog lists. Each language's writer is in a file of its own
    here, which registers it; this group writes the registered writers'

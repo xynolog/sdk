@@ -306,7 +306,7 @@ let sign_in_census () =
         Yojson.Safe.Util.to_assoc (field key (Yojson.Safe.from_file path))
       in
       let schema =
-        Xynolog.Protocol_data.schema Protocol_root.root
+        Protocol_data.schema Protocol_root.root
           "https://xynolog.org/protocol/SignIn.json"
       in
       let names value =
@@ -334,15 +334,14 @@ let sign_in_census () =
             (found (List.remove_assoc member written)))
         members)
 
-module Store_cases = Xynolog.Protocol_data.Sign_in_store_cases
+module Store_cases = Protocol_data.Sign_in_store_cases
 
-let sign_in_store_cases =
-  Xynolog.Protocol_data.sign_in_store_cases Protocol_root.root
+let sign_in_store_cases = Protocol_data.sign_in_store_cases Protocol_root.root
 
-module Assertion_cases = Xynolog.Protocol_data.Session_client_assertion_cases
+module Assertion_cases = Protocol_data.Session_client_assertion_cases
 
 let session_client_assertion_cases =
-  Xynolog.Protocol_data.session_client_assertion_cases Protocol_root.root
+  Protocol_data.session_client_assertion_cases Protocol_root.root
 
 (* Shared rows from sign-in-store/cases.json. *)
 let paths () =

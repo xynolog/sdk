@@ -1,5 +1,5 @@
-(* OCaml's typed loaders (Xynolog.Protocol_data) of the pinned Protocol: one
-   module, in the SDK's library, a function of the tree's root for each item
+(* OCaml's typed loaders (Protocol_data) of the pinned Protocol: one
+   module, in the SDK's tests, a function of the tree's root for each item
    of the catalog, named as the census looks for it, and each table read as
    its one type: the module the SDK carries it as, where the catalog says it
    carries one, the record Records reads, where its schema is rooted, and
@@ -27,7 +27,7 @@ let writer =
   | Some writer -> writer
   | None -> failwith "OCaml's loader writer is not registered"
 
-let path = "ocaml/sdk/lib/protocol_data.ml"
+let path = "ocaml/sdk/test/protocol_data/protocol_data.ml"
 let strings = Alcotest.(list string)
 
 let module_ =
@@ -96,8 +96,12 @@ let each_table_as_its_type () =
                (not declares)
                && has
                     (Printf.sprintf
-                       "let %s root = Printed_tree.decoded root %S %s.t_of_json"
-                       f table.path own)
+                       "let %s root = Printed_tree.decoded root %S \
+                        %s%s.t_of_json"
+                       f table.path
+                       (if List.mem table.model.path Roots.client_tables then ""
+                        else "Service_tables.")
+                       own)
            | Rooted name ->
                (not declares)
                && has
@@ -158,7 +162,7 @@ let () =
     [
       ( "module",
         [
-          case "one module, in the SDK's library" one_module;
+          case "one module, in the SDK's tests" one_module;
           case "each item's reference is a loader of it"
             each_reference_is_a_loader;
           case "each table, as its one type" each_table_as_its_type;

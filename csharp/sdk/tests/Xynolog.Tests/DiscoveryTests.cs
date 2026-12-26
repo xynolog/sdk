@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using Xunit;
 using Xynolog.Discovery;
-using Xynolog.Protocol;
 using Xynolog.Types;
 
 namespace Xynolog.Tests;

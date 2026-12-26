@@ -1,15 +1,16 @@
-(* OCaml's loader writer: Xynolog.Protocol_data
-   (ocaml/sdk/lib/protocol_data.ml), from the catalog. A function of the
-   tree's root for each table, which reads the table as its type: the module
-   the SDK carries it as, where Roots gives it one to carry
-   ([Catalog.Carried], [Ocaml_sdk.Service_tables]), the record Records reads
+(* OCaml's loader writer: Protocol_data, a library of the SDK's tests
+   (ocaml/sdk/test/protocol_data/protocol_data.ml), which its archive leaves
+   out, from the catalog. A function of the tree's root for each table, which
+   reads the table as its type: the module the SDK carries it as, where Roots
+   gives it one to carry ([Catalog.Carried], [Ocaml_sdk.Service_tables]), by
+   the name Xynolog gives it, the record Records reads
    from its schema's model, where Roots roots its schema ([Rooted]), and
    otherwise a module of this one, of the types its model declares
    ([Ocaml_sdk.Table_module]), named as the table's model is. [schema], which
    reads a schema by its [$id]; a function for each OpenAPI document, which
    reads its bundle; and one for each suite of the conformance corpus, which
-   reads each of its cases, by its name. Each reads through the library's
-   Printed_tree, which is written by hand. Beside them the lists of what it
+   reads each of its cases, by its name. Each reads through Printed_tree,
+   beside it, which is written by hand. Beside them the lists of what it
    has: every table, with its loader's read of it written back as JSON and
    the file as JSON, and every schema's [$id]. A test names what it reads as
    Protocol_data.<function>. *)
@@ -19,7 +20,7 @@ module O = Ocaml_syntax
 module Table_module = Ocaml_sdk.Table_module
 
 let module_ = "Protocol_data"
-let path = "ocaml/sdk/lib/protocol_data.ml"
+let path = "ocaml/sdk/test/protocol_data/protocol_data.ml"
 
 (* [file], a path from Protocol's root, from specs/src. *)
 let in_specs file =
@@ -43,6 +44,16 @@ let reference item = module_ ^ "." ^ loader item
 let table_module (t : Catalog.table) =
   String.capitalize_ascii t.model.model_name
 
+let client (t : Catalog.table) = List.mem t.model.path Roots.client_tables
+
+(* The module that declares [table]'s type: this one's own, or the one the
+   SDK carries it as, which Xynolog gives a client's table by its own name
+   and any other through Service_tables. *)
+let type_module (t : Catalog.table) =
+  match t.typed with
+  | Carried _ when not (client t) -> "Service_tables." ^ table_module t
+  | Carried _ | Rooted _ | From_model -> table_module t
+
 (* The modules this one names, which no module it declares may hide. *)
 let named (catalog : Catalog.t) =
   [
@@ -54,6 +65,7 @@ let named (catalog : Catalog.t) =
     "Printed_tree";
     "Records";
     "Result";
+    "Service_tables";
     "Stdlib";
     "Table_codec";
     "Yojson";
@@ -61,8 +73,8 @@ let named (catalog : Catalog.t) =
   @ List.filter_map
       (fun (t : Catalog.table) ->
         match t.typed with
-        | Carried _ -> Some (table_module t)
-        | Rooted _ | From_model -> None)
+        | Carried _ when client t -> Some (table_module t)
+        | Carried _ | Rooted _ | From_model -> None)
       catalog.tables
 
 let var = O.ident
@@ -74,8 +86,8 @@ let read (t : Catalog.table) =
   match t.typed with
   | Carried _ | From_model ->
       ( O.call "Printed_tree.decoded"
-          [ root; O.string t.path; var (table_module t ^ ".t_of_json") ],
-        var (table_module t ^ ".t_json") )
+          [ root; O.string t.path; var (type_module t ^ ".t_of_json") ],
+        var (type_module t ^ ".t_json") )
   | Rooted name ->
       let records = "Records." ^ Ocaml_sdk.Enums.module_name name in
       ( O.call (records ^ ".of_model")

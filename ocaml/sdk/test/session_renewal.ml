@@ -11,9 +11,9 @@ let settle () =
     Fiber.yield ()
   done
 
-module C = Xynolog.Protocol_data.Session_cases
+module C = Protocol_data.Session_cases
 
-let session_cases = Xynolog.Protocol_data.session_cases Protocol_root.root
+let session_cases = Protocol_data.session_cases Protocol_root.root
 
 (* Shared cases from session/cases.json. *)
 let table () =

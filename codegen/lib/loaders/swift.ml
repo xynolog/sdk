@@ -1,22 +1,22 @@
-(* Swift's loader writer: enum ProtocolData of the Xynolog module
-   (swift/sdk/Sources/Xynolog/Generated/ProtocolData.swift), which a test of
-   this repository's or of a product's reads Protocol's printed tree through,
-   laid at the root it names. For each table, a function that reads it as its
-   type: the models', where Roots gives the table one ([Catalog.typed]), else
-   one ProtocolData declares, written from the table's model
-   ([Swift_sdk.Table_models], ProtocolDataTables.swift). For each schema, by
-   its $id, each OpenAPI document, bundled, and each suite of the corpus, the
-   JSON as it is. Beside them the lists of what it has: every table, with its
-   loader, and every schema's $id. Each reads through readTable
-   (TableReading.swift), which throws where the tree is not laid as the model
-   says. *)
+(* Swift's loader writer: enum ProtocolData of the SDK's test target
+   (swift/sdk/Tests/XynologTests/Generated/ProtocolData.swift), which the
+   SDK's tests read Protocol's printed tree through, laid at the root they
+   name. No library target holds it, so no application builds it. For each
+   table, a function that reads it as its type: the models', where Roots
+   gives the table one ([Catalog.typed]), else one ProtocolData declares,
+   written from the table's model ([Swift_sdk.Table_models],
+   ProtocolDataTables.swift). For each schema, by its $id, each OpenAPI
+   document, bundled, and each suite of the corpus, the JSON as it is. Beside
+   them the lists of what it has: every table, with its loader, and every
+   schema's $id. Each reads through readPrinted (PrintedTree.swift, beside the
+   tests), which throws where the tree is not laid as the model says. *)
 
 module S = Swift_syntax
 module Models = Swift_sdk.Models
 module Table_models = Swift_sdk.Table_models
 
 let owner = "ProtocolData"
-let directory = "swift/sdk/Sources/Xynolog/Generated"
+let directory = "swift/sdk/Tests/XynologTests/Generated"
 let loaders_path = directory ^ "/ProtocolData.swift"
 let tables_path = directory ^ "/ProtocolDataTables.swift"
 
@@ -47,10 +47,10 @@ let decl = Models.decl
 let url = S.Named "URL"
 let root = { S.label = Some "_"; name = "root"; type_ = url; default = None }
 
-(* readTable of [path], from root. *)
+(* readPrinted of [path], from root. *)
 let read path =
   S.Try
-    (labelled (name "readTable")
+    (labelled (name "readPrinted")
        [ { label = None; value = name "root" }; { label = None; value = path } ])
 
 let static_func ~doc ~params ~result n body =
@@ -244,7 +244,14 @@ let suite_loader (suite : Catalog.suite) =
     ]
 
 let banner from_ = Banner.lines ~from_ __FILE__
-let import module_ = { S.module_; testable = false }
+
+(* The types and the coding of the SDK's that the loaders read with, some of
+   them its own alone. *)
+let imports =
+  [
+    { S.module_ = "Foundation"; testable = false };
+    { module_ = "Xynolog"; testable = true };
+  ]
 
 let files (catalog : Catalog.t) =
   match
@@ -286,7 +293,7 @@ let files (catalog : Catalog.t) =
       ( loaders_path,
         {
           S.banner = banner "the catalog of Protocol's printed tree";
-          imports = [ import "Foundation" ];
+          imports;
           decls =
             [
               ( S.Blank,
@@ -297,8 +304,7 @@ let files (catalog : Catalog.t) =
                        each schema by its $id, each";
                       "OpenAPI document and each suite of the corpus as its \
                        JSON, of the tree laid at the root";
-                      "a caller names. Reading it reads Protocol, which only a \
-                       test does.";
+                      "a caller names.";
                     ]
                   [ "public" ]
                   (S.Enum
@@ -315,7 +321,7 @@ let files (catalog : Catalog.t) =
         {
           S.banner =
             banner "the models of Protocol's tables that the models do not type";
-          imports = [ import "Foundation" ];
+          imports;
           decls = [ (S.Blank, extension types) ];
         } );
     ]
