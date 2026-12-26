@@ -5,7 +5,6 @@ using System.Text.Json.Nodes;
 using Xunit;
 using Xynolog.Errors;
 using Xynolog.Http;
-using Xynolog.Protocol;
 using Xynolog.Types;
 
 namespace Xynolog.Tests;

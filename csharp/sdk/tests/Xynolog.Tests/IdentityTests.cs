@@ -1,4 +1,3 @@
-using Xynolog.Protocol;
 using Xynolog.Session;
 using Xunit;
 

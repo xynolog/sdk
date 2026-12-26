@@ -3,10 +3,9 @@
    as the SDK decodes one, held to the table, and read as its record: a case
    with bytes is read as them, and one without is refused, its data
    malformed. Each case's bytes are written by the record as its text. *)
-module T = Xynolog.Protocol_data.Json_binary_cases
+module T = Protocol_data.Json_binary_cases
 
-let json_binary_cases =
-  Xynolog.Protocol_data.json_binary_cases Protocol_root.root
+let json_binary_cases = Protocol_data.json_binary_cases Protocol_root.root
 
 module Models = Xynolog.Models
 module Representation = Xynolog.Records.Resource_representation

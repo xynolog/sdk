@@ -5,8 +5,7 @@
    ([Roots.service_tables]), which the applications built on the SDK read, are
    also in [Service_tables] (ocaml/sdk/lib/service_tables.ml), each by its
    module's name, which [Xynolog] gives the applications. The clients' own
-   ([Roots.client_tables]) [Xynolog] gives by their own modules' names, as
-   Protocol_data reads them as their types. *)
+   ([Roots.client_tables]) [Xynolog] gives by their own modules' names. *)
 
 module M = Xynolog_protocol_model.Model
 

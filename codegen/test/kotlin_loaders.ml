@@ -32,7 +32,7 @@ let files =
       List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
       exit 1
 
-let directory = "kotlin/sdk/src/generated/kotlin/xynolog/protocoldata/"
+let directory = "kotlin/sdk/src/test/kotlin/xynolog/protocoldata/"
 
 let text path =
   match List.find_opt (fun (f : Output.file) -> f.path = path) files with

@@ -128,7 +128,9 @@ checkout_archive "$ROOT" ocaml/sdk | run_container_quietly "$RUNTIME" run --rm -
     version="$XYNOLOG_SDK_VERSION"
     rm -rf /out/repo && mkdir -p "/out/repo/packages/xynolog/xynolog.$version" "/out/repo/archives"
     cp xynolog.opam "/out/repo/packages/xynolog/xynolog.$version/opam"
-    tar --exclude=.git --exclude=_build -czf "/out/repo/archives/xynolog.$version.tar.gz" .
+    # The tests, the probes and the conformance driver run from the checkout,
+    # where they read the tree Protocol prints: the archive carries none.
+    tar --exclude=.git --exclude=_build --exclude=./test --exclude=./probes --exclude=./conformance -czf "/out/repo/archives/xynolog.$version.tar.gz" .
     checksum=$(sha256sum "/out/repo/archives/xynolog.$version.tar.gz" | cut -d" " -f1)
     printf "\nurl {\n  src: \"%s\"\n  checksum: [ \"sha256=%s\" ]\n}\n" \
       "$XYNOLOG_OPAM_ARCHIVE_URI" "$checksum" >> "/out/repo/packages/xynolog/xynolog.$version/opam"

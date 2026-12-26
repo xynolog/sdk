@@ -26,24 +26,23 @@ let kb_target kb : Records.Kb_target.t =
     endpoint = registered.endpoint;
   }
 
-module Registry_cases = Xynolog.Protocol_data.Session_registry_cases
+module Registry_cases = Protocol_data.Session_registry_cases
 
 let session_registry_cases =
-  Xynolog.Protocol_data.session_registry_cases Protocol_root.root
+  Protocol_data.session_registry_cases Protocol_root.root
 
-module Gateway_cases = Xynolog.Protocol_data.Session_gateway_url_cases
+module Gateway_cases = Protocol_data.Session_gateway_url_cases
 
 let session_gateway_url_cases =
-  Xynolog.Protocol_data.session_gateway_url_cases Protocol_root.root
+  Protocol_data.session_gateway_url_cases Protocol_root.root
 
-module Clock_cases = Xynolog.Protocol_data.Client_clock_cases
+module Clock_cases = Protocol_data.Client_clock_cases
 
-let client_clock_cases =
-  Xynolog.Protocol_data.client_clock_cases Protocol_root.root
+let client_clock_cases = Protocol_data.client_clock_cases Protocol_root.root
 
-module Timing = Xynolog.Protocol_data.Client_timing
+module Timing = Protocol_data.Client_timing
 
-let client_timing = Xynolog.Protocol_data.client_timing Protocol_root.root
+let client_timing = Protocol_data.client_timing Protocol_root.root
 let sdk_suite = Protocol_data.sdk_suite Protocol_root.root
 let worker_suite = Protocol_data.worker_suite Protocol_root.root
 
@@ -3942,10 +3941,10 @@ let received_dropped () =
 (* protocol/specs/src/session/registry-errors-cases.json: a registry reads the
    errors of each session it activates, from the first thing the session said,
    over a factory that builds a scripted session and reads none of them. *)
-module Errors_cases = Xynolog.Protocol_data.Session_registry_errors_cases
+module Errors_cases = Protocol_data.Session_registry_errors_cases
 
 let session_registry_errors_cases =
-  Xynolog.Protocol_data.session_registry_errors_cases Protocol_root.root
+  Protocol_data.session_registry_errors_cases Protocol_root.root
 
 let errors_kb =
   decode Models.knowledge_base

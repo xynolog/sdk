@@ -4,7 +4,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Xynolog.Errors;
-using Xynolog.Protocol;
 using Xynolog.SignIn;
 using Xynolog.Types;
 using Xunit;

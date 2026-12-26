@@ -8,7 +8,6 @@ using Xynolog.Errors;
 using Xynolog.Identifiers;
 using Xynolog.Http;
 using Xynolog.Namespaces;
-using Xynolog.Protocol;
 using Xynolog.Registry;
 using Xynolog.Storage;
 using Xynolog.Types;

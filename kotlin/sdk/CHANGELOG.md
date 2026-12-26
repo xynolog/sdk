@@ -99,8 +99,6 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance driver's `put` and `upload` take an `instrument`, and so
   does each of their `representations`. The worker conformance driver's
   `start`, `commit`, `complete` and `fail` take one.
-- The bus registry states which commands may say what they were done with
-  (protocol#279): `xynolog.protocoldata.BusRegistryTable` gains `instrument`.
 - `cloneFormat` and `storageFileName` of `xynolog.mediatypes`, which were
   internal: the format a clone is stored in, by its source's media type, and a
   file name made from a title in a format, or null for a format the registry has
@@ -159,6 +157,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the package `xynolog.protocoldata` is gone from the artifact:
+  only this repository's tests read Protocol's printed tree, through a loader of
+  their own. The types of the tables the SDK carries stay, in `xynolog.types`.
 - **Breaking:** a representation's `rel` says only what it is for.
   `RepresentationRel` has `Display`, `Source` and `AnchoredText`, and
   `Original` and `Derived` are gone. A resource's primary representation is its
@@ -247,17 +248,6 @@ the coming release's, and gathers its changes as they land.
   `JobCompletedPayload` with it. `JOB_COMMIT_CHANNELS` names the replies of
   `mark:commit` alone: a worker that asks for an annotation names the replies of
   `browse:annotation-requested` itself.
-- Protocol 9068158 (protocol#282): `ProtocolData.annotationsSvgSizeCases` reads
-  Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in whose
-  pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The SDK
-  draws no region, so it runs none of its cases. That GIF, WebP, SVG, BMP, TIFF
-  and ICO are viewed and annotated as PNG is changes nothing the SDK does.
-- Protocol 869db68 (protocol#284): `ProtocolData.annotationsMediaFragmentCases`
-  reads Protocol's new `annotations/media-fragment-cases.json`, the spans of a
-  recording that a `FragmentSelector` names, and how one is written, as
-  `AnnotationsMediaFragmentCasesTable`. The SDK reads no span and writes none,
-  so it runs none of its cases. That audio and video have a viewer and can be
-  annotated changes nothing the SDK does.
 - **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
   which `SupportedMediaType` gains as `AudioMp4`. A `when` that names every
   value without an `else` names it too.

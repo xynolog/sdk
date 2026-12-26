@@ -1,4 +1,3 @@
-using Xynolog.Protocol;
 using Xunit;
 
 namespace Xynolog.Tests;

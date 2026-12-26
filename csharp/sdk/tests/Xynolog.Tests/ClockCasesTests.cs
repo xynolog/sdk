@@ -6,7 +6,6 @@ using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Jobs;
-using Xynolog.Protocol;
 using Xynolog.Session;
 using Xynolog.SignIn;
 using Xynolog.Storage;

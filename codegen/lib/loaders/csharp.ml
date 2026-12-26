@@ -1,13 +1,13 @@
-(* C#'s loader writer: Xynolog.Protocol.ProtocolData, in the Xynolog package
-   (Generated/ProtocolData/ProtocolData.g.cs), from the catalog. A method of
-   the tree's root for each table, which reads the table as its type: the
-   one Xynolog.Types has of the table's schema, where it has one, and
-   otherwise the one this writer declares of the table's model, in
-   Xynolog.Protocol (Csharp_sdk.Table_models), a file of them per table.
+(* C#'s loader writer: Xynolog.Tests.ProtocolData, in the SDK's test project
+   (Generated/ProtocolData/ProtocolData.g.cs), which no package holds, from
+   the catalog. A method of the tree's root for each table, which reads the
+   table as its type: the one Xynolog.Types has of the table's schema, where
+   it has one, and otherwise the one this writer declares of the table's
+   model, in Xynolog.Tests (Csharp_sdk.Table_models), a file of them per table.
    [Schema], which reads a schema by its [$id]; a method for each OpenAPI
    document, which reads its bundle; and one for each suite of the
    conformance corpus, which reads each of its cases, by its name. Each reads
-   through ProtocolTable, which is written by hand. Beside them the lists of
+   through ProtocolTree, which is written by hand. Beside them the lists of
    what it has: every table, with its method, and every schema's [$id]. A
    test reads an item as ProtocolData.<Member>. Registered here, and nowhere
    else, it makes coverage_census.exe refuse each hand-written read of the
@@ -18,8 +18,8 @@ module C = Csharp_syntax
 module Table_models = Csharp_sdk.Table_models
 
 let class_ = "ProtocolData"
-let directory = "csharp/sdk/src/Xynolog/Generated/ProtocolData/"
-let protocol_table = "global::Xynolog.Protocol.ProtocolTable."
+let directory = "csharp/sdk/tests/Xynolog.Tests/Generated/ProtocolData/"
+let protocol_tree = "global::" ^ Table_models.namespace ^ ".ProtocolTree."
 let json = C.T "global::System.Text.Json.JsonElement"
 let collections = "global::System.Collections.Generic."
 let list t = C.Generic (collections ^ "IReadOnlyList", [ t ])
@@ -62,15 +62,14 @@ let method_ ~doc ~returns ?(params = [ root ]) name value =
         } )
 
 let load_json file =
-  C.Call
-    (Name (protocol_table ^ "LoadJson"), [], [ Arg (Name "root"); Arg file ])
+  C.Call (Name (protocol_tree ^ "LoadJson"), [], [ Arg (Name "root"); Arg file ])
 
 let table_method (table : Catalog.table) =
   let type_ = table_type table in
   method_ (member (Table table)) ~returns:type_
     ~doc:(table.path ^ " of the tree laid at root, as its type.")
     (C.Call
-       ( Name (protocol_table ^ "Load"),
+       ( Name (protocol_tree ^ "Load"),
          [ type_ ],
          [ Arg (Name "root"); Arg (Str table.path) ] ))
 

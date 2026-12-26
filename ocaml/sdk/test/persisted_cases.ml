@@ -16,14 +16,14 @@
 open Eio.Std
 open Xynolog
 module R = Registry
-module T = Xynolog.Protocol_data.Session_persisted_cases
+module T = Protocol_data.Session_persisted_cases
 
 let session_persisted_cases =
-  Xynolog.Protocol_data.session_persisted_cases Protocol_root.root
+  Protocol_data.session_persisted_cases Protocol_root.root
 
-module Stored = Xynolog.Protocol_data.Session_stored
+module Stored = Protocol_data.Session_stored
 
-let session_stored = Xynolog.Protocol_data.session_stored Protocol_root.root
+let session_stored = Protocol_data.session_stored Protocol_root.root
 let check = Alcotest.(check bool)
 
 let settle () =

@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
-using Xynolog.Protocol;
 using Xunit;
 
 namespace Xynolog.Tests;
