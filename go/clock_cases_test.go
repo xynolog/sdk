@@ -399,7 +399,7 @@ func unansweredEmit(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSub
 	transport := gateway.transport(t)
 	// Its attempts are cut before the transport closes.
 	background(t, func(ctx context.Context) {
-		_, _, err := transport.Emit(ctx, bus.BeckonHover.Channel(), map[string]any{"annotationId": "ann-1"}, api.Envelope{})
+		_, _, err := transport.Emit(ctx, bus.BeckonSparkle.Channel(), map[string]any{"annotationId": "ann-1"}, api.Envelope{})
 		if ctx.Err() == nil {
 			t.Errorf("the emit ended before the case did: %v", err)
 		}

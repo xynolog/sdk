@@ -334,7 +334,7 @@ func (h *heldJob) settling(saying bus.Channel) error {
 func (h *heldJob) released(completed bool) { h.claims.released(h, completed) }
 
 // say sends one of a held job's messages over the wire.
-func say[P any](ctx context.Context, h *heldJob, c bus.Emittable[P], payload P) error {
+func say[P any](ctx context.Context, h *heldJob, c bus.Sendable[P], payload P) error {
 	_, _, err := Emit(h.inTrace(ctx), h.claims.links.wire, c, payload, api.Envelope{})
 	return err
 }

@@ -897,12 +897,13 @@ let every =
                 [
                   "demo:happened";
                   "demo:recorded";
+                  "demo:noted";
                   "demo:work-result";
                   "demo:work-failed";
                 ];
             };
           ];
-        nobody = [ "demo:noted"; "demo:told"; "demo:emptied" ];
+        nobody = [ "demo:told"; "demo:emptied" ];
       };
     instrument =
       {
@@ -1042,8 +1043,9 @@ let census =
           | Ok [] | Error _ -> Alcotest.fail "Python refuses the registry"
         in
         let rec after = function
-          | "" :: _ | [] -> []
-          | line :: rest -> line :: after rest
+          | line :: rest when not (String.ends_with ~suffix:"\"\"\"" line) ->
+              line :: after rest
+          | last -> List.filteri (fun i _ -> i = 0) last
         in
         let rec under = function
           | line :: rest
@@ -1054,8 +1056,40 @@ let census =
         in
         Alcotest.(check (list string))
           "its doc"
-          [ "\"\"\"Of the channel itself." ]
+          [
+            "\"\"\"Of the channel itself.";
+            "";
+            "- One thing.";
+            "- Another.";
+            "";
+            "Of the channel's schema.\"\"\"";
+          ]
           (under (String.split_on_char '\n' text)));
+    case "Go's value of a channel says what the registry says of it" (fun () ->
+        let text =
+          match Bus.Go.files (every_derived ()) with
+          | Ok ({ Output.text; _ } :: _) -> text
+          | Ok [] | Error _ -> Alcotest.fail "Go refuses the registry"
+        in
+        let is_doc line = String.starts_with ~prefix:"\t//" line in
+        let rec before above = function
+          | line :: _ when String.starts_with ~prefix:"\tDemoRecorded " line ->
+              List.rev above
+          | line :: rest ->
+              before (if is_doc line then line :: above else []) rest
+          | [] -> Alcotest.fail "no value is DemoRecorded"
+        in
+        Alcotest.(check (list string))
+          "its doc"
+          [
+            "\t// DemoRecorded: Of the channel itself.";
+            "\t//";
+            "\t//   - One thing.";
+            "\t//   - Another.";
+            "\t//";
+            "\t// Of the channel's schema.";
+          ]
+          (before [] (String.split_on_char '\n' text)));
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list (pair string (option string))))
@@ -1101,7 +1135,7 @@ let census =
             ("demo:work-failed", "role xynolog-worker");
             ("demo:directed", "anyone");
             ("demo:recorded", "role xynolog-worker");
-            ("demo:noted", "nobody");
+            ("demo:noted", "role xynolog-worker");
             ("demo:told", "nobody");
             ("demo:signalled", "nobody");
             ("demo:emptied", "nobody");
@@ -1175,6 +1209,34 @@ let census =
          }
          "/operations/0/request: is demo:limits-requested, which mayEmit lets \
           nobody emit, so nobody could ask");
+    case "a stored event nobody may emit, which Go would send" (fun () ->
+        let bus =
+          match
+            derived ~schemas:every_schemas
+              {
+                every with
+                may_emit =
+                  {
+                    every.may_emit with
+                    roles = [];
+                    anyone =
+                      every.may_emit.anyone @ [ "demo:happened"; "demo:noted" ];
+                    nobody = every.may_emit.nobody @ [ "demo:recorded" ];
+                  };
+              }
+          with
+          | Ok bus -> bus
+          | Error errors -> Alcotest.fail (String.concat "\n" errors)
+        in
+        Alcotest.(check (list string))
+          "refusals"
+          [
+            "bus/registry.json: /mayEmit/nobody: demo:recorded carries an \
+             event of the record, whose Go value is one Emit takes";
+          ]
+          (match Bus.Go.files bus with
+          | Ok _ -> []
+          | Error errors -> List.map Decode.error_to_string errors));
     case "a channel with no place in the event map"
       (refuses
          (base

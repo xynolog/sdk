@@ -44,25 +44,21 @@ func TestARequiredListLeftNilIsPublishedOnTheClientsOwnBusAsTheEmptyList(t *test
 }
 
 func TestARequiredListLeftNilIsEmittedAsTheEmptyList(t *testing.T) {
-	resource, err := api.ParseResourceId("res-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	annotation, err := api.ParseAnnotationId("ann-1")
+	job, err := api.ParseJobId("job-1")
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	w := xynolog.NewWire(xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: []bus.Channel{bus.BindInitiate.Channel()}}), xynolog.DefaultClientTiming())
-	read, err := xynolog.Frames(ctx, w, bus.BindInitiate)
+	w := xynolog.NewWire(xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: []bus.Channel{bus.JobCheckpoint.Channel()}}), xynolog.DefaultClientTiming())
+	read, err := xynolog.Frames(ctx, w, bus.JobCheckpoint)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := xynolog.Emit(ctx, w, bus.BindInitiate, api.BindInitiateCommand{AnnotationId: annotation, ResourceId: resource, DefaultTitle: "A title"}, api.Envelope{}); err != nil {
+	if _, _, err := xynolog.Emit(ctx, w, bus.JobCheckpoint, api.JobCheckpointCommand{JobId: job}, api.Envelope{}); err != nil {
 		t.Fatal(err)
 	}
-	want := api.BindInitiateCommand{AnnotationId: annotation, ResourceId: resource, DefaultTitle: "A title", EntityTypes: []string{}}
+	want := api.JobCheckpointCommand{JobId: job, CompletedUnits: []string{}}
 	for delivered, err := range read {
 		if err != nil {
 			t.Fatalf("the reader was given %v", err)
