@@ -1166,9 +1166,9 @@ let run mode env =
              (H.put_representation (get_client ()).http
                 (resource_of_name (string "resource" input))
                 (Upload_request.representation_of_json input
-                    ~file:
-                      (Xynolog.Byte_source.byte_source_of (given_bytes input)))
-                 ~on_progress:ignore))
+                   ~file:
+                     (Xynolog.Byte_source.byte_source_of (given_bytes input)))
+                ~on_progress:ignore))
     | "put-message" ->
         ok
           (received
