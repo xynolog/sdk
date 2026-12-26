@@ -1,9 +1,11 @@
 //! The bus's channels as a client meets them, generated from the registry
 //! (protocol/specs/src/bus/registry.json).
 //!
-//! - The facts of each channel, by its name (`CHANNEL_FACTS`): what its
-//!   payload is and is validated against, its kind, audience and effect, who
-//!   may emit it, how it is delivered, and the stamps its payload declares.
+//! - The facts of each channel, by its name (`CHANNEL_FACTS`, `facts`): what
+//!   its payload is and is validated against, its kind, audience and effect,
+//!   whether it never crosses the wire, who may emit it and whether they may
+//!   say what they did it with, how it is delivered, and the stamps its payload
+//!   declares.
 //! - Which channels a client hears globally, and which a resource's scope
 //!   carries. The two are disjoint: a channel in both would reach a client
 //!   twice, under two ids.
@@ -20,8 +22,8 @@
 //!   (`Request`), and a channel that carries an event of the record names the
 //!   type of the event's own payload (`Recorded`), and gives it out of a
 //!   stored event of its own type and of no other.
-//! - How each channel is delivered, as a trait of its type: `Scoped` for one a
-//!   resource's scope carries, `Unscoped` for every other. A read of a scoped
+//! - Whether a resource's scope carries each channel, as a trait of its type:
+//!   `Scoped` for one it does, `Unscoped` for every other. A read of a scoped
 //!   channel names its resource, and one that names none does not compile.
 
 use crate::required::{Held, read_as};
@@ -94,13 +96,12 @@ pub struct Empty {}
 
 include!("generated/channels.rs");
 
-/// The facts of the channel named `channel`.
-pub(crate) fn facts(channel: &str) -> &'static ChannelFacts {
+/// The facts of the channel named `channel`, as the registry states them.
+pub fn facts(channel: &str) -> Option<&'static ChannelFacts> {
     CHANNEL_FACTS
         .iter()
         .find(|(name, _)| *name == channel)
         .map(|(_, facts)| facts)
-        .unwrap_or_else(|| panic!("{channel} is no channel of the registry"))
 }
 
 #[cfg(test)]

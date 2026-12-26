@@ -8,15 +8,13 @@
 mod protocol;
 
 use std::collections::BTreeSet;
-use xynolog::channels::{CHANNEL_FACTS, MayEmit};
+use xynolog::channels::{CHANNEL_FACTS, MayEmit, facts};
 use xynolog::protocol_data;
 
 fn may_emit(channel: &str) -> MayEmit {
-    CHANNEL_FACTS
-        .iter()
-        .find(|(name, _)| *name == channel)
-        .map(|(_, facts)| facts.may_emit)
+    facts(channel)
         .unwrap_or_else(|| panic!("{channel} has no facts"))
+        .may_emit
 }
 
 #[test]

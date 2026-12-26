@@ -311,7 +311,9 @@ impl std::error::Error for StreamError {}
 /// absent: a failure's code none of CommandError's names. A payload with a
 /// fault as the channel's is refused, for the fault.
 pub(crate) fn held_to(channel: &str, mut payload: Map<String, Value>) -> Result<Value, Fault> {
-    let stamps = facts(channel).stamps;
+    let stamps = facts(channel)
+        .unwrap_or_else(|| panic!("{channel} is no channel of the registry"))
+        .stamps;
     payload.retain(|key, _| !key.starts_with('_') || stamps.contains(&key.as_str()));
     let mut payload = Value::Object(payload);
     match fault_of(payload_shape(channel), &mut payload) {

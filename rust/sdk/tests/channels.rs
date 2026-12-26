@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 use xynolog::channels::{
     BRIDGED_CHANNELS, CHANNEL_FACTS, ChannelAudience, ChannelDelivery, ChannelEffect, ChannelFacts,
     ChannelKind, ChannelShape, PERSISTED_EVENT_TYPES, RESOURCE_SCOPED_CHANNELS, RecordStream,
-    RecordStreamKind,
+    RecordStreamKind, facts,
 };
 use xynolog::protocol_data::{self, BusRegistryChannelsItem};
 use xynolog::schema_texts::SERVICE_SCHEMAS;
@@ -210,13 +210,11 @@ fn each_channels_facts_are_the_registrys_in_the_order_of_its_event_map() {
     assert_eq!(names, registry.channel_order.event_map);
     assert_eq!(names.len(), registry.channels.len());
     for item in &registry.channels {
-        let (channel, facts) = stated(&registry, &schemas["definitions"], item);
-        let (_, of_the_sdk) = CHANNEL_FACTS
-            .iter()
-            .find(|(name, _)| *name == channel)
-            .unwrap_or_else(|| panic!("{channel} has no facts"));
-        assert_eq!(carried(of_the_sdk), facts, "{channel}");
+        let (channel, expected) = stated(&registry, &schemas["definitions"], item);
+        let of_the_sdk = facts(channel).unwrap_or_else(|| panic!("{channel} has no facts"));
+        assert_eq!(carried(of_the_sdk), expected, "{channel}");
     }
+    assert_eq!(facts("no:channel"), None);
     assert!(
         CHANNEL_FACTS
             .iter()

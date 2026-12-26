@@ -164,13 +164,14 @@ the coming release's, and gathers its changes as they land.
   facts are what its payload is (`shape`, a `ChannelShape`), the schema a
   payload emitted on it is validated against (`validate`), its `kind`,
   `audience` and `effect`, whether it never crosses the wire (`in_process`),
-  who may emit it (`may_emit`), whether what is emitted on it may say what it
-  was done with (`instrument`), how it is delivered (`delivery`), and the
-  stamps its payload's schema declares (`stamps`). An event of the record's
-  `shape` gives its `RecordStream`: what the stream it is in is of (`kind`, a
+  who may emit it (`may_emit`), whether its emitter may say what they did it
+  with (`instrument`), how it is delivered (`delivery`), and the stamps its
+  payload's schema declares (`stamps`). An event of the record's `shape` gives
+  its `RecordStream`: what the stream it is in is of (`kind`, a
   `RecordStreamKind`), and the member of the event that says which one
   (`named_by`). `ChannelKind`, `ChannelAudience` and `ChannelEffect` are the
   words the others take.
+- `channels::facts` gives the facts of the channel a name is of, or none.
 - Where the bus registry says something of a channel itself, its type in
   `channels` says it too: `MarkCommit`, `WeaveApplied` and `BusResumeGap`.
 
