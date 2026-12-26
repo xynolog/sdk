@@ -159,6 +159,46 @@ let cases =
                  ("stateBusy", T_name "Bool");
                ])));
     case
+      "a record's field that has a doc comment is written below it, as Ormolu \
+       lays it out"
+      (writes
+         "data State = State\n\
+         \  { -- | What was found,\n\
+         \    -- newest first.\n\
+         \    stateResults :: [Text],\n\
+         \    stateBusy :: Bool,\n\
+         \    -- | When it began.\n\
+         \    stateSince :: Integer\n\
+         \  }"
+         (decl
+            (H.record "State" ~constructor:"State"
+               ~documented:
+                 [
+                   ("stateResults", [ "What was found,"; "newest first." ]);
+                   ("stateSince", [ "When it began." ]);
+                 ]
+               [
+                 ("stateResults", T_list (T_name "Text"));
+                 ("stateBusy", T_name "Bool");
+                 ("stateSince", T_name "Integer");
+               ])));
+    case "a value of rows writes one to a line, as Ormolu lays it out"
+      (writes
+         "table :: Map.Map Text Int\n\
+          table =\n\
+         \  Map.fromList\n\
+         \    [ (\"a\", 1),\n\
+         \      (\"b\", 2)\n\
+         \    ]"
+         (decl
+            (H.value "table"
+               (T_apply ("Map.Map", [ T_name "Text"; T_name "Int" ]))
+               (Rows
+                  ( "Map.fromList",
+                    [ Tuple [ Str "a"; Int 1 ]; Tuple [ Str "b"; Int 2 ] ] )))));
+    case "rows that are not a value's whole body are refused"
+      (refuses (expr (Apply (Name "f", [ Rows ("g", [ Int 1 ]) ]))));
+    case
       "a type whose constructors have doc comments writes each below its \
        comment, as Ormolu lays it out"
       (writes
@@ -398,11 +438,48 @@ let cases =
                    [
                      ("A", T_apply ("R", [ T_promoted "Global"; T_name "Text" ]));
                    ];
+                 documented = [];
                })));
+    case
+      "a constructor of a GADT that has a doc comment is written below it, as \
+       Ormolu lays it out"
+      (writes
+         "data R a where\n\
+         \  A :: R Text\n\
+         \  -- | It is B.\n\
+         \  --\n\
+         \  -- It is not A.\n\
+         \  B :: R Int"
+         (decl
+            (Gadt
+               {
+                 about = [];
+                 name = "R";
+                 params = [ ("a", None) ];
+                 constructors =
+                   [
+                     ("A", T_apply ("R", [ T_name "Text" ]));
+                     ("B", T_apply ("R", [ T_name "Int" ]));
+                   ];
+                 documented = [ ("B", [ "It is B."; ""; "It is not A." ]) ];
+               })));
+    case "a doc comment of what a type does not hold is refused"
+      (refuses
+         (decl
+            (H.record "State" ~constructor:"State"
+               ~documented:[ ("stateIdle", [ "Whether it is idle." ]) ]
+               [ ("stateBusy", T_name "Bool") ])));
     case "a GADT of no constructors is refused"
       (refuses
          (decl
-            (Gadt { about = []; name = "R"; params = []; constructors = [] })));
+            (Gadt
+               {
+                 about = [];
+                 name = "R";
+                 params = [];
+                 constructors = [];
+                 documented = [];
+               })));
     case "an opaque newtype is exported without its constructor"
       (writes
          "module M (Id, Name (..)) where\n\n\

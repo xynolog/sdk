@@ -117,7 +117,7 @@ newRig samples clock = do
               else
                 if busFrameChannel frame == Channel.channelName Channel.JobCancelRequested
                   then do
-                    value <- fixture samples "JobCancelResultBusEnvelope"
+                    value <- fixture samples (Channel.channelName Channel.JobCancelOk)
                     answer Channel.JobCancelOk correlation value
                   else ioError (userError ("unexpected follower request " ++ show frame))
         pure Nothing

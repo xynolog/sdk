@@ -1152,6 +1152,21 @@ let census =
             "Of the channel's schema.";
           ]
           value.doc);
+    case "Haskell's constructor of a channel says what the registry says of it"
+      (fun () ->
+        Alcotest.(check (list string))
+          "its doc"
+          [
+            "Of the channel itself.";
+            "";
+            "One thing.";
+            "";
+            "Another.";
+            "";
+            "Of the channel's schema.";
+          ]
+          (Haskell_sdk.Channel_facts.about
+             ((every_derived ()).channel "demo:recorded")));
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list (pair string (option string))))
