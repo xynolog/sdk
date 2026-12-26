@@ -137,11 +137,11 @@ case "$LANGUAGE" in
     # is built once.
     image="$(ci_image copy clean-room-haskell)"
     in_clean_room 4g "$image" '
-      cabal update >/dev/null
+      bash /scripts/cabal-update.sh
       mkdir app && cd app && cp /consumer/consumer.cabal /consumer/Main.hs .
       printf "packages: . /bundle/xynolog-%s.tar.gz\n" "$VERSION" > cabal.project
       cabal build --enable-documentation --jobs exe:consumer
-      cabal haddock --jobs xynolog'
+      cabal haddock --jobs xynolog' --volume "$ROOT/haskell/scripts:/scripts:ro"
     ;;
   ocaml)
     # The source archive as opam-repository's CI installs it: a repository of
