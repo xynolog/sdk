@@ -216,6 +216,356 @@ let channel_items (c : Registry.channel) =
 let no_channel =
   R.Macro ("panic", [ R.Str "{other} is no channel of the registry" ])
 
+(* What Rust says of each channel: every fact of its record. *)
+
+let copy =
+  R.List
+    ( [ "derive" ],
+      List.map
+        (fun d -> R.Word [ d ])
+        [ "Debug"; "Clone"; "Copy"; "PartialEq"; "Eq" ] )
+
+let enum ~doc name variants =
+  R.Enum
+    {
+      doc = [ doc ];
+      attrs = [ copy ];
+      vis = Pub;
+      name;
+      generics = [];
+      variants;
+    }
+
+let option f = function
+  | Some v -> R.Call (R.p "Some", [ f v ])
+  | None -> R.p "None"
+
+(* A fact that is one of a few words, as the Rust enum of them: [variant]
+   gives each word's variant and what the variant says. *)
+type 'word words = {
+  type_ : string;
+  about : string;
+  words : 'word list;
+  variant : 'word -> string * string;
+}
+
+let words_enum w =
+  enum ~doc:w.about w.type_
+    (List.map
+       (fun word ->
+         let name, doc = w.variant word in
+         R.variant ~doc:[ doc ] name)
+       w.words)
+
+let word w value = R.p (w.type_ ^ "::" ^ fst (w.variant value))
+
+let stream =
+  {
+    type_ = "RecordStream";
+    about = "What the stream of the record that an event is in is of.";
+    words = [ Reg.Resource; Vocabulary; Principal; Conversation ];
+    variant =
+      (function
+      | Reg.Resource -> ("Resource", "One resource: its own stream.")
+      | Vocabulary -> ("Vocabulary", "The knowledge base's vocabulary.")
+      | Principal -> ("Principal", "One principal: its own stream.")
+      | Conversation -> ("Conversation", "One conversation: its own stream."));
+  }
+
+let kind =
+  {
+    type_ = "ChannelKind";
+    about = "What a channel that crosses the wire outside any operation is for.";
+    words = [ Registry.Command; Event ];
+    variant =
+      (function
+      | Registry.Command ->
+          ("Command", "A directive to the one handler that owns it. No reply.")
+      | Event -> ("Event", "A fact, announced after it happened. No reply."));
+  }
+
+let audience =
+  {
+    type_ = "ChannelAudience";
+    about =
+      "Who receives a channel that crosses the wire outside any operation.";
+    words = [ Registry.Everyone; Scoped; Declared ];
+    variant =
+      (function
+      | Registry.Everyone -> ("Everyone", "Every full client.")
+      | Scoped -> ("Scoped", "The clients that hold its resource's scope.")
+      | Declared ->
+          ( "Declared",
+            "Only a client that names it: a worker, a service or the gateway."
+          ));
+  }
+
+let effect_ =
+  {
+    type_ = "ChannelEffect";
+    about = "What emitting a channel does to the knowledge base.";
+    words = [ Registry.Writes; Reads ];
+    variant =
+      (function
+      | Registry.Writes -> ("Writes", "It changes it.")
+      | Reads -> ("Reads", "It only asks it something."));
+  }
+
+let delivery =
+  {
+    type_ = "ChannelDelivery";
+    about =
+      "What a subscriber is promised about a frame on a channel when its \
+       stream drops (protocol/contract/TRANSPORT-CONTRACT.md § Delivery).";
+    words = [ Registry.Positioned; Correlated; Passing ];
+    variant =
+      (function
+      | Registry.Positioned ->
+          ( "Positioned",
+            "A recorded event on its resource's scope: what a subscriber \
+             missed is sent again." )
+      | Correlated ->
+          ( "Correlated",
+            "The reply to a request, routed to the client that asked, and sent \
+             again while it is retained." )
+      | Passing -> ("Passing", "Every other frame. Nothing replays it."));
+  }
+
+let may_emit_enum =
+  enum
+    ~doc:
+      "Who may emit a channel through the gateway's `POST /bus/emit` \
+       (protocol/contract/RBAC.md § Who may emit a channel)."
+    "MayEmit"
+    [
+      R.variant ~doc:[ "Any principal." ] "Anyone";
+      R.variant
+        ~doc:[ "A principal whose token carries this role." ]
+        ~body:(R.Tuple_fields [ R.static_str ]) "Role";
+      R.variant
+        ~doc:
+          [
+            "No principal: the channel never leaves a process, or the gateway \
+             publishes it itself.";
+          ]
+        "Nobody";
+    ]
+
+let may_emit = function
+  | May_emit.Anyone -> R.p "MayEmit::Anyone"
+  | May_emit.Role role -> R.Call (R.p "MayEmit::Role", [ R.Str role ])
+  | May_emit.Nobody -> R.p "MayEmit::Nobody"
+
+let shape_enum =
+  let field = R.field ~vis:Private in
+  enum
+    ~doc:
+      "What a channel's payload is. A component is a schema of Protocol's, \
+       whose type `crate::types` has under the same name."
+    "ChannelShape"
+    [
+      R.variant ~doc:[ "A component." ]
+        ~body:(R.Fields [ field "component" R.static_str ])
+        "Schema";
+      R.variant
+        ~doc:[ "An object whose `response` is a component (`Response`)." ]
+        ~body:(R.Fields [ field "component" R.static_str ])
+        "Envelope";
+      R.variant
+        ~doc:[ "A stored event: the channel carries an event of the record." ]
+        ~body:
+          (R.Fields
+             [
+               field
+                 ~doc:[ "The component of the event's own payload." ]
+                 "payload" R.static_str;
+               field
+                 ~doc:
+                   [
+                     "Whether it is delivered with the annotation it changed, \
+                      as it then stands.";
+                   ]
+                 "enriched" (R.named "bool");
+               field "stream" (R.named stream.type_);
+             ])
+        "StoredEvent";
+      R.variant ~doc:[ "Nothing." ] "Void";
+      R.variant ~doc:[ "An empty object." ] "Empty";
+    ]
+
+(* The writer's half of the census that codegen/test/groups.ml holds the
+   record to Protocol's registry by. Each pattern here names every field of
+   what it reads, with no [_] for the rest, and warnings 8, 9 and 27 are
+   errors, whatever the build's profile: a field or a shape the record gains
+   fails this file's build until Rust prints it, or until it is bound to [_]
+   with why Rust does not. [ChannelFacts] names the same fields, and the Rust
+   compiler refuses a value of it that lacks one or has another. *)
+module Facts = struct
+  [@@@ocaml.warning "@8@9@27"]
+
+  let shape : Registry.shape -> R.expr =
+    let of_ variant fields =
+      R.Struct ([ "ChannelShape"; variant ], fields, None)
+    in
+    function
+    | Schema { component } -> of_ "Schema" [ ("component", R.Str component) ]
+    | Envelope { component } ->
+        of_ "Envelope" [ ("component", R.Str component) ]
+    | Stored_event { payload; enriched; stream = of_what } ->
+        of_ "StoredEvent"
+          [
+            ("payload", R.Str payload);
+            ("enriched", R.Bool enriched);
+            ("stream", word stream of_what);
+          ]
+    | Void -> R.p "ChannelShape::Void"
+    | Empty -> R.p "ChannelShape::Empty"
+
+  (* A channel's name, by which the table gives its facts, and those facts. *)
+  let row
+      ({
+         name;
+         shape = carries;
+         validate;
+         kind = is;
+         audience = hears;
+         effect_ = does;
+         in_process;
+         may_emit = emitter;
+         instrument;
+         delivery = delivered;
+         stamps;
+         docs = _;
+         schema_docs = _;
+       (* The headings and remarks that divide the registry's channels where
+            they are listed one to a line under them. No Rust file lists them
+            so. *)
+       } :
+        Registry.channel) =
+    R.Tuple
+      [
+        R.Str name;
+        R.Struct
+          ( [ "ChannelFacts" ],
+            [
+              ("shape", shape carries);
+              ("validate", option (fun schema -> R.Str schema) validate);
+              ("kind", option (word kind) is);
+              ("audience", option (word audience) hears);
+              ("effect", option (word effect_) does);
+              ("in_process", R.Bool in_process);
+              ("may_emit", may_emit emitter);
+              ("instrument", R.Bool instrument);
+              ("delivery", option (word delivery) delivered);
+              ("stamps", strings stamps);
+            ],
+            None );
+      ]
+end
+
+let facts_struct =
+  let maybe type_ = R.named ~args:[ type_ ] "Option" in
+  R.Struct_def
+    {
+      doc =
+        [
+          "The facts of a channel: what Protocol's bus registry states of it, \
+           how it is delivered, and the stamps its payload declares.";
+        ];
+      attrs = [ copy ];
+      vis = Pub;
+      name = "ChannelFacts";
+      generics = [];
+      body =
+        R.Fields
+          [
+            R.field ~doc:[ "What its payload is." ] "shape"
+              (R.named "ChannelShape");
+            R.field
+              ~doc:
+                [
+                  "The component the gateway validates a payload emitted on it \
+                   against; absent where it validates none.";
+                ]
+              "validate" (maybe R.static_str);
+            R.field
+              ~doc:
+                [
+                  "Absent on an operation's channel, and on one that never \
+                   crosses the wire.";
+                ]
+              "kind"
+              (maybe (R.named kind.type_));
+            R.field
+              ~doc:
+                [
+                  "Absent on an operation's channel, and on one that never \
+                   crosses the wire.";
+                ]
+              "audience"
+              (maybe (R.named audience.type_));
+            R.field
+              ~doc:[ "Absent on every channel but a request and a command." ]
+              "effect"
+              (maybe (R.named effect_.type_));
+            R.field
+              ~doc:[ "Whether it never crosses the wire." ]
+              "in_process" (R.named "bool");
+            R.field
+              ~doc:
+                [
+                  "Who may emit it through the gateway, as the registry's \
+                   `mayEmit` decides.";
+                ]
+              "may_emit" (R.named "MayEmit");
+            R.field
+              ~doc:
+                [
+                  "Whether what is emitted on it may say what it was done \
+                   with, in its `instrument`.";
+                ]
+              "instrument" (R.named "bool");
+            R.field
+              ~doc:[ "Absent exactly when the channel never crosses the wire." ]
+              "delivery"
+              (maybe (R.named delivery.type_));
+            R.field
+              ~doc:
+                [
+                  "The stamps a gateway puts on a payload (`_userId`, \
+                   `_roles`) that its payload's schema declares. Any other is \
+                   the bus's, not the payload's, and is left out of what a \
+                   reader is given.";
+                ]
+              "stamps" static_strs;
+          ];
+    }
+
+let facts (bus : Registry.t) =
+  [
+    shape_enum;
+    R.Blank;
+    words_enum stream;
+    R.Blank;
+    words_enum kind;
+    R.Blank;
+    words_enum audience;
+    R.Blank;
+    words_enum effect_;
+    R.Blank;
+    words_enum delivery;
+    R.Blank;
+    may_emit_enum;
+    R.Blank;
+    facts_struct;
+    R.Blank;
+    constant
+      ~doc:[ "Each channel's facts, by its name, in the registry's order." ]
+      "CHANNEL_FACTS"
+      (R.Ref (None, R.Slice (R.Tuple_of [ R.str_ty; R.named "ChannelFacts" ])))
+      (R.Ref_of (R.Array (List.map Facts.row bus.channels)));
+  ]
+
 (* Each channel's attributes, each of its record: where it sits relative to
    the hub, emitted toward it (the channels with an effect: the requests and
    the commands), never on the wire, or delivered from it (every other);
@@ -223,91 +573,23 @@ let no_channel =
    knowledge base, its effect; how it is delivered; and who may emit it
    through the gateway, as Protocol's May_emit decides. *)
 let attributes (bus : Registry.t) =
-  let copy =
-    R.List
-      ( [ "derive" ],
-        List.map
-          (fun d -> R.Word [ d ])
-          [ "Debug"; "Clone"; "Copy"; "PartialEq"; "Eq" ] )
-  in
-  let enum name doc variants =
-    R.Enum
-      {
-        doc = [ doc ];
-        attrs = [ copy ];
-        vis = Pub;
-        name;
-        generics = [];
-        variants = List.map (fun (v, d) -> R.variant ~doc:[ d ] v) variants;
-      }
-  in
   let direction (c : Registry.channel) =
     match (c.effect_, c.in_process) with
     | Some _, _ -> "Outbound"
     | None, true -> "InProcess"
     | None, false -> "Inbound"
   in
-  let delivery : Registry.delivery -> string = function
-    | Positioned -> "Positioned"
-    | Correlated -> "Correlated"
-    | Passing -> "Passing"
-  in
-  let option f = function
-    | Some v -> R.Call (R.p "Some", [ f v ])
-    | None -> R.p "None"
-  in
-  let may_emit = function
-    | May_emit.Anyone -> R.p "MayEmit::Anyone"
-    | May_emit.Role role -> R.Call (R.p "MayEmit::Role", [ R.Str role ])
-    | May_emit.Nobody -> R.p "MayEmit::Nobody"
-  in
   [
-    enum "ChannelDirection" "Where a channel sits relative to the hub."
+    enum ~doc:"Where a channel sits relative to the hub." "ChannelDirection"
       [
-        ("Outbound", "Emitted toward it: an operation's request, or a command.");
-        ("Inbound", "Delivered from it: a reply, or an event of an audience.");
-        ("InProcess", "Never on the wire.");
+        R.variant
+          ~doc:[ "Emitted toward it: an operation's request, or a command." ]
+          "Outbound";
+        R.variant
+          ~doc:[ "Delivered from it: a reply, or an event of an audience." ]
+          "Inbound";
+        R.variant ~doc:[ "Never on the wire." ] "InProcess";
       ];
-    R.Blank;
-    enum "ChannelDelivery"
-      "What a subscriber is promised about a frame on a channel when its \
-       stream drops (protocol/contract/TRANSPORT-CONTRACT.md § Delivery)."
-      [
-        ( "Positioned",
-          "A recorded event on its resource's scope: what a subscriber missed \
-           is sent again." );
-        ( "Correlated",
-          "The reply to a request, routed to the client that asked, and sent \
-           again while it is retained." );
-        ("Passing", "Every other frame. Nothing replays it.");
-      ];
-    R.Blank;
-    R.Enum
-      {
-        doc =
-          [
-            "Who may emit a channel through the gateway's `POST /bus/emit` \
-             (protocol/contract/RBAC.md § Who may emit a channel).";
-          ];
-        attrs = [ copy ];
-        vis = Pub;
-        name = "MayEmit";
-        generics = [];
-        variants =
-          [
-            R.variant ~doc:[ "Any principal." ] "Anyone";
-            R.variant
-              ~doc:[ "A principal whose token carries this role." ]
-              ~body:(R.Tuple_fields [ R.static_str ]) "Role";
-            R.variant
-              ~doc:
-                [
-                  "No principal: the channel never leaves a process, or the \
-                   gateway publishes it itself.";
-                ]
-              "Nobody";
-          ];
-      };
     R.Blank;
     R.Struct_def
       {
@@ -371,10 +653,7 @@ let attributes (bus : Registry.t) =
                                (fun effect_ ->
                                  R.Bool (effect_ = Registry.Writes))
                                c.effect_ );
-                           ( "delivery",
-                             option
-                               (fun d -> R.p ("ChannelDelivery::" ^ delivery d))
-                               c.delivery );
+                           ("delivery", option (word delivery) c.delivery);
                            ("may_emit", may_emit c.may_emit);
                          ],
                          None );
@@ -490,7 +769,7 @@ let channels (bus : Registry.t) =
                constant ~doc:[ User_stamp.about ] "USER_FIELD" R.str_ty
                  (R.Str bus.user_field);
              ]
-            @ attributes bus
+            @ facts bus @ [ R.Blank ] @ attributes bus
             @ List.concat_map channel_items bus.channels
             @ List.map
                 (fun (o : Reg.operations_item) ->
