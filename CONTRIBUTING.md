@@ -145,7 +145,7 @@ Both Rust blocks of its README are regions of [tests/on.rs](rust/telemetry/tests
 
 ### Go
 
-`go/` holds the module `github.com/xynolog/sdk/go`. `make go` builds and stages its packages, and `make test-go` runs its tests, type checks, lints and format checks, in its toolchain's container.
+`go/` holds the module `github.com/xynolog/sdk/go`. In it, `go/protocoldata` is a module of its own, `github.com/xynolog/sdk/go/protocoldata`: the tests' reader of Protocol's printed tree, which has no releases. The SDK's `go.mod` names it, as Go asks of what a module's tests import, and replaces it with the one in the checkout. `make go` builds and stages its packages, and `make test-go` runs its tests, type checks, lints and format checks, in its toolchain's container.
 
 A program in this repository requires the module by a `replace` directive on its relative path instead of a release, as `go/conformance/go.mod` does, so it builds against the tree:
 

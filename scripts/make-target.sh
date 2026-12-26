@@ -266,8 +266,10 @@ case "${1:-}" in
       unformatted="$(gofmt -l .)"
       if [ -n "$unformatted" ]; then echo "not as gofmt writes them:"; echo "$unformatted"; exit 1; fi
       go vet ./...
-      # The conformance drivers are a module of their own, which ./... stops at.
+      # The conformance drivers, and the reader of the printed tree of Protocol,
+      # are modules of their own, which ./... stops at.
       (cd conformance && go vet ./...)
+      (cd protocoldata && go vet ./... && go test -race ./...)
       go test -race -coverprofile=/coverage/coverage.txt -covermode=atomic ./...' --memory 4g \
       --volume "$go_modules:/go/pkg/mod" --volume "$COVERAGE:/coverage"
     coverage_reports go go go

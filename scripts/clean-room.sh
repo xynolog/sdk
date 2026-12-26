@@ -86,14 +86,17 @@ case "$LANGUAGE" in
     ;;
   go)
     # The module on the lowest Go its go line admits, from the bundle's module
-    # proxy, every package of it built and vetted, and a program built on it.
+    # proxy, every package of it built, and a program built on it. The
+    # packages are listed in the module itself: github.com/xynolog/sdk/go/...
+    # would name those of the modules nested in it, too.
     image="$(ci_image copy clean-room-go)"
     in_clean_room 4g "$image" '
       export GOTOOLCHAIN=local GOFLAGS=-mod=mod GOPROXY=file:///bundle/go-proxy,https://proxy.golang.org GONOSUMDB=github.com/xynolog/sdk/go
       mkdir app && cd app && go mod init consumer && cp /consumer/main.go .
       go get "github.com/xynolog/sdk/go@v$VERSION"
       go build ./... && go vet ./...
-      go build github.com/xynolog/sdk/go/... && go vet github.com/xynolog/sdk/go/...'
+      sdk="$(go list -m -f "{{.Dir}}" github.com/xynolog/sdk/go)"
+      go build $(cd "$sdk" && GOFLAGS=-mod=readonly go list -find ./...)'
     ;;
   csharp)
     # A console application of each framework the package targets, on the

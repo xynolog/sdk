@@ -28,11 +28,11 @@ case "$LANGUAGE" in
 esac
 
 if [[ "$LANGUAGE" == all || "$LANGUAGE" == go ]]; then
-echo 'Building the Go module proxy package in a Go container…'
+echo 'Building the Go module proxy packages in a Go container…'
 image="$(bash "$ROOT/scripts/artifact-image.sh" go)"
 go_package_version="$(version_of go)"
-# What a commit of this tree would hold of the module and what Go's packager
-# reads beside it: go/ and LICENSE, tracked or new and not ignored.
+# What a commit of this tree would hold of the modules and what Go's packager
+# reads beside them: go/ and LICENSE, tracked or new and not ignored.
 GO_MODULE_SOURCE="$(mktemp -d)"
 trap 'rm -rf "$GO_MODULE_SOURCE"' EXIT
 git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- go LICENSE \
@@ -45,18 +45,23 @@ checkout_archive "$ROOT" . | run_container_quietly "$RUNTIME" run --rm --interac
   --env "SDK_SOURCE_TIME=$SDK_SOURCE_TIME" --env "XYNOLOG_SDK_VERSION=$go_package_version" \
   --workdir /tmp "$image" bash -euc '
     version="$XYNOLOG_SDK_VERSION"
-    mkdir /tmp/sdk && tar -C /tmp/sdk -xf - && cd /tmp/sdk/go && go build ./...
-    module="github.com/xynolog/sdk/go"
-    mkdir -p "/out/$module/@v"
-    printf "{\"Version\":\"v%s\",\"Time\":\"%s\"}\n" "$version" "$SDK_SOURCE_TIME" > "/out/$module/@v/v$version.info"
-    cp /tmp/sdk/go/go.mod "/out/$module/@v/v$version.mod"
-    printf "v%s\\n" "$version" > "/out/$module/@v/list"
+    mkdir /tmp/sdk && tar -C /tmp/sdk -xf -
     # Go packages a module from a commit: commit the staged tree in a scratch repository.
     cp -R /module-source /tmp/module-repository
     git -C /tmp/module-repository init -q
     git -C /tmp/module-repository add -A -f
     git -C /tmp/module-repository -c user.name=go-module-zip -c user.email=go-module-zip@localhost commit -q -m "go-module-zip"
-    (cd /tmp/sdk/scripts/go-module-zip && go run . "$module" "v$version" /tmp/module-repository HEAD go "/out/$module/@v/v$version.zip")
+    # The SDK, and the reader of the printed tree that tests take, each a
+    # module of its own at its directory.
+    for directory in go go/protocoldata; do
+      module="github.com/xynolog/sdk/$directory"
+      (cd "/tmp/sdk/$directory" && go build ./...)
+      mkdir -p "/out/$module/@v"
+      printf "{\"Version\":\"v%s\",\"Time\":\"%s\"}\n" "$version" "$SDK_SOURCE_TIME" > "/out/$module/@v/v$version.info"
+      cp "/tmp/sdk/$directory/go.mod" "/out/$module/@v/v$version.mod"
+      printf "v%s\\n" "$version" > "/out/$module/@v/list"
+      (cd /tmp/sdk/scripts/go-module-zip && go run . "$module" "v$version" /tmp/module-repository HEAD "$directory" "/out/$module/@v/v$version.zip")
+    done
   '
 fi
 if [[ "$LANGUAGE" == all || "$LANGUAGE" == csharp ]]; then

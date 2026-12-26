@@ -14,6 +14,7 @@ toolchain go1.27.5
 
 require (
 	github.com/google/uuid v1.6.0
+	github.com/xynolog/sdk/go/protocoldata v0.0.0-00010101000000-000000000000
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/metric v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
@@ -27,3 +28,7 @@ require (
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
 )
+
+// This module's tests read Protocol's printed tree through the module beside
+// it, which no package of this one imports.
+replace github.com/xynolog/sdk/go/protocoldata => ./protocoldata

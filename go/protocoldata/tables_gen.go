@@ -4,11 +4,7 @@
 
 package protocoldata
 
-import (
-	"encoding/json"
-
-	"github.com/xynolog/sdk/go/internal/protocoltable"
-)
+import "encoding/json"
 
 // AnnotationsBuilderCasesUnstated is unstated of AnnotationsBuilderCases's
 // model.
@@ -107,11 +103,11 @@ type AnnotationsBuilderCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *AnnotationsBuilderCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "text", "resourceId", "motivation", "span", "annotation"}, Stated: []string{"why", "text", "resourceId", "motivation", "span", "body", "annotation"}, Into: &v.TextBuilt},
-		{Kind: protocoltable.Object, Required: []string{"why", "text", "resourceId", "motivation", "span", "refused"}, Stated: []string{"why", "text", "resourceId", "motivation", "span", "body", "refused"}, Into: &v.TextRefused},
-		{Kind: protocoltable.Object, Required: []string{"why", "anchored", "resourceId", "motivation", "span", "annotation"}, Stated: []string{"why", "anchored", "resourceId", "motivation", "span", "body", "annotation"}, Into: &v.PdfBuilt},
-		{Kind: protocoltable.Object, Required: []string{"why", "anchored", "resourceId", "motivation", "span", "refused"}, Stated: []string{"why", "anchored", "resourceId", "motivation", "span", "body", "refused"}, Into: &v.PdfRefused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "text", "resourceId", "motivation", "span", "annotation"}, stated: []string{"why", "text", "resourceId", "motivation", "span", "body", "annotation"}, into: &v.TextBuilt},
+		{kind: kindObject, required: []string{"why", "text", "resourceId", "motivation", "span", "refused"}, stated: []string{"why", "text", "resourceId", "motivation", "span", "body", "refused"}, into: &v.TextRefused},
+		{kind: kindObject, required: []string{"why", "anchored", "resourceId", "motivation", "span", "annotation"}, stated: []string{"why", "anchored", "resourceId", "motivation", "span", "body", "annotation"}, into: &v.PdfBuilt},
+		{kind: kindObject, required: []string{"why", "anchored", "resourceId", "motivation", "span", "refused"}, stated: []string{"why", "anchored", "resourceId", "motivation", "span", "body", "refused"}, into: &v.PdfRefused},
 	})
 }
 
@@ -184,9 +180,9 @@ type AnnotationsIdCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *AnnotationsIdCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "resourceId", "motivation", "anchor", "id"}, Stated: []string{"why", "resourceId", "motivation", "anchor", "body", "id"}, Into: &v.Derived},
-		{Kind: protocoltable.Object, Required: []string{"why", "resourceId", "motivation", "anchor", "body", "refused"}, Stated: []string{"why", "resourceId", "motivation", "anchor", "body", "refused"}, Fixed: map[string]string{"refused": "true"}, Into: &v.Refused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "resourceId", "motivation", "anchor", "id"}, stated: []string{"why", "resourceId", "motivation", "anchor", "body", "id"}, into: &v.Derived},
+		{kind: kindObject, required: []string{"why", "resourceId", "motivation", "anchor", "body", "refused"}, stated: []string{"why", "resourceId", "motivation", "anchor", "body", "refused"}, fixed: map[string]string{"refused": "true"}, into: &v.Refused},
 	})
 }
 
@@ -410,10 +406,10 @@ type AnnotationsRegionCasesShape struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *AnnotationsRegionCasesShape) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"x", "y", "width", "height"}, Stated: []string{"x", "y", "width", "height"}, Into: &v.Rect},
-		{Kind: protocoltable.Object, Required: []string{"cx", "cy", "r"}, Stated: []string{"cx", "cy", "r"}, Into: &v.Circle},
-		{Kind: protocoltable.Object, Required: []string{"points"}, Stated: []string{"points"}, Into: &v.Polygon},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"x", "y", "width", "height"}, stated: []string{"x", "y", "width", "height"}, into: &v.Rect},
+		{kind: kindObject, required: []string{"cx", "cy", "r"}, stated: []string{"cx", "cy", "r"}, into: &v.Circle},
+		{kind: kindObject, required: []string{"points"}, stated: []string{"points"}, into: &v.Polygon},
 	})
 }
 
@@ -642,10 +638,10 @@ type BusAnswerCasesHandled struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *BusAnswerCasesHandled) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"answers"}, Stated: []string{"answers"}, Into: &v.Answers},
-		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Into: &v.Fails},
-		{Kind: protocoltable.Object, Required: []string{"raises"}, Stated: []string{"raises"}, Into: &v.Raises},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"answers"}, stated: []string{"answers"}, into: &v.Answers},
+		{kind: kindObject, required: []string{"fails"}, stated: []string{"fails"}, into: &v.Fails},
+		{kind: kindObject, required: []string{"raises"}, stated: []string{"raises"}, into: &v.Raises},
 	})
 }
 
@@ -697,10 +693,10 @@ type BusEventIdCasesId struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *BusEventIdCasesId) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"persisted"}, Stated: []string{"persisted"}, Into: &v.Persisted},
-		{Kind: protocoltable.Object, Required: []string{"reply"}, Stated: []string{"reply"}, Into: &v.Reply},
-		{Kind: protocoltable.Object, Required: []string{"ephemeral"}, Stated: []string{"ephemeral"}, Fixed: map[string]string{"ephemeral": "true"}, Into: &v.Ephemeral},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"persisted"}, stated: []string{"persisted"}, into: &v.Persisted},
+		{kind: kindObject, required: []string{"reply"}, stated: []string{"reply"}, into: &v.Reply},
+		{kind: kindObject, required: []string{"ephemeral"}, stated: []string{"ephemeral"}, fixed: map[string]string{"ephemeral": "true"}, into: &v.Ephemeral},
 	})
 }
 
@@ -841,10 +837,10 @@ type BusFrameCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *BusFrameCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "frame"}, Stated: []string{"why", "frame", "read"}, Into: &v.Delivered},
-		{Kind: protocoltable.Object, Required: []string{"why", "frame", "refused", "member", "reason", "told", "payload"}, Stated: []string{"why", "frame", "refused", "member", "reason", "told", "payload", "correlationId", "request"}, Fixed: map[string]string{"refused": "true"}, Into: &v.FrameRefused},
-		{Kind: protocoltable.Object, Required: []string{"why", "data", "refused", "member", "reason", "told", "payload"}, Stated: []string{"why", "data", "refused", "member", "reason", "told", "payload", "correlationId", "request"}, Fixed: map[string]string{"refused": "true", "payload": "\"none\""}, Into: &v.LineRefused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "frame"}, stated: []string{"why", "frame", "read"}, into: &v.Delivered},
+		{kind: kindObject, required: []string{"why", "frame", "refused", "member", "reason", "told", "payload"}, stated: []string{"why", "frame", "refused", "member", "reason", "told", "payload", "correlationId", "request"}, fixed: map[string]string{"refused": "true"}, into: &v.FrameRefused},
+		{kind: kindObject, required: []string{"why", "data", "refused", "member", "reason", "told", "payload"}, stated: []string{"why", "data", "refused", "member", "reason", "told", "payload", "correlationId", "request"}, fixed: map[string]string{"refused": "true", "payload": "\"none\""}, into: &v.LineRefused},
 	})
 }
 
@@ -894,9 +890,9 @@ type BusRegistryEventNameItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *BusRegistryEventNameItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.String, Into: &v.String},
-		{Kind: protocoltable.Object, Required: []string{"items"}, Stated: []string{"items"}, Into: &v.Object},
+	return oneOf(raw, []member{
+		{kind: kindString, into: &v.String},
+		{kind: kindObject, required: []string{"items"}, stated: []string{"items"}, into: &v.Object},
 	})
 }
 
@@ -921,11 +917,11 @@ type BusRegistryLeadItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *BusRegistryLeadItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.String, Constant: "\"\"", Into: &v.String},
-		{Kind: protocoltable.Object, Required: []string{"section"}, Stated: []string{"section"}, Into: &v.Section},
-		{Kind: protocoltable.Object, Required: []string{"comment"}, Stated: []string{"comment"}, Into: &v.Comment},
-		{Kind: protocoltable.Object, Required: []string{"doc"}, Stated: []string{"doc"}, Into: &v.Doc},
+	return oneOf(raw, []member{
+		{kind: kindString, constant: "\"\"", into: &v.String},
+		{kind: kindObject, required: []string{"section"}, stated: []string{"section"}, into: &v.Section},
+		{kind: kindObject, required: []string{"comment"}, stated: []string{"comment"}, into: &v.Comment},
+		{kind: kindObject, required: []string{"doc"}, stated: []string{"doc"}, into: &v.Doc},
 	})
 }
 
@@ -1024,12 +1020,12 @@ type BusRegistryChannelsItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *BusRegistryChannelsItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"schema\""}, Into: &v.Schema},
-		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"envelope\""}, Into: &v.Envelope},
-		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "event", "payload", "stream", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "event", "payload", "enriched", "stream", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"storedEvent\"", "enriched": "true"}, Into: &v.StoredEvent},
-		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"void\""}, Into: &v.Void},
-		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"empty\""}, Into: &v.Empty},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, stated: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, fixed: map[string]string{"shape": "\"schema\""}, into: &v.Schema},
+		{kind: kindObject, required: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, stated: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, fixed: map[string]string{"shape": "\"envelope\""}, into: &v.Envelope},
+		{kind: kindObject, required: []string{"channel", "shape", "event", "payload", "stream", "validate", "docs", "schemaDocs"}, stated: []string{"channel", "shape", "event", "payload", "enriched", "stream", "validate", "docs", "schemaDocs"}, fixed: map[string]string{"shape": "\"storedEvent\"", "enriched": "true"}, into: &v.StoredEvent},
+		{kind: kindObject, required: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, stated: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, fixed: map[string]string{"shape": "\"void\""}, into: &v.Void},
+		{kind: kindObject, required: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, stated: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, fixed: map[string]string{"shape": "\"empty\""}, into: &v.Empty},
 	})
 }
 
@@ -1223,9 +1219,9 @@ type ClientClockCasesPassPass struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientClockCasesPassPass) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Int, Into: &v.Integer},
-		{Kind: protocoltable.Object, Required: []string{"timing"}, Stated: []string{"timing", "times", "plusMs"}, Into: &v.Object},
+	return oneOf(raw, []member{
+		{kind: kindInt, into: &v.Integer},
+		{kind: kindObject, required: []string{"timing"}, stated: []string{"timing", "times", "plusMs"}, into: &v.Object},
 	})
 }
 
@@ -1263,10 +1259,10 @@ type ClientClockCasesStepsItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientClockCasesStepsItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.String, Into: &v.String},
-		{Kind: protocoltable.Object, Required: []string{"counted"}, Stated: []string{"counted"}, Into: &v.Counted},
-		{Kind: protocoltable.Object, Required: []string{"pass"}, Stated: []string{"pass"}, Into: &v.Pass},
+	return oneOf(raw, []member{
+		{kind: kindString, into: &v.String},
+		{kind: kindObject, required: []string{"counted"}, stated: []string{"counted"}, into: &v.Counted},
+		{kind: kindObject, required: []string{"pass"}, stated: []string{"pass"}, into: &v.Pass},
 	})
 }
 
@@ -1345,9 +1341,9 @@ type ClientShapeCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientShapeCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "schema", "value"}, Stated: []string{"why", "schema", "value"}, Into: &v.ShapeAccepted},
-		{Kind: protocoltable.Object, Required: []string{"why", "schema", "value", "refused", "member", "reason"}, Stated: []string{"why", "schema", "value", "refused", "member", "reason"}, Fixed: map[string]string{"refused": "true"}, Into: &v.ShapeRefused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "schema", "value"}, stated: []string{"why", "schema", "value"}, into: &v.ShapeAccepted},
+		{kind: kindObject, required: []string{"why", "schema", "value", "refused", "member", "reason"}, stated: []string{"why", "schema", "value", "refused", "member", "reason"}, fixed: map[string]string{"refused": "true"}, into: &v.ShapeRefused},
 	})
 }
 
@@ -1405,9 +1401,9 @@ type ClientStateUnitsPass struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientStateUnitsPass) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Int, Into: &v.Integer},
-		{Kind: protocoltable.Object, Required: []string{"timing"}, Stated: []string{"timing", "times", "plusMs"}, Into: &v.Object},
+	return oneOf(raw, []member{
+		{kind: kindInt, into: &v.Integer},
+		{kind: kindObject, required: []string{"timing"}, stated: []string{"timing", "times", "plusMs"}, into: &v.Object},
 	})
 }
 
@@ -1510,9 +1506,9 @@ type ClientStateUnitsCorrelationId struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientStateUnitsCorrelationId) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.String, Into: &v.String},
-		{Kind: protocoltable.Object, Required: []string{"sent", "nth"}, Stated: []string{"sent", "nth"}, Into: &v.Object},
+	return oneOf(raw, []member{
+		{kind: kindString, into: &v.String},
+		{kind: kindObject, required: []string{"sent", "nth"}, stated: []string{"sent", "nth"}, into: &v.Object},
 	})
 }
 
@@ -1573,25 +1569,25 @@ type ClientStateUnitsStepsItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientStateUnitsStepsItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.String, Constant: "\"settle\"", Into: &v.String},
-		{Kind: protocoltable.Object, Required: []string{"say", "payload"}, Stated: []string{"say", "correlationId", "payload"}, Into: &v.Say},
-		{Kind: protocoltable.Object, Required: []string{"deliver", "payload"}, Stated: []string{"deliver", "correlationId", "payload"}, Into: &v.Deliver},
-		{Kind: protocoltable.Object, Required: []string{"answer", "nth", "reply", "payload"}, Stated: []string{"answer", "nth", "reply", "payload"}, Into: &v.Answer},
-		{Kind: protocoltable.Object, Required: []string{"queueReply", "response"}, Stated: []string{"queueReply", "response"}, Into: &v.QueueReply},
-		{Kind: protocoltable.Object, Required: []string{"invoke", "of", "args"}, Stated: []string{"invoke", "of", "args"}, Into: &v.Invoke},
-		{Kind: protocoltable.Object, Required: []string{"pass"}, Stated: []string{"pass"}, Into: &v.Pass},
-		{Kind: protocoltable.Object, Required: []string{"dispose"}, Stated: []string{"dispose"}, Into: &v.Dispose},
-		{Kind: protocoltable.Object, Required: []string{"answerSearch", "results"}, Stated: []string{"answerSearch", "results"}, Into: &v.AnswerSearch},
-		{Kind: protocoltable.Object, Required: []string{"expect"}, Stated: []string{"expect"}, Into: &v.Expect},
-		{Kind: protocoltable.Object, Required: []string{"sent", "payloads"}, Stated: []string{"sent", "payloads"}, Into: &v.SentPayloads},
-		{Kind: protocoltable.Object, Required: []string{"sent", "count"}, Stated: []string{"sent", "count"}, Into: &v.SentCount},
-		{Kind: protocoltable.Object, Required: []string{"nothingSent"}, Stated: []string{"nothingSent"}, Fixed: map[string]string{"nothingSent": "true"}, Into: &v.NothingSent},
-		{Kind: protocoltable.Object, Required: []string{"heard"}, Stated: []string{"heard"}, Into: &v.Heard},
-		{Kind: protocoltable.Object, Required: []string{"ended"}, Stated: []string{"ended"}, Into: &v.Ended},
-		{Kind: protocoltable.Object, Required: []string{"busDestroyed"}, Stated: []string{"busDestroyed"}, Into: &v.BusDestroyed},
-		{Kind: protocoltable.Object, Required: []string{"searched"}, Stated: []string{"searched"}, Into: &v.Searched},
-		{Kind: protocoltable.Object, Required: []string{"reopen"}, Stated: []string{"reopen"}, Fixed: map[string]string{"reopen": "true"}, Into: &v.Reopen},
+	return oneOf(raw, []member{
+		{kind: kindString, constant: "\"settle\"", into: &v.String},
+		{kind: kindObject, required: []string{"say", "payload"}, stated: []string{"say", "correlationId", "payload"}, into: &v.Say},
+		{kind: kindObject, required: []string{"deliver", "payload"}, stated: []string{"deliver", "correlationId", "payload"}, into: &v.Deliver},
+		{kind: kindObject, required: []string{"answer", "nth", "reply", "payload"}, stated: []string{"answer", "nth", "reply", "payload"}, into: &v.Answer},
+		{kind: kindObject, required: []string{"queueReply", "response"}, stated: []string{"queueReply", "response"}, into: &v.QueueReply},
+		{kind: kindObject, required: []string{"invoke", "of", "args"}, stated: []string{"invoke", "of", "args"}, into: &v.Invoke},
+		{kind: kindObject, required: []string{"pass"}, stated: []string{"pass"}, into: &v.Pass},
+		{kind: kindObject, required: []string{"dispose"}, stated: []string{"dispose"}, into: &v.Dispose},
+		{kind: kindObject, required: []string{"answerSearch", "results"}, stated: []string{"answerSearch", "results"}, into: &v.AnswerSearch},
+		{kind: kindObject, required: []string{"expect"}, stated: []string{"expect"}, into: &v.Expect},
+		{kind: kindObject, required: []string{"sent", "payloads"}, stated: []string{"sent", "payloads"}, into: &v.SentPayloads},
+		{kind: kindObject, required: []string{"sent", "count"}, stated: []string{"sent", "count"}, into: &v.SentCount},
+		{kind: kindObject, required: []string{"nothingSent"}, stated: []string{"nothingSent"}, fixed: map[string]string{"nothingSent": "true"}, into: &v.NothingSent},
+		{kind: kindObject, required: []string{"heard"}, stated: []string{"heard"}, into: &v.Heard},
+		{kind: kindObject, required: []string{"ended"}, stated: []string{"ended"}, into: &v.Ended},
+		{kind: kindObject, required: []string{"busDestroyed"}, stated: []string{"busDestroyed"}, into: &v.BusDestroyed},
+		{kind: kindObject, required: []string{"searched"}, stated: []string{"searched"}, into: &v.Searched},
+		{kind: kindObject, required: []string{"reopen"}, stated: []string{"reopen"}, fixed: map[string]string{"reopen": "true"}, into: &v.Reopen},
 	})
 }
 
@@ -1709,13 +1705,13 @@ type ClientSurfaceItemVia struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientSurfaceItemVia) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"request"}, Stated: []string{"request"}, Into: &v.Request},
-		{Kind: protocoltable.Object, Required: []string{"emit"}, Stated: []string{"emit"}, Into: &v.Emit},
-		{Kind: protocoltable.Object, Required: []string{"local"}, Stated: []string{"local"}, Into: &v.Local},
-		{Kind: protocoltable.Object, Required: []string{"content"}, Stated: []string{"content"}, Into: &v.Content},
-		{Kind: protocoltable.Object, Required: []string{"gateway"}, Stated: []string{"gateway"}, Into: &v.Gateway},
-		{Kind: protocoltable.Object, Required: []string{"observes"}, Stated: []string{"observes"}, Into: &v.Observes},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"request"}, stated: []string{"request"}, into: &v.Request},
+		{kind: kindObject, required: []string{"emit"}, stated: []string{"emit"}, into: &v.Emit},
+		{kind: kindObject, required: []string{"local"}, stated: []string{"local"}, into: &v.Local},
+		{kind: kindObject, required: []string{"content"}, stated: []string{"content"}, into: &v.Content},
+		{kind: kindObject, required: []string{"gateway"}, stated: []string{"gateway"}, into: &v.Gateway},
+		{kind: kindObject, required: []string{"observes"}, stated: []string{"observes"}, into: &v.Observes},
 	})
 }
 
@@ -1743,9 +1739,9 @@ type ClientSurfaceBy struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientSurfaceBy) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"member"}, Stated: []string{"member"}, Into: &v.ByMember},
-		{Kind: protocoltable.Object, Required: []string{"parameter"}, Stated: []string{"parameter"}, Into: &v.ByParameter},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"member"}, stated: []string{"member"}, into: &v.ByMember},
+		{kind: kindObject, required: []string{"parameter"}, stated: []string{"parameter"}, into: &v.ByParameter},
 	})
 }
 
@@ -1789,9 +1785,9 @@ type ClientSurfaceTypeArgumentsValue struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientSurfaceTypeArgumentsValue) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"typeParameter"}, Stated: []string{"typeParameter"}, Into: &v.TypeParameter},
-		{Kind: protocoltable.Object, Required: []string{"decided"}, Stated: []string{"decided"}, Into: &v.Decided},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"typeParameter"}, stated: []string{"typeParameter"}, into: &v.TypeParameter},
+		{kind: kindObject, required: []string{"decided"}, stated: []string{"decided"}, into: &v.Decided},
 	})
 }
 
@@ -1840,11 +1836,11 @@ type ClientSurfaceSchema struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientSurfaceSchema) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"$ref"}, Stated: []string{"$ref", "typeArguments"}, Into: &v.Reference},
-		{Kind: protocoltable.Object, Required: []string{"type", "description"}, Stated: []string{"type", "minimum", "maximum", "format", "description"}, Fixed: map[string]string{"format": "\"date-time\""}, Into: &v.Scalar},
-		{Kind: protocoltable.Object, Required: []string{"typeParameter"}, Stated: []string{"typeParameter"}, Into: &v.TypeParameter},
-		{Kind: protocoltable.Object, Required: []string{"decided"}, Stated: []string{"decided"}, Into: &v.Decided},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"$ref"}, stated: []string{"$ref", "typeArguments"}, into: &v.Reference},
+		{kind: kindObject, required: []string{"type", "description"}, stated: []string{"type", "minimum", "maximum", "format", "description"}, fixed: map[string]string{"format": "\"date-time\""}, into: &v.Scalar},
+		{kind: kindObject, required: []string{"typeParameter"}, stated: []string{"typeParameter"}, into: &v.TypeParameter},
+		{kind: kindObject, required: []string{"decided"}, stated: []string{"decided"}, into: &v.Decided},
 	})
 }
 
@@ -1874,9 +1870,9 @@ type ClientSurfaceParametersItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientSurfaceParametersItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"parameter", "required"}, Stated: []string{"parameter", "schema", "required", "absent", "refused"}, Into: &v.Value},
-		{Kind: protocoltable.Object, Required: []string{"parameter", "calls", "returns", "required"}, Stated: []string{"parameter", "calls", "required", "returns"}, Into: &v.Callback},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"parameter", "required"}, stated: []string{"parameter", "schema", "required", "absent", "refused"}, into: &v.Value},
+		{kind: kindObject, required: []string{"parameter", "calls", "returns", "required"}, stated: []string{"parameter", "calls", "required", "returns"}, into: &v.Callback},
 	})
 }
 
@@ -1901,9 +1897,9 @@ type ClientSurfaceThenItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientSurfaceThenItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"request", "sends"}, Stated: []string{"request", "sends"}, Into: &v.Request},
-		{Kind: protocoltable.Object, Required: []string{"content", "sends"}, Stated: []string{"content", "sends"}, Into: &v.Content},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"request", "sends"}, stated: []string{"request", "sends"}, into: &v.Request},
+		{kind: kindObject, required: []string{"content", "sends"}, stated: []string{"content", "sends"}, into: &v.Content},
 	})
 }
 
@@ -2006,15 +2002,15 @@ type ClientSurfaceReturns struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientSurfaceReturns) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"$ref"}, Stated: []string{"$ref", "typeArguments"}, Into: &v.Reference},
-		{Kind: protocoltable.Object, Required: []string{"type", "description"}, Stated: []string{"type", "minimum", "maximum", "format", "description"}, Fixed: map[string]string{"format": "\"date-time\""}, Into: &v.Scalar},
-		{Kind: protocoltable.Object, Required: []string{"typeParameter"}, Stated: []string{"typeParameter"}, Into: &v.TypeParameter},
-		{Kind: protocoltable.Object, Required: []string{"decided"}, Stated: []string{"decided"}, Into: &v.Decided},
-		{Kind: protocoltable.Object, Required: []string{"handed"}, Stated: []string{"handed"}, Into: &v.Handed},
-		{Kind: protocoltable.Object, Required: []string{"function"}, Stated: []string{"function"}, Into: &v.Function},
-		{Kind: protocoltable.Object, Required: []string{"stream"}, Stated: []string{"stream", "refused"}, Into: &v.Stream},
-		{Kind: protocoltable.Object, Required: []string{"list"}, Stated: []string{"list"}, Into: &v.Items},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"$ref"}, stated: []string{"$ref", "typeArguments"}, into: &v.Reference},
+		{kind: kindObject, required: []string{"type", "description"}, stated: []string{"type", "minimum", "maximum", "format", "description"}, fixed: map[string]string{"format": "\"date-time\""}, into: &v.Scalar},
+		{kind: kindObject, required: []string{"typeParameter"}, stated: []string{"typeParameter"}, into: &v.TypeParameter},
+		{kind: kindObject, required: []string{"decided"}, stated: []string{"decided"}, into: &v.Decided},
+		{kind: kindObject, required: []string{"handed"}, stated: []string{"handed"}, into: &v.Handed},
+		{kind: kindObject, required: []string{"function"}, stated: []string{"function"}, into: &v.Function},
+		{kind: kindObject, required: []string{"stream"}, stated: []string{"stream", "refused"}, into: &v.Stream},
+		{kind: kindObject, required: []string{"list"}, stated: []string{"list"}, into: &v.Items},
 	})
 }
 
@@ -2044,13 +2040,13 @@ type ClientSurfaceGives struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientSurfaceGives) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form", "schema", "absent"}, Fixed: map[string]string{"form": "\"value\""}, Into: &v.Value},
-		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form", "schema", "absent"}, Fixed: map[string]string{"form": "\"watched\""}, Into: &v.Watched},
-		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form", "schema"}, Fixed: map[string]string{"form": "\"stream\""}, Into: &v.Stream},
-		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form"}, Fixed: map[string]string{"form": "\"settles\""}, Into: &v.Settles},
-		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form"}, Fixed: map[string]string{"form": "\"cancels\""}, Into: &v.Cancels},
-		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form", "signature"}, Fixed: map[string]string{"form": "\"function\""}, Into: &v.Function},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"form"}, stated: []string{"form", "schema", "absent"}, fixed: map[string]string{"form": "\"value\""}, into: &v.Value},
+		{kind: kindObject, required: []string{"form"}, stated: []string{"form", "schema", "absent"}, fixed: map[string]string{"form": "\"watched\""}, into: &v.Watched},
+		{kind: kindObject, required: []string{"form"}, stated: []string{"form", "schema"}, fixed: map[string]string{"form": "\"stream\""}, into: &v.Stream},
+		{kind: kindObject, required: []string{"form"}, stated: []string{"form"}, fixed: map[string]string{"form": "\"settles\""}, into: &v.Settles},
+		{kind: kindObject, required: []string{"form"}, stated: []string{"form"}, fixed: map[string]string{"form": "\"cancels\""}, into: &v.Cancels},
+		{kind: kindObject, required: []string{"form"}, stated: []string{"form", "signature"}, fixed: map[string]string{"form": "\"function\""}, into: &v.Function},
 	})
 }
 
@@ -2169,11 +2165,11 @@ type ClientSurfaceModulesItemMembersItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientSurfaceModulesItemMembersItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"member", "kind"}, Stated: []string{"member", "kind"}, Fixed: map[string]string{"kind": "\"reader\""}, Into: &v.Reader},
-		{Kind: protocoltable.Object, Required: []string{"member", "kind"}, Stated: []string{"member", "kind", "named"}, Fixed: map[string]string{"kind": "\"function\""}, Into: &v.Function},
-		{Kind: protocoltable.Object, Required: []string{"member", "kind"}, Stated: []string{"member", "kind", "named", "fieldsNamed", "fields"}, Fixed: map[string]string{"kind": "\"type\""}, Into: &v.Type},
-		{Kind: protocoltable.Object, Required: []string{"member", "kind"}, Stated: []string{"member", "kind", "named", "names", "value"}, Fixed: map[string]string{"kind": "\"constant\""}, Into: &v.Constant},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"member", "kind"}, stated: []string{"member", "kind"}, fixed: map[string]string{"kind": "\"reader\""}, into: &v.Reader},
+		{kind: kindObject, required: []string{"member", "kind"}, stated: []string{"member", "kind", "named"}, fixed: map[string]string{"kind": "\"function\""}, into: &v.Function},
+		{kind: kindObject, required: []string{"member", "kind"}, stated: []string{"member", "kind", "named", "fieldsNamed", "fields"}, fixed: map[string]string{"kind": "\"type\""}, into: &v.Type},
+		{kind: kindObject, required: []string{"member", "kind"}, stated: []string{"member", "kind", "named", "names", "value"}, fixed: map[string]string{"kind": "\"constant\""}, into: &v.Constant},
 	})
 }
 
@@ -2224,9 +2220,9 @@ type ClientTimingItemValue struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ClientTimingItemValue) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Int, Into: &v.Integer},
-		{Kind: protocoltable.Object, Required: []string{"attempts", "initialDelayMs", "maxDelayMs"}, Stated: []string{"attempts", "initialDelayMs", "maxDelayMs"}, Into: &v.Object},
+	return oneOf(raw, []member{
+		{kind: kindInt, into: &v.Integer},
+		{kind: kindObject, required: []string{"attempts", "initialDelayMs", "maxDelayMs"}, stated: []string{"attempts", "initialDelayMs", "maxDelayMs"}, into: &v.Object},
 	})
 }
 
@@ -2345,9 +2341,9 @@ type ControlRequestCasesAnswer struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ControlRequestCasesAnswer) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"id", "result"}, Stated: []string{"id", "result"}, Fixed: map[string]string{"result": "true"}, Into: &v.Result},
-		{Kind: protocoltable.Object, Required: []string{"id", "error"}, Stated: []string{"id", "error"}, Into: &v.Error},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"id", "result"}, stated: []string{"id", "result"}, fixed: map[string]string{"result": "true"}, into: &v.Result},
+		{kind: kindObject, required: []string{"id", "error"}, stated: []string{"id", "error"}, into: &v.Error},
 	})
 }
 
@@ -2469,12 +2465,12 @@ type FollowerFollowCasesStepsItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *FollowerFollowCasesStepsItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"start"}, Stated: []string{"start"}, Fixed: map[string]string{"start": "true"}, Into: &v.Start},
-		{Kind: protocoltable.Object, Required: []string{"record"}, Stated: []string{"record"}, Into: &v.Record},
-		{Kind: protocoltable.Object, Required: []string{"deliver"}, Stated: []string{"deliver"}, Into: &v.Deliver},
-		{Kind: protocoltable.Object, Required: []string{"drop"}, Stated: []string{"drop"}, Fixed: map[string]string{"drop": "true"}, Into: &v.Drop},
-		{Kind: protocoltable.Object, Required: []string{"reopen"}, Stated: []string{"reopen"}, Fixed: map[string]string{"reopen": "true"}, Into: &v.Reopen},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"start"}, stated: []string{"start"}, fixed: map[string]string{"start": "true"}, into: &v.Start},
+		{kind: kindObject, required: []string{"record"}, stated: []string{"record"}, into: &v.Record},
+		{kind: kindObject, required: []string{"deliver"}, stated: []string{"deliver"}, into: &v.Deliver},
+		{kind: kindObject, required: []string{"drop"}, stated: []string{"drop"}, fixed: map[string]string{"drop": "true"}, into: &v.Drop},
+		{kind: kindObject, required: []string{"reopen"}, stated: []string{"reopen"}, fixed: map[string]string{"reopen": "true"}, into: &v.Reopen},
 	})
 }
 
@@ -2624,9 +2620,9 @@ type GraphCodecCasesAnnotationRead struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *GraphCodecCasesAnnotationRead) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"properties", "tags", "annotation"}, Stated: []string{"properties", "tags", "annotation"}, Into: &v.Read},
-		{Kind: protocoltable.Object, Required: []string{"properties", "tags", "refused"}, Stated: []string{"properties", "tags", "refused"}, Into: &v.Refused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"properties", "tags", "annotation"}, stated: []string{"properties", "tags", "annotation"}, into: &v.Read},
+		{kind: kindObject, required: []string{"properties", "tags", "refused"}, stated: []string{"properties", "tags", "refused"}, into: &v.Refused},
 	})
 }
 
@@ -2662,9 +2658,9 @@ type GraphCodecCasesAnnotationUpdated struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *GraphCodecCasesAnnotationUpdated) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"current", "updates", "annotation"}, Stated: []string{"current", "updates", "annotation"}, Into: &v.Updated},
-		{Kind: protocoltable.Object, Required: []string{"current", "updates", "refused"}, Stated: []string{"current", "updates", "refused"}, Into: &v.Refused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"current", "updates", "annotation"}, stated: []string{"current", "updates", "annotation"}, into: &v.Updated},
+		{kind: kindObject, required: []string{"current", "updates", "refused"}, stated: []string{"current", "updates", "refused"}, into: &v.Refused},
 	})
 }
 
@@ -2730,9 +2726,9 @@ type GraphCodecCasesResourceStored struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *GraphCodecCasesResourceStored) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"resource", "properties", "json", "holds"}, Stated: []string{"resource", "properties", "json", "holds"}, Into: &v.Stored},
-		{Kind: protocoltable.Object, Required: []string{"resource", "refused"}, Stated: []string{"resource", "refused"}, Into: &v.Refused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"resource", "properties", "json", "holds"}, stated: []string{"resource", "properties", "json", "holds"}, into: &v.Stored},
+		{kind: kindObject, required: []string{"resource", "refused"}, stated: []string{"resource", "refused"}, into: &v.Refused},
 	})
 }
 
@@ -2774,9 +2770,9 @@ type GraphCodecCasesResourceRead struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *GraphCodecCasesResourceRead) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"properties", "resource"}, Stated: []string{"properties", "resource"}, Into: &v.Read},
-		{Kind: protocoltable.Object, Required: []string{"properties", "refused"}, Stated: []string{"properties", "refused"}, Into: &v.Refused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"properties", "resource"}, stated: []string{"properties", "resource"}, into: &v.Read},
+		{kind: kindObject, required: []string{"properties", "refused"}, stated: []string{"properties", "refused"}, into: &v.Refused},
 	})
 }
 
@@ -2947,17 +2943,17 @@ type GraphStoreCasesWritesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *GraphStoreCasesWritesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"write", "resource"}, Stated: []string{"write", "resource", "refused"}, Fixed: map[string]string{"write": "\"resourceStored\""}, Into: &v.ResourceStored},
-		{Kind: protocoltable.Object, Required: []string{"write", "resourceId"}, Stated: []string{"write", "resourceId", "archived", "entityTypes", "refused"}, Fixed: map[string]string{"write": "\"resourceChanged\""}, Into: &v.ResourceChanged},
-		{Kind: protocoltable.Object, Required: []string{"write", "resourceId"}, Stated: []string{"write", "resourceId"}, Fixed: map[string]string{"write": "\"resourceDeleted\""}, Into: &v.ResourceDeleted},
-		{Kind: protocoltable.Object, Required: []string{"write", "annotation"}, Stated: []string{"write", "annotation", "refused"}, Fixed: map[string]string{"write": "\"annotationStored\""}, Into: &v.AnnotationStored},
-		{Kind: protocoltable.Object, Required: []string{"write", "annotationId", "updates"}, Stated: []string{"write", "annotationId", "updates", "refused"}, Fixed: map[string]string{"write": "\"annotationUpdated\""}, Into: &v.AnnotationUpdated},
-		{Kind: protocoltable.Object, Required: []string{"write", "annotationId"}, Stated: []string{"write", "annotationId"}, Fixed: map[string]string{"write": "\"annotationDeleted\""}, Into: &v.AnnotationDeleted},
-		{Kind: protocoltable.Object, Required: []string{"write", "conversationId", "turnId", "resourceId", "created"}, Stated: []string{"write", "conversationId", "turnId", "priorTurnId", "resourceId", "created", "refused"}, Fixed: map[string]string{"write": "\"turnStored\""}, Into: &v.TurnStored},
-		{Kind: protocoltable.Object, Required: []string{"write", "conversationId", "resourceIds"}, Stated: []string{"write", "conversationId", "resourceIds", "refused"}, Fixed: map[string]string{"write": "\"textsGiven\""}, Into: &v.TextsGiven},
-		{Kind: protocoltable.Object, Required: []string{"write", "conversationId"}, Stated: []string{"write", "conversationId"}, Fixed: map[string]string{"write": "\"conversationDeleted\""}, Into: &v.ConversationDeleted},
-		{Kind: protocoltable.Object, Required: []string{"write"}, Stated: []string{"write"}, Fixed: map[string]string{"write": "\"cleared\""}, Into: &v.Cleared},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"write", "resource"}, stated: []string{"write", "resource", "refused"}, fixed: map[string]string{"write": "\"resourceStored\""}, into: &v.ResourceStored},
+		{kind: kindObject, required: []string{"write", "resourceId"}, stated: []string{"write", "resourceId", "archived", "entityTypes", "refused"}, fixed: map[string]string{"write": "\"resourceChanged\""}, into: &v.ResourceChanged},
+		{kind: kindObject, required: []string{"write", "resourceId"}, stated: []string{"write", "resourceId"}, fixed: map[string]string{"write": "\"resourceDeleted\""}, into: &v.ResourceDeleted},
+		{kind: kindObject, required: []string{"write", "annotation"}, stated: []string{"write", "annotation", "refused"}, fixed: map[string]string{"write": "\"annotationStored\""}, into: &v.AnnotationStored},
+		{kind: kindObject, required: []string{"write", "annotationId", "updates"}, stated: []string{"write", "annotationId", "updates", "refused"}, fixed: map[string]string{"write": "\"annotationUpdated\""}, into: &v.AnnotationUpdated},
+		{kind: kindObject, required: []string{"write", "annotationId"}, stated: []string{"write", "annotationId"}, fixed: map[string]string{"write": "\"annotationDeleted\""}, into: &v.AnnotationDeleted},
+		{kind: kindObject, required: []string{"write", "conversationId", "turnId", "resourceId", "created"}, stated: []string{"write", "conversationId", "turnId", "priorTurnId", "resourceId", "created", "refused"}, fixed: map[string]string{"write": "\"turnStored\""}, into: &v.TurnStored},
+		{kind: kindObject, required: []string{"write", "conversationId", "resourceIds"}, stated: []string{"write", "conversationId", "resourceIds", "refused"}, fixed: map[string]string{"write": "\"textsGiven\""}, into: &v.TextsGiven},
+		{kind: kindObject, required: []string{"write", "conversationId"}, stated: []string{"write", "conversationId"}, fixed: map[string]string{"write": "\"conversationDeleted\""}, into: &v.ConversationDeleted},
+		{kind: kindObject, required: []string{"write"}, stated: []string{"write"}, fixed: map[string]string{"write": "\"cleared\""}, into: &v.Cleared},
 	})
 }
 
@@ -3121,15 +3117,15 @@ type GraphStoreCasesReadsItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *GraphStoreCasesReadsItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"read", "resourceId"}, Stated: []string{"read", "resourceId", "answers"}, Fixed: map[string]string{"read": "\"resourceRead\""}, Into: &v.ResourceRead},
-		{Kind: protocoltable.Object, Required: []string{"read", "entityTypes", "offset", "limit", "answers"}, Stated: []string{"read", "entityTypes", "search", "archived", "offset", "limit", "answers"}, Fixed: map[string]string{"read": "\"resourcesListed\""}, Into: &v.ResourcesListed},
-		{Kind: protocoltable.Object, Required: []string{"read", "annotationId"}, Stated: []string{"read", "annotationId", "answers"}, Fixed: map[string]string{"read": "\"annotationRead\""}, Into: &v.AnnotationRead},
-		{Kind: protocoltable.Object, Required: []string{"read", "resourceId", "answers"}, Stated: []string{"read", "resourceId", "answers"}, Fixed: map[string]string{"read": "\"annotationsOfResource\""}, Into: &v.AnnotationsOfResource},
-		{Kind: protocoltable.Object, Required: []string{"read", "resourceId", "answers"}, Stated: []string{"read", "resourceId", "motivation", "answers"}, Fixed: map[string]string{"read": "\"referencedBy\""}, Into: &v.ReferencedBy},
-		{Kind: protocoltable.Object, Required: []string{"read", "conversationId"}, Stated: []string{"read", "conversationId", "answers"}, Fixed: map[string]string{"read": "\"conversationRead\""}, Into: &v.ConversationRead},
-		{Kind: protocoltable.Object, Required: []string{"read", "resourceId", "answers"}, Stated: []string{"read", "resourceId", "answers"}, Fixed: map[string]string{"read": "\"connections\""}, Into: &v.Connections},
-		{Kind: protocoltable.Object, Required: []string{"read", "answers"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"entityTypesCounted\""}, Into: &v.EntityTypesCounted},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"read", "resourceId"}, stated: []string{"read", "resourceId", "answers"}, fixed: map[string]string{"read": "\"resourceRead\""}, into: &v.ResourceRead},
+		{kind: kindObject, required: []string{"read", "entityTypes", "offset", "limit", "answers"}, stated: []string{"read", "entityTypes", "search", "archived", "offset", "limit", "answers"}, fixed: map[string]string{"read": "\"resourcesListed\""}, into: &v.ResourcesListed},
+		{kind: kindObject, required: []string{"read", "annotationId"}, stated: []string{"read", "annotationId", "answers"}, fixed: map[string]string{"read": "\"annotationRead\""}, into: &v.AnnotationRead},
+		{kind: kindObject, required: []string{"read", "resourceId", "answers"}, stated: []string{"read", "resourceId", "answers"}, fixed: map[string]string{"read": "\"annotationsOfResource\""}, into: &v.AnnotationsOfResource},
+		{kind: kindObject, required: []string{"read", "resourceId", "answers"}, stated: []string{"read", "resourceId", "motivation", "answers"}, fixed: map[string]string{"read": "\"referencedBy\""}, into: &v.ReferencedBy},
+		{kind: kindObject, required: []string{"read", "conversationId"}, stated: []string{"read", "conversationId", "answers"}, fixed: map[string]string{"read": "\"conversationRead\""}, into: &v.ConversationRead},
+		{kind: kindObject, required: []string{"read", "resourceId", "answers"}, stated: []string{"read", "resourceId", "answers"}, fixed: map[string]string{"read": "\"connections\""}, into: &v.Connections},
+		{kind: kindObject, required: []string{"read", "answers"}, stated: []string{"read", "answers"}, fixed: map[string]string{"read": "\"entityTypesCounted\""}, into: &v.EntityTypesCounted},
 	})
 }
 
@@ -3198,13 +3194,13 @@ type IdentifiersLinkCasesNames struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *IdentifiersLinkCasesNames) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"kind"}, Stated: []string{"kind"}, Fixed: map[string]string{"kind": "\"knowledge-base\""}, Into: &v.KnowledgeBase},
-		{Kind: protocoltable.Object, Required: []string{"kind", "resourceId"}, Stated: []string{"kind", "resourceId"}, Fixed: map[string]string{"kind": "\"resource\""}, Into: &v.Resource},
-		{Kind: protocoltable.Object, Required: []string{"kind", "resourceId", "annotationId"}, Stated: []string{"kind", "resourceId", "annotationId"}, Fixed: map[string]string{"kind": "\"annotation\""}, Into: &v.Annotation},
-		{Kind: protocoltable.Object, Required: []string{"kind"}, Stated: []string{"kind"}, Fixed: map[string]string{"kind": "\"vocabulary\""}, Into: &v.Vocabulary},
-		{Kind: protocoltable.Object, Required: []string{"kind", "principalDid"}, Stated: []string{"kind", "principalDid"}, Fixed: map[string]string{"kind": "\"principal\""}, Into: &v.Principal},
-		{Kind: protocoltable.Object, Required: []string{"kind", "conversationId"}, Stated: []string{"kind", "conversationId"}, Fixed: map[string]string{"kind": "\"conversation\""}, Into: &v.Conversation},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"kind"}, stated: []string{"kind"}, fixed: map[string]string{"kind": "\"knowledge-base\""}, into: &v.KnowledgeBase},
+		{kind: kindObject, required: []string{"kind", "resourceId"}, stated: []string{"kind", "resourceId"}, fixed: map[string]string{"kind": "\"resource\""}, into: &v.Resource},
+		{kind: kindObject, required: []string{"kind", "resourceId", "annotationId"}, stated: []string{"kind", "resourceId", "annotationId"}, fixed: map[string]string{"kind": "\"annotation\""}, into: &v.Annotation},
+		{kind: kindObject, required: []string{"kind"}, stated: []string{"kind"}, fixed: map[string]string{"kind": "\"vocabulary\""}, into: &v.Vocabulary},
+		{kind: kindObject, required: []string{"kind", "principalDid"}, stated: []string{"kind", "principalDid"}, fixed: map[string]string{"kind": "\"principal\""}, into: &v.Principal},
+		{kind: kindObject, required: []string{"kind", "conversationId"}, stated: []string{"kind", "conversationId"}, fixed: map[string]string{"kind": "\"conversation\""}, into: &v.Conversation},
 	})
 }
 
@@ -3717,9 +3713,9 @@ type LibrarianKnowledgeGraphCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianKnowledgeGraphCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "resource", "graph", "views", "applied", "waited", "knowledgeGraph"}, Stated: []string{"why", "resource", "depth", "graph", "views", "applied", "waited", "knowledgeGraph"}, Into: &v.Answers},
-		{Kind: protocoltable.Object, Required: []string{"why", "resource", "graph", "views", "applied", "waited", "fails"}, Stated: []string{"why", "resource", "depth", "graph", "views", "applied", "waited", "fails"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "resource", "graph", "views", "applied", "waited", "knowledgeGraph"}, stated: []string{"why", "resource", "depth", "graph", "views", "applied", "waited", "knowledgeGraph"}, into: &v.Answers},
+		{kind: kindObject, required: []string{"why", "resource", "graph", "views", "applied", "waited", "fails"}, stated: []string{"why", "resource", "depth", "graph", "views", "applied", "waited", "fails"}, into: &v.Fails},
 	})
 }
 
@@ -3793,9 +3789,9 @@ type LibrarianPromptCasesTextItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianPromptCasesTextItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.String, Into: &v.String},
-		{Kind: protocoltable.Object, Required: []string{"repeat", "times"}, Stated: []string{"repeat", "times"}, Into: &v.Object},
+	return oneOf(raw, []member{
+		{kind: kindString, into: &v.String},
+		{kind: kindObject, required: []string{"repeat", "times"}, stated: []string{"repeat", "times"}, into: &v.Object},
 	})
 }
 
@@ -3808,9 +3804,9 @@ type LibrarianPromptCasesText struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianPromptCasesText) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.String, Into: &v.String},
-		{Kind: protocoltable.Array, Into: &v.Array},
+	return oneOf(raw, []member{
+		{kind: kindString, into: &v.String},
+		{kind: kindArray, into: &v.Array},
 	})
 }
 
@@ -3916,12 +3912,12 @@ type LibrarianPromptCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianPromptCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Fixed: map[string]string{"prompt": "\"score\""}, Into: &v.Score},
-		{Kind: protocoltable.Object, Required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Fixed: map[string]string{"prompt": "\"relationship\""}, Into: &v.Relationship},
-		{Kind: protocoltable.Object, Required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Fixed: map[string]string{"prompt": "\"resource-summary\""}, Into: &v.ResourceSummary},
-		{Kind: protocoltable.Object, Required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Fixed: map[string]string{"prompt": "\"reference-suggestions\""}, Into: &v.ReferenceSuggestions},
-		{Kind: protocoltable.Object, Required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Fixed: map[string]string{"prompt": "\"annotation-summary\""}, Into: &v.AnnotationSummary},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, fixed: map[string]string{"prompt": "\"score\""}, into: &v.Score},
+		{kind: kindObject, required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, fixed: map[string]string{"prompt": "\"relationship\""}, into: &v.Relationship},
+		{kind: kindObject, required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, fixed: map[string]string{"prompt": "\"resource-summary\""}, into: &v.ResourceSummary},
+		{kind: kindObject, required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, fixed: map[string]string{"prompt": "\"reference-suggestions\""}, into: &v.ReferenceSuggestions},
+		{kind: kindObject, required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, fixed: map[string]string{"prompt": "\"annotation-summary\""}, into: &v.AnnotationSummary},
 	})
 }
 
@@ -3966,9 +3962,9 @@ type LibrarianReplyCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianReplyCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "reader", "elements", "candidates", "scores"}, Stated: []string{"why", "reader", "elements", "candidates", "scores"}, Fixed: map[string]string{"reader": "\"scores\""}, Into: &v.Scores},
-		{Kind: protocoltable.Object, Required: []string{"why", "reader", "elements", "suggestions"}, Stated: []string{"why", "reader", "elements", "suggestions"}, Fixed: map[string]string{"reader": "\"suggestions\""}, Into: &v.Suggestions},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "reader", "elements", "candidates", "scores"}, stated: []string{"why", "reader", "elements", "candidates", "scores"}, fixed: map[string]string{"reader": "\"scores\""}, into: &v.Scores},
+		{kind: kindObject, required: []string{"why", "reader", "elements", "suggestions"}, stated: []string{"why", "reader", "elements", "suggestions"}, fixed: map[string]string{"reader": "\"suggestions\""}, into: &v.Suggestions},
 	})
 }
 
@@ -3992,9 +3988,9 @@ type LibrarianScoreCasesByName struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianScoreCasesByName) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Array, Into: &v.Array},
-		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Into: &v.Object},
+	return oneOf(raw, []member{
+		{kind: kindArray, into: &v.Array},
+		{kind: kindObject, required: []string{"fails"}, stated: []string{"fails"}, into: &v.Object},
 	})
 }
 
@@ -4049,9 +4045,9 @@ type LibrarianScoreCasesVectors struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianScoreCasesVectors) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"hits"}, Stated: []string{"hits"}, Into: &v.Hits},
-		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"hits"}, stated: []string{"hits"}, into: &v.Hits},
+		{kind: kindObject, required: []string{"fails"}, stated: []string{"fails"}, fixed: map[string]string{"fails": "true"}, into: &v.Fails},
 	})
 }
 
@@ -4103,9 +4099,9 @@ type LibrarianScoreCasesModel struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianScoreCasesModel) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"shown", "answers"}, Stated: []string{"shown", "answers"}, Into: &v.Answers},
-		{Kind: protocoltable.Object, Required: []string{"shown", "fails"}, Stated: []string{"shown", "fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"shown", "answers"}, stated: []string{"shown", "answers"}, into: &v.Answers},
+		{kind: kindObject, required: []string{"shown", "fails"}, stated: []string{"shown", "fails"}, fixed: map[string]string{"fails": "true"}, into: &v.Fails},
 	})
 }
 
@@ -4151,9 +4147,9 @@ type LibrarianScoreCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianScoreCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "now", "request", "resources", "graph", "term", "results"}, Stated: []string{"why", "now", "request", "resources", "graph", "vectors", "term", "views", "model", "results"}, Into: &v.Results},
-		{Kind: protocoltable.Object, Required: []string{"why", "now", "request", "resources", "graph", "failed"}, Stated: []string{"why", "now", "request", "resources", "graph", "vectors", "failed"}, Into: &v.Failed},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "now", "request", "resources", "graph", "term", "results"}, stated: []string{"why", "now", "request", "resources", "graph", "vectors", "term", "views", "model", "results"}, into: &v.Results},
+		{kind: kindObject, required: []string{"why", "now", "request", "resources", "graph", "failed"}, stated: []string{"why", "now", "request", "resources", "graph", "vectors", "failed"}, into: &v.Failed},
 	})
 }
 
@@ -4227,9 +4223,9 @@ type LibrarianSearchCasesGraph struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianSearchCasesGraph) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"asked", "answers"}, Stated: []string{"asked", "answers"}, Into: &v.Answers},
-		{Kind: protocoltable.Object, Required: []string{"asked", "fails"}, Stated: []string{"asked", "fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"asked", "answers"}, stated: []string{"asked", "answers"}, into: &v.Answers},
+		{kind: kindObject, required: []string{"asked", "fails"}, stated: []string{"asked", "fails"}, fixed: map[string]string{"fails": "true"}, into: &v.Fails},
 	})
 }
 
@@ -4256,9 +4252,9 @@ type LibrarianSearchCasesEmbedding struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianSearchCasesEmbedding) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"asked", "answers"}, Stated: []string{"asked", "answers"}, Into: &v.Answers},
-		{Kind: protocoltable.Object, Required: []string{"asked", "fails"}, Stated: []string{"asked", "fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"asked", "answers"}, stated: []string{"asked", "answers"}, into: &v.Answers},
+		{kind: kindObject, required: []string{"asked", "fails"}, stated: []string{"asked", "fails"}, fixed: map[string]string{"fails": "true"}, into: &v.Fails},
 	})
 }
 
@@ -4302,9 +4298,9 @@ type LibrarianSearchCasesIndex struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianSearchCasesIndex) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"asked", "answers"}, Stated: []string{"asked", "answers"}, Into: &v.Answers},
-		{Kind: protocoltable.Object, Required: []string{"asked", "fails"}, Stated: []string{"asked", "fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"asked", "answers"}, stated: []string{"asked", "answers"}, into: &v.Answers},
+		{kind: kindObject, required: []string{"asked", "fails"}, stated: []string{"asked", "fails"}, fixed: map[string]string{"fails": "true"}, into: &v.Fails},
 	})
 }
 
@@ -4329,9 +4325,9 @@ type LibrarianSearchCasesItemGraph struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianSearchCasesItemGraph) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"answers"}, Stated: []string{"answers"}, Into: &v.Answers},
-		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"answers"}, stated: []string{"answers"}, into: &v.Answers},
+		{kind: kindObject, required: []string{"fails"}, stated: []string{"fails"}, fixed: map[string]string{"fails": "true"}, into: &v.Fails},
 	})
 }
 
@@ -4373,9 +4369,9 @@ type LibrarianSearchCasesView struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianSearchCasesView) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"answers"}, Stated: []string{"answers"}, Into: &v.Answers},
-		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"answers"}, stated: []string{"answers"}, into: &v.Answers},
+		{kind: kindObject, required: []string{"fails"}, stated: []string{"fails"}, fixed: map[string]string{"fails": "true"}, into: &v.Fails},
 	})
 }
 
@@ -4419,9 +4415,9 @@ type LibrarianSearchCasesSearchSearch struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianSearchCasesSearchSearch) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"filters", "semanticFloor", "page"}, Stated: []string{"filters", "semanticFloor", "page", "graph", "embedding", "index", "hydrated"}, Into: &v.Page},
-		{Kind: protocoltable.Object, Required: []string{"filters", "semanticFloor", "fails"}, Stated: []string{"filters", "semanticFloor", "graph", "embedding", "index", "hydrated", "fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"filters", "semanticFloor", "page"}, stated: []string{"filters", "semanticFloor", "page", "graph", "embedding", "index", "hydrated"}, into: &v.Page},
+		{kind: kindObject, required: []string{"filters", "semanticFloor", "fails"}, stated: []string{"filters", "semanticFloor", "graph", "embedding", "index", "hydrated", "fails"}, fixed: map[string]string{"fails": "true"}, into: &v.Fails},
 	})
 }
 
@@ -4453,9 +4449,9 @@ type LibrarianSearchCasesServedValue struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianSearchCasesServedValue) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"text", "contentType"}, Stated: []string{"text", "contentType"}, Into: &v.Answers},
-		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"text", "contentType"}, stated: []string{"text", "contentType"}, into: &v.Answers},
+		{kind: kindObject, required: []string{"fails"}, stated: []string{"fails"}, fixed: map[string]string{"fails": "true"}, into: &v.Fails},
 	})
 }
 
@@ -4482,9 +4478,9 @@ type LibrarianSearchCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianSearchCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "search"}, Stated: []string{"why", "search"}, Into: &v.Search},
-		{Kind: protocoltable.Object, Required: []string{"why", "preview"}, Stated: []string{"why", "preview"}, Into: &v.Preview},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "search"}, stated: []string{"why", "search"}, into: &v.Search},
+		{kind: kindObject, required: []string{"why", "preview"}, stated: []string{"why", "preview"}, into: &v.Preview},
 	})
 }
 
@@ -4533,9 +4529,9 @@ type LibrarianWindowCasesAroundAround struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianWindowCasesAroundAround) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"text", "window", "context"}, Stated: []string{"text", "selector", "window", "context"}, Into: &v.Context},
-		{Kind: protocoltable.Object, Required: []string{"text", "window", "refused"}, Stated: []string{"text", "selector", "window", "refused"}, Fixed: map[string]string{"refused": "true"}, Into: &v.Refused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"text", "window", "context"}, stated: []string{"text", "selector", "window", "context"}, into: &v.Context},
+		{kind: kindObject, required: []string{"text", "window", "refused"}, stated: []string{"text", "selector", "window", "refused"}, fixed: map[string]string{"refused": "true"}, into: &v.Refused},
 	})
 }
 
@@ -4573,9 +4569,9 @@ type LibrarianWindowCasesGatheredGathered struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianWindowCasesGatheredGathered) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"text", "window", "context"}, Stated: []string{"text", "selector", "window", "context"}, Into: &v.Context},
-		{Kind: protocoltable.Object, Required: []string{"text", "window", "refused"}, Stated: []string{"text", "selector", "window", "refused"}, Fixed: map[string]string{"refused": "true"}, Into: &v.Refused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"text", "window", "context"}, stated: []string{"text", "selector", "window", "context"}, into: &v.Context},
+		{kind: kindObject, required: []string{"text", "window", "refused"}, stated: []string{"text", "selector", "window", "refused"}, fixed: map[string]string{"refused": "true"}, into: &v.Refused},
 	})
 }
 
@@ -4594,9 +4590,9 @@ type LibrarianWindowCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *LibrarianWindowCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "around"}, Stated: []string{"why", "around"}, Into: &v.Around},
-		{Kind: protocoltable.Object, Required: []string{"why", "gathered"}, Stated: []string{"why", "gathered"}, Into: &v.Gathered},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "around"}, stated: []string{"why", "around"}, into: &v.Around},
+		{kind: kindObject, required: []string{"why", "gathered"}, stated: []string{"why", "gathered"}, into: &v.Gathered},
 	})
 }
 
@@ -4768,9 +4764,9 @@ type ResourcesReaderCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *ResourcesReaderCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "resource", "entityTypes"}, Stated: []string{"why", "resource", "primaryRepresentation", "primaryMediaType", "entityTypes"}, Into: &v.Read},
-		{Kind: protocoltable.Object, Required: []string{"why", "resource", "refused", "member", "reason"}, Stated: []string{"why", "resource", "refused", "member", "reason"}, Fixed: map[string]string{"refused": "true"}, Into: &v.Refused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "resource", "entityTypes"}, stated: []string{"why", "resource", "primaryRepresentation", "primaryMediaType", "entityTypes"}, into: &v.Read},
+		{kind: kindObject, required: []string{"why", "resource", "refused", "member", "reason"}, stated: []string{"why", "resource", "refused", "member", "reason"}, fixed: map[string]string{"refused": "true"}, into: &v.Refused},
 	})
 }
 
@@ -4834,12 +4830,12 @@ type RetryCasesRulesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *RetryCasesRulesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "rule", "status", "retries"}, Stated: []string{"why", "rule", "status", "retries"}, Fixed: map[string]string{"rule": "\"boot\""}, Into: &v.Boot},
-		{Kind: protocoltable.Object, Required: []string{"why", "rule", "status", "retries"}, Stated: []string{"why", "rule", "status", "retries"}, Fixed: map[string]string{"rule": "\"job\""}, Into: &v.Job},
-		{Kind: protocoltable.Object, Required: []string{"why", "rule", "retries"}, Stated: []string{"why", "rule", "status", "method", "keyed", "retries"}, Fixed: map[string]string{"rule": "\"transport\""}, Into: &v.Transport},
-		{Kind: protocoltable.Object, Required: []string{"why", "rule", "retries"}, Stated: []string{"why", "rule", "status", "retries"}, Fixed: map[string]string{"rule": "\"refresh\""}, Into: &v.Refresh},
-		{Kind: protocoltable.Object, Required: []string{"why", "rule", "code", "retries"}, Stated: []string{"why", "rule", "code", "retries"}, Fixed: map[string]string{"rule": "\"follow\""}, Into: &v.Follow},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "rule", "status", "retries"}, stated: []string{"why", "rule", "status", "retries"}, fixed: map[string]string{"rule": "\"boot\""}, into: &v.Boot},
+		{kind: kindObject, required: []string{"why", "rule", "status", "retries"}, stated: []string{"why", "rule", "status", "retries"}, fixed: map[string]string{"rule": "\"job\""}, into: &v.Job},
+		{kind: kindObject, required: []string{"why", "rule", "retries"}, stated: []string{"why", "rule", "status", "method", "keyed", "retries"}, fixed: map[string]string{"rule": "\"transport\""}, into: &v.Transport},
+		{kind: kindObject, required: []string{"why", "rule", "retries"}, stated: []string{"why", "rule", "status", "retries"}, fixed: map[string]string{"rule": "\"refresh\""}, into: &v.Refresh},
+		{kind: kindObject, required: []string{"why", "rule", "code", "retries"}, stated: []string{"why", "rule", "code", "retries"}, fixed: map[string]string{"rule": "\"follow\""}, into: &v.Follow},
 	})
 }
 
@@ -4948,12 +4944,12 @@ type SessionCacheCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *SessionCacheCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "kept"}, Stated: []string{"name", "query", "stored", "storedText", "kept"}, Fixed: map[string]string{"query": "\"resource\""}, Into: &v.Resource},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "kept"}, Stated: []string{"name", "query", "stored", "storedText", "kept"}, Fixed: map[string]string{"query": "\"annotations\""}, Into: &v.Annotations},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "kept"}, Stated: []string{"name", "query", "stored", "storedText", "kept"}, Fixed: map[string]string{"query": "\"annotation\""}, Into: &v.Annotation},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "kept"}, Stated: []string{"name", "query", "stored", "storedText", "kept"}, Fixed: map[string]string{"query": "\"entityTypes\""}, Into: &v.EntityTypes},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "kept"}, Stated: []string{"name", "query", "stored", "storedText", "kept"}, Fixed: map[string]string{"query": "\"tagSchemas\""}, Into: &v.TagSchemas},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"name", "query", "kept"}, stated: []string{"name", "query", "stored", "storedText", "kept"}, fixed: map[string]string{"query": "\"resource\""}, into: &v.Resource},
+		{kind: kindObject, required: []string{"name", "query", "kept"}, stated: []string{"name", "query", "stored", "storedText", "kept"}, fixed: map[string]string{"query": "\"annotations\""}, into: &v.Annotations},
+		{kind: kindObject, required: []string{"name", "query", "kept"}, stated: []string{"name", "query", "stored", "storedText", "kept"}, fixed: map[string]string{"query": "\"annotation\""}, into: &v.Annotation},
+		{kind: kindObject, required: []string{"name", "query", "kept"}, stated: []string{"name", "query", "stored", "storedText", "kept"}, fixed: map[string]string{"query": "\"entityTypes\""}, into: &v.EntityTypes},
+		{kind: kindObject, required: []string{"name", "query", "kept"}, stated: []string{"name", "query", "stored", "storedText", "kept"}, fixed: map[string]string{"query": "\"tagSchemas\""}, into: &v.TagSchemas},
 	})
 }
 
@@ -5116,12 +5112,12 @@ type SessionCacheCasesWritesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *SessionCacheCasesWritesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"resource\""}, Into: &v.Resource},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"annotations\""}, Into: &v.Annotations},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"annotation\""}, Into: &v.Annotation},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"entityTypes\""}, Into: &v.EntityTypes},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"tagSchemas\""}, Into: &v.TagSchemas},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"name", "query", "held", "written"}, stated: []string{"name", "query", "held", "written"}, fixed: map[string]string{"query": "\"resource\""}, into: &v.Resource},
+		{kind: kindObject, required: []string{"name", "query", "held", "written"}, stated: []string{"name", "query", "held", "written"}, fixed: map[string]string{"query": "\"annotations\""}, into: &v.Annotations},
+		{kind: kindObject, required: []string{"name", "query", "held", "written"}, stated: []string{"name", "query", "held", "written"}, fixed: map[string]string{"query": "\"annotation\""}, into: &v.Annotation},
+		{kind: kindObject, required: []string{"name", "query", "held", "written"}, stated: []string{"name", "query", "held", "written"}, fixed: map[string]string{"query": "\"entityTypes\""}, into: &v.EntityTypes},
+		{kind: kindObject, required: []string{"name", "query", "held", "written"}, stated: []string{"name", "query", "held", "written"}, fixed: map[string]string{"query": "\"tagSchemas\""}, into: &v.TagSchemas},
 	})
 }
 
@@ -5293,12 +5289,12 @@ type SessionCacheCasesRefusedWritesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *SessionCacheCasesRefusedWritesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"resource\""}, Into: &v.Resource},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"annotations\""}, Into: &v.Annotations},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"annotation\""}, Into: &v.Annotation},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"entityTypes\""}, Into: &v.EntityTypes},
-		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"tagSchemas\""}, Into: &v.TagSchemas},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"name", "query", "held", "written"}, stated: []string{"name", "query", "held", "written"}, fixed: map[string]string{"query": "\"resource\""}, into: &v.Resource},
+		{kind: kindObject, required: []string{"name", "query", "held", "written"}, stated: []string{"name", "query", "held", "written"}, fixed: map[string]string{"query": "\"annotations\""}, into: &v.Annotations},
+		{kind: kindObject, required: []string{"name", "query", "held", "written"}, stated: []string{"name", "query", "held", "written"}, fixed: map[string]string{"query": "\"annotation\""}, into: &v.Annotation},
+		{kind: kindObject, required: []string{"name", "query", "held", "written"}, stated: []string{"name", "query", "held", "written"}, fixed: map[string]string{"query": "\"entityTypes\""}, into: &v.EntityTypes},
+		{kind: kindObject, required: []string{"name", "query", "held", "written"}, stated: []string{"name", "query", "held", "written"}, fixed: map[string]string{"query": "\"tagSchemas\""}, into: &v.TagSchemas},
 	})
 }
 
@@ -5991,9 +5987,9 @@ type SessionRegistryErrorsCasesSaidItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *SessionRegistryErrorsCasesSaidItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"own"}, Stated: []string{"own"}, Into: &v.Own},
-		{Kind: protocoltable.Object, Required: []string{"transport", "message"}, Stated: []string{"transport", "message"}, Into: &v.Transport},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"own"}, stated: []string{"own"}, into: &v.Own},
+		{kind: kindObject, required: []string{"transport", "message"}, stated: []string{"transport", "message"}, into: &v.Transport},
 	})
 }
 
@@ -6315,9 +6311,9 @@ type SmelterExtractionCasesBytes struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *SmelterExtractionCasesBytes) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"utf8"}, Stated: []string{"utf8"}, Into: &v.Utf8},
-		{Kind: protocoltable.Object, Required: []string{"length"}, Stated: []string{"length"}, Into: &v.Length},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"utf8"}, stated: []string{"utf8"}, into: &v.Utf8},
+		{kind: kindObject, required: []string{"length"}, stated: []string{"length"}, into: &v.Length},
 	})
 }
 
@@ -6339,10 +6335,10 @@ type SmelterExtractionCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *SmelterExtractionCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words"}, Stated: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent", "rows", "unreadPages"}, Into: &v.Read},
-		{Kind: protocoltable.Object, Required: []string{"why", "fixture", "declined"}, Stated: []string{"why", "fixture", "declined"}, Into: &v.FileDeclined},
-		{Kind: protocoltable.Object, Required: []string{"why", "bytes", "declined"}, Stated: []string{"why", "bytes", "declined"}, Into: &v.BytesDeclined},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words"}, stated: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent", "rows", "unreadPages"}, into: &v.Read},
+		{kind: kindObject, required: []string{"why", "fixture", "declined"}, stated: []string{"why", "fixture", "declined"}, into: &v.FileDeclined},
+		{kind: kindObject, required: []string{"why", "bytes", "declined"}, stated: []string{"why", "bytes", "declined"}, into: &v.BytesDeclined},
 	})
 }
 
@@ -6465,14 +6461,14 @@ type SmelterReconcileCasesWorkItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *SmelterReconcileCasesWorkItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"kind", "resource"}, Stated: []string{"kind", "resource"}, Fixed: map[string]string{"kind": "\"embed\""}, Into: &v.Embed},
-		{Kind: protocoltable.Object, Required: []string{"kind", "resource"}, Stated: []string{"kind", "resource"}, Fixed: map[string]string{"kind": "\"restamp\""}, Into: &v.Restamp},
-		{Kind: protocoltable.Object, Required: []string{"kind", "resource"}, Stated: []string{"kind", "resource"}, Fixed: map[string]string{"kind": "\"reanchor\""}, Into: &v.Reanchor},
-		{Kind: protocoltable.Object, Required: []string{"kind", "resource"}, Stated: []string{"kind", "resource"}, Fixed: map[string]string{"kind": "\"purge\""}, Into: &v.Purge},
-		{Kind: protocoltable.Object, Required: []string{"kind", "annotation", "resource"}, Stated: []string{"kind", "annotation", "resource"}, Fixed: map[string]string{"kind": "\"embed-annotation\""}, Into: &v.EmbedAnnotation},
-		{Kind: protocoltable.Object, Required: []string{"kind", "annotation"}, Stated: []string{"kind", "annotation"}, Fixed: map[string]string{"kind": "\"purge-annotation\""}, Into: &v.PurgeAnnotation},
-		{Kind: protocoltable.Object, Required: []string{"kind", "annotation", "resource"}, Stated: []string{"kind", "annotation", "resource"}, Fixed: map[string]string{"kind": "\"restamp-annotation\""}, Into: &v.RestampAnnotation},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"kind", "resource"}, stated: []string{"kind", "resource"}, fixed: map[string]string{"kind": "\"embed\""}, into: &v.Embed},
+		{kind: kindObject, required: []string{"kind", "resource"}, stated: []string{"kind", "resource"}, fixed: map[string]string{"kind": "\"restamp\""}, into: &v.Restamp},
+		{kind: kindObject, required: []string{"kind", "resource"}, stated: []string{"kind", "resource"}, fixed: map[string]string{"kind": "\"reanchor\""}, into: &v.Reanchor},
+		{kind: kindObject, required: []string{"kind", "resource"}, stated: []string{"kind", "resource"}, fixed: map[string]string{"kind": "\"purge\""}, into: &v.Purge},
+		{kind: kindObject, required: []string{"kind", "annotation", "resource"}, stated: []string{"kind", "annotation", "resource"}, fixed: map[string]string{"kind": "\"embed-annotation\""}, into: &v.EmbedAnnotation},
+		{kind: kindObject, required: []string{"kind", "annotation"}, stated: []string{"kind", "annotation"}, fixed: map[string]string{"kind": "\"purge-annotation\""}, into: &v.PurgeAnnotation},
+		{kind: kindObject, required: []string{"kind", "annotation", "resource"}, stated: []string{"kind", "annotation", "resource"}, fixed: map[string]string{"kind": "\"restamp-annotation\""}, into: &v.RestampAnnotation},
 	})
 }
 
@@ -6586,11 +6582,11 @@ type StackCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *StackCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "schema", "base", "patch", "verdict"}, Stated: []string{"why", "schema", "base", "patch", "verdict"}, Fixed: map[string]string{"verdict": "\"accepted\""}, Into: &v.PatchAccepted},
-		{Kind: protocoltable.Object, Required: []string{"why", "schema", "base", "patch", "verdict", "at", "reason"}, Stated: []string{"why", "schema", "base", "patch", "verdict", "at", "reason"}, Fixed: map[string]string{"verdict": "\"refused\""}, Into: &v.PatchRefused},
-		{Kind: protocoltable.Object, Required: []string{"why", "schema", "document", "verdict"}, Stated: []string{"why", "schema", "document", "verdict"}, Fixed: map[string]string{"verdict": "\"accepted\""}, Into: &v.DocumentAccepted},
-		{Kind: protocoltable.Object, Required: []string{"why", "schema", "document", "verdict", "at", "reason"}, Stated: []string{"why", "schema", "document", "verdict", "at", "reason"}, Fixed: map[string]string{"verdict": "\"refused\""}, Into: &v.DocumentRefused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "schema", "base", "patch", "verdict"}, stated: []string{"why", "schema", "base", "patch", "verdict"}, fixed: map[string]string{"verdict": "\"accepted\""}, into: &v.PatchAccepted},
+		{kind: kindObject, required: []string{"why", "schema", "base", "patch", "verdict", "at", "reason"}, stated: []string{"why", "schema", "base", "patch", "verdict", "at", "reason"}, fixed: map[string]string{"verdict": "\"refused\""}, into: &v.PatchRefused},
+		{kind: kindObject, required: []string{"why", "schema", "document", "verdict"}, stated: []string{"why", "schema", "document", "verdict"}, fixed: map[string]string{"verdict": "\"accepted\""}, into: &v.DocumentAccepted},
+		{kind: kindObject, required: []string{"why", "schema", "document", "verdict", "at", "reason"}, stated: []string{"why", "schema", "document", "verdict", "at", "reason"}, fixed: map[string]string{"verdict": "\"refused\""}, into: &v.DocumentRefused},
 	})
 }
 
@@ -6669,9 +6665,9 @@ type TextDecodeCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *TextDecodeCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "contentType", "bytes", "text"}, Stated: []string{"why", "contentType", "bytes", "text"}, Into: &v.Text},
-		{Kind: protocoltable.Object, Required: []string{"why", "contentType", "bytes", "refused"}, Stated: []string{"why", "contentType", "bytes", "refused"}, Into: &v.Refused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "contentType", "bytes", "text"}, stated: []string{"why", "contentType", "bytes", "text"}, into: &v.Text},
+		{kind: kindObject, required: []string{"why", "contentType", "bytes", "refused"}, stated: []string{"why", "contentType", "bytes", "refused"}, into: &v.Refused},
 	})
 }
 
@@ -6713,10 +6709,10 @@ type TextEncodingCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *TextEncodingCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"encoding", "labels", "everyByte"}, Stated: []string{"encoding", "labels", "everyByte"}, Into: &v.EveryByte},
-		{Kind: protocoltable.Object, Required: []string{"encoding", "labels", "bytes", "text"}, Stated: []string{"encoding", "labels", "bytes", "text"}, Into: &v.Bytes},
-		{Kind: protocoltable.Object, Required: []string{"encoding", "labels", "refused"}, Stated: []string{"encoding", "labels", "refused"}, Fixed: map[string]string{"refused": "true"}, Into: &v.Refused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"encoding", "labels", "everyByte"}, stated: []string{"encoding", "labels", "everyByte"}, into: &v.EveryByte},
+		{kind: kindObject, required: []string{"encoding", "labels", "bytes", "text"}, stated: []string{"encoding", "labels", "bytes", "text"}, into: &v.Bytes},
+		{kind: kindObject, required: []string{"encoding", "labels", "refused"}, stated: []string{"encoding", "labels", "refused"}, fixed: map[string]string{"refused": "true"}, into: &v.Refused},
 	})
 }
 
@@ -7096,14 +7092,14 @@ type VectorsPayloadCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *VectorsPayloadCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "resourceStored"}, Stated: []string{"why", "resourceStored"}, Into: &v.ResourceStored},
-		{Kind: protocoltable.Object, Required: []string{"why", "annotationStored"}, Stated: []string{"why", "annotationStored"}, Into: &v.AnnotationStored},
-		{Kind: protocoltable.Object, Required: []string{"why", "declineStored"}, Stated: []string{"why", "declineStored"}, Into: &v.DeclineStored},
-		{Kind: protocoltable.Object, Required: []string{"why", "stampRead"}, Stated: []string{"why", "stampRead"}, Into: &v.StampRead},
-		{Kind: protocoltable.Object, Required: []string{"why", "annotationStampRead"}, Stated: []string{"why", "annotationStampRead"}, Into: &v.AnnotationStampRead},
-		{Kind: protocoltable.Object, Required: []string{"why", "resultRead"}, Stated: []string{"why", "resultRead"}, Into: &v.ResultRead},
-		{Kind: protocoltable.Object, Required: []string{"why", "collectionsNamed"}, Stated: []string{"why", "collectionsNamed"}, Into: &v.CollectionsNamed},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "resourceStored"}, stated: []string{"why", "resourceStored"}, into: &v.ResourceStored},
+		{kind: kindObject, required: []string{"why", "annotationStored"}, stated: []string{"why", "annotationStored"}, into: &v.AnnotationStored},
+		{kind: kindObject, required: []string{"why", "declineStored"}, stated: []string{"why", "declineStored"}, into: &v.DeclineStored},
+		{kind: kindObject, required: []string{"why", "stampRead"}, stated: []string{"why", "stampRead"}, into: &v.StampRead},
+		{kind: kindObject, required: []string{"why", "annotationStampRead"}, stated: []string{"why", "annotationStampRead"}, into: &v.AnnotationStampRead},
+		{kind: kindObject, required: []string{"why", "resultRead"}, stated: []string{"why", "resultRead"}, into: &v.ResultRead},
+		{kind: kindObject, required: []string{"why", "collectionsNamed"}, stated: []string{"why", "collectionsNamed"}, into: &v.CollectionsNamed},
 	})
 }
 
@@ -7235,16 +7231,16 @@ type VectorsStoreCasesWritesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *VectorsStoreCasesWritesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"write", "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes"}, Stated: []string{"write", "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes", "machineRead"}, Fixed: map[string]string{"write": "\"resourcePut\"", "machineRead": "true"}, Into: &v.ResourcePut},
-		{Kind: protocoltable.Object, Required: []string{"write", "annotationId", "resourceId", "motivation", "entityTypes", "text", "embedding"}, Stated: []string{"write", "annotationId", "resourceId", "motivation", "entityTypes", "text", "embedding", "machineRead"}, Fixed: map[string]string{"write": "\"annotationPut\"", "machineRead": "true"}, Into: &v.AnnotationPut},
-		{Kind: protocoltable.Object, Required: []string{"write", "resourceId", "entityTypes"}, Stated: []string{"write", "resourceId", "entityTypes"}, Fixed: map[string]string{"write": "\"entityTypesRewritten\""}, Into: &v.EntityTypesRewritten},
-		{Kind: protocoltable.Object, Required: []string{"write", "annotationId", "entityTypes"}, Stated: []string{"write", "annotationId", "entityTypes"}, Fixed: map[string]string{"write": "\"annotationEntityTypesRewritten\""}, Into: &v.AnnotationEntityTypesRewritten},
-		{Kind: protocoltable.Object, Required: []string{"write", "resourceId"}, Stated: []string{"write", "resourceId"}, Fixed: map[string]string{"write": "\"resourceDeleted\""}, Into: &v.ResourceDeleted},
-		{Kind: protocoltable.Object, Required: []string{"write", "annotationId"}, Stated: []string{"write", "annotationId"}, Fixed: map[string]string{"write": "\"annotationDeleted\""}, Into: &v.AnnotationDeleted},
-		{Kind: protocoltable.Object, Required: []string{"write", "resourceId"}, Stated: []string{"write", "resourceId"}, Fixed: map[string]string{"write": "\"annotationsOfResourceDeleted\""}, Into: &v.AnnotationsOfResourceDeleted},
-		{Kind: protocoltable.Object, Required: []string{"write", "resourceId", "contentChecksum", "mediaType", "reason"}, Stated: []string{"write", "resourceId", "contentChecksum", "mediaType", "reason"}, Fixed: map[string]string{"write": "\"resourceDeclined\""}, Into: &v.ResourceDeclined},
-		{Kind: protocoltable.Object, Required: []string{"write", "stamp"}, Stated: []string{"write", "stamp"}, Fixed: map[string]string{"write": "\"madeAnew\""}, Into: &v.MadeAnew},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"write", "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes"}, stated: []string{"write", "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes", "machineRead"}, fixed: map[string]string{"write": "\"resourcePut\"", "machineRead": "true"}, into: &v.ResourcePut},
+		{kind: kindObject, required: []string{"write", "annotationId", "resourceId", "motivation", "entityTypes", "text", "embedding"}, stated: []string{"write", "annotationId", "resourceId", "motivation", "entityTypes", "text", "embedding", "machineRead"}, fixed: map[string]string{"write": "\"annotationPut\"", "machineRead": "true"}, into: &v.AnnotationPut},
+		{kind: kindObject, required: []string{"write", "resourceId", "entityTypes"}, stated: []string{"write", "resourceId", "entityTypes"}, fixed: map[string]string{"write": "\"entityTypesRewritten\""}, into: &v.EntityTypesRewritten},
+		{kind: kindObject, required: []string{"write", "annotationId", "entityTypes"}, stated: []string{"write", "annotationId", "entityTypes"}, fixed: map[string]string{"write": "\"annotationEntityTypesRewritten\""}, into: &v.AnnotationEntityTypesRewritten},
+		{kind: kindObject, required: []string{"write", "resourceId"}, stated: []string{"write", "resourceId"}, fixed: map[string]string{"write": "\"resourceDeleted\""}, into: &v.ResourceDeleted},
+		{kind: kindObject, required: []string{"write", "annotationId"}, stated: []string{"write", "annotationId"}, fixed: map[string]string{"write": "\"annotationDeleted\""}, into: &v.AnnotationDeleted},
+		{kind: kindObject, required: []string{"write", "resourceId"}, stated: []string{"write", "resourceId"}, fixed: map[string]string{"write": "\"annotationsOfResourceDeleted\""}, into: &v.AnnotationsOfResourceDeleted},
+		{kind: kindObject, required: []string{"write", "resourceId", "contentChecksum", "mediaType", "reason"}, stated: []string{"write", "resourceId", "contentChecksum", "mediaType", "reason"}, fixed: map[string]string{"write": "\"resourceDeclined\""}, into: &v.ResourceDeclined},
+		{kind: kindObject, required: []string{"write", "stamp"}, stated: []string{"write", "stamp"}, fixed: map[string]string{"write": "\"madeAnew\""}, into: &v.MadeAnew},
 	})
 }
 
@@ -7400,16 +7396,16 @@ type VectorsStoreCasesReadsItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *VectorsStoreCasesReadsItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"read", "embedding", "limit", "answers"}, Stated: []string{"read", "embedding", "limit", "scoreThreshold", "filter", "answers"}, Fixed: map[string]string{"read": "\"resourcesSearched\""}, Into: &v.ResourcesSearched},
-		{Kind: protocoltable.Object, Required: []string{"read", "embedding", "limit", "answers"}, Stated: []string{"read", "embedding", "limit", "scoreThreshold", "filter", "answers"}, Fixed: map[string]string{"read": "\"annotationsSearched\""}, Into: &v.AnnotationsSearched},
-		{Kind: protocoltable.Object, Required: []string{"read", "resourceId", "limit", "answers"}, Stated: []string{"read", "resourceId", "limit", "scoreThreshold", "filter", "answers"}, Fixed: map[string]string{"read": "\"searchedByResource\""}, Into: &v.SearchedByResource},
-		{Kind: protocoltable.Object, Required: []string{"read", "answers"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"counted\""}, Into: &v.Counted},
-		{Kind: protocoltable.Object, Required: []string{"read", "answers"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"stampsListed\""}, Into: &v.StampsListed},
-		{Kind: protocoltable.Object, Required: []string{"read", "resourceId"}, Stated: []string{"read", "resourceId", "answers"}, Fixed: map[string]string{"read": "\"stampRead\""}, Into: &v.StampRead},
-		{Kind: protocoltable.Object, Required: []string{"read", "answers"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"annotationStampsListed\""}, Into: &v.AnnotationStampsListed},
-		{Kind: protocoltable.Object, Required: []string{"read", "answers"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"declinedListed\""}, Into: &v.DeclinedListed},
-		{Kind: protocoltable.Object, Required: []string{"read"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"indexStampRead\""}, Into: &v.IndexStampRead},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"read", "embedding", "limit", "answers"}, stated: []string{"read", "embedding", "limit", "scoreThreshold", "filter", "answers"}, fixed: map[string]string{"read": "\"resourcesSearched\""}, into: &v.ResourcesSearched},
+		{kind: kindObject, required: []string{"read", "embedding", "limit", "answers"}, stated: []string{"read", "embedding", "limit", "scoreThreshold", "filter", "answers"}, fixed: map[string]string{"read": "\"annotationsSearched\""}, into: &v.AnnotationsSearched},
+		{kind: kindObject, required: []string{"read", "resourceId", "limit", "answers"}, stated: []string{"read", "resourceId", "limit", "scoreThreshold", "filter", "answers"}, fixed: map[string]string{"read": "\"searchedByResource\""}, into: &v.SearchedByResource},
+		{kind: kindObject, required: []string{"read", "answers"}, stated: []string{"read", "answers"}, fixed: map[string]string{"read": "\"counted\""}, into: &v.Counted},
+		{kind: kindObject, required: []string{"read", "answers"}, stated: []string{"read", "answers"}, fixed: map[string]string{"read": "\"stampsListed\""}, into: &v.StampsListed},
+		{kind: kindObject, required: []string{"read", "resourceId"}, stated: []string{"read", "resourceId", "answers"}, fixed: map[string]string{"read": "\"stampRead\""}, into: &v.StampRead},
+		{kind: kindObject, required: []string{"read", "answers"}, stated: []string{"read", "answers"}, fixed: map[string]string{"read": "\"annotationStampsListed\""}, into: &v.AnnotationStampsListed},
+		{kind: kindObject, required: []string{"read", "answers"}, stated: []string{"read", "answers"}, fixed: map[string]string{"read": "\"declinedListed\""}, into: &v.DeclinedListed},
+		{kind: kindObject, required: []string{"read"}, stated: []string{"read", "answers"}, fixed: map[string]string{"read": "\"indexStampRead\""}, into: &v.IndexStampRead},
 	})
 }
 
@@ -7544,9 +7540,9 @@ type WorkerChunkPlanCasesWorkerFailureClassCasesStatus struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerChunkPlanCasesWorkerFailureClassCasesStatus) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Int, Into: &v.Integer},
-		{Kind: protocoltable.String, Into: &v.String},
+	return oneOf(raw, []member{
+		{kind: kindInt, into: &v.Integer},
+		{kind: kindString, into: &v.String},
 	})
 }
 
@@ -7588,9 +7584,9 @@ type WorkerChunkPlanCasesRecovered struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerChunkPlanCasesRecovered) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Int, Into: &v.Integer},
-		{Kind: protocoltable.String, Constant: "\"uncut\"", Into: &v.String},
+	return oneOf(raw, []member{
+		{kind: kindInt, into: &v.Integer},
+		{kind: kindString, constant: "\"uncut\"", into: &v.String},
 	})
 }
 
@@ -7667,9 +7663,9 @@ type WorkerChunkPlanCasesRepliesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerChunkPlanCasesRepliesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"items"}, Stated: []string{"items", "outputTokens", "counted"}, Into: &v.Items},
-		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"items"}, stated: []string{"items", "outputTokens", "counted"}, into: &v.Items},
+		{kind: kindObject, required: []string{"fails"}, stated: []string{"fails"}, into: &v.Fails},
 	})
 }
 
@@ -7725,13 +7721,13 @@ type WorkerChunkPlanCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerChunkPlanCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "budget"}, Stated: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "budget"}, Fixed: map[string]string{"kind": "\"budget\""}, Into: &v.Budget},
-		{Kind: protocoltable.Object, Required: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "refused"}, Stated: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "refused"}, Fixed: map[string]string{"kind": "\"budget\""}, Into: &v.Refused},
-		{Kind: protocoltable.Object, Required: []string{"kind", "why", "size", "outcome", "bounds", "nextSize"}, Stated: []string{"kind", "why", "size", "outcome", "bounds", "nextSize"}, Fixed: map[string]string{"kind": "\"step\""}, Into: &v.NextSize},
-		{Kind: protocoltable.Object, Required: []string{"kind", "why", "text", "budget", "outcomes", "pieces", "completes"}, Stated: []string{"kind", "why", "text", "budget", "outcomes", "pieces", "completes", "resume"}, Fixed: map[string]string{"kind": "\"walk\""}, Into: &v.Pieces},
-		{Kind: protocoltable.Object, Required: []string{"kind", "why", "piece", "overlap", "replies", "asked", "result"}, Stated: []string{"kind", "why", "piece", "overlap", "replies", "asked", "result"}, Fixed: map[string]string{"kind": "\"descent\""}, Into: &v.Result},
-		{Kind: protocoltable.Object, Required: []string{"kind", "why", "piece", "overlap", "replies", "asked", "raises"}, Stated: []string{"kind", "why", "piece", "overlap", "replies", "asked", "raises"}, Fixed: map[string]string{"kind": "\"descent\""}, Into: &v.Raises},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "budget"}, stated: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "budget"}, fixed: map[string]string{"kind": "\"budget\""}, into: &v.Budget},
+		{kind: kindObject, required: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "refused"}, stated: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "refused"}, fixed: map[string]string{"kind": "\"budget\""}, into: &v.Refused},
+		{kind: kindObject, required: []string{"kind", "why", "size", "outcome", "bounds", "nextSize"}, stated: []string{"kind", "why", "size", "outcome", "bounds", "nextSize"}, fixed: map[string]string{"kind": "\"step\""}, into: &v.NextSize},
+		{kind: kindObject, required: []string{"kind", "why", "text", "budget", "outcomes", "pieces", "completes"}, stated: []string{"kind", "why", "text", "budget", "outcomes", "pieces", "completes", "resume"}, fixed: map[string]string{"kind": "\"walk\""}, into: &v.Pieces},
+		{kind: kindObject, required: []string{"kind", "why", "piece", "overlap", "replies", "asked", "result"}, stated: []string{"kind", "why", "piece", "overlap", "replies", "asked", "result"}, fixed: map[string]string{"kind": "\"descent\""}, into: &v.Result},
+		{kind: kindObject, required: []string{"kind", "why", "piece", "overlap", "replies", "asked", "raises"}, stated: []string{"kind", "why", "piece", "overlap", "replies", "asked", "raises"}, fixed: map[string]string{"kind": "\"descent\""}, into: &v.Raises},
 	})
 }
 
@@ -7815,9 +7811,9 @@ type WorkerFailureClassCasesStatus struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerFailureClassCasesStatus) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Int, Into: &v.Integer},
-		{Kind: protocoltable.String, Into: &v.String},
+	return oneOf(raw, []member{
+		{kind: kindInt, into: &v.Integer},
+		{kind: kindString, into: &v.String},
 	})
 }
 
@@ -7849,9 +7845,9 @@ type WorkerFailureClassCasesFailure struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerFailureClassCasesFailure) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Stated: []string{"name", "stopReason", "aborted", "status", "salvage", "verdict"}, Fixed: map[string]string{"aborted": "true"}, Into: &v.Object},
-		{Kind: protocoltable.String, Into: &v.String},
+	return oneOf(raw, []member{
+		{kind: kindObject, stated: []string{"name", "stopReason", "aborted", "status", "salvage", "verdict"}, fixed: map[string]string{"aborted": "true"}, into: &v.Object},
+		{kind: kindString, into: &v.String},
 	})
 }
 
@@ -7931,9 +7927,9 @@ type WorkerParserCasesReply struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerParserCasesReply) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"elements", "stopReason"}, Stated: []string{"elements", "stopReason"}, Into: &v.Elements},
-		{Kind: protocoltable.Object, Required: []string{"text", "stopReason"}, Stated: []string{"text", "stopReason"}, Into: &v.Text},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"elements", "stopReason"}, stated: []string{"elements", "stopReason"}, into: &v.Elements},
+		{kind: kindObject, required: []string{"text", "stopReason"}, stated: []string{"text", "stopReason"}, into: &v.Text},
 	})
 }
 
@@ -7952,10 +7948,10 @@ type WorkerParserCasesCount struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerParserCasesCount) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"elements", "stopReason"}, Stated: []string{"elements", "stopReason"}, Into: &v.Elements},
-		{Kind: protocoltable.Object, Required: []string{"text", "stopReason"}, Stated: []string{"text", "stopReason"}, Into: &v.Text},
-		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"elements", "stopReason"}, stated: []string{"elements", "stopReason"}, into: &v.Elements},
+		{kind: kindObject, required: []string{"text", "stopReason"}, stated: []string{"text", "stopReason"}, into: &v.Text},
+		{kind: kindObject, required: []string{"fails"}, stated: []string{"fails"}, fixed: map[string]string{"fails": "true"}, into: &v.Fails},
 	})
 }
 
@@ -7988,9 +7984,9 @@ type WorkerParserCasesItemsItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerParserCasesItemsItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"exact", "start", "end"}, Stated: []string{"exact", "start", "end", "prefix", "suffix", "comment", "assessment", "category"}, Into: &v.Passage},
-		{Kind: protocoltable.Object, Required: []string{"exact", "entityType"}, Stated: []string{"exact", "entityType", "prefix", "suffix"}, Into: &v.Mention},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"exact", "start", "end"}, stated: []string{"exact", "start", "end", "prefix", "suffix", "comment", "assessment", "category"}, into: &v.Passage},
+		{kind: kindObject, required: []string{"exact", "entityType"}, stated: []string{"exact", "entityType", "prefix", "suffix"}, into: &v.Mention},
 	})
 }
 
@@ -8035,9 +8031,9 @@ type WorkerParserCasesWorkerFailureClassCasesStatus struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerParserCasesWorkerFailureClassCasesStatus) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Int, Into: &v.Integer},
-		{Kind: protocoltable.String, Into: &v.String},
+	return oneOf(raw, []member{
+		{kind: kindInt, into: &v.Integer},
+		{kind: kindString, into: &v.String},
 	})
 }
 
@@ -8075,9 +8071,9 @@ type WorkerParserCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerParserCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "motivation", "text", "reply", "calls", "read"}, Stated: []string{"why", "motivation", "text", "category", "entityType", "reply", "count", "countCalls", "calls", "read"}, Into: &v.Read},
-		{Kind: protocoltable.Object, Required: []string{"why", "motivation", "text", "reply", "calls", "refused"}, Stated: []string{"why", "motivation", "text", "category", "entityType", "reply", "count", "countCalls", "calls", "refused"}, Into: &v.Refused},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "motivation", "text", "reply", "calls", "read"}, stated: []string{"why", "motivation", "text", "category", "entityType", "reply", "count", "countCalls", "calls", "read"}, into: &v.Read},
+		{kind: kindObject, required: []string{"why", "motivation", "text", "reply", "calls", "refused"}, stated: []string{"why", "motivation", "text", "category", "entityType", "reply", "count", "countCalls", "calls", "refused"}, into: &v.Refused},
 	})
 }
 
@@ -8119,9 +8115,9 @@ type WorkerPromptCasesRequestsItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerPromptCasesRequestsItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"provider", "contextLength", "options"}, Stated: []string{"provider", "contextLength", "options"}, Fixed: map[string]string{"provider": "\"ollama\""}, Into: &v.Ollama},
-		{Kind: protocoltable.Object, Required: []string{"provider", "maxInputTokens", "maxOutputTokens", "maxTokens", "stream"}, Stated: []string{"provider", "maxInputTokens", "maxOutputTokens", "maxTokens", "stream"}, Fixed: map[string]string{"provider": "\"anthropic\""}, Into: &v.Anthropic},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"provider", "contextLength", "options"}, stated: []string{"provider", "contextLength", "options"}, fixed: map[string]string{"provider": "\"ollama\""}, into: &v.Ollama},
+		{kind: kindObject, required: []string{"provider", "maxInputTokens", "maxOutputTokens", "maxTokens", "stream"}, stated: []string{"provider", "maxInputTokens", "maxOutputTokens", "maxTokens", "stream"}, fixed: map[string]string{"provider": "\"anthropic\""}, into: &v.Anthropic},
 	})
 }
 
@@ -8166,9 +8162,9 @@ type WorkerPromptCasesCasesItem struct {
 
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerPromptCasesCasesItem) UnmarshalJSON(raw []byte) error {
-	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "name", "job", "params", "asks", "piece", "prompt", "requests"}, Stated: []string{"why", "name", "job", "params", "schema", "asks", "about", "piece", "prompt", "requests"}, Fixed: map[string]string{"job": "\"mark\""}, Into: &v.Mark},
-		{Kind: protocoltable.Object, Required: []string{"why", "name", "job", "params", "piece", "prompt", "requests"}, Stated: []string{"why", "name", "job", "params", "repair", "piece", "prompt", "requests"}, Fixed: map[string]string{"job": "\"yield\""}, Into: &v.Yield},
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "name", "job", "params", "asks", "piece", "prompt", "requests"}, stated: []string{"why", "name", "job", "params", "schema", "asks", "about", "piece", "prompt", "requests"}, fixed: map[string]string{"job": "\"mark\""}, into: &v.Mark},
+		{kind: kindObject, required: []string{"why", "name", "job", "params", "piece", "prompt", "requests"}, stated: []string{"why", "name", "job", "params", "repair", "piece", "prompt", "requests"}, fixed: map[string]string{"job": "\"yield\""}, into: &v.Yield},
 	})
 }
 
