@@ -28,6 +28,7 @@ import {
   getExactText,
   getTargetSelector,
   getPrimaryMediaType,
+  getPrimaryRepresentation,
   isHighlight,
   isAssessment,
   isReference,
@@ -63,7 +64,8 @@ import type { AnnotationsCollection } from '../../types/annotation-props';
  *   Archivist → event log → SSE → EventBus → sdk cache invalidation → live queries
  */
 interface Props {
-  resource: ResourceDescriptor & { content: string };
+  /** The resource, with the `content` of its display: the decoded text, or the file's address. `undefined` when it could not be had, and then the viewer shows the type and its download: a host waits for content that is still on its way before it mounts the viewer. A text with nothing in it is `''`. */
+  resource: ResourceDescriptor & { content: string | undefined };
   annotations: AnnotationsCollection;
   /** Session for the shown resource — its client mutates/invalidates, its bus feeds annotation events. */
   session: XynologSession | null;
@@ -196,6 +198,7 @@ function ResourceViewerBody({
 
   // The display's media type, as the page and the worker read it — one helper.
   const mimeType = getPrimaryMediaType(resource);
+  const checksum = getPrimaryRepresentation(resource)?.checksum;
 
   // The host's callbacks are read through refs, so a host that passes a new
   // function on every render does not re-create the handlers below, which the
@@ -488,6 +491,7 @@ function ResourceViewerBody({
           {...language}
           content={resource.content}
           mimeType={mimeType}
+          checksum={checksum}
           zoom={zoom}
           resourceUri={resource['@id']}
           annotations={annotationsCollection}
@@ -518,6 +522,7 @@ function ResourceViewerBody({
           {...language}
           content={resource.content}
           mimeType={mimeType}
+          checksum={checksum}
           zoom={zoom}
           resourceUri={resource['@id']}
           annotations={annotationsCollection}

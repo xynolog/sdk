@@ -1,8 +1,8 @@
 //! The gateway's HTTP surface as the transport says it: each operation's
 //! method, path and media types, the headers and the query parameter the
-//! operations name, the members of each upload and the client secret form, a
-//! route's path for what it names, and what a read of a resource's bytes asks
-//! for.
+//! operations name, the one a media token goes in, the members of each upload
+//! and the client secret form, a route's path for what it names, and what a
+//! read of a resource's bytes asks for, by a client or by an address alone.
 //! Sending a form is the transport's own.
 
 use crate::types::{ConversationId, ResourceId, RunId, TurnId};
@@ -50,14 +50,39 @@ const UNRESERVED: &AsciiSet = &NON_ALPHANUMERIC
 /// (`GET_RESOURCE_REPRESENTATION`), path and query: its display's, or, given
 /// a `checksum`, those of the representation that has it.
 pub fn representation_target(resource_id: &ResourceId, checksum: Option<&str>) -> String {
-    let path = GET_RESOURCE_REPRESENTATION.path_for(resource_id);
     match checksum {
-        None => path,
-        Some(checksum) => format!(
-            "{path}?{QUERY_CHECKSUM}={}",
-            utf8_percent_encode(checksum, UNRESERVED)
-        ),
+        None => GET_RESOURCE_REPRESENTATION.path_for(resource_id),
+        Some(checksum) => checksum_target(GET_RESOURCE_REPRESENTATION, resource_id, checksum),
     }
+}
+
+/// What an address that opens one file of a resource asks the gateway for
+/// (`GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN`), path and query: the
+/// representation that has `checksum`, and `token`, a media token for it.
+pub fn representation_target_with_media_token(
+    resource_id: &ResourceId,
+    checksum: &str,
+    token: &str,
+) -> String {
+    format!(
+        "{}&{QUERY_MEDIA_TOKEN}={}",
+        checksum_target(
+            GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN,
+            resource_id,
+            checksum
+        ),
+        utf8_percent_encode(token, UNRESERVED)
+    )
+}
+
+/// The path and query by which `route` reads the representation that has
+/// `checksum`.
+fn checksum_target(route: Route, resource_id: &ResourceId, checksum: &str) -> String {
+    format!(
+        "{}?{QUERY_CHECKSUM}={}",
+        route.path_for(resource_id),
+        utf8_percent_encode(checksum, UNRESERVED)
+    )
 }
 
 #[cfg(test)]
@@ -124,6 +149,15 @@ mod tests {
         assert_eq!(
             super::representation_target(&resource_id, Some("a b&c=d/é")),
             "/resources/res-1?checksum=a%20b%26c%3Dd%2F%C3%A9"
+        );
+    }
+
+    #[test]
+    fn an_address_asks_for_a_checksum_and_then_its_token_each_percent_encoded() {
+        let resource_id = "res-1".parse().expect("an id");
+        assert_eq!(
+            super::representation_target_with_media_token(&resource_id, "a b&c=d/é", "a&b=c+d"),
+            "/api/resources/res-1?checksum=a%20b%26c%3Dd%2F%C3%A9&token=a%26b%3Dc%2Bd"
         );
     }
 }

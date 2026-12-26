@@ -20,7 +20,11 @@ data GatewayOperations = GatewayOperations
     -- naming request is: never sent again, and the token neither renewed nor
     -- quarantined when it is refused.
     getCurrentUserOnce :: Text -> IO UserResponse,
-    getMediaToken :: ResourceId -> IO MediaTokenResponse,
+    -- | The address that opens the one file of the resource that has the
+    -- checksum given, for a reader given an address and nothing else, such as
+    -- a media player. It is good for as long as its answer says, counted from
+    -- when it was asked for, and each call asks for a new one.
+    getMediaUrl :: ResourceId -> Text -> IO MediaUrl,
     getProtectedResourceMetadata :: IO ProtectedResourceMetadata,
     healthCheck :: IO HealthResponse,
     getStatus :: IO StatusResponse

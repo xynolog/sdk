@@ -26,7 +26,7 @@ from xynolog.channels import RESOURCE_SCOPED_CHANNELS
 from xynolog.errors import TransportError, XynologError
 from xynolog.events import Events
 from xynolog.http._withheld import why_unanswered
-from xynolog.http.content import HttpContentTransport
+from xynolog.http.content import HttpContentTransport, path_of
 from xynolog.http.exchange import Exchange, TokenRefresher, refusal
 from xynolog.http.gateway_http import (
     CREATE_MEDIA_TOKEN,
@@ -36,12 +36,16 @@ from xynolog.http.gateway_http import (
     GET_CURRENT_USER,
     GET_HEALTH,
     GET_PROTECTED_RESOURCE_METADATA,
+    GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN,
     GET_STATUS,
+    QUERY_CHECKSUM,
+    QUERY_MEDIA_TOKEN,
     REQUEST_HEADER_IDEMPOTENCY_KEY,
     RESPONSE_HEADER_RETRY_AFTER,
 )
 from xynolog.http.stream import Bookmarks, Stream
 from xynolog.identifiers import ResourceId
+from xynolog.identity import encode_uri_component
 from xynolog.model import json_text
 from xynolog.required import read_as
 from xynolog.retry import BOOT, RetryFacts, retry_after_ms, retry_with_backoff
@@ -67,6 +71,7 @@ from xynolog.types import (
     HealthResponse,
     MediaTokenRequest,
     MediaTokenResponse,
+    MediaUrl,
     ProtectedResourceMetadata,
     StatusResponse,
     UserResponse,
@@ -371,15 +376,18 @@ class HttpTransport(Transport, GatewayOperations):
         return await self._exchange.answer(UserResponse, GET_CURRENT_USER.method, GET_CURRENT_USER.path, resend="if-unanswered")
 
     @override
-    async def get_media_token(self, resource_id: ResourceId) -> MediaTokenResponse:
-        return await self._exchange.answer(
+    async def get_media_url(self, resource_id: ResourceId, checksum: str) -> MediaUrl:
+        minted = await self._exchange.answer(
             MediaTokenResponse,
             CREATE_MEDIA_TOKEN.method,
             CREATE_MEDIA_TOKEN.path,
             headers={"Content-Type": CREATE_MEDIA_TOKEN_SENDS},
-            content=json_text(MediaTokenRequest(resource_id=resource_id).model_dump(mode="json")).encode(),
+            content=json_text(MediaTokenRequest(resource_id=resource_id, checksum=checksum).model_dump(mode="json")).encode(),
             resend="by-the-rule",
         )
+        path = path_of(GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN, {"id": resource_id})
+        query = f"{QUERY_CHECKSUM}={encode_uri_component(checksum)}&{QUERY_MEDIA_TOKEN}={encode_uri_component(minted.token)}"
+        return MediaUrl(url=f"{self._base_url}{path}?{query}", expires_in_seconds=minted.expires_in_seconds)
 
     @override
     async def get_protected_resource_metadata(self) -> ProtectedResourceMetadata:

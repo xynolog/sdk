@@ -87,7 +87,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         "put", "upload", "upload-unsized", "upload-held", "resize-held", "put-representation", "get", "get-stream",
         "graph", "annotations", "anchored-text",
         "put-message", "put-given-text", "conversation", "conversation-run",
-        "health", "status", "current-user", "media-token", "protected-resource-metadata", "sync",
+        "health", "status", "current-user", "media-url", "protected-resource-metadata", "sync",
     )
     override val inTurn = emptySet<String>()
 
@@ -150,7 +150,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         "put-given-text" -> putGivenText(args)
         "conversation" -> answered(current().content.getConversation(conversation(args)))
         "conversation-run" -> answered(current().content.getConversationRun(conversation(args), run(args.text("run"), "run")))
-        "media-token" -> answered(current().transport.getMediaToken(resource(args.text("resource"), "resource")))
+        "media-url" -> answered(current().transport.getMediaUrl(resource(args.text("resource"), "resource"), args.text("checksum")))
         "health" -> answered(current().transport.healthCheck())
         "status" -> answered(current().transport.getStatus())
         "current-user" -> answered(current().transport.getCurrentUser())

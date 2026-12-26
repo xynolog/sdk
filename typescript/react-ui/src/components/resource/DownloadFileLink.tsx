@@ -2,13 +2,14 @@
 
 import type { ResourceId } from '@xynolog/core';
 import type { XynologSession } from '@xynolog/sdk';
-import { useMediaToken } from '../../hooks/useMediaToken';
-import { mediaUrl } from '../../lib/media-url';
+import { useMediaUrl } from '../../hooks/useMediaUrl';
 
 interface Props {
   /** The '@id' of the resource whose bytes to offer. */
   resourceUri: ResourceId;
-  /** Session for that resource — its client mints the media token and supplies the gateway origin. */
+  /** The checksum of the file to offer, its representation's; `undefined` when that states none, and then there is no address to offer. */
+  checksum: string | undefined;
+  /** Session for that resource. Its client is asked for the file's address. */
   session: XynologSession | null;
 }
 
@@ -16,24 +17,20 @@ interface Props {
  * The "Download File" affordance on the unsupported-media fallback, shared by
  * the browse and annotate views.
  *
- * Its own component rather than inline markup for two reasons. The token is a
- * hook, and this fallback is a branch — mounting the component only in that
- * branch keeps every text/image/PDF view from minting a media token it will
- * never use. And the URL rule (absolute + `?token=`) lives in `mediaUrl`,
- * where both views and the viewer page read the same one.
+ * Its own component rather than inline markup, because the address is a hook's
+ * and this fallback is a branch: mounting the component only in that branch
+ * keeps every text, image and PDF view from asking for an address it will
+ * never use.
  *
- * Before the token lands the anchor renders as a disabled button: a tokenless
- * URL is a guaranteed 401, and a link that silently fails is worse than one
- * visibly not ready yet. A client with no `auth` namespace (a host on a bare
- * transport) stays in that state permanently, which is the honest answer —
- * it cannot mint tokens at all.
+ * While there is no address the link is a disabled button: one that silently
+ * fails is worse than one visibly not ready yet. It stays that for a file with
+ * no checksum, and for a client with no `auth` namespace (a host on a bare
+ * transport), since neither can have an address.
  */
-export function DownloadFileLink({ resourceUri, session }: Props) {
-  const client = session?.client ?? null;
-  const { token } = useMediaToken(client, resourceUri);
-  const href = mediaUrl(client, resourceUri, token);
+export function DownloadFileLink({ resourceUri, checksum, session }: Props) {
+  const { url } = useMediaUrl(session?.client ?? null, resourceUri, checksum);
 
-  if (!href) {
+  if (url === undefined) {
     return (
       <button
         type="button"
@@ -46,7 +43,7 @@ export function DownloadFileLink({ resourceUri, session }: Props) {
   }
 
   return (
-    <a href={href} download className="xynolog-button xynolog-button--primary">
+    <a href={url} download className="xynolog-button xynolog-button--primary">
       Download File
     </a>
   );

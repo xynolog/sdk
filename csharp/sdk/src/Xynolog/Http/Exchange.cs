@@ -22,8 +22,16 @@ public sealed partial class HttpTransport
     /// <summary>Reads, without a credential, the gateway's protected resource metadata, which names the authorization
     /// servers it trusts.</summary>
     public Task<ProtectedResourceMetadata> GetProtectedResourceMetadataAsync(CancellationToken cancellation = default) => AnswerAsync<ProtectedResourceMetadata>(GatewayRoute.GetProtectedResourceMetadata.Method, GatewayRoute.GetProtectedResourceMetadata.Path, authenticated: false, cancellation: cancellation);
-    /// <summary>Asks the gateway for a token that grants access to one resource's media.</summary>
-    public Task<MediaTokenResponse> GetMediaTokenAsync(ResourceId resource, CancellationToken cancellation = default) => AnswerAsync<MediaTokenResponse>(GatewayRoute.CreateMediaToken.Method, GatewayRoute.CreateMediaToken.Path, () => JsonContent.Create(new MediaTokenRequest { ResourceId = resource }), cancellation: cancellation);
+    /// <summary>Asks the gateway for a media token, and gives the address made of it: the one that opens the file of
+    /// <paramref name="resource"/> that has <paramref name="checksum"/>, for what is given an address and nothing else,
+    /// such as an image, a media player or a download link. It is good for its <see cref="MediaUrl.ExpiresInSeconds"/>,
+    /// counted from the call. Each call asks for a new one.</summary>
+    public async Task<MediaUrl> GetMediaUrlAsync(ResourceId resource, string checksum, CancellationToken cancellation = default)
+    {
+        var minted = await AnswerAsync<MediaTokenResponse>(GatewayRoute.CreateMediaToken.Method, GatewayRoute.CreateMediaToken.Path,
+            () => JsonContent.Create(new MediaTokenRequest { ResourceId = resource, Checksum = checksum }), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+        return new MediaUrl { Url = BaseUrl + HttpContentTransport.MediaPath(resource, checksum, minted.Token), ExpiresInSeconds = minted.ExpiresInSeconds };
+    }
 
     internal async Task<T> AnswerAsync<T>(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, CancellationToken cancellation = default, Resend resend = Resend.AsTheRuleSays) where T : class
     {

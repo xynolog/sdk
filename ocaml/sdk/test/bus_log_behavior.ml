@@ -137,7 +137,7 @@ let linger () =
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
       ~client_id:"linger-test"
       ~key:(fun () -> "linger-key")
-      ~call ~global:[] ~on_event:ignore ()
+      ~gateway:Unread_gateway.address ~call ~global:[] ~on_event:ignore ()
   in
   settle ();
   let _release =
@@ -217,7 +217,7 @@ let received_traced () =
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
       ~client_id:"received-test"
       ~key:(fun () -> "received-key")
-      ~call ~global:[] ~on_event:ignore ()
+      ~gateway:Unread_gateway.address ~call ~global:[] ~on_event:ignore ()
   in
   settle ();
   let stream =
@@ -387,7 +387,7 @@ let requests ?(around = fun made -> made ()) made =
   let http =
     Http_wire.make ~timing:Client_timing.transport_defaults ~clock ~session
       ~key:(fun () -> "upload-key")
-      ~on_error:ignore ~call ()
+      ~on_error:ignore ~gateway:Unread_gateway.address ~call ()
   in
   let lines = captured (fun () -> around (fun () -> made http)) in
   Session.close session;

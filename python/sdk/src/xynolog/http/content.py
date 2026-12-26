@@ -86,7 +86,7 @@ from xynolog.types import (
     UploadProgressStarted,
 )
 
-__all__ = ["HttpContentTransport", "form_of"]
+__all__ = ["HttpContentTransport", "form_of", "path_of"]
 
 # How much of an upload's body is handed to the connection at a time: the grain its progress is reported in.
 _UPLOAD_PIECE_BYTES: Final = 64 * 1024
@@ -206,7 +206,7 @@ def _of_a_resource(request: PutBinaryRequest) -> _Uploading:
 def _of_a_representation(resource_id: ResourceId, request: PutRepresentationRequest) -> _Uploading:
     return _Uploading(
         route=UPLOAD_REPRESENTATION,
-        path=_path_of(UPLOAD_REPRESENTATION, {"id": resource_id}),
+        path=path_of(UPLOAD_REPRESENTATION, {"id": resource_id}),
         sends=UPLOAD_REPRESENTATION_SENDS,
         form=RepresentationUpload,
         texts=_texts_of(request),
@@ -226,7 +226,7 @@ def _of_a_message(conversation_id: ConversationId, turn_id: TurnId, request: Put
     }
     return _Uploading(
         route=UPLOAD_MESSAGE,
-        path=_path_of(UPLOAD_MESSAGE, {"conversationId": conversation_id, "turnId": turn_id}),
+        path=path_of(UPLOAD_MESSAGE, {"conversationId": conversation_id, "turnId": turn_id}),
         sends=UPLOAD_MESSAGE_SENDS,
         form=MessageUpload,
         texts={name: value for name, value in said.items() if value is not None},
@@ -381,7 +381,7 @@ class _Sendings:
         await self._openings.aclose()
 
 
-def _path_of(route: GatewayRoute, ids: Mapping[str, Identifier]) -> str:
+def path_of(route: GatewayRoute, ids: Mapping[str, Identifier]) -> str:
     """Where `route` is of what `ids` name, each by its name in the path: one the path names and `ids` do not is a `KeyError`.
 
     Each id is one segment of the path as it is: the rule an id is held to
@@ -392,7 +392,7 @@ def _path_of(route: GatewayRoute, ids: Mapping[str, Identifier]) -> str:
 
 def _bytes_of(resource_id: ResourceId, checksum: str | None) -> str:
     """Where a resource's bytes are read: its display's, or those of its representation that has `checksum`."""
-    path = _path_of(GET_RESOURCE_REPRESENTATION, {"id": resource_id})
+    path = path_of(GET_RESOURCE_REPRESENTATION, {"id": resource_id})
     return path if checksum is None else f"{path}?{QUERY_CHECKSUM}={encode_uri_component(checksum)}"
 
 
@@ -556,7 +556,7 @@ class HttpContentTransport(ContentTransport):
         with telemetry.getting_graph(resource_id):
             bus_log("GET", "content", {"resourceId": resource_id, "graph": True}, scope=None, correlation_id=None, trace=telemetry.active())
             return await self._exchange.answer(
-                GetResourceResponse, GET_RESOURCE_JSON_LD.method, _path_of(GET_RESOURCE_JSON_LD, {"id": resource_id}), resend="by-the-rule"
+                GetResourceResponse, GET_RESOURCE_JSON_LD.method, path_of(GET_RESOURCE_JSON_LD, {"id": resource_id}), resend="by-the-rule"
             )
 
     @override
@@ -573,7 +573,7 @@ class HttpContentTransport(ContentTransport):
             return await self._exchange.answer(
                 GetAnnotationsResponse,
                 GET_RESOURCE_ANNOTATIONS.method,
-                _path_of(GET_RESOURCE_ANNOTATIONS, {"id": resource_id}),
+                path_of(GET_RESOURCE_ANNOTATIONS, {"id": resource_id}),
                 resend="by-the-rule",
             )
 
@@ -592,7 +592,7 @@ class HttpContentTransport(ContentTransport):
                 _ANCHORED_TEXT,
                 AnchoredTextAnswer,
                 GET_RESOURCE_ANCHORED_TEXT.method,
-                _path_of(GET_RESOURCE_ANCHORED_TEXT, {"id": resource_id}),
+                path_of(GET_RESOURCE_ANCHORED_TEXT, {"id": resource_id}),
             )
 
     @override
@@ -601,7 +601,7 @@ class HttpContentTransport(ContentTransport):
         return await self._exchange.answer(
             Conversation,
             GET_CONVERSATION.method,
-            _path_of(GET_CONVERSATION, {"conversationId": conversation_id}),
+            path_of(GET_CONVERSATION, {"conversationId": conversation_id}),
             resend="by-the-rule",
         )
 
@@ -618,6 +618,6 @@ class HttpContentTransport(ContentTransport):
         return await self._exchange.answer(
             ConversationRunDetail,
             GET_CONVERSATION_RUN.method,
-            _path_of(GET_CONVERSATION_RUN, {"conversationId": conversation_id, "runId": run_id}),
+            path_of(GET_CONVERSATION_RUN, {"conversationId": conversation_id, "runId": run_id}),
             resend="by-the-rule",
         )

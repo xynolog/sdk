@@ -1253,6 +1253,15 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   the resource's display, or, given a `checksum`, the representation whose
   description states it. `client.Browse.ResourceRepresentation` takes one
   too.
+- **An address that opens one file** is for what is given an address and
+  nothing else, such as an image, a media player or a download link: it can
+  send no token of its own. `GetMediaUrl`, which `client.Auth.MediaUrl` calls,
+  takes a resource and the `checksum` of one of its files, and gives an
+  `api.MediaUrl`: the `Url`, and how many seconds it is good for, as the
+  gateway says, counted from when it was asked for (`ExpiresInSeconds`). Each
+  call asks the gateway for a new one, and a program that shows a file for
+  longer asks again before then. Whoever holds the address can read the file
+  until it ends.
 - **A resource's description and its anchored text are read here too**, by
   `GetResourceGraph` and `GetAnchoredText`, which are what
   `client.Browse.ResourceGraph` and `client.Browse.ResourceAnchoredText`

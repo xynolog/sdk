@@ -2,19 +2,15 @@
  * The "Download File" affordance on the unsupported-media fallback, in BOTH
  * resource views.
  *
- * `GET /api/resources/:id` is the browser-facing alias of the pipe, and it
- * exists only as an auth affordance for `<img>`, PDF.js and download links: a
- * plain `<a download href>` sends neither an Authorization header nor a cookie,
- * so the alias takes bearer + `?token=` only. A bare `/api/resources/${id}`
- * href is tokenless, so a 401, AND relative, so under bring-your-own-session
- * embedding it resolves against the HOST app's origin rather than the
- * gateway's.
+ * A plain `<a download href>` sends no Authorization header, so its href is
+ * the address the client makes, which opens the one file by itself. While
+ * there is none, the link is a disabled button.
  */
 import { resourceId, EventBus } from '@xynolog/core';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import type { XynologSession } from '@xynolog/sdk';
+import type { AuthNamespace, XynologSession } from '@xynolog/sdk';
 import type { AnnotationUIState } from '../../../types/annotation-props';
 import { AnnotateView } from '../AnnotateView';
 import { BrowseView } from '../BrowseView';
@@ -32,8 +28,10 @@ vi.mock('react-markdown', () => ({
 }));
 vi.mock('remark-gfm', () => ({ default: () => ({}) }));
 
-const GATEWAY = 'http://gateway.test:4000';
 const UNSUPPORTED = 'application/octet-stream';
+const CHECKSUM = 'c0ffee';
+const ADDRESS =
+  'http://gateway.test:4000/api/resources/res-1?checksum=c0ffee&token=tok-abc';
 
 const emptyAnnotations = {
   highlights: [],
@@ -50,17 +48,16 @@ const uiState: AnnotationUIState = {
   scrollToAnnotationId: null,
 };
 
-/** A session whose client mints `token` — the batteries-included case. */
-function sessionMinting(token: string): XynologSession {
-  return fakeSession({ auth: { mediaToken: vi.fn(async () => ({ token })) } });
+/** A session whose client is asked for an address by `mediaUrl`. */
+function sessionAsking(mediaUrl: AuthNamespace['mediaUrl']): XynologSession {
+  return fakeSession({ auth: { mediaUrl } });
 }
 
-/** A session whose token request never settles — the in-flight case. */
-function sessionPending(): XynologSession {
-  return fakeSession({
-    auth: { mediaToken: vi.fn(() => new Promise<never>(() => {})) },
-  });
-}
+/** An ask that is answered with the file's address. */
+const answered = () =>
+  vi
+    .fn<AuthNamespace['mediaUrl']>()
+    .mockResolvedValue({ url: ADDRESS, expiresInSeconds: 3600 });
 
 /**
  * A transport-only client: `XynologClient.auth` is `AuthNamespace | undefined`,
@@ -74,7 +71,6 @@ function fakeSession(clientExtras: Record<string, unknown>): XynologSession {
   return {
     client: {
       bus: new EventBus(),
-      baseUrl: GATEWAY,
       mark: { request: vi.fn() },
       browse: { click: vi.fn() },
       beckon: { hover: vi.fn() },
@@ -83,9 +79,13 @@ function fakeSession(clientExtras: Record<string, unknown>): XynologSession {
   } as unknown as XynologSession;
 }
 
-const annotateProps = (session: XynologSession) => ({
+const annotateProps = (
+  session: XynologSession,
+  checksum: string | undefined,
+) => ({
   content: '',
   mimeType: UNSUPPORTED,
+  checksum,
   resourceUri: resourceId('res-1'),
   annotations: emptyAnnotations,
   uiState,
@@ -93,9 +93,13 @@ const annotateProps = (session: XynologSession) => ({
   session,
 });
 
-const browseProps = (session: XynologSession) => ({
+const browseProps = (
+  session: XynologSession,
+  checksum: string | undefined,
+) => ({
   content: '',
   mimeType: UNSUPPORTED,
+  checksum,
   resourceUri: resourceId('res-1'),
   annotations: emptyAnnotations,
   annotateMode: false,
@@ -105,21 +109,21 @@ const browseProps = (session: XynologSession) => ({
 const VIEWS = [
   {
     name: 'AnnotateView',
-    render: (s: XynologSession) =>
+    render: (s: XynologSession, checksum: string | undefined) =>
       render(
         <AnnotateView
           translationManager={englishTranslationManager}
-          {...annotateProps(s)}
+          {...annotateProps(s, checksum)}
         />,
       ),
   },
   {
     name: 'BrowseView',
-    render: (s: XynologSession) =>
+    render: (s: XynologSession, checksum: string | undefined) =>
       render(
         <BrowseView
           translationManager={englishTranslationManager}
-          {...browseProps(s)}
+          {...browseProps(s, checksum)}
         />,
       ),
   },
@@ -128,44 +132,47 @@ const VIEWS = [
 describe.each(VIEWS)(
   '$name — unsupported-media download link',
   ({ render: renderView }) => {
-    it('points at the gateway origin and carries the media token', async () => {
-      renderView(sessionMinting('tok-abc'));
+    it('points at the address the client makes for the file of the checksum', async () => {
+      const mediaUrl = answered();
+      renderView(sessionAsking(mediaUrl), CHECKSUM);
 
       const link = await screen.findByRole('link', { name: 'Download File' });
-      expect(link).toHaveAttribute(
-        'href',
-        `${GATEWAY}/api/resources/res-1?token=tok-abc`,
-      );
+      expect(link).toHaveAttribute('href', ADDRESS);
       expect(link).toHaveAttribute('download');
+      expect(mediaUrl.mock.calls).toEqual([['res-1', CHECKSUM]]);
     });
 
-    it('renders no href while the token is still in flight', async () => {
-      renderView(sessionPending());
+    it('is a disabled button while the address is asked for', () => {
+      renderView(
+        sessionAsking(vi.fn(() => new Promise<never>(() => {}))),
+        CHECKSUM,
+      );
 
-      // The affordance stays on screen — it is just not yet actionable. What it
-      // must NOT do is offer a URL already known to fail.
-      expect(await screen.findByText('Download File')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Download File' }),
+      ).toBeDisabled();
       expect(
         screen.queryByRole('link', { name: 'Download File' }),
       ).not.toBeInTheDocument();
     });
 
-    it('renders no href when the client has no auth namespace', async () => {
-      renderView(sessionWithoutAuth());
+    it('stays a disabled button when the client has no auth namespace', () => {
+      renderView(sessionWithoutAuth(), CHECKSUM);
 
-      expect(await screen.findByText('Download File')).toBeInTheDocument();
-      await waitFor(() => {
-        expect(
-          screen.queryByRole('link', { name: 'Download File' }),
-        ).not.toBeInTheDocument();
-      });
+      expect(
+        screen.getByRole('button', { name: 'Download File' }),
+      ).toBeDisabled();
     });
 
-    it('never builds a host-relative URL', async () => {
-      renderView(sessionMinting('tok-abc'));
+    it('stays a disabled button for a file with no checksum, and asks nothing', async () => {
+      const mediaUrl = answered();
+      renderView(sessionAsking(mediaUrl), undefined);
+      await act(async () => {});
 
-      const link = await screen.findByRole('link', { name: 'Download File' });
-      expect(link.getAttribute('href')).not.toMatch(/^\//);
+      expect(
+        screen.getByRole('button', { name: 'Download File' }),
+      ).toBeDisabled();
+      expect(mediaUrl).not.toHaveBeenCalled();
     });
   },
 );

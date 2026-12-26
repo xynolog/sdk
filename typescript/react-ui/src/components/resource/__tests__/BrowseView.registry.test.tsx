@@ -45,6 +45,7 @@ describe('BrowseView — media-renderer registry', () => {
         translationManager={englishTranslationManager}
         content="the-body"
         mimeType="text/plain"
+        checksum="c0ffee"
         resourceUri={resourceId('res-1')}
         annotations={emptyAnnotations}
         annotateMode={false}

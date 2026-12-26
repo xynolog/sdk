@@ -122,7 +122,7 @@ export function gatewayOperationSpies(
     getCurrentUser: vi.fn<IGatewayOperations['getCurrentUser']>(),
     getProtectedResourceMetadata:
       vi.fn<IGatewayOperations['getProtectedResourceMetadata']>(),
-    getMediaToken: vi.fn<IGatewayOperations['getMediaToken']>(),
+    getMediaUrl: vi.fn<IGatewayOperations['getMediaUrl']>(),
     healthCheck: vi.fn<IGatewayOperations['healthCheck']>(),
     getStatus: vi.fn<IGatewayOperations['getStatus']>(),
     ...overrides,

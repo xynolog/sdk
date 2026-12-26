@@ -4,6 +4,7 @@
  */
 
 import type {
+  MediaUrl,
   ResourceId,
   components,
   ProtectedResourceMetadata,
@@ -18,8 +19,8 @@ export class Auth implements AuthNamespace {
     return this.gateway.getCurrentUser();
   }
 
-  async mediaToken(resourceId: ResourceId): Promise<{ token: string }> {
-    return this.gateway.getMediaToken(resourceId);
+  async mediaUrl(resourceId: ResourceId, checksum: string): Promise<MediaUrl> {
+    return this.gateway.getMediaUrl(resourceId, checksum);
   }
 
   async protectedResourceMetadata(): Promise<ProtectedResourceMetadata> {

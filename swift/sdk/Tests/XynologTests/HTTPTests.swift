@@ -1163,6 +1163,42 @@ private let tokenRefused = UploadReply.answer(401, #"{"error":"Unauthorized"}"#)
   #expect(
     asked.withLock { $0 } == [named, named, encoded, encoded, display, display, display])
 }
+@Test func anAddressIsMadeOfTheTokenMintedForItsFileAndOpensItWithNoOtherCredential() async throws {
+  let script = UploadScript([
+    .answer(200, #"{"token":"a&b=c+d","expiresInSeconds":90}"#),
+    .answer(200, #"{"token":"the-next","expiresInSeconds":45}"#), .answer(200, "the picture"),
+  ])
+  let checksum = "sha256:9f86 d081"
+  let file = "/api/resources/res-1?checksum=sha256%3A9f86%20d081"
+  try await server(.uploads(script)) { base, http in
+    let transport = HttpTransport(
+      baseUrl: base + "/", httpClient: http, token: "token", channels: [], timing: TransportTiming()
+    )
+    defer { transport.dispose() }
+    try await withinTestDeadline {
+      let resource = try ResourceId("res-1")
+      let first = try await transport.getMediaUrl(resource, checksum: checksum)
+      #expect(first == MediaUrl(url: base + file + "&token=a%26b%3Dc%2Bd", expiresInSeconds: 90))
+      let second = try await transport.getMediaUrl(resource, checksum: checksum)
+      #expect(second == MediaUrl(url: base + file + "&token=the-next", expiresInSeconds: 45))
+      let opened = try await http.execute(
+        HTTPClientRequest(url: first.url), deadline: .distantFuture)
+      let bytes = try await opened.body.collect(upTo: 1024)
+      #expect(String(buffer: bytes) == "the picture")
+    }
+  }
+  let arrivals = script.arrivals.value
+  #expect(arrivals.map(\.method) == ["POST", "POST", "GET"])
+  #expect(
+    arrivals.map(\.path)
+      == ["/api/tokens/media", "/api/tokens/media", file + "&token=a%26b%3Dc%2Bd"])
+  #expect(arrivals.map(\.authorization) == ["Bearer token", "Bearer token", nil])
+  for minting in arrivals.prefix(2) {
+    #expect(
+      try readJSON(JSONValue.self, from: minting.body)
+        == .object(["resourceId": .string("res-1"), "checksum": .string(checksum)]))
+  }
+}
 @Test(arguments: [true, false])
 func anEmptySourceReportsItsStartThenNoBytesSent(statingLength: Bool) async throws {
   let empty = byteSourceOf(Data())

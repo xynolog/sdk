@@ -73,7 +73,7 @@ describe('HttpTransport retry — what the caller receives', () => {
     });
 
     const thrown = await transport
-      .getMediaToken('res-1' as Parameters<HttpTransport['getMediaToken']>[0])
+      .getMediaUrl(resourceId('res-1'), 'c0ffee')
       .then(() => null)
       .catch((e: unknown) => e);
 
@@ -108,7 +108,9 @@ describe('HttpTransport retry — what the caller receives', () => {
 
   test('a POST that got a 401 is sent again once with the renewed token', async () => {
     fetchMock.mockResolvedValueOnce(failWith(401));
-    fetchMock.mockResolvedValueOnce(okJson({ token: 'media-tok' }));
+    fetchMock.mockResolvedValueOnce(
+      okJson({ token: 'media-tok', expiresInSeconds: 90 }),
+    );
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
@@ -117,10 +119,8 @@ describe('HttpTransport retry — what the caller receives', () => {
     });
 
     await expect(
-      transport.getMediaToken(
-        'res-1' as Parameters<HttpTransport['getMediaToken']>[0],
-      ),
-    ).resolves.toEqual({ token: 'media-tok' });
+      transport.getMediaUrl(resourceId('res-1'), 'c0ffee'),
+    ).resolves.toMatchObject({ expiresInSeconds: 90 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
     const retried = fetchMock.mock.calls[1]![0] as Request;
@@ -144,7 +144,7 @@ describe('HttpTransport retry — what the caller receives', () => {
     });
 
     const thrown = await transport
-      .getMediaToken(resourceId('r1'))
+      .getMediaUrl(resourceId('r1'), 'c0ffee')
       .then(() => null)
       .catch((e: unknown) => e);
 
@@ -165,9 +165,7 @@ describe('HttpTransport retry — what the caller receives', () => {
     });
 
     await expect(
-      transport.getMediaToken(
-        'res-1' as Parameters<HttpTransport['getMediaToken']>[0],
-      ),
+      transport.getMediaUrl(resourceId('res-1'), 'c0ffee'),
     ).rejects.toBeInstanceOf(APIError);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 

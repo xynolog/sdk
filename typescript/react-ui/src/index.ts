@@ -16,7 +16,6 @@ export * from './lib/button-styles';
 export * from './lib/codemirror-json-theme';
 export * from './lib/codemirror-widgets';
 export * from './lib/media-shapes';
-export * from './lib/media-url';
 export {
   createSearchPipeline,
   type SearchPipeline,
@@ -47,7 +46,7 @@ export * from './contexts/ThemeContext';
 export { useDropdown, useLoadingState, useLocalStorage } from './hooks/useUI';
 export * from './hooks/useResourceContent';
 export * from './hooks/useResourceLoader';
-export * from './hooks/useMediaToken';
+export * from './hooks/useMediaUrl';
 export * from './hooks/useEngines';
 export * from './hooks/useSessionEventSubscriptions';
 export * from './hooks/useToolbarPrefs';

@@ -287,7 +287,8 @@ let run_case ~fixture (row : Units.cases_item) =
       ~key:(fun () ->
         incr serial;
         "state-" ^ string_of_int !serial)
-      ~call ~global:Bus_registry.bridged_channels ~on_event ()
+      ~gateway:Unread_gateway.address ~call
+      ~global:Bus_registry.bridged_channels ~on_event ()
   in
   let local ?correlation_id channel payload =
     let (B.Channel channel) =
@@ -711,7 +712,8 @@ let with_gateway ?(client_timing = Client_timing.client_defaults)
       ~key:(fun () ->
         incr serial;
         "jobs-" ^ string_of_int !serial)
-      ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+      ~gateway:Unread_gateway.address ~call
+      ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
   settle ();
   test { client; time; transport; answer };

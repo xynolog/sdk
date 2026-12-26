@@ -18,10 +18,11 @@ func (n *authNamespace) Me(ctx context.Context) (api.UserResponse, error) {
 	return n.gateway.GetCurrentUser(ctx)
 }
 
-// MediaToken is a short-lived token a browser element can fetch a resource's
-// bytes with.
-func (n *authNamespace) MediaToken(ctx context.Context, resourceID api.ResourceId) (api.MediaTokenResponse, error) {
-	return n.gateway.GetMediaToken(ctx, resourceID)
+// MediaUrl is an address that opens one file of a resource by itself, the one
+// that has checksum, for what is given an address and nothing else: an image, a
+// media player, a download link.
+func (n *authNamespace) MediaUrl(ctx context.Context, resourceID api.ResourceId, checksum string) (api.MediaUrl, error) {
+	return n.gateway.GetMediaUrl(ctx, resourceID, checksum)
 }
 
 // ProtectedResourceMetadata is what the gateway says of itself as an OAuth

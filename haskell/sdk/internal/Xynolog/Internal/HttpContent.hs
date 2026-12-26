@@ -32,6 +32,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
+import Xynolog.Internal.Generated.GatewayQueryParameter (queryChecksum)
 import Xynolog.Internal.Generated.GivenTextFormat (givenTextFormat)
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentStream, attributeResourceId)
 import Xynolog.Internal.Generated.TelemetryNames (spanContentGet, spanContentGetAnchoredText, spanContentGetAnnotations, spanContentGetGraph)
@@ -58,7 +59,7 @@ newContent http = do
         $ do
           trace <- Telemetry.outgoingHeaders
           BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object (("resourceId" .= resource) : ["checksum" .= value | Just value <- [checksum]] <> ["stream" .= True | streaming])) (Telemetry.sentTrace trace)
-          exchange http GetResourceRepresentation [OfResource resource] [("checksum", Just (encodeUtf8 value)) | Just value <- [checksum]] (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays trace [] $ \response -> do
+          exchange http GetResourceRepresentation [OfResource resource] [(queryChecksum, Just (encodeUtf8 value)) | Just value <- [checksum]] (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays trace [] $ \response -> do
             media <-
               maybe
                 (throwIO (TransportError Code.TransportError "Content response has no media type" Nothing Nothing))

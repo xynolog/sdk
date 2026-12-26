@@ -354,6 +354,29 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential.
+- **Breaking:** an address opens one file of a resource (protocol#314).
+  `Auth.MediaUrl` takes the place of `Auth.MediaToken`, and the `GetMediaUrl`
+  of `GatewayOperations` that of `GetMediaToken`. Each takes the `checksum` of
+  the file beside the resource, and gives an `api.MediaUrl`: a `Url` for what is
+  given an address and nothing else, such as an image, a media player or a
+  download link, which opens that file for as long as `ExpiresInSeconds` says,
+  counted from when it was asked for. They gave a token that opened every file
+  of the resource, and did not say for how long. `HTTPTransport.MediaURL`, which
+  made an address of one, is gone. A type of a caller's own that implements
+  `AuthNamespace` or `GatewayOperations` must follow. An `api.MediaTokenRequest`
+  and an `api.GatewayMediaTokenClaims` state their `Checksum`, the claims' an
+  `api.GatewayMediaTokenClaimsChecksum`, and an `api.MediaTokenResponse` its
+  `ExpiresInSeconds`: a keyed literal that leaves one out still compiles. It needs a gateway of the same Protocol: the answer of
+  an earlier one does not say how long its token is good for, and is refused.
+- **Breaking:** `xynologtest.StubGateway` is told what `GetMediaUrl` answers by
+  its `MediaUrl`, which takes the place of `MediaToken`, and an
+  `xynologtest.GatewayCall` states the `Checksum` a call named.
+- The sdk conformance driver takes `media-url`, a resource and a `checksum`, in
+  place of `media-token`, for Protocol's `sdk/wire/media-url`.
+  `api.ConformanceStepBackendBackend` gains
+  `ConformanceStepBackendBackendAddressOpened` (protocol#314).
+- `servicetexts` gains a function for the checksum a media token states,
+  `GatewayMediaTokenClaimsChecksum` (protocol#314).
 
 ## 0.8.4
 

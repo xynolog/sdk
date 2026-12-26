@@ -465,6 +465,10 @@ come with it, as `PutBinaryRequest.representations`, or later, by
 `PutRepresentationRequest.instrument` what its own file was.
 `browse.resourceRepresentation(_:checksum:)` and `browse.resourceRepresentationStream(_:checksum:)`
 read the display, or the representation whose `checksum` they are given.
+What is given an address and nothing else, such as a media player or a download link, opens a file
+by the `url` that `auth.mediaUrl(resourceId:checksum:)` gives. It opens the one file of the resource
+that has the `checksum`, to whoever holds it, for its `expiresInSeconds` from when it was asked for:
+give the player a new one before then.
 `primaryRepresentation(_:)` gives a `ResourceDescriptor`'s display, and `primaryMediaType(_:)` that
 display's media type: nil for a resource with no display, since no other representation stands in for
 it. `resourceEntityTypes(_:)` gives the entity types it states, none when it states none.

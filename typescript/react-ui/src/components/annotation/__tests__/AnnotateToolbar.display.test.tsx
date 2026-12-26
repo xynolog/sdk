@@ -82,6 +82,7 @@ describe('Annotate Bar display forms', () => {
     const props = {
       content: 'x',
       mimeType: 'text/plain',
+      checksum: 'c0ffee',
       resourceUri: resourceId('res-1'),
       annotations: emptyAnnotations,
       annotateMode: false,

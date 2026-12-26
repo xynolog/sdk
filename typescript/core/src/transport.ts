@@ -41,6 +41,7 @@ import type {
   GetAnnotationsResponse,
   ProtectedResourceMetadata,
   HealthResponse,
+  MediaUrl,
   StatusResponse,
   UserResponse,
   ConnectionState,
@@ -229,7 +230,12 @@ export interface IGatewayOperations {
   // ── Auth ──────────────────────────────────────────────────────────────
 
   getCurrentUser(): Promise<UserResponse>;
-  getMediaToken(resourceId: ResourceId): Promise<{ token: string }>;
+  /**
+   * An address that opens, by itself, the one file of the resource that has
+   * the checksum (protocol/contract/TRANSPORT-HTTP.md § An address that opens
+   * one file). The gateway is asked for each.
+   */
+  getMediaUrl(resourceId: ResourceId, checksum: string): Promise<MediaUrl>;
   /** RFC 9728: which issuer the knowledge base trusts. Public; read before any token exists. */
   getProtectedResourceMetadata(): Promise<ProtectedResourceMetadata>;
 

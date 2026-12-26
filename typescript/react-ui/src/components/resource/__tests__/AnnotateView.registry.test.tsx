@@ -61,6 +61,7 @@ const base = (mimeType: string): ViewProps => ({
   resourceUri: resourceId('res-1'),
   content: 'the-body',
   mimeType,
+  checksum: 'c0ffee',
   annotations: emptyAnnotations,
   uiState,
   annotateMode: true,

@@ -24,6 +24,7 @@ val connect :
   session:Session.t ->
   client_id:string ->
   key:(unit -> string) ->
+  gateway:string ->
   call:
     (sw:Eio.Switch.t ->
     meth:string ->
@@ -36,15 +37,20 @@ val connect :
   on_event:((Wire_stream.frame, Wire_stream.refusal) result -> unit) ->
   unit ->
   t
-(** Starts the bus on [sw]. The caller owns [session] and its lifetime. [call]
-    makes one request: [query] is what its URL asks after its [path], each name
-    and value for [call] to percent-encode, and empty for most; [body] is its
-    body, opened for it, to be sent as it is read; [headers] carry its
-    Content-Length when its length is stated, and a body of none is sent with no
-    length. [global] is every channel the bus subscribes to: a full client
-    passes [Bus_registry.bridged_channels]. [persistence] keeps the queries
-    {!Kept_queries} names, each held to the Required table as its persister
-    types it, and the stream's places; left out, the client keeps nothing. *)
+(** Starts the bus on [sw]. The caller owns [session] and its lifetime.
+    [gateway] is the gateway's address, an absolute URL, which [call] sends to:
+    an address the client gives ([Client.Auth.media_url]) is under it. [call]
+    makes one request: [path] is the whole path of its URL, that of [gateway]
+    and then the operation's, percent-encoded, so [call] puts it in place of
+    [gateway]'s and joins nothing to it; [query] is what its URL asks after
+    that, each name and value for [call] to percent-encode, and empty for most;
+    [body] is its body, opened for it, to be sent as it is read; [headers] carry
+    its Content-Length when its length is stated, and a body of none is sent
+    with no length. [global] is every channel the bus subscribes to: a full
+    client passes [Bus_registry.bridged_channels]. [persistence] keeps the
+    queries {!Kept_queries} names, each held to the Required table as its
+    persister types it, and the stream's places; left out, the client keeps
+    nothing. *)
 
 val switch : t -> Eio.Switch.t
 val client_id : t -> string

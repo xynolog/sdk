@@ -77,7 +77,7 @@ from xynolog.types import (
     HttpEndpoint,
     Instrument,
     KbTarget,
-    MediaTokenResponse,
+    MediaUrl,
     ProducedBytes,
     PutBinaryRequest,
     PutGivenTextRequest,
@@ -1026,7 +1026,7 @@ def test_a_stub_gateway_answers_only_what_it_was_told_to_and_records_every_call(
         gateway = StubGateway()
         for unscripted, name in (
             (gateway.get_current_user(), "get_current_user"),
-            (gateway.get_media_token(RESOURCE), "get_media_token"),
+            (gateway.get_media_url(RESOURCE, "c-1"), "get_media_url"),
             (gateway.get_protected_resource_metadata(), "get_protected_resource_metadata"),
             (gateway.health_check(), "health_check"),
             (gateway.get_status(), "get_status"),
@@ -1058,17 +1058,17 @@ def test_a_stub_gateway_answers_only_what_it_was_told_to_and_records_every_call(
         assert await gateway.health_check() is health
         # One answer does not answer another operation.
         with pytest.raises(TransportError):
-            await gateway.get_media_token(OTHER)
+            await gateway.get_media_url(OTHER, "c-2")
         assert gateway.calls == [
             "get_current_user",
-            "get_media_token res-1",
+            "get_media_url res-1 c-1",
             "get_protected_resource_metadata",
             "health_check",
             "get_status",
             "get_current_user",
             "get_status",
             "health_check",
-            "get_media_token res-2",
+            "get_media_url res-2 c-2",
         ]
 
     run(scenario())
@@ -1077,9 +1077,9 @@ def test_a_stub_gateway_answers_only_what_it_was_told_to_and_records_every_call(
 def test_a_stub_gateway_gives_each_scripted_answer_to_its_own_operation() -> None:
     async def scenario() -> None:
         gateway = StubGateway()
-        media = MediaTokenResponse.model_validate({"token": "media-token"})
-        gateway.media_token(media)
-        assert await gateway.get_media_token(RESOURCE) is media
+        address = MediaUrl.model_validate({"url": "https://kb.example/a-file", "expiresInSeconds": 90})
+        gateway.media_url(address)
+        assert await gateway.get_media_url(RESOURCE, "c-1") is address
         with pytest.raises(TransportError):
             await gateway.get_protected_resource_metadata()
 

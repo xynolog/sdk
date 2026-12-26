@@ -777,7 +777,7 @@ let agent () =
     get
       (Agent.sign_in ~timing ~sw ~clock ~service:(account ~clock http)
          ~key:(fun () -> "unique")
-         ~call ())
+         ~gateway:Unread_gateway.address ~call ())
   in
   assert (Identifiers.User_id.to_string (Agent.did agent) = did);
   let session = Agent.session agent in
@@ -811,7 +811,7 @@ let agent_named_once () =
     let outcome =
       Agent.sign_in ~timing ~sw ~clock ~service:(account ~clock http)
         ~key:(fun () -> "unique")
-        ~call ()
+        ~gateway:Unread_gateway.address ~call ()
     in
     assert (!grants = 1 && !asks = 1);
     match outcome with
@@ -870,7 +870,7 @@ let agent_reads_past () =
     get
       (Agent.sign_in ~timing ~sw ~clock ~service:(account ~clock http)
          ~key:(fun () -> "unique")
-         ~call ())
+         ~gateway:Unread_gateway.address ~call ())
   in
   assert (Identifiers.User_id.to_string (Agent.did agent) = did);
   Agent.close agent

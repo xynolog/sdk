@@ -18,12 +18,13 @@ import (
 )
 
 // GatewayCall is one call of the gateway's own operations: its operation, as
-// the surface table names it (getCurrentUser, getMediaToken,
-// getProtectedResourceMetadata, healthCheck, getStatus), and the resource it
-// was called for, if any.
+// the surface table names it (getCurrentUser, getMediaUrl,
+// getProtectedResourceMetadata, healthCheck, getStatus), and, of getMediaUrl,
+// the resource it was called for and the checksum of its file.
 type GatewayCall struct {
 	Operation string
 	Resource  api.ResourceId
+	Checksum  string
 }
 
 // StubGateway is a gateway that answers only what it was told to (see the
@@ -31,7 +32,7 @@ type GatewayCall struct {
 type StubGateway struct {
 	mu                        sync.Mutex
 	currentUser               *api.UserResponse
-	mediaToken                *api.MediaTokenResponse
+	mediaUrl                  *api.MediaUrl
 	protectedResourceMetadata *api.ProtectedResourceMetadata
 	health                    *api.HealthResponse
 	status                    *api.StatusResponse
@@ -47,9 +48,9 @@ func (g *StubGateway) CurrentUser(answer api.UserResponse) {
 	g.script(func() { g.currentUser = &answer })
 }
 
-// MediaToken is what GetMediaToken answers, of any resource.
-func (g *StubGateway) MediaToken(answer api.MediaTokenResponse) {
-	g.script(func() { g.mediaToken = &answer })
+// MediaUrl is what GetMediaUrl answers, of any file of any resource.
+func (g *StubGateway) MediaUrl(answer api.MediaUrl) {
+	g.script(func() { g.mediaUrl = &answer })
 }
 
 // ProtectedResourceMetadata is what GetProtectedResourceMetadata answers.
@@ -96,8 +97,8 @@ func (g *StubGateway) GetCurrentUser(context.Context) (api.UserResponse, error) 
 	return answered(g, GatewayCall{Operation: "getCurrentUser"}, func() *api.UserResponse { return g.currentUser })
 }
 
-func (g *StubGateway) GetMediaToken(_ context.Context, resource api.ResourceId) (api.MediaTokenResponse, error) {
-	return answered(g, GatewayCall{Operation: "getMediaToken", Resource: resource}, func() *api.MediaTokenResponse { return g.mediaToken })
+func (g *StubGateway) GetMediaUrl(_ context.Context, resource api.ResourceId, checksum string) (api.MediaUrl, error) {
+	return answered(g, GatewayCall{Operation: "getMediaUrl", Resource: resource, Checksum: checksum}, func() *api.MediaUrl { return g.mediaUrl })
 }
 
 func (g *StubGateway) GetProtectedResourceMetadata(context.Context) (api.ProtectedResourceMetadata, error) {

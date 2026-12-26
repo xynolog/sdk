@@ -1907,7 +1907,7 @@ def test_an_anchored_text_is_the_gateway_s_answer_whichever_shape_it_is_and_an_a
     assert asked == len(answers) + 2 + 2
 
 
-def test_each_gateway_operation_is_one_request_to_its_own_path_and_carries_the_token_where_it_needs_one() -> None:
+def test_each_read_of_the_gateway_itself_is_one_request_to_its_own_path_and_carries_the_token_where_it_needs_one() -> None:
     answers: dict[str, dict[str, JsonValue]] = {
         "/api/health": {"status": "ok", "message": "serving", "version": "0.0.0", "timestamp": "2026-10-06T05:04:06.111Z"},
         "/api/status": {
@@ -1929,10 +1929,9 @@ def test_each_gateway_operation_is_one_request_to_its_own_path_and_carries_the_t
             "authorization_servers": ["https://issuer.example.org"],
             "bearer_methods_supported": ["header"],
         },
-        "/api/tokens/media": {"token": "a-media-token"},
     }
 
-    async def scenario() -> tuple[list[JsonValue], list[tuple[str, str, str | None]], JsonValue]:
+    async def scenario() -> tuple[list[JsonValue], list[tuple[str, str, str | None]]]:
         async with GatewayServer() as gateway, transport_to(gateway, token="the-token") as transport:
             gateway.answers = answers
             answered: list[JsonValue] = [
@@ -1940,12 +1939,10 @@ def test_each_gateway_operation_is_one_request_to_its_own_path_and_carries_the_t
                 (await transport.get_status()).model_dump(mode="json", exclude_unset=True),
                 (await transport.get_current_user()).model_dump(mode="json", exclude_unset=True),
                 (await transport.get_protected_resource_metadata()).model_dump(mode="json", exclude_unset=True),
-                (await transport.get_media_token(RESOURCE)).model_dump(mode="json", exclude_unset=True),
             ]
-            asked = [(a.method, a.path, a.headers.get("authorization")) for a in gateway.asked if a.path != "/bus/subscribe"]
-            return answered, asked, _JSON.validate_json(gateway.of("POST", "/api/tokens/media")[0].body)
+            return answered, [(a.method, a.path, a.headers.get("authorization")) for a in gateway.asked if a.path != "/bus/subscribe"]
 
-    answered, asked, media_body = run(scenario())
+    answered, asked = run(scenario())
     # What the gateway answered is what the caller is given: a null stays a null, and a time is the text it came as.
     assert answered == list(answers.values())
     assert asked == [
@@ -1953,9 +1950,37 @@ def test_each_gateway_operation_is_one_request_to_its_own_path_and_carries_the_t
         ("GET", "/api/status", "Bearer the-token"),
         ("GET", "/api/users/me", "Bearer the-token"),
         ("GET", "/.well-known/oauth-protected-resource", None),
-        ("POST", "/api/tokens/media", "Bearer the-token"),
     ]
-    assert media_body == {"resourceId": "res-1"}
+
+
+def test_an_address_opens_one_file_with_the_token_minted_for_it_for_as_long_as_the_gateway_says() -> None:
+    checksum = "a &/%b"
+    file = "/api/resources/res-1?checksum=a%20%26%2F%25b&token="
+
+    async def scenario() -> tuple[list[tuple[str, int]], bytes, list[tuple[str, str, str | None]], list[JsonValue]]:
+        async with GatewayServer() as gateway, transport_to(gateway, token="the-token") as transport:
+            gateway.scripted[("POST", "/api/tokens/media")] = [
+                Answer(body=b'{"token":"a&b=c+d","expiresInSeconds":90}'),
+                Answer(body=b'{"token":"another","expiresInSeconds":90}'),
+            ]
+            gateway.scripted[("GET", f"{file}a%26b%3Dc%2Bd")] = [Answer(headers={"Content-Type": "image/png"}, body=STROKES)]
+            given = [await transport.get_media_url(RESOURCE, checksum) for _ in range(2)]
+            async with httpx.AsyncClient(trust_env=False) as player:
+                opened = await player.get(given[0].url)
+            return (
+                [(address.url.removeprefix(gateway.origin), address.expires_in_seconds) for address in given],
+                opened.content,
+                [(a.method, a.path, a.headers.get("authorization")) for a in gateway.asked if a.path != "/bus/subscribe"],
+                [_JSON.validate_json(a.body) for a in gateway.of("POST", "/api/tokens/media")],
+            )
+
+    given, opened, asked, minted_for = run(scenario())
+    # One asked for again is made of a new token.
+    assert given == [(f"{file}a%26b%3Dc%2Bd", 90), (f"{file}another", 90)]
+    assert opened == STROKES
+    # The address is all its reader has: it sends no bearer.
+    assert asked == [("POST", "/api/tokens/media", "Bearer the-token")] * 2 + [("GET", f"{file}a%26b%3Dc%2Bd", None)]
+    assert minted_for == [{"resourceId": "res-1", "checksum": checksum}] * 2
 
 
 def test_a_request_safe_to_repeat_is_made_a_second_time_and_one_that_is_not_is_not() -> None:
@@ -1965,7 +1990,7 @@ def test_a_request_safe_to_repeat_is_made_a_second_time_and_one_that_is_not_is_n
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
             gateway.answers = {
                 "/api/health": {"status": "ok", "message": "m", "version": "v", "timestamp": "t"},
-                "/api/tokens/media": {"token": "m"},
+                "/api/tokens/media": {"token": "m", "expiresInSeconds": 90},
             }
             # A status that promises recovery, on a read: asked again, and answered.
             gateway.scripted[("GET", "/api/health")] = [not_now]
@@ -1978,7 +2003,7 @@ def test_a_request_safe_to_repeat_is_made_a_second_time_and_one_that_is_not_is_n
             # On a request that may already have had its effect: not asked again.
             gateway.scripted[("POST", "/api/tokens/media")] = [not_now]
             with pytest.raises(TransportError) as posted:
-                await transport.get_media_token(RESOURCE)
+                await transport.get_media_url(RESOURCE, "c-1")
             # A refusal that will be made again: not asked again.
             gateway.scripted[("GET", "/api/users/me")] = [NOT_FOUND]
             with pytest.raises(TransportError) as refused:

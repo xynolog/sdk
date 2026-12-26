@@ -227,8 +227,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
   let client =
     C.connect ~client_timing:Client_timing.client_defaults
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
-      ~client_id:"surface" ~key ~call ~global:Bus_registry.bridged_channels
-      ~on_event ()
+      ~client_id:"surface" ~key ~gateway:Unread_gateway.address ~call
+      ~global:Bus_registry.bridged_channels ~on_event ()
   in
   let value name = member name (fields args) in
   let given name read =
@@ -594,7 +594,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
              ?instrument (conversation ()) (run ())
              (Option.get (Enums.Run_end.of_string (string "outcome" args))))
     | "auth.me" -> ignore (C.Auth.me client)
-    | "auth.mediaToken" -> ignore (C.Auth.media_token client (resource ()))
+    | "auth.mediaUrl" ->
+        ignore (C.Auth.media_url client (resource ()) (string "checksum" args))
     | "auth.protectedResourceMetadata" ->
         ignore (C.Auth.protected_resource_metadata client)
     | "system.healthCheck" -> ignore (C.System.health_check client)
@@ -639,7 +640,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
           | "getConversationRun" ->
               ("GET", conversation () ^ "/runs/" ^ string "runId" sends)
           | "getCurrentUser" -> ("GET", "/api/users/me")
-          | "getMediaToken" -> ("POST", "/api/tokens/media")
+          | "getMediaUrl" -> ("POST", "/api/tokens/media")
           | "getProtectedResourceMetadata" ->
               ("GET", "/.well-known/oauth-protected-resource")
           | "healthCheck" -> ("GET", "/api/health")
@@ -652,13 +653,12 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
               "HTTP request" expected (meth, path);
             Alcotest.(check (list (pair string string)))
               "HTTP query"
-              (Option.to_list
-                 (Option.map
-                    (fun checksum -> ("checksum", checksum))
-                    (option_text "checksum" sends)))
+              (match (operation, option_text "checksum" sends) with
+              | "getMediaUrl", _ | _, None -> []
+              | _, Some checksum -> [ ("checksum", checksum) ])
               query;
             match operation with
-            | "getMediaToken" ->
+            | "getMediaUrl" ->
                 check "HTTP payload" sends (Yojson.Safe.from_string body)
             | "putBinary" | "putRepresentation" | "putMessage" | "putGivenText"
               ->

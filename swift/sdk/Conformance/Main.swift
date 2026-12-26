@@ -141,7 +141,7 @@ private actor Driver {
       "request", "abandon", "put", "upload", "upload-unsized", "upload-held", "resize-held",
       "put-representation", "get", "get-stream", "graph", "annotations", "put-message",
       "put-given-text", "conversation", "conversation-run", "anchored-text", "health",
-      "status", "current-user", "media-token", "protected-resource-metadata", "sync",
+      "status", "current-user", "media-url", "protected-resource-metadata", "sync",
     ]
     let operations =
       worker != nil ? WorkerDriver.operations : live != nil ? LiveDriver.operations : supported
@@ -336,9 +336,10 @@ private actor Driver {
     case "current-user": return try await encoded(current().getCurrentUser())
     case "protected-resource-metadata":
       return try await encoded(current().getProtectedResourceMetadata())
-    case "media-token":
+    case "media-url":
       return try await encoded(
-        current().getMediaToken(args.decoded("resource", as: ResourceId.self)))
+        current().getMediaUrl(
+          args.decoded("resource", as: ResourceId.self), checksum: args.text("checksum")))
     case "graph":
       return try await encoded(
         current().getResourceGraph(args.decoded("resource", as: ResourceId.self)))

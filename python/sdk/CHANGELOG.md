@@ -354,6 +354,32 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential.
+- **Breaking:** an address opens one file of a resource (protocol#314).
+  `client.auth.media_url` takes the place of `client.auth.media_token`, and the
+  `get_media_url` of `GatewayOperations` that of `get_media_token`. Each takes
+  the `checksum` of the file beside the resource, and gives a
+  `xynolog.types.MediaUrl`: a `url` for what is given an address and nothing
+  else, such as an image, a media player or a download link, which opens that
+  file for as long as `expires_in_seconds` says, counted from when it was asked
+  for. They gave a token that opened every file of the resource, and did not say
+  for how long. A class of a caller's own that implements `GatewayOperations`
+  must follow. `xynolog.types.MediaTokenRequest` and `GatewayMediaTokenClaims`
+  require a `checksum`, the claims' a `GatewayMediaTokenClaimsChecksum`, and
+  `MediaTokenResponse` an `expires_in_seconds`. It needs a gateway of the same
+  Protocol: the answer of an earlier one does not say how long its token is good
+  for, and is refused.
+- **Breaking:** `xynolog.testing.StubGateway` is told what `get_media_url`
+  answers by its `media_url`, which takes the place of `media_token`, and its
+  `calls` name the checksum after the resource, as
+  `get_media_url res-1 <checksum>`.
+- The sdk conformance driver takes `media-url`, a resource and a `checksum`, in
+  place of `media-token`, for Protocol's `sdk/wire/media-url`.
+  `ConformanceStepBackendBackend` gains `"address-opened"` (protocol#314).
+- `xynolog.service_texts` gains a function for the checksum a media token
+  states, `gateway_media_token_claims_checksum`, and
+  `xynolog.http.gateway_http` names the query parameter the token goes in,
+  `QUERY_MEDIA_TOKEN` (protocol#314). `xynolog.http.content` gains `path_of`,
+  a route's path with the ids it names in place.
 
 ## 0.8.4
 

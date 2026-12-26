@@ -137,6 +137,12 @@ upload, and `yield_.representation` adds one to a resource that is there.
 any file of the resource when given the `checksum` its `Representation`
 states.
 
+An image, a media player or a download link is given an address and nothing
+else, so it sends no credential. `auth.media_url(resource_id, checksum)` gives
+a `MediaUrl` for it: its `url` opens that one file of the resource for
+`expires_in_seconds`, counted from the call, to whoever has it. A player that
+reads for longer is given a new one before the old one ends.
+
 Both resources, and every annotation the model made, are in the knowledge
 base for the next participant, person or agent, to read and build on.
 

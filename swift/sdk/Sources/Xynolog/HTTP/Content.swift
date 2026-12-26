@@ -245,8 +245,12 @@ private func sum(_ lengths: [Int?]) throws(TransportError) -> Int? {
 extension GatewayRoute {
   /// The route's path for `resource`: its `{id}`, the id as it is, which the rule an id is held to
   /// keeps to one segment.
-  fileprivate func path(for resource: ResourceId) -> String {
+  func path(for resource: ResourceId) -> String {
     path.replacingOccurrences(of: "{id}", with: resource.value)
+  }
+  /// The route's path for the file of `resource` that has `checksum`, which its query names.
+  func path(for resource: ResourceId, checksum: String) -> String {
+    "\(path(for: resource))?\(GatewayQueryParameter.checksum)=\(encodeUriComponent(checksum))"
   }
   /// The route's path for `conversation`: its `{conversationId}`.
   fileprivate func path(for conversation: ConversationId) -> String {
@@ -264,9 +268,9 @@ extension GatewayRoute {
 /// Where `resource`'s bytes are read: its display's, or, given a `checksum`, those of its
 /// representation that has it.
 private func bytesPath(for resource: ResourceId, checksum: String?) -> String {
-  let path = GatewayRoute.getResourceRepresentation.path(for: resource)
-  guard let checksum else { return path }
-  return "\(path)?\(GatewayQueryParameter.checksum)=\(encodeUriComponent(checksum))"
+  let route = GatewayRoute.getResourceRepresentation
+  guard let checksum else { return route.path(for: resource) }
+  return route.path(for: resource, checksum: checksum)
 }
 /// What the bus log's line says of a read of `resource`'s bytes: the `checksum` it names, when it
 /// names one, and that it is a stream, when it is.

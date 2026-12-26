@@ -56,7 +56,7 @@ vi.mock('../../../hooks/useResourceContent', () => ({
 // XynologClient over the SDK's in-memory doubles. The real client surface lets
 // createResourceViewerPageStateUnit run against the full namespace API without us
 // hand-stubbing every method it touches; `stubGateway` keeps `client.auth`
-// (used by useMediaToken) wired, rejecting by name rather than reaching out.
+// (used by useMediaUrl) wired, rejecting by name rather than reaching out.
 const { stubBrowser, stubClient } = await vi.hoisted(async () => {
   const { BehaviorSubject } = await import('rxjs');
   const { testTiming } = await import('../../../__tests__/test-timing');

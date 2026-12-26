@@ -60,8 +60,8 @@ async function getPdfjs(): Promise<typeof import('pdfjs-dist')> {
 }
 
 /**
- * Load a PDF document from a URL. The URL must carry auth (e.g. `?token=…`);
- * pdf.js streams the document directly.
+ * Load a PDF document from its address, as `useMediaUrl` gives it: pdf.js is
+ * given that and nothing else, and streams the document from it.
  */
 export async function loadPdfDocument(url: string): Promise<PDFDocumentProxy> {
   const pdfjsLib = await getPdfjs();

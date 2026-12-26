@@ -181,6 +181,7 @@ let signal () =
       ~transport_timing:Xynolog.Client_timing.transport_defaults ~sw ~clock
       ~session ~client_id:"number-cases"
       ~key:(fun () -> "key")
+      ~gateway:Unread_gateway.address
       ~call:(Xynolog.Testing.call transport)
       ~global:[] ~on_event:ignore ()
   in

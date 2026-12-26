@@ -82,7 +82,7 @@ const transport = new HttpTransport({
 
 - [Reference](https://github.com/xynolog/sdk/blob/v0.8.5/typescript/http-transport/docs/API-Reference.md): each export.
 - [Logging](https://github.com/xynolog/sdk/blob/v0.8.5/typescript/http-transport/docs/LOGGING.md): what the transport logs, and the bus log.
-- [Media tokens](https://github.com/xynolog/sdk/blob/v0.8.5/typescript/http-transport/docs/MEDIA-TOKENS.md): how a browser fetches a resource's bytes without an `Authorization` header.
+- [Media tokens](https://github.com/xynolog/sdk/blob/v0.8.5/typescript/http-transport/docs/MEDIA-TOKENS.md): the address that opens one file of a resource, for what sends no `Authorization` header.
 
 ## License
 

@@ -22,6 +22,6 @@ val of_error : Subscription.request_error -> Request_failure.t
 val of_http : Http_wire.failure -> Request_failure.t
 (** A request the transport failed: its code, words and status. *)
 
-val unreadable : string -> ('v, Request_failure.t) result
-(** The failure of a reply that does not read as what is named: a failure of the
-    transport. *)
+val unreadable : ?fault:Fault.t -> string -> ('v, Request_failure.t) result
+(** The failure of a reply that does not read as what is named, and its first
+    [fault]: a failure of the transport. *)

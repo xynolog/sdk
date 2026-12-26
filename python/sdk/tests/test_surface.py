@@ -165,7 +165,7 @@ def content_call(call: ContentCall) -> tuple[str, JsonObject]:
 
 GATEWAY: Final = {
     "get_current_user": "getCurrentUser",
-    "get_media_token": "getMediaToken",
+    "get_media_url": "getMediaUrl",
     "get_protected_resource_metadata": "getProtectedResourceMetadata",
     "health_check": "healthCheck",
     "get_status": "getStatus",
@@ -175,8 +175,13 @@ GATEWAY: Final = {
 
 def gateway_call(call: str) -> tuple[str, JsonObject]:
     """A call of the gateway, as the table names it and states what it was given."""
-    operation, _, of = call.partition(" ")
-    return GATEWAY[operation], {"resourceId": of} if of else {}
+    match call.split(" "):
+        case [operation]:
+            return GATEWAY[operation], {}
+        case [operation, resource_id, checksum]:
+            return GATEWAY[operation], {"resourceId": resource_id, "checksum": checksum}
+        case _:
+            raise AssertionError(f"{call} is no call of the gateway this runner holds")
 
 
 @final

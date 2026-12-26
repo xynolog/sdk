@@ -112,7 +112,7 @@ internal sealed class WireDriver : IDisposable
                 case "status": answer = await Current.GetStatusAsync(cancellation.Token); break;
                 case "current-user": answer = await Current.GetCurrentUserAsync(cancellation.Token); break;
                 case "protected-resource-metadata": answer = await Current.GetProtectedResourceMetadataAsync(cancellation.Token); break;
-                case "media-token": answer = await Current.GetMediaTokenAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token); break;
+                case "media-url": answer = await Current.GetMediaUrlAsync(ResourceId.Parse(Text(args, "resource")), Text(args, "checksum"), cancellation.Token); break;
                 case "graph": answer = await new HttpContentTransport(Current).GetResourceGraphAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token); break;
                 case "annotations": answer = await new HttpContentTransport(Current).GetAnnotationsAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token); break;
                 case "anchored-text": answer = JsonSerializer.SerializeToNode(await new HttpContentTransport(Current).GetAnchoredTextAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token)); break;

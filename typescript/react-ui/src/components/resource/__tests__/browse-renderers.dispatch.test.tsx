@@ -91,6 +91,7 @@ const emptyAnnotations = {
 
 const baseProps = {
   resourceUri: resourceId('res-1'),
+  checksum: 'c0ffee',
   annotateMode: false,
 };
 
@@ -165,6 +166,7 @@ describe('browse-renderers — annotation + session forwarding (dispatch contrac
         translationManager={englishTranslationManager}
         content="blob:pdf-url"
         mimeType="application/pdf"
+        checksum="c0ffee"
         resourceUri={resourceId('res-1')}
         annotations={emptyAnnotations}
         uiState={{

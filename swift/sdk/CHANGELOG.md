@@ -142,6 +142,11 @@ the coming release's, and gathers its changes as they land.
   `keyed`.
 - The sdk conformance driver takes `put-message`, `put-given-text`,
   `conversation` and `conversation-run`, and observes the three queries.
+- `GatewayMediaTokenClaims` has the `checksum` of the file a media token opens,
+  a `GatewayMediaTokenClaimsChecksum`, and the SDK gains a function for it,
+  `gatewayMediaTokenClaimsChecksum` (protocol#314).
+- `GatewayQueryParameter` names the query parameter a media token goes in, as
+  `mediaToken` (protocol#314).
 
 ### Changed
 
@@ -343,6 +348,24 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesRefusalsStorageUriTaken`,
   `archivistMessagesHttpUploadPlaceEmpty` and
   `archivistMessagesHttpRepresentationPlaceEmpty`.
+- **Breaking:** an address that opens one file takes the place of the media
+  token (protocol#314). `auth.mediaUrl(resourceId:checksum:)` takes the place of
+  `auth.mediaToken` and gives a `MediaUrl`. Its `url`, under the gateway's base
+  URL, opens the one file of the resource that has the `checksum`, for what is
+  given an address and nothing else, such as a media player or a download link.
+  It does so for as long as its `expiresInSeconds` says, counted from when it
+  was asked for, and each call asks the gateway for a new one. The token opened
+  every file of a resource, and a program made the address of it itself. A
+  gateway of the same Protocol is needed.
+- **Breaking:** `GatewayOperations`, and `HttpTransport` with it, has
+  `getMediaUrl(_:checksum:)` in place of `getMediaToken(_:)`, and
+  `AuthNamespaceProtocol` has `mediaUrl(resourceId:checksum:)`: a type of your
+  own that conforms to one must have them too. The initializer of
+  `MediaTokenRequest` takes a `checksum`, and that of `MediaTokenResponse` an
+  `expiresInSeconds` (protocol#314).
+- The sdk conformance driver takes `media-url`, a `resource` and a `checksum`,
+  in place of `media-token`, for Protocol's `sdk/wire/media-url`.
+  `ConformanceStepBackendBackend` gains `addressOpened` (protocol#314).
 
 ### Fixed
 

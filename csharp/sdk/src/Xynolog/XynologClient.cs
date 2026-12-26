@@ -84,8 +84,8 @@ public sealed class XynologClient : IDisposable
     public ConnectionState State => Transport.State;
     /// <summary>Adds to the knowledge base's vocabulary: entity types and tag schemas.</summary>
     public IFrameNamespace Frame { get; }
-    /// <summary>Asks whom the credential belongs to, for media tokens, and for the gateway's protected resource
-    /// metadata.</summary>
+    /// <summary>Asks whom the credential belongs to, for the address that opens one file of a resource, and for the
+    /// gateway's protected resource metadata.</summary>
     public IAuthNamespace Auth { get; }
     /// <summary>Asks for the gateway's health and status.</summary>
     public ISystemNamespace System { get; }

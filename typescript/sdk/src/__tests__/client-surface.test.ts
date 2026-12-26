@@ -395,7 +395,8 @@ const CALLS: Calls = {
   },
   auth: {
     me: (c) => gatewayOf(c.auth).me(),
-    mediaToken: (c, a) => gatewayOf(c.auth).mediaToken(rid(a)),
+    mediaUrl: (c, a) =>
+      gatewayOf(c.auth).mediaUrl(rid(a), String(a['checksum'])),
     protectedResourceMetadata: (c) =>
       gatewayOf(c.auth).protectedResourceMetadata(),
   },
@@ -522,8 +523,8 @@ function recordingGateway(calls: Recorded[]): IGatewayOperations {
   };
   return {
     getCurrentUser: () => refused('getCurrentUser'),
-    getMediaToken: (id) =>
-      refused('getMediaToken', { resourceId: id as string }),
+    getMediaUrl: (id, checksum) =>
+      refused('getMediaUrl', { resourceId: id as string, checksum }),
     getProtectedResourceMetadata: () => refused('getProtectedResourceMetadata'),
     healthCheck: () => refused('healthCheck'),
     getStatus: () => refused('getStatus'),

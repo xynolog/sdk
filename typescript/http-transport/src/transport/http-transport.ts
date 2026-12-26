@@ -25,12 +25,16 @@ import type {
   EventBus,
   EventMap,
   Logger,
+  MediaTokenRequest,
+  MediaUrl,
   ResourceId,
   ProtectedResourceMetadata,
 } from '@xynolog/core';
 import {
   KeptForFirstReader,
   TransportError,
+  gatewayApiKeys,
+  gatewayQueryParameters,
   gatewayRequestHeaders,
   gatewayResponseHeaders,
   gatewayRoutes,
@@ -55,6 +59,7 @@ import {
 import { APIError, refusalBody, refusesCredential } from './api-error';
 import { declaredBody } from './declared-body';
 import { fetchOf } from './fetch-of';
+import { pathOf } from './path-of';
 import type {
   ConnectionState,
   IGatewayOperations,
@@ -750,20 +755,36 @@ export class HttpTransport implements ITransport, IGatewayOperations {
     );
   }
 
-  async getMediaToken(resourceId: ResourceId): Promise<{ token: string }> {
+  async getMediaUrl(
+    resourceId: ResourceId,
+    checksum: string,
+  ): Promise<MediaUrl> {
     const { method, path } = gatewayRoutes.createMediaToken;
-    return this.ask(method, path, async (http) =>
-      declaredBody(
-        'MediaTokenResponse',
-        method,
-        path,
-        await http.post(`${this.baseUrl}${path}`, {
-          json: { resourceId },
-          headers: this.authHeaders(),
-        }),
-        (failure) => this.pushError(failure),
-      ),
+    const request: MediaTokenRequest = { resourceId, checksum };
+    const { token, expiresInSeconds } = await this.ask(
+      method,
+      path,
+      async (http) =>
+        declaredBody(
+          'MediaTokenResponse',
+          method,
+          path,
+          await http.post(`${this.baseUrl}${path}`, {
+            json: request,
+            headers: this.authHeaders(),
+          }),
+          (failure) => this.pushError(failure),
+        ),
     );
+    const file = pathOf(
+      gatewayRoutes.getResourceRepresentationWithMediaToken.path,
+      { id: resourceId },
+    );
+    const query = [
+      `${gatewayQueryParameters.checksum}=${encodeURIComponent(checksum)}`,
+      `${gatewayApiKeys.mediaToken.name}=${encodeURIComponent(token)}`,
+    ].join('&');
+    return { url: `${this.baseUrl}${file}?${query}`, expiresInSeconds };
   }
 
   // ── System status ─────────────────────────────────────────────────────

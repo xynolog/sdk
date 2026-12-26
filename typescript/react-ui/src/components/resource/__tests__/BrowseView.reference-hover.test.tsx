@@ -95,6 +95,7 @@ function setup(onReferenceHover?: (h: unknown) => void) {
       translationManager={englishTranslationManager}
       content="some text"
       mimeType="text/plain"
+      checksum="c0ffee"
       resourceUri={resourceId('res-1')}
       annotations={{
         highlights: [],

@@ -376,10 +376,11 @@ perform driver identifier operation args = case operation of
   "status" -> Just $ gatewayRead Gateway.getStatus
   "current-user" -> Just $ gatewayRead (\operations -> Gateway.getCurrentUser operations Nothing)
   "protected-resource-metadata" -> Just $ gatewayRead Gateway.getProtectedResourceMetadata
-  "media-token" -> Just $ do
+  "media-url" -> Just $ do
     gateway <- Http.gateway <$> opened driver
     resource <- need args "resource"
-    toJSON <$> Gateway.getMediaToken gateway resource
+    checksum <- need args "checksum"
+    toJSON <$> Gateway.getMediaUrl gateway resource checksum
   "sync" -> Just $ do
     yield
     current <- readTVarIO (connection driver)

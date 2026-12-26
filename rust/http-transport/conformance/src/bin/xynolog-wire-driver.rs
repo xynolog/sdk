@@ -256,11 +256,9 @@ impl Wire {
             "anchored-text" => self.anchored_text(&args).await,
             "conversation" => self.conversation(&args).await,
             "conversation-run" => self.conversation_run(&args).await,
-            "health"
-            | "status"
-            | "current-user"
-            | "media-token"
-            | "protected-resource-metadata" => self.gateway(op, &args).await,
+            "health" | "status" | "current-user" | "media-url" | "protected-resource-metadata" => {
+                self.gateway(op, &args).await
+            }
             // Answers after everything the transport reported before it: the
             // suite's way to know it has read every state the connection was in.
             "sync" => {
@@ -526,9 +524,10 @@ impl Wire {
             "health" => serde_json::to_value(gateway.health_check().await?),
             "status" => serde_json::to_value(gateway.get_status().await?),
             "current-user" => serde_json::to_value(gateway.get_current_user().await?),
-            "media-token" => {
+            "media-url" => {
                 let resource: ResourceId = identifier(args, "resource")?;
-                serde_json::to_value(gateway.get_media_token(&resource).await?)
+                let checksum = text(args, "checksum")?;
+                serde_json::to_value(gateway.get_media_url(&resource, checksum).await?)
             }
             _ => serde_json::to_value(gateway.get_protected_resource_metadata().await?),
         };
@@ -651,7 +650,7 @@ impl Driver for Wire {
         "health",
         "status",
         "current-user",
-        "media-token",
+        "media-url",
         "protected-resource-metadata",
         "sync",
     ];

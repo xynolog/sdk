@@ -126,11 +126,14 @@ let upload file : Xynolog.Records.Put_binary_request.t =
     archive_original = None;
   }
 
-(* A wire that sends through cohttp-eio, as the conformance driver's adapter
-   makes it, to a gateway on a socket that [serve]s each connection: what [f]
-   does with it on the host's clock, each failure on the error stream, and how
-   many connections the gateway accepted. *)
-let on_cohttp ~serve f =
+(* A wire that sends through cohttp-eio, as the README's adapter and the
+   conformance driver's make it, to a gateway on a socket that [serve]s each
+   connection: what [f] does with it on the host's clock, each failure on the
+   error stream, and how many connections the gateway accepted. The wire and
+   the adapter are given the gateway's address, the socket's [origin] and then
+   [base]. [f] is handed the origin, and the client the adapter sends through.
+*)
+let on_cohttp ?(base = "") ~serve f =
   Eio_main.run @@ fun env ->
   Eio.Switch.run @@ fun sw ->
   let net = Eio.Stdenv.net env in
@@ -155,7 +158,8 @@ let on_cohttp ~serve f =
         accept ()
       in
       accept ());
-  let gateway = Uri.of_string ("http://127.0.0.1:" ^ string_of_int port) in
+  let origin = "http://127.0.0.1:" ^ string_of_int port in
+  let gateway = origin ^ base in
   let http = Cohttp_eio.Client.make ~https:None net in
   let call ~sw ~meth ~path ~query ~headers ~body =
     let response, body =
@@ -164,7 +168,7 @@ let on_cohttp ~serve f =
           ~headers:(Cohttp.Header.of_list headers)
           ~body
           (Cohttp.Code.method_of_string meth)
-          (Uri.with_query' (Uri.with_path gateway path) query)
+          (Uri.with_query' (Uri.with_path (Uri.of_string gateway) path) query)
       with Failure message when message = "connection closed by peer" ->
         raise End_of_file
     in
@@ -190,9 +194,9 @@ let on_cohttp ~serve f =
       ~clock ~session
       ~key:(fun () -> "key")
       ~on_error:(fun failure -> failures := !failures @ [ failure ])
-      ~call ()
+      ~gateway ~call ()
   in
-  let done_ = f ~clock:(Eio.Stdenv.clock env) wire in
+  let done_ = f ~clock:(Eio.Stdenv.clock env) ~http ~origin wire in
   Xynolog.Session.close session;
   (done_, !failures, !accepted)
 
@@ -200,7 +204,7 @@ let on_cohttp ~serve f =
    connection: what the upload ends with, each failure on the error stream,
    and how many connections the gateway accepted. *)
 let through_cohttp ~serve file =
-  on_cohttp ~serve (fun ~clock:_ wire ->
+  on_cohttp ~serve (fun ~clock:_ ~http:_ ~origin:_ wire ->
       match Xynolog.Http_wire.put wire (upload file) ~on_progress:ignore with
       | answered -> Ok answered
       | exception Xynolog.Http_wire.Failed failure -> Error failure)
@@ -257,6 +261,8 @@ let streamed_upload ~length () =
      in
      at 0)
 
+let res_1 = Result.get_ok (Xynolog.Identifiers.Resource_id.of_string "res-1")
+
 (* A read by checksum asks for it in its URL's query, percent-encoded, and one
    without asks nothing after its path. *)
 let queried_read ?checksum ~asked () =
@@ -267,12 +273,9 @@ let queried_read ?checksum ~asked () =
       "HTTP/1.1 200 OK\r\ncontent-length: 5\r\nconnection: close\r\n\r\nbytes"
       flow
   in
-  let resource =
-    Result.get_ok (Xynolog.Identifiers.Resource_id.of_string "res-1")
-  in
   let read, _, _ =
-    on_cohttp ~serve (fun ~clock:_ wire ->
-        Xynolog.Http_wire.with_content wire ?checksum resource
+    on_cohttp ~serve (fun ~clock:_ ~http:_ ~origin:_ wire ->
+        Xynolog.Http_wire.with_content wire ?checksum res_1
           (fun ~content_type:_ stream ->
             Eio.Buf_read.(take_all (of_flow ~max_size:max_int stream))))
   in
@@ -282,6 +285,134 @@ let queried_read ?checksum ~asked () =
     ("GET " ^ asked ^ " HTTP/1.1")
     line;
   Alcotest.(check string) "the bytes answered" "bytes" read
+
+(* A gateway that gives [answers] in turn, one to a request, each a 200, and
+   what it was asked: each request's first line, its Authorization and its
+   body. *)
+let answering answers =
+  let left = ref answers and seen = ref [] in
+  let serve flow =
+    let line, header, body = read_request flow in
+    seen := !seen @ [ (line, header "authorization", body) ];
+    match !left with
+    | [] -> Alcotest.fail ("no answer is left for " ^ line)
+    | answer :: rest ->
+        left := rest;
+        Eio.Flow.copy_string
+          (Printf.sprintf
+             "HTTP/1.1 200 OK\r\n\
+              content-length: %d\r\n\
+              connection: close\r\n\
+              \r\n\
+              %s"
+             (String.length answer) answer)
+          flow
+  in
+  (serve, seen)
+
+(* The address of one file is made of the token the gateway mints for it, under
+   the address the wire is given, [base] on the socket's own: a slash at its end
+   is dropped, and [path] is what is left of it. It is good for as long as the
+   gateway says, opens the file for whoever is given it and nothing else, and is
+   made of a new token each time. *)
+let media_url ~base ~path () =
+  let serve, seen =
+    answering
+      [
+        {|{"token":"a&b=c+d","expiresInSeconds":90}|};
+        {|{"token":"the.next.one","expiresInSeconds":60}|};
+        "bytes";
+      ]
+  in
+  let (first, second, opened, origin), _, _ =
+    on_cohttp ~base ~serve (fun ~clock:_ ~http ~origin wire ->
+        let ask () = Xynolog.Http_wire.media_url wire res_1 ~checksum:"1+2 3" in
+        let first = ask () in
+        let second = ask () in
+        let opened =
+          Eio.Switch.run @@ fun sw ->
+          let _, body =
+            Cohttp_eio.Client.get http ~sw (Uri.of_string first.url)
+          in
+          Eio.Buf_read.(take_all (of_flow ~max_size:max_int body))
+        in
+        (first, second, opened, origin))
+  in
+  let file = path ^ "/api/resources/res-1?checksum=1%2B2%203&token=" in
+  let given (address : Xynolog.Records.Media_url.t) =
+    (address.url, address.expires_in_seconds)
+  in
+  Alcotest.(check (pair string int))
+    "the address, and how long it is good for"
+    (origin ^ file ^ "a%26b=c%2Bd", 90)
+    (given first);
+  Alcotest.(check (pair string int))
+    "one asked for again is of the new token"
+    (origin ^ file ^ "the.next.one", 60)
+    (given second);
+  Alcotest.(check string) "the address opens the file" "bytes" opened;
+  let asked =
+    ( "POST " ^ path ^ "/api/tokens/media HTTP/1.1",
+      Some "bearer token",
+      {|{"resourceId":"res-1","checksum":"1+2 3"}|} )
+  in
+  Alcotest.(check (list (triple string (option string) string)))
+    "what the gateway is asked"
+    [ asked; asked; ("GET " ^ file ^ "a%26b=c%2Bd HTTP/1.1", None, "") ]
+    !seen
+
+(* Each request goes under the path of the gateway's own address: a read of
+   bytes, the ask who a token is, and the stream's. *)
+let under_the_gateways_path () =
+  let serve, seen = answering [ "bytes"; "{}"; "" ] in
+  let (), _, _ =
+    on_cohttp ~base:"/a%20kb/" ~serve (fun ~clock:_ ~http:_ ~origin:_ wire ->
+        Xynolog.Http_wire.with_content wire res_1 (fun ~content_type:_ _ -> ());
+        ignore (Xynolog.Http_wire.check_user wire "token");
+        Eio.Switch.run @@ fun sw ->
+        ignore
+          (Xynolog.Http_wire.subscribe wire ~sw
+             {
+               client_id = "client";
+               global = Xynolog.Bus_registry.bridged_channels;
+               scoped = [];
+               pending_replies = [];
+             }
+             ~bearer:"token"))
+  in
+  Alcotest.(check (list string))
+    "what the gateway is asked"
+    [
+      "GET /a%20kb/resources/res-1 HTTP/1.1";
+      "GET /a%20kb/api/users/me HTTP/1.1";
+      "POST /a%20kb/bus/subscribe HTTP/1.1";
+    ]
+    (List.map (fun (line, _, _) -> line) !seen)
+
+(* No address is made of an answer that is not its schema's: it fails as
+   error, with the answer's status, saying the first fault, [said]. *)
+let refused_token answer ~said () =
+  let serve, _ = answering [ answer ] in
+  let ended, failures, _ =
+    on_cohttp ~serve (fun ~clock:_ ~http:_ ~origin:_ wire ->
+        match Xynolog.Http_wire.media_url wire res_1 ~checksum:"1" with
+        | address -> Alcotest.fail ("an address is made: " ^ address.url)
+        | exception Xynolog.Http_wire.Failed failure -> failure)
+  in
+  let told (failure : Xynolog.Http_wire.failure) =
+    ( Xynolog.Error_codes.Transport.code failure.code,
+      failure.status,
+      failure.message )
+  in
+  let refusal =
+    ( "error",
+      Some 200,
+      "The reply does not read as MediaTokenResponse: " ^ said ^ "." )
+  in
+  Alcotest.(check (triple string (option int) string))
+    "it fails" refusal (told ended);
+  Alcotest.(check (list (triple string (option int) string)))
+    "the failure is reported" [ refusal ] (List.map told failures)
 
 type Eio.Exn.Backend.t += Disk
 
@@ -418,7 +549,7 @@ let stalled_upload_cancelled () =
     Eio.Promise.await ended
   in
   let (), _, _ =
-    on_cohttp ~serve (fun ~clock wire ->
+    on_cohttp ~serve (fun ~clock ~http:_ ~origin:_ wire ->
         let cancelled, cancel = Eio.Promise.create () in
         let answered = ref false in
         Eio.Fiber.both
@@ -471,6 +602,21 @@ let () =
                ~asked:"/resources/res-1?checksum=a%2Bb%26c%20d");
           Alcotest.test_case "a read of the display" `Quick
             (queried_read ~asked:"/resources/res-1");
+          Alcotest.test_case "the address of a file" `Quick
+            (media_url ~base:"" ~path:"");
+          Alcotest.test_case "the address of a file, under one with a slash"
+            `Quick
+            (media_url ~base:"/" ~path:"");
+          Alcotest.test_case "the address of a file, under one with a path"
+            `Quick
+            (media_url ~base:"/kb/" ~path:"/kb");
+          Alcotest.test_case "each request, under a gateway's own path" `Quick
+            under_the_gateways_path;
+          Alcotest.test_case "a media token of no stated lifetime" `Quick
+            (refused_token {|{"token":"unstated"}|}
+               ~said:"it has no `expiresInSeconds`");
+          Alcotest.test_case "a media token's answer that is no JSON" `Quick
+            (refused_token "<html>" ~said:"it is malformed");
           Alcotest.test_case "a source that cannot be read" `Quick
             (failing_upload ~fails:true ~stated:(fun length -> Some length));
           Alcotest.test_case "a source shorter than it states" `Quick

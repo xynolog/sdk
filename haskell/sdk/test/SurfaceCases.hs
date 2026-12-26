@@ -165,7 +165,7 @@ withAnswers fixtures answerOverride action = do
         Gateway.GatewayOperations
           (\_ -> gatewayCall "getCurrentUser" (Object KM.empty) "UserResponse")
           (\_ -> gatewayCall "getCurrentUserOnce" (Object KM.empty) "UserResponse")
-          (\resource -> gatewayCall "getMediaToken" (Object (KM.singleton "resourceId" (toJSON resource))) "MediaTokenResponse")
+          (\resource checksum -> gatewayCall "getMediaUrl" (object ["resourceId" .= resource, "checksum" .= checksum]) "MediaUrl")
           (gatewayCall "getProtectedResourceMetadata" (Object KM.empty) "ProtectedResourceMetadata")
           (gatewayCall "healthCheck" (Object KM.empty) "HealthResponse")
           (gatewayCall "getStatus" (Object KM.empty) "StatusResponse")
@@ -527,7 +527,10 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     reason <- optional "reason" args
     doneWith (Conversation.endRun (Client.conversation client) within run outcome reason)
   ("auth", "me") -> auth >>= void . Auth.me
-  ("auth", "mediaToken") -> do resource <- field "resourceId" args; auth >>= \value -> void (Auth.mediaToken value resource)
+  ("auth", "mediaUrl") -> do
+    resource <- field "resourceId" args
+    checksum <- field "checksum" args
+    auth >>= \value -> void (Auth.mediaUrl value resource checksum)
   ("auth", "protectedResourceMetadata") -> auth >>= void . Auth.protectedResourceMetadata
   ("system", "healthCheck") -> system >>= void . System.healthCheck
   ("system", "status") -> system >>= void . System.status

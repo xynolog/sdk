@@ -20,6 +20,7 @@ type t = {
   session : Session.t;
   key : unit -> string;
   on_error : failure -> unit;
+  gateway : Uri.t;
   call :
     sw:Switch.t ->
     meth:string ->
@@ -30,8 +31,18 @@ type t = {
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t;
 }
 
-let make ~timing ?telemetry ~clock ~session ~key ~on_error ~call () =
-  { timing; telemetry; clock; session; key; on_error; call }
+let without_trailing_slash address =
+  if String.ends_with ~suffix:"/" address then
+    String.sub address 0 (String.length address - 1)
+  else address
+
+(* [path], an operation's, after the gateway's own. *)
+let under gateway path = Uri.path gateway ^ path
+
+let make ~timing ?telemetry ~clock ~session ~key ~on_error ~gateway ~call () =
+  let gateway = Uri.of_string (without_trailing_slash gateway) in
+  let call ~sw ~meth ~path = call ~sw ~meth ~path:(under gateway path) in
+  { timing; telemetry; clock; session; key; on_error; gateway; call }
 
 let fail_with t failure =
   t.on_error failure;
@@ -49,19 +60,30 @@ let source_failure how cause =
     cause;
   }
 
+let unreadable ?status ?fault what =
+  let why =
+    Option.fold ~none:"" ~some:(fun fault -> ": " ^ Refusals.said fault) fault
+  in
+  {
+    code = Error_codes.Transport.Error;
+    status;
+    message = "The reply does not read as " ^ what ^ why ^ ".";
+    cause = None;
+  }
+
 (* A body the gateway answered, read as the schema [descriptor] names, as
-   Client_core.gateway reads a reply. *)
+   Client_core.gateway reads a reply, or its first fault. *)
 let read_body descriptor body =
-  Option.bind
-    (Result.to_option (Strict_json.parse body))
-    (fun json -> Result.to_option (Models.read descriptor json))
+  match Strict_json.parse body with
+  | Ok json -> Models.read descriptor json
+  | Error message -> Error (Refusals.fault_of (Models.Invalid_json message))
 
 (* A refusal in the gateway's own words when its body states them, as an
    ErrorResponse's error, and by its status when it does not. *)
 let refusal status body =
   match read_body Models.error_response body with
-  | Some response -> (Records.Error_response.of_model response).error
-  | None -> "HTTP " ^ string_of_int status
+  | Ok response -> (Records.Error_response.of_model response).error
+  | Error _ -> "HTTP " ^ string_of_int status
 
 let unanswered = "The request got no answer before its deadline"
 let unreachable = "The gateway could not be reached"
@@ -84,11 +106,11 @@ let credential_refused status body =
          && limited = status
          &&
          match read_body Models.limit_refusal body with
-         | Some refusal ->
+         | Ok refusal ->
              Records.Limit_refusal.Code.to_string
                (Records.Limit_refusal.of_model refusal).code
              = code
-         | None -> false)
+         | Error _ -> false)
        Error_codes.limit_refusal_transport_codes
 
 let bearer token headers =
@@ -169,7 +191,8 @@ let exchange t ~auth ?timeout_ms ?(query = []) ?(headers = [])
                     ~headers:(sized (bearer token headers) length)
                     ~body:opening
                 in
-                if status >= 200 && status < 300 then Ok (read headers stream)
+                if status >= 200 && status < 300 then
+                  Ok (read status headers stream)
                 else Error (status, headers, body_text stream)
               with
              | answered -> Ok answered
@@ -233,7 +256,7 @@ let exchange t ~auth ?timeout_ms ?(query = []) ?(headers = [])
   in
   attempt initial false attempts initial_delay
 
-let read_text _ stream = body_text stream
+let read_text _ _ stream = body_text stream
 
 (* A request's client span, begun through the installed tracer under the
    ambient span, and handed to the telemetry sink in the trace it is in, or in
@@ -484,12 +507,41 @@ let conversation t id =
 let conversation_run t id run =
   conversation_json t Gateway_http.get_conversation_run (of_run id run)
 
-let media_token t resource =
-  let body = Yojson.Safe.to_string (`Assoc [ named resource ]) in
-  exchange t ~auth:true ~timeout_ms:t.timing.http_request_timeout_ms
-    ~body:(whole body)
-    ~headers:[ ("content-type", Gateway_http.Media.create_media_token_sends) ]
-    Gateway_http.create_media_token read_text
+let media_url t resource ~checksum : Records.Media_url.t =
+  let request : Records.Media_token_request.t =
+    { resource_id = Identifiers.Resource_id.to_string resource; checksum }
+  in
+  let status, answer =
+    exchange t ~auth:true ~timeout_ms:t.timing.http_request_timeout_ms
+      ~body:
+        (whole
+           (Yojson.Raw.to_string (Records.Media_token_request.to_json request)))
+      ~headers:[ ("content-type", Gateway_http.Media.create_media_token_sends) ]
+      Gateway_http.create_media_token
+      (fun status _ stream -> (status, body_text stream))
+  in
+  let answered = Models.media_token_response in
+  match read_body answered answer with
+  | Error fault ->
+      fail_with t (unreadable ~status ~fault (Models.name answered))
+  | Ok response ->
+      let minted = Records.Media_token_response.of_model response in
+      let _, path =
+        filled Gateway_http.get_resource_representation_with_media_token
+          (of_resource resource)
+      in
+      let url =
+        Uri.with_query'
+          (Uri.with_path t.gateway (under t.gateway path))
+          [
+            (Gateway_http.Query_parameter.checksum, checksum);
+            (Gateway_http.Query_parameter.media_token, minted.token);
+          ]
+      in
+      {
+        url = Uri.to_string url;
+        expires_in_seconds = minted.expires_in_seconds;
+      }
 
 let with_content t ?(streaming = true) ?checksum resource consume =
   let attrs = resource_attrs resource in
@@ -511,7 +563,7 @@ let with_content t ?(streaming = true) ?checksum resource consume =
         ~headers:(sent_in trace) ~timeout_ms:t.timing.http_request_timeout_ms
         ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms
         (filled Gateway_http.get_resource_representation (of_resource resource))
-        (fun headers stream ->
+        (fun _ headers stream ->
           let content_type =
             Option.value
               (header "content-type" headers)
@@ -1005,11 +1057,12 @@ let upload t route ~ids ~sends ~parts ~format ~line ~made ~resource_of
 
 (* The resource an upload's [answer] names. *)
 let created answer =
-  Option.bind (read_body Models.create_resource_response answer)
-    (fun response ->
+  match read_body Models.create_resource_response answer with
+  | Ok response ->
       Result.to_option
         (Identifiers.Resource_id.of_string
-           (Records.Create_resource_response.of_model response).resource_id))
+           (Records.Create_resource_response.of_model response).resource_id)
+  | Error _ -> None
 
 let put t (request : Records.Put_binary_request.t) ~on_progress =
   upload t Gateway_http.upload_resource ~ids:[]
@@ -1038,9 +1091,9 @@ let put_representation t resource
       ]
     ~made:"representation"
     ~resource_of:(fun answer ->
-      Option.map
-        (fun _ -> resource)
-        (read_body Models.add_representation_response answer))
+      match read_body Models.add_representation_response answer with
+      | Ok _ -> Some resource
+      | Error _ -> None)
     ~on_progress
 
 let put_message t conversation turn (request : Records.Put_message_request.t)

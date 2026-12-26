@@ -291,7 +291,7 @@ private val calls: Map<String, Call> = mapOf(
         c.conversation.endRun(a.conversation(), a.run(), a.read("outcome", RunEnd.serializer()), a.stated("reason", String.serializer()), a.instrument())
     },
     "auth.me" to { c, _ -> c.auth.me() },
-    "auth.mediaToken" to { c, a -> c.auth.mediaToken(a.resource()) },
+    "auth.mediaUrl" to { c, a -> c.auth.mediaUrl(a.resource(), a.text("checksum")) },
     "auth.protectedResourceMetadata" to { c, _ -> c.auth.protectedResourceMetadata() },
     "system.healthCheck" to { c, _ -> c.system.healthCheck() },
     "system.status" to { c, _ -> c.system.status() },

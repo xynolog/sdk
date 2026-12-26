@@ -78,9 +78,13 @@ ResourceViewer
 
 ### What cannot be shown
 
-A type with no viewer, one the registry does not have, and content that does not load get the same from both views: the type and its download, and no toolbar.
+A type with no viewer, one the registry does not have, content that could not be had, and content that does not load get the same from both views: the type and its download, and no toolbar.
 
-The registry says which viewer a type gets, not that every browser decodes every file of it: Chrome shows no TIFF, and no browser plays every video. So both views give their renderer an `onLoadError`, which it calls when its content does not load. The failure is that content's alone (`useLoadError`): a media URL is made anew each time its token is renewed, and the new one is tried, since a refused token fails a load too. `PdfAnnotationCanvas` shows its own error, and does not call it.
+Content that could not be had is `undefined`: that of a file with no address, or of a text that could not be read. A display that states no `checksum` has no address, and its download is disabled. A text with nothing in it is `''`, and is shown. While content is on its way `ResourceViewerPage` mounts no viewer, and a host that mounts one itself has to wait too.
+
+The registry says which viewer a type gets, not that every browser decodes every file of it: Chrome shows no TIFF, and no browser plays every video. So both views give their renderer an `onLoadError`, which it calls when its content does not load. The failure is that content's alone (`useLoadError`): a file's address is another each time it is renewed, and the new one is tried, since one that has ended fails a load too. `PdfAnnotationCanvas` shows its own error, and does not call it.
+
+A view that failed to load tries again when it is opened again, or when its address is renewed: for one good for an hour, 55 minutes after it was asked for.
 
 ### SvgDrawingCanvas
 
@@ -100,9 +104,9 @@ Protocol's `contract/W3C-SELECTORS.md` says which pixels a region of a picture c
 
 **Location**: `src/components/media-player/MediaPlayer.tsx`
 
-The browser's own `<audio>` or `<video>`, with its controls. A recording's URL is made anew each time its media token is renewed, which can be while it plays, and an element that is given a URL begins again: paused, at the start, at its default speed. So the player sets the URL on the element itself, and gives it back its place, its speed and whether it was playing. It loads again to do so, which can be heard as a short gap.
+The browser's own `<audio>` or `<video>`, with its controls. A recording's address is another each time it is renewed, which can be while it plays, and an element that is given a URL begins again: paused, at the start, at its default speed. So the player sets the URL on the element itself, and gives it back its place, its speed and whether it was playing. It loads again to do so, which can be heard as a short gap.
 
-Each resource has a player of its own (`key`), so one recording's place is never another's. A recording that did not load is tried again from the start.
+Each resource has a player of its own (`key`), so one recording's place is never another's. New content of the same resource has one too on the viewer page, which takes the viewer down while the new file's address is asked for. A recording that did not load is tried again from the start.
 
 ### CodeMirrorRenderer
 
