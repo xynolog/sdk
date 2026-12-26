@@ -430,9 +430,9 @@ impl Live {
         })
     }
 
-    /// A `yield` job delegated, whose follower gives up on it after
-    /// `stallDeadlineMs` of silence. `params` is what the job is created
-    /// with, its context among them.
+    /// A `yield` job delegated, whose follower gives up on it once it has run
+    /// for `stallDeadlineMs` and said nothing. `params` is what the job is
+    /// created with, its context among them.
     fn yield_delegate(&self, args: &Arguments) -> Result<Value, Ended> {
         let client = self.client()?;
         self.follow(args, || {

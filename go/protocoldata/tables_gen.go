@@ -1173,9 +1173,6 @@ const (
 	ClientClockCasesSubjectHandoffLinger          ClientClockCasesSubject = "handoffLinger"
 	ClientClockCasesSubjectHeldJobStall           ClientClockCasesSubject = "heldJobStall"
 	ClientClockCasesSubjectInvalidationWindow     ClientClockCasesSubject = "invalidationWindow"
-	ClientClockCasesSubjectJobFollower            ClientClockCasesSubject = "jobFollower"
-	ClientClockCasesSubjectJobPoll                ClientClockCasesSubject = "jobPoll"
-	ClientClockCasesSubjectJobPollTimeout         ClientClockCasesSubject = "jobPollTimeout"
 	ClientClockCasesSubjectRefusedAccountToken    ClientClockCasesSubject = "refusedAccountToken"
 	ClientClockCasesSubjectRefusedAgentGrant      ClientClockCasesSubject = "refusedAgentGrant"
 	ClientClockCasesSubjectRefusedAgentSignIn     ClientClockCasesSubject = "refusedAgentSignIn"
@@ -1196,7 +1193,7 @@ const (
 // Valid is whether e is one of ClientClockCasesSubject's values.
 func (e ClientClockCasesSubject) Valid() bool {
 	switch e {
-	case ClientClockCasesSubjectDegradedStream, ClientClockCasesSubjectDeviceGrant, ClientClockCasesSubjectDiscovery, ClientClockCasesSubjectHandoffLinger, ClientClockCasesSubjectHeldJobStall, ClientClockCasesSubjectInvalidationWindow, ClientClockCasesSubjectJobFollower, ClientClockCasesSubjectJobPoll, ClientClockCasesSubjectJobPollTimeout, ClientClockCasesSubjectRefusedAccountToken, ClientClockCasesSubjectRefusedAgentGrant, ClientClockCasesSubjectRefusedAgentSignIn, ClientClockCasesSubjectRefusedBusRequest, ClientClockCasesSubjectRefusedStream, ClientClockCasesSubjectRenewal, ClientClockCasesSubjectSaveDebounce, ClientClockCasesSubjectScopeLetGo, ClientClockCasesSubjectScopeTaken, ClientClockCasesSubjectSharedAccountToken, ClientClockCasesSubjectTimedOutBusRequest, ClientClockCasesSubjectUnansweredEmit, ClientClockCasesSubjectUnansweredRequest, ClientClockCasesSubjectUnansweredStream, ClientClockCasesSubjectUnreachableAgentSignIn:
+	case ClientClockCasesSubjectDegradedStream, ClientClockCasesSubjectDeviceGrant, ClientClockCasesSubjectDiscovery, ClientClockCasesSubjectHandoffLinger, ClientClockCasesSubjectHeldJobStall, ClientClockCasesSubjectInvalidationWindow, ClientClockCasesSubjectRefusedAccountToken, ClientClockCasesSubjectRefusedAgentGrant, ClientClockCasesSubjectRefusedAgentSignIn, ClientClockCasesSubjectRefusedBusRequest, ClientClockCasesSubjectRefusedStream, ClientClockCasesSubjectRenewal, ClientClockCasesSubjectSaveDebounce, ClientClockCasesSubjectScopeLetGo, ClientClockCasesSubjectScopeTaken, ClientClockCasesSubjectSharedAccountToken, ClientClockCasesSubjectTimedOutBusRequest, ClientClockCasesSubjectUnansweredEmit, ClientClockCasesSubjectUnansweredRequest, ClientClockCasesSubjectUnansweredStream, ClientClockCasesSubjectUnreachableAgentSignIn:
 		return true
 	}
 	return false
@@ -1442,12 +1439,6 @@ type ClientStateUnitsAnswer struct {
 	Payload json.RawMessage `json:"payload"`
 }
 
-// ClientStateUnitsQueueReply is queue_reply of ClientStateUnits's model.
-type ClientStateUnitsQueueReply struct {
-	QueueReply string          `json:"queueReply"`
-	Response   json.RawMessage `json:"response"`
-}
-
 // ClientStateUnitsInvoke is invoke of ClientStateUnits's model.
 type ClientStateUnitsInvoke struct {
 	Invoke string                     `json:"invoke"`
@@ -1555,7 +1546,6 @@ type ClientStateUnitsStepsItem struct {
 	Say          *ClientStateUnitsSay
 	Deliver      *ClientStateUnitsDeliver
 	Answer       *ClientStateUnitsAnswer
-	QueueReply   *ClientStateUnitsQueueReply
 	Invoke       *ClientStateUnitsInvoke
 	Pass         *ClientStateUnitsStepsItemPass
 	Dispose      *ClientStateUnitsDispose
@@ -1578,7 +1568,6 @@ func (v *ClientStateUnitsStepsItem) UnmarshalJSON(raw []byte) error {
 		{Kind: protocoltable.Object, Required: []string{"say", "payload"}, Stated: []string{"say", "correlationId", "payload"}, Into: &v.Say},
 		{Kind: protocoltable.Object, Required: []string{"deliver", "payload"}, Stated: []string{"deliver", "correlationId", "payload"}, Into: &v.Deliver},
 		{Kind: protocoltable.Object, Required: []string{"answer", "nth", "reply", "payload"}, Stated: []string{"answer", "nth", "reply", "payload"}, Into: &v.Answer},
-		{Kind: protocoltable.Object, Required: []string{"queueReply", "response"}, Stated: []string{"queueReply", "response"}, Into: &v.QueueReply},
 		{Kind: protocoltable.Object, Required: []string{"invoke", "of", "args"}, Stated: []string{"invoke", "of", "args"}, Into: &v.Invoke},
 		{Kind: protocoltable.Object, Required: []string{"pass"}, Stated: []string{"pass"}, Into: &v.Pass},
 		{Kind: protocoltable.Object, Required: []string{"dispose"}, Stated: []string{"dispose"}, Into: &v.Dispose},

@@ -3,6 +3,7 @@ import Foundation
 struct YieldNamespace: YieldNamespaceProtocol {
   let wire: Bus
   let bus: EventBus
+  let transport: any Transport
   let lifetime: Lifetime
   let timing: ClientTiming
   let clock: any Clock<Duration>
@@ -59,8 +60,8 @@ struct YieldNamespace: YieldNamespaceProtocol {
     let clock = clock
     return follow(
       create: .yieldJobCreateCommand(YieldJobCreateCommand(params: params)),
-      wire: wire, bus: bus, lifetime: lifetime, timing: timing, stallMs: stall,
-      clock: clock, completion: YieldJobCompleteCommand.self)
+      wire: wire, bus: bus, transport: transport, lifetime: lifetime, timing: timing,
+      stallMs: stall, clock: clock, completion: YieldJobCompleteCommand.self)
   }
   func cloneToken(_ resourceId: ResourceId) async throws -> CloneResourceWithTokenResponse {
     try await wire.request(

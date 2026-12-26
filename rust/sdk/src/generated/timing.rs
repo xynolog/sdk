@@ -32,13 +32,9 @@ pub const SAVE_DEBOUNCE: std::time::Duration = std::time::Duration::from_millis(
 pub const MAX_STORED_BYTES_COUNT: usize = 2097152;
 /// How many of what a stream says it keeps for its first reader while none has come: a session's errors, its own and its transport's failures, a transport's failures, a registry's own errors, and a worker's claim refusals and stalls. One more drops the oldest kept, so the first reader hears the latest this many, in the order they were said. A registry reads a session as soon as it is handed back, so it hears everything the opening said, which is a handful; the bound is for a stream nobody reads, which would otherwise keep everything it says until it ends.
 pub const ERRORS_KEPT_FOR_FIRST_READER_COUNT: usize = 100;
-/// How often a job's `pollUntilComplete` asks for its status (`job:status-requested`) until the status is an end, when its caller names no interval of its own.
-pub const JOB_POLL: std::time::Duration = std::time::Duration::from_millis(1000);
-/// How long a job's `pollUntilComplete` goes on asking for its status before it fails as timed out, when its caller names no limit of its own: from its first ask, its asks and the waits between them included.
-pub const JOB_POLL_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(60000);
-/// The shortest a client waits, with a generation it follows saying nothing, before it asks for the job to be cancelled and gives up on it. A floor, so a job that never says anything at all is caught whatever its size.
+/// The shortest a client waits, with a generation it follows running and saying nothing, before it asks for the job to be cancelled and gives up on it. The time a job waits for a worker is not counted. A floor, so a job that says nothing at all once it runs is caught whatever its size.
 pub const GENERATION_STALL_FLOOR: std::time::Duration = std::time::Duration::from_millis(120000);
-/// How long a followed generation may be silent for each token it was asked for. A generation says nothing while its model writes, so the wait grows with the length of what was asked: four thousand tokens allow five minutes. The floor applies below it.
+/// How long a followed generation that runs may be silent for each token it was asked for. A generation says nothing while its model writes, so the wait grows with the length of what was asked: four thousand tokens allow five minutes. The floor applies below it.
 pub const GENERATION_STALL_PER_TOKEN: std::time::Duration = std::time::Duration::from_millis(75);
 /// The length assumed of a generation whose request states no `maxTokens`: the worker's own ceiling for one. At this length the floor decides the wait.
 pub const GENERATION_STALL_ASSUMED_TOKENS_COUNT: usize = 500;
@@ -84,10 +80,8 @@ pub struct ClientTiming {
     pub bus_request_timeout: std::time::Duration,
     /// How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event.
     pub invalidation_window: std::time::Duration,
-    /// How long a job a client is following may say nothing before the client asks for its status. A job's progress and its end reach the client as passing frames, which a dropped stream loses and nothing redelivers; `job:status-requested` is how a follower learns what it missed. Every frame of the job starts the wait again.
-    pub job_silence: std::time::Duration,
-    /// How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end; and how long one that follows every job waits to list them again, when a listing failed that may yet succeed.
-    pub job_status_poll: std::time::Duration,
+    /// How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job).
+    pub job_ask_again: std::time::Duration,
 }
 
 impl Default for ClientTiming {
@@ -95,8 +89,7 @@ impl Default for ClientTiming {
         ClientTiming {
             bus_request_timeout: std::time::Duration::from_millis(30000),
             invalidation_window: std::time::Duration::from_millis(1000),
-            job_silence: std::time::Duration::from_millis(10000),
-            job_status_poll: std::time::Duration::from_millis(5000),
+            job_ask_again: std::time::Duration::from_millis(5000),
         }
     }
 }

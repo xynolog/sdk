@@ -473,14 +473,6 @@ def job_status(client: Client, args: Args) -> Awaitable[object] | None:
     return client.job.status(job_id=given(args, "jobId", JOB_ID))
 
 
-def job_poll_until_complete(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.job.poll_until_complete(
-        job_id=given(args, "jobId", JOB_ID),
-        every_ms=member(args, "options", "everyMs", INT),
-        within_ms=member(args, "options", "withinMs", INT),
-    )
-
-
 def job_list(client: Client, args: Args) -> Awaitable[object] | None:
     return client.job.list(page=given(args, "page", JOB_LIST_REQUEST))
 
@@ -619,7 +611,6 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("beckon", "hover"): beckon_hover,
     ("beckon", "sparkle"): beckon_sparkle,
     ("job", "status"): job_status,
-    ("job", "pollUntilComplete"): job_poll_until_complete,
     ("job", "list"): job_list,
     ("job", "cancel"): job_cancel,
     ("job", "claim"): job_claim,

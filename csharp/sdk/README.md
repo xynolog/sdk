@@ -271,13 +271,19 @@ Await a delegation for its typed completion, or use `await foreach` to see the
 job ID, progress, retryable failures, and completion in order. Each delegation
 can be consumed once. Leaving a read stops following the job. Yield's optional
 stall deadline applies to the follower, which asks the queue to cancel the job
-if it stops reporting. A `JobError` carries the shared error code, job ID when
-known, and failure class when the job's failure states one. When an ask for the job's
-status fails, the follower asks again at the next poll only if the failure's code
-is one Protocol's `follow` rule names; any other failure ends the delegation with
-that `BusRequestError` or `TransportError`, and the job is not cancelled. Each of
-those three errors is an `IDelegationFailure`, whose `DelegationFailureCode` is the
-code the follower ended with.
+if it runs and stops reporting; the time a job waits for a worker is not counted.
+A `JobError` carries the shared error code, the job ID, and the failure class when
+the job's failure states one.
+
+The dispatcher announces each change of a job, so a delegation ends as its job does
+though the frame that said so was lost. The follower asks for the job's status only
+when it may have missed something: its stream opened again after a drop, a frame was
+refused, or the queue let go of the job. When an ask fails, it asks again after
+`ClientTiming.JobAskAgainMs` only if the failure's code is one Protocol's `follow`
+rule names; any other failure ends the delegation with that `BusRequestError` or
+`TransportError`, and the job is not cancelled. Each of those three errors is an
+`IDelegationFailure`, whose `DelegationFailureCode` is the code the follower ended
+with.
 
 Gather a resource's context, then delegate a generation grounded in that context.
 Call `RunAsync` from your program with the gateway URL, a current access token,
@@ -617,9 +623,10 @@ channel, saying "a frame on `<channel>` is not that channel's: " and its first f
 carries a correlation id and states what the failure names, and is otherwise not answered.
 `AnswerAsync` throws what the emit of the answer throws.
 
-A delegation's events tell a refused `job:report-progress`, `job:fail`, `job:complete` or `job:conclude` as
-`JobEvent<T>.Refused`, its `Data` naming the channel, member and reason: it names no job, is no word of
-the job, and starts the silence again neither for the follower nor for a `MarkStateUnit`.
+A delegation's events tell a refused `job:report-progress`, `job:fail`, `job:complete`, `job:conclude` or
+`job:announce` as `JobEvent<T>.Refused`, its `Data` naming the channel, member and reason. It names no job, and
+may have been of this one, so the follower asks for the job's status. It is no word of the job: it starts neither
+a stall deadline again nor the silence a `MarkStateUnit` counts.
 
 `client.Bus` carries local signals and receives frames from the wire. A
 local signal carries no trace, whatever activity it is emitted in; a frame

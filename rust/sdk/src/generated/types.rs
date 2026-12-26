@@ -14487,23 +14487,6 @@ impl JobPendingStatus {
     }
 }
 
-/// How a job's `pollUntilComplete` asks for the job's status: how long it waits between its asks, and how long it goes on asking. A member left out is definitions/tables/client/timing.ml's: `jobPollMs` and `jobPollTimeoutMs`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct JobPollOptions {
-    /// How long it waits between one ask and the next, in milliseconds.
-    #[serde(rename = "everyMs")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub every_ms: Option<u64>,
-    /// How long it goes on asking, from its first ask, before it fails as timed out, in milliseconds.
-    #[serde(rename = "withinMs")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub within_ms: Option<u64>,
-}
-
-schema!(JobPollOptions);
-held!(JobPollOptions);
-
 /// A place in the order jobs are listed in, just after one job: oldest `metadata.created` first, and by id among equals. It stays where it is whatever becomes of that job.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]

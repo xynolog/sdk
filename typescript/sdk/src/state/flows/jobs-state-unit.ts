@@ -43,7 +43,7 @@ export function createJobsStateUnit(
   resourceId?: ResourceId,
 ): JobsStateUnit {
   const state$ = new BehaviorSubject<JobsState>({ jobs: [], isListed: false });
-  const { jobStatusPollMs } = timingOf(client);
+  const { jobAskAgainMs } = timingOf(client);
   const held = new Map<JobId, Job>();
   const subs: Subscription[] = [];
   // The listing under way: each job it has given, or that was announced since
@@ -118,7 +118,7 @@ export function createJobsStateUnit(
           });
           const code = requestFailureCode(error);
           if (RETRY_RULES.follow.retryable({ code }))
-            waiting = setTimeout(list, jobStatusPollMs);
+            waiting = setTimeout(list, jobAskAgainMs);
         },
       );
   };

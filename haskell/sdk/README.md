@@ -362,21 +362,25 @@ runMarks client identity params =
 
 The first report names the created job. Progress and retryable failures follow;
 the final report carries its completion. A final failure or cancellation raises
-`JobError` with the shared job code. After silence the follower asks for status;
-progress restarts that interval, and a retryable failure parks polling until the
-next attempt speaks. A status ask that fails is asked again at the next poll
-only when the retry table's `follow` rule names its code; any other failure
-ends the follower with that `BusRequestError` or `TransportError`, and the job
-is not cancelled. `Delegation.delegationFailureOf` reads the code a follower
-ended with. Early frames wait behind creation, and a completion of
-another verb is refused. Following a job acquires no resource subscription.
-A malformed lifecycle frame produces a `JobEventRefused` report with its
-channel, fault path and reason. It neither completes the job nor resets silence or stall time.
+`JobError` with the shared job code. The follower is told how the job goes, by
+its worker's frames and by the queue's announcement of each change of it, and
+asks for its status only where it may have missed something: the stream opened
+again after a drop, a frame was refused, or the queue let go of the job. An ask
+that fails is made again after `jobAskAgainMs` when the retry table's `follow`
+rule names its code; any other failure ends the follower with that
+`BusRequestError` or `TransportError`, and the job is not cancelled.
+`Delegation.delegationFailureOf` reads the code a follower ended with. Early
+frames wait behind creation, and a completion of another verb is refused.
+Following a job acquires no resource subscription. A malformed lifecycle frame
+produces a `JobEventRefused` report with its channel, fault path and reason. It
+neither completes the job nor moves its stall deadline.
 
-Yield's silence guard derives from the requested token budget and the protocol
-floor, or accepts an explicit per-call deadline. Each progress or retryable
-failure restarts it. On expiry it requests cancellation of the known job and
-raises `job.stalled`. `Yield.resource` takes a `PutBinaryRequest`, its bytes a
+Yield's stall deadline derives from the requested token budget and the protocol
+floor, or is an explicit one of the call's. It runs only while the job does:
+from when the queue says that it runs, and again from each later word of it. A
+job that waits for a worker, the first time or to be tried again, is not given
+up on. On expiry it requests cancellation of the job and raises `job.stalled`.
+`Yield.resource` takes a `PutBinaryRequest`, its bytes a
 `ByteSource`, and returns `Running UploadProgress CreateResourceResponse`,
 reporting started, byte progress and finished; abandoning its reader cancels
 the upload. `Yield.representation` adds a file to a resource, a

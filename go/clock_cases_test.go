@@ -914,83 +914,6 @@ func saveDebounce(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubje
 	}
 }
 
-func jobFollower(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
-	running := statusOf(t, "running", nil)
-	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels, MakeResponse: func(operation bus.Channel, payload json.RawMessage) (json.RawMessage, error) {
-		switch operation {
-		case jobCreate:
-			return json.RawMessage(`{"jobId":"job-1"}`), nil
-		case jobStatus:
-			return running, nil
-		}
-		return xynologtest.RefuseUnscriptedOperation(operation, payload)
-	}})
-	client, _ := worldOver(t, transport, xynolog.DefaultClientTiming())
-	delegation := highlighting(t, client)
-	background(t, func(ctx context.Context) {
-		_, err := delegation.Wait(ctx)
-		if ctx.Err() == nil {
-			t.Errorf("the follower ended before the case did: %v", err)
-		}
-	})
-	progressed := frameOf(t, jobProgress, map[string]any{
-		"resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "percentage": 10, "progress": map[string]any{"percentage": 10},
-	}, api.Envelope{})
-	return clockSubject{
-		counted: func() int { return len(requestsOn(transport, jobStatus)) },
-		act:     func() error { transport.Deliver(progressed); return nil },
-	}
-}
-
-// polledJob is a client's job.pollUntilComplete of job-1, naming no interval
-// and no limit of its own, over a transport that answers every
-// job:status-requested with that job running; ended is told how the poll
-// ended, unless the case was over first.
-func polledJob(t *testing.T, ended func(err error)) *xynologtest.FaultyTransport {
-	running := statusOf(t, "running", nil)
-	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels, MakeResponse: func(operation bus.Channel, payload json.RawMessage) (json.RawMessage, error) {
-		if operation == jobStatus {
-			return running, nil
-		}
-		return xynologtest.RefuseUnscriptedOperation(operation, payload)
-	}})
-	client, _ := worldOver(t, transport, xynolog.DefaultClientTiming())
-	job, err := api.ParseJobId("job-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	background(t, func(ctx context.Context) {
-		_, err := client.Job.PollUntilComplete(ctx, job, nil, nil)
-		if ctx.Err() == nil {
-			ended(err)
-		}
-	})
-	return transport
-}
-
-func jobPoll(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
-	transport := polledJob(t, func(err error) {
-		// How it fails is what jobPollTimeout counts.
-		if err == nil {
-			t.Error("the poll ended with the job running")
-		}
-	})
-	return clockSubject{counted: func() int { return len(requestsOn(transport, jobStatus)) }}
-}
-
-func jobPollTimeout(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
-	var timedOut atomic.Int64
-	polledJob(t, func(err error) {
-		var failed *xynolog.BusRequestError
-		if !errors.As(err, &failed) || failed.Code != api.BusRequestErrorCodeTimeout {
-			t.Errorf("the poll ended otherwise: %v", err)
-			return
-		}
-		timedOut.Add(1)
-	})
-	return clockSubject{counted: func() int { return int(timedOut.Load()) }}
-}
-
 // clockSubjects is how this SDK builds each subject the table names, with
 // what is to be closed once the case is over left to t's cleanup.
 var clockSubjects = map[protocoldata.ClientClockCasesSubject]func(t *testing.T, given protocoldata.ClientClockCasesGiven) clockSubject{
@@ -1006,13 +929,10 @@ var clockSubjects = map[protocoldata.ClientClockCasesSubject]func(t *testing.T, 
 	"discovery":              discoverySubject,
 	"invalidationWindow":     invalidationWindow,
 	"saveDebounce":           saveDebounce,
-	"jobFollower":            jobFollower,
 	"unansweredRequest":      unansweredRequest,
 	"unansweredEmit":         unansweredEmit,
 	"refusedBusRequest":      refusedBusRequest,
 	"timedOutBusRequest":     timedOutBusRequest,
-	"jobPoll":                jobPoll,
-	"jobPollTimeout":         jobPollTimeout,
 	"refusedAgentSignIn":     refusedAgentSignIn,
 	"unreachableAgentSignIn": unreachableAgentSignIn,
 	"refusedAgentGrant":      refusedAgentGrant,

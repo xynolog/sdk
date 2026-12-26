@@ -10,7 +10,8 @@ val retryable :
   bool
 (** Whether [rule] asks again: [Follow] about the [code] that a follower's ask
     for its job's status, or a held job's commit, failed with, the others about
-    a [status]. *)
+    a [status]. A follower may have missed how its job ended, so an ask whose
+    failure may pass is made again after the client's [job_ask_again_ms]. *)
 
 val repeatable : meth:string -> keyed:bool -> bool
 (** Whether a request the gateway may have carried out already may be sent

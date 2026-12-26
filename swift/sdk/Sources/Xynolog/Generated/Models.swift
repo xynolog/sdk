@@ -15676,30 +15676,6 @@ public enum JobPendingStatus: String, Codable, Sendable, CaseIterable {
   case pending = "pending"
 }
 
-public struct JobPollOptions: Codable, Sendable, Hashable {
-  public var everyMs: Int?
-  public var withinMs: Int?
-  public init(everyMs: Int? = nil, withinMs: Int? = nil) {
-    self.everyMs = everyMs
-    self.withinMs = withinMs
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["everyMs", "withinMs"], in: "JobPollOptions")
-    self.everyMs = try c.ifPresent("everyMs")
-    self.withinMs = try c.ifPresent("withinMs")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encodeIfPresent(self.everyMs, as: "everyMs")
-    try c.encodeIfPresent(self.withinMs, as: "withinMs")
-  }
-}
-
-extension JobPollOptions: Held {
-  public static var heldShape: Shape { Shape(ref: "JobPollOptions") }
-}
-
 public struct JobPosition: Codable, Sendable, Hashable {
   public var created: String
   public var id: JobId
@@ -31676,8 +31652,6 @@ public enum Timings {
   public static let saveDebounceMs: Int = 50
   public static let maxStoredBytesCount: Int = 2_097_152
   public static let errorsKeptForFirstReaderCount: Int = 100
-  public static let jobPollMs: Int = 1000
-  public static let jobPollTimeoutMs: Int = 60000
   public static let generationStallFloorMs: Int = 120000
   public static let generationStallPerTokenMs: Int = 75
   public static let generationStallAssumedTokensCount: Int = 500
@@ -31705,18 +31679,14 @@ public struct ClientTiming: Sendable {
   public var busRequestTimeoutMs: Int
   /// How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event.
   public var invalidationWindowMs: Int
-  /// How long a job a client is following may say nothing before the client asks for its status. A job's progress and its end reach the client as passing frames, which a dropped stream loses and nothing redelivers; `job:status-requested` is how a follower learns what it missed. Every frame of the job starts the wait again.
-  public var jobSilenceMs: Int
-  /// How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end; and how long one that follows every job waits to list them again, when a listing failed that may yet succeed.
-  public var jobStatusPollMs: Int
+  /// How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job).
+  public var jobAskAgainMs: Int
   public init(
-    busRequestTimeoutMs: Int = 30000, invalidationWindowMs: Int = 1000, jobSilenceMs: Int = 10000,
-    jobStatusPollMs: Int = 5000
+    busRequestTimeoutMs: Int = 30000, invalidationWindowMs: Int = 1000, jobAskAgainMs: Int = 5000
   ) {
     self.busRequestTimeoutMs = busRequestTimeoutMs
     self.invalidationWindowMs = invalidationWindowMs
-    self.jobSilenceMs = jobSilenceMs
-    self.jobStatusPollMs = jobStatusPollMs
+    self.jobAskAgainMs = jobAskAgainMs
   }
 }
 /// What a caller may set of the timing a transport keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another.
@@ -31754,8 +31724,7 @@ extension ClientTiming {
   public static let timingRows: [String: PartialKeyPath<ClientTiming> & Sendable] = [
     "busRequestTimeoutMs": \ClientTiming.busRequestTimeoutMs,
     "invalidationWindowMs": \ClientTiming.invalidationWindowMs,
-    "jobSilenceMs": \ClientTiming.jobSilenceMs,
-    "jobStatusPollMs": \ClientTiming.jobStatusPollMs,
+    "jobAskAgainMs": \ClientTiming.jobAskAgainMs,
   ]
 }
 extension TransportTiming {
@@ -38570,12 +38539,6 @@ internal let requiredSchemas: [String: Shape] = {
       "metadata": Shape(ref: "JobMetadata"), "params": Shape(ref: "JobParams"),
       "status": Shape(kinds: [.string], enumeration: [.string("pending")]),
     ], closed: ["metadata", "params", "status"])
-  shapes["JobPollOptions"] = Shape(
-    kinds: [.object],
-    members: [
-      "everyMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-      "withinMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-    ], closed: ["everyMs", "withinMs"])
   shapes["JobPosition"] = Shape(
     kinds: [.object], required: ["created", "id"],
     members: ["created": Shape(kinds: [.string]), "id": Shape(ref: "JobId")],

@@ -620,12 +620,6 @@ private let callsByName:
     "job.status": { client, args in
       try await encoded(client.job.status(decoded(JobId.self, required(args, "jobId"))))
     },
-    "job.pollUntilComplete": { client, args in
-      try await encoded(
-        client.job.pollUntilComplete(
-          decoded(JobId.self, required(args, "jobId")),
-          options: args["options"].map { try decoded(JobPollOptions.self, $0) }))
-    },
     "job.list": { client, args in
       try await encoded(client.job.list(decoded(JobListRequest.self, required(args, "page"))))
     },

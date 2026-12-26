@@ -2,7 +2,7 @@
 
 Its behaviour is the table's, run by `tests/test_state_cases.py`. Here are the
 axioms; a unit made while the stream is down; and the wait to list again, which
-is the client's own `job_status_poll_ms`, and which a stream that opens again
+is the client's own `job_ask_again_ms`, and which a stream that opens again
 ends.
 """
 
@@ -90,11 +90,11 @@ def test_made_while_the_stream_is_down_it_lists_once_it_opens() -> None:
     run_still(scenario())
 
 
-def test_it_lists_again_once_the_client_s_own_job_status_poll_ms_has_passed() -> None:
+def test_it_lists_again_once_the_client_s_own_job_ask_again_ms_has_passed() -> None:
     async def scenario() -> None:
         transport = listing()
         transport.refuse_when(nobody_answers)
-        made = create_test_client(timing=ClientTiming(job_status_poll_ms=WAIT_MS), transport=transport)
+        made = create_test_client(timing=ClientTiming(job_ask_again_ms=WAIT_MS), transport=transport)
         async with made.client, JobsStateUnit(made.client) as unit:
             await turns()
             assert asked_to_list(transport) == 1
@@ -117,7 +117,7 @@ def test_a_stream_that_opens_again_ends_the_wait_and_nothing_is_listed_when_it_w
     async def scenario() -> None:
         transport = listing()
         transport.refuse_when(nobody_answers)
-        made = create_test_client(timing=ClientTiming(job_status_poll_ms=WAIT_MS), transport=transport)
+        made = create_test_client(timing=ClientTiming(job_ask_again_ms=WAIT_MS), transport=transport)
         async with made.client, JobsStateUnit(made.client) as unit:
             await turns()
             assert asked_to_list(transport) == 1

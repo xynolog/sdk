@@ -5,6 +5,7 @@ package xynolog.namespaces
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,8 +99,8 @@ private data class Asked(val channel: String, val payload: JsonObject, val corre
  * creation with the job ids it is given, one each, and with nothing once they
  * are spent; and a status request with the statuses it is given, one each,
  * and with a refusal once they are spent, under `statusRefusal`, the wire's
- * code, or under none when it is null. It keeps what was asked of it, and
- * when, by `scheduler`'s clock.
+ * code, or under none when it is null, or never while `isMute`. It keeps what
+ * was asked of it, and when, by `scheduler`'s clock.
  */
 private class Queue(createdIds: List<String>, private val scheduler: TestCoroutineScheduler) : Transport {
     private val log = MutableStateFlow<List<Asked>>(emptyList())
@@ -110,8 +111,22 @@ private class Queue(createdIds: List<String>, private val scheduler: TestCorouti
 
     /** The wire's code a status request is refused under once the statuses are spent: by default one the follow rule asks again at. */
     var statusRefusal: String? = "peer-unavailable"
+
+    /** Whether a status request goes unanswered. */
+    var isMute = false
     private val router = ReplyRouter(Dispatchers.Unconfined)
     private val now = Variable(ConnectionState.Open)
+
+    /** The requests whose replies are still awaited. */
+    val awaited: List<String> get() = router.awaited()
+
+    fun become(state: ConnectionState): Unit = now.set(state)
+
+    /** The stream drops and is open again, with nothing run between. */
+    fun reopen() {
+        become(ConnectionState.Reconnecting)
+        become(ConnectionState.Open)
+    }
 
     fun statuses(vararg answers: JsonObject) = synchronized(statuses) { statuses.addAll(answers) }
 
@@ -134,7 +149,7 @@ private class Queue(createdIds: List<String>, private val scheduler: TestCorouti
                 refusesCreation -> reply("job:create-failed", json("""{"message":"the queue is full"}"""), correlationId)
                 else -> synchronized(created) { created.removeFirstOrNull() }?.let { reply("job:created", json("""{"response":{"jobId":"$it"}}"""), correlationId) }
             }
-            "job:status-requested" -> {
+            "job:status-requested" -> if (!isMute) {
                 val status = synchronized(statuses) { statuses.removeFirstOrNull() }
                 if (status != null) {
                     reply("job:status-result", JsonObject(mapOf("response" to status)), correlationId)
@@ -173,7 +188,7 @@ private class Queue(createdIds: List<String>, private val scheduler: TestCorouti
  * Where work of a test runs: on the test's clock, under a supervisor of its
  * own, so a failure is heard by what awaits it and fails nothing else, and
  * under the test's background work, so a test that fails before it closes its
- * client leaves no follower polling.
+ * client leaves no follower running.
  */
 private fun TestScope.ownWork(): CoroutineContext = StandardTestDispatcher(testScheduler) + SupervisorJob(backgroundScope.coroutineContext.job)
 
@@ -202,6 +217,16 @@ private fun XynologClient.say(channel: String, jobId: String, of: String = "mark
 
 private fun progress(percentage: Int): Array<Pair<String, JsonElement>> =
     arrayOf("percentage" to JsonPrimitive(percentage), "progress" to JsonObject(mapOf("percentage" to JsonPrimitive(percentage))))
+
+/** The client's tasks that have not ended. */
+private fun XynologClient.running(): List<Job> = links.scope.coroutineContext.job.children.toList()
+
+/** The dispatcher announces job-1 as `job` has it. */
+private fun XynologClient.announce(job: JsonObject): Unit = bus.emit("job:announce", JsonObject(mapOf("jobId" to JsonPrimitive("job-1"), "job" to job)), null, null)
+
+/** A frame on `channel` that names no job, which its reader refuses. */
+private fun XynologClient.refuse(channel: String): Unit =
+    bus.deliver(Refused(FrameRefusal(channel = channel, member = "payload.jobId", reason = FrameRefusalReason.Lacks, payload = json("""{"resourceId":"res-1"}"""))))
 
 /** What the dispatcher's `job:conclude` says of a job beside what every frame of a job does: how it ended, and who created it. */
 private fun concluded(outcome: String, vararg more: Pair<String, JsonElement>): Array<Pair<String, JsonElement>> =
@@ -427,35 +452,52 @@ class FollowTest {
     }
 
     @Test
-    fun aRefusedFrameIsNoWordOfTheJobItsSilenceGoesOnBeingCounted() = runTest {
-        val (client, queue) = world("job-1", timing = ClientTiming(jobSilenceMs = SILENCE, jobStatusPollMs = POLL))
+    fun whatADropThatWasOverAtOnceTookIsLearnedFromTheJobsStatus() = runTest {
+        val (client, queue) = world("job-1")
         queue.statuses(status("complete"))
         val read = following(client.highlighting())
         queue.until("job:create")
-        advanceTimeBy(SILENCE * 3 / 4)
-        client.bus.deliver(Refused(FrameRefusal(channel = "job:complete", member = "payload.jobId", reason = FrameRefusalReason.Lacks, payload = json("""{"resourceId":"res-1","jobType":"mark"}"""))))
-        assertEquals(listOf("created job-1", "refused job:complete payload.jobId lacks", "complete"), soon(read.words))
-        // Asked once the job has been silent since its creation, not since the refusal.
-        assertEquals(SILENCE, queue.asked("job:status-requested").single().atMs - queue.asked("job:create").single().atMs)
-        client.close()
-    }
-
-    @Test
-    fun aSilentJobIsAskedForItsStatusUntilItsStatusIsAnEnd() = runTest {
-        val (client, queue) = world("job-1", timing = ClientTiming(jobSilenceMs = SILENCE, jobStatusPollMs = POLL))
-        queue.statuses(status("running"), status("complete"))
-        val read = following(client.highlighting())
-        queue.until("job:create")
+        runCurrent()
+        assertEquals(emptyList<Asked>(), queue.asked("job:status-requested"))
+        queue.reopen()
         assertEquals(listOf("created job-1", "complete"), soon(read.words))
-        val asks = queue.asked("job:status-requested")
-        assertEquals(listOf(json("""{"jobId":"job-1"}"""), json("""{"jobId":"job-1"}""")), asks.map { it.payload })
-        // The first ask comes once the job has been silent for its silence, and the second a poll after it.
-        val created = queue.asked("job:create").single().atMs
-        assertEquals(listOf(SILENCE, POLL), listOf(asks[0].atMs - created, asks[1].atMs - asks[0].atMs))
+        assertEquals(listOf(json("""{"jobId":"job-1"}""")), queue.asked("job:status-requested").map { it.payload })
 
         // What the stream did not carry, from the status, which says what the job was and what it was about.
         val done = assertInstanceOf(MarkJobCompleteCommand::class.java, assertInstanceOf(JobEvent.Complete::class.java, read.seen[1]).data)
         assertEquals(listOf(JobId("job-1"), RESOURCE, "mark", null), listOf(done.jobId, done.resourceId, done.jobType.value, done.result))
+        client.close()
+    }
+
+    @Test
+    fun aDropBeforeTheJobHasItsIdIsAskedAboutOnceItHas() = runTest {
+        val (client, queue) = world()
+        val read = following(client.highlighting())
+        queue.until("job:create")
+        queue.reopen()
+        runCurrent()
+        assertEquals(emptyList<Asked>(), queue.asked("job:status-requested"))
+        queue.statuses(status("complete"))
+        queue.reply("job:created", json("""{"response":{"jobId":"job-1"}}"""), queue.asked("job:create").single().correlationId)
+        assertEquals(listOf("created job-1", "complete"), soon(read.words))
+        assertEquals(1, queue.asked("job:status-requested").size)
+        client.close()
+    }
+
+    @Test
+    fun aFollowerThatBeganBeforeItsStreamWasOpenAsksNothingWhenItOpensAndAsksAfterADrop() = runTest {
+        val (client, queue) = world("job-1")
+        queue.become(ConnectionState.Connecting)
+        val read = following(client.highlighting())
+        runCurrent()
+        assertEquals(emptyList<Asked>(), queue.asked)
+        queue.become(ConnectionState.Open)
+        runCurrent()
+        assertEquals(listOf("job:create"), queue.asked.map { it.channel })
+        queue.statuses(status("complete"))
+        queue.reopen()
+        assertEquals(listOf("created job-1", "complete"), soon(read.words))
+        assertEquals(1, queue.asked("job:status-requested").size)
         client.close()
     }
 
@@ -467,10 +509,12 @@ class FollowTest {
     ).map { (refusal, code) ->
         DynamicTest.dynamicTest(code) {
             runTest {
-                val (client, queue) = world("job-1", timing = QUICK)
+                val (client, queue) = world("job-1")
                 queue.statusRefusal = refusal
                 val read = following(client.highlighting())
-                assertEquals(listOf("created job-1", "error $code"), soon(read.words))
+                queue.until("job:create")
+                client.refuse("job:announce")
+                assertEquals(listOf("created job-1", "refused job:announce payload.jobId lacks", "error $code"), soon(read.words))
                 assertEquals(1, queue.asked("job:status-requested").size)
                 runCurrent()
                 assertEquals(emptyList<Asked>(), queue.asked("job:cancel-requested"))
@@ -480,11 +524,13 @@ class FollowTest {
     }
 
     @Test
-    fun aStatusCarriesTheResultItsJobWasStoredWithAndAnEmptyOneIsNone() = runTest {
+    fun aJobAnnouncedCompleteCarriesTheResultItWasStoredWithAndAnEmptyOneIsNone() = runTest {
         suspend fun learned(result: String): MarkJobCompleteCommand {
-            val (client, queue) = world("job-1", timing = QUICK)
-            queue.statuses(status("complete", "result" to json(result)))
-            return soon(awaiting(client.highlighting())).also { client.close() }
+            val (client, queue) = world("job-1")
+            val awaited = awaiting(client.highlighting())
+            queue.until("job:create")
+            client.announce(status("complete", "result" to json(result)))
+            return soon(awaited).also { client.close() }
         }
         assertEquals(MarkJobDone(found = 3, persisted = 2), learned("""{"found":3,"persisted":2}""").result)
         assertNull(learned("{}").result)
@@ -505,19 +551,20 @@ class FollowTest {
     }
 
     @TestFactory
-    fun aStatusWhoseCompletionIsNotTheVerbsEndsTheFollowerAndIsNoFailureOfTheJob(): List<DynamicTest> = listOf(
-        Triple("a mark job, and the status is a yield job's", "mark", status("complete", verb = "yield")),
-        Triple("a mark job, and the status is a yield job's with its result", "mark", status("complete", "result" to GENERATED, verb = "yield")),
+    fun aJobAnnouncedWithACompletionThatIsNotTheVerbsEndsTheFollowerAndIsNoFailureOfTheJob(): List<DynamicTest> = listOf(
+        Triple("a mark job, and it is announced a yield job", "mark", status("complete", verb = "yield")),
+        Triple("a mark job, and it is announced a yield job with its result", "mark", status("complete", "result" to GENERATED, verb = "yield")),
         Triple("a mark job, and the result is a generation's", "mark", status("complete", "result" to GENERATED)),
-        Triple("a yield job, and the status is a mark job's", "yield", status("complete")),
+        Triple("a yield job, and it is announced a mark job", "yield", status("complete")),
         Triple("a yield job, and the result is a mark job's counts", "yield", status("complete", "result" to json("""{"found":3,"persisted":2}"""), verb = "yield")),
-    ).map { (why, delegated, answered) ->
+    ).map { (why, delegated, announced) ->
         DynamicTest.dynamicTest(why) {
             runTest {
-                val (client, queue) = world("job-1", timing = QUICK)
-                queue.statuses(answered)
+                val (client, queue) = world("job-1")
                 val words = if (delegated == "mark") following(client.highlighting()).words else following(client.generation(null)).words
-                // What the knowledge base answered is not the protocol's: no completion is made of it, and the job is not said to have failed.
+                queue.until("job:create")
+                client.announce(announced)
+                // What the knowledge base announced is not the protocol's: no completion is made of it, and the job is not said to have failed.
                 assertEquals(listOf("created job-1", "error error"), soon(words))
                 client.close()
             }
@@ -525,47 +572,31 @@ class FollowTest {
     }
 
     @Test
-    fun aStatusWhoseCompletionIsNotTheVerbsIsToldWithoutWhatItHolds() = runTest {
+    fun aJobAnnouncedWithACompletionThatIsNotTheVerbsIsToldWithoutWhatItHolds() = runTest {
         val carried = "a-name-nobody-prints"
-        val (client, queue) = world("job-1", timing = QUICK)
-        queue.statuses(status("complete", "result" to JsonObject(GENERATED + ("resourceName" to JsonPrimitive(carried)))))
-        val ended = assertInstanceOf(TransportError::class.java, failedWith(awaiting(client.highlighting())))
-        assertEquals("The status of job job-1 is not a completed mark job's: it has no `result.found`", ended.message)
+        val (client, queue) = world("job-1")
+        val awaited = awaiting(client.highlighting())
+        queue.until("job:create")
+        client.announce(status("complete", "result" to JsonObject(GENERATED + ("resourceName" to JsonPrimitive(carried)))))
+        val ended = assertInstanceOf(TransportError::class.java, failedWith(awaited))
+        assertEquals("Job job-1, as the queue has it, is not a completed mark job's: it has no `result.found`", ended.message)
         assertFalse(ended.stackTraceToString().contains(carried), "the failure prints what the job made")
         assertEquals("error", ended.code)
         client.close()
     }
 
-    @Test
-    fun everyFrameOfTheJobStartsTheSilenceAgain() = runTest {
-        val (client, queue) = world("job-1", timing = ClientTiming(jobSilenceMs = SILENCE, jobStatusPollMs = POLL))
-        val read = following(client.highlighting())
-        queue.until("job:create")
-        val created = queue.asked("job:create").single().atMs
-        advanceTimeBy(SILENCE * 2 / 3)
-        client.say("job:report-progress", "job-1", "mark", *progress(10))
-        advanceTimeBy(SILENCE * 2 / 3)
-        assertEquals(emptyList<Asked>(), queue.asked("job:status-requested"))
-        // A status that could not be had for a reason the follow rule names is asked for again at the next poll.
-        queue.until("job:status-requested", 2)
-        // Asked once the job has been silent since its frame, and again a poll after.
-        val asks = queue.asked("job:status-requested").map { it.atMs }
-        assertEquals(listOf(SILENCE * 2 / 3 + SILENCE, POLL), listOf(asks[0] - created, asks[1] - asks[0]))
-        assertFalse(read.words.isCompleted)
-        client.close()
-        assertEquals(listOf("created job-1", "progress 10", "error bus.closed"), soon(read.words))
-    }
-
     @TestFactory
-    fun aStatusThatIsAnEndAndNoCompletionEndsTheFollowerWithIt(): List<DynamicTest> = listOf(
+    fun aJobAnnouncedToHaveEndedWithoutCompletingEndsTheFollowerWithIt(): List<DynamicTest> = listOf(
         Triple(status("failed", "error" to JsonPrimitive("the worker gave up")), "job.failed", "the worker gave up"),
         Triple(status("cancelled"), "job.cancelled", "The job was cancelled"),
-    ).map { (answered, code, message) ->
+    ).map { (announced, code, message) ->
         DynamicTest.dynamicTest(code) {
             runTest {
-                val (client, queue) = world("job-1", timing = QUICK)
-                queue.statuses(answered)
-                val ended = assertInstanceOf(JobError::class.java, failedWith(awaiting(client.highlighting())))
+                val (client, queue) = world("job-1")
+                val awaited = awaiting(client.highlighting())
+                queue.until("job:create")
+                client.announce(announced)
+                val ended = assertInstanceOf(JobError::class.java, failedWith(awaited))
                 assertEquals(listOf(code, message, JobId("job-1")), listOf(ended.code, ended.message, ended.jobId))
                 client.close()
             }
@@ -574,18 +605,16 @@ class FollowTest {
 
     @Test
     fun aFailureTheQueueWillRetryIsReportedAndFollowedPast() = runTest {
-        val (client, queue) = world("job-1", timing = ClientTiming(jobSilenceMs = SILENCE, jobStatusPollMs = POLL))
+        val (client, queue) = world("job-1")
         val read = following(client.highlighting())
         queue.until("job:create")
         client.say("job:fail", "job-1", "mark", "error" to JsonPrimitive("a blip"), "willRetry" to JsonPrimitive(true))
-        // The attempt that died is not asked about, however long the next takes.
-        advanceTimeBy(SILENCE * 3)
-        assertEquals(emptyList<Asked>(), queue.asked("job:status-requested"))
         client.say("job:report-progress", "job-1", "mark", *progress(60))
         client.say("job:complete", "job-1")
         assertEquals(listOf("created job-1", "failed", "progress 60", "complete"), soon(read.words))
         val setback = assertInstanceOf(JobEvent.Failed::class.java, read.seen[1])
         assertEquals(JobEventKind.Failed to "a blip", setback.kind to setback.data.error)
+        assertEquals(emptyList<Asked>(), queue.asked("job:status-requested"))
         client.close()
     }
 
@@ -613,7 +642,7 @@ class FollowTest {
      */
     @Test
     fun theConclusionOfASilentWorkersJobIsReadAsTheFailureItStandsFor() = runTest {
-        val (client, queue) = world("job-1", timing = ClientTiming(jobSilenceMs = SILENCE, jobStatusPollMs = POLL))
+        val (client, queue) = world("job-1")
         val read = following(client.highlighting())
         queue.until("job:create")
         fun swept(attempt: Int, willRetry: Boolean) = concluded(
@@ -625,11 +654,9 @@ class FollowTest {
             "willRetry" to JsonPrimitive(willRetry),
         )
         client.say("job:conclude", "job-1", "mark", *swept(1, willRetry = true))
-        // The attempt that died is not asked about, however long the next takes.
-        advanceTimeBy(SILENCE * 3)
-        assertEquals(emptyList<Asked>(), queue.asked("job:status-requested"))
         client.say("job:conclude", "job-1", "mark", *swept(2, willRetry = false))
         assertEquals(listOf("created job-1", "failed", "error job.failed"), soon(read.words))
+        assertEquals(emptyList<Asked>(), queue.asked("job:status-requested"))
         assertEquals(
             JobEvent.Failed(
                 JobFailCommand(
@@ -718,68 +745,54 @@ class FollowTest {
     // A generation, which may stall.
 
     @Test
-    fun aGenerationThatSaysNothingIsCancelledAndGivenUpOn() = runTest {
-        val (client, queue) = world("job-1", timing = QUICK)
-        // Its status says it is running for as long as it is asked: only the deadline ends it.
-        queue.statuses(*Array(200) { status("running") })
+    fun aGenerationThatRunsAndSaysNothingIsCancelledAndGivenUpOn() = runTest {
+        val (client, queue) = world("job-1")
         val stalled = awaiting(client.generation(STALL))
         queue.until("job:create")
+        // How long it may say nothing is its follower's alone, and no part of what is asked for.
         assertEquals(setOf("jobType", "params"), queue.asked("job:create").single().payload.keys)
-        val created = queue.asked("job:create").single().atMs
+        client.announce(status("running", verb = "yield"))
+        val ran = testScheduler.currentTime
         val ended = assertInstanceOf(JobError::class.java, failedWith(stalled))
         assertEquals(listOf("job.stalled", JobId("job-1")), listOf(ended.code, ended.jobId))
         assertEquals("The job stalled: nothing was heard of it within ${STALL}ms", ended.message)
         queue.until("job:cancel-requested")
         val cancel = queue.asked("job:cancel-requested").single()
         assertEquals(json("""{"jobId":"job-1"}"""), cancel.payload)
-        assertEquals(STALL, cancel.atMs - created)
+        assertEquals(STALL, cancel.atMs - ran)
         client.close()
     }
 
     @Test
-    fun aGenerationThatStallsBeforeItsJobIsKnownHasNothingToCancel() = runTest {
-        val (client, queue) = world()
-        val ended = assertInstanceOf(JobError::class.java, failedWith(awaiting(client.generation(STALL / 2))))
-        assertEquals(listOf("job.stalled", null), listOf(ended.code, ended.jobId))
-        runCurrent()
-        assertEquals(emptyList<Asked>(), queue.asked("job:cancel-requested"))
-        client.close()
-    }
-
-    @Test
-    fun whatAGenerationSaysStartsItsStallDeadlineAgainAndASetbackIsFollowedPast() = runTest {
+    fun aGenerationThatEndsWithinItsStallDeadlineIsNotCancelledOnceItPasses() = runTest {
         val (client, queue) = world("job-1")
-        val read = following(client.generation(STALL))
+        val done = awaiting(client.generation(STALL))
         queue.until("job:create")
-        advanceTimeBy(STALL * 2 / 3)
-        client.say("job:report-progress", "job-1", "yield", *progress(10))
-        advanceTimeBy(STALL * 2 / 3)
-        // The setback was heard: a deadline left running would cancel the attempt that is coming.
-        client.say("job:fail", "job-1", "yield", "error" to JsonPrimitive("a blip"), "willRetry" to JsonPrimitive(true))
-        advanceTimeBy(STALL * 2 / 3)
-        assertFalse(read.words.isCompleted)
-        assertEquals(emptyList<Asked>(), queue.asked("job:cancel-requested"))
+        client.announce(status("running", verb = "yield"))
         client.say("job:complete", "job-1", "yield")
-        assertEquals(listOf("created job-1", "progress 10", "failed", "complete"), soon(read.words))
-        advanceTimeBy(STALL * 3 / 2)
+        soon(done)
+        advanceTimeBy(STALL * 2)
         assertEquals(emptyList<Asked>(), queue.asked("job:cancel-requested"))
         client.close()
     }
 
     @Test
     fun aRefusedFrameStartsNoGenerationsStallDeadlineAgain() = runTest {
-        val (client, queue) = world("job-1", timing = QUICK)
-        queue.statuses(*Array(200) { status("running") })
+        val (client, queue) = world("job-1")
         val stalled = awaiting(client.generation(STALL))
         queue.until("job:create")
-        val created = queue.asked("job:create").single().atMs
+        client.announce(status("running", verb = "yield"))
+        val ran = testScheduler.currentTime
         advanceTimeBy(STALL * 2 / 3)
-        client.bus.deliver(Refused(FrameRefusal(channel = "job:report-progress", member = "payload.jobId", reason = FrameRefusalReason.Lacks, payload = json("""{"resourceId":"res-1","jobType":"yield"}"""))))
+        // What it says is asked for, and is no later than what was announced.
+        queue.statuses(status("running", verb = "yield"))
+        client.refuse("job:report-progress")
         val ended = assertInstanceOf(JobError::class.java, failedWith(stalled))
         assertEquals("job.stalled", ended.code)
+        assertEquals(1, queue.asked("job:status-requested").size)
         queue.until("job:cancel-requested")
-        // Cancelled a stall after the job's creation, not after the refusal.
-        assertEquals(STALL, queue.asked("job:cancel-requested").single().atMs - created)
+        // Cancelled a stall after the job was announced to run, not after the refusal.
+        assertEquals(STALL, queue.asked("job:cancel-requested").single().atMs - ran)
         client.close()
     }
 
@@ -795,13 +808,49 @@ class FollowTest {
 
     @Test
     fun aClientToldOtherWaitsKeepsThem() = runTest {
-        val (client, queue) = world("job-1", timing = ClientTiming(jobSilenceMs = 50, jobStatusPollMs = 20))
+        val (client, queue) = world("job-1", timing = ClientTiming(jobAskAgainMs = 50))
+        val awaited = awaiting(client.highlighting())
+        queue.until("job:create")
+        client.refuse("job:complete")
+        queue.until("job:status-requested")
         queue.statuses(status("complete"))
-        // A twentieth of a second is waited out, and the job's status asked for.
-        val done = soon(awaiting(client.highlighting()))
-        assertEquals(JobId("job-1") to null, done.jobId to done.result)
-        assertEquals(50L, queue.asked("job:status-requested").single().atMs - queue.asked("job:create").single().atMs)
+        // The first ask was refused for now: a twentieth of a second is waited out, and the job's status asked for again.
+        assertEquals(JobId("job-1"), soon(awaited).jobId)
+        val (first, second) = queue.asked("job:status-requested").map { it.atMs }
+        assertEquals(50L, second - first)
         client.close()
+    }
+
+    @TestFactory
+    fun aFollowerAbandonedLeavesNothingBehindAndAsksNothingMore(): List<DynamicTest> = listOf<Pair<String, (XynologClient, Queue) -> Unit>>(
+        "while its ask is unanswered" to { client, queue ->
+            queue.isMute = true
+            client.refuse("job:announce")
+        },
+        "while it waits to ask again" to { client, _ -> client.refuse("job:announce") },
+        "while its job runs" to { client, _ -> client.announce(status("running", verb = "yield")) },
+    ).map { (at, comeTo) ->
+        DynamicTest.dynamicTest(at) {
+            runTest {
+                val (client, queue) = world("job-1")
+                runCurrent()
+                val before = client.running()
+                val read = following(client.generation(STALL))
+                queue.until("job:create")
+                runCurrent()
+                comeTo(client, queue)
+                runCurrent()
+                val asked = queue.asked
+                read.words.cancel()
+                runCurrent()
+                assertEquals(before, client.running())
+                assertEquals(emptyList<String>(), queue.awaited)
+                queue.reopen()
+                advanceTimeBy(maxOf(STALL, ClientTiming().jobAskAgainMs) * 2)
+                assertEquals(asked, queue.asked)
+                client.close()
+            }
+        }
     }
 
     @Test
@@ -819,9 +868,6 @@ class FollowTest {
     }
 
     private companion object {
-        const val SILENCE = 600L
-        const val POLL = 300L
         const val STALL = 1500L
-        val QUICK = ClientTiming(jobSilenceMs = 50, jobStatusPollMs = 50)
     }
 }

@@ -36,10 +36,10 @@ use xynolog::protocol_data::{
     ClientStateUnitsDispose, ClientStateUnitsEnded, ClientStateUnitsExpect,
     ClientStateUnitsFixtures, ClientStateUnitsHeard, ClientStateUnitsHeardItem,
     ClientStateUnitsInvoke, ClientStateUnitsMadeValue, ClientStateUnitsObject,
-    ClientStateUnitsPass, ClientStateUnitsQueueReply, ClientStateUnitsReopen, ClientStateUnitsSay,
-    ClientStateUnitsSearched, ClientStateUnitsSentCount, ClientStateUnitsSentPayloads,
-    ClientStateUnitsStepsItem, ClientStateUnitsStepsItemPass, ClientStateUnitsStepsItemString,
-    ClientStateUnitsTransport, ClientSurface, ClientTimingItemValue,
+    ClientStateUnitsPass, ClientStateUnitsReopen, ClientStateUnitsSay, ClientStateUnitsSearched,
+    ClientStateUnitsSentCount, ClientStateUnitsSentPayloads, ClientStateUnitsStepsItem,
+    ClientStateUnitsStepsItemPass, ClientStateUnitsStepsItemString, ClientStateUnitsTransport,
+    ClientSurface, ClientTimingItemValue,
 };
 use xynolog::session::SessionSignals;
 use xynolog::state::{
@@ -1057,7 +1057,7 @@ fn jobs(operation: &str, _asked: &Map<String, Value>) -> Result<Option<Value>, S
     }
 }
 
-/// A queued response: one, or none for a reply that carries none.
+/// A response the transport gives: one, or none for a reply that carries none.
 fn response(value: &Value) -> Result<Option<Value>, String> {
     Ok(match resolved(value)? {
         Value::Null => None,
@@ -1196,12 +1196,6 @@ impl World {
                     trace: None,
                     stream_id: None,
                 });
-            }
-            ClientStateUnitsStepsItem::QueueReply(ClientStateUnitsQueueReply {
-                queue_reply,
-                response: stated,
-            }) => {
-                self.transport.queue_reply(queue_reply, [response(stated)?]);
             }
             ClientStateUnitsStepsItem::Invoke(ClientStateUnitsInvoke {
                 invoke: method,

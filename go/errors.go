@@ -226,9 +226,7 @@ func (e *IdentityUnverifiableError) Status() (int, bool) { return 0, false }
 type JobError struct {
 	Code    api.JobErrorCode
 	Message string
-	// JobID is the job, when its creation was answered: one that stalled
-	// before that has none (the zero JobId).
-	JobID api.JobId
+	JobID   api.JobId
 	// FailureClass is the failure's class, for a job that failed and whose
 	// failure has one: a caller tells "the provider would not answer"
 	// (withheld) from "the job broke" (deterministic) by it, without reading

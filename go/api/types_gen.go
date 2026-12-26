@@ -10262,18 +10262,6 @@ func (e JobPendingStatus) Valid() bool {
 	return false
 }
 
-// JobPollOptions How a job's `pollUntilComplete` asks for the job's status:
-// how long it waits between its asks, and how long it goes on asking. A
-// member left out is definitions/tables/client/timing.ml's: `jobPollMs` and
-// `jobPollTimeoutMs`.
-type JobPollOptions struct {
-	// EveryMs How long it waits between one ask and the next, in milliseconds.
-	EveryMs *int `json:"everyMs,omitempty"`
-	// WithinMs How long it goes on asking, from its first ask, before it fails
-	// as timed out, in milliseconds.
-	WithinMs *int `json:"withinMs,omitempty"`
-}
-
 // JobPosition A place in the order jobs are listed in, just after one job:
 // oldest `metadata.created` first, and by id among equals. It stays where it
 // is whatever becomes of that job.

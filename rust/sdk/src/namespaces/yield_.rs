@@ -28,8 +28,8 @@ use crate::types::{
 use std::sync::Arc;
 use std::time::Duration;
 
-/// How long a followed generation may say nothing before its follower gives
-/// up on it: a floor, and a wait that grows with the length asked for. A
+/// How long a followed generation may run and say nothing before its follower
+/// gives up on it: a floor, and a wait that grows with the length asked for. A
 /// generation says nothing while its model writes, so the silence it is
 /// allowed depends on how much it was asked to write.
 pub(crate) fn stall_deadline(max_tokens: Option<u64>) -> Duration {
@@ -114,10 +114,12 @@ impl YieldNamespace for Yield {
     /// Delegate the making of a resource from a gathered context as a `yield`
     /// job: its progress and its completion, whose result is a `yield` job's:
     /// the resource it made, or a decline. The context's focus says what
-    /// the job is about, so the job names no resource. A follower that hears
-    /// nothing for `stall_deadline_ms` milliseconds, or, when none is stated,
-    /// for a floor or a wait that grows with `params.max_tokens`, whichever
-    /// is longer, asks for that job to be cancelled and ends as stalled.
+    /// the job is about, so the job names no resource. A follower whose job
+    /// runs and says nothing for `stall_deadline_ms` milliseconds, or, when
+    /// none is stated, for a floor or a wait that grows with
+    /// `params.max_tokens`, whichever is longer, asks for that job to be
+    /// cancelled and ends as stalled. A job that waits for a worker, the first
+    /// time or to be tried again, is not given up on.
     fn delegate(
         &self,
         params: GenerationJobParams,

@@ -7,6 +7,8 @@ import type {
   EventBus,
   EventMap,
   FailedJobConclusion,
+  ITransport,
+  Job,
   JobComplete,
   JobCompleteCommand,
   JobFailCommand,
@@ -19,8 +21,8 @@ import {
   JobCancelledError,
   JobFailedError,
   JobFrames,
-  JobStatusPoll,
-} from './job-status-poll';
+  JobStatusAsk,
+} from './job-status';
 
 /**
  * Why a delegated job's follower ended without its result: how the job ended
@@ -54,9 +56,9 @@ export function delegationFailure(error: unknown): DelegationFailure {
 
 /**
  * How a follower reads its job's completion as its verb's. A completion is
- * heard as a `job:complete` frame, or learned from the job's status when the
- * stream did not carry the frame. Each verb reads its own, and answers nothing
- * for another's.
+ * heard as a `job:complete` frame, or learned from the job as the queue has
+ * it, announced or asked for. Each verb reads its own, and answers nothing for
+ * another's.
  */
 export interface DelegatedVerb<C extends JobCompleteCommand> {
   /** What `mark` or `yield` this is, for an error's words. */
@@ -87,13 +89,19 @@ function failureOf({
  *
  * It sends `job:create` with the description given, gives the queue's answer
  * as the `created` event, then gives the job's `job:report-progress` /
- * `job:complete` / `job:fail` / `job:conclude` frames as `JobEvent`s, the
- * status poll standing in for a frame the stream did not carry. A
+ * `job:complete` / `job:fail` / `job:conclude` frames as `JobEvent`s. A
  * `job:conclude` is the dispatcher's word of an end no worker says: a
  * cancellation, which ends the follow, or a silent worker's failure, which is
  * read as the `job:fail` it stands for. A frame refused on one of the
  * channels names no job: it is given as a `refused` event, and the follow
  * goes on.
+ *
+ * It reads `job:announce` as well, which gives the job as the queue has it
+ * after each change, and so learns of an end whose frame was lost. It asks
+ * for the job's status only when it may have missed something: its stream
+ * opened again after a drop, a frame was refused, or the queue let go of the
+ * job. Of the copies of the job it is given, one no later than another, by
+ * `metadata.revision`, changes nothing.
  *
  * The frames reach the client on the always-on global bridge: they are
  * emitted to every client. Nothing here joins the resource's scope
@@ -107,16 +115,17 @@ function failureOf({
  * so the stream errors under the transport's code for a failure no other
  * names (`error`), as every SDK's follower does.
  *
- * `stallMs`, when given, is the ONE stall guard: armed at subscribe, armed
- * again on every frame of the job, cleared by any ending. A refusal is no
- * frame of the job, and arms nothing. It lives in this producer so
- * `await`, `.run()` and a state unit's drive all share it. Firing asks for
- * the job to be cancelled: a pending job is cancelled outright; a running one
- * is left to its worker. A job whose creation was never answered has no id,
- * and there is nothing to cancel. Then the stream errors with
- * `GenerationStallError`.
+ * `stallMs`, when given, is the ONE stall guard: it runs only while the job
+ * does. A copy of the job that says `running` arms it, and each later one and
+ * each report of progress arms it again; a setback, a copy that says `pending`
+ * and any ending clear it. A report arms nothing that is not armed: the
+ * channels have no order between them, so it may be of an attempt that is
+ * over. It lives in this producer so `await`, `.run()` and a state unit's
+ * drive all share it. Firing asks for the job to be cancelled, and the stream
+ * errors with `GenerationStallError`.
  */
 export function delegated<C extends JobCompleteCommand>(
+  transport: ITransport,
   wire: Bus,
   bus: EventBus,
   timing: ClientTiming,
@@ -141,26 +150,43 @@ export function delegated<C extends JobCompleteCommand>(
       subscriber.complete();
     };
     let stallTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearStall = () => {
+      if (stallTimer) clearTimeout(stallTimer);
+      stallTimer = null;
+    };
 
-    const poll = new JobStatusPoll(
-      wire,
-      (answered) => {
-        if (done) return;
-        const { id } = answered.metadata;
-        if (answered.status === 'complete') {
+    // The latest copy of the job given, announced or asked for.
+    let revision = -1;
+    const given = (copy: Job) => {
+      if (done || copy.metadata.revision <= revision) return;
+      revision = copy.metadata.revision;
+      const { id } = copy.metadata;
+      switch (copy.status) {
+        case 'pending':
+          clearStall();
+          break;
+        case 'running':
+          armStall(id);
+          break;
+        case 'complete':
           cleanup();
-          // The `complete` event the stream did not carry, from the status.
-          completed(verb.learned(answered), `The status of job ${id}`);
-        } else if (answered.status === 'failed') {
+          completed(verb.learned(copy), `Job ${id}, as the queue has it,`);
+          break;
+        case 'failed':
           cleanup();
           subscriber.error(
-            new JobFailedError(answered.error, id, answered.failureClass),
+            new JobFailedError(copy.error, id, copy.failureClass),
           );
-        } else if (answered.status === 'cancelled') {
+          break;
+        case 'cancelled':
           cleanup();
           subscriber.error(new JobCancelledError(id));
-        }
-      },
+      }
+    };
+
+    const status = new JobStatusAsk(
+      wire,
+      given,
       (error) => {
         if (done) return;
         cleanup();
@@ -171,16 +197,12 @@ export function delegated<C extends JobCompleteCommand>(
 
     const cleanup = () => {
       done = true;
-      poll.stop();
-      if (stallTimer) {
-        clearTimeout(stallTimer);
-        stallTimer = null;
-      }
+      status.stop();
+      clearStall();
     };
 
     // Subscribe to the job lifecycle before the job exists: `JobFrames` holds
     // what arrives until the job's id is known, and delivers only this job's.
-    let activeJobId: JobId | null = null;
     const frames = new JobFrames(bus);
     const progress$ = frames.of('job:report-progress');
     const complete$ = frames.of('job:complete');
@@ -198,21 +220,15 @@ export function delegated<C extends JobCompleteCommand>(
     // recovers would go quiet while the stream itself survives.
     const terminalFail$ = fail$.pipe(filter((e) => e.willRetry !== true));
 
-    const armStall = () => {
+    const armStall = (jobId: JobId) => {
       if (stallMs === undefined) return;
-      if (stallTimer) clearTimeout(stallTimer);
+      clearStall();
       stallTimer = setTimeout(() => {
-        if (done) return;
-        const stalledJobId = activeJobId;
         cleanup();
-        if (stalledJobId !== null) {
-          void wire
-            .request('job:cancel-requested', { jobId: stalledJobId })
-            .catch(() => {});
-        }
+        void wire.request('job:cancel-requested', { jobId }).catch(() => {});
         // subscriber.error runs the producer teardown, which unsubscribes
         // the lifecycle subs — no manual unsubscribe needed here.
-        subscriber.error(new GenerationStallError(stallMs, stalledJobId));
+        subscriber.error(new GenerationStallError(stallMs, jobId));
       }, stallMs);
     };
 
@@ -220,8 +236,7 @@ export function delegated<C extends JobCompleteCommand>(
       .pipe(takeUntil(merge(complete$, terminalFail$)))
       .subscribe((e) => {
         if (e.progress) subscriber.next({ kind: 'progress', data: e.progress });
-        if (activeJobId) poll.heard(activeJobId);
-        armStall();
+        if (stallTimer) armStall(e.jobId);
       });
 
     const completeSub = complete$.subscribe((e) => {
@@ -238,12 +253,7 @@ export function delegated<C extends JobCompleteCommand>(
       // one that never ends is not.
       if (e.willRetry === true) {
         subscriber.next({ kind: 'failed', data: e });
-        // The attempt that died is not asked about: the next attempt's first
-        // frame starts the poll again. The setback was heard, so the stall
-        // deadline starts again too: one left running would cancel the
-        // attempt that is coming.
-        poll.stop();
-        armStall();
+        clearStall();
         return;
       }
       cleanup();
@@ -257,28 +267,42 @@ export function delegated<C extends JobCompleteCommand>(
         subscriber.error(new JobCancelledError(e.jobId));
       });
 
-    // A refusal is no word of the job: neither the silence nor the stall
-    // deadline starts again.
+    // A refusal is no word of the job, but what was refused may have been.
     const refusedSub = frames.refused$.subscribe(
       ({ refusal: { channel, member, reason } }) => {
         if (done) return;
         subscriber.next({ kind: 'refused', data: { channel, member, reason } });
+        status.ask();
       },
     );
 
-    armStall();
+    const announcedSub = frames.of('job:announce').subscribe((e) => {
+      if (e.job) given(e.job);
+      // The queue let go of the job, which its status says too, as the end.
+      else status.ask();
+    });
+
+    // An opening after a drop, not a first one, which `job:create` waits for,
+    // so that nothing was said of the job before it.
+    let wasOpen = false;
+    let isOpen = false;
+    const stateSub = transport.state$.subscribe((state) => {
+      const opened = state === 'open' && !isOpen;
+      isOpen = state === 'open';
+      if (opened && wasOpen) status.ask();
+      wasOpen ||= isOpen;
+    });
 
     wire
       .request('job:create', job)
       .then(({ response: created }) => {
         const { jobId } = created;
         if (jobId && !done) {
-          activeJobId = jobId;
           // Before the frames held for it are let go: the job's id is the
           // first thing its follower says.
           subscriber.next({ kind: 'created', data: created });
-          poll.heard(jobId);
           frames.started(jobId);
+          status.started(jobId);
         }
       })
       .catch((error) => {
@@ -298,6 +322,8 @@ export function delegated<C extends JobCompleteCommand>(
       failSub.unsubscribe();
       cancelledSub.unsubscribe();
       refusedSub.unsubscribe();
+      announcedSub.unsubscribe();
+      stateSub.unsubscribe();
     };
   });
 }

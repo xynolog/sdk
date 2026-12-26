@@ -63,6 +63,7 @@ describe('mark.annotation — selector-less (whole-resource) target', () => {
     const t = makeTransport();
     return {
       mark: new Mark(
+        t.transport,
         new Bus(t.transport, DEFAULT_CLIENT_TIMING),
         bus,
         DEFAULT_CLIENT_TIMING,

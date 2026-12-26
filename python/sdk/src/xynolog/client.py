@@ -82,7 +82,7 @@ class XynologClient[T: Transport]:
     it is, for what the namespaces do not cover: a frame on a channel by name,
     a hold on a resource's scope. `timing` is what every part of the client
     waits: each request, the namespaces' and `wire`'s alike, the caches'
-    window, and a followed job's silence and polls.
+    window, and how long after an ask about its jobs that failed it asks again.
     """
 
     def __init__(
@@ -104,8 +104,7 @@ class XynologClient[T: Transport]:
             transport=transport,
             wire=self.wire,
             own=self.bus,
-            job_silence_ms=timing.job_silence_ms,
-            job_status_poll_ms=timing.job_status_poll_ms,
+            job_ask_again_ms=timing.job_ask_again_ms,
         )
         self._closed = False
         self._held = False

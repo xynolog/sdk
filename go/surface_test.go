@@ -498,9 +498,6 @@ var calls = map[string]call{
 	"job.status": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Job.Status(ctx, a.jid("jobId"))
 	},
-	"job.pollUntilComplete": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _ = c.Job.PollUntilComplete(ctx, a.jid("jobId"), optional[api.JobPollOptions](a, "options"), nil)
-	},
 	"job.list": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Job.List(ctx, *optional[api.JobListRequest](a, "page"))
 	},

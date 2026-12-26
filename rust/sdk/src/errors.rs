@@ -146,9 +146,7 @@ impl std::error::Error for BusRequestError {}
 #[derive(Debug, Clone, PartialEq)]
 pub struct JobError {
     pub code: JobErrorCode,
-    /// The job, once its id is known: a job that stalled before it was
-    /// created has none.
-    pub job_id: Option<JobId>,
+    pub job_id: JobId,
     pub message: String,
     /// The failure's class, for a job that failed and whose failure has one,
     /// so that a caller tells "the provider would not answer" (`Withheld`)
@@ -519,6 +517,7 @@ pub fn relayed_failure_code(error: &XynologError) -> Option<crate::types::Comman
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::as_id;
     use serde_json::json;
 
     /// Each code of a vocabulary is its variant of a code of several, read
@@ -570,7 +569,7 @@ mod tests {
         match code {
             DelegationFailureCode::Job(code) => JobError {
                 code,
-                job_id: None,
+                job_id: as_id("job-1"),
                 message: String::new(),
                 failure_class: None,
             }

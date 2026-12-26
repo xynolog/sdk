@@ -183,16 +183,16 @@ the coming release's, and gathers its changes as they land.
   it was a `str` that no released service wrote. A reader built on an SDK of
   0.8.4 or earlier refuses a reply that holds one.
 - **Breaking:** a job's status is the job as the queue holds it (protocol#268):
-  `client.job.status`, `client.job.poll_until_complete` and its `on_status`
-  give a `xynolog.types.Job`, where they gave a `JobStatusResponse`, which is
-  gone, and `JobStatusResponseStatus` with it. A `Job` is the member of its
-  state, `JobPending`, `JobRunning`, `JobComplete`, `JobFailed` or
-  `JobCancelled`, which a `match` tells apart. Its id, type, requester and
-  creation time are in its `metadata`, and its `params` are there too. `result`
-  is on a `JobComplete` alone, a `JobStoredResultEmpty` when the job completed
-  without one, and `error` and `failure_class` are on a `JobFailed` alone. A
-  dispatcher that answers the old shape is refused: a follower that asks one
-  for a job's status ends with a `TransportError` coded `error`.
+  `client.job.status` gives a `xynolog.types.Job`, where it gave a
+  `JobStatusResponse`, which is gone, and `JobStatusResponseStatus` with it. A
+  `Job` is the member of its state, `JobPending`, `JobRunning`, `JobComplete`,
+  `JobFailed` or `JobCancelled`, which a `match` tells apart. Its id, type,
+  requester and creation time are in its `metadata`, and its `params` are there
+  too. `result` is on a `JobComplete` alone, a `JobStoredResultEmpty` when the
+  job completed without one, and `error` and `failure_class` are on a
+  `JobFailed` alone. A dispatcher that answers the old shape is refused: a
+  follower that asks one for a job's status ends with a `TransportError` coded
+  `error`.
 - **Breaking:** a `YieldJobDone` states its `citations`, those made, and its
   `citations_dropped`, those the model wrote that were not (protocol#271). A
   worker that completes a `yield` job states both, and a completion without
@@ -202,10 +202,9 @@ the coming release's, and gathers its changes as they land.
   resource or removed from it.
 - `client.mark.delegate` and `client.yield_.delegate` follow `job:conclude`
   (protocol#273). A cancellation ends the delegation with `job.cancelled` when
-  it is announced, not at the next ask for the job's status. The conclusion of
-  a job whose worker went silent is given as the `job:fail` it stands for: a
-  `JobEventFailed` when the queue will try the job again, and `job.failed` with
-  its `failure_class` when it will not.
+  it is announced. The conclusion of a job whose worker went silent is given as
+  the `job:fail` it stands for: a `JobEventFailed` when the queue will try the
+  job again, and `job.failed` with its `failure_class` when it will not.
 - **Breaking:** a held job sends a batch again when the record does not answer
   for it (protocol#302). `job.commit` does so for up to twice
   `mark_commit_timeout_ms`, two minutes unless a worker states another, where
@@ -354,6 +353,30 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential.
+- `client.mark.delegate` and `client.yield_.delegate` are told how their job
+  goes, and ask for its status on no timer (protocol#309). They read
+  `job:announce` beside the frames a worker sends, so a job's end is learned
+  though the frame that said it was lost. They ask for the status only where
+  they may have missed something: the stream opened again after a drop, a frame
+  was refused, or the queue let go of the job. An ask that failed and may yet be
+  answered is made again after `job_ask_again_ms`.
+- **Breaking:** the stall deadline of `client.yield_.delegate` runs only while
+  the job does (protocol#309). A generation that waits for a worker, the first
+  time or to be tried again, is not given up on however long it waits, where one
+  that waited past its deadline was cancelled. So a `JobError` always has the
+  `job_id` of its job, where that of a job that stalled could be `None`.
+- **Breaking:** the `job_status_poll_ms` of `ClientTiming` is
+  `job_ask_again_ms`, and how long `JobsStateUnit` waits to list again after a
+  failure that may pass, as before (protocol#309).
+
+### Removed
+
+- **Breaking:** `client.job.poll_until_complete`,
+  `xynolog.types.JobPollOptions`, `xynolog.timing.JOB_POLL_MS`,
+  `xynolog.timing.JOB_POLL_TIMEOUT_MS` and the `job_silence_ms` of
+  `ClientTiming` (protocol#309). `client.mark.delegate` and
+  `client.yield_.delegate` give a job's end when it comes, and `JobsStateUnit`
+  each change of every job.
 - **Breaking:** an address opens one file of a resource (protocol#314).
   `client.auth.media_url` takes the place of `client.auth.media_token`, and the
   `get_media_url` of `GatewayOperations` that of `get_media_token`. Each takes

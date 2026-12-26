@@ -685,11 +685,6 @@ async function perform(
       ) as unknown as EventMap[keyof EventMap],
       asked === undefined ? undefined : { correlationId: asked },
     );
-  } else if ('queueReply' in step) {
-    transport.queueReply(
-      step.queueReply as BusOperationKey,
-      resolved(step.response),
-    );
   } else if ('invoke' in step) {
     const method = unitOf(world, step.of).methods[step.invoke];
     if (method === undefined)

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
@@ -13,8 +14,7 @@ public sealed partial class TransportTests
 {
     private static readonly JobId DelegatedJob = JobId.Parse("job-1");
     private static readonly ResourceId DelegatedResource = ResourceId.Parse("res-1");
-    private static readonly TimeSpan JobSilence = TimeSpan.FromMilliseconds(new ClientTiming().JobSilenceMs);
-    private static readonly TimeSpan JobPoll = TimeSpan.FromMilliseconds(new ClientTiming().JobStatusPollMs);
+    private static readonly TimeSpan AskAgain = TimeSpan.FromMilliseconds(new ClientTiming().JobAskAgainMs);
 
     [Theory]
     [InlineData("mark")]
@@ -96,35 +96,23 @@ public sealed partial class TransportTests
     [InlineData("complete")]
     [InlineData("failed")]
     [InlineData("cancelled")]
-    public async Task SilentDelegationAsksAgainAtACodeTheFollowRuleNamesAndLearnsTheTerminalStatus(string terminal)
+    public async Task AnAnnouncedEndEndsTheDelegationAsItsJobEnded(string terminal)
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var following = client.Yield.Delegate(GenerationParameters()).CompleteAsync(deadline.Token);
         await AcceptDelegationAsync(server, deadline.Token);
 
-        await clock.WaitForAsync(JobSilence);
-        clock.Advance(JobSilence);
-        var first = await ReadJobRequestAsync(server, BusOperations.JobStatusRequested.Request.Name, deadline.Token);
-        Reply(server, first, BusOperations.JobStatusRequested.Failure.Name, new { message = "not connected yet", code = "peer-unavailable" });
-
-        await clock.WaitForAsync(JobPoll);
-        clock.Advance(JobPoll);
-        var second = await ReadJobRequestAsync(server, BusOperations.JobStatusRequested.Request.Name, deadline.Token);
         var generated = new YieldJobDone { ResourceId = ResourceId.Parse("generated"), ResourceName = "Notes", Truncated = true, Citations = 2, CitationsDropped = 1 };
-        Reply(server, second, BusOperations.JobStatusRequested.Result.Name, new JobStatusResult
+        Announce(server, terminal switch
         {
-            Response = terminal switch
-            {
-                "complete" => CompleteJob(DelegatedJob, JobType.Yield, new JobStoredResult.JobResult(new JobResult.YieldJobDone(generated))),
-                "failed" => FailedJob(DelegatedJob, JobType.Yield, "model refused", FailureClass.Withheld),
-                "cancelled" => CancelledJob(DelegatedJob, JobType.Yield),
-                _ => throw new InvalidOperationException("No job ends " + terminal),
-            },
+            "complete" => CompleteJob(DelegatedJob, JobType.Yield, new JobStoredResult.JobResult(new JobResult.YieldJobDone(generated))),
+            "failed" => FailedJob(DelegatedJob, JobType.Yield, "model refused", FailureClass.Withheld),
+            "cancelled" => CancelledJob(DelegatedJob, JobType.Yield),
+            _ => throw new InvalidOperationException("No job ends " + terminal),
         });
 
         if (terminal == "complete")
@@ -144,6 +132,7 @@ public sealed partial class TransportTests
                 Assert.Equal(FailureClass.Withheld, error.FailureClass);
             }
         }
+        Assert.False(server.Emits.Reader.TryPeek(out _));
     }
 
     [Fact]
@@ -158,55 +147,19 @@ public sealed partial class TransportTests
         var following = client.Yield.Delegate(GenerationParameters()).CompleteAsync(deadline.Token);
         await AcceptDelegationAsync(server, deadline.Token);
 
-        await clock.WaitForAsync(JobSilence);
-        clock.Advance(JobSilence);
+        PushRawFrame(server, BusChannels.JobReportProgress.Name, new { resourceId = "res-1", jobType = "yield", percentage = 10 });
         var ask = await ReadJobRequestAsync(server, BusOperations.JobStatusRequested.Request.Name, deadline.Token);
         Reply(server, ask, BusOperations.JobStatusRequested.Failure.Name, new { message = "no such job" });
 
         var error = await Assert.ThrowsAsync<BusRequestError>(() => following);
         Assert.Equal(BusRequestErrorCode.Rejected, error.Code);
         Assert.Equal(DelegationFailureCode.OfBusRequest(BusRequestErrorCode.Rejected), error.DelegationFailureCode);
-        clock.Advance(JobPoll + JobSilence);
+        clock.Advance(AskAgain);
         Assert.False(server.Emits.Reader.TryPeek(out _));
     }
 
     [Fact]
-    public async Task SetbackSupersedesAnInFlightStatusAndFollowingContinues()
-    {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(client.Transport);
-        await using var reader = client.Mark.Delegate(DelegatedResource, Highlighting()).GetAsyncEnumerator(deadline.Token);
-        var first = reader.MoveNextAsync().AsTask();
-        await AcceptDelegationAsync(server, deadline.Token);
-        Assert.True(await first);
-        await clock.WaitForAsync(JobSilence);
-        clock.Advance(JobSilence);
-        var stale = await ReadJobRequestAsync(server, BusOperations.JobStatusRequested.Request.Name, deadline.Token);
-
-        client.Bus.Emit(BusChannels.JobFail, Setback(JobType.Mark));
-        Assert.True(await reader.MoveNextAsync());
-        Assert.IsType<JobEvent<MarkJobCompleteCommand>.Failed>(reader.Current);
-        Reply(server, stale, BusOperations.JobStatusRequested.Result.Name,
-            new JobStatusResult { Response = FailedJob(DelegatedJob, JobType.Mark, "retry", FailureClass.Transient) });
-        clock.Advance(JobSilence + JobPoll);
-        client.Bus.Emit(BusChannels.JobComplete, new JobCompleteCommand.MarkJobCompleteCommand(new MarkJobCompleteCommand
-        {
-            JobId = DelegatedJob,
-            ResourceId = DelegatedResource,
-        }));
-
-        Assert.True(await reader.MoveNextAsync());
-        Assert.IsType<JobEvent<MarkJobCompleteCommand>.Complete>(reader.Current);
-        Assert.False(await reader.MoveNextAsync());
-        Assert.False(server.Emits.Reader.TryPeek(out _));
-    }
-
-    [Fact]
-    public async Task YieldStallRestartsOnSetbackAndCancelsOnlyTheNamedJob()
+    public async Task AGenerationThatStallsIsAskedToBeCancelledAndIsNamedByTheFailure()
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
@@ -215,25 +168,25 @@ public sealed partial class TransportTests
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var stall = TimeSpan.FromMilliseconds(500);
-        await using var reader = client.Yield.Delegate(GenerationParameters(), 500).GetAsyncEnumerator(deadline.Token);
-        var first = reader.MoveNextAsync().AsTask();
-        await clock.WaitForAsync(stall); // The deadline while awaiting job:create.
+        var following = client.Yield.Delegate(GenerationParameters(), 500).CompleteAsync(deadline.Token);
         await AcceptDelegationAsync(server, deadline.Token);
-        Assert.True(await first);
+        var running = new Job.JobRunning(RunningJob(DelegatedJob.Value, JobType.Yield, 0, Members(GenerationParameters())));
+        Announce(server, running);
         await clock.WaitForAsync(stall);
-        clock.Advance(stall - TimeSpan.FromMilliseconds(1));
+        clock.Advance(stall / 2);
 
-        client.Bus.Emit(BusChannels.JobFail, Setback(JobType.Yield));
-        Assert.True(await reader.MoveNextAsync());
-        Assert.IsType<JobEvent<YieldJobCompleteCommand>.Failed>(reader.Current);
-        await clock.WaitForAsync(stall);
-        clock.Advance(stall);
+        // Neither a refused frame nor a status no later than what was announced starts the deadline again: what is left of it is waited out.
+        PushRawFrame(server, BusChannels.JobReportProgress.Name, new { resourceId = "res-1", jobType = "yield", percentage = 10 });
+        var ask = await ReadJobRequestAsync(server, BusOperations.JobStatusRequested.Request.Name, deadline.Token);
+        await clock.WaitForAsync(stall / 2);
+        Reply(server, ask, BusOperations.JobStatusRequested.Result.Name, new JobStatusResult { Response = running });
+        await clock.WaitForAsync(stall / 2);
+        clock.Advance(stall / 2);
         var cancel = await ReadJobRequestAsync(server, BusOperations.JobCancelRequested.Request.Name, deadline.Token);
         Reply(server, cancel, BusOperations.JobCancelRequested.Result.Name,
             new JobCancelResultBusEnvelope { Response = new JobCancelResult { Cancelled = true } });
-        var error = await Assert.ThrowsAsync<JobError>(() => reader.MoveNextAsync().AsTask());
-        Assert.Equal("job.stalled", error.Code);
-        Assert.Equal(DelegatedJob, error.JobId);
+        var error = await Assert.ThrowsAsync<JobError>(() => following);
+        Assert.Equal((JobErrorCode.Stalled, DelegatedJob), (error.Code, error.JobId));
         Assert.False(server.Emits.Reader.TryPeek(out _));
     }
 
@@ -242,8 +195,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         server.Answer = sent =>
@@ -262,7 +214,6 @@ public sealed partial class TransportTests
         var error = await Assert.ThrowsAsync<JobError>(() => reader.MoveNextAsync().AsTask());
         Assert.Equal((JobErrorCode.Cancelled, DelegatedJob), (error.Code, error.JobId));
 
-        clock.Advance(JobSilence + JobPoll);
         var (create, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
         Assert.Equal(BusOperations.JobCreate.Request.Name, create.GetProperty("channel").GetString());
         Assert.False(server.Emits.Reader.TryPeek(out _), "a job said to be cancelled is not asked about");
@@ -275,18 +226,13 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
-        var stall = 2 * JobSilence;
-        await using var reader = client.Yield.Delegate(GenerationParameters(), (long)stall.TotalMilliseconds).GetAsyncEnumerator(deadline.Token);
+        await using var reader = client.Yield.Delegate(GenerationParameters()).GetAsyncEnumerator(deadline.Token);
         var created = reader.MoveNextAsync().AsTask();
-        await clock.WaitForAsync(stall); // The deadline while awaiting job:create.
         await AcceptDelegationAsync(server, deadline.Token);
         Assert.True(await created);
-        await clock.WaitForAsync(JobSilence);
-        clock.Advance(JobSilence - TimeSpan.FromMilliseconds(1));
 
         client.Bus.Emit(BusChannels.JobConclude, Swept(1, true));
         Assert.True(await reader.MoveNextAsync());
@@ -294,9 +240,6 @@ public sealed partial class TransportTests
         Assert.True(JsonElement.DeepEquals(JsonSerializer.Deserialize<JsonElement>("""
             {"kind":"failed","data":{"_userId":"did:web:example.org:services:dispatcher","resourceId":"res-1","jobId":"job-1","jobType":"yield","attempt":1,"error":"worker presumed dead","failureClass":"transient","willRetry":true}}
             """), setback), setback.GetRawText());
-        // The attempt that died is not asked about: all the follower waits for is the stall deadline, begun again.
-        await clock.WaitForAsync(stall);
-        clock.Advance(stall - TimeSpan.FromMilliseconds(1));
 
         client.Bus.Emit(BusChannels.JobConclude, Swept(2, false));
         var error = await Assert.ThrowsAsync<JobError>(() => reader.MoveNextAsync().AsTask());
@@ -306,21 +249,34 @@ public sealed partial class TransportTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task DisposingTheReaderOrClosingTheClientEndsFollowing(bool close)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task AFollowerLetGoOfWhileItAsksOrWaitsToAskAgainAsksNothingMoreAndLeavesNoTimer(bool close, bool failed)
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
         var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
+        // Waits that no timer of the transport's is made for.
+        var (answered, askAgain) = (TimeSpan.FromSeconds(19), TimeSpan.FromSeconds(17));
+        var timing = new ClientTiming { BusRequestTimeoutMs = (int)answered.TotalMilliseconds, JobAskAgainMs = (int)askAgain.TotalMilliseconds };
+        using var client = new XynologClient("http://unit.test", timing, new TransportTiming(), "token", http, clock);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         await using var reader = client.Mark.Delegate(DelegatedResource, Highlighting()).GetAsyncEnumerator(deadline.Token);
         var first = reader.MoveNextAsync().AsTask();
         await AcceptDelegationAsync(server, deadline.Token);
         Assert.True(await first);
-        await clock.WaitForAsync(JobSilence);
+        PushRawFrame(server, BusChannels.JobReportProgress.Name, new { resourceId = "res-1", jobType = "mark", percentage = 10 });
+        Assert.True(await reader.MoveNextAsync());
+        var ask = await ReadJobRequestAsync(server, BusOperations.JobStatusRequested.Request.Name, deadline.Token);
+        if (failed)
+        {
+            Reply(server, ask, BusOperations.JobStatusRequested.Failure.Name, new { message = "not connected yet", code = "peer-unavailable" });
+            await clock.WaitForAsync(askAgain);
+        }
+
         if (close)
         {
             client.Dispose();
@@ -330,20 +286,122 @@ public sealed partial class TransportTests
         else
         {
             await reader.DisposeAsync();
-            clock.Advance(JobSilence + JobPoll);
         }
+        await clock.WaitForNoneAsync(answered);
+        await clock.WaitForNoneAsync(askAgain);
+        clock.Advance(askAgain);
         Assert.False(server.Emits.Reader.TryPeek(out _));
     }
+
+    // While job:create is unanswered the follower reads no state of its stream, so the drop is over before it looks.
+    [Fact]
+    public Task ADropThatIsOverBeforeItsFollowerLooksIsNoticedAndTheStatusAskedForOnce() => CaseContext.PlayAsync(async context =>
+    {
+        var asked = new List<JsonElement>();
+        using var server = new Handler { Answer = asked.Add };
+        using var http = new HttpClient(server);
+        // A stream that drops is opened again at once.
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming { ReconnectMs = 0 }, "token", http, new StateCaseClock(DateTimeOffset.UnixEpoch));
+        await OpenAsync(client.Transport);
+        var following = client.Mark.Delegate(DelegatedResource, Highlighting()).CompleteAsync();
+        await context.DrainAsync();
+        var create = Assert.Single(asked);
+
+        var dropped = server.Stream;
+        dropped.Finish();
+        await context.DrainAsync();
+        Assert.NotSame(dropped, server.Stream);
+        Assert.Equal(ConnectionState.Open, client.State);
+        Assert.Single(asked);
+
+        AnswerCreate(server, create);
+        await context.DrainAsync();
+        Assert.Equal(2, asked.Count);
+        Assert.Equal(BusOperations.JobStatusRequested.Request.Name, asked[1].GetProperty("channel").GetString());
+        Reply(server, asked[1], BusOperations.JobStatusRequested.Result.Name,
+            new JobStatusResult { Response = CompleteJob(DelegatedJob, JobType.Mark, new JobStoredResult.Empty(new JobStoredResultEmpty())) });
+        Assert.Equal(DelegatedJob, (await following).JobId);
+        Assert.Equal(2, asked.Count);
+    });
+
+    [Fact]
+    public Task AFollowerThatBeginsWhileItsStreamIsDownAsksAtNoFirstOpeningAndAtTheNext() => CaseContext.PlayAsync(async context =>
+    {
+        const int reconnectMs = 1_000;
+        var clock = new StateCaseClock(DateTimeOffset.UnixEpoch);
+        var isUp = false;
+        var asked = new List<string?>();
+        using var server = new Handler { SubscribeStatus = _ => isUp ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable };
+        server.Answer = sent =>
+        {
+            asked.Add(sent.GetProperty("channel").GetString());
+            if (asked.Count == 1) AnswerCreate(server, sent);
+        };
+        using var http = new HttpClient(server);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming { ReconnectMs = reconnectMs }, "token", http, clock, new ZeroRandom());
+
+        async Task ReconnectAsync()
+        {
+            await context.DrainAsync();
+            // Equal jitter over ZeroRandom waits half of it.
+            var target = clock.GetTimestamp() + TimeSpan.FromMilliseconds(reconnectMs / 2).Ticks;
+            while (clock.FireNext(target)) await context.DrainAsync();
+            await context.DrainAsync();
+            Assert.Equal(ConnectionState.Open, client.State);
+        }
+
+        await using var reader = client.Mark.Delegate(DelegatedResource, Highlighting()).GetAsyncEnumerator();
+        var first = reader.MoveNextAsync().AsTask();
+        await context.DrainAsync();
+        Assert.Empty(asked);
+        isUp = true;
+        await ReconnectAsync();
+        Assert.True(await first);
+        await context.DrainAsync();
+        Assert.Equal([BusOperations.JobCreate.Request.Name], asked);
+
+        server.Stream.Finish();
+        await ReconnectAsync();
+        Assert.Equal([BusOperations.JobCreate.Request.Name, BusOperations.JobStatusRequested.Request.Name], asked);
+    });
+
+    // A scope taken opens a stream in place of the first, which is read until it is closed.
+    [Fact]
+    public Task AFollowerWhoseStreamIsHandedToAnotherAndNeverDropsAsksNothing() => CaseContext.PlayAsync(async context =>
+    {
+        var clock = new StateCaseClock(DateTimeOffset.UnixEpoch);
+        var timing = new TransportTiming();
+        var asked = new List<string?>();
+        using var server = new Handler();
+        server.Answer = sent =>
+        {
+            asked.Add(sent.GetProperty("channel").GetString());
+            if (asked.Count == 1) AnswerCreate(server, sent);
+        };
+        using var http = new HttpClient(server);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), timing, "token", http, clock);
+        await OpenAsync(client.Transport);
+        await using var reader = client.Mark.Delegate(DelegatedResource, Highlighting()).GetAsyncEnumerator();
+        Assert.True(await reader.MoveNextAsync());
+
+        var first = server.Stream;
+        using var scope = client.Transport.SubscribeToResource(DelegatedResource);
+        await context.DrainAsync();
+        var target = clock.GetTimestamp() + TimeSpan.FromMilliseconds(Timings.ReconnectDebounceMs + timing.LingerMs).Ticks;
+        while (clock.FireNext(target)) await context.DrainAsync();
+        await context.DrainAsync();
+        Assert.NotSame(first, server.Stream);
+        Assert.Equal([BusOperations.JobCreate.Request.Name], asked);
+    });
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task MarkRejectsAnotherVerbsCompletionFromEitherSource(bool fromStatus)
+    public async Task MarkRejectsAnotherVerbsCompletionFromEitherSource(bool announced)
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var delegation = client.Mark.Delegate(DelegatedResource, Highlighting());
@@ -351,13 +409,9 @@ public sealed partial class TransportTests
         var following = AwaitCompletionAsync();
         await AcceptDelegationAsync(server, deadline.Token);
 
-        if (fromStatus)
+        if (announced)
         {
-            await clock.WaitForAsync(JobSilence);
-            clock.Advance(JobSilence);
-            var status = await ReadJobRequestAsync(server, BusOperations.JobStatusRequested.Request.Name, deadline.Token);
-            Reply(server, status, BusOperations.JobStatusRequested.Result.Name,
-                new JobStatusResult { Response = CompleteJob(DelegatedJob, JobType.Yield, new JobStoredResult.Empty(new JobStoredResultEmpty())) });
+            Announce(server, CompleteJob(DelegatedJob, JobType.Yield, new JobStoredResult.Empty(new JobStoredResultEmpty())));
         }
         else
         {
@@ -382,10 +436,13 @@ public sealed partial class TransportTests
         await OpenAsync(client.Transport);
         server.Answer = sent =>
         {
+            // A refused frame has the follower ask for the job's status too, which nothing answers here.
+            if (sent.GetProperty("channel").GetString() != BusOperations.JobCreate.Request.Name) return;
             PushRawFrame(server, BusChannels.JobReportProgress.Name, new { resourceId = "res-1", jobType = "mark", percentage = 10 });
             AnswerCreate(server, sent);
             PushRawFrame(server, BusChannels.JobComplete.Name, new { jobId = "job-1", resourceId = "res-1", jobType = "summary" });
             PushRawFrame(server, BusChannels.JobConclude.Name, new { resourceId = "res-1", jobType = "mark", outcome = "cancelled", requester = "did:web:example.org:users:alice" });
+            PushRawFrame(server, BusChannels.JobAnnounce.Name, new { });
             PushJobFrame(server, BusChannels.JobReportProgress, Progress(DelegatedJob, JobType.Mark, 30));
             PushJobFrame(server, BusChannels.JobComplete, new JobCompleteCommand.MarkJobCompleteCommand(new MarkJobCompleteCommand
             {
@@ -405,6 +462,8 @@ public sealed partial class TransportTests
         Assert.True(await reader.MoveNextAsync());
         Assert.Equal(new JobEvent<MarkJobCompleteCommand>.Refused { Data = new JobEventRefusedData { Channel = BusChannels.JobConclude.Name, Member = "payload.jobId", Reason = FrameRefusalReason.Lacks } }, reader.Current);
         Assert.True(await reader.MoveNextAsync());
+        Assert.Equal(new JobEvent<MarkJobCompleteCommand>.Refused { Data = new JobEventRefusedData { Channel = BusChannels.JobAnnounce.Name, Member = "payload.jobId", Reason = FrameRefusalReason.Lacks } }, reader.Current);
+        Assert.True(await reader.MoveNextAsync());
         Assert.Equal(30, Assert.IsType<JobEvent<MarkJobCompleteCommand>.Progress>(reader.Current).Data.Percentage);
         Assert.True(await reader.MoveNextAsync());
         Assert.Equal(DelegatedJob, Assert.IsType<JobEvent<MarkJobCompleteCommand>.Complete>(reader.Current).Data.JobId);
@@ -412,12 +471,11 @@ public sealed partial class TransportTests
     }
 
     [Fact]
-    public async Task ARefusedCompletionIsNoWordOfTheJobAndItsSilenceEndsInAStatusRequestAsItWould()
+    public async Task ARefusedCompletionIsNotTakenForTheEndWhichIsLearnedFromTheJobsStatus()
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         await using var reader = client.Mark.Delegate(DelegatedResource, Highlighting()).GetAsyncEnumerator(deadline.Token);
@@ -426,53 +484,16 @@ public sealed partial class TransportTests
         Assert.True(await created);
         Assert.IsType<JobEvent<MarkJobCompleteCommand>.Created>(reader.Current);
 
-        await clock.WaitForAsync(JobSilence);
-        clock.Advance(JobSilence - TimeSpan.FromMilliseconds(1));
         PushRawFrame(server, BusChannels.JobComplete.Name, new { resourceId = "res-1", jobType = "mark" });
         Assert.True(await reader.MoveNextAsync());
         Assert.Equal(new JobEvent<MarkJobCompleteCommand>.Refused { Data = new JobEventRefusedData { Channel = BusChannels.JobComplete.Name, Member = "payload.jobId", Reason = FrameRefusalReason.Lacks } }, reader.Current);
 
-        // The refusal is not taken for the end, nor for word of the job: what is left of its silence is waited out.
-        await clock.WaitForAsync(TimeSpan.FromMilliseconds(1));
-        clock.Advance(TimeSpan.FromMilliseconds(1));
         var status = await ReadJobRequestAsync(server, BusOperations.JobStatusRequested.Request.Name, deadline.Token);
         Reply(server, status, BusOperations.JobStatusRequested.Result.Name,
             new JobStatusResult { Response = CompleteJob(DelegatedJob, JobType.Mark, new JobStoredResult.Empty(new JobStoredResultEmpty())) });
         Assert.True(await reader.MoveNextAsync());
         Assert.Equal(DelegatedJob, Assert.IsType<JobEvent<MarkJobCompleteCommand>.Complete>(reader.Current).Data.JobId);
         Assert.False(await reader.MoveNextAsync());
-    }
-
-    [Fact]
-    public async Task AMarkUnitsSilenceGoesOnBeingCountedThroughARefusedFrame()
-    {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(client.Transport);
-        var silence = TimeSpan.FromMilliseconds(Timings.DelegateSilenceMs);
-        using var unit = new MarkStateUnit(client, DelegatedResource);
-        await using var timeouts = client.Bus.Frames(BusChannels.MarkDelegateTimeout, cancellation: deadline.Token).GetAsyncEnumerator();
-        var timedOut = timeouts.MoveNextAsync().AsTask();
-
-        unit.RequestDelegate(Highlighting());
-        await AcceptDelegationAsync(server, deadline.Token);
-        // One silence is counted from the delegation, and counted again from the job's first word, its id.
-        await clock.WaitForAsync(silence);
-        await clock.WaitForAsync(silence);
-        Assert.Equal(DelegatedJob, unit.JobId.Value);
-        clock.Advance(silence - TimeSpan.FromMilliseconds(1));
-        PushRawFrame(server, BusChannels.JobReportProgress.Name, new { resourceId = "res-1", jobType = "mark", percentage = 10 });
-
-        // A refused frame is no word of the job: what is left of the silence is waited out, and it ends in its time.
-        await clock.WaitForAsync(TimeSpan.FromMilliseconds(1));
-        clock.Advance(TimeSpan.FromMilliseconds(1));
-        Assert.True(await timedOut);
-        var timeout = Assert.IsType<Heard<MarkDelegateTimeoutEvent>.Delivered>(timeouts.Current).Frame.Payload;
-        Assert.Equal((DelegatedResource, Motivation.Highlighting), (timeout.ResourceId, timeout.Motivation));
-        Assert.Equal(0, unit.Progress.Value?.Percentage);
     }
 
     [Fact]
@@ -492,8 +513,8 @@ public sealed partial class TransportTests
         await UntilAsync(() => unit.Progress.Value is not null, deadline.Token);
         Assert.Equal(Motivation.Highlighting, unit.DelegatingMotivation.Value);
 
-        // The job says nothing, and the ask for its status fails with an error that is none of a follower's.
-        clock.Advance(JobSilence);
+        // A report that names no job has the follower ask, and the ask fails with an error that is none of a follower's.
+        gateway.Deliver(UnnamedProgressFrame());
         await UntilAsync(() => unit.JobId.Value is null, deadline.Token);
         // Ended as a job that failed is, with no failure of a follower's to say why.
         Assert.Null(unit.DelegatingMotivation.Value);
@@ -519,8 +540,8 @@ public sealed partial class TransportTests
         await UntilAsync(() => unit.Progress.Value is not null, deadline.Token);
         Assert.True(unit.IsGenerating.Value);
 
-        // The job says nothing, and the ask for its status fails with an error that is none of a follower's.
-        clock.Advance(JobSilence);
+        // A report that names no job has the follower ask, and the ask fails with an error that is none of a follower's.
+        gateway.Deliver(UnnamedProgressFrame());
         await UntilAsync(() => !unit.IsGenerating.Value, deadline.Token);
         // Ended as a run that failed is, with no failure of a follower's to say why.
         Assert.Null(unit.JobId.Value);
@@ -546,6 +567,16 @@ public sealed partial class TransportTests
         Channel = BusChannels.JobReportProgress.Name,
         Payload = JsonSerializer.SerializeToElement(Progress(DelegatedJob, type, 5)),
     };
+
+    private static BusFrame UnnamedProgressFrame() => new()
+    {
+        Channel = BusChannels.JobReportProgress.Name,
+        Payload = JsonSerializer.SerializeToElement(new { resourceId = "res-1", jobType = "mark", percentage = 5 }),
+    };
+
+    /// <summary>Says what the queue has of the job job-1, as the dispatcher does after each change of it.</summary>
+    private static void Announce(Handler server, Job job) =>
+        PushJobFrame(server, BusChannels.JobAnnounce, new JobAnnouncement { JobId = DelegatedJob, Job = job });
 
     private static void PushJobFrame<T>(Handler server, BusChannel<T> channel, T payload) where T : class =>
         server.Stream.Push("event: bus-event\ndata: " + JsonSerializer.Serialize(new { channel = channel.Name, payload }) + "\n\n");

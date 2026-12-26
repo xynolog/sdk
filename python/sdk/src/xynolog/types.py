@@ -565,7 +565,6 @@ __all__ = [
     "JobMetadata",
     "JobParams",
     "JobPending",
-    "JobPollOptions",
     "JobPosition",
     "JobProgress",
     "JobProgressAnalyzing",
@@ -9377,22 +9376,6 @@ class JobListResult(WireModel, frozen=True):
     """
 
     response: JobListResponse
-
-
-class JobPollOptions(WireModel, frozen=True, extra="forbid"):
-    """
-    How a job's `pollUntilComplete` asks for the job's status: how long it waits between its asks, and how long it goes on asking. A member left out is definitions/tables/client/timing.ml's: `jobPollMs` and `jobPollTimeoutMs`.
-    """
-
-    every_ms: Annotated[
-        int | None, Field(alias="everyMs", description="How long it waits between one ask and the next, in milliseconds.")
-    ] = None
-    within_ms: Annotated[
-        int | None,
-        Field(
-            alias="withinMs", description="How long it goes on asking, from its first ask, before it fails as timed out, in milliseconds."
-        ),
-    ] = None
 
 
 class MarkJobQueuedEvent(WireModel, frozen=True):

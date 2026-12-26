@@ -328,7 +328,6 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "JobMetadata": return try roundTrip(JobMetadata.self, value)
   case "JobParams": return try roundTrip(JobParams.self, value)
   case "JobPending": return try roundTrip(JobPending.self, value)
-  case "JobPollOptions": return try roundTrip(JobPollOptions.self, value)
   case "JobPosition": return try roundTrip(JobPosition.self, value)
   case "JobProgress": return try roundTrip(JobProgress.self, value)
   case "JobProgressAnalyzing": return try roundTrip(JobProgressAnalyzing.self, value)

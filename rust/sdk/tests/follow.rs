@@ -22,7 +22,7 @@ use xynolog::types::Envelope;
 use xynolog::types::FrameRefusal;
 use xynolog::types::FrameRefusalReason;
 use xynolog::types::{
-    FailureClass, HighlightingJobParams, JobDeclinedReason, LinkingJobParams,
+    FailureClass, HighlightingJobParams, JobDeclined, JobDeclinedReason, LinkingJobParams,
     MarkJobCompleteCommand, MarkJobDone, MarkJobResult, TaggingJobParams, YieldJobCompleteCommand,
     YieldJobResult,
 };
@@ -100,14 +100,9 @@ fn progress(percentage: f64) -> Value {
     json!({ "percentage": percentage, "progress": { "percentage": percentage } })
 }
 
-/// The queue's answer to an ask for the status of `job-1`, a `mark` job of
-/// `res-1`: the job in the state `of`, with `more` of its members.
-fn status(of: &str, more: Value) -> Option<Value> {
-    status_of_a("mark", of, more)
-}
-
-/// `status`, of a job whose type is `verb`.
-fn status_of_a(verb: &str, of: &str, more: Value) -> Option<Value> {
+/// `job-1`, a job of `res-1` whose type is `verb`, as the queue has it in the
+/// state `of` at `revision`, with `more` of its members.
+fn as_queued(verb: &str, of: &str, revision: u64, more: Value) -> Value {
     let mut job = object(json!({
         "status": of,
         "metadata": {
@@ -115,7 +110,7 @@ fn status_of_a(verb: &str, of: &str, more: Value) -> Option<Value> {
             "type": verb,
             "userId": "did:web:example.org:users:alice",
             "created": "2026-10-01T00:00:00.000Z",
-            "revision": 2,
+            "revision": revision,
             "retryCount": 0,
             "maxRetries": 1,
         },
@@ -130,7 +125,22 @@ fn status_of_a(verb: &str, of: &str, more: Value) -> Option<Value> {
         other => panic!("no job here is {other}"),
     }));
     job.extend(object(more));
-    Some(Value::Object(job))
+    Value::Object(job)
+}
+
+/// Announce `job-1` as the queue has it.
+fn announce(client: &XynologClient, job: Value) {
+    client.bus().emit(
+        "job:announce",
+        object(json!({ "jobId": "job-1", "job": job })),
+        Envelope::default(),
+    );
+}
+
+/// A drop of the stream that is over at once.
+fn reopen(transport: &FaultyTransport) {
+    transport.set_state(ConnectionState::Reconnecting);
+    transport.set_state(ConnectionState::Open);
 }
 
 fn asked(transport: &FaultyTransport, channel: &str) -> usize {
@@ -304,34 +314,51 @@ async fn a_completion_frame_of_another_verb_ends_the_follower_and_not_as_a_faile
 }
 
 /// A complete job does not type its result by verb. A completion learned from
-/// its status is read as the verb's: the verb's own result reads, and a job of
-/// another type, or with another verb's result, ends the follower as a frame
-/// of another verb does.
+/// the job as the queue has it is read as the verb's: the verb's own result
+/// reads, and a job of another type, or with another verb's result, ends the
+/// follower as a frame of another verb does.
 #[tokio::test(start_paused = true)]
-async fn a_completion_learned_from_the_status_is_read_as_the_verbs_or_ends_the_follower() {
+async fn a_job_announced_as_complete_is_read_as_the_verbs_or_ends_the_follower() {
     let learned = |verb: &'static str, result: Value| async move {
         let (client, transport) = world();
-        transport.queue_reply(
-            "job:status-requested",
-            [status_of_a(verb, "complete", json!({ "result": result }))],
+        let following = collected(highlighting(&client));
+        settle().await;
+        announce(
+            &client,
+            as_queued(verb, "complete", 3, json!({ "result": result })),
         );
-        ended(collected(highlighting(&client))).await
+        let seen = ended(following).await;
+        assert_eq!(asked(&transport, "job:status-requested"), 0);
+        seen
     };
 
-    let seen = learned("mark", json!({ "found": 4, "persisted": 3, "errors": 1 })).await;
-    assert_eq!(kinds(&seen), ["created job-1", "complete"]);
-    let Some(Ok(JobEvent::Complete { data: done })) = seen.last() else {
-        panic!("a completion was expected");
-    };
-    assert_eq!(
-        done.result,
-        Some(MarkJobResult::MarkJobDone(MarkJobDone {
-            errors: Some(1),
-            ..MarkJobDone::new(4, 3)
-        }))
-    );
-    let seen = learned("mark", json!({ "declined": true, "reason": "empty" })).await;
-    assert_eq!(kinds(&seen), ["created job-1", "complete"]);
+    for (result, read) in [
+        (
+            json!({ "found": 4, "persisted": 3, "errors": 1 }),
+            Some(MarkJobResult::MarkJobDone(MarkJobDone {
+                errors: Some(1),
+                ..MarkJobDone::new(4, 3)
+            })),
+        ),
+        (
+            json!({ "declined": true, "reason": "empty" }),
+            Some(MarkJobResult::JobDeclined(JobDeclined::new(
+                JobDeclinedReason::Empty,
+            ))),
+        ),
+        // A job completed without a result.
+        (json!({}), None),
+    ] {
+        let seen = learned("mark", result).await;
+        assert_eq!(kinds(&seen), ["created job-1", "complete"]);
+        let Some(Ok(JobEvent::Complete { data: done })) = seen.last() else {
+            panic!("a completion was expected");
+        };
+        // Which job it was, and what it was about.
+        assert_eq!(done.job_id, "job-1");
+        assert_eq!(done.resource_id, "res-1");
+        assert_eq!(done.result, read);
+    }
 
     for (why, verb, result) in [
         ("another verb's result", "mark", made()),
@@ -345,7 +372,7 @@ async fn a_completion_learned_from_the_status_is_read_as_the_verbs_or_ends_the_f
         };
         assert_eq!(
             error.message,
-            "The status of job job-1 is not a completion of the verb that was delegated",
+            "Job job-1, as the queue has it, is not a completion of the verb that was delegated",
             "{why}"
         );
     }
@@ -489,6 +516,12 @@ async fn a_refused_frame_of_the_lifecycle_is_reported_once_the_job_is_named_in_t
         vec![FaultAction::Delay(Duration::from_secs(1))],
     );
     transport.queue_reply("job:create", [Some(json!({ "jobId": "job-1" }))]);
+    // Each of the two refused has the job's status asked for.
+    let running = as_queued("mark", "running", 2, json!({}));
+    transport.queue_reply(
+        "job:status-requested",
+        [Some(running.clone()), Some(running)],
+    );
     let client = client_over(&transport);
     let following = collected(highlighting(&client));
     settle().await;
@@ -537,32 +570,18 @@ async fn a_refused_frame_of_the_lifecycle_is_reported_once_the_job_is_named_in_t
     );
 }
 
-#[tokio::test(start_paused = true)]
-async fn a_refused_frame_does_not_start_the_silence_again() {
-    let (client, transport) = world();
-    let _following = collected(highlighting(&client));
-    settle().await;
-
-    tokio::time::sleep(ClientTiming::default().job_silence - Duration::from_secs(1)).await;
-    refused(
-        &client,
-        "job:complete",
-        "payload.jobId",
-        json!({ "resourceId": "res-1", "jobType": "mark" }),
-    );
-    tokio::time::sleep(Duration::from_secs(2)).await;
-    assert_eq!(
-        asked(&transport, "job:status-requested"),
-        1,
-        "the job's end was refused, so its status is asked for"
-    );
-}
-
+/// A refused frame is no word of the job: its stall deadline goes on as it
+/// was.
 #[tokio::test(start_paused = true)]
 async fn a_refused_frame_does_not_start_a_stall_deadline_again() {
-    let (client, _transport) = world();
-    let started = Instant::now();
+    let (client, transport) = world();
+    let running = as_queued("yield", "running", 2, json!({}));
+    // What the refusal has it ask says nothing new either.
+    transport.queue_reply("job:status-requested", [Some(running.clone())]);
     let following = collected(client.yield_.delegate(generation(None), Some(5000)));
+    settle().await;
+    let started = Instant::now();
+    announce(&client, running);
     settle().await;
 
     tokio::time::sleep(Duration::from_secs(3)).await;
@@ -582,46 +601,8 @@ async fn a_refused_frame_does_not_start_a_stall_deadline_again() {
             "error job.stalled"
         ]
     );
-    let took = started.elapsed();
-    assert!(
-        took >= Duration::from_secs(5) && took < Duration::from_secs(6),
-        "five seconds after it was delegated, not {took:?}"
-    );
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_silent_job_is_asked_for_its_status_until_its_status_is_an_end() {
-    let (client, transport) = world();
-    transport.queue_reply(
-        "job:status-requested",
-        [status("running", json!({})), status("complete", json!({}))],
-    );
-    let timing = ClientTiming::default();
-    let started = Instant::now();
-    let following = collected(highlighting(&client));
-
-    tokio::time::sleep(timing.job_silence - Duration::from_millis(100)).await;
-    assert_eq!(asked(&transport, "job:status-requested"), 0);
-
-    let seen = ended(following).await;
-    assert_eq!(kinds(&seen), ["created job-1", "complete"]);
-    assert_eq!(asked(&transport, "job:status-requested"), 2);
-    let took = started.elapsed();
-    assert!(
-        took >= timing.job_silence + timing.job_status_poll
-            && took < timing.job_silence + timing.job_status_poll * 2,
-        "the first ask comes after the silence and the second a poll later, not {took:?}"
-    );
-    match &seen[1] {
-        // What the stream did not carry, from the status: which job it was,
-        // and what it was about.
-        Ok(JobEvent::Complete { data: complete }) => {
-            assert_eq!(complete.job_id, "job-1");
-            assert_eq!(complete.resource_id, "res-1");
-            assert_eq!(complete.result, None);
-        }
-        other => panic!("a completion was expected, not {other:?}"),
-    }
+    assert_eq!(started.elapsed(), Duration::from_secs(5));
+    assert_eq!(asked(&transport, "job:status-requested"), 1);
 }
 
 /// Have the gateway refuse the first `refused` asks for the job's status,
@@ -635,26 +616,37 @@ fn refuse_the_first_asks(transport: &FaultyTransport, refused: usize, failure: V
 }
 
 #[tokio::test(start_paused = true)]
-async fn an_ask_that_fails_with_a_code_the_follow_rule_names_is_asked_again_at_the_next_poll() {
-    let (client, transport) = world();
+async fn an_ask_that_fails_with_a_code_the_follow_rule_names_is_made_again_after_the_clients_wait()
+{
+    let wait = Duration::from_secs(17);
+    let transport = FaultyTransport::new(BRIDGED_CHANNELS, vec![]);
+    transport.queue_reply("job:create", [Some(json!({ "jobId": "job-1" }))]);
+    let client = create_test_client(TestClientOptions {
+        transport: Some(transport.clone()),
+        ..TestClientOptions::new(ClientTiming {
+            job_ask_again: wait,
+            ..ClientTiming::default()
+        })
+    })
+    .client;
     refuse_the_first_asks(
         &transport,
         1,
         json!({ "code": "peer-unavailable", "message": "the queue is not connected yet" }),
     );
-    transport.queue_reply("job:status-requested", [status("complete", json!({}))]);
-    let started = Instant::now();
-    let seen = ended(collected(highlighting(&client))).await;
+    transport.queue_reply(
+        "job:status-requested",
+        [Some(as_queued("mark", "complete", 3, json!({})))],
+    );
+    let following = collected(highlighting(&client));
+    settle().await;
+    let failed = Instant::now();
+    reopen(&transport);
 
+    let seen = ended(following).await;
     assert_eq!(kinds(&seen), ["created job-1", "complete"]);
     assert_eq!(asked(&transport, "job:status-requested"), 2);
-    let took = started.elapsed();
-    let timing = ClientTiming::default();
-    let (silence, poll) = (timing.job_silence, timing.job_status_poll);
-    assert!(
-        took >= silence + poll && took < silence + poll * 2,
-        "the failed ask is asked again a poll later, not {took:?}"
-    );
+    assert_eq!(failed.elapsed(), wait);
 }
 
 #[tokio::test(start_paused = true)]
@@ -665,7 +657,10 @@ async fn an_ask_that_fails_with_any_other_code_ends_the_follower_with_it_and_not
         1,
         json!({ "message": "no such job: its record was deleted" }),
     );
-    let seen = ended(collected(highlighting(&client))).await;
+    let following = collected(highlighting(&client));
+    settle().await;
+    reopen(&transport);
+    let seen = ended(following).await;
 
     assert_eq!(kinds(&seen), ["created job-1", "error bus.rejected"]);
     let failure = seen[1]
@@ -681,33 +676,27 @@ async fn an_ask_that_fails_with_any_other_code_ends_the_follower_with_it_and_not
 }
 
 #[tokio::test(start_paused = true)]
-async fn every_frame_of_the_job_starts_the_silence_again() {
-    let (client, transport) = world();
-    let _following = collected(highlighting(&client));
+async fn a_job_announced_as_failed_ends_the_follower_as_a_failed_job() {
+    let (client, _transport) = world();
+    let following = collected(highlighting(&client));
     settle().await;
-
-    tokio::time::sleep(ClientTiming::default().job_silence - Duration::from_secs(1)).await;
-    say(&client, "job:report-progress", "job-1", progress(10.0));
-    tokio::time::sleep(ClientTiming::default().job_silence - Duration::from_secs(1)).await;
-    assert_eq!(asked(&transport, "job:status-requested"), 0);
-    tokio::time::sleep(Duration::from_secs(2)).await;
-    assert_eq!(asked(&transport, "job:status-requested"), 1);
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_status_of_failed_ends_the_follower_as_a_failed_job() {
-    let (client, transport) = world();
-    transport.queue_reply(
-        "job:status-requested",
-        [status("failed", json!({ "error": "the worker gave up" }))],
+    announce(
+        &client,
+        as_queued(
+            "mark",
+            "failed",
+            3,
+            json!({ "error": "the worker gave up", "failureClass": "transient" }),
+        ),
     );
-    let seen = ended(collected(highlighting(&client))).await;
+    let seen = ended(following).await;
 
     assert_eq!(kinds(&seen), ["created job-1", "error job.failed"]);
     match &seen[1] {
         Err(DelegationFailure::Job(failure)) => {
             assert_eq!(failure.message, "the worker gave up");
-            assert_eq!(failure.job_id.as_deref(), Some("job-1"));
+            assert_eq!(failure.job_id, "job-1");
+            assert_eq!(failure.failure_class, Some(FailureClass::Transient));
         }
         other => panic!("a job's failure was expected, not {other:?}"),
     }
@@ -715,7 +704,7 @@ async fn a_status_of_failed_ends_the_follower_as_a_failed_job() {
 
 #[tokio::test(start_paused = true)]
 async fn a_failure_the_queue_will_retry_is_reported_and_followed_past() {
-    let (client, transport) = world();
+    let (client, _transport) = world();
     let following = collected(highlighting(&client));
     settle().await;
 
@@ -725,10 +714,6 @@ async fn a_failure_the_queue_will_retry_is_reported_and_followed_past() {
         "job-1",
         json!({ "error": "a blip", "willRetry": true }),
     );
-    // The attempt that died is not asked about, however long the next takes.
-    tokio::time::sleep(ClientTiming::default().job_silence * 3).await;
-    assert_eq!(asked(&transport, "job:status-requested"), 0);
-
     say(&client, "job:report-progress", "job-1", progress(60.0));
     say(&client, "job:complete", "job-1", json!({}));
     let seen = ended(following).await;
@@ -783,10 +768,10 @@ async fn a_cancellation_the_dispatcher_announces_ends_the_follower_of_its_job_al
         ["created job-1", "progress 10", "error job.cancelled"]
     );
     match &seen[2] {
-        // The error a status of `cancelled` gives.
+        // The error a job announced as `cancelled` gives.
         Err(DelegationFailure::Job(cancelled)) => {
             assert_eq!(cancelled.message, "The job was cancelled");
-            assert_eq!(cancelled.job_id.as_deref(), Some("job-1"));
+            assert_eq!(cancelled.job_id, "job-1");
             assert_eq!(cancelled.failure_class, None);
         }
         other => panic!("a cancelled job was expected, not {other:?}"),
@@ -803,9 +788,6 @@ async fn the_conclusion_of_a_silent_workers_job_is_read_as_the_failure_it_stands
     settle().await;
 
     say(&client, "job:conclude", "job-1", swept(1, true));
-    // The attempt that died is not asked about, however long the next takes.
-    tokio::time::sleep(ClientTiming::default().job_silence * 3).await;
-    assert_eq!(asked(&transport, "job:status-requested"), 0);
     say(&client, "job:conclude", "job-1", swept(2, false));
 
     let seen = ended(following).await;
@@ -832,7 +814,7 @@ async fn the_conclusion_of_a_silent_workers_job_is_read_as_the_failure_it_stands
     match &seen[2] {
         Err(DelegationFailure::Job(failure)) => {
             assert_eq!(failure.message, "worker presumed dead");
-            assert_eq!(failure.job_id.as_deref(), Some("job-1"));
+            assert_eq!(failure.job_id, "job-1");
             assert_eq!(failure.failure_class, Some(FailureClass::Transient));
         }
         other => panic!("a job's failure was expected, not {other:?}"),
@@ -840,36 +822,37 @@ async fn the_conclusion_of_a_silent_workers_job_is_read_as_the_failure_it_stands
     assert_eq!(asked(&transport, "job:status-requested"), 0);
 }
 
+/// The setback a sweep tells of, its `job:conclude`, leaves the generation
+/// waiting, as a `job:fail` does.
 #[tokio::test(start_paused = true)]
-async fn a_swept_generations_stall_deadline_starts_again() {
+async fn a_swept_generations_stall_deadline_is_stopped_until_it_runs_again() {
     let (client, transport) = world();
-    let started = Instant::now();
     let following = collected(client.yield_.delegate(generation(None), Some(5000)));
     settle().await;
+    announce(&client, as_queued("yield", "running", 2, json!({})));
 
     tokio::time::sleep(Duration::from_secs(3)).await;
     let mut setback = swept(1, true);
     setback["jobType"] = json!("yield");
     say(&client, "job:conclude", "job-1", setback);
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    let runs_again = Instant::now();
+    announce(&client, as_queued("yield", "running", 4, json!({})));
 
     let seen = ended(following).await;
     assert_eq!(
         kinds(&seen),
         ["created job-1", "failed", "error job.stalled"]
     );
-    let took = started.elapsed();
-    assert!(
-        took >= Duration::from_secs(8) && took < Duration::from_secs(9),
-        "five seconds after the setback, not {took:?}"
-    );
+    assert_eq!(runs_again.elapsed(), Duration::from_secs(5));
     assert_eq!(asked(&transport, "job:status-requested"), 0);
 }
 
-/// The four channels are heard as one: a conclusion held until the job is
-/// named keeps its place among the job's other frames, and one that is
-/// refused is reported in its own.
+/// The channels are heard as one: a conclusion held until the job is named
+/// keeps its place among the job's other frames, and one that is refused is
+/// reported in its own. A job announced as running is no event.
 #[tokio::test(start_paused = true)]
-async fn what_is_said_of_a_job_on_its_four_channels_is_given_in_the_order_it_was_said() {
+async fn what_is_said_of_a_job_on_its_channels_is_given_in_the_order_it_was_said() {
     // The reply that names the job is a second behind what is said of it.
     let transport = FaultyTransport::new(
         BRIDGED_CHANNELS,
@@ -881,6 +864,7 @@ async fn what_is_said_of_a_job_on_its_four_channels_is_given_in_the_order_it_was
     settle().await;
 
     say(&client, "job:conclude", "job-1", swept(1, true));
+    announce(&client, as_queued("mark", "running", 4, json!({})));
     say(&client, "job:report-progress", "job-1", progress(40.0));
     refused(
         &client,
@@ -931,24 +915,130 @@ async fn a_failure_that_is_final_ends_the_follower_and_one_that_does_not_say_is_
     }
 }
 
+/// Say more of another job than a reader may fall behind by, before it reads
+/// any.
+fn overrun(client: &XynologClient) {
+    for _ in 0..(xynolog::transport::STREAM_BACKLOG + 10) {
+        say(client, "job:report-progress", "job-2", progress(1.0));
+    }
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_reader_that_fell_behind_asks_at_once_for_what_it_missed() {
     let (client, transport) = world();
-    transport.queue_reply("job:status-requested", [status("complete", json!({}))]);
-    let started = Instant::now();
+    transport.queue_reply(
+        "job:status-requested",
+        [Some(as_queued("mark", "complete", 3, json!({})))],
+    );
     let following = collected(highlighting(&client));
     settle().await;
 
-    // More frames than a reader may fall behind by, before it reads any.
-    for _ in 0..(xynolog::transport::STREAM_BACKLOG + 10) {
-        say(&client, "job:report-progress", "job-2", progress(1.0));
-    }
+    let overran = Instant::now();
+    overrun(&client);
     let seen = ended(following).await;
     assert_eq!(kinds(&seen), ["created job-1", "complete"]);
-    assert!(
-        started.elapsed() < ClientTiming::default().job_silence,
-        "it asks without waiting out the silence"
+    assert_eq!(overran.elapsed(), Duration::ZERO);
+    assert_eq!(asked(&transport, "job:status-requested"), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_reader_that_fell_behind_before_the_job_was_named_asks_once_it_is() {
+    // Each reply takes a second.
+    let transport = FaultyTransport::new(
+        BRIDGED_CHANNELS,
+        vec![FaultAction::Delay(Duration::from_secs(1))],
     );
+    transport.queue_reply("job:create", [Some(json!({ "jobId": "job-1" }))]);
+    transport.queue_reply(
+        "job:status-requested",
+        [Some(as_queued("mark", "complete", 3, json!({})))],
+    );
+    let client = client_over(&transport);
+    let following = collected(highlighting(&client));
+    settle().await;
+
+    overrun(&client);
+    settle().await;
+    assert_eq!(asked(&transport, "job:status-requested"), 0);
+    let seen = ended(following).await;
+    assert_eq!(kinds(&seen), ["created job-1", "complete"]);
+    assert_eq!(asked(&transport, "job:status-requested"), 1);
+}
+
+/// A drop is noticed though it was over before the follower could see it,
+/// when its stream was not open as it began as when it was: what was published
+/// meanwhile never comes. A stream's first opening follows no drop.
+#[tokio::test(start_paused = true)]
+async fn a_drop_that_is_over_at_once_has_the_status_asked_for_and_the_first_opening_does_not() {
+    for began in [ConnectionState::Open, ConnectionState::Connecting] {
+        let (client, transport) = world();
+        transport.set_state(began);
+        transport.queue_reply(
+            "job:status-requested",
+            [
+                Some(as_queued("mark", "running", 2, json!({}))),
+                Some(as_queued("mark", "complete", 3, json!({}))),
+            ],
+        );
+        let following = collected(highlighting(&client));
+        settle().await;
+        if began != ConnectionState::Open {
+            assert_eq!(asked(&transport, "job:create"), 0);
+            transport.set_state(ConnectionState::Open);
+            settle().await;
+        }
+        assert_eq!(asked(&transport, "job:create"), 1);
+        assert_eq!(asked(&transport, "job:status-requested"), 0, "{began:?}");
+
+        reopen(&transport);
+        settle().await;
+        assert_eq!(asked(&transport, "job:status-requested"), 1, "{began:?}");
+        let ask = transport.emitted().into_iter().next_back().expect("an ask");
+        assert_eq!(ask.bus_frame.payload, object(json!({ "jobId": "job-1" })));
+
+        reopen(&transport);
+        assert_eq!(
+            kinds(&ended(following).await),
+            ["created job-1", "complete"],
+            "{began:?}"
+        );
+    }
+}
+
+/// A follower dropped asks nothing more, whatever comes, and awaits no reply.
+#[tokio::test(start_paused = true)]
+async fn a_follower_dropped_asks_nothing_more_and_leaves_no_reply_awaited() {
+    // The ask for the job's status is refused for now: the refusal is lost, or
+    // it arrives and the follower waits to ask again.
+    for (answered, awaited) in [(FaultAction::DropReply, 1), (FaultAction::Deliver, 0)] {
+        let transport =
+            FaultyTransport::new(BRIDGED_CHANNELS, vec![FaultAction::Deliver, answered]);
+        transport.queue_reply("job:create", [Some(json!({ "jobId": "job-1" }))]);
+        refuse_the_first_asks(
+            &transport,
+            1,
+            json!({ "code": "peer-unavailable", "message": "the queue is not connected yet" }),
+        );
+        let client = client_over(&transport);
+        let mut following = highlighting(&client);
+        assert!(matches!(
+            following.next().await,
+            Some(Ok(JobEvent::Created { .. }))
+        ));
+        reopen(&transport);
+        // Read on, it asks, and has nothing to give.
+        let read = tokio::time::timeout(Duration::from_millis(1), following.next()).await;
+        assert!(read.is_err(), "nothing was to be given, not {read:?}");
+        assert_eq!(asked(&transport, "job:status-requested"), 1);
+        assert_eq!(transport.pending_replies().len(), awaited);
+
+        drop(following);
+        assert_eq!(transport.pending_replies(), Vec::<String>::new());
+        reopen(&transport);
+        tokio::time::sleep(Duration::from_secs(3600)).await;
+        assert_eq!(asked(&transport, "job:status-requested"), 1);
+        assert_eq!(asked(&transport, "job:cancel-requested"), 0);
+    }
 }
 
 fn generation(max_tokens: Option<u64>) -> xynolog::types::GenerationJobParams {
@@ -971,13 +1061,14 @@ fn generation(max_tokens: Option<u64>) -> xynolog::types::GenerationJobParams {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_generation_that_says_nothing_is_cancelled_and_given_up_on() {
+async fn a_generation_that_runs_and_says_nothing_is_cancelled_and_given_up_on() {
     let (client, transport) = world();
-    let started = Instant::now();
     let following = collected(client.yield_.delegate(generation(None), Some(5000)));
     settle().await;
+    let started = Instant::now();
+    announce(&client, as_queued("yield", "running", 2, json!({})));
 
-    // A frame of the job starts the wait again.
+    // A report of its progress starts the wait again.
     tokio::time::sleep(Duration::from_secs(3)).await;
     client.bus().emit(
         "job:report-progress",
@@ -993,14 +1084,18 @@ async fn a_generation_that_says_nothing_is_cancelled_and_given_up_on() {
         kinds(&seen),
         ["created job-1", "progress 5", "error job.stalled"]
     );
-    let took = started.elapsed();
-    assert!(
-        took >= Duration::from_secs(8) && took < Duration::from_secs(9),
-        "five seconds after the last frame, not {took:?}"
+    assert_eq!(
+        started.elapsed(),
+        Duration::from_secs(8),
+        "five seconds after the last frame"
     );
     match &seen[2] {
         Err(DelegationFailure::Job(stalled)) => {
-            assert_eq!(stalled.job_id.as_deref(), Some("job-1"))
+            assert_eq!(stalled.job_id, "job-1");
+            assert_eq!(
+                stalled.message,
+                "The job stalled: nothing was heard of it within 5000ms"
+            );
         }
         other => panic!("a stalled job was expected, not {other:?}"),
     }
@@ -1019,77 +1114,21 @@ async fn a_generation_that_says_nothing_is_cancelled_and_given_up_on() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_generation_that_stalls_before_its_job_is_known_has_nothing_to_cancel() {
-    // The knowledge base never answers the job's creation.
-    let transport =
-        FaultyTransport::answering(BRIDGED_CHANNELS, vec![FaultAction::DropReply], |_, _| {
-            Ok(None)
-        });
-    let client = client_over(&transport);
-
-    let seen = ended(collected(
-        client.yield_.delegate(generation(None), Some(5000)),
-    ))
-    .await;
-
-    assert_eq!(kinds(&seen), ["error job.stalled"]);
+async fn a_job_announced_as_cancelled_ends_the_follower_as_a_cancelled_job() {
+    let (client, _transport) = world();
+    let following = collected(highlighting(&client));
     settle().await;
-    assert_eq!(asked(&transport, "job:cancel-requested"), 0);
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_status_of_cancelled_ends_the_follower_as_a_cancelled_job() {
-    let (client, transport) = world();
-    transport.queue_reply("job:status-requested", [status("cancelled", json!({}))]);
-    let seen = ended(collected(highlighting(&client))).await;
+    announce(&client, as_queued("mark", "cancelled", 3, json!({})));
+    let seen = ended(following).await;
 
     assert_eq!(kinds(&seen), ["created job-1", "error job.cancelled"]);
     match &seen[1] {
         Err(DelegationFailure::Job(cancelled)) => {
             assert_eq!(cancelled.message, "The job was cancelled");
-            assert_eq!(cancelled.job_id.as_deref(), Some("job-1"));
+            assert_eq!(cancelled.job_id, "job-1");
         }
         other => panic!("a cancelled job was expected, not {other:?}"),
     }
-    // It is asked about once: a cancelled job is over.
-    assert_eq!(asked(&transport, "job:status-requested"), 1);
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_generations_setback_starts_its_stall_deadline_again_and_is_followed_past() {
-    let (client, transport) = world();
-    let started = Instant::now();
-    let following = collected(client.yield_.delegate(generation(None), Some(5000)));
-    settle().await;
-
-    // The attempt dies three seconds in, and the queue will try again.
-    tokio::time::sleep(Duration::from_secs(3)).await;
-    client.bus().emit(
-        "job:fail",
-        object(json!({
-            "resourceId": "res-1", "jobId": "job-1", "jobType": "yield",
-            "error": "a blip", "willRetry": true
-        })),
-        Envelope::default(),
-    );
-
-    // Past where the deadline would have fallen had the setback not been
-    // heard: the next attempt has its whole deadline to say something, and
-    // generation is not cancelled under it.
-    tokio::time::sleep(Duration::from_secs(4)).await;
-    assert_eq!(asked(&transport, "job:cancel-requested"), 0);
-    assert_eq!(asked(&transport, "job:status-requested"), 0);
-
-    let seen = ended(following).await;
-    assert_eq!(
-        kinds(&seen),
-        ["created job-1", "failed", "error job.stalled"]
-    );
-    let took = started.elapsed();
-    assert!(
-        took >= Duration::from_secs(8) && took < Duration::from_secs(9),
-        "five seconds after the setback, not {took:?}"
-    );
 }
 
 #[tokio::test(start_paused = true)]
@@ -1097,6 +1136,7 @@ async fn a_generation_that_ends_in_time_is_not_cancelled() {
     let (client, transport) = world();
     let following = collected(client.yield_.delegate(generation(None), Some(5000)));
     settle().await;
+    announce(&client, as_queued("yield", "running", 2, json!({})));
     client.bus().emit(
         "job:complete",
         object(json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "yield" })),
@@ -1111,24 +1151,14 @@ async fn a_generation_that_ends_in_time_is_not_cancelled() {
 
 #[tokio::test(start_paused = true)]
 async fn a_generation_waits_as_long_as_its_length_allows_when_no_deadline_is_stated() {
-    // Its status says it is running at every ask, and nothing else is heard.
-    let transport =
-        FaultyTransport::answering(BRIDGED_CHANNELS, vec![], |operation, _| match operation {
-            "job:create" => Ok(Some(json!({ "jobId": "job-1" }))),
-            "job:status-requested" => Ok(status_of_a("yield", "running", json!({}))),
-            other => Err(format!("{other} is not answered here")),
-        });
-    let client = client_over(&transport);
+    let (client, _transport) = world();
+    let following = collected(client.yield_.delegate(generation(Some(4000)), None));
+    settle().await;
     let started = Instant::now();
-    let seen = ended(collected(
-        client.yield_.delegate(generation(Some(4000)), None),
-    ))
-    .await;
-    assert_eq!(
-        kinds(&seen).last().map(String::as_str),
-        Some("error job.stalled")
-    );
-    assert_eq!(started.elapsed().as_secs(), 300);
+    announce(&client, as_queued("yield", "running", 2, json!({})));
+    let seen = ended(following).await;
+    assert_eq!(kinds(&seen), ["created job-1", "error job.stalled"]);
+    assert_eq!(started.elapsed(), Duration::from_secs(300));
 }
 
 #[tokio::test]

@@ -295,11 +295,6 @@ export interface JobNamespace {
   status: (
     jobId: components['schemas']['JobId'],
   ) => Promise<components['schemas']['Job']>;
-  pollUntilComplete: (
-    jobId: components['schemas']['JobId'],
-    options?: records['JobPollOptions'],
-    onStatus?: (value: components['schemas']['Job']) => void,
-  ) => Promise<components['schemas']['Job']>;
   list: (
     page: components['schemas']['JobListRequest'],
   ) => Promise<components['schemas']['JobListResponse']>;

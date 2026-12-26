@@ -214,7 +214,6 @@ __all__ = [
     "ClientStateUnitsNothingSent",
     "ClientStateUnitsObject",
     "ClientStateUnitsPass",
-    "ClientStateUnitsQueueReply",
     "ClientStateUnitsReopen",
     "ClientStateUnitsSay",
     "ClientStateUnitsSearched",
@@ -1749,9 +1748,6 @@ type ClientClockCasesSubject = Literal[
     "handoffLinger",
     "heldJobStall",
     "invalidationWindow",
-    "jobFollower",
-    "jobPoll",
-    "jobPollTimeout",
     "refusedAccountToken",
     "refusedAgentGrant",
     "refusedAgentSignIn",
@@ -1893,11 +1889,6 @@ class ClientStateUnitsAnswer(WireModel, frozen=True, extra="forbid"):
     payload: JsonValue
 
 
-class ClientStateUnitsQueueReply(WireModel, frozen=True, extra="forbid"):
-    queue_reply: Annotated[str, Field(alias="queueReply")]
-    response: JsonValue
-
-
 class ClientStateUnitsInvoke(WireModel, frozen=True, extra="forbid"):
     invoke: str
     of: str
@@ -1974,7 +1965,6 @@ type ClientStateUnitsStepsItem = (
     | ClientStateUnitsSay
     | ClientStateUnitsDeliver
     | ClientStateUnitsAnswer
-    | ClientStateUnitsQueueReply
     | ClientStateUnitsInvoke
     | ClientStateUnitsStepsItemPass
     | ClientStateUnitsDispose
@@ -6102,7 +6092,6 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobEvent.json": "specs/src/client/types/JobEvent.json",
         "https://xynolog.org/protocol/JobEventKind.json": "specs/src/client/types/JobEventKind.json",
         "https://xynolog.org/protocol/JobFailure.json": "specs/src/client/types/JobFailure.json",
-        "https://xynolog.org/protocol/JobPollOptions.json": "specs/src/client/types/JobPollOptions.json",
         "https://xynolog.org/protocol/JobReached.json": "specs/src/client/types/JobReached.json",
         "https://xynolog.org/protocol/JobsState.json": "specs/src/client/types/JobsState.json",
         "https://xynolog.org/protocol/KbIdentityConflict.json": "specs/src/client/types/KbIdentityConflict.json",
@@ -6780,6 +6769,7 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "passing-across-handoff": "conformance/sdk/wire/passing-across-handoff.json",
         "pending-replies": "conformance/sdk/wire/pending-replies.json",
         "read-unanswered": "conformance/sdk/wire/read-unanswered.json",
+        "refused-across-handoff": "conformance/sdk/wire/refused-across-handoff.json",
         "representation-answer-lost": "conformance/sdk/wire/representation-answer-lost.json",
         "representation-refused": "conformance/sdk/wire/representation-refused.json",
         "request-abandoned": "conformance/sdk/wire/request-abandoned.json",
@@ -6824,6 +6814,7 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "invalidate-while-fetching": "conformance/sdk/live/invalidate-while-fetching.json",
         "invalidation": "conformance/sdk/live/invalidation.json",
         "job-across-drop": "conformance/sdk/live/job-across-drop.json",
+        "job-announced": "conformance/sdk/live/job-announced.json",
         "job-cancelled": "conformance/sdk/live/job-cancelled.json",
         "job-cancelled-unheard": "conformance/sdk/live/job-cancelled-unheard.json",
         "job-created": "conformance/sdk/live/job-created.json",

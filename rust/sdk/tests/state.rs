@@ -369,7 +369,7 @@ fn queue() -> (Arc<XynologClient>, FaultyTransport) {
     let client = create_test_client(TestClientOptions {
         transport: Some(transport.clone()),
         ..TestClientOptions::new(ClientTiming {
-            job_status_poll: WAIT,
+            job_ask_again: WAIT,
             ..ClientTiming::default()
         })
     })
@@ -431,7 +431,7 @@ async fn jobs_made_while_the_stream_is_down_are_listed_once_it_opens() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn jobs_are_listed_again_once_the_clients_own_job_status_poll_has_passed() {
+async fn jobs_are_listed_again_once_the_clients_own_wait_has_passed() {
     let (client, transport) = queue();
     nobody_answers_the_first(&transport, 1);
     let unit = JobsStateUnit::new(client, None);

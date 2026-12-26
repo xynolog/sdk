@@ -868,28 +868,6 @@ module Job_failure = struct
         ]
 end
 
-module Job_poll_options = struct
-  type t = { every_ms : int option; within_ms : int option }
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* every_ms = optional int "everyMs" members in
-        let* within_ms = optional int "withinMs" members in
-        Ok { every_ms; within_ms }
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun value ->
-      write
-        [
-          ("everyMs", Option.map json_int value.every_ms);
-          ("withinMs", Option.map json_int value.within_ms);
-        ]
-end
-
 module Job_reached = struct
   type t = {
     completed_units : string list option;

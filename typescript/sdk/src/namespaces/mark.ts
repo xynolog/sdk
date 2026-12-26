@@ -9,6 +9,7 @@ import type {
   MarkJobParams,
   ClientTiming,
   Bus,
+  ITransport,
   components,
   MarkJobCompleteCommand,
 } from '@xynolog/core';
@@ -39,6 +40,7 @@ const MARK: DelegatedVerb<MarkJobCompleteCommand> = {
 
 export class Mark implements MarkNamespace {
   constructor(
+    private readonly transport: ITransport,
     private readonly wire: Bus,
     private readonly bus: EventBus,
     /** What a job's follower keeps. */
@@ -146,6 +148,7 @@ export class Mark implements MarkNamespace {
     params: MarkJobParams,
   ): DelegationObservable<MarkJobCompleteCommand> {
     return delegated(
+      this.transport,
       this.wire,
       this.bus,
       this.timing,

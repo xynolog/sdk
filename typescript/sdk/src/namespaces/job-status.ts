@@ -19,7 +19,8 @@ import type {
 /**
  * A job its follower was following failed and will not be tried again: what
  * its worker reported on `job:fail`, what the dispatcher concluded of a silent
- * worker's job on `job:conclude`, or what the job's status states. A failure
+ * worker's job on `job:conclude`, or what the job as the queue has it states,
+ * announced or asked for. A failure
  * the queue will retry is not this; the follower is told of it and keeps going.
  *
  * `failureClass` is the failure's class where it has one, so that a caller
@@ -41,7 +42,8 @@ export class JobFailedError extends XynologError {
 
 /**
  * A job its follower was following was cancelled: what the dispatcher
- * announced on `job:conclude`, or what the job's status states.
+ * announced on `job:conclude`, or the job as the queue has it, announced or
+ * asked for.
  */
 export class JobCancelledError extends XynologError {
   readonly code: JobErrorCode = 'job.cancelled';
@@ -53,22 +55,22 @@ export class JobCancelledError extends XynologError {
 }
 
 /**
- * How a job's follower learns what it was not sent. A job's progress and its
- * end reach the client as passing frames: a dropped stream loses them and
- * nothing redelivers them. So a follower that has heard nothing of
- * its job for `jobSilenceMs` asks for the job's status, and goes on asking
- * every `jobStatusPollMs` until the job says something or it is told to stop.
- * It asks one at a time: a poll that comes round while the last ask is
- * unanswered asks nothing. An ask that fails is asked again at the next poll
+ * A follower's asks for its job's status, each for a reason the follower
+ * gives and none because time has passed (contract/JOBS.md § Following a
+ * job). It has one ask unanswered at a time: what gives it reason meanwhile,
+ * or before the job has its id, is asked about once, when that one is over or
+ * the job has its id. An ask that fails is made again after `jobAskAgainMs`
  * when the code its error carries is one the follow rule names
  * (`RETRY_RULES.follow`); any other failure is given to `onFailure`, which
  * ends the follower with it, its code a `DelegationFailureCode`. The job is
- * not cancelled (contract/JOBS.md § Following a job).
+ * not cancelled.
  */
-export class JobStatusPoll {
-  private silence: ReturnType<typeof setTimeout> | null = null;
-  private polling: ReturnType<typeof setInterval> | null = null;
+export class JobStatusAsk {
+  private jobId: JobId | null = null;
   private asking = false;
+  private wanted = false;
+  private stopped = false;
+  private waiting: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly wire: Bus,
@@ -77,49 +79,55 @@ export class JobStatusPoll {
     private readonly timing: ClientTiming,
   ) {}
 
-  /** The job said something, or was just created: the silence starts again. */
-  heard(jobId: JobId): void {
-    this.stop();
-    this.silence = setTimeout(() => {
-      this.ask(jobId);
-      this.polling = setInterval(
-        () => this.ask(jobId),
-        this.timing.jobStatusPollMs,
-      );
-    }, this.timing.jobSilenceMs);
+  /** The job has its id. */
+  started(jobId: JobId): void {
+    this.jobId = jobId;
+    if (this.wanted) this.ask();
+  }
+
+  /** The follower may have missed something. */
+  ask(): void {
+    if (this.stopped) return;
+    if (this.jobId === null || this.asking) {
+      this.wanted = true;
+      return;
+    }
+    this.giveUpWaiting();
+    this.wanted = false;
+    this.asking = true;
+    this.wire
+      .request('job:status-requested', { jobId: this.jobId })
+      .then(({ response: job }) => this.onStatus(job), this.failed)
+      .finally(() => {
+        this.asking = false;
+        if (this.wanted) this.ask();
+      });
   }
 
   stop(): void {
-    if (this.silence) {
-      clearTimeout(this.silence);
-      this.silence = null;
-    }
-    if (this.polling) {
-      clearInterval(this.polling);
-      this.polling = null;
-    }
+    this.stopped = true;
+    this.giveUpWaiting();
   }
 
-  private ask(jobId: JobId): void {
-    if (this.asking) return;
-    this.asking = true;
-    this.wire.request('job:status-requested', { jobId }).then(
-      ({ response: job }) => {
-        this.asking = false;
-        this.onStatus(job);
-      },
-      (error: unknown) => {
-        this.asking = false;
-        const code = requestFailureCode(error);
-        if (RETRY_RULES.follow.retryable({ code })) return;
-        this.onFailure(error);
-      },
-    );
+  private readonly failed = (error: unknown): void => {
+    const code = requestFailureCode(error);
+    if (!RETRY_RULES.follow.retryable({ code })) this.onFailure(error);
+    else if (!this.stopped && !this.wanted)
+      this.waiting = setTimeout(() => this.ask(), this.timing.jobAskAgainMs);
+  };
+
+  private giveUpWaiting(): void {
+    if (this.waiting) clearTimeout(this.waiting);
+    this.waiting = null;
   }
 }
 
 type JobFrameChannel =
-  'job:report-progress' | 'job:complete' | 'job:fail' | 'job:conclude';
+  | 'job:report-progress'
+  | 'job:complete'
+  | 'job:fail'
+  | 'job:conclude'
+  | 'job:announce';
 
 /**
  * One job's frames, picked out of every job's, and the frames refused on
@@ -147,6 +155,7 @@ export class JobFrames {
       'job:complete': this.read('job:complete'),
       'job:fail': this.read('job:fail'),
       'job:conclude': this.read('job:conclude'),
+      'job:announce': this.read('job:announce'),
     };
   }
 

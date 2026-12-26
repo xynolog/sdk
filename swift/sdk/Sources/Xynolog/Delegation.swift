@@ -17,7 +17,7 @@ public final class Delegation<Completion: Sendable>: AsyncSequence, Sendable {
 public struct JobError: DelegationFailure, CustomStringConvertible {
   public let reason: JobErrorCode
   public let description: String
-  public let jobId: JobId?
+  public let jobId: JobId
   public let failureClass: FailureClass?
   public var code: String { reason.rawValue }
   public var delegationFailureCode: DelegationFailureCode { DelegationFailureCode(reason) }

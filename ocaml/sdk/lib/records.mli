@@ -289,13 +289,6 @@ module Job_failure : sig
   val to_json : t -> Yojson.Safe.t
 end
 
-module Job_poll_options : sig
-  type t = { every_ms : int option; within_ms : int option }
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
 module Job_reached : sig
   type t = {
     completed_units : string list option;

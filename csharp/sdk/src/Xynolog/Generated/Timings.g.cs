@@ -24,8 +24,6 @@ internal static class Timings
     internal const int SaveDebounceMs = 50;
     internal const int MaxStoredBytesCount = 2097152;
     internal const int ErrorsKeptForFirstReaderCount = 100;
-    internal const int JobPollMs = 1000;
-    internal const int JobPollTimeoutMs = 60000;
     internal const int GenerationStallFloorMs = 120000;
     internal const int GenerationStallPerTokenMs = 75;
     internal const int GenerationStallAssumedTokensCount = 500;

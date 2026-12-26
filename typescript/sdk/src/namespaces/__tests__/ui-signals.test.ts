@@ -191,8 +191,10 @@ describe('UI signal wrappers', () => {
     it('emits mark:requested with selector and motivation (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'mark:requested');
+      const transport = makeMockTransport();
       const mark = new Mark(
-        new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
+        transport,
+        new Bus(transport, DEFAULT_CLIENT_TIMING),
         bus,
         DEFAULT_CLIENT_TIMING,
       );
@@ -366,8 +368,10 @@ describe('UI signal wrappers', () => {
     it('emits yield:clone with no payload (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'yield:clone');
+      const transport = makeMockTransport();
       const yieldNs = new Yield(
-        new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
+        transport,
+        new Bus(transport, DEFAULT_CLIENT_TIMING),
         bus,
         makeMockContent(),
         DEFAULT_CLIENT_TIMING,
@@ -412,8 +416,10 @@ describe('UI signal wrappers', () => {
     it('emits mark:submit with the given payload (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'mark:submit');
+      const transport = makeMockTransport();
       const mark = new Mark(
-        new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
+        transport,
+        new Bus(transport, DEFAULT_CLIENT_TIMING),
         bus,
         DEFAULT_CLIENT_TIMING,
       );

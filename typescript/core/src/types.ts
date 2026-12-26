@@ -9356,21 +9356,6 @@ export interface records {
     failureClass?: components['schemas']['FailureClass'];
   };
   /**
-   * How a job's `pollUntilComplete` asks for the job's status: how long it
-   * waits between its asks, and how long it goes on asking. A member left out
-   * is definitions/tables/client/timing.ml's: `jobPollMs` and
-   * `jobPollTimeoutMs`.
-   */
-  JobPollOptions: {
-    /** How long it waits between one ask and the next, in milliseconds. */
-    everyMs?: number;
-    /**
-     * How long it goes on asking, from its first ask, before it fails as timed
-     * out, in milliseconds.
-     */
-    withinMs?: number;
-  };
-  /**
    * What a held job that stops on a cancellation states it had reached
    * (`job:cancel`): the units finished, and the furthest each unit begun got.
    */
@@ -14228,13 +14213,6 @@ export type JobEventKind = records['JobEventKind'];
  * reached, and the failure's class when the worker knows it.
  */
 export type JobFailure = records['JobFailure'];
-
-/**
- * How a job's `pollUntilComplete` asks for the job's status: how long it waits
- * between its asks, and how long it goes on asking. A member left out is
- * definitions/tables/client/timing.ml's: `jobPollMs` and `jobPollTimeoutMs`.
- */
-export type JobPollOptions = records['JobPollOptions'];
 
 /**
  * What a held job that stops on a cancellation states it had reached

@@ -1063,107 +1063,6 @@ private func saveDebounce(
     act: { try await cache.set("a key", value: changes.add()) }, close: { cache.dispose() })
 }
 
-/// A client's `mark.delegate`, over a transport that answers `job:create` with a job and every
-/// status request with that job running; `act` delivers from the wire a progress report of it.
-private func jobFollower(
-  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
-)
-  async throws -> Subject
-{
-  let probe = ProbeTransport(channels: bridgedChannels)
-  probe.handle { operation, _ in
-    switch operation {
-    case Operations.jobCreate.request.name: return try jobCreatedFixture()
-    case Operations.jobStatusRequested.request.name:
-      return try jobStatusFixture(.jobRunning(jobRunningFixture()))
-    default: throw ShapeFailure.shape("Unscripted request: \(operation)")
-    }
-  }
-  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
-  let delegation = try client.mark.delegate(
-    resourceId: try ResourceId("res-1"), params: try markParams())
-  let following = spawn { for try await _ in delegation {} }
-  let asked = Operations.jobStatusRequested.request.name
-  return Subject(
-    counted: { requested(probe, asked) }, owed: { nil },
-    act: {
-      probe.deliver(
-        .frame(
-          ReceivedFrame(
-            channel: Channels.jobReportProgress.name,
-            payload: try wirePayload(progress(percentage: 10)))))
-    },
-    close: {
-      following.cancel()
-      delegation.dispose()
-      client.dispose()
-    })
-}
-
-/// A client's `job.pollUntilComplete` of one job, naming no interval and no limit, set going as the
-/// case begins, over a transport that answers every status request with that job running; how it
-/// ended, once it has; and the task that polls.
-private func polling(_ clock: TestClock) async throws -> (
-  ProbeTransport, XynologClient, Ended, Task<Void, Never>
-) {
-  let probe = ProbeTransport(channels: bridgedChannels)
-  probe.handle { operation, _ in
-    guard operation == Operations.jobStatusRequested.request.name else {
-      throw ShapeFailure.shape("Unscripted request: \(operation)")
-    }
-    return try jobStatusFixture(.jobRunning(jobRunningFixture()))
-  }
-  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
-  let ended = Ended()
-  let asking = spawn {
-    do {
-      _ = try await client.job.pollUntilComplete(JobId("job-1"))
-      ended.tell(.answered)
-    } catch let failure as BusRequestError where failure.reason == .busTimeout {
-      ended.tell(.timedOut)
-    } catch {
-      ended.tell(.otherwise("\(error)"))
-    }
-  }
-  return (probe, client, ended, asking)
-}
-
-private func jobPoll(
-  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
-) async throws
-  -> Subject
-{
-  // How the poll ends is what jobPollTimeout counts.
-  let (probe, client, _, asking) = try await polling(clock)
-  let asked = Operations.jobStatusRequested.request.name
-  return Subject(
-    counted: { requested(probe, asked) }, owed: { nil },
-    act: nil,
-    close: {
-      asking.cancel()
-      client.dispose()
-    })
-}
-
-private func jobPollTimeout(
-  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
-)
-  async throws
-  -> Subject
-{
-  let (_, client, ended, asking) = try await polling(clock)
-  return Subject(
-    counted: { ended.value == .timedOut ? 1 : 0 },
-    owed: { nil }, act: nil,
-    close: {
-      asking.cancel()
-      client.dispose()
-      if case .otherwise(let failure) = ended.value {
-        throw ClockCaseFailure("The poll ended otherwise: \(failure)")
-      }
-    })
-}
-
 private let subjects: [String: Build] = [
   "refusedStream": refusedStream,
   "unansweredStream": unansweredStream,
@@ -1177,13 +1076,10 @@ private let subjects: [String: Build] = [
   "discovery": discovery,
   "invalidationWindow": invalidationWindow,
   "saveDebounce": saveDebounce,
-  "jobFollower": jobFollower,
   "unansweredRequest": unansweredRequest,
   "unansweredEmit": unansweredEmit,
   "refusedBusRequest": refusedBusRequest,
   "timedOutBusRequest": timedOutBusRequest,
-  "jobPoll": jobPoll,
-  "jobPollTimeout": jobPollTimeout,
   "refusedAgentSignIn": refusedAgentSignIn,
   "unreachableAgentSignIn": unreachableAgentSignIn,
   "refusedAgentGrant": refusedAgentGrant,

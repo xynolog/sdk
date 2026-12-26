@@ -4,10 +4,9 @@
  * The guard lives inside the delegation's producer (`delegated`), so every consumption of
  * the stream — `await`, `.run()`, and the yield state unit's `drive` — shares
  * it. Pins here:
- *  - silence past the deadline → `job:cancel-requested` (for the stalled
- *    job's `jobId`) on the wire + a typed `GenerationStallError`
- *  - an event inside the window resets it; a terminal inside the window never
- *    cancels
+ *  - a running job's silence past the deadline → `job:cancel-requested` (for
+ *    the stalled job's `jobId`) on the wire + a typed `GenerationStallError`
+ *  - a terminal inside the window never cancels
  *  - the deadline derives from `maxTokens` (floor + per-token, ONE site) with
  *    a per-call `stallDeadlineMs` override that NEVER rides the wire
  */
@@ -25,7 +24,6 @@ import {
 import type {
   ITransport,
   IContentTransport,
-  JobCancelled,
   JobPending,
   JobRunning,
 } from '@xynolog/core';
@@ -58,11 +56,6 @@ const J1_RUNNING: JobRunning = {
   status: 'running',
   startedAt: '2026-01-01T00:00:01.000Z',
   progress: {},
-};
-const J1_CANCELLED: JobCancelled = {
-  ...J1,
-  status: 'cancelled',
-  completedAt: '2026-01-01T00:01:00.000Z',
 };
 
 type ResponseMap = Record<
@@ -134,22 +127,24 @@ function harness() {
       resultChannel: 'job:created',
       response: { jobId: 'j1' },
     }),
-    'job:status-requested': () => ({
-      resultChannel: 'job:status-result',
-      response: J1_RUNNING,
-    }),
     'job:cancel-requested': () => ({
       resultChannel: 'job:cancel-ok',
       response: { cancelled: true },
     }),
   });
   const y = new Yield(
+    transport,
     new Bus(transport, DEFAULT_CLIENT_TIMING),
     bus,
     makeMockContent(),
     DEFAULT_CLIENT_TIMING,
   );
-  return { y, bus, emitSpy };
+  /** The job has its id, and a worker takes it. */
+  const running = async () => {
+    await vi.advanceTimersByTimeAsync(0);
+    bus.emit('job:announce', { jobId: jobId('j1'), job: J1_RUNNING });
+  };
+  return { y, bus, emitSpy, running };
 }
 
 const cancelCount = (spy: ReturnType<typeof vi.fn>): number =>
@@ -169,7 +164,7 @@ describe('generation stall guard', () => {
 
   it('silence past the deadline cancels the job and rejects run() with the typed error', async () => {
     vi.useFakeTimers();
-    const { y, emitSpy } = harness();
+    const { y, emitSpy, running } = harness();
 
     const p = y
       .delegate({
@@ -183,6 +178,7 @@ describe('generation stall guard', () => {
     // The code every SDK reports for a stalled job.
     const coded = expect(p).rejects.toMatchObject({ code: 'job.stalled' });
 
+    await running();
     await vi.advanceTimersByTimeAsync(299_999);
     expect(cancelCount(emitSpy)).toBe(0);
 
@@ -197,102 +193,6 @@ describe('generation stall guard', () => {
       expect.objectContaining({ correlationId: expect.any(String) }),
     );
   });
-
-  it('an event inside the window resets it', async () => {
-    vi.useFakeTimers();
-    const { y, bus, emitSpy } = harness();
-
-    const p = y
-      .delegate({
-        title: 'T',
-        storageUri: 's',
-        maxTokens: 4000,
-        context: CTX_RES,
-      })
-      .run(() => {});
-    const rejection = expect(p).rejects.toBeInstanceOf(GenerationStallError);
-
-    await vi.advanceTimersByTimeAsync(299_000);
-    bus.emit('job:report-progress', {
-      resourceId: resourceId('res-1'),
-      jobId: jobId('j1'),
-      jobType: 'yield',
-      percentage: 50,
-      progress: { percentage: 50 },
-    });
-
-    // 299s after the reset — still inside the new window.
-    await vi.advanceTimersByTimeAsync(299_000);
-    expect(cancelCount(emitSpy)).toBe(0);
-
-    // 300s after the last event — the guard fires.
-    await vi.advanceTimersByTimeAsync(1_000);
-    await rejection;
-    expect(cancelCount(emitSpy)).toBe(1);
-  });
-
-  it('a generation that stalls before its job is known has nothing to cancel', async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    // The knowledge base never answers the job's creation.
-    const { transport, emitSpy } = createMockTransport({});
-    const y = new Yield(
-      new Bus(transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      makeMockContent(),
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    const p = y
-      .delegate({ title: 'T', storageUri: 's', context: CTX_RES }, 5_000)
-      .run(() => {});
-    const rejection = expect(p).rejects.toMatchObject({ code: 'job.stalled' });
-    await vi.advanceTimersByTimeAsync(5_000);
-    await rejection;
-
-    expect(cancelCount(emitSpy)).toBe(0);
-  });
-
-  it('a status of cancelled ends the follower as a cancelled job', async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const { transport } = createMockTransport({
-      'job:create': () => ({
-        resultChannel: 'job:created',
-        response: { jobId: 'j1' },
-      }),
-      'job:status-requested': () => ({
-        resultChannel: 'job:status-result',
-        response: J1_CANCELLED,
-      }),
-    });
-    const y = new Yield(
-      new Bus(transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      makeMockContent(),
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    const p = y
-      .delegate({
-        title: 'T',
-        storageUri: 's',
-        maxTokens: 4000,
-        context: CTX_RES,
-      })
-      .run(() => {});
-    const rejection = expect(p).rejects.toMatchObject({
-      name: 'JobCancelledError',
-      code: 'job.cancelled',
-      message: 'The job was cancelled',
-      jobId: 'j1',
-    });
-    await vi.advanceTimersByTimeAsync(16_000);
-    await rejection;
-  });
-
-  const statusCount = (spy: ReturnType<typeof vi.fn>): number =>
-    spy.mock.calls.filter(([ch]) => ch === 'job:status-requested').length;
 
   it('a setback is reported and followed past: it is not the end, and the attempt after it is still this job', async () => {
     vi.useFakeTimers();
@@ -339,42 +239,6 @@ describe('generation stall guard', () => {
     expect(seen).toEqual(['created', 'failed a blip', 'progress', 'complete']);
   });
 
-  it('a setback starts the stall deadline again, and the attempt that died is not asked about', async () => {
-    vi.useFakeTimers();
-    const { y, bus, emitSpy } = harness();
-
-    const p = y
-      .delegate({
-        title: 'T',
-        storageUri: 's',
-        maxTokens: 4000,
-        context: CTX_RES,
-      })
-      .run(() => {});
-    const rejection = expect(p).rejects.toMatchObject({ code: 'job.stalled' });
-
-    await vi.advanceTimersByTimeAsync(299_000);
-    const asked = statusCount(emitSpy);
-    bus.emit('job:fail', {
-      resourceId: resourceId('res-1'),
-      jobId: jobId('j1'),
-      jobType: 'yield',
-      error: 'a blip',
-      willRetry: true,
-    });
-
-    // 299s after the setback: past where the deadline would have fallen had
-    // the setback not been heard. The attempt that is coming has its whole
-    // deadline, and nobody asks after the one that died.
-    await vi.advanceTimersByTimeAsync(299_000);
-    expect(cancelCount(emitSpy)).toBe(0);
-    expect(statusCount(emitSpy)).toBe(asked);
-
-    await vi.advanceTimersByTimeAsync(1_000);
-    await rejection;
-    expect(cancelCount(emitSpy)).toBe(1);
-  });
-
   it('a failure that is final, or that does not say, ends the job as failed', async () => {
     for (const said of [{ willRetry: false }, {}]) {
       const { y, bus } = harness();
@@ -404,7 +268,7 @@ describe('generation stall guard', () => {
 
   it('a terminal inside the window never cancels', async () => {
     vi.useFakeTimers();
-    const { y, bus, emitSpy } = harness();
+    const { y, bus, emitSpy, running } = harness();
 
     const p = y
       .delegate({
@@ -414,7 +278,7 @@ describe('generation stall guard', () => {
         context: CTX_RES,
       })
       .run(() => {});
-    await vi.advanceTimersByTimeAsync(0); // let job:create settle → jobId assigned
+    await running();
 
     bus.emit('job:complete', {
       jobId: jobId('j1'),
@@ -439,7 +303,7 @@ describe('generation stall guard', () => {
 
   it('small runs are guarded at the floor, not per-token', async () => {
     vi.useFakeTimers();
-    const { y, emitSpy } = harness();
+    const { y, emitSpy, running } = harness();
 
     const p = y
       .delegate({
@@ -451,6 +315,7 @@ describe('generation stall guard', () => {
       .run(() => {});
     const rejection = expect(p).rejects.toBeInstanceOf(GenerationStallError);
 
+    await running();
     await vi.advanceTimersByTimeAsync(GENERATION_STALL_FLOOR_MS - 1);
     expect(cancelCount(emitSpy)).toBe(0);
     await vi.advanceTimersByTimeAsync(1);
@@ -460,7 +325,7 @@ describe('generation stall guard', () => {
 
   it('stallDeadlineMs overrides the derivation and NEVER rides the wire', async () => {
     vi.useFakeTimers();
-    const { y, emitSpy } = harness();
+    const { y, emitSpy, running } = harness();
 
     const p = y
       .delegate(
@@ -470,6 +335,7 @@ describe('generation stall guard', () => {
       .run(() => {});
     const rejection = expect(p).rejects.toBeInstanceOf(GenerationStallError);
 
+    await running();
     await vi.advanceTimersByTimeAsync(89_999);
     expect(cancelCount(emitSpy)).toBe(0);
     await vi.advanceTimersByTimeAsync(1);
@@ -487,7 +353,7 @@ describe('generation stall guard', () => {
 
   it("the unit's drive path shares the same guard: stall cancels and clears the display", async () => {
     vi.useFakeTimers();
-    const { y, emitSpy } = harness();
+    const { y, emitSpy, running } = harness();
     const client = { yield: y } as unknown as XynologClient;
     const unit = createYieldStateUnit(client, 'en');
     const gen: boolean[] = [];
@@ -501,6 +367,7 @@ describe('generation stall guard', () => {
       maxTokens: 4000,
       context: CTX_RES,
     });
+    await running();
     await vi.advanceTimersByTimeAsync(299_000);
     expect(cancelCount(emitSpy)).toBe(0);
 

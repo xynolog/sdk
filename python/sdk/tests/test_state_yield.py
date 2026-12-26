@@ -11,7 +11,7 @@ import inspect
 from collections.abc import AsyncIterable, Callable, Mapping, Sequence
 from typing import NoReturn, final, override
 
-from aio import pass_time, run, soon, turns
+from aio import run, soon, turns
 from pydantic import JsonValue
 
 from xynolog.channels import BRIDGED_CHANNELS
@@ -97,8 +97,8 @@ def test_a_run_whose_follower_ends_on_an_error_that_is_no_follower_s_is_ended_al
             under_way = (unit.is_generating.value, unit.progress.value, unit.job_id.value)
             assert under_way == (True, JobProgress(percentage=5), JobId("job-1"))
 
-            # The job says nothing, and the ask for its status fails with an error that is none of a follower's.
-            await pass_time(ClientTiming().job_silence_ms / 1000 + 0.1, step=0.1)
+            # A report that names no job has the follower ask, and the ask fails with an error that is none of a follower's.
+            transport.deliver(Frame(channel="job:report-progress", payload={name: progress[name] for name in progress if name != "jobId"}))
             (ended,) = await soon(asyncio.gather(following, return_exceptions=True))
             assert ended is foreign
             # Ended as a run that failed is, with no failure of a follower's to say why.

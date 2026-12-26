@@ -1,11 +1,13 @@
 import Foundation
 
-/// What is said of a job: by its worker, and by the dispatcher where it concludes the job itself.
+/// What is said of a job: by its worker, by the dispatcher where it concludes the job itself, and
+/// the job as the queue has it after a change, or none once the queue let go of it.
 private enum Word: Sendable {
   case progress(JobReportProgressCommand)
   case failed(JobFailCommand)
   case complete(JobCompleteCommand)
   case cancelled
+  case announced(Job?)
 }
 /// A frame of some job's lifecycle, as its channel's typed read hears it: a word of the job it
 /// names, or a refused frame, which names none.
@@ -39,18 +41,20 @@ private enum Lifecycle: Sendable {
         case .failedJobConclusion: failure()
         }
       }
+    case Channels.jobAnnounce.name:
+      self = read(Channels.jobAnnounce) { .said($0.jobId, .announced($0.job)) }
     default: return nil
     }
   }
 }
 private enum FollowWake: Sendable {
-  case created(Result<JobCreatedResultResponse, any Error>)
   case frame(Lifecycle)
+  case reopened
   case closed
-  case status(UUID, Result<Job, any Error>)
-  case due(UUID)
+  case status(Result<Job, any Error>)
+  case due
 }
-/// How the follower of a cancelled job ends, whether it heard so or learned it from the status.
+/// How the follower of a cancelled job ends, whether it was concluded so or the queue has it so.
 private func cancelled(_ job: JobId) -> JobError {
   JobError(
     reason: .jobCancelled, description: "The job was cancelled", jobId: job, failureClass: nil)
@@ -84,8 +88,15 @@ extension Job {
     }
   }
 }
+/// Creates a job and follows it to the completion its verb's jobs give (protocol/contract/JOBS.md,
+/// Following a job). It listens before it creates the job, so what is said of the job before the
+/// reply that names it waits for that reply, and is then handled in the order it came.
+///
+/// It is told how its job goes, and asks for the job's status only when it may have missed
+/// something: its stream opened again after a drop, a frame was refused, or the queue let go of the
+/// job. It has one ask unanswered at a time, and what has it ask meanwhile has it ask once more.
 func follow<Completion: FollowedCompletion, Timer: Clock>(
-  create: JobCreateCommand, wire: Bus, bus: EventBus,
+  create: JobCreateCommand, wire: Bus, bus: EventBus, transport: any Transport,
   lifetime: Lifetime, timing: ClientTiming, stallMs: Int? = nil,
   clock: Timer, completion: Completion.Type
 ) -> Delegation<Completion> where Timer.Duration == Duration {
@@ -93,8 +104,10 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
     Running(lifetime: lifetime) { report in
       let source = bus.listen([
         Channels.jobReportProgress.name, Channels.jobComplete.name, Channels.jobFail.name,
-        Channels.jobConclude.name,
+        Channels.jobConclude.name, Channels.jobAnnounce.name,
       ])
+      // Every state from here on, however short, so that no drop is missed.
+      let connection = transport.state.observations()
       let (wakes, send) = AsyncStream<FollowWake>.makeStream(bufferingPolicy: .unbounded)
       let arriving = spawn {
         do {
@@ -104,142 +117,139 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
         } catch {}
         send.yield(.closed)
       }
-      let creating = spawn {
-        do {
-          send.yield(
-            .created(.success(try await wire.request(Operations.jobCreate, create).response)))
-        } catch { send.yield(.created(.failure(error))) }
+      let watching = spawn {
+        var seenOpen = false
+        var wasOpen = false
+        for await state in connection {
+          let isOpen = state == .open
+          if isOpen, seenOpen, !wasOpen { send.yield(.reopened) }
+          seenOpen = seenOpen || isOpen
+          wasOpen = isOpen
+        }
       }
       var timer: Task<Void, Never>?
-      var timerID: UUID?
-      var asking: (UUID, Task<Void, Never>)?
+      var asking: Task<Void, Never>?
       defer {
         arriving.cancel()
-        creating.cancel()
+        watching.cancel()
         timer?.cancel()
-        asking?.1.cancel()
+        asking?.cancel()
         source.dispose()
         send.finish()
       }
-      var job: JobCreatedResultResponse?
-      var held: [Lifecycle] = []
-      var askAt: Timer.Instant?
-      var stallAt = stallMs.map { clock.now.advanced(by: .milliseconds($0)) }
+      let created = try await wire.request(Operations.jobCreate, create).response
+      let jobId = created.jobId
+      report(.created(data: created))
+      // The revision of the latest copy of the job taken, announced or asked for.
+      var revision = -1
+      // Whether something may have been missed that no ask has been made for since.
+      var mayHaveMissed = false
+      // When an ask that failed is made again.
+      var askAgainAt: Timer.Instant?
+      // When the job is given up on: nil while it does not run.
+      var stallAt: Timer.Instant?
+      func stallDeadline() -> Timer.Instant? {
+        stallMs.map { clock.now.advanced(by: .milliseconds($0)) }
+      }
+      /// Takes a copy of the job as the queue has it: the completion, when it says the job completed.
+      /// An end that is no completion is thrown, and a copy no later than the latest changes nothing.
+      func take(_ job: Job) throws -> Completion? {
+        guard job.metadata.revision > revision else { return nil }
+        revision = job.metadata.revision
+        switch job {
+        case .jobPending: stallAt = nil
+        case .jobRunning: stallAt = stallDeadline()
+        case .jobComplete(let ended): return try Completion.learned(ended)
+        case .jobFailed(let ended):
+          throw JobError(
+            reason: .jobFailed, description: ended.error, jobId: jobId,
+            failureClass: ended.failureClass)
+        case .jobCancelled: throw cancelled(jobId)
+        }
+        return nil
+      }
       var iterator = wakes.makeAsyncIterator()
       while true {
-        try Task.checkCancellation()
-        if let deadline = stallAt, clock.now >= deadline {
-          if let job { cancelStalled(job.jobId, wire: wire, lifetime: lifetime) }
-          throw JobError(
-            reason: .jobStalled, description: "The job stalled without an update",
-            jobId: job?.jobId, failureClass: nil)
+        if mayHaveMissed, asking == nil {
+          mayHaveMissed = false
+          askAgainAt = nil
+          asking = spawn {
+            do {
+              let job = try await wire.request(
+                Operations.jobStatusRequested, JobStatusRequest(jobId: jobId)
+              ).response
+              send.yield(.status(.success(job)))
+            } catch { send.yield(.status(.failure(error))) }
+          }
         }
         timer?.cancel()
-        timerID = nil
-        if let due = [askAt, stallAt].compactMap({ $0 }).min() {
-          let id = UUID()
-          timerID = id
-          timer = spawn {
+        timer = [askAgainAt, stallAt].compactMap { $0 }.min().map { due in
+          spawn {
             do {
               try await clock.sleep(until: due, tolerance: nil)
-              send.yield(.due(id))
+              send.yield(.due)
             } catch {}
           }
         }
         guard let wake = await iterator.next() else { throw CancellationError() }
         try Task.checkCancellation()
-        var heard: [Lifecycle] = []
         switch wake {
-        case .created(let answer):
-          job = try answer.get()
-          if let job { report(.created(data: job)) }
-          askAt = clock.now.advanced(by: .milliseconds(timing.jobSilenceMs))
-          heard = held
-          held.removeAll()
-        case .frame(let event):
-          if job == nil { held.append(event) } else { heard.append(event) }
         case .closed: throw BusRequestError(.busClosed, "The client closed while following a job")
-        case .due(let id): if id != timerID { continue }
-        case .status(let id, let result):
-          guard asking?.0 == id else { continue }
-          asking = nil
-          let status: Job?
-          switch result {
-          case .success(let answer): status = answer
-          // An ask that failed with a code the `follow` rule names is asked again at the next poll;
-          // any other failure ends the follower with it, and the job goes on.
-          case .failure(let error as any RequestFailure)
-          where error.isAskedAgain:
-            status = nil
-          case .failure(let error): throw error
+        case .reopened: mayHaveMissed = true
+        case .due:
+          // One that was put off since it fell due is not due yet.
+          let now = clock.now
+          if let deadline = stallAt, now >= deadline {
+            cancelStalled(jobId, wire: wire, lifetime: lifetime)
+            throw JobError(
+              reason: .jobStalled, description: "The job stalled without an update", jobId: jobId,
+              failureClass: nil)
           }
-          if let status {
-            guard status.metadata.id == job?.jobId else {
+          if let again = askAgainAt, now >= again { mayHaveMissed = true }
+        case .status(let answer):
+          asking = nil
+          switch answer {
+          case .success(let job):
+            guard job.metadata.id == jobId else {
               throw TransportError(.error, "The status is not the followed job's")
             }
-            switch status {
-            case .jobComplete(let ended): return .complete(data: try Completion.learned(ended))
-            case .jobFailed(let ended):
+            if let completion = try take(job) { return .complete(data: completion) }
+          case .failure(let error as any RequestFailure) where error.isAskedAgain:
+            askAgainAt = clock.now.advanced(by: .milliseconds(timing.jobAskAgainMs))
+          // The follower ends with it, and the job goes on.
+          case .failure(let error): throw error
+          }
+        case .frame(.refused(let refusal)):
+          // It may be this job's or another's, and it is no word of the job.
+          report(
+            .refused(
+              data: JobEventRefusedData(
+                channel: refusal.channel, member: refusal.member, reason: refusal.reason)))
+          mayHaveMissed = true
+        case .frame(.said(let named, let word)) where named == jobId:
+          switch word {
+          case .progress(let value):
+            if let progress = value.progress { report(.progress(data: progress)) }
+            // The channels have no order between them: a report may be of an attempt that is over,
+            // and starts nothing.
+            if stallAt != nil { stallAt = stallDeadline() }
+          case .failed(let value):
+            guard value.willRetry == true else {
               throw JobError(
-                reason: .jobFailed, description: ended.error, jobId: ended.metadata.id,
-                failureClass: ended.failureClass)
-            case .jobCancelled(let ended): throw cancelled(ended.metadata.id)
-            case .jobPending, .jobRunning: break
+                reason: .jobFailed, description: value.error, jobId: jobId,
+                failureClass: value.failureClass)
             }
+            stallAt = nil
+            report(.failed(data: value))
+          case .complete(let value): return .complete(data: try Completion.matching(value))
+          case .cancelled: throw cancelled(jobId)
+          case .announced(let job?):
+            if let completion = try take(job) { return .complete(data: completion) }
+          // The queue let go of the job, which its status says too, as the follower's end.
+          case .announced(nil): mayHaveMissed = true
           }
-        }
-        for event in heard {
-          switch event {
-          case .refused(let refusal):
-            // It may be this job's or another's, and it is no word of the job: it answers no status
-            // asked, and starts neither the silence nor the stall deadline again.
-            report(
-              .refused(
-                data: JobEventRefusedData(
-                  channel: refusal.channel, member: refusal.member, reason: refusal.reason)))
-          case .said(let named, let word) where named == job?.jobId:
-            asking?.1.cancel()
-            asking = nil
-            switch word {
-            case .progress(let value):
-              if let progress = value.progress { report(.progress(data: progress)) }
-              askAt = clock.now.advanced(by: .milliseconds(timing.jobSilenceMs))
-            case .failed(let value):
-              guard value.willRetry == true else {
-                throw JobError(
-                  reason: .jobFailed, description: value.error, jobId: value.jobId,
-                  failureClass: value.failureClass)
-              }
-              report(.failed(data: value))
-              askAt = nil
-            case .complete(let value): return .complete(data: try Completion.matching(value))
-            case .cancelled: throw cancelled(named)
-            }
-            stallAt = stallMs.map { clock.now.advanced(by: .milliseconds($0)) }
-          case .said:
-            // Another job's word.
-            break
-          }
-        }
-        if let deadline = askAt, clock.now >= deadline, let job {
-          askAt = clock.now.advanced(by: .milliseconds(timing.jobStatusPollMs))
-          if asking == nil {
-            let id = UUID()
-            asking = (
-              id,
-              spawn {
-                do {
-                  send.yield(
-                    .status(
-                      id,
-                      .success(
-                        try await wire.request(
-                          Operations.jobStatusRequested, JobStatusRequest(jobId: job.jobId)
-                        ).response)))
-                } catch { send.yield(.status(id, .failure(error))) }
-              }
-            )
-          }
+        // Another job's word.
+        case .frame(.said): break
         }
       }
     })

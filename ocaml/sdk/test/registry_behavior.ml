@@ -369,9 +369,8 @@ let controlled () =
                   read Xynolog.Enums.Connection_state.Initial;
                   `Stop_daemon)
           | _ -> ())
-      | ( Clock_cases.Held_job_stall | Clock_cases.Invalidation_window
-        | Clock_cases.Job_follower | Clock_cases.Job_poll
-        | Clock_cases.Job_poll_timeout ) as subject -> (
+      | (Clock_cases.Held_job_stall | Clock_cases.Invalidation_window) as
+        subject -> (
           let session =
             Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
               ~initial_token:(Some "token")
@@ -411,11 +410,6 @@ let controlled () =
                   answer "browse:events-result"
                     (read
                        {|{"response":{"events":[],"total":0,"resourceId":"res-1","lastSequence":0}}|})
-              | "job:create" ->
-                  answer "job:created" (read {|{"response":{"jobId":"job-1"}}|})
-              | "job:status-requested" ->
-                  if subject <> Clock_cases.Job_poll_timeout then incr count;
-                  answer "job:status-result" running_job
               | "job:claim" -> answer "job:claimed" running_job
               | "job:report-progress" -> ()
               | other -> failwith ("unexpected clock-test request " ^ other));
@@ -447,46 +441,6 @@ let controlled () =
                 fun () ->
                   frame "mark:added"
                     (read {|{"type":"mark:added","resourceId":"res-1"}|})
-          | Clock_cases.Job_follower ->
-              let params =
-                Records.Mark_job_params.of_model
-                  (Result.get_ok
-                     (Models.decode Models.mark_job_params
-                        {|{"motivation":"highlighting"}|}))
-              in
-              let _release =
-                Client.Mark.delegate client resource params ~on_report:ignore
-                  ~on_failure:(fun failure ->
-                    failwith
-                      (Error_codes.Delegation_failure_code.code
-                         failure.Delegation.code))
-                  ~on_close:ignore ()
-              in
-              act :=
-                fun () ->
-                  frame "job:report-progress"
-                    (read
-                       {|{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":10,"progress":{"percentage":10}}|})
-          | Clock_cases.Job_poll | Clock_cases.Job_poll_timeout ->
-              let job = Result.get_ok (Identifiers.Job_id.of_string "job-1") in
-              Fiber.fork_daemon ~sw (fun () ->
-                  (match
-                     ( subject,
-                       Client.Job.poll_until_complete client ~on_status:ignore
-                         job )
-                   with
-                  | ( Clock_cases.Job_poll_timeout,
-                      Error
-                        {
-                          Request_failure.code =
-                            `Bus_request Error_codes.Bus_request.Timeout;
-                          _;
-                        } ) ->
-                      incr count
-                  | Clock_cases.Job_poll_timeout, _ ->
-                      Alcotest.fail "the poll did not time out"
-                  | _ -> ());
-                  `Stop_daemon)
           | _ ->
               let filter =
                 Result.get_ok
@@ -1627,12 +1581,12 @@ let followed ?(delegate = mark_delegated) ?(early = []) ~status check =
 
 let timing = Client_timing.client_defaults
 
-(* [followed] until the job has been silent for the job's silence, and its
-   status was asked for. *)
-let silent ~status check =
+(* [followed] once the follower was given a frame it cannot read, which may
+   have been its job's, and so has asked for its job's status. *)
+let asked ~status check =
   followed ~status (fun follower ->
-      follower.wait timing.job_silence_ms;
-      Alcotest.(check int) "asked after the job's silence" 1 !(follower.asks);
+      follower.say "job:report-progress" (`Assoc []);
+      Alcotest.(check int) "its status is asked for" 1 !(follower.asks);
       check follower)
 
 let ended_code = Option.map Error_codes.Delegation_failure_code.code
@@ -1645,19 +1599,33 @@ let kinds follower = List.map (string "kind") (follower.reports ())
 (* JSON as text, an object's members in the order of their names. *)
 let written value = Yojson.Safe.(to_string (sort value))
 
-(* A follower whose ask for its job's status is refused with [failure]: it
-   asks again at its next poll when the follow rule names the code, and
-   otherwise ends with the code, [ends]; either way its job is not cancelled
-   (contract/JOBS.md, Following a job). *)
-let follower_refused ~failure ~ends () =
-  silent ~status:("job:status-failed", failure) (fun follower ->
-      follower.wait timing.job_status_poll_ms;
-      Alcotest.(check (option string))
-        "how the follower ended" (ended_code ends) (ended_with follower);
-      Alcotest.(check int)
-        "asked again at the next poll only when the rule names the code"
-        (if ends = None then 2 else 1)
-        !(follower.asks);
+(* How the follower failed: its code, what went wrong, and its class. *)
+let failed_with follower =
+  Option.map
+    (fun (said : Delegation.failure) ->
+      ( Error_codes.Delegation_failure_code.code said.code,
+        said.message,
+        Option.map Enums.Failure_class.to_string said.failure_class ))
+    !(follower.failure)
+
+let check_failed =
+  Alcotest.(
+    check
+      (option (triple string (option string) (option string)))
+      "how the follower failed")
+
+(* An ask for the job's status that the bus refuses, with no code the follow
+   rule names, ends the follower with the refusal's: it does not ask again, and
+   its job is not cancelled (contract/JOBS.md, Following a job). *)
+let follower_refused () =
+  asked
+    ~status:("job:status-failed", `Assoc [ ("message", text "refused") ])
+    (fun follower ->
+      check_failed
+        (Some ("bus.rejected", Some "refused", None))
+        (failed_with follower);
+      follower.wait timing.job_ask_again_ms;
+      Alcotest.(check int) "it does not ask again" 1 !(follower.asks);
       Alcotest.(check int) "the job was not cancelled" 0 !(follower.cancels))
 
 (* A status of the followed job's that says it is complete stands for its
@@ -1665,13 +1633,13 @@ let follower_refused ~failure ~ends () =
    result its worker reported, or none when the stored result is empty
    (contract/JOBS.md, Following a job). [result] is the status's, and
    [reported] the completion's, absent as [`Null]. *)
-let follower_polled ?id ?job_type ?result ~ends ~reported () =
+let follower_answered ?id ?job_type ?result ~ends ~reported () =
   let stated =
     [ started_at; completed_at ]
     @ Option.to_list (Option.map (fun result -> ("result", result)) result)
   in
   let job = job_held ?id ?job_type "complete" stated in
-  silent
+  asked
     ~status:("job:status-result", `Assoc [ ("response", job) ])
     (fun follower ->
       Alcotest.(check (option string))
@@ -1696,42 +1664,34 @@ let follower_polled ?id ?job_type ?result ~ends ~reported () =
              Yojson.Safe.to_string (field "result" completion))
            completed))
 
-(* How the follower failed: its code, what went wrong, and its class. *)
-let failed_with follower =
-  Option.map
-    (fun (said : Delegation.failure) ->
-      ( Error_codes.Delegation_failure_code.code said.code,
-        said.message,
-        Option.map Enums.Failure_class.to_string said.failure_class ))
-    !(follower.failure)
+(* The queue's announcement of [job], a job it holds. *)
+let announced job =
+  ( "job:announce",
+    `Assoc [ ("jobId", field "id" (field "metadata" job)); ("job", job) ] )
 
-let check_failed =
-  Alcotest.(
-    check
-      (option (triple string (option string) (option string)))
-      "how the follower failed")
+let running_job = job_held "running" [ started_at; ("progress", `Assoc []) ]
+let still_running = ("job:status-result", `Assoc [ ("response", running_job) ])
+let hear follower (channel, payload) = follower.say channel payload
 
-(* A status that is an end and no completion ends the follower with it
-   (contract/JOBS.md, Following a job). *)
+(* A job announced to have ended without its result ends its follower as its
+   worker's word would have (contract/JOBS.md, Following a job). *)
 let follower_ended ~job ~ends () =
-  silent
-    ~status:("job:status-result", `Assoc [ ("response", job) ])
-    (fun follower -> check_failed (Some ends) (failed_with follower))
+  followed ~status:still_running (fun follower ->
+      hear follower (announced job);
+      check_failed (Some ends) (failed_with follower))
 
 (* What every frame of job [id], a mark job of res-1's, says, and [more]. *)
-let of_job ?(id = "job-1") ?(job_type = "mark") more =
+let of_job ?(id = "job-1") more =
   `Assoc
     ([
-       ("resourceId", text "res-1");
-       ("jobId", text id);
-       ("jobType", text job_type);
+       ("resourceId", text "res-1"); ("jobId", text id); ("jobType", text "mark");
      ]
     @ more)
 
 (* The dispatcher's job:conclude of job [id]: its [outcome], and [more]. *)
-let concluded ?id ?job_type outcome more =
+let concluded ?id outcome more =
   ( "job:conclude",
-    of_job ?id ?job_type
+    of_job ?id
       ([
          ("outcome", text outcome);
          ("requester", text "did:web:kb.example:users:one");
@@ -1743,8 +1703,8 @@ let cancelled_by_one ?id () =
     [ ("cancelledBy", text "did:web:kb.example:users:one") ]
 
 (* The conclusion of a job whose worker went silent. *)
-let swept ?job_type ~attempt ~will_retry () =
-  concluded ?job_type "failed"
+let swept ~attempt ~will_retry () =
+  concluded "failed"
     [
       ("_userId", text "did:web:kb.example:services:dispatcher");
       ("attempt", `Int attempt);
@@ -1753,14 +1713,6 @@ let swept ?job_type ~attempt ~will_retry () =
       ("willRetry", `Bool will_retry);
     ]
 
-let still_running =
-  ( "job:status-result",
-    `Assoc
-      [
-        ("response", job_held "running" [ started_at; ("progress", `Assoc []) ]);
-      ] )
-
-let hear follower (channel, payload) = follower.say channel payload
 let was_cancelled = Some ("job.cancelled", None, None)
 
 (* A cancellation the dispatcher announces ends the follower of its job, and
@@ -1808,16 +1760,10 @@ let follower_conclusion_refused () =
 
 (* The conclusion of a job whose worker went silent is read as the job:fail it
    stands for: a setback says what a job:fail names and nothing else, and one
-   that is final ends the follower with its class. The attempt that died is not
-   asked about, however long the next takes. *)
+   that is final ends the follower with its class. *)
 let follower_swept () =
   followed ~status:still_running (fun follower ->
       hear follower (swept ~attempt:1 ~will_retry:true ());
-      for _ = 1 to 5 do
-        follower.wait timing.job_silence_ms
-      done;
-      Alcotest.(check int)
-        "the attempt that died is not asked about" 0 !(follower.asks);
       Alcotest.(check (list string))
         "the setback is a job:fail, whole"
         [
@@ -1840,27 +1786,7 @@ let follower_swept () =
       hear follower (swept ~attempt:2 ~will_retry:false ());
       check_failed
         (Some ("job.failed", Some "worker presumed dead", Some "transient"))
-        (failed_with follower);
-      Alcotest.(check int) "nor is its end" 0 !(follower.asks))
-
-(* A job:fail the queue will retry stops the asking too, until the next
-   attempt says something and is silent in its turn. *)
-let follower_retried () =
-  followed ~status:still_running (fun follower ->
-      let progressed =
-        ("job:report-progress", of_job [ ("percentage", `Int 10) ])
-      in
-      hear follower
-        ( "job:fail",
-          of_job [ ("error", text "overloaded"); ("willRetry", `Bool true) ] );
-      follower.wait (3 * timing.job_silence_ms);
-      Alcotest.(check int)
-        "the attempt that died is not asked about" 0 !(follower.asks);
-      hear follower progressed;
-      follower.wait (timing.job_silence_ms - 1);
-      Alcotest.(check int) "the next has its silence" 0 !(follower.asks);
-      follower.wait 1;
-      Alcotest.(check int) "and is asked about after it" 1 !(follower.asks))
+        (failed_with follower))
 
 (* How long a followed generation may say nothing grows with the tokens it
    was asked for, from the generationStall timings' floor (contract/JOBS.md,
@@ -2180,50 +2106,30 @@ let generation_of focus =
   Records.Generation_job_params.of_model
     (decode Models.generation_job_params (`Assoc (generation (gathered focus))))
 
-(* A setback starts the stall deadline again: the job is given up on once
-   nothing was heard of it for that long after (contract/JOBS.md, Following a
-   job). *)
-let follower_stalled () =
-  followed
-    ~delegate:
-      (yield_delegated ~stall_deadline_ms:3000 (generation_of on_resource))
-    ~status:still_running
-    (fun follower ->
-      follower.wait 2000;
-      hear follower (swept ~job_type:"yield" ~attempt:1 ~will_retry:true ());
-      follower.wait 2999;
-      check_failed None (failed_with follower);
-      Alcotest.(check int) "it is not cancelled yet" 0 !(follower.cancels);
-      follower.wait 1;
-      check_failed (Some ("job.stalled", None, None)) (failed_with follower);
-      Alcotest.(check int) "its cancellation is asked for" 1 !(follower.cancels))
-
-(* Only a frame of the job starts the stall deadline again: not an ask for its
-   status, whatever it is told, and one still unanswered does not put the end
-   off (contract/JOBS.md, Following a job). *)
+(* Neither a frame the follower cannot read, nor its asking then for its job's
+   status, puts the stall deadline off, whether the ask is still unanswered or
+   was told what the follower knew (contract/JOBS.md, Following a job). *)
 let follower_stalled_while_asking () =
-  let step = 1000 in
-  let stall = timing.job_silence_ms + (2 * timing.job_status_poll_ms) + step in
-  let gives_up ~asks status =
+  let stall = 5000 in
+  let gives_up status =
     followed
       ~delegate:
         (yield_delegated ~stall_deadline_ms:stall (generation_of on_resource))
       ~status
       (fun follower ->
-        for _ = 2 to stall / step do
-          follower.wait step
-        done;
-        follower.wait (step - 1);
-        Alcotest.(check int) "its status is asked for" asks !(follower.asks);
+        hear follower (announced running_job);
+        follower.wait (stall - 1);
+        follower.say "job:report-progress" (`Assoc []);
+        Alcotest.(check int) "its status is asked for" 1 !(follower.asks);
         check_failed None (failed_with follower);
         follower.wait 1;
         check_failed (Some ("job.stalled", None, None)) (failed_with follower);
         Alcotest.(check int)
           "its cancellation is asked for" 1 !(follower.cancels))
   in
-  gives_up ~asks:3 still_running;
+  gives_up still_running;
   let no_answer = cancelled_by_one ~id:"job-2" () in
-  gives_up ~asks:1 no_answer
+  gives_up no_answer
 
 (* A generation from a context whose focus names no resource is refused, and
    no job is asked for. *)
@@ -4891,46 +4797,34 @@ let () =
         ] );
       ( "following a job",
         [
-          Alcotest.test_case "an ask the bus found no peer for is asked again"
-            `Quick
-            (follower_refused
-               ~failure:
-                 (`Assoc
-                    [
-                      ("code", text "peer-unavailable");
-                      ("message", text "no peer");
-                    ])
-               ~ends:None);
           Alcotest.test_case "an ask the bus refused ends the follower" `Quick
-            (follower_refused
-               ~failure:(`Assoc [ ("message", text "refused") ])
-               ~ends:(Some (`Bus_request Error_codes.Bus_request.Rejected)));
+            follower_refused;
           Alcotest.test_case "a generation's stall deadline" `Quick
             generation_stall;
           Alcotest.test_case "a complete status carries its result" `Quick
-            (follower_polled
+            (follower_answered
                ~result:(`Assoc [ ("found", `Int 3); ("persisted", `Int 2) ])
                ~ends:None
                ~reported:
                  (Some (`Assoc [ ("found", `Int 3); ("persisted", `Int 2) ])));
           Alcotest.test_case "a complete status's empty result is none" `Quick
-            (follower_polled ~result:(`Assoc []) ~ends:None
+            (follower_answered ~result:(`Assoc []) ~ends:None
                ~reported:(Some `Null));
           Alcotest.test_case "a complete status without its result is refused"
             `Quick
-            (follower_polled
+            (follower_answered
                ~ends:(Some (`Transport Error_codes.Transport.Error))
                ~reported:None);
           Alcotest.test_case "a status of another job is refused" `Quick
-            (follower_polled ~id:"job-2" ~result:(`Assoc [])
+            (follower_answered ~id:"job-2" ~result:(`Assoc [])
                ~ends:(Some (`Transport Error_codes.Transport.Error))
                ~reported:None);
           Alcotest.test_case "a status of another verb's job is refused" `Quick
-            (follower_polled ~job_type:"yield" ~result:(`Assoc [])
+            (follower_answered ~job_type:"yield" ~result:(`Assoc [])
                ~ends:(Some (`Transport Error_codes.Transport.Error))
                ~reported:None);
           Alcotest.test_case "a result of another verb's is refused" `Quick
-            (follower_polled
+            (follower_answered
                ~result:
                  (`Assoc
                     [
@@ -4942,7 +4836,7 @@ let () =
                     ])
                ~ends:(Some (`Transport Error_codes.Transport.Error))
                ~reported:None);
-          Alcotest.test_case "a failed status ends the follower" `Quick
+          Alcotest.test_case "a failure announced ends the follower" `Quick
             (follower_ended
                ~job:
                  (job_held "failed"
@@ -4954,7 +4848,8 @@ let () =
                     ])
                ~ends:
                  ("job.failed", Some "the worker gave up", Some "deterministic"));
-          Alcotest.test_case "a cancelled status ends the follower" `Quick
+          Alcotest.test_case "a job announced as cancelled ends the follower"
+            `Quick
             (follower_ended
                ~job:
                  (job_held "cancelled"
@@ -4963,7 +4858,7 @@ let () =
                       ("cancelledBy", text "did:web:kb.example:users:one");
                     ])
                ~ends:("job.cancelled", None, None));
-          Alcotest.test_case "a cancellation announced ends its job's follower"
+          Alcotest.test_case "a cancellation concluded ends its job's follower"
             `Quick follower_cancelled;
           Alcotest.test_case "a cancellation ahead of the job's id is held"
             `Quick follower_cancelled_early;
@@ -4971,10 +4866,6 @@ let () =
             follower_conclusion_refused;
           Alcotest.test_case "a silent worker's job fails as a job:fail says"
             `Quick follower_swept;
-          Alcotest.test_case "a setback stops the asking for the job's status"
-            `Quick follower_retried;
-          Alcotest.test_case "a setback starts the stall deadline again" `Quick
-            follower_stalled;
           Alcotest.test_case
             "asking for the job's status puts no stall deadline off" `Quick
             follower_stalled_while_asking;

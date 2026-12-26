@@ -44,38 +44,6 @@ let status client job =
     (Client_core.read Models.job_status_result (fun model ->
          (R.Job_status_result.of_model model).response))
 
-let poll_until_complete client ?(options : R.Job_poll_options.t option)
-    ?on_status job =
-  let given read default = Option.value (Option.bind options read) ~default in
-  let every_ms = given (fun o -> o.every_ms) Client_timing.job_poll_ms in
-  let within_ms =
-    given (fun o -> o.within_ms) Client_timing.job_poll_timeout_ms
-  in
-  let clock = Client_core.clock client in
-  let after stamp milliseconds =
-    Mtime.add_span stamp Mtime.Span.(max 0 milliseconds * ms)
-    |> Option.value ~default:Mtime.max_stamp
-  in
-  let deadline = after (Clock.monotonic_now clock) within_ms in
-  let timeout = Error (Request_outcome.of_error Subscription.Timeout) in
-  let rec poll () =
-    if Mtime.compare (Clock.monotonic_now clock) deadline >= 0 then timeout
-    else
-      match status client job with
-      | Error _ as error -> error
-      | Ok (held : R.Job.t) -> (
-          Option.iter (fun on_status -> on_status held) on_status;
-          match held with
-          | JobComplete _ | JobFailed _ | JobCancelled _ -> Ok held
-          | JobPending _ | JobRunning _ ->
-              Clock.sleep_until clock
-                (after (Clock.monotonic_now clock) (max 1 every_ms));
-              poll ())
-  in
-  Eio.Fiber.first poll (fun () ->
-      Clock.sleep_until clock deadline;
-      timeout)
-
 (* One page of the jobs the queue has, or of one resource's, oldest first: the
    open ones, and each that ended, for as long as the queue keeps it. A page
    begins [after] the [next] of the one before; an answer with no [next] is the

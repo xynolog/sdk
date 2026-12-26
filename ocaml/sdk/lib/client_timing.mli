@@ -15,8 +15,6 @@ val device_poll_floor_ms : int
 val save_debounce_ms : int
 val max_stored_bytes_count : int
 val errors_kept_for_first_reader_count : int
-val job_poll_ms : int
-val job_poll_timeout_ms : int
 val generation_stall_floor_ms : int
 val generation_stall_per_token_ms : int
 val generation_stall_assumed_tokens_count : int
@@ -41,8 +39,7 @@ val inference_schema_timeout_ms : int
 type client = {
   bus_request_timeout_ms : int;
   invalidation_window_ms : int;
-  job_silence_ms : int;
-  job_status_poll_ms : int;
+  job_ask_again_ms : int;
 }
 
 val client_defaults : client

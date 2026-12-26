@@ -2135,12 +2135,6 @@ pub enum ClientClockCasesSubject {
     HeldJobStall,
     #[serde(rename = "invalidationWindow")]
     InvalidationWindow,
-    #[serde(rename = "jobFollower")]
-    JobFollower,
-    #[serde(rename = "jobPoll")]
-    JobPoll,
-    #[serde(rename = "jobPollTimeout")]
-    JobPollTimeout,
     #[serde(rename = "refusedAccountToken")]
     RefusedAccountToken,
     #[serde(rename = "refusedAgentGrant")]
@@ -2183,9 +2177,6 @@ impl ClientClockCasesSubject {
             ClientClockCasesSubject::HandoffLinger => "handoffLinger",
             ClientClockCasesSubject::HeldJobStall => "heldJobStall",
             ClientClockCasesSubject::InvalidationWindow => "invalidationWindow",
-            ClientClockCasesSubject::JobFollower => "jobFollower",
-            ClientClockCasesSubject::JobPoll => "jobPoll",
-            ClientClockCasesSubject::JobPollTimeout => "jobPollTimeout",
             ClientClockCasesSubject::RefusedAccountToken => "refusedAccountToken",
             ClientClockCasesSubject::RefusedAgentGrant => "refusedAgentGrant",
             ClientClockCasesSubject::RefusedAgentSignIn => "refusedAgentSignIn",
@@ -2681,14 +2672,6 @@ pub struct ClientStateUnitsAnswer {
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ClientStateUnitsQueueReply {
-    #[serde(rename = "queueReply")]
-    pub queue_reply: String,
-    pub response: Value,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
 pub struct ClientStateUnitsInvoke {
     pub invoke: String,
     pub of: String,
@@ -2852,7 +2835,6 @@ pub enum ClientStateUnitsStepsItem {
     Say(ClientStateUnitsSay),
     Deliver(ClientStateUnitsDeliver),
     Answer(ClientStateUnitsAnswer),
-    QueueReply(ClientStateUnitsQueueReply),
     Invoke(ClientStateUnitsInvoke),
     Pass(ClientStateUnitsStepsItemPass),
     Dispose(ClientStateUnitsDispose),
@@ -2896,13 +2878,6 @@ impl ClientStateUnitsStepsItem {
             kind: Kind::Object,
             required: &["answer", "nth", "reply", "payload"],
             allowed: Some(&["answer", "nth", "reply", "payload"]),
-            fixed: &[],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["queueReply", "response"],
-            allowed: Some(&["queueReply", "response"]),
             fixed: &[],
             values: None,
         }],
@@ -3006,7 +2981,6 @@ union!(
     Say,
     Deliver,
     Answer,
-    QueueReply,
     Invoke,
     Pass,
     Dispose,
@@ -16407,10 +16381,6 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/client/types/JobFailure.json",
     ),
     (
-        "https://xynolog.org/protocol/JobPollOptions.json",
-        "specs/src/client/types/JobPollOptions.json",
-    ),
-    (
         "https://xynolog.org/protocol/JobReached.json",
         "specs/src/client/types/JobReached.json",
     ),
@@ -19039,6 +19009,10 @@ const SDK_SUITE: &[(&str, &str)] = &[
         "conformance/sdk/wire/read-unanswered.json",
     ),
     (
+        "refused-across-handoff",
+        "conformance/sdk/wire/refused-across-handoff.json",
+    ),
+    (
         "representation-answer-lost",
         "conformance/sdk/wire/representation-answer-lost.json",
     ),
@@ -19178,6 +19152,7 @@ const SDK_SUITE: &[(&str, &str)] = &[
         "job-across-drop",
         "conformance/sdk/live/job-across-drop.json",
     ),
+    ("job-announced", "conformance/sdk/live/job-announced.json"),
     ("job-cancelled", "conformance/sdk/live/job-cancelled.json"),
     (
         "job-cancelled-unheard",

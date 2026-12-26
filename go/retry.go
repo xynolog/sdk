@@ -96,12 +96,13 @@ var (
 	}}
 
 	// RetryRuleFollow is a job's follower's ask for the job's status, asked
-	// about the code the ask failed with. Asking again is how a follower that
-	// heard nothing learns how its job ended, so a failure that may pass is
-	// asked again at the next poll. Any other ends the follower with its code,
-	// never the job: asking again cannot mend it, and a follower that asked
-	// forever would never say so. A held job asks the same of each sending of a
-	// commit, and sends the batch again.
+	// about the code the ask failed with. The follower may have missed how its
+	// job ended, so a failure that may pass is asked again after JobAskAgain: a
+	// reply that did not come in time, an answering service not yet connected, a
+	// limit, a gateway that could not be reached. Any other ends the follower
+	// with its code, never the job: asking again cannot mend it, and a follower
+	// that asked forever would never say so. A held job asks the same of each
+	// sending of a commit, and sends the batch again.
 	RetryRuleFollow = RetryRule{Name: "follow", retryable: func(facts RetryFacts) bool {
 		return facts.Code != nil && slices.Contains(retryRules.Follow.Codes, *facts.Code)
 	}}

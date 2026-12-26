@@ -11,7 +11,7 @@ import BusLogCases (busLogCases)
 import CacheCases (cacheCases)
 import CacheDocumentCases (cacheDocumentCases)
 import ClientAssertionCases (clientAssertionCases)
-import ClockCases (cacheClockCases, clientClockCases, clockCensus, discoveryClockCases, httpClockCases, jobPollClockCases)
+import ClockCases (cacheClockCases, clientClockCases, clockCensus, discoveryClockCases, httpClockCases)
 import Control.Monad (forM, forM_, unless)
 import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', parseJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -28,7 +28,7 @@ import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Vector qualified as V
-import DelegationCases (delegationCases, followerClockCases)
+import DelegationCases (delegationCases)
 import DeriveViewsCases (deriveViewsCases)
 import Discovery (discoveryCases)
 import FlowCases (flowCases)
@@ -696,15 +696,13 @@ runCases root = do
   sessionCases protocol fixtures
   sessionClock <- sessionClockCases protocol fixtures
   delegationCases fixtures
-  followerClock <- followerClockCases protocol fixtures
   surfaceCases root protocol fixtures
   vocabularyCases
   clientClock <- clientClockCases protocol fixtures
-  jobPollClock <- jobPollClockCases protocol fixtures
   refreshCases protocol fixtures
   heldCases protocol corpusBound [(stated, code) | (Just stated, code, _) <- failureRows] fixtures
   heldClock <- heldClockCases protocol fixtures
-  clockCensus protocol (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, accountTokenClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])
+  clockCensus protocol (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, accountTokenClock, sessionClock, clientClock, heldClock])
   httpCases root protocol fixtures
   corpusCases protocol
   numbersWrittenBack protocol

@@ -15,9 +15,6 @@ func jobMetadataFixture(
 func jobParamsFixture(_ sent: [String: JSONValue] = highlightingParams) throws -> JobParams {
   JobParams(resourceId: try ResourceId("res-1"), rest: sent)
 }
-func jobPendingFixture() throws -> JobPending {
-  JobPending(metadata: try jobMetadataFixture(), params: try jobParamsFixture())
-}
 func jobRunningFixture() throws -> JobRunning {
   JobRunning(
     metadata: try jobMetadataFixture(), params: try jobParamsFixture(),

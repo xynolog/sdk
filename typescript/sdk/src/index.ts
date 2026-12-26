@@ -97,10 +97,7 @@ export {
   GenerationStallError,
   deriveStallDeadlineMs,
 } from './namespaces/generation-stall';
-export {
-  JobCancelledError,
-  JobFailedError,
-} from './namespaces/job-status-poll';
+export { JobCancelledError, JobFailedError } from './namespaces/job-status';
 export type { DelegationFailure } from './namespaces/delegation';
 
 // Re-exports from @xynolog/core for one-import convenience. The principled
