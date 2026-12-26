@@ -1,7 +1,7 @@
 """The bus's vocabulary, as generated: every channel and every operation the registry states."""
 
 import re
-from typing import Annotated, Final, Literal, get_args
+from typing import Annotated, Final, get_args
 
 import pytest
 import xynolog_protocol_data
@@ -19,7 +19,7 @@ from xynolog_protocol_data import (
 
 import xynolog.types
 from xynolog import channels, operations
-from xynolog.channel import Channel, Operation, RecordedChannel, ScopedChannel
+from xynolog.channel import Channel, RecordedChannel, ScopedChannel
 from xynolog.channels import (
     AnyoneMayEmit,
     ChannelAudience,
@@ -318,14 +318,13 @@ def test_every_operation_of_the_registry_names_its_three_channels() -> None:
         assert operation.failure is BY_NAME[entry.failure]
 
 
-def test_a_reply_states_one_shape_s_names_and_one_of_several_shapes_is_refused() -> None:
+def test_an_operation_s_reply_names_are_what_its_result_requires_beside_its_response() -> None:
+    for name, operation in operations.OPERATIONS.items():
+        (result,) = operation.result.members
+        required = [said.alias or field for field, said in result.model_fields.items() if said.is_required()]
+        assert sorted(operation.reply_names) == sorted(set(required) - {"response"}), name
     assert operations.JOB_CREATE.reply_names == ()
     assert operations.GATHER_REQUESTED.reply_names == ("annotationId",)
-    answered_by_several = Operation(
-        request=channels.JOB_CREATE, result=channels.JOB_QUEUED, failure=channels.JOB_CREATE_FAILED, failure_names=()
-    )
-    with pytest.raises(TypeError, match="job:queued answers with one of several shapes"):
-        _ = answered_by_several.reply_names
 
 
 def test_a_channel_decodes_what_it_carries_and_writes_it_by_the_wire_s_names() -> None:
@@ -430,26 +429,9 @@ def test_a_job_s_completion_is_read_as_its_verb_s_with_what_that_verb_reports() 
         channels.JOB_COMPLETE.decode({**said, "jobType": "yield", "result": {"found": 3, "persisted": 2}})
 
 
-class Stamped(WireModel, frozen=True):
-    """One of two shapes, which declares a stamp of the gateway's."""
-
-    kind: Literal["stamped"]
-    user_id: Annotated[str | None, Field(alias="_userId")] = None
-
-
-class Bare(WireModel, frozen=True):
-    """The other, which declares none."""
-
-    kind: Literal["bare"]
-
-
-type Either = Annotated[Stamped | Bare, Field(discriminator="kind")]
 type Words = Annotated[str | int, Field(description="No shape of the protocol.")]
 
 
-def test_a_channel_is_made_only_of_shapes_whose_stamps_are_the_same() -> None:
-    # What the gateway stamps on a frame is kept or dropped before the frame is read, so it is the channel's to say and not the member's.
-    with pytest.raises(TypeError, match="_userId"):
-        Channel[Either]("test:either", Either)
+def test_a_channel_is_made_only_of_shapes() -> None:
     with pytest.raises(TypeError, match="not a shape"):
-        Channel[Stamped]("test:words", Words)
+        Channel[Empty]("mark:delete", Words)

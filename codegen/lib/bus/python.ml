@@ -389,7 +389,6 @@ let channels (bus : Registry.t) =
                "CHANNELS";
                "CHANNEL_FACTS";
                "CHANNEL_NAMES";
-               "CHANNEL_SCHEMAS";
                "PERSISTED_EVENT_TYPES";
                "RESOURCE_SCOPED_CHANNELS";
                "TRACE_FIELD";
@@ -413,40 +412,6 @@ let channels (bus : Registry.t) =
         @ facts_types reg
         @ [
             facts_table bus;
-            P.assign
-              ~about:
-                [
-                  Line
-                    "Each channel, by its name, and the component schema the \
-                     gateway validates a payload emitted on it against: None \
-                     where it validates none.";
-                ]
-              ~annotation:
-                (P.sub "Final"
-                   [
-                     P.item
-                       (P.sub "Mapping"
-                          [
-                            P.item (P.Name "ChannelName");
-                            P.item
-                              (P.Binary (P.Name "str", P.Or, P.Name "None"));
-                          ]);
-                   ])
-              ~value:
-                (P.call "MappingProxyType"
-                   [
-                     P.item
-                       (P.Dict
-                          (P.items ~magic:true
-                             (List.map
-                                (fun (c : Registry.channel) ->
-                                  P.entry (P.Str c.name)
-                                    (match c.validate with
-                                    | Some schema -> P.Str schema
-                                    | None -> P.Name "None"))
-                                (Registry.in_schemas_order bus))));
-                   ])
-              "CHANNEL_SCHEMAS";
             listed
               ~about:
                 (P.verbatim
@@ -486,6 +451,7 @@ let operations (bus : Registry.t) =
   let first, rest = bus.limits in
   let operation (o : R.operations_item) =
     let channel name = P.Name ("channels." ^ constant name) in
+    let stated names = P.strings (List.assoc o.request names) in
     P.assign (constant o.request) ~annotation:(P.Name "Final")
       ~value:
         (P.call ~magic:true "Operation"
@@ -493,11 +459,8 @@ let operations (bus : Registry.t) =
              P.keyword "request" (channel o.request);
              P.keyword "result" (channel o.result);
              P.keyword "failure" (channel o.failure);
-             P.keyword "failure_names"
-               (P.tuple
-                  (List.map
-                     (fun name -> P.item (P.Str name))
-                     (List.assoc o.request bus.failure_names)));
+             P.keyword "reply_names" (stated bus.reply_names);
+             P.keyword "failure_names" (stated bus.failure_names);
            ])
   in
   let requests =
