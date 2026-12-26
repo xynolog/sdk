@@ -11,7 +11,7 @@ a job it holds the one of the higher revision, however each reached it. An
 announcement it cannot read may be of any job, so it lists them all again. A
 listing that fails is told as the state's `failure`, and the jobs stay as they
 were last known; one that may yet succeed is begun again after the client's
-`job_status_poll_ms`.
+`job_ask_again_ms`.
 
 Announcements, openings and pages each reach it in a task of its own, and each
 is taken whole, in one turn of the loop: none is taken in the midst of another.
@@ -153,7 +153,7 @@ class JobsStateUnit(StateUnit):
         self._heard_of = None
         self._state.set(replace(self._state.value, failure=failure))
         if FOLLOW.retryable(RetryFacts(code=failure.code)):
-            self._listing = asyncio.get_running_loop().call_later(self._client.timing.job_status_poll_ms / 1000, self._list)
+            self._listing = asyncio.get_running_loop().call_later(self._client.timing.job_ask_again_ms / 1000, self._list)
 
     @override
     def dispose(self) -> None:

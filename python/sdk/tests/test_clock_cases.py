@@ -24,7 +24,7 @@ import pytest
 from aio import StillLoop, run_still, turns
 from checkout import PROTOCOL
 from json_values import JsonObject
-from kb import RESOURCE, NothingRuns, asked_for, event, job_held, knowing, knowing_content, nothing_fetched
+from kb import RESOURCE, NothingRuns, asked_for, event, knowing, knowing_content, nothing_fetched
 from pydantic import JsonValue, TypeAdapter
 from timing_rows import timing_row
 from tokens import token
@@ -41,7 +41,6 @@ from xynolog.http.agent import AgentToken, SecretCredential, ServiceToken
 from xynolog.http.gateway_http import GET_CURRENT_USER
 from xynolog.http.oauth import sign_in_with_device_grant
 from xynolog.http.transport import HttpTransport
-from xynolog.identifiers import JobId
 from xynolog.operations import BROWSE_EVENTS_REQUESTED
 from xynolog.protocol_data import (
     ClientClockCasesCasesItem,
@@ -55,7 +54,6 @@ from xynolog.protocol_data import (
 from xynolog.session import MemorySignIn, XynologSession
 from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway, create_test_client, refuse_unscripted_operation
 from xynolog.timing import ClientTiming, TransportTiming
-from xynolog.transport import Frame
 from xynolog.types import (
     AccessToken,
     ClaimOptions,
@@ -64,7 +62,6 @@ from xynolog.types import (
     DiscoveryManaged,
     DiscoveryRead,
     DiscoveryUnchanged,
-    HighlightingJobParams,
     HttpEndpoint,
     JobFilter,
     JobProgress,
@@ -803,62 +800,6 @@ async def save_debounce(given: ClientClockCasesGiven | None, held: AsyncExitStac
     return Subject(counted=lambda: len(saves.saved), act=change)
 
 
-def job_queue(operation: str, asked: Mapping[str, JsonValue]) -> JsonValue:
-    """A job queue with one job, `job-1`, which it creates when asked and says is running whenever it is asked."""
-    match operation:
-        case "job:create":
-            return {"jobId": "job-1"}
-        case "job:status-requested":
-            return job_held("running")
-        case _:
-            return refuse_unscripted_operation(operation, asked)
-
-
-async def job_follower(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
-    transport = FaultyTransport(make_response=job_queue, channels=BRIDGED_CHANNELS)
-    client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
-    await held.enter_async_context(client)
-
-    async def follow() -> None:
-        async for _ in client.mark.delegate(RESOURCE, HighlightingJobParams(motivation="highlighting")):
-            pass
-
-    running(held, follow())
-
-    async def progressed() -> None:
-        report: JsonObject = {"resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "percentage": 10, "progress": {"percentage": 10}}
-        transport.deliver(Frame(channel="job:report-progress", payload=report))
-
-    return Subject(counted=lambda: len(asked_for(transport, "job:status-requested")), act=progressed)
-
-
-async def polled(held: AsyncExitStack) -> tuple[FaultyTransport, asyncio.Task[object]]:
-    """A client's `job.poll_until_complete` of `job-1`, naming no interval and no limit, set going as the case begins."""
-    transport = FaultyTransport(make_response=job_queue, channels=BRIDGED_CHANNELS)
-    client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
-    await held.enter_async_context(client)
-    return transport, running(held, client.job.poll_until_complete(JobId("job-1")))
-
-
-async def job_poll(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
-    transport, _ = await polled(held)
-    return Subject(counted=lambda: len(asked_for(transport, "job:status-requested")), act=None)
-
-
-async def job_poll_timeout(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
-    _, polling = await polled(held)
-
-    def timed_out() -> int:
-        if not polling.done():
-            return 0
-        error = polling.exception()
-        assert isinstance(error, BusRequestError), f"the poll ended otherwise: {polling!r}"
-        assert error.code == "bus.timeout", f"the poll ended otherwise: {error!r}"
-        return 1
-
-    return Subject(counted=timed_out, act=None)
-
-
 SUBJECTS: Final[Mapping[str, Build]] = {
     "refusedStream": refused_stream,
     "unansweredStream": unanswered_stream,
@@ -872,13 +813,10 @@ SUBJECTS: Final[Mapping[str, Build]] = {
     "discovery": discovery,
     "invalidationWindow": invalidation_window,
     "saveDebounce": save_debounce,
-    "jobFollower": job_follower,
     "unansweredRequest": unanswered_request,
     "unansweredEmit": unanswered_emit,
     "refusedBusRequest": refused_bus_request,
     "timedOutBusRequest": timed_out_bus_request,
-    "jobPoll": job_poll,
-    "jobPollTimeout": job_poll_timeout,
     "refusedAgentSignIn": refused_agent_sign_in,
     "unreachableAgentSignIn": unreachable_agent_sign_in,
     "refusedAgentGrant": refused_agent_grant,

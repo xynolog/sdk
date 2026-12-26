@@ -117,9 +117,10 @@ def _follow(facts: RetryFacts) -> bool:
 
 FOLLOW: Final = RetryRule("follow", _follow)
 """A job's follower's ask for the job's status (`job:status-requested`), asked
-about the code the ask failed with: one of the table's `follow.codes` is asked
-again at the follower's next poll, and any other ends the follower with it,
-never the job (`protocol/contract/JOBS.md` § Following a job). And a listing of
+about the code the ask failed with. The follower may have missed how its job
+ended, so an ask that failed with one of the table's `follow.codes` is made
+again after the client's `job_ask_again_ms`. Any other ends the follower with
+it, never the job (`protocol/contract/JOBS.md` § Following a job). And a listing of
 every job (`xynolog.state.JobsStateUnit`), asked the same: one that failed with
 such a code is begun again after the same wait, and after any other the jobs
 are listed at the stream's next opening, or the next announcement that cannot
