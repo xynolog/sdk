@@ -189,8 +189,9 @@ pub enum ChannelShape {
     StoredEvent {
         /// The component of the event's own payload.
         payload: &'static str,
-        /// Whether it is delivered with the annotation it changed, as it then stands.
+        /// Whether it is published with the annotation it changed, as the view then holds it, in the event's `annotation`. That may be absent: one the view does not hold is left out, and an event sent again never has it.
         enriched: bool,
+        /// The stream it is recorded in.
         stream: RecordStream,
     },
     /// Nothing.
@@ -233,9 +234,9 @@ pub enum ChannelKind {
 /// Who receives a channel that crosses the wire outside any operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelAudience {
-    /// Every full client.
+    /// Every full client subscribes to it.
     Everyone,
-    /// The clients that hold its resource's scope.
+    /// The clients that hold its resource's scope. A client that names the channel on no scope hears it too.
     Scoped,
     /// Only a client that names it: a worker, a service or the gateway.
     Declared,
@@ -253,7 +254,7 @@ pub enum ChannelEffect {
 /// What a subscriber is promised about a frame on a channel when its stream drops (protocol/contract/TRANSPORT-CONTRACT.md § Delivery).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelDelivery {
-    /// An event of the record, to a subscriber that holds its resource's scope: what it missed is sent again. The event is published with no scope too, and nothing replays that copy.
+    /// An event of the record, to a subscriber that holds its resource's scope. What it missed is sent again while the record holds it, and where it cannot be, `bus:resume-gap` says so on that scope. The event is published with no scope too, and nothing replays that copy.
     Positioned,
     /// The reply to a request, routed to the client that asked, and sent again while it is retained.
     Correlated,
@@ -277,19 +278,19 @@ pub enum MayEmit {
 pub struct ChannelFacts {
     /// What its payload is.
     pub shape: ChannelShape,
-    /// The component the gateway validates a payload emitted on it against; absent where it validates none.
+    /// The component a payload emitted on it is validated against; absent where it is validated against none. Having one does not say that it may be emitted: the gateway asks who may emit it first.
     pub validate: Option<&'static str>,
     /// Absent on an operation's channel, and on one that never crosses the wire.
     pub kind: Option<ChannelKind>,
-    /// Absent on an operation's channel, and on one that never crosses the wire. Absent does not mean one receiver: workers hear `job:cancel-requested`, as the service that answers it does.
+    /// Absent on an operation's channel, and on one that never crosses the wire. Absent does not mean one receiver.
     pub audience: Option<ChannelAudience>,
-    /// Absent on every channel but a request and a command, so on `job:complete` for one. Absent does not mean it only reads.
+    /// Absent on every channel but a request and a command, which ask the knowledge base to act: a reply and an event report what has already happened. Absent does not mean it only reads.
     pub effect: Option<ChannelEffect>,
     /// Whether it never crosses the wire.
     pub in_process: bool,
     /// Who may emit it through the gateway, as the registry's `mayEmit` decides. The gateway refuses an emit from anyone else, before it reads the payload. Whether one request is granted is the answering service's, which may still refuse it.
     pub may_emit: MayEmit,
-    /// Whether what is emitted on it may say what it was done with, in its `instrument`.
+    /// Whether its emitter may say what they did it with, in the payload's `instrument`. A stored event has an instrument of its own, which this is not about.
     pub instrument: bool,
     /// Absent exactly when the channel never crosses the wire.
     pub delivery: Option<ChannelDelivery>,

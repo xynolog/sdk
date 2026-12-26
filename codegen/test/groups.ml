@@ -974,6 +974,14 @@ let census =
         Census.registry (pinned ()));
     case "every value a channel has is in its axis's list" (fun () ->
         each_value_is_listed (pinned ()));
+    case "the channel the facts' words name is the registry's" (fun () ->
+        let named = Bus.Fact_words.resume_gap in
+        Alcotest.(check (list string))
+          "named" [ named ]
+          (List.filter_map
+             (fun (c : Bus.Registry.channel) ->
+               if c.name = named then Some c.name else None)
+             (pinned ()).channels));
     case "Rust's type of a channel says what the registry says of it" (fun () ->
         let text =
           match Bus.Rust.channels (every_derived ()) with

@@ -17,8 +17,10 @@ type carried = Component of string | Response of string | Nothing
 
 (* A channel's place on the registry's axes, each absent where the registry
    gives the channel none: an operation's channels have no kind and no
-   audience, an in-process channel neither, and only a request or a command is
-   emitted at the gateway, so only those have an effect. *)
+   audience, and an in-process channel neither. Only a request or a command
+   has an effect, as they ask the knowledge base to act: a reply and an event
+   report what has already happened, and an in-process channel never reaches
+   the gateway. *)
 type kind = Command | Event
 type audience = Everyone | Scoped | Declared
 type effect_ = Writes | Reads
@@ -56,8 +58,8 @@ type channel = {
          May_emit derives it of mayEmit, the operations' replies and the
          in-process channels. *)
   instrument : bool;
-      (* Whether what is emitted on it may say what it was done with, in the
-         member the registry's instrument.field names. *)
+      (* Whether its emitter may say what they did it with, in the member
+         the registry's instrument.field names. *)
   delivery : delivery option; (* Absent on a channel that never crosses. *)
   stamps : string list;
       (* The stamps the schema of what it carries declares: its properties
@@ -484,8 +486,8 @@ let derive ~ids ~component ~user_field (reg : R.t) =
             }
       | _, problems -> Error problems)
 
-(* The records in the order channelOrder.schemas lists the channels: the
-   order each SDK lists what the gateway validates a channel's payload
+(* The records in the order channelOrder.schemas lists the channels, for an
+   SDK that lists apart what the gateway validates each channel's payload
    against. *)
 let in_schemas_order (bus : t) =
   List.map bus.channel bus.registry.channel_order.schemas

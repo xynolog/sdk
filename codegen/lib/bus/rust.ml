@@ -142,9 +142,7 @@ let about_channel (c : Registry.channel) =
 let channel_items (c : Registry.channel) =
   let marker = marker c.name in
   let payload, _ = carried c in
-  let delivered =
-    if c.audience = Some Registry.Scoped then "Scoped" else "Unscoped"
-  in
+  let delivered = if Registry.resource_scoped c then "Scoped" else "Unscoped" in
   [
     R.Unit_struct
       {
@@ -279,11 +277,6 @@ let may_emit_enum =
       R.variant ~doc:[ nobody ] "Nobody";
     ]
 
-let may_emit = function
-  | May_emit.Anyone -> R.p "MayEmit::Anyone"
-  | May_emit.Role role -> R.Call (R.p "MayEmit::Role", [ R.Str role ])
-  | May_emit.Nobody -> R.p "MayEmit::Nobody"
-
 let shape_enum =
   let field = R.field ~vis:Private in
   let open Fact_words.Shape in
@@ -308,7 +301,9 @@ let shape_enum =
                field
                  ~doc:[ Fact_words.Stored_event.enriched ]
                  "enriched" (R.named "bool");
-               field "stream" (R.named "RecordStream");
+               field
+                 ~doc:[ Fact_words.Stored_event.stream ]
+                 "stream" (R.named "RecordStream");
              ])
         "StoredEvent";
       R.variant ~doc:[ void ] "Void";
@@ -324,6 +319,11 @@ let shape_enum =
    compiler refuses a value of it that lacks one or has another. *)
 module Facts = struct
   [@@@ocaml.warning "@8@9@27"]
+
+  let may_emit : May_emit.t -> R.expr = function
+    | Anyone -> R.p "MayEmit::Anyone"
+    | Role role -> R.Call (R.p "MayEmit::Role", [ R.Str role ])
+    | Nobody -> R.p "MayEmit::Nobody"
 
   let shape : Registry.shape -> R.expr =
     let of_ variant fields =
@@ -417,7 +417,7 @@ let stream_struct =
       ("named_by", maybe R.static_str, named_by);
     ]
 
-let facts_struct =
+let facts_struct registry =
   let module W = Fact_words.Channel in
   record_struct ~doc:W.about "ChannelFacts"
     [
@@ -428,11 +428,11 @@ let facts_struct =
       ("effect", maybe (R.named effect_.type_), W.effect_);
       ("in_process", R.named "bool", W.in_process);
       ("may_emit", R.named "MayEmit", W.may_emit);
-      ("instrument", R.named "bool", W.instrument);
+      ("instrument", R.named "bool", W.instrument registry);
       ("delivery", maybe (R.named delivery.type_), W.delivery);
       ( "stamps",
         static_strs,
-        W.stamps ^ " It is left out of what a reader is given." );
+        W.stamps registry ^ " It is left out of what a reader is given." );
     ]
 
 let facts (bus : Registry.t) =
@@ -453,7 +453,7 @@ let facts (bus : Registry.t) =
     R.Blank;
     may_emit_enum;
     R.Blank;
-    facts_struct;
+    facts_struct bus.registry;
     R.Blank;
     constant
       ~doc:[ "Each channel's facts, by its name, in the registry's order." ]
