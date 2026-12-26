@@ -25,7 +25,7 @@ impl RenderMode {
     }
 }
 
-/// How an annotation is anchored in a type: by character offsets, or by geometry.
+/// How an annotation is anchored in a type: by character offsets, by geometry, or by time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AnchoringModel {
     TextSelector,
