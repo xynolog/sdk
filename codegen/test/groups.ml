@@ -674,9 +674,9 @@ module Census = struct
       (* field is one name, of no channel, which each payload's own schema
          has; and why a channel takes none is its reader's, of no channel's
          payload. *)
-      trace = _;
+      trace = { meaning = _; field = _ };
       (* One member of every frame a relay carries, of no channel. *)
-      stamps = _;
+      stamps = { meaning = _; emitter = _; roles = _ };
     (* One pair of member names the gateway writes on every emit, of no
          channel; the stamps a channel's payload declares are the record's,
          derived of its component schema. *)
@@ -757,7 +757,10 @@ end
 
 (* A registry that holds every shape of channel, every place on each axis and
    each way mayEmit decides who may emit, an operation a worker answers among
-   them, beside the base's operation, event and in-process channel. *)
+   them, beside the base's operation, event and in-process channel. Of what a
+   shape may state or not, it holds one channel that does and one that does
+   not: a stored event carried enriched, whose stream a member of it names, and
+   one that is neither, and a schema that nothing is validated against. *)
 let every =
   let schema_docs = docs in
   base
@@ -797,6 +800,25 @@ let every =
               docs;
               schema_docs;
             };
+          Stored_event
+            {
+              channel = "demo:noted";
+              event = "demo:noted";
+              payload = "DemoPayload";
+              enriched = None;
+              stream = { kind = Vocabulary; named_by = None };
+              validate = None;
+              docs;
+              schema_docs;
+            };
+          Schema
+            {
+              channel = "demo:told";
+              schema = "DemoEvent";
+              validate = None;
+              docs;
+              schema_docs;
+            };
           Void
             { channel = "demo:signalled"; validate = None; docs; schema_docs };
           Empty { channel = "demo:emptied"; validate = None; docs; schema_docs };
@@ -809,6 +831,8 @@ let every =
           "demo:work-failed";
           "demo:directed";
           "demo:recorded";
+          "demo:noted";
+          "demo:told";
           "demo:signalled";
           "demo:emptied";
         ])
@@ -820,13 +844,16 @@ let every =
       {
         r.kind with
         command = [ "demo:directed" ];
-        event = r.kind.event @ [ "demo:recorded"; "demo:emptied" ];
+        event =
+          r.kind.event
+          @ [ "demo:recorded"; "demo:noted"; "demo:told"; "demo:emptied" ];
       };
     audience =
       {
         r.audience with
+        everyone = r.audience.everyone @ [ "demo:noted" ];
         scoped = [ "demo:recorded" ];
-        declared = [ "demo:directed"; "demo:emptied" ];
+        declared = [ "demo:directed"; "demo:told"; "demo:emptied" ];
       };
     effect_ =
       { r.effect_ with reads = [ "demo:work-requested"; "demo:directed" ] };
@@ -847,7 +874,7 @@ let every =
                 ];
             };
           ];
-        nobody = [ "demo:emptied" ];
+        nobody = [ "demo:noted"; "demo:told"; "demo:emptied" ];
       };
     instrument =
       {
@@ -893,6 +920,8 @@ let census =
             ("demo:work-failed", Some "correlated");
             ("demo:directed", Some "passing");
             ("demo:recorded", Some "positioned");
+            ("demo:noted", Some "passing");
+            ("demo:told", Some "passing");
             ("demo:signalled", None);
             ("demo:emptied", Some "passing");
           ]
@@ -921,6 +950,8 @@ let census =
             ("demo:work-failed", "role xynolog-worker");
             ("demo:directed", "anyone");
             ("demo:recorded", "role xynolog-worker");
+            ("demo:noted", "nobody");
+            ("demo:told", "nobody");
             ("demo:signalled", "nobody");
             ("demo:emptied", "nobody");
           ]
