@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 use xynolog::channels::{
     BRIDGED_CHANNELS, CHANNEL_FACTS, ChannelAudience, ChannelDelivery, ChannelEffect, ChannelFacts,
     ChannelKind, ChannelShape, PERSISTED_EVENT_TYPES, RESOURCE_SCOPED_CHANNELS, RecordStream,
+    RecordStreamKind,
 };
 use xynolog::protocol_data::{self, BusRegistryChannelsItem};
 use xynolog::schema_texts::SERVICE_SCHEMAS;
@@ -37,15 +38,20 @@ fn carried(facts: &ChannelFacts) -> Value {
         "shape": match shape {
             ChannelShape::Schema { component } => json!({ "schema": component }),
             ChannelShape::Envelope { component } => json!({ "envelope": component }),
-            ChannelShape::StoredEvent { payload, enriched, stream } => json!({
+            ChannelShape::StoredEvent {
+                payload,
+                enriched,
+                stream: RecordStream { kind, named_by },
+            } => json!({
                 "storedEvent": payload,
                 "enriched": enriched,
-                "stream": match stream {
-                    RecordStream::Resource => "resource",
-                    RecordStream::Vocabulary => "vocabulary",
-                    RecordStream::Principal => "principal",
-                    RecordStream::Conversation => "conversation",
+                "stream": match kind {
+                    RecordStreamKind::Resource => "resource",
+                    RecordStreamKind::Vocabulary => "vocabulary",
+                    RecordStreamKind::Principal => "principal",
+                    RecordStreamKind::Conversation => "conversation",
                 },
+                "namedBy": named_by,
             }),
             ChannelShape::Void => json!("void"),
             ChannelShape::Empty => json!("empty"),
@@ -132,6 +138,7 @@ fn stated<'a>(
                 "storedEvent": of.payload,
                 "enriched": of.enriched.is_some(),
                 "stream": of.stream.kind.as_str(),
+                "namedBy": of.stream.named_by,
             }),
             &of.validate,
             Some(if of.enriched.is_some() {

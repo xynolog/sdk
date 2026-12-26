@@ -350,7 +350,8 @@ let persisted (bus : Registry.t) =
             (T_union
                (List.filter_map
                   (fun (event, (stored : Registry.stored_event)) ->
-                    if stored.stream = Resource then None else Some (str event))
+                    if stored.stream.kind = Resource then None
+                    else Some (str event))
                   recorded));
           T.type_alias "EventOfType"
             ~about:

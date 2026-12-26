@@ -37,7 +37,7 @@ let channels ~known (bus : Bus.Registry.t) =
              let payload, enriched, stream =
                match c.shape with
                | Stored_event { payload; enriched; stream } ->
-                   (Some payload, enriched, Some stream)
+                   (Some payload, enriched, Some stream.kind)
                | Schema _ | Envelope _ | Void | Empty -> (None, false, None)
              in
              ( c.name,

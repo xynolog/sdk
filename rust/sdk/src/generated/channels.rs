@@ -199,9 +199,18 @@ pub enum ChannelShape {
     Empty,
 }
 
-/// What the stream of the record that an event is in is of.
+/// The stream of the record that an event is in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RecordStream {
+pub struct RecordStream {
+    /// What it is of.
+    pub kind: RecordStreamKind,
+    /// The member of the stored event that says which one, as a JSON Pointer; absent where the record has one stream of the kind.
+    pub named_by: Option<&'static str>,
+}
+
+/// What a stream of the record is of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecordStreamKind {
     /// One resource: its own stream.
     Resource,
     /// The knowledge base's vocabulary.
@@ -296,7 +305,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "ResourceCreatedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -315,7 +327,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "ResourceClonedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -334,7 +349,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "ResourceUpdatedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -353,7 +371,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "ResourceMovedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -372,7 +393,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "RepresentationAddedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -391,7 +415,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "RepresentationRemovedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -410,7 +437,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "TurnAddedPayload",
                 enriched: false,
-                stream: RecordStream::Conversation,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -799,7 +829,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "AnnotationAddedPayload",
                 enriched: true,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -818,7 +851,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "AnnotationRemovedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -837,7 +873,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "AnnotationBodyUpdatedPayload",
                 enriched: true,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -856,7 +895,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "EntityTagChangedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -875,7 +917,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "EntityTagChangedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -894,7 +939,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "ResourceArchivedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -913,7 +961,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "ResourceUnarchivedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -932,7 +983,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "ConversationNamedPayload",
                 enriched: false,
-                stream: RecordStream::Conversation,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -1436,7 +1490,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "EntityTypeAddedPayload",
                 enriched: false,
-                stream: RecordStream::Vocabulary,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Vocabulary,
+                    named_by: None,
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -1455,7 +1512,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "TagSchemaAddedPayload",
                 enriched: false,
-                stream: RecordStream::Vocabulary,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Vocabulary,
+                    named_by: None,
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -1576,7 +1636,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "PrincipalProfiledPayload",
                 enriched: false,
-                stream: RecordStream::Principal,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Principal,
+                    named_by: Some("/userId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -2968,7 +3031,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "JobStartedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -2987,7 +3053,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "JobAssignedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -3006,7 +3075,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "JobCompletedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -3025,7 +3097,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "JobFailedPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -3044,7 +3119,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "JobCancelledPayload",
                 enriched: false,
-                stream: RecordStream::Resource,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Resource,
+                    named_by: Some("/resourceId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -3539,7 +3617,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "RunStartedPayload",
                 enriched: false,
-                stream: RecordStream::Conversation,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -3558,7 +3639,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "ToolsCalledPayload",
                 enriched: false,
-                stream: RecordStream::Conversation,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -3577,7 +3661,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "ToolReturnedPayload",
                 enriched: false,
-                stream: RecordStream::Conversation,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),
@@ -3596,7 +3683,10 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
             shape: ChannelShape::StoredEvent {
                 payload: "RunEndedPayload",
                 enriched: false,
-                stream: RecordStream::Conversation,
+                stream: RecordStream {
+                    kind: RecordStreamKind::Conversation,
+                    named_by: Some("/payload/conversationId"),
+                },
             },
             validate: None,
             kind: Some(ChannelKind::Event),

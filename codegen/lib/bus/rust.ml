@@ -251,10 +251,10 @@ let words_enum w =
 
 let word w value = R.p (w.type_ ^ "::" ^ fst (w.variant value))
 
-let stream =
+let stream_kind =
   {
-    type_ = "RecordStream";
-    about = "What the stream of the record that an event is in is of.";
+    type_ = "RecordStreamKind";
+    about = "What a stream of the record is of.";
     words = [ Reg.Resource; Vocabulary; Principal; Conversation ];
     variant =
       (function
@@ -378,7 +378,7 @@ let shape_enum =
                       as it then stands.";
                    ]
                  "enriched" (R.named "bool");
-               field "stream" (R.named stream.type_);
+               field "stream" (R.named "RecordStream");
              ])
         "StoredEvent";
       R.variant ~doc:[ "Nothing." ] "Void";
@@ -403,12 +403,19 @@ module Facts = struct
     | Schema { component } -> of_ "Schema" [ ("component", R.Str component) ]
     | Envelope { component } ->
         of_ "Envelope" [ ("component", R.Str component) ]
-    | Stored_event { payload; enriched; stream = of_what } ->
+    | Stored_event { payload; enriched; stream = { kind; named_by } } ->
         of_ "StoredEvent"
           [
             ("payload", R.Str payload);
             ("enriched", R.Bool enriched);
-            ("stream", word stream of_what);
+            ( "stream",
+              R.Struct
+                ( [ "RecordStream" ],
+                  [
+                    ("kind", word stream_kind kind);
+                    ("named_by", option (fun member -> R.Str member) named_by);
+                  ],
+                  None ) );
           ]
     | Void -> R.p "ChannelShape::Void"
     | Empty -> R.p "ChannelShape::Empty"
@@ -455,8 +462,32 @@ module Facts = struct
       ]
 end
 
+let maybe type_ = R.named ~args:[ type_ ] "Option"
+
+let stream_struct =
+  R.Struct_def
+    {
+      doc = [ "The stream of the record that an event is in." ];
+      attrs = [ copy ];
+      vis = Pub;
+      name = "RecordStream";
+      generics = [];
+      body =
+        R.Fields
+          [
+            R.field ~doc:[ "What it is of." ] "kind" (R.named stream_kind.type_);
+            R.field
+              ~doc:
+                [
+                  "The member of the stored event that says which one, as a \
+                   JSON Pointer; absent where the record has one stream of the \
+                   kind.";
+                ]
+              "named_by" (maybe R.static_str);
+          ];
+    }
+
 let facts_struct =
-  let maybe type_ = R.named ~args:[ type_ ] "Option" in
   R.Struct_def
     {
       doc =
@@ -537,7 +568,9 @@ let facts (bus : Registry.t) =
   [
     shape_enum;
     R.Blank;
-    words_enum stream;
+    stream_struct;
+    R.Blank;
+    words_enum stream_kind;
     R.Blank;
     words_enum kind;
     R.Blank;

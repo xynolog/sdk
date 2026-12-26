@@ -615,7 +615,7 @@ module Census = struct
           event;
           payload;
           enriched;
-          stream;
+          stream = { kind; named_by };
           validate;
           docs;
           schema_docs;
@@ -626,7 +626,7 @@ module Census = struct
              {
                payload;
                enriched = Option.is_some enriched;
-               stream = stream.kind;
+               stream = { kind; named_by };
              })
           validate docs schema_docs
     | Void { channel; validate; docs; schema_docs } ->

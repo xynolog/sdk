@@ -166,9 +166,11 @@ the coming release's, and gathers its changes as they land.
   `audience` and `effect`, whether it never crosses the wire (`in_process`),
   who may emit it (`may_emit`), whether what is emitted on it may say what it
   was done with (`instrument`), how it is delivered (`delivery`), and the
-  stamps its payload's schema declares (`stamps`). `ChannelKind`,
-  `ChannelAudience`, `ChannelEffect` and `RecordStream` are the words they
-  take.
+  stamps its payload's schema declares (`stamps`). An event of the record's
+  `shape` gives its `RecordStream`: what the stream it is in is of (`kind`, a
+  `RecordStreamKind`), and the member of the event that says which one
+  (`named_by`). `ChannelKind`, `ChannelAudience` and `ChannelEffect` are the
+  words the others take.
 
 ### Changed
 
