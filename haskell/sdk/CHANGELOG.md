@@ -299,6 +299,17 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesHttpUploadPlaceEmpty` and
   `archivistMessagesHttpRepresentationPlaceEmpty`.
 
+### Fixed
+
+- A reply can no longer be lost while the client replaces its stream, as it
+  does when it takes up a resource's scope. Both streams carry a reply then,
+  and the first to read it marked it as delivered before delivering it. If the
+  old stream was closed in between, the new one had already skipped the reply,
+  and the request timed out. An event is now marked as it is delivered, and the
+  other stream waits until then.
+- A refused frame that both streams carry is told to its readers once, and one
+  that names no channel is reported once. Each was told twice.
+
 ## 0.8.4
 
 ### Added

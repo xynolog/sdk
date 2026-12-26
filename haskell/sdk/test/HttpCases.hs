@@ -16,7 +16,7 @@ import Data.ByteString.Lazy qualified as Lazy
 import Data.Foldable (toList)
 import Data.IORef
 import Data.Int (Int64)
-import Data.List (partition)
+import Data.List (nub, partition)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -34,7 +34,7 @@ import OpenTelemetry.Propagator qualified as Propagator
 import OpenTelemetry.Trace.Core (ImmutableSpan (..), SpanHot (..))
 import OpenTelemetry.Trace.Core qualified as Trace
 import OpenTelemetry.Trace.Id qualified as Id
-import OpenTelemetry.Trace.Sampler (alwaysOff, alwaysOn)
+import OpenTelemetry.Trace.Sampler (Sampler (CustomSampler), alwaysOff, alwaysOn, shouldSample)
 import OpenTelemetry.Trace.TraceState qualified as TraceState
 import Streaming.Prelude qualified as Stream
 import System.Directory (createDirectory, getTemporaryDirectory, removeDirectory, removeFile)
@@ -1177,15 +1177,10 @@ httpFaults peer http client resource clock waits = do
     connection <- atomically (State.current (Client.state client))
     require "subscription handoff changed an open connection's state" (connection == Transport.ConnectionStateOpen)
     let channel = channelName FrameEntityTypeAddOk
-        publish correlation =
-          postControl
-            peer
-            "/test/publish"
-            ( object
-                [ "id" .= ("e-" <> channel <> ":" <> correlation),
-                  "frame" .= BusFrame channel (Just correlation) (BusFramePayload mempty) Nothing
-                ]
-            )
+        publishTo streams identity frame = postControl peer streams (object ["id" .= (identity :: Text), "frame" .= frame])
+        replyTo streams correlation = publishTo streams ("e-" <> channel <> ":" <> correlation) (toJSON (BusFrame channel (Just correlation) (BusFramePayload mempty) Nothing))
+        publish = replyTo "/test/publish"
+        publishOldest = replyTo "/test/publish-oldest"
     reach peer "overlapping streams"
     -- The old stream is retired once its drain waits out lingerMs.
     let retiredAt = began + (Timing.reconnectDebounceMs + (Settings.lingerMs Settings.protocolTransportTiming)) * 1000000
@@ -1196,22 +1191,63 @@ httpFaults peer http client resource clock waits = do
       publish "second"
       seen <- Stream.toList_ (Stream.take 2 frames)
       require "overlapping streams duplicated a reply" (map Transport.carriedCorrelationId seen == [Just "first", Just "second"])
+    reach peer "refusals both streams carried"
+    Transport.errors (Http.transport http) $ \failures -> Transport.frames (Http.transport http) channel $ \frames -> do
+      let twice identity frame = publishTo "/test/publish-oldest" identity frame >> publishTo "/test/publish" identity frame
+      twice "e-overlap-refused" (object ["channel" .= channel, "correlationId" .= ("overlap-refused" :: Text)])
+      publish "after-overlap-refused"
+      carried <- Stream.toList_ (Stream.take 2 frames)
+      require
+        ("overlapping streams duplicated a refused frame: " ++ show carried)
+        (map Transport.carriedCorrelationId carried == [Just "overlap-refused", Just "after-overlap-refused"])
+      twice "e-overlap-unnamed" (object ["payload" .= object []])
+      publishTo "/test/publish" "e-overlap-misnamed" (object ["channel" .= (5 :: Int), "payload" .= object []])
+      reported <- Stream.toList_ (Stream.take 2 failures)
+      require
+        ("overlapping streams duplicated the failure of a frame that names no channel: " ++ show reported)
+        (length (nub reported) == 2)
     reach peer "a frame the retired stream delivered"
     Transport.frames (Http.transport http) channel $ \frames -> do
-      postControl
-        peer
-        "/test/publish-oldest"
-        ( object
-            [ "id" .= ("e-" <> channel <> ":lingered"),
-              "frame" .= BusFrame channel (Just "lingered") (BusFramePayload mempty) Nothing
-            ]
-        )
+      publishOldest "lingered"
       lingered <- Stream.head_ frames
       require "the retired stream did not deliver its frame" (fmap Transport.carriedCorrelationId lingered == Just (Just "lingered"))
     state <- readState peer
     require "old stream was aborted before its drain window" (count "disconnected" state == beforeDisconnected)
-    atomically (writeTVar clock retiredAt)
-    _ <- awaitState peer ((>= beforeDisconnected + 1) . count "disconnected")
+    -- The retired stream's reader is held once it has taken a reply and before
+    -- it delivers it, in the sampler its span asks, until the stream's end
+    -- cancels it. The reply is then the other stream's to deliver.
+    reach peer "a reply the retired stream took and did not deliver"
+    held <- newTVarIO False
+    released <- newTVarIO False
+    let holding = CustomSampler "holds the first frame" $ \context trace name arguments library -> do
+          taken <- atomically (swapTVar held True)
+          unless taken (atomically (readTVar released >>= check))
+          shouldSample alwaysOn context trace name arguments library
+        silent =
+          SpanProcessor
+            { spanProcessorOnStart = \_ _ -> pure (),
+              spanProcessorOnEnd = \_ -> pure (),
+              spanProcessorShutdown = pure ShutdownSuccess,
+              spanProcessorForceFlush = pure FlushSuccess
+            }
+    ambient <- Trace.getGlobalTracerProvider
+    holder <- Trace.createTracerProvider [silent] Trace.emptyTracerProviderOptions {Trace.tracerProviderOptionsSampler = holding}
+    bracket_ (Trace.setGlobalTracerProvider holder) (Trace.setGlobalTracerProvider ambient >> atomically (writeTVar released True)) $
+      Transport.frames (Http.transport http) channel $ \frames -> do
+        publishOldest "taken"
+        atomically (readTVar held >>= check)
+        publish "taken"
+        publish "after-taken"
+        -- Nothing tells when the other stream has read them, so it is given time to.
+        threadDelay 200000
+        atomically (writeTVar clock retiredAt)
+        _ <- awaitState peer ((>= beforeDisconnected + 1) . count "disconnected")
+        -- With the reply lost this is the second frame, and the case fails at once.
+        publish "after-retired"
+        delivered <- Stream.toList_ (Stream.take 2 frames)
+        require
+          ("a reply its first reader did not live to deliver was not delivered once, in its order: " ++ show (map Transport.carriedCorrelationId delivered))
+          (map Transport.carriedCorrelationId delivered == [Just "taken", Just "after-taken"])
 
     reach peer "a refused frame"
     Transport.errors (Http.transport http) $ \failures -> Transport.frames (Http.transport http) channel $ \frames -> do

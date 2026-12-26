@@ -5,13 +5,12 @@ module Xynolog.Internal.HttpActor (runActor) where
 
 import Control.Concurrent.Async (Async, cancel, waitCatchSTM)
 import Control.Concurrent.STM
-import Control.Exception (SomeAsyncException, SomeException (..), catch, finally, fromException, onException, throwIO, try)
+import Control.Exception (SomeAsyncException, SomeException (..), bracket, catch, finally, fromException, throwIO, try)
 import Control.Monad (forM_, unless, void, when)
 import Data.Aeson (Result (..), Value (..), fromJSON)
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Char8 qualified as Char8
 import Data.Char (isSpace, toLower)
-import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isNothing)
 import Data.Sequence (Seq, (|>))
@@ -43,6 +42,10 @@ import Xynolog.Types
 -- retired stream is still read for lingerMs after its replacement opened.
 data Connection = Connection (Async ()) (TMVar (Either HttpFailure ())) (TVar Bool)
 
+-- | The ids of the events delivered last, and of those a stream's reader is
+-- delivering.
+data Seen = Seen (TVar (Seq Text)) (TVar (Set.Set Text))
+
 done :: Connection -> STM ()
 done (Connection worker _ _) = void (waitCatchSTM worker)
 
@@ -54,7 +57,7 @@ retire (Connection _ _ retired) = atomically (writeTVar retired True)
 
 runActor :: Http -> IO ()
 runActor http = do
-  seen <- newTVarIO (Seq.empty :: Seq Text)
+  seen <- Seen <$> newTVarIO Seq.empty <*> newTVarIO Set.empty
   let reportFatal exception@(SomeException cause) = case fromException exception :: Maybe SomeAsyncException of
         Just _ -> throwIO exception
         Nothing ->
@@ -218,20 +221,14 @@ runActor http = do
       unless (Bytes.null bytes) $ do
         let (next, messages) = SSE.feed parser bytes
         forM_ messages $ \message -> case message of
-          SSE.Message event | SSE.eventType event == busEventName -> case StreamFrame.readFrame (SSE.eventData event) of
-            StreamFrame.Rejected issue -> Transport.reportError (input http) (StreamFrame.notAFrame issue)
-            StreamFrame.Refused refused -> Transport.receiveRefusal (input http) refused
-            StreamFrame.Accepted frame -> do
-              let identity = SSE.assignedId event >>= \value -> if Text.null value then Nothing else Just value
-              claimed <- atomically $ do
-                queue <- readTVar seen
-                closed <- (== ConnectionStateClosed) <$> State.current (Transport.state (transport http))
-                if closed || maybe False (`elem` toList queue) identity
-                  then pure False
-                  else do
-                    forM_ identity $ \value -> writeTVar seen (trim (queue |> value))
-                    pure True
-              when claimed $ do
+          SSE.Message event | SSE.eventType event == busEventName -> do
+            let identity = SSE.assignedId event >>= \value -> if Text.null value then Nothing else Just value
+            once seen identity $ \mark -> case StreamFrame.readFrame (SSE.eventData event) of
+              StreamFrame.Rejected issue -> atomically (mark >> Transport.reportErrorSTM (input http) (StreamFrame.notAFrame issue))
+              StreamFrame.Refused refused -> do
+                context <- getContext
+                atomically (mark >> Transport.receiveRefusalSTM (Just context) (input http) refused)
+              StreamFrame.Accepted frame -> do
                 saved <-
                   Telemetry.withReceived
                     frame
@@ -243,7 +240,8 @@ runActor http = do
                         when lingering (BusLog.lingered (logger http) (busFrameChannel frame))
                         context <- getContext
                         atomically $ do
-                          closed <- (== ConnectionStateClosed) <$> State.current (Transport.state (transport http))
+                          mark
+                          closed <- isClosed
                           if closed
                             then pure Nothing
                             else do
@@ -254,10 +252,29 @@ runActor http = do
                                   pure (Just (scope, value))
                                 _ -> pure Nothing
                     )
-                    `onException` atomically (forM_ identity $ \value -> modifyTVar' seen (Seq.filter (/= value)))
                 forM_ saved (uncurry (httpSavePosition (options http)))
           _ -> pure ()
         readChunks retired seen next response
+    isClosed = (== ConnectionStateClosed) <$> State.current (Transport.state (transport http))
+    -- Both streams of a handoff carry an event. The reader that takes it first
+    -- delivers it, and marks it in the transaction that does. The other waits
+    -- until it has, since a reader cancelled before then never will: it lets
+    -- the event go, for the other to deliver.
+    once (Seen deliveredLast delivering) identity deliver = case identity of
+      Nothing -> atomically isClosed >>= \closed -> unless closed (deliver (pure ()))
+      Just value ->
+        bracket
+          ( atomically $ do
+              known <- elem value <$> readTVar deliveredLast
+              closed <- isClosed
+              let taken = not (known || closed)
+              when taken $ do
+                readTVar delivering >>= check . Set.notMember value
+                modifyTVar' delivering (Set.insert value)
+              pure taken
+          )
+          (\taken -> when taken (atomically (modifyTVar' delivering (Set.delete value))))
+          (\taken -> when taken (deliver (modifyTVar' deliveredLast (trim . (|> value)))))
     trim queue =
       let keep = Settings.seenEventIdsCount (httpTiming (options http))
        in if toInteger (Seq.length queue) > keep then Seq.drop (Seq.length queue - fromInteger keep) queue else queue
