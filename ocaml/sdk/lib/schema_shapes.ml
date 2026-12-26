@@ -1238,7 +1238,381 @@ let shape_35 () =
                   Step ([ (110, 110) ], 1, Some 1);
                   Step ([ (115, 115) ], 1, Some 1);
                   Step ([ (47, 47) ], 1, Some 1);
-                  Step ([ (45, 45); (48, 57); (95, 95); (97, 122) ], 1, Some 128);
+                  Group
+                    ( [
+                        [
+                          Step
+                            ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                              1,
+                              Some 2 );
+                        ];
+                        [
+                          Group
+                            ( [
+                                [
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (98, 98);
+                                        (100, 109);
+                                        (111, 111);
+                                        (113, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                  Step
+                                    ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                                      2,
+                                      Some 2 );
+                                ];
+                                [
+                                  Step ([ (97, 97) ], 1, Some 1);
+                                  Group
+                                    ( [
+                                        [
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 116);
+                                                (118, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                        [
+                                          Step ([ (117, 117) ], 1, Some 1);
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 119);
+                                                (121, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                                [
+                                  Step ([ (99, 99) ], 1, Some 1);
+                                  Group
+                                    ( [
+                                        [
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 110);
+                                                (112, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                        [
+                                          Step ([ (111, 111) ], 1, Some 1);
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 109);
+                                                (111, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                                [
+                                  Step ([ (110, 110) ], 1, Some 1);
+                                  Group
+                                    ( [
+                                        [
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 116);
+                                                (118, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                        [
+                                          Step ([ (117, 117) ], 1, Some 1);
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 107);
+                                                (109, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                                [
+                                  Step ([ (112, 112) ], 1, Some 1);
+                                  Group
+                                    ( [
+                                        [
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 113);
+                                                (115, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                        [
+                                          Step ([ (114, 114) ], 1, Some 1);
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 109);
+                                                (111, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                              ],
+                              1,
+                              Some 1 );
+                        ];
+                        [
+                          Group
+                            ( [
+                                [
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (97, 98);
+                                        (100, 107);
+                                        (109, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                  Step
+                                    ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                                      3,
+                                      Some 3 );
+                                ];
+                                [
+                                  Step ([ (99, 99) ], 1, Some 1);
+                                  Group
+                                    ( [
+                                        [
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 110);
+                                                (112, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 122);
+                                              ],
+                                              2,
+                                              Some 2 );
+                                        ];
+                                        [
+                                          Step ([ (111, 111) ], 1, Some 1);
+                                          Group
+                                            ( [
+                                                [
+                                                  Step
+                                                    ( [
+                                                        (45, 45);
+                                                        (48, 57);
+                                                        (95, 95);
+                                                        (97, 108);
+                                                        (110, 122);
+                                                      ],
+                                                      1,
+                                                      Some 1 );
+                                                  Step
+                                                    ( [
+                                                        (45, 45);
+                                                        (48, 57);
+                                                        (95, 95);
+                                                        (97, 122);
+                                                      ],
+                                                      1,
+                                                      Some 1 );
+                                                ];
+                                                [
+                                                  Step
+                                                    ([ (109, 109) ], 1, Some 1);
+                                                  Step
+                                                    ( [
+                                                        (45, 45);
+                                                        (48, 48);
+                                                        (95, 95);
+                                                        (97, 122);
+                                                      ],
+                                                      1,
+                                                      Some 1 );
+                                                ];
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                                [
+                                  Step ([ (108, 108) ], 1, Some 1);
+                                  Group
+                                    ( [
+                                        [
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 111);
+                                                (113, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 122);
+                                              ],
+                                              2,
+                                              Some 2 );
+                                        ];
+                                        [
+                                          Step ([ (112, 112) ], 1, Some 1);
+                                          Group
+                                            ( [
+                                                [
+                                                  Step
+                                                    ( [
+                                                        (45, 45);
+                                                        (48, 57);
+                                                        (95, 95);
+                                                        (97, 115);
+                                                        (117, 122);
+                                                      ],
+                                                      1,
+                                                      Some 1 );
+                                                  Step
+                                                    ( [
+                                                        (45, 45);
+                                                        (48, 57);
+                                                        (95, 95);
+                                                        (97, 122);
+                                                      ],
+                                                      1,
+                                                      Some 1 );
+                                                ];
+                                                [
+                                                  Step
+                                                    ([ (116, 116) ], 1, Some 1);
+                                                  Step
+                                                    ( [
+                                                        (45, 45);
+                                                        (95, 95);
+                                                        (97, 122);
+                                                      ],
+                                                      1,
+                                                      Some 1 );
+                                                ];
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                              ],
+                              1,
+                              Some 1 );
+                        ];
+                        [
+                          Step
+                            ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                              5,
+                              Some 128 );
+                        ];
+                      ],
+                      1,
+                      Some 1 );
                 ];
               ],
               1,
@@ -5810,6 +6184,7 @@ let shape_127 () =
                         `Stringlit "\"conversation-run\"";
                         `Stringlit "\"uploaded\"";
                         `Stringlit "\"added\"";
+                        `Stringlit "\"address-opened\"";
                         `Stringlit "\"refuse\"";
                         `Stringlit "\"unanswered\"";
                         `Stringlit "\"answer-lost\"";
@@ -6723,7 +7098,340 @@ let shape_138 () =
     any with
     kinds = Some [ String ];
     pattern =
-      Some [ Step ([ (45, 45); (48, 57); (95, 95); (97, 122) ], 1, Some 128) ];
+      Some
+        [
+          Group
+            ( [
+                [ Step ([ (45, 45); (48, 57); (95, 95); (97, 122) ], 1, Some 2) ];
+                [
+                  Group
+                    ( [
+                        [
+                          Step
+                            ( [
+                                (45, 45);
+                                (48, 57);
+                                (95, 95);
+                                (98, 98);
+                                (100, 109);
+                                (111, 111);
+                                (113, 122);
+                              ],
+                              1,
+                              Some 1 );
+                          Step
+                            ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                              2,
+                              Some 2 );
+                        ];
+                        [
+                          Step ([ (97, 97) ], 1, Some 1);
+                          Group
+                            ( [
+                                [
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (97, 116);
+                                        (118, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                  Step
+                                    ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                                      1,
+                                      Some 1 );
+                                ];
+                                [
+                                  Step ([ (117, 117) ], 1, Some 1);
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (97, 119);
+                                        (121, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                              ],
+                              1,
+                              Some 1 );
+                        ];
+                        [
+                          Step ([ (99, 99) ], 1, Some 1);
+                          Group
+                            ( [
+                                [
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (97, 110);
+                                        (112, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                  Step
+                                    ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                                      1,
+                                      Some 1 );
+                                ];
+                                [
+                                  Step ([ (111, 111) ], 1, Some 1);
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (97, 109);
+                                        (111, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                              ],
+                              1,
+                              Some 1 );
+                        ];
+                        [
+                          Step ([ (110, 110) ], 1, Some 1);
+                          Group
+                            ( [
+                                [
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (97, 116);
+                                        (118, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                  Step
+                                    ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                                      1,
+                                      Some 1 );
+                                ];
+                                [
+                                  Step ([ (117, 117) ], 1, Some 1);
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (97, 107);
+                                        (109, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                              ],
+                              1,
+                              Some 1 );
+                        ];
+                        [
+                          Step ([ (112, 112) ], 1, Some 1);
+                          Group
+                            ( [
+                                [
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (97, 113);
+                                        (115, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                  Step
+                                    ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                                      1,
+                                      Some 1 );
+                                ];
+                                [
+                                  Step ([ (114, 114) ], 1, Some 1);
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (97, 109);
+                                        (111, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                              ],
+                              1,
+                              Some 1 );
+                        ];
+                      ],
+                      1,
+                      Some 1 );
+                ];
+                [
+                  Group
+                    ( [
+                        [
+                          Step
+                            ( [
+                                (45, 45);
+                                (48, 57);
+                                (95, 95);
+                                (97, 98);
+                                (100, 107);
+                                (109, 122);
+                              ],
+                              1,
+                              Some 1 );
+                          Step
+                            ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                              3,
+                              Some 3 );
+                        ];
+                        [
+                          Step ([ (99, 99) ], 1, Some 1);
+                          Group
+                            ( [
+                                [
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (97, 110);
+                                        (112, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                  Step
+                                    ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                                      2,
+                                      Some 2 );
+                                ];
+                                [
+                                  Step ([ (111, 111) ], 1, Some 1);
+                                  Group
+                                    ( [
+                                        [
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 108);
+                                                (110, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                        [
+                                          Step ([ (109, 109) ], 1, Some 1);
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 48);
+                                                (95, 95);
+                                                (97, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                              ],
+                              1,
+                              Some 1 );
+                        ];
+                        [
+                          Step ([ (108, 108) ], 1, Some 1);
+                          Group
+                            ( [
+                                [
+                                  Step
+                                    ( [
+                                        (45, 45);
+                                        (48, 57);
+                                        (95, 95);
+                                        (97, 111);
+                                        (113, 122);
+                                      ],
+                                      1,
+                                      Some 1 );
+                                  Step
+                                    ( [ (45, 45); (48, 57); (95, 95); (97, 122) ],
+                                      2,
+                                      Some 2 );
+                                ];
+                                [
+                                  Step ([ (112, 112) ], 1, Some 1);
+                                  Group
+                                    ( [
+                                        [
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 115);
+                                                (117, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                          Step
+                                            ( [
+                                                (45, 45);
+                                                (48, 57);
+                                                (95, 95);
+                                                (97, 122);
+                                              ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                        [
+                                          Step ([ (116, 116) ], 1, Some 1);
+                                          Step
+                                            ( [ (45, 45); (95, 95); (97, 122) ],
+                                              1,
+                                              Some 1 );
+                                        ];
+                                      ],
+                                      1,
+                                      Some 1 );
+                                ];
+                              ],
+                              1,
+                              Some 1 );
+                        ];
+                      ],
+                      1,
+                      Some 1 );
+                ];
+                [
+                  Step ([ (45, 45); (48, 57); (95, 95); (97, 122) ], 5, Some 128);
+                ];
+              ],
+              1,
+              Some 1 );
+        ];
   }
 
 let shape_139 () =
@@ -12086,30 +12794,6 @@ let shape_294 () =
   {
     any with
     kinds = Some [ Object ];
-    members =
-      [
-        ( "everyMs",
-          {
-            any with
-            kinds = Some [ Integer ];
-            minimum = Some "0";
-            maximum = Some "9007199254740991";
-          } );
-        ( "withinMs",
-          {
-            any with
-            kinds = Some [ Integer ];
-            minimum = Some "0";
-            maximum = Some "9007199254740991";
-          } );
-      ];
-    closed = Some [ "everyMs"; "withinMs" ];
-  }
-
-let shape_295 () =
-  {
-    any with
-    kinds = Some [ Object ];
     required = [ "created"; "id" ];
     members =
       [
@@ -12119,7 +12803,7 @@ let shape_295 () =
     closed = Some [ "created"; "id" ];
   }
 
-let shape_296 () =
+let shape_295 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12300,7 +12984,7 @@ let shape_296 () =
         ];
   }
 
-let shape_297 () =
+let shape_296 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12317,7 +13001,7 @@ let shape_297 () =
     held = Some [ "code" ];
   }
 
-let shape_298 () =
+let shape_297 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12334,7 +13018,7 @@ let shape_298 () =
     held = Some [ "code" ];
   }
 
-let shape_299 () =
+let shape_298 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12359,7 +13043,7 @@ let shape_299 () =
     held = Some [ "code"; "count"; "motivation" ];
   }
 
-let shape_300 () =
+let shape_299 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12377,7 +13061,7 @@ let shape_300 () =
     held = Some [ "code"; "truncated" ];
   }
 
-let shape_301 () =
+let shape_300 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12401,7 +13085,7 @@ let shape_301 () =
     held = Some [ "code"; "count" ];
   }
 
-let shape_302 () =
+let shape_301 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12418,7 +13102,7 @@ let shape_302 () =
     held = Some [ "code" ];
   }
 
-let shape_303 () =
+let shape_302 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12442,7 +13126,7 @@ let shape_303 () =
     held = Some [ "code"; "count" ];
   }
 
-let shape_304 () =
+let shape_303 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12460,7 +13144,7 @@ let shape_304 () =
     held = Some [ "code"; "entityType" ];
   }
 
-let shape_305 () =
+let shape_304 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12477,7 +13161,7 @@ let shape_305 () =
     held = Some [ "code" ];
   }
 
-let shape_306 () =
+let shape_305 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12494,7 +13178,7 @@ let shape_306 () =
     held = Some [ "code" ];
   }
 
-let shape_307 () =
+let shape_306 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12528,7 +13212,7 @@ let shape_307 () =
           ] );
   }
 
-let shape_308 () =
+let shape_307 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12540,7 +13224,7 @@ let shape_308 () =
     discriminator = Some ("jobType", [ ("mark", 0); ("yield", 1) ]);
   }
 
-let shape_309 () =
+let shape_308 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12562,7 +13246,7 @@ let shape_309 () =
     closed = Some [ "completedUnits"; "unitCursors" ];
   }
 
-let shape_310 () =
+let shape_309 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12575,7 +13259,7 @@ let shape_310 () =
     closed = Some [ "job"; "lastProgressAt" ];
   }
 
-let shape_311 () =
+let shape_310 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12611,7 +13295,7 @@ let shape_311 () =
         ];
   }
 
-let shape_312 () =
+let shape_311 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12623,7 +13307,7 @@ let shape_312 () =
       ];
   }
 
-let shape_313 () =
+let shape_312 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12654,7 +13338,7 @@ let shape_313 () =
         ];
   }
 
-let shape_314 () =
+let shape_313 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12694,7 +13378,7 @@ let shape_314 () =
         ];
   }
 
-let shape_315 () =
+let shape_314 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12715,7 +13399,7 @@ let shape_315 () =
     held = Some [ "annotationId"; "jobId"; "jobType"; "totalSteps" ];
   }
 
-let shape_316 () =
+let shape_315 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12724,7 +13408,7 @@ let shape_316 () =
     held = Some [ "jobId" ];
   }
 
-let shape_317 () =
+let shape_316 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12733,7 +13417,7 @@ let shape_317 () =
     held = Some [ "response" ];
   }
 
-let shape_318 () =
+let shape_317 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12744,7 +13428,7 @@ let shape_318 () =
       ];
   }
 
-let shape_319 () =
+let shape_318 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12755,14 +13439,14 @@ let shape_319 () =
       ];
   }
 
-let shape_320 () =
+let shape_319 () =
   {
     any with
     kinds = Some [ String ];
     enum = Some [ `Stringlit "\"mark\""; `Stringlit "\"yield\"" ];
   }
 
-let shape_321 () =
+let shape_320 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12776,7 +13460,7 @@ let shape_321 () =
     held = Some [ "domain"; "gitBranch"; "name" ];
   }
 
-let shape_322 () =
+let shape_321 () =
   {
     any with
     kinds = Some [ String ];
@@ -12924,7 +13608,7 @@ let shape_322 () =
         ];
   }
 
-let shape_323 () =
+let shape_322 () =
   {
     any with
     kinds = Some [ Object ];
@@ -12936,7 +13620,7 @@ let shape_323 () =
     discriminator = Some ("kind", [ ("http", 0); ("local", 1) ]);
   }
 
-let shape_324 () =
+let shape_323 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13235,7 +13919,7 @@ let shape_324 () =
     closed = Some [ "domain"; "name" ];
   }
 
-let shape_325 () =
+let shape_324 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13248,14 +13932,14 @@ let shape_325 () =
     closed = Some [ "expectedDid"; "observedDid" ];
   }
 
-let shape_326 () =
+let shape_325 () =
   {
     any with
     kinds = Some [ String ];
     enum = Some [ `Stringlit "\"local\""; `Stringlit "\"codespace\"" ];
   }
 
-let shape_327 () =
+let shape_326 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13268,7 +13952,7 @@ let shape_327 () =
     held = Some [ "at"; "gitBranch" ];
   }
 
-let shape_328 () =
+let shape_327 () =
   {
     any with
     kinds = Some [ String ];
@@ -13281,7 +13965,7 @@ let shape_328 () =
         ];
   }
 
-let shape_329 () =
+let shape_328 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13342,7 +14026,7 @@ let shape_329 () =
       Some ("kind", [ ("recorded", 0); ("conflict", 1); ("no-verdict", 2) ]);
   }
 
-let shape_330 () =
+let shape_329 () =
   {
     any with
     kinds = Some [ String ];
@@ -13355,7 +14039,7 @@ let shape_330 () =
         ];
   }
 
-let shape_331 () =
+let shape_330 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13369,7 +14053,7 @@ let shape_331 () =
     held = Some [ "endpoint"; "id"; "label" ];
   }
 
-let shape_332 () =
+let shape_331 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13380,7 +14064,7 @@ let shape_332 () =
       ];
   }
 
-let shape_333 () =
+let shape_332 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13448,7 +14132,7 @@ let shape_333 () =
         ];
   }
 
-let shape_334 () =
+let shape_333 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13505,7 +14189,7 @@ let shape_334 () =
     held = Some [ "edges"; "nodes"; "truncated" ];
   }
 
-let shape_335 () =
+let shape_334 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13543,7 +14227,7 @@ let shape_335 () =
       Some [ "citedBy"; "citedByCount"; "connections"; "siblingEntityTypes" ];
   }
 
-let shape_336 () =
+let shape_335 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13868,7 +14552,7 @@ let shape_336 () =
     closed = Some [ "apiVersion"; "kind"; "metadata"; "spec" ];
   }
 
-let shape_337 () =
+let shape_336 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13876,7 +14560,7 @@ let shape_337 () =
     names = Some { any with reference = Some "ResourceId" };
   }
 
-let shape_338 () =
+let shape_337 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13976,7 +14660,7 @@ let shape_338 () =
         ];
   }
 
-let shape_339 () =
+let shape_338 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13990,7 +14674,7 @@ let shape_339 () =
     closed = Some [ "apiKeyEnv"; "baseUrl"; "engine" ];
   }
 
-let shape_340 () =
+let shape_339 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14049,7 +14733,7 @@ let shape_340 () =
     closed = Some [ "actors"; "kb"; "models"; "status"; "stores"; "stream" ];
   }
 
-let shape_341 () =
+let shape_340 () =
   {
     any with
     kinds = Some [ String ];
@@ -14062,7 +14746,7 @@ let shape_341 () =
         ];
   }
 
-let shape_342 () =
+let shape_341 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14075,7 +14759,7 @@ let shape_342 () =
     closed = Some [ "candidate"; "score" ];
   }
 
-let shape_343 () =
+let shape_342 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14084,14 +14768,14 @@ let shape_343 () =
     closed = Some [ "suggestion" ];
   }
 
-let shape_344 () =
+let shape_343 () =
   {
     any with
     kinds = Some [ String ];
     enum = Some [ `Stringlit "\"answered\""; `Stringlit "\"failed\"" ];
   }
 
-let shape_345 () =
+let shape_344 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14124,7 +14808,7 @@ let shape_345 () =
       ];
   }
 
-let shape_346 () =
+let shape_345 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14159,7 +14843,7 @@ let shape_346 () =
         ];
   }
 
-let shape_347 () =
+let shape_346 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14197,7 +14881,7 @@ let shape_347 () =
     held = Some [ "conversations"; "limit"; "offset"; "total" ];
   }
 
-let shape_348 () =
+let shape_347 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14235,7 +14919,7 @@ let shape_348 () =
     held = Some [ "limit"; "offset"; "resources"; "total" ];
   }
 
-let shape_349 () =
+let shape_348 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14253,7 +14937,7 @@ let shape_349 () =
     held = Some [ "kbId"; "kind" ];
   }
 
-let shape_350 () =
+let shape_349 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14306,7 +14990,7 @@ let shape_350 () =
         ];
   }
 
-let shape_351 () =
+let shape_350 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14324,14 +15008,14 @@ let shape_351 () =
     closed = Some [ "kind"; "root" ];
   }
 
-let shape_352 () =
+let shape_351 () =
   {
     any with
     kinds = Some [ String ];
     enum = Some [ `Stringlit "\"json\""; `Stringlit "\"simple\"" ];
   }
 
-let shape_353 () =
+let shape_352 () =
   {
     any with
     kinds = Some [ String ];
@@ -14346,7 +15030,7 @@ let shape_353 () =
         ];
   }
 
-let shape_354 () =
+let shape_353 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14362,7 +15046,7 @@ let shape_354 () =
     closed = Some [ "line"; "receivedAt"; "requestId"; "service"; "stream" ];
   }
 
-let shape_355 () =
+let shape_354 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14377,7 +15061,7 @@ let shape_355 () =
     closed = Some [ "apiVersion"; "runtime"; "service"; "target" ];
   }
 
-let shape_356 () =
+let shape_355 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14394,7 +15078,7 @@ let shape_356 () =
     closed = Some [ "services" ];
   }
 
-let shape_357 () =
+let shape_356 () =
   {
     any with
     kinds = Some [ String ];
@@ -14407,7 +15091,7 @@ let shape_357 () =
         ];
   }
 
-let shape_358 () =
+let shape_357 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14427,7 +15111,7 @@ let shape_358 () =
     held = Some [ "_userId"; "instrument"; "resourceId" ];
   }
 
-let shape_359 () =
+let shape_358 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14469,7 +15153,7 @@ let shape_359 () =
         ];
   }
 
-let shape_360 () =
+let shape_359 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14503,7 +15187,7 @@ let shape_360 () =
     held = Some [ "response" ];
   }
 
-let shape_361 () =
+let shape_360 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14513,7 +15197,7 @@ let shape_361 () =
     held = Some [ "response" ];
   }
 
-let shape_362 () =
+let shape_361 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14522,7 +15206,7 @@ let shape_362 () =
     held = Some [ "annotationId" ];
   }
 
-let shape_363 () =
+let shape_362 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14542,7 +15226,7 @@ let shape_363 () =
     held = Some [ "instrument"; "request"; "resourceId" ];
   }
 
-let shape_364 () =
+let shape_363 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14555,7 +15239,7 @@ let shape_364 () =
     held = Some [ "motivation"; "resourceId" ];
   }
 
-let shape_365 () =
+let shape_364 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14576,7 +15260,7 @@ let shape_365 () =
     held = Some [ "_userId"; "annotationId"; "instrument"; "resourceId" ];
   }
 
-let shape_366 () =
+let shape_365 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14596,7 +15280,7 @@ let shape_366 () =
     held = Some [ "response" ];
   }
 
-let shape_367 () =
+let shape_366 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14641,7 +15325,7 @@ let shape_367 () =
         ];
   }
 
-let shape_368 () =
+let shape_367 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14667,7 +15351,7 @@ let shape_368 () =
     closed = Some [ "_roles"; "_userId"; "jobType"; "params"; "resourceId" ];
   }
 
-let shape_369 () =
+let shape_368 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14735,7 +15419,7 @@ let shape_369 () =
         ];
   }
 
-let shape_370 () =
+let shape_369 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14761,7 +15445,7 @@ let shape_370 () =
     closed = Some [ "jobType"; "params" ];
   }
 
-let shape_371 () =
+let shape_370 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14785,7 +15469,7 @@ let shape_371 () =
           ] );
   }
 
-let shape_372 () =
+let shape_371 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14806,7 +15490,7 @@ let shape_372 () =
     held = Some [ "jobId"; "jobType"; "params"; "resourceId"; "userId" ];
   }
 
-let shape_373 () =
+let shape_372 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14817,7 +15501,7 @@ let shape_373 () =
       ];
   }
 
-let shape_374 () =
+let shape_373 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14838,7 +15522,7 @@ let shape_374 () =
     held = Some [ "_userId"; "conversationId"; "instrument"; "name" ];
   }
 
-let shape_375 () =
+let shape_374 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14852,7 +15536,7 @@ let shape_375 () =
     held = Some [ "motivation"; "selector"; "source" ];
   }
 
-let shape_376 () =
+let shape_375 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14867,7 +15551,7 @@ let shape_376 () =
     held = Some [ "body"; "motivation"; "selector"; "source" ];
   }
 
-let shape_377 () =
+let shape_376 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14887,7 +15571,7 @@ let shape_377 () =
     held = Some [ "_userId"; "instrument"; "resourceId" ];
   }
 
-let shape_378 () =
+let shape_377 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14907,7 +15591,7 @@ let shape_378 () =
     held = Some [ "_userId"; "annotationId"; "operations"; "resourceId" ];
   }
 
-let shape_379 () =
+let shape_378 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14947,7 +15631,7 @@ let shape_379 () =
         ];
   }
 
-let shape_380 () =
+let shape_379 () =
   {
     any with
     kinds = Some [ String ];
@@ -14960,7 +15644,7 @@ let shape_380 () =
         ];
   }
 
-let shape_381 () =
+let shape_380 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14988,7 +15672,7 @@ let shape_381 () =
     held = Some [ "archived"; "entityType"; "limit"; "offset"; "search" ];
   }
 
-let shape_382 () =
+let shape_381 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15032,7 +15716,7 @@ let shape_382 () =
     held = Some [ "limit"; "matchKind"; "offset"; "resources"; "total" ];
   }
 
-let shape_383 () =
+let shape_382 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15042,7 +15726,7 @@ let shape_383 () =
     held = Some [ "response" ];
   }
 
-let shape_384 () =
+let shape_383 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15060,7 +15744,7 @@ let shape_384 () =
       ];
   }
 
-let shape_385 () =
+let shape_384 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15078,7 +15762,7 @@ let shape_385 () =
     closed = Some [ "limit"; "useSemanticScoring" ];
   }
 
-let shape_386 () =
+let shape_385 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15104,7 +15788,7 @@ let shape_386 () =
         ];
   }
 
-let shape_387 () =
+let shape_386 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15122,7 +15806,7 @@ let shape_387 () =
     held = Some [ "referenceId"; "response" ];
   }
 
-let shape_388 () =
+let shape_387 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15975,25 +16659,44 @@ let shape_388 () =
     closed = Some [ "$comment"; "kb"; "leftOut"; "tools" ];
   }
 
+let shape_388 () =
+  {
+    any with
+    kinds = Some [ Object ];
+    required = [ "resourceId"; "checksum" ];
+    members =
+      [
+        ( "checksum",
+          {
+            any with
+            kinds = Some [ String ];
+            pattern = Some [ Step ([ (48, 57); (97, 102) ], 64, Some 64) ];
+          } );
+        ("resourceId", { any with reference = Some "ResourceId" });
+      ];
+    held = Some [ "checksum"; "resourceId" ];
+  }
+
 let shape_389 () =
   {
     any with
     kinds = Some [ Object ];
-    required = [ "resourceId" ];
-    members = [ ("resourceId", { any with reference = Some "ResourceId" }) ];
-    held = Some [ "resourceId" ];
+    required = [ "token"; "expiresInSeconds" ];
+    members =
+      [
+        ( "expiresInSeconds",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
+        ("token", { any with kinds = Some [ String ] });
+      ];
+    held = Some [ "expiresInSeconds"; "token" ];
   }
 
 let shape_390 () =
-  {
-    any with
-    kinds = Some [ Object ];
-    required = [ "token" ];
-    members = [ ("token", { any with kinds = Some [ String ] }) ];
-    held = Some [ "token" ];
-  }
-
-let shape_391 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16281,6 +16984,25 @@ let shape_391 () =
           "render";
           "textSource";
         ];
+  }
+
+let shape_391 () =
+  {
+    any with
+    kinds = Some [ Object ];
+    required = [ "url"; "expiresInSeconds" ];
+    members =
+      [
+        ( "expiresInSeconds",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
+        ("url", { any with kinds = Some [ String ] });
+      ];
+    closed = Some [ "expiresInSeconds"; "url" ];
   }
 
 let shape_392 () =
@@ -24696,104 +25418,104 @@ let all =
     ("JobMetadata", shape_291);
     ("JobParams", shape_292);
     ("JobPending", shape_293);
-    ("JobPollOptions", shape_294);
-    ("JobPosition", shape_295);
-    ("JobProgress", shape_296);
-    ("JobProgressAnalyzing", shape_297);
-    ("JobProgressAnalyzingTags", shape_298);
-    ("JobProgressCompleteCreated", shape_299);
-    ("JobProgressCompleteGenerated", shape_300);
-    ("JobProgressCreatingAnnotations", shape_301);
-    ("JobProgressCreatingResource", shape_302);
-    ("JobProgressCreatingTagAnnotations", shape_303);
-    ("JobProgressDetectingEntities", shape_304);
-    ("JobProgressGeneratingResource", shape_305);
-    ("JobProgressLoading", shape_306);
-    ("JobProgressMessage", shape_307);
-    ("JobQueuedEvent", shape_308);
-    ("JobReached", shape_309);
-    ("JobRecord", shape_310);
-    ("JobReportProgressCommand", shape_311);
-    ("JobResult", shape_312);
-    ("JobRunning", shape_313);
-    ("JobStartCommand", shape_314);
-    ("JobStartedPayload", shape_315);
-    ("JobStatusRequest", shape_316);
-    ("JobStatusResult", shape_317);
-    ("JobStoredProgress", shape_318);
-    ("JobStoredResult", shape_319);
-    ("JobType", shape_320);
-    ("KbDescription", shape_321);
-    ("KbDid", shape_322);
-    ("KbEndpoint", shape_323);
-    ("KbIdentity", shape_324);
-    ("KbIdentityConflict", shape_325);
-    ("KbPlacement", shape_326);
-    ("KbRead", shape_327);
-    ("KbReadKind", shape_328);
-    ("KbReadVerdict", shape_329);
-    ("KbSessionStatus", shape_330);
-    ("KbTarget", shape_331);
-    ("KnowledgeBase", shape_332);
-    ("KnowledgeBaseStatus", shape_333);
-    ("KnowledgeGraph", shape_334);
-    ("KnowledgeGraphViews", shape_335);
-    ("KnowledgeIndex", shape_336);
-    ("LastEventIds", shape_337);
-    ("LibrarianConfig", shape_338);
-    ("LibrarianEngineConfig", shape_339);
-    ("LibrarianHealth", shape_340);
-    ("LibrarianModelAsked", shape_341);
-    ("LibrarianPromptScore", shape_342);
-    ("LibrarianPromptSuggestion", shape_343);
-    ("LibrarianStoreAsked", shape_344);
-    ("LimitRefusal", shape_345);
-    ("LinkingJobParams", shape_346);
-    ("ListConversationsResponse", shape_347);
-    ("ListResourcesResponse", shape_348);
-    ("LocalEndpoint", shape_349);
-    ("LocalRoot", shape_350);
-    ("LocalTarget", shape_351);
-    ("LogFormat", shape_352);
-    ("LogLevel", shape_353);
-    ("LogRecord", shape_354);
-    ("LogsFollowParams", shape_355);
-    ("LogsFollowResult", shape_356);
-    ("MadeAs", shape_357);
-    ("MarkArchiveCommand", shape_358);
-    ("MarkCommitCommand", shape_359);
-    ("MarkCommitOk", shape_360);
-    ("MarkCreateOk", shape_361);
-    ("MarkCreateOkResponse", shape_362);
-    ("MarkCreateRequest", shape_363);
-    ("MarkDelegateTimeoutEvent", shape_364);
-    ("MarkDeleteCommand", shape_365);
-    ("MarkDeleteOk", shape_366);
-    ("MarkJobCompleteCommand", shape_367);
-    ("MarkJobCreateCommand", shape_368);
-    ("MarkJobDone", shape_369);
-    ("MarkJobFilter", shape_370);
-    ("MarkJobParams", shape_371);
-    ("MarkJobQueuedEvent", shape_372);
-    ("MarkJobResult", shape_373);
-    ("MarkNameConversationCommand", shape_374);
-    ("MarkRequestedEvent", shape_375);
-    ("MarkSubmitEvent", shape_376);
-    ("MarkUnarchiveCommand", shape_377);
-    ("MarkUpdateBodyCommand", shape_378);
-    ("MarkUpdateEntityTypesCommand", shape_379);
-    ("MatchQuality", shape_380);
-    ("MatchResourcesRequest", shape_381);
-    ("MatchResourcesResponse", shape_382);
-    ("MatchResourcesResult", shape_383);
-    ("MatchSearchFailed", shape_384);
-    ("MatchSearchOptions", shape_385);
-    ("MatchSearchRequest", shape_386);
-    ("MatchSearchResult", shape_387);
-    ("McpTools", shape_388);
-    ("MediaTokenRequest", shape_389);
-    ("MediaTokenResponse", shape_390);
-    ("MediaTypesRegistry", shape_391);
+    ("JobPosition", shape_294);
+    ("JobProgress", shape_295);
+    ("JobProgressAnalyzing", shape_296);
+    ("JobProgressAnalyzingTags", shape_297);
+    ("JobProgressCompleteCreated", shape_298);
+    ("JobProgressCompleteGenerated", shape_299);
+    ("JobProgressCreatingAnnotations", shape_300);
+    ("JobProgressCreatingResource", shape_301);
+    ("JobProgressCreatingTagAnnotations", shape_302);
+    ("JobProgressDetectingEntities", shape_303);
+    ("JobProgressGeneratingResource", shape_304);
+    ("JobProgressLoading", shape_305);
+    ("JobProgressMessage", shape_306);
+    ("JobQueuedEvent", shape_307);
+    ("JobReached", shape_308);
+    ("JobRecord", shape_309);
+    ("JobReportProgressCommand", shape_310);
+    ("JobResult", shape_311);
+    ("JobRunning", shape_312);
+    ("JobStartCommand", shape_313);
+    ("JobStartedPayload", shape_314);
+    ("JobStatusRequest", shape_315);
+    ("JobStatusResult", shape_316);
+    ("JobStoredProgress", shape_317);
+    ("JobStoredResult", shape_318);
+    ("JobType", shape_319);
+    ("KbDescription", shape_320);
+    ("KbDid", shape_321);
+    ("KbEndpoint", shape_322);
+    ("KbIdentity", shape_323);
+    ("KbIdentityConflict", shape_324);
+    ("KbPlacement", shape_325);
+    ("KbRead", shape_326);
+    ("KbReadKind", shape_327);
+    ("KbReadVerdict", shape_328);
+    ("KbSessionStatus", shape_329);
+    ("KbTarget", shape_330);
+    ("KnowledgeBase", shape_331);
+    ("KnowledgeBaseStatus", shape_332);
+    ("KnowledgeGraph", shape_333);
+    ("KnowledgeGraphViews", shape_334);
+    ("KnowledgeIndex", shape_335);
+    ("LastEventIds", shape_336);
+    ("LibrarianConfig", shape_337);
+    ("LibrarianEngineConfig", shape_338);
+    ("LibrarianHealth", shape_339);
+    ("LibrarianModelAsked", shape_340);
+    ("LibrarianPromptScore", shape_341);
+    ("LibrarianPromptSuggestion", shape_342);
+    ("LibrarianStoreAsked", shape_343);
+    ("LimitRefusal", shape_344);
+    ("LinkingJobParams", shape_345);
+    ("ListConversationsResponse", shape_346);
+    ("ListResourcesResponse", shape_347);
+    ("LocalEndpoint", shape_348);
+    ("LocalRoot", shape_349);
+    ("LocalTarget", shape_350);
+    ("LogFormat", shape_351);
+    ("LogLevel", shape_352);
+    ("LogRecord", shape_353);
+    ("LogsFollowParams", shape_354);
+    ("LogsFollowResult", shape_355);
+    ("MadeAs", shape_356);
+    ("MarkArchiveCommand", shape_357);
+    ("MarkCommitCommand", shape_358);
+    ("MarkCommitOk", shape_359);
+    ("MarkCreateOk", shape_360);
+    ("MarkCreateOkResponse", shape_361);
+    ("MarkCreateRequest", shape_362);
+    ("MarkDelegateTimeoutEvent", shape_363);
+    ("MarkDeleteCommand", shape_364);
+    ("MarkDeleteOk", shape_365);
+    ("MarkJobCompleteCommand", shape_366);
+    ("MarkJobCreateCommand", shape_367);
+    ("MarkJobDone", shape_368);
+    ("MarkJobFilter", shape_369);
+    ("MarkJobParams", shape_370);
+    ("MarkJobQueuedEvent", shape_371);
+    ("MarkJobResult", shape_372);
+    ("MarkNameConversationCommand", shape_373);
+    ("MarkRequestedEvent", shape_374);
+    ("MarkSubmitEvent", shape_375);
+    ("MarkUnarchiveCommand", shape_376);
+    ("MarkUpdateBodyCommand", shape_377);
+    ("MarkUpdateEntityTypesCommand", shape_378);
+    ("MatchQuality", shape_379);
+    ("MatchResourcesRequest", shape_380);
+    ("MatchResourcesResponse", shape_381);
+    ("MatchResourcesResult", shape_382);
+    ("MatchSearchFailed", shape_383);
+    ("MatchSearchOptions", shape_384);
+    ("MatchSearchRequest", shape_385);
+    ("MatchSearchResult", shape_386);
+    ("McpTools", shape_387);
+    ("MediaTokenRequest", shape_388);
+    ("MediaTokenResponse", shape_389);
+    ("MediaTypesRegistry", shape_390);
+    ("MediaUrl", shape_391);
     ("MemoryGraphConfig", shape_392);
     ("MemoryLimit", shape_393);
     ("MemoryVectorsConfig", shape_394);

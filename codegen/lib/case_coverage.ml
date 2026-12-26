@@ -246,7 +246,6 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
             [
               "haskell/sdk/test/ClockCases.hs";
               "haskell/sdk/test/HeldCases.hs";
-              "haskell/sdk/test/DelegationCases.hs";
               "haskell/sdk/test/SessionCases.hs";
               "haskell/sdk/test/IssuerCases.hs";
             ]

@@ -65,6 +65,18 @@ type t = {
 
 let given_text_kind = "GivenTextKind"
 
+(* Each query parameter the gateway reads, by what a writer's constant is
+   called for and the name it is sent by: an operation's is called for its
+   name, and a credential's for its security scheme. *)
+let query_parameters m =
+  List.map (fun name -> (name, name)) m.queried
+  @ List.filter_map
+      (fun (scheme, (key : api_key)) ->
+        match key.in_ with
+        | Query -> Some (scheme, key.name)
+        | Path | Header -> None)
+      m.api_keys
+
 (* A header's name as words, lower case, for a writer to case as its
    language names a constant ([WWW-Authenticate] is [www], [authenticate]). *)
 let words header =

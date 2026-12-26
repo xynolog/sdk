@@ -110,8 +110,8 @@
     "dune.lock/x509.1.2.1.pkg": "ca24a437a6af4a97e724e0e25ffb03baaadecae47220c11c2763aeccfe64b7d7",
     "dune.lock/yojson.3.0.0.pkg": "d1536ef266187c4f3c66bbcef7998bac8497c175450463e075b552e0e99dc3a3",
     "dune.lock/zarith.1.14.pkg": "fd76eda421de026914a0de1c4d81d4140fd0d685f596dfe5aae1a5b83f06b75c",
-    "lib/agent.ml": "62b87a67cb366d8c96f7ccd7b93be9fcb105d30a07d3efb2fab7711981709168",
-    "lib/agent.mli": "62d9cca006fe526431bb97255a73a72d38d8ad9612cc7bde004add551e32ee99",
+    "lib/agent.ml": "8b90472707603cd374d4f214924b50616c0548cf005a96b74b6ecadaa03a2c59",
+    "lib/agent.mli": "692eed4544e2dc5c0417c0254fc141fa48e5f715edb38e1ec6311f8110df6672",
     "lib/annotation_id.ml": "89b28788c764acd701a41d2c74290dd2748d850aa1d2f794f56740174ccfc7d7",
     "lib/annotations.ml": "e878d7421e5b9ab0f13cda626d8daa71202b39daa2c905677b6ec2ecd958a487",
     "lib/annotations.mli": "e48847cd8bbc25073d5e562367386745f6253fe69d90735ca53d40dc5fa6f4de",
@@ -120,7 +120,7 @@
     "lib/archivist_layout.ml": "8b9c69160d8e221d0bfee638bb1f48aae237b9b6da009ddbcaccd57b5dd67597",
     "lib/archivist_messages.ml": "5ff8ecb712c17d440f792e8c4fa4c5b310a02866a9d1f5300936416acc7bb457",
     "lib/assertion_facts.ml": "7fbd2cb2bfbbbb16f081a84157bdbea0c5d952759196c605197edf02b0c0e9d3",
-    "lib/auth.ml": "69facd2a736834f04e43e6c7d25e1e35a6d89d9086fecf626be6b9523b055e0e",
+    "lib/auth.ml": "a8e22fc465cabf3ab4165e3fae1d33bb8b50212730709803731e118f5047c00d",
     "lib/beckon.ml": "533a322934e7a7b8a35eac8d3a78fea3a936dfc35c13faa68061426fe246bd55",
     "lib/beckon_state.ml": "3b37bcacd3c2fc058e2040672ffa1e5e5a456d2bb7e061559df3107cfe180b2b",
     "lib/beckon_state.mli": "fa367fbd741509c89d05c49b9a8c45eb507ae5e4aaef46ba295e5045014b1820",
@@ -142,18 +142,18 @@
     "lib/claims.mli": "2623a6e8a21b4d14586e0d7ed4d96c0c06d2d02b4b0adbed094be53675d8dfd7",
     "lib/client.ml": "2a6eeea2b21eab39724dd26d58fe6a1cf2ee9cc3f4889201c508679c366f8d06",
     "lib/client.mli": "a3f753362375de2a024d2708d871da39ef9b4786a1a4266e78a9f08314bb6200",
-    "lib/client_core.ml": "d70a65a6241da74eca680c1640630c5346c68798ccc0b988fca9fc97b0c2c702",
-    "lib/client_core.mli": "84aab9765ce957bc40cd128ba89cee7611c17cb40924a187f51517e635e82c76",
-    "lib/client_query.ml": "ee4a4eb0ecc0b8eb10d6f2bab52f5dd08e756eda19cf016135f6bb0d38e2c945",
+    "lib/client_core.ml": "138c38b6c216b6007a924dd6b9cc80b14b79f672ba36bc0f04f203ac00297bdc",
+    "lib/client_core.mli": "8afe1d8b58c1221c5c4639aafb8e42988d1416f2627a3e9e8c57ef756fccb0a9",
+    "lib/client_query.ml": "49ee9ee1e87d0196d40c23f53dc253e60526e65db3e8d405b0a1ace0fe5d7a62",
     "lib/client_record.ml": "35fade505a0020f728ebe972f9297f753056dabedca2421f316864f79cfcbdcd",
-    "lib/client_timing.ml": "49180d4e69319f9e12e7be1f4736f876f2a2babd3fb47826a7a2dbe7706e61db",
-    "lib/client_timing.mli": "d1dd815ff6b746183405814adbae12a6ee30b8f14278e90d6df5add0775d1084",
+    "lib/client_timing.ml": "14df0ca9848e37e1af08cf5ababbea8fb987f70ba9afa453303772431f4806be",
+    "lib/client_timing.mli": "ad1e050b9c4b78158863a432da3c0e91bb24aea89e8ed721408f1d057a58bf7e",
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
     "lib/control.ml": "654b4ba5e39280a5d41d2cce664fbd169a7ca7c6daf3d181be56b7a583a860eb",
     "lib/control_service_groups.ml": "85cd339863f3400b17bf75797a1a6a4976268a2d21f1880cad17c3456bbbcf73",
     "lib/conversation.ml": "d27df97504163cf1e5c0b5cc3ebd7dd470c2cb10c94f6584d684d1cb4a2e0bb5",
-    "lib/delegation.ml": "5b37d34cf7d1915635017257f41033159c972240c71f77d081471a20f93476e0",
+    "lib/delegation.ml": "27037dc64094f2c9e52e7ffb3da0566e24a3ee352718a41d02547f504122c31a",
     "lib/delegation.mli": "fd23fc50c11e28d86b7f38094c9decc4417c3ec060ec0a7737356956f3189c66",
     "lib/discovery.ml": "cfe33655b24bdf7e9cfd00cf2a2c0ba89421b03da95eb442eeb76b233abf6e86",
     "lib/discovery.mli": "e6586a0ebc2fbd8529b253677c619bf90b1f0f1c9ca7adab7f1a70807f58450a",
@@ -167,9 +167,9 @@
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
     "lib/fault_said.ml": "503cb1773f2108e4fd94e1a6e433b81096da33b45b410a6c6082c6c11b31c828",
     "lib/frame.ml": "e4a4175b2e6af07a650ff50a3ae33ab2d73405e10fed8afacde5abbe70fee2bd",
-    "lib/gateway_http.ml": "f0b9229a7131b62b3ea37212eb5410b0d20374a8aff30de1864217638fcd34d5",
-    "lib/gateway_media_token.ml": "40af5be2b56bee81bb388e46e06f340b832008053383c78a38f36d2afc385b45",
-    "lib/gateway_messages.ml": "8020b1f65afaf81a5f6d8079b0f09551448d562da7eb4c9dfc31830cf2222826",
+    "lib/gateway_http.ml": "bb3f613882274d240ceb0256eede332f08eb8aec2f6e706552784c416386e5bb",
+    "lib/gateway_media_token.ml": "c65bf6ebf35e32d7e00bc351e20832aa3d1a8d3d65d982065d4cad02599ae752",
+    "lib/gateway_messages.ml": "14afc0ea12687a0f7fe92d6a3cabfc043327768d298c0f2045b5221acc337fbc",
     "lib/gateway_response_headers.ml": "17abf0b5b549be974a592cd0e8d0fb23edcbb7a4443cf6c3a80e0d574d3b6152",
     "lib/gather.ml": "064894714ed0fee173fa2acef91dea1943308355974646153b8faec9d35292c8",
     "lib/gather_state.ml": "fb240d010377e1e2164a3560ced62a4fce56af2f05769b65a012b25f713a1234",
@@ -181,17 +181,17 @@
     "lib/hover_dwell.ml": "3c70cee22156d1ee46a85645c28e723b8458157d470a52634e0f6c80c78bf22f",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "6339ec623d841e8c60fa0a5be4cf8b112fd9465ec102c85ddc9d4bb893d558a8",
-    "lib/http_wire.ml": "659028f44f676c3e1ecb7a687a7ed68391c1fc712835dabd57ea67e2f40301ae",
-    "lib/http_wire.mli": "88a8de421d1e11d87a34e275d96f3ec105419e0d8551a4dbdd1ef8db01c2a349",
-    "lib/identifiers.ml": "f44942e4f74fc51ae3e3a442f197e7bf9e68ada672d4ff65244e1df67ae65caa",
+    "lib/http_wire.ml": "1d1fdce8191f8668b35d690b6dc0b388fd6859f7989c5766c78dbd536ca3fc06",
+    "lib/http_wire.mli": "b933999e8689882e6a05456f2bb0a6beba64831f392d716f9bc600b7d8787ffd",
+    "lib/identifiers.ml": "f856935c26de23f99f415257e0e1c251eba90f07ac0adbf0560386fa00da6801",
     "lib/identifiers.mli": "9ce21b12258837fa1fba8639835309eb0a47f3b33f488696eb6528ff4aa5bfa5",
     "lib/identity.ml": "e768cfbb04f401ca845f40103f72c816077716e9ae253043bcfe94aa62659862",
     "lib/inference_provider_keys.ml": "d8dbcf735dbccd8dec5f4f65068bc00a0d36ea60a775601c752898682ea7e43d",
-    "lib/job.ml": "7044b1524c154b454770b0f7243b6ec557a1251aba55c679db1f0577a9130de9",
+    "lib/job.ml": "9350433890c413dc3a26da3168f0bc4ac87d7ae5d9da8eb05ee4a3f03ed81717",
     "lib/job_filter.ml": "d0b6bff412af0031c187c9f667c7d75cbff5d486f48c24d34d6441e4d13e4c01",
     "lib/job_filter.mli": "b6990830290c4a2b5d24abce0d0da6f5138eb7abd7799cd8674b97e2918d9b42",
     "lib/jobs_budgets.ml": "1be15aac2710f311c4c32079dfbbac9f8f2e28576a06f6795bd96d80a749017b",
-    "lib/jobs_state.ml": "cfb73e322d4b4a6388b0d74dde8a25b493bab1eed19edb59e9638213b57c6d15",
+    "lib/jobs_state.ml": "3180e77d77121fd28db4a780240c522f2cf94418e8bedd18a6bfc8bb1f7ee8d1",
     "lib/jobs_state.mli": "ce5e21413041ad3279b75f493395a8e8bc82c380690cee181459fc7b23fbc925",
     "lib/jobs_storage.ml": "74b197068a009c19a5dc483b2f2a1433bfe10b28df98db621aca86026995e33f",
     "lib/json_scan.ml": "d5e34a0929189ae943218ecc8dcd6a82fd3a33c49edc8317ad503b51f055d1f0",
@@ -220,13 +220,13 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
-    "lib/mcp_tools.ml": "99f87a44c86490394bb34991ebf6fe4e086576d7de678f1621881a9740de4a32",
+    "lib/mcp_tools.ml": "6368a5edda504eebdf5f10fceb027633ace9719991099646985aa6f1be8893d8",
     "lib/media_facts.ml": "568464b29cdf65577bdebafc0f46743b322d213ad04e89637ec85a013c13e752",
     "lib/media_types.ml": "a9e28d8513a622682e2d45cdd3b96c7cdfbf863a1e4e0fe9cc979e1467a6514b",
     "lib/media_types.mli": "7be8e0b1bb37da703176f1b865b55ae67849a7325cb9187cbdf8a23f1e269ce4",
-    "lib/models.ml": "075f2f6674b364757fd179521742ba95372fd1b50ce31065ea68e2d116e1d913",
-    "lib/models.mli": "3369dfda25a4afacf61406e7a5d297d96d43fa9ca34e4b0f56d7e97e1c171483",
-    "lib/namespace_types.ml": "b1af34340d265b0369e5228e8013c658091d862aa9bf55cbd4f8c8e22e6cbee4",
+    "lib/models.ml": "84e452c6cdd24a65b0c167d28050589d2647c36a3de2fae65a59a2b7137c7135",
+    "lib/models.mli": "f31db4656e09c6dee84eacbf4bc7d0ef946d3107a84c63aa3238567ec385bc98",
+    "lib/namespace_types.ml": "e230e052b916a89120bbbaa3ba78196b611a319473833c887d88f7de0142734b",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
     "lib/oauth_facts.ml": "c700208e22f8861ffeb78ff17afe4554723b2d54a64a4f8d6a2aa53270cbf677",
@@ -236,28 +236,28 @@
     "lib/queued_job.ml": "5d046d147e63729114abc4567dc2ee15c2b0bd2e3648014ae56c52a90e7f9bb8",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "2eb6c9f248caa3e27b8dbd274b051b4f83e955189e141c5c44cce6608c9586ae",
-    "lib/records.mli": "8c8009cbe854096322e04841afcd5a8e1700db78e505a0b969988a574b196f50",
+    "lib/records.ml": "7f0329d7726fea87f469df0e71623185353e792086ca340fc01ccad92bcba9c8",
+    "lib/records.mli": "4fa5cfaa1172a7dbac5b1e9d908aae69ab6e79aafe198df5ab8aade67921ecf6",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
-    "lib/registry.ml": "dc5ab1c0ab510b9fddfa0779df161ded5e6004051e7f7361b7355210bf361a83",
+    "lib/registry.ml": "92ab0a773536042fd04236479c699998dc8a06a80afa71a3727234619488002f",
     "lib/registry.mli": "ab8fdc3dd83e831e88a9dc4fa95276cef07b5b4fadfd00dac4a195cb7666cfe6",
     "lib/registry_facts.ml": "69fc39a56bd695764e417897f56bbfd606afb74a356a7db61a22145d1aae6093",
     "lib/request_failure.ml": "c36adbb738a447df869eadc4498aa8f65015b948b82a71c806847243c0f4f44a",
     "lib/request_failure.mli": "eb31027842be1e89beff3c69e9d5cae587b032ffd7fe6f73ffd8eabef8bd3a7d",
-    "lib/request_outcome.ml": "cfa5c9f3ed280d8052a5ab8d9e93983c12fee8f94dfe990a0920033f054bbbb3",
-    "lib/request_outcome.mli": "f044bd50d8224b234a75471a4a4ef9698bf055f693def82452ad5d78d4e65687",
+    "lib/request_outcome.ml": "2f659c9aa85c9a99dadf7028013adea2efef9f071b501b4d1f75a1b83cc6c87c",
+    "lib/request_outcome.mli": "7e5e0d3a23561514400309c0795c0157af6f82498bf6ba66a138c828c8998380",
     "lib/resources.ml": "7b2101a7d49e0f6e329efacf3fcca24ebb2140842be15850a9fa64361da38999",
     "lib/resources.mli": "744200b663dd9927f9a136223385b9fa8dec0a8560f9227a9c5f8dd8624970ec",
     "lib/retry.ml": "34410ebc4ce59a05d35e4d10daab22269c9a44c182ab66227992cc72d2f73fe8",
-    "lib/retry.mli": "1abcadc663be07acc202a38bcad669ee3d500b4c47717c5ead0ff7f30d9a3773",
-    "lib/retry_rules.ml": "6de7a6f8ea42b72ad12452eb80565c6beeaac53a49f9f8568109cb1f8d2de9a5",
+    "lib/retry.mli": "c680a0bafb13652ed853f7244f9c9b93983d1480bfc396099fcd234cd673596d",
+    "lib/retry_rules.ml": "6f427d30c947fc33af5c426b6f60dda032ddd9d4038b92d647704d2c4ef9be69",
     "lib/running.ml": "d1e491aa088ca534f4668aa784ce843b98aea9c83b0dfe42c8f679dbb8c0cb03",
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "6888c32d6ec8a55396ce8eb7b9bb8b2cc52d0b7c80a31a4046ade203c3486cf6",
-    "lib/schema_texts.ml": "70630ed8df6feb7b0d6b5e3d3876e7e0a127ec6e97d39efea966d46728468bd2",
+    "lib/schema_shapes.ml": "0cd937afc2c2e25b48085246afcdaeb4cbfab748a98fecf206ea0a123fd7649c",
+    "lib/schema_texts.ml": "e2d80e443b7393cb791f9415470961d2714f65950d19e0f4cd78d19f1671c72b",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -270,7 +270,7 @@
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
     "lib/service_telemetry_telemetry.ml": "4fc0e6edfeb757729597cd2c43dd659d38b0260d9b36d0eb77298d9721797e1d",
-    "lib/service_texts.ml": "48c8e00c6856d3002d1eac90694bbfdfda1f33a621643da04cec8807b2772593",
+    "lib/service_texts.ml": "96e7eea73215c31dc0ed170c26818cf2fa8f97adc8635b4165986829f9b03c97",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -309,7 +309,7 @@
     "lib/telemetry.mli": "621a2b22cc1c772d6759995561e88c666d566da26e7fdfc026459912b0b5d6db",
     "lib/telemetry_facts.ml": "d63ab4eb9157d680864f2031f34920719b5e0fe77bfce33144fc4d324d5585a1",
     "lib/testing.ml": "771d35037c28fa2f1211e967276fec13efaa2954e3757df90858b2a1e8a57780",
-    "lib/testing.mli": "278db9e12320786f975466ecb3fb980ebeb2b5de72b32b7b175d622f791b4c11",
+    "lib/testing.mli": "a87ebf65f89841cbdbc2fc56ee4037bc12ae3a8d8e71057f1c01dc9494f693f8",
     "lib/testing_facts.ml": "70eb9bcbefcd44b2b1248d60257311867dfe62fa049663f05187a8f6d24ef8a4",
     "lib/text_encoding.ml": "905bc2c16c4fc1416236a3e2751e5d61627d6dddf431941e36e8f233f5589dad",
     "lib/text_encoding.mli": "60ca2f5b3a32d1c92e3ee786afb1ae8a38b893b3764052fb1b62897eb115da6e",
@@ -333,7 +333,7 @@
     "lib/xynolog.ml": "676398392e8cb24098a236d1d99e030e6334bc503504ef6956ee9c39ac1852ee",
     "lib/xynolog.mli": "cb11ed6b6586101eef86dc4264cb920e42c643e3bac269ff8f5fc84fc659c9fe",
     "lib/yield.ml": "7d4a12007beb55230f39a3651cd5dbc33359f216da439aec661912ec1e94e98d",
-    "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
+    "lib/yield.mli": "95d7586c395de2fb7735aa7e08ecd1cef1da4c6bf1a5b08c5300e8dcb9c1feb0",
     "lib/yield_state.ml": "522167aacfe71d082def2868fba07d08acaa61dd66f8ff9e55e61f799974156b",
     "lib/yield_state.mli": "e907af950156dadbd822c89f9a93004978c9023b1490df6f172ec32ed844324d",
     "probes/api_inventory.ml": "97b819335b2d6d55f2f4a7c73422ad4df34ca5e459fe4df300f01a0ff5efb36a",
@@ -9515,11 +9515,6 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Models.job_poll_options",
-      "declaration": "val job_poll_options : [ `JobPollOptions ] descriptor"
-    },
-    {
-      "kind": "value",
       "path": "Xynolog.Models.job_position",
       "declaration": "val job_position : [ `JobPosition ] descriptor"
     },
@@ -10002,6 +9997,11 @@
       "kind": "value",
       "path": "Xynolog.Models.media_types_registry",
       "declaration": "val media_types_registry : [ `MediaTypesRegistry ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.media_url",
+      "declaration": "val media_url : [ `MediaUrl ] descriptor"
     },
     {
       "kind": "value",
@@ -11863,31 +11863,6 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Job_poll_options",
-      "declaration": "module Job_poll_options :\n  sig\n    type t = { every_ms : int option; within_ms : int option; }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Job_poll_options.t",
-      "declaration": "type t = { every_ms : int option; within_ms : int option; }",
-      "representation": "record",
-      "fields": [
-        "every_ms",
-        "within_ms"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Job_poll_options.of_json",
-      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Job_poll_options.to_json",
-      "declaration": "val to_json : t -> Yojson.Safe.t"
-    },
-    {
-      "kind": "module",
       "path": "Xynolog.Records.Job_reached",
       "declaration": "module Job_reached :\n  sig\n    type t = {\n      completed_units : string list option;\n      unit_cursors :\n        (string * [ `UnitCursor ] Xynolog__.Models.t) list option;\n    }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
     },
@@ -11975,6 +11950,31 @@
     {
       "kind": "value",
       "path": "Xynolog.Records.Match_search_options.to_json",
+      "declaration": "val to_json : t -> Yojson.Safe.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Media_url",
+      "declaration": "module Media_url :\n  sig\n    type t = { url : string; expires_in_seconds : int; }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Media_url.t",
+      "declaration": "type t = { url : string; expires_in_seconds : int; }",
+      "representation": "record",
+      "fields": [
+        "url",
+        "expires_in_seconds"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Media_url.of_json",
+      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Media_url.to_json",
       "declaration": "val to_json : t -> Yojson.Safe.t"
     },
     {
@@ -16916,15 +16916,16 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Media_token_request",
-      "declaration": "module Media_token_request :\n  sig\n    type t = { resource_id : string; }\n    val of_model : [ `MediaTokenRequest ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `MediaTokenRequest ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Media_token_request :\n  sig\n    type t = { resource_id : string; checksum : string; }\n    val of_model : [ `MediaTokenRequest ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `MediaTokenRequest ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Media_token_request.t",
-      "declaration": "type t = { resource_id : string; }",
+      "declaration": "type t = { resource_id : string; checksum : string; }",
       "representation": "record",
       "fields": [
-        "resource_id"
+        "resource_id",
+        "checksum"
       ]
     },
     {
@@ -16945,15 +16946,16 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Media_token_response",
-      "declaration": "module Media_token_response :\n  sig\n    type t = { token : string; }\n    val of_model : [ `MediaTokenResponse ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `MediaTokenResponse ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Media_token_response :\n  sig\n    type t = { token : string; expires_in_seconds : int; }\n    val of_model : [ `MediaTokenResponse ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `MediaTokenResponse ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Media_token_response.t",
-      "declaration": "type t = { token : string; }",
+      "declaration": "type t = { token : string; expires_in_seconds : int; }",
       "representation": "record",
       "fields": [
-        "token"
+        "token",
+        "expires_in_seconds"
       ]
     },
     {
@@ -33350,17 +33352,17 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Conformance_step_backend",
-      "declaration": "module Conformance_step_backend :\n  sig\n    module Backend :\n      sig\n        type t =\n            Listen\n          | Emit\n          | Record\n          | Content\n          | Description\n          | Annotations\n          | Anchored_text\n          | Conversation\n          | Conversation_run\n          | Uploaded\n          | Added\n          | Refuse\n          | Unanswered\n          | Answer_lost\n          | Hold\n          | Release\n          | Rechunk\n          | Carry\n          | Cut\n          | Down\n          | Up\n          | Archivist\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      backend : Backend.t;\n      with_ : (string * Yojson.Raw.t) list option;\n      turned_away : Conformance_step_backend_turned_away.t option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "declaration": "module Conformance_step_backend :\n  sig\n    module Backend :\n      sig\n        type t =\n            Listen\n          | Emit\n          | Record\n          | Content\n          | Description\n          | Annotations\n          | Anchored_text\n          | Conversation\n          | Conversation_run\n          | Uploaded\n          | Added\n          | Address_opened\n          | Refuse\n          | Unanswered\n          | Answer_lost\n          | Hold\n          | Release\n          | Rechunk\n          | Carry\n          | Cut\n          | Down\n          | Up\n          | Archivist\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      backend : Backend.t;\n      with_ : (string * Yojson.Raw.t) list option;\n      turned_away : Conformance_step_backend_turned_away.t option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "module",
       "path": "Xynolog.Records.Conformance_step_backend.Backend",
-      "declaration": "module Backend :\n  sig\n    type t =\n        Listen\n      | Emit\n      | Record\n      | Content\n      | Description\n      | Annotations\n      | Anchored_text\n      | Conversation\n      | Conversation_run\n      | Uploaded\n      | Added\n      | Refuse\n      | Unanswered\n      | Answer_lost\n      | Hold\n      | Release\n      | Rechunk\n      | Carry\n      | Cut\n      | Down\n      | Up\n      | Archivist\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+      "declaration": "module Backend :\n  sig\n    type t =\n        Listen\n      | Emit\n      | Record\n      | Content\n      | Description\n      | Annotations\n      | Anchored_text\n      | Conversation\n      | Conversation_run\n      | Uploaded\n      | Added\n      | Address_opened\n      | Refuse\n      | Unanswered\n      | Answer_lost\n      | Hold\n      | Release\n      | Rechunk\n      | Carry\n      | Cut\n      | Down\n      | Up\n      | Archivist\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Conformance_step_backend.Backend.t",
-      "declaration": "type t =\n    Listen\n  | Emit\n  | Record\n  | Content\n  | Description\n  | Annotations\n  | Anchored_text\n  | Conversation\n  | Conversation_run\n  | Uploaded\n  | Added\n  | Refuse\n  | Unanswered\n  | Answer_lost\n  | Hold\n  | Release\n  | Rechunk\n  | Carry\n  | Cut\n  | Down\n  | Up\n  | Archivist",
+      "declaration": "type t =\n    Listen\n  | Emit\n  | Record\n  | Content\n  | Description\n  | Annotations\n  | Anchored_text\n  | Conversation\n  | Conversation_run\n  | Uploaded\n  | Added\n  | Address_opened\n  | Refuse\n  | Unanswered\n  | Answer_lost\n  | Hold\n  | Release\n  | Rechunk\n  | Carry\n  | Cut\n  | Down\n  | Up\n  | Archivist",
       "representation": "variant",
       "constructors": [
         "Listen",
@@ -33374,6 +33376,7 @@
         "Conversation_run",
         "Uploaded",
         "Added",
+        "Address_opened",
         "Refuse",
         "Unanswered",
         "Answer_lost",
@@ -33439,6 +33442,11 @@
         },
         {
           "name": "Added",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Address_opened",
           "fields": [],
           "unit": true
         },
@@ -40741,8 +40749,13 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Http_wire.unreadable",
+      "declaration": "val unreadable : ?status:int -> ?fault:Xynolog__.Fault.t -> string -> failure"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Http_wire.make",
-      "declaration": "val make :\n  timing:Xynolog__.Client_timing.transport ->\n  ?telemetry:Xynolog__.Telemetry.t ->\n  clock:Xynolog__.Clock.t ->\n  session:Xynolog__.Session.t ->\n  key:(unit -> string) ->\n  on_error:(failure -> unit) ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        query:(string * string) list ->\n        headers:(string * string) list ->\n        body:Eio.Flow.source_ty Eio.Resource.t ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  unit -> t"
+      "declaration": "val make :\n  timing:Xynolog__.Client_timing.transport ->\n  ?telemetry:Xynolog__.Telemetry.t ->\n  clock:Xynolog__.Clock.t ->\n  session:Xynolog__.Session.t ->\n  key:(unit -> string) ->\n  on_error:(failure -> unit) ->\n  gateway:string ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        query:(string * string) list ->\n        headers:(string * string) list ->\n        body:Eio.Flow.source_ty Eio.Resource.t ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  unit -> t"
     },
     {
       "kind": "value",
@@ -40803,8 +40816,8 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Http_wire.media_token",
-      "declaration": "val media_token : t -> Xynolog__.Identifiers.Resource_id.t -> string"
+      "path": "Xynolog.Http_wire.media_url",
+      "declaration": "val media_url :\n  t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  checksum:string -> Xynolog__.Records.Media_url.t"
     },
     {
       "kind": "value",
@@ -40918,7 +40931,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Request_outcome.unreadable",
-      "declaration": "val unreadable : string -> ('v, Xynolog__.Request_failure.t) result"
+      "declaration": "val unreadable :\n  ?fault:Xynolog__.Fault.t ->\n  string -> ('v, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "module",
@@ -42320,7 +42333,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.connect",
-      "declaration": "val connect :\n  client_timing:Xynolog__.Client_timing.client ->\n  transport_timing:Xynolog__.Client_timing.transport ->\n  ?telemetry:Xynolog__.Telemetry.t ->\n  ?persistence:Xynolog__.Storage_persister.persistence ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  session:Xynolog__.Session.t ->\n  client_id:string ->\n  key:(unit -> string) ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        query:(string * string) list ->\n        headers:(string * string) list ->\n        body:Eio.Flow.source_ty Eio.Resource.t ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  global:Xynolog__.Bus_registry.packed_channel list ->\n  on_event:((Xynolog__.Wire_stream.frame, Xynolog__.Wire_stream.refusal)\n            result -> unit) ->\n  unit -> t"
+      "declaration": "val connect :\n  client_timing:Xynolog__.Client_timing.client ->\n  transport_timing:Xynolog__.Client_timing.transport ->\n  ?telemetry:Xynolog__.Telemetry.t ->\n  ?persistence:Xynolog__.Storage_persister.persistence ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  session:Xynolog__.Session.t ->\n  client_id:string ->\n  key:(unit -> string) ->\n  gateway:string ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        query:(string * string) list ->\n        headers:(string * string) list ->\n        body:Eio.Flow.source_ty Eio.Resource.t ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  global:Xynolog__.Bus_registry.packed_channel list ->\n  on_event:((Xynolog__.Wire_stream.frame, Xynolog__.Wire_stream.refusal)\n            result -> unit) ->\n  unit -> t"
     },
     {
       "kind": "value",
@@ -42891,11 +42904,6 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Client.Job.poll_until_complete",
-      "declaration": "val poll_until_complete :\n  Xynolog__.Client_core.t ->\n  ?options:Xynolog__.Records.Job_poll_options.t ->\n  ?on_status:(Xynolog__.Records.Job.t -> unit) ->\n  Xynolog__.Identifiers.Job_id.t ->\n  (Xynolog__.Records.Job.t, Xynolog__.Request_failure.t) result"
-    },
-    {
-      "kind": "value",
       "path": "Xynolog.Client.Job.list",
       "declaration": "val list :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Records.Job_list_request.t ->\n  (Xynolog__.Records.Job_list_response.t, Xynolog__.Request_failure.t) result"
     },
@@ -42946,8 +42954,8 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Client.Auth.media_token",
-      "declaration": "val media_token :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (Xynolog__.Records.Media_token_response.t, Xynolog__.Request_failure.t)\n  result"
+      "path": "Xynolog.Client.Auth.media_url",
+      "declaration": "val media_url :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  string ->\n  (Xynolog__.Records.Media_url.t, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
@@ -43277,7 +43285,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Agent.sign_in",
-      "declaration": "val sign_in :\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  timing:Xynolog__.Client_timing.transport ->\n  service:Xynolog__.Service_token.service_token ->\n  key:(unit -> string) ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        query:(string * string) list ->\n        headers:(string * string) list ->\n        body:Eio.Flow.source_ty Eio.Resource.t ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  unit -> (t, error) result"
+      "declaration": "val sign_in :\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  timing:Xynolog__.Client_timing.transport ->\n  service:Xynolog__.Service_token.service_token ->\n  key:(unit -> string) ->\n  gateway:string ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        query:(string * string) list ->\n        headers:(string * string) list ->\n        body:Eio.Flow.source_ty Eio.Resource.t ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  unit -> (t, error) result"
     },
     {
       "kind": "value",
@@ -43578,11 +43586,6 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Job.poll_until_complete",
-      "declaration": "val poll_until_complete :\n  Xynolog__.Client_core.t ->\n  ?options:Xynolog__.Records.Job_poll_options.t ->\n  ?on_status:(Xynolog__.Records.Job.t -> unit) ->\n  Xynolog__.Identifiers.Job_id.t ->\n  (Xynolog__.Records.Job.t, Xynolog__.Request_failure.t) result"
-    },
-    {
-      "kind": "value",
       "path": "Xynolog.Job.list",
       "declaration": "val list :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Records.Job_list_request.t ->\n  (Xynolog__.Records.Job_list_response.t, Xynolog__.Request_failure.t) result"
     },
@@ -43635,8 +43638,8 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Auth.media_token",
-      "declaration": "val media_token :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (Xynolog__.Records.Media_token_response.t, Xynolog__.Request_failure.t)\n  result"
+      "path": "Xynolog.Auth.media_url",
+      "declaration": "val media_url :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  string ->\n  (Xynolog__.Records.Media_url.t, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
@@ -45483,16 +45486,6 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Client_timing.job_poll_ms",
-      "declaration": "val job_poll_ms : int"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Client_timing.job_poll_timeout_ms",
-      "declaration": "val job_poll_timeout_ms : int"
-    },
-    {
-      "kind": "value",
       "path": "Xynolog.Client_timing.generation_stall_floor_ms",
       "declaration": "val generation_stall_floor_ms : int"
     },
@@ -45594,13 +45587,12 @@
     {
       "kind": "type",
       "path": "Xynolog.Client_timing.client",
-      "declaration": "type client = {\n  bus_request_timeout_ms : int;\n  invalidation_window_ms : int;\n  job_silence_ms : int;\n  job_status_poll_ms : int;\n}",
+      "declaration": "type client = {\n  bus_request_timeout_ms : int;\n  invalidation_window_ms : int;\n  job_ask_again_ms : int;\n}",
       "representation": "record",
       "fields": [
         "bus_request_timeout_ms",
         "invalidation_window_ms",
-        "job_silence_ms",
-        "job_status_poll_ms"
+        "job_ask_again_ms"
       ]
     },
     {
@@ -47407,12 +47399,13 @@
     {
       "kind": "type",
       "path": "Xynolog.Service_tables.Gateway_media_token.claims",
-      "declaration": "type claims = { purpose : string; iss : string; sub : string; }",
+      "declaration": "type claims = {\n  purpose : string;\n  iss : string;\n  sub : string;\n  checksum : string;\n}",
       "representation": "record",
       "fields": [
         "purpose",
         "iss",
-        "sub"
+        "sub",
+        "checksum"
       ]
     },
     {
@@ -51607,6 +51600,11 @@
       "kind": "value",
       "path": "Xynolog.Service_texts.gateway_media_token_claims_sub",
       "declaration": "val gateway_media_token_claims_sub : resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_media_token_claims_checksum",
+      "declaration": "val gateway_media_token_claims_checksum : checksum:string -> string"
     },
     {
       "kind": "value",

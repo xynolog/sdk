@@ -142,13 +142,14 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
       did: try UserId("did:web:kb.test:users:person"), email: nil, name: nil, image: nil,
       domain: "kb.test")
   }
-  func getMediaToken(_ resource: ResourceId) async throws -> MediaTokenResponse {
+  func getMediaUrl(_ resource: ResourceId, checksum: String) async throws -> MediaUrl {
     storage.withLock {
       $0.calls.append(
         Call(
-          via: "gateway", name: "getMediaToken", payload: ["resourceId": .string(resource.value)]))
+          via: "gateway", name: "getMediaUrl",
+          payload: ["resourceId": .string(resource.value), "checksum": .string(checksum)]))
     }
-    return MediaTokenResponse(token: "media-token")
+    return MediaUrl(url: "http://kb.test/the-picture", expiresInSeconds: 90)
   }
   func getProtectedResourceMetadata() async throws -> ProtectedResourceMetadata {
     storage.withLock {
@@ -619,12 +620,6 @@ private let callsByName:
     "job.status": { client, args in
       try await encoded(client.job.status(decoded(JobId.self, required(args, "jobId"))))
     },
-    "job.pollUntilComplete": { client, args in
-      try await encoded(
-        client.job.pollUntilComplete(
-          decoded(JobId.self, required(args, "jobId")),
-          options: args["options"].map { try decoded(JobPollOptions.self, $0) }))
-    },
     "job.list": { client, args in
       try await encoded(client.job.list(decoded(JobListRequest.self, required(args, "page"))))
     },
@@ -739,9 +734,11 @@ private let callsByName:
       return nil
     },
     "auth.me": { client, _ in try await encoded(#require(client.auth).me()) },
-    "auth.mediaToken": { client, args in
+    "auth.mediaUrl": { client, args in
       try await encoded(
-        #require(client.auth).mediaToken(decoded(ResourceId.self, required(args, "resourceId"))))
+        #require(client.auth).mediaUrl(
+          resourceId: decoded(ResourceId.self, required(args, "resourceId")),
+          checksum: required(args, "checksum").text))
     },
     "auth.protectedResourceMetadata": { client, _ in
       try await encoded(#require(client.auth).protectedResourceMetadata())

@@ -3,7 +3,8 @@
    includes): the methods the operations use; each operation as a Route
    constant named for its operationId, with its method, path and media
    types; each header it is asked with and each it answers with as a
-   constant; each query parameter as a constant; the members of each upload,
+   constant; each query parameter as a constant, a credential's by its
+   security scheme; the members of each upload,
    a variant each, with the name each is sent under and whether every upload sends it; and
    the client secret form, its fixed members as they are and the others the
    account's, in the schema's order; and the media type of each text a model
@@ -68,15 +69,15 @@ let header way h =
 
 let field_variant (f : Model.upload_field) = Text.pascal f.field
 
-let query p =
+let query (called, name) =
   R.Const
     {
       doc = [];
       attrs = [];
       vis = Pub;
-      name = "QUERY_" ^ Text.upper_snake p;
+      name = "QUERY_" ^ Text.upper_snake called;
       ty = R.str_ty;
-      value = R.Str p;
+      value = R.Str name;
     }
 
 let upload_fields (u : Model.upload) =
@@ -258,7 +259,7 @@ let file (m : Model.t) =
         @ List.concat_map (fun r -> [ route r; R.Blank ]) m.routes
         @ List.map (header "REQUEST") m.asked
         @ List.map (header "RESPONSE") m.answered
-        @ List.map query m.queried
+        @ List.map query (Model.query_parameters m)
         @ List.concat_map (fun u -> R.Blank :: upload_fields u) m.uploads
         @ [ R.Blank; client_secret_form m; R.Blank; given_text_format m ]);
   }

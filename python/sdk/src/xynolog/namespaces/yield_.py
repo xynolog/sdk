@@ -41,7 +41,7 @@ __all__ = ["YieldNamespace", "generation_stall_deadline_ms"]
 
 
 def generation_stall_deadline_ms(max_tokens: int | None) -> int:
-    """How long a followed generation may say nothing before its follower gives up on it.
+    """How long a followed generation may run and say nothing before its follower gives up on it.
 
     A floor, and a wait that grows with the length asked for: a generation
     says nothing while its model writes, so the silence it is allowed depends
@@ -110,9 +110,11 @@ class YieldNamespace:
 
         The context's focus says what the job is about, so the job names no
         resource. An option of `params` given as `None` is an option not
-        given. A follower that hears nothing for `stall_deadline_ms`, or for
+        given. A follower that hears nothing of a job that runs for
+        `stall_deadline_ms`, or for
         `generation_stall_deadline_ms(params.max_tokens)` when none is
-        stated, asks for that job to be cancelled and ends as stalled.
+        stated, asks for that job to be cancelled and ends as stalled. The
+        time a job waits for a worker is not counted.
         """
         within = generation_stall_deadline_ms(params.max_tokens) if stall_deadline_ms is None else stall_deadline_ms
         create = YieldJobCreateCommand(job_type="yield", params=stated(params))

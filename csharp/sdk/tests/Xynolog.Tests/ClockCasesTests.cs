@@ -35,7 +35,7 @@ public sealed class ClockCasesTests
     private static readonly DateTimeOffset Began = DateTimeOffset.FromUnixTimeSeconds(2000000000);
     private static readonly ResourceId Resource = ResourceId.Parse("res-1");
 
-    /// <summary>A running job as the queue holds it: what a claim is answered with, and an ask for its status.</summary>
+    /// <summary>A running job as the queue holds it: what a claim is answered with.</summary>
     private const string RunningJob = """{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}""";
 
     private static readonly IReadOnlyDictionary<ClientClockCasesSubject, Build> Subjects = new Dictionary<ClientClockCasesSubject, Build>
@@ -52,13 +52,10 @@ public sealed class ClockCasesTests
         [ClientClockCasesSubject.Discovery] = DiscoveryAsync,
         [ClientClockCasesSubject.InvalidationWindow] = InvalidationWindowAsync,
         [ClientClockCasesSubject.SaveDebounce] = SaveDebounceAsync,
-        [ClientClockCasesSubject.JobFollower] = JobFollowerAsync,
         [ClientClockCasesSubject.UnansweredRequest] = UnansweredRequestAsync,
         [ClientClockCasesSubject.UnansweredEmit] = UnansweredEmitAsync,
         [ClientClockCasesSubject.RefusedBusRequest] = RefusedBusRequestAsync,
         [ClientClockCasesSubject.TimedOutBusRequest] = TimedOutBusRequestAsync,
-        [ClientClockCasesSubject.JobPoll] = JobPollAsync,
-        [ClientClockCasesSubject.JobPollTimeout] = JobPollTimeoutAsync,
         [ClientClockCasesSubject.RefusedAgentSignIn] = RefusedAgentSignInAsync,
         [ClientClockCasesSubject.UnreachableAgentSignIn] = UnreachableAgentSignInAsync,
         [ClientClockCasesSubject.RefusedAgentGrant] = RefusedAgentGrantAsync,
@@ -454,67 +451,6 @@ public sealed class ClockCasesTests
             cache.Set(Resource, Read<ResourceDescriptor>($$"""{"@context":"https://schema.org/","@id":"res-1","name":"{{++changes}}","representations":[]}"""));
             return Task.CompletedTask;
         }));
-    }
-
-    private static Task<Subject> JobFollowerAsync(ClientClockCasesGiven? given, Case play)
-    {
-        var create = BusOperations.JobCreate.Request.Name;
-        var status = BusOperations.JobStatusRequested.Request.Name;
-        var queue = play.Keep(new FaultyTransport(respond: (operation, _) =>
-            operation == create ? Parsed("""{"jobId":"job-1"}""")
-            : operation == status ? Parsed(RunningJob)
-            : throw Unscripted(operation), timeProvider: play.Clock));
-        var http = play.Keep(new HttpClient(queue, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
-        var client = play.Keep(new XynologClient(GatewayUrl, new ClientTiming(), new TransportTiming(), "a-token", http, play.Clock, play.Random));
-        var highlighting = Read<MarkJobParams>("""{"motivation":"highlighting"}""");
-        play.Running(async stop =>
-        {
-            await foreach (var _ in client.Mark.Delegate(Resource, highlighting).WithCancellation(stop)) { }
-        });
-        var progressed = new BusFrame
-        {
-            Channel = BusChannels.JobReportProgress.Name,
-            Payload = Parsed("""{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":10,"progress":{"percentage":10}}"""),
-        };
-        return Task.FromResult(new Subject(() => Sent(queue, status), () =>
-        {
-            queue.Deliver(progressed);
-            return Task.CompletedTask;
-        }));
-    }
-
-    /// <summary>A job's pollUntilComplete, naming no interval and no limit, set going as the case begins, over a queue
-    /// that answers every ask of the job's status with the job running.</summary>
-    private static (FaultyTransport Queue, Task Polled) PolledJob(Case play)
-    {
-        var queue = play.Keep(new FaultyTransport(respond: (operation, _) => operation == BusOperations.JobStatusRequested.Request.Name
-            ? Parsed(RunningJob)
-            : throw Unscripted(operation), timeProvider: play.Clock));
-        var http = play.Keep(new HttpClient(queue, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
-        var client = play.Keep(new XynologClient(GatewayUrl, new ClientTiming(), new TransportTiming(), "a-token", http, play.Clock, play.Random));
-        return (queue, play.Running(stop => client.Job.PollUntilCompleteAsync(JobId.Parse("job-1"), cancellation: stop)));
-    }
-
-    private static Task<Subject> JobPollAsync(ClientClockCasesGiven? given, Case play)
-    {
-        var (queue, polled) = PolledJob(play);
-        return Task.FromResult(new Subject(() =>
-        {
-            // How it fails is what jobPollTimeout counts.
-            if (polled.IsCompletedSuccessfully) throw new CaseFailed("the poll ended with the job running");
-            return Sent(queue, BusOperations.JobStatusRequested.Request.Name);
-        }, null));
-    }
-
-    private static Task<Subject> JobPollTimeoutAsync(ClientClockCasesGiven? given, Case play)
-    {
-        var (_, polled) = PolledJob(play);
-        return Task.FromResult(new Subject(() =>
-        {
-            if (!polled.IsCompleted) return 0;
-            if (polled.Exception?.InnerException is BusRequestError { Code: "bus.timeout" }) return 1;
-            throw new CaseFailed($"the poll ended otherwise: {polled.Status}, {polled.Exception?.InnerException?.Message}");
-        }, null));
     }
 
     // ── What a case is played with ──────────────────────────────────────────

@@ -2564,9 +2564,6 @@ extension ProtocolData {
     case handoffLinger = "handoffLinger"
     case heldJobStall = "heldJobStall"
     case invalidationWindow = "invalidationWindow"
-    case jobFollower = "jobFollower"
-    case jobPoll = "jobPoll"
-    case jobPollTimeout = "jobPollTimeout"
     case refusedAccountToken = "refusedAccountToken"
     case refusedAgentGrant = "refusedAgentGrant"
     case refusedAgentSignIn = "refusedAgentSignIn"
@@ -3066,23 +3063,6 @@ extension ProtocolData {
       try c.encode(self.payload, as: "payload")
     }
   }
-  /// `queue_reply` of the model `client_state_units`.
-  public struct ClientStateUnitsQueueReply: Codable, Sendable, Hashable {
-    public let queueReply: String
-    public let response: JSONValue
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(
-        ["queueReply", "response"], in: "ProtocolData.ClientStateUnitsQueueReply")
-      self.queueReply = try c.value("queueReply")
-      self.response = try c.value("response")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.queueReply, as: "queueReply")
-      try c.encode(self.response, as: "response")
-    }
-  }
   /// `invoke` of the model `client_state_units`.
   public struct ClientStateUnitsInvoke: Codable, Sendable, Hashable {
     public let invoke: String
@@ -3340,7 +3320,6 @@ extension ProtocolData {
     case say(ClientStateUnitsSay)
     case deliver(ClientStateUnitsDeliver)
     case answer(ClientStateUnitsAnswer)
-    case queueReply(ClientStateUnitsQueueReply)
     case invoke(ClientStateUnitsInvoke)
     case pass(ClientStateUnitsStepsItemPass)
     case dispose(ClientStateUnitsDispose)
@@ -3373,11 +3352,6 @@ extension ProtocolData {
         UnionSignature(
           kind: .object, required: ["answer", "nth", "reply", "payload"],
           allowed: ["answer", "nth", "reply", "payload"], fixed: [], values: nil)
-      ],
-      [
-        UnionSignature(
-          kind: .object, required: ["queueReply", "response"], allowed: ["queueReply", "response"],
-          fixed: [], values: nil)
       ],
       [
         UnionSignature(
@@ -3446,10 +3420,6 @@ extension ProtocolData {
           ("say", { decoder in try Self.say(ClientStateUnitsSay(from: decoder)) }),
           ("deliver", { decoder in try Self.deliver(ClientStateUnitsDeliver(from: decoder)) }),
           ("answer", { decoder in try Self.answer(ClientStateUnitsAnswer(from: decoder)) }),
-          (
-            "queueReply",
-            { decoder in try Self.queueReply(ClientStateUnitsQueueReply(from: decoder)) }
-          ),
           ("invoke", { decoder in try Self.invoke(ClientStateUnitsInvoke(from: decoder)) }),
           ("pass", { decoder in try Self.pass(ClientStateUnitsStepsItemPass(from: decoder)) }),
           ("dispose", { decoder in try Self.dispose(ClientStateUnitsDispose(from: decoder)) }),
@@ -3487,7 +3457,6 @@ extension ProtocolData {
       case .say(let value): try value.encode(to: encoder)
       case .deliver(let value): try value.encode(to: encoder)
       case .answer(let value): try value.encode(to: encoder)
-      case .queueReply(let value): try value.encode(to: encoder)
       case .invoke(let value): try value.encode(to: encoder)
       case .pass(let value): try value.encode(to: encoder)
       case .dispose(let value): try value.encode(to: encoder)

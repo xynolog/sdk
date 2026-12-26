@@ -290,24 +290,9 @@ public protocol JobNamespaceProtocol: Sendable {
   func conclude() -> Typed<JobConclusion>
   func announce() -> Typed<JobAnnouncement>
   func status(_ jobId: JobId) async throws -> Job
-  func pollUntilComplete(
-    _ jobId: JobId, options: JobPollOptions?, onStatus: (@Sendable (Job) -> Void)?
-  ) async throws -> Job
   func list(_ page: JobListRequest) async throws -> JobListResponse
   func cancel(_ jobId: JobId) async throws -> Bool
   func claim(_ options: ClaimOptions) -> Claims
-}
-
-extension JobNamespaceProtocol {
-  public func pollUntilComplete(_ jobId: JobId, options: JobPollOptions?) async throws -> Job {
-    try await pollUntilComplete(jobId, options: options, onStatus: nil)
-  }
-  public func pollUntilComplete(_ jobId: JobId, onStatus: (@Sendable (Job) -> Void)?) async throws
-    -> Job
-  { try await pollUntilComplete(jobId, options: nil, onStatus: onStatus) }
-  public func pollUntilComplete(_ jobId: JobId) async throws -> Job {
-    try await pollUntilComplete(jobId, options: nil, onStatus: nil)
-  }
 }
 
 /// Running a model over a conversation: what is recorded of a run before the model is asked, of each tool it calls before that is run, and of a run that ends with no answer. A run that answers is ended by its turn (`yield.message`).
@@ -407,7 +392,7 @@ extension ConversationNamespaceProtocol {
 /// The gateway's view of who is signed in. Present when the client was given a gateway.
 public protocol AuthNamespaceProtocol: Sendable {
   func me() async throws -> UserResponse
-  func mediaToken(_ resourceId: ResourceId) async throws -> MediaTokenResponse
+  func mediaUrl(resourceId: ResourceId, checksum: String) async throws -> MediaUrl
   func protectedResourceMetadata() async throws -> ProtectedResourceMetadata
 }
 

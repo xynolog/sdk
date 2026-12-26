@@ -102,7 +102,7 @@ public sealed class JobsStateUnit : IStateUnit
                 State.Set(State.Value with { Failure = error });
             }
             if (error is not IRequestFailure failure || !ProtocolFacts.RetryFollow(failure.RequestFailureCode)) return;
-            await Task.Delay(TimeSpan.FromMilliseconds(client.Timing.JobStatusPollMs), client.Transport.Clock, asked.Token).ConfigureAwait(Spawning.Captures);
+            await Task.Delay(TimeSpan.FromMilliseconds(client.Timing.JobAskAgainMs), client.Transport.Clock, asked.Token).ConfigureAwait(Spawning.Captures);
             lock (work.Gate)
                 if (work.Active && asking == asked) List();
         }

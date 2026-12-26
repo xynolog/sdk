@@ -1,6 +1,7 @@
 (* What the gateway's HTTP model reads of an operation's upload, each form it
-   refuses, the names it takes as one, and which of an upload's members the
-   Haskell SDK's models take for files. *)
+   refuses, the names it takes as one, what each SDK calls the names of a
+   query, and which of an upload's members the Haskell SDK's models take for
+   files. *)
 
 open Xynolog_codegen
 module M = Gateway_http.Model
@@ -14,7 +15,8 @@ let or_fail = function
       Alcotest.fail
         (String.concat "\n" (List.map Decode.error_to_string errors))
 
-let { Protocol.spec; _ } = or_fail Pinned.protocol
+let protocol = or_fail Pinned.protocol
+let spec = protocol.spec
 
 (* Protocol's upload of a resource, its form's schema given as [form] says of
    the one it states. *)
@@ -107,6 +109,110 @@ let names =
     named "a query parameter is one only as it is written" Query
       [ "Checksum"; "checksum" ]
       [ "checksum"; "Checksum"; "checksum" ];
+  ]
+
+(* Each SDK's names of what goes in a query, of a document that sends the
+   media token as [ticket], and another key in a header: a constant is called
+   for the token's security scheme, and holds the name the document gives the
+   parameter. The header's is no query parameter. *)
+let queries =
+  let sent = function
+    | scheme, Openapi.Api_key key ->
+        [
+          ( "signature",
+            Openapi.Api_key { key with in_ = Header; name = "x-signature" } );
+          (scheme, Openapi.Api_key { key with name = "ticket" });
+        ]
+    | other -> [ other ]
+  in
+  let gateway = spec.gateway in
+  let components = gateway.components in
+  let security_schemes = List.concat_map sent components.security_schemes in
+  let files =
+    or_fail
+      (Gateway_http.files ~root:""
+         {
+           protocol with
+           spec =
+             {
+               spec with
+               gateway =
+                 {
+                   gateway with
+                   components = { components with security_schemes };
+                 };
+             };
+         })
+  in
+  let sends sdk path expected =
+    case (sdk ^ " sends each query parameter by the document's name") (fun () ->
+        match List.find_opt (fun (f : Output.file) -> f.path = path) files with
+        | None -> Alcotest.failf "the group writes no %s" path
+        | Some { text; _ } ->
+            List.iter
+              (fun sub ->
+                if List.length (Text.split ~sub text) < 2 then
+                  Alcotest.failf "%s lacks\n%s" path sub)
+              expected)
+  in
+  [
+    sends "Go" "go/gatewayhttp_gen.go"
+      [ "\tqueryChecksum = \"checksum\"\n"; "\tMediaTokenQuery = \"ticket\"\n" ];
+    sends "TypeScript" "typescript/core/src/gateway-http.ts"
+      [ "checksum: 'checksum'"; "mediaToken: { in: 'query', name: 'ticket' }" ];
+    sends "Python" "python/sdk/src/xynolog/http/gateway_http.py"
+      [
+        "    \"QUERY_CHECKSUM\",\n    \"QUERY_MEDIA_TOKEN\",\n";
+        "\n\
+         QUERY_CHECKSUM: Final = \"checksum\"\n\
+         QUERY_MEDIA_TOKEN: Final = \"ticket\"\n";
+      ];
+    sends "Rust" "rust/sdk/src/generated/gateway_http.rs"
+      [
+        "\n\
+         pub const QUERY_CHECKSUM: &str = \"checksum\";\n\
+         pub const QUERY_MEDIA_TOKEN: &str = \"ticket\";\n";
+      ];
+    sends "Swift" "swift/sdk/Sources/Xynolog/Generated/GatewayHTTP.swift"
+      [
+        "\n\
+         public enum GatewayQueryParameter {\n\
+        \  public static let checksum = \"checksum\"\n\
+        \  public static let mediaToken = \"ticket\"\n\
+         }\n";
+      ];
+    sends "Kotlin" "kotlin/sdk/src/generated/kotlin/xynolog/http/GatewayHttp.kt"
+      [
+        "\n\
+         internal const val QUERY_CHECKSUM = \"checksum\"\n\
+         internal const val QUERY_MEDIA_TOKEN = \"ticket\"\n";
+      ];
+    sends "C#" "csharp/sdk/src/Xynolog/Generated/GatewayHttp.g.cs"
+      [
+        "\n\
+         internal static class GatewayQueryParameter\n\
+         {\n\
+        \    internal const string Checksum = \"checksum\";\n\
+        \    internal const string MediaToken = \"ticket\";\n\
+         }\n";
+      ];
+    sends "Haskell"
+      "haskell/sdk/generated/Xynolog/Internal/Generated/GatewayQueryParameter.hs"
+      [
+        "\n\
+         queryChecksum :: ByteString\n\
+         queryChecksum = \"checksum\"\n\n\
+         queryMediaToken :: ByteString\n\
+         queryMediaToken = \"ticket\"\n";
+      ];
+    sends "OCaml" "ocaml/sdk/lib/gateway_http.ml"
+      [
+        "\n\
+         module Query_parameter = struct\n\
+        \  let checksum = \"checksum\"\n\
+        \  let media_token = \"ticket\"\n\
+         end\n";
+      ];
   ]
 
 let files =
@@ -214,6 +320,7 @@ let () =
     [
       ("uploads", uploads);
       ("names", names);
+      ("queries", queries);
       ("files", files);
       ("paths", paths);
       ("keyed", keyed);

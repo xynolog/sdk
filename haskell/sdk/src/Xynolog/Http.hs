@@ -25,7 +25,6 @@ import Xynolog.Internal.Http qualified as Internal
 import Xynolog.Internal.HttpActor (runActor)
 import Xynolog.Internal.HttpContent (newContent)
 import Xynolog.Transport qualified as Transport
-import Xynolog.Types
 
 data HttpTransport = HttpTransport Internal.Http ContentTransport GatewayOperations
 
@@ -38,7 +37,7 @@ newHttpTransport options = do
         GatewayOperations
           { getCurrentUser = \override -> Internal.json http GetCurrentUser override (maybe Internal.AsTheRuleSays (const Internal.OnlyUnanswered) override) empty,
             getCurrentUserOnce = Internal.jsonOnce http GetCurrentUser,
-            getMediaToken = \resource -> Internal.json http CreateMediaToken Nothing Internal.AsTheRuleSays (MediaTokenRequest resource),
+            getMediaUrl = Internal.mediaUrl http,
             getProtectedResourceMetadata = Internal.json http GetProtectedResourceMetadata Nothing Internal.AsTheRuleSays empty,
             healthCheck = Internal.json http GetHealth Nothing Internal.AsTheRuleSays empty,
             getStatus = Internal.json http GetStatus Nothing Internal.AsTheRuleSays empty

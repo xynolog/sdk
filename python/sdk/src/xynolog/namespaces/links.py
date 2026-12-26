@@ -16,14 +16,13 @@ __all__ = ["Links"]
 
 @final
 class Links:
-    """The client's transport, the bus over it, the client's own bus, the waits the client keeps, and the tasks it runs."""
+    """The client's transport, the bus over it, the client's own bus, the wait a followed job keeps, and the tasks it runs."""
 
-    def __init__(self, *, transport: Transport, wire: Bus, own: EventBus, job_silence_ms: int, job_status_poll_ms: int) -> None:
+    def __init__(self, *, transport: Transport, wire: Bus, own: EventBus, job_ask_again_ms: int) -> None:
         self.transport: Final = transport
         self.wire: Final = wire
         self.own: Final = own
-        self.job_silence_ms: Final = job_silence_ms
-        self.job_status_poll_ms: Final = job_status_poll_ms
+        self.job_ask_again_ms: Final = job_ask_again_ms
         self._tasks: Final[set[asyncio.Task[object]]] = set()
 
     async def request[Q: WireModel, R: WireModel, F: WireModel](self, operation: Operation[Q, R, F], payload: Q) -> R:

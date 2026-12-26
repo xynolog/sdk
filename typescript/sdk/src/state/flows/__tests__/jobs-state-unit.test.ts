@@ -65,9 +65,9 @@ describe('JobsStateUnit — what a case cannot state', () => {
     client.dispose();
   });
 
-  it("waits the client's own jobStatusPollMs to list again", async () => {
+  it("waits the client's own jobAskAgainMs to list again", async () => {
     const { client, listings } = everyJob(unavailable, {
-      jobStatusPollMs: 17_000,
+      jobAskAgainMs: 17_000,
     });
     const unit = createJobsStateUnit(client);
     await vi.advanceTimersByTimeAsync(0);

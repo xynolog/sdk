@@ -389,8 +389,8 @@ class Wire:
     async def current_user(self, _: int, __: Arguments) -> JsonValue:
         return _answered(await self._opened().get_current_user())
 
-    async def media_token(self, _: int, args: Arguments) -> JsonValue:
-        return _answered(await self._opened().get_media_token(identifier(args, "resource", ResourceId)))
+    async def media_url(self, _: int, args: Arguments) -> JsonValue:
+        return _answered(await self._opened().get_media_url(identifier(args, "resource", ResourceId), text(args, "checksum")))
 
     async def protected_resource_metadata(self, _: int, __: Arguments) -> JsonValue:
         return _answered(await self._opened().get_protected_resource_metadata())
@@ -434,7 +434,7 @@ class Wire:
             "health": Operation(self.health),
             "status": Operation(self.status),
             "current-user": Operation(self.current_user),
-            "media-token": Operation(self.media_token),
+            "media-url": Operation(self.media_url),
             "protected-resource-metadata": Operation(self.protected_resource_metadata),
             "sync": Operation(self.sync, in_turn=True),
         }

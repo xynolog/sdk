@@ -894,6 +894,13 @@ public func gatewayMediaTokenClaimsSub(resourceId: String) -> String {
   return [resourceId].joined()
 }
 
+/// Its claims beside `iat` and `exp`, each filled as the table says.
+///
+/// protocol/specs/src/gateway/media-token.json, /claims/checksum.
+public func gatewayMediaTokenClaimsChecksum(checksum: String) -> String {
+  return [checksum].joined()
+}
+
 /// A protected operation, asked with no credential: no `Authorization` header, a scheme that is not `Bearer`, a `Bearer` with no token, or a media token anywhere it is not accepted.
 ///
 /// protocol/specs/src/gateway/messages.json, /messages/0/error.
@@ -908,7 +915,7 @@ public func gatewayMessagesMessagesRefusedToken() -> String {
   return "Invalid token"
 }
 
-/// A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base, of another resource, or not one.
+/// A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base, of another resource, of another file than the read names or on a read that names none, or not one.
 ///
 /// protocol/specs/src/gateway/messages.json, /messages/2/error.
 public func gatewayMessagesMessagesRefusedMediaToken() -> String {

@@ -295,11 +295,6 @@ export interface JobNamespace {
   status: (
     jobId: components['schemas']['JobId'],
   ) => Promise<components['schemas']['Job']>;
-  pollUntilComplete: (
-    jobId: components['schemas']['JobId'],
-    options?: records['JobPollOptions'],
-    onStatus?: (value: components['schemas']['Job']) => void,
-  ) => Promise<components['schemas']['Job']>;
   list: (
     page: components['schemas']['JobListRequest'],
   ) => Promise<components['schemas']['JobListResponse']>;
@@ -353,9 +348,10 @@ export interface ConversationNamespace {
  */
 export interface AuthNamespace {
   me: () => Promise<components['schemas']['UserResponse']>;
-  mediaToken: (
+  mediaUrl: (
     resourceId: components['schemas']['ResourceId'],
-  ) => Promise<components['schemas']['MediaTokenResponse']>;
+    checksum: string,
+  ) => Promise<records['MediaUrl']>;
   protectedResourceMetadata: () => Promise<
     components['schemas']['ProtectedResourceMetadata']
   >;

@@ -579,14 +579,16 @@ GATEWAY_MEDIA_TOKEN: Final = GatewayMediaToken.model_validate_json(
     "ces/{id}` takes in its `token` query parameter. It is a JSON Web Token with `hea"
     "der`, signed by HS256 with the first key of the gateway's `JWT_SECRET` ring, whi"
     "ch signs nothing else; it is accepted under any key of the ring. Its claims are "
-    "`claims`, with `{domain}` the domain the gateway's document names and `{resource"
-    "Id}` the resource it was asked for, and `iat`, the second it was minted, and `ex"
-    "p`, `lifetimeSeconds` later. The gateway accepts one with no leeway on `exp`, wh"
-    "ose `purpose`, `iss` and `sub` are these, and `sub` the resource the path names;"
-    " anything else is refused (definitions/tables/gateway/messages.ml, `refused-medi"
-    'a-token`), and anywhere else a media token is no credential.","header":{"alg":"H'
-    'S256","typ":"JWT"},"claims":{"purpose":"media","iss":"{domain}","sub":"{resource'
-    'Id}"},"lifetimeSeconds":300}'
+    "`claims`, with `{domain}` the domain the gateway's document names, `{resourceId}"
+    "` the resource it was asked for and `{checksum}` the checksum of the one file of"
+    " it that it was asked for, and `iat`, the second it was minted, and `exp`, `life"
+    "timeSeconds` later. The gateway accepts one with no leeway on `exp`, whose `purp"
+    "ose`, `iss`, `sub` and `checksum` are these, `sub` the resource the path names a"
+    "nd `checksum` the one the query names; anything else is refused (definitions/tab"
+    "les/gateway/messages.ml, `refused-media-token`), and anywhere else a media token"
+    ' is no credential.","header":{"alg":"HS256","typ":"JWT"},"claims":{"purpose":"me'
+    'dia","iss":"{domain}","sub":"{resourceId}","checksum":"{checksum}"},"lifetimeSec'
+    'onds":3600}'
 )
 """protocol/specs/src/gateway/media-token.json, read as `GatewayMediaToken`."""
 
@@ -610,100 +612,101 @@ GATEWAY_MESSAGES: Final = GatewayMessages.model_validate_json(
     'rce is unauthenticated."},{"name":"refused-token","status":401,"situation":"A be'
     'arer token the gateway does not accept.","error":"Invalid token"},{"name":"refus'
     'ed-media-token","status":401,"situation":"A media token `GET /api/resources/{id}'
-    "` does not accept: expired, of another knowledge base, of another resource, or n"
-    'ot one.","error":"Invalid media token"},{"name":"refusal-rate","status":429,"cod'
-    'e":"refusal-rate","situation":"Any of the 401s above, once the refusals its hold'
-    'er has had have used their allowance.","error":"The credential was refused, and '
-    'its holder\'s refused requests have used their allowance"},{"name":"not-json","st'
-    'atus":400,"situation":"An operation whose body is JSON, given one that is not.",'
-    '"error":"The body is not JSON"},{"name":"no-idempotency-key","status":400,"situa'
-    'tion":"An operation that requires an `Idempotency-Key`, asked without one.","err'
-    'or":"The request carries no Idempotency-Key"},{"name":"idempotency-key-not-text"'
-    ',"status":400,"situation":"An `Idempotency-Key` with a character that is not vis'
-    'ible ASCII.","error":"The Idempotency-Key is not text: only visible ASCII charac'
-    'ters"},{"name":"idempotency-key-length","status":400,"situation":"An `Idempotenc'
-    "y-Key` shorter or longer than its parameter allows: `{minLength}` and `{maxLengt"
-    'h}` are its schema\'s.","error":"The Idempotency-Key must be {minLength} to {maxL'
-    'ength} characters"},{"name":"not-an-id","status":400,"situation":"An upload to a'
-    " conversation or a turn whose id in the path is not one: `{name}` is the path's "
-    'parameter, `conversationId` or `turnId`. The Archivist is not asked.","error":"{'
-    'name} is not an id"},{"name":"unknown-channel","status":400,"situation":"An emit'
-    " on a channel the bus registry does not register: `{channel}` is the one it name"
-    'd.","error":"Unknown channel: {channel}"},{"name":"not-emitted","status":400,"si'
-    'tuation":"An emit on a channel no principal may emit through the gateway: one th'
-    "at never leaves a process, or one the gateway publishes itself (the bus registry"
-    '\'s `mayEmit`). `{channel}` is the one it named.","error":"{channel} is not emitt'
-    'ed through the gateway"},{"name":"emit-forbidden","status":403,"situation":"An e'
-    "mit on a channel only a principal holding a role may emit, by one whose token do"
-    "es not carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and "
-    '`{role}` the role.","error":"Only a principal holding {role} may emit {channel}"'
-    '},{"name":"invalid-payload","status":400,"situation":"An emit whose payload its '
-    "channel's schema refuses: `{channel}` is the channel, and `{problems}` each refu"
-    "sal, as `<the JSON Pointer of what is refused, or root>: <the refusal>`, joined "
-    "by `; `. A member that is missing, or that its object may not have, is refused o"
-    "f the object, and the refusal names the member. Where a schema is one of several"
-    ", the refusals are those of the one the value says it is. An object says it by t"
-    "he member the schema's `discriminator` names; where that member is missing, or s"
-    "ays none of them, that is the one refusal. Any other value says it by what it is"
-    " and holds: one of the several is ruled out by the value's JSON type, by a membe"
-    "r of the value that it has not and another has, and by what a member holds, wher"
-    "e it refuses that and another takes it. Where none is left, or more than one, th"
-    'e one refusal is that the value is none of them.","error":"Invalid payload for {'
-    'channel}: {problems}"},{"name":"correlation-without-client","status":400,"situat'
-    'ion":"An emit that carries a `correlationId` and no `clientId`: `{channel}` is i'
-    'ts channel.","error":"clientId is required to emit {channel} with a correlationI'
-    'd"},{"name":"no-subscription","status":400,"situation":"A subscription with no g'
-    'lobal channel and no scoped entry.","error":"At least one global channel or scop'
-    'ed entry is required"},{"name":"duplicate-scope","status":400,"situation":"A sub'
-    'scription whose `scoped` names one scope twice: `{scope}` is that scope.","error'
-    '":"duplicate scope \\"{scope}\\" in matrix"},{"name":"not-found","status":404,"sit'
-    'uation":"A path the gateway does not serve, or a method a path it serves does no'
-    't take.","error":"Not found"},{"name":"resource-not-found","status":404,"situati'
-    'on":"A resource the knowledge base does not hold: an `{id}` that is no ResourceI'
-    "d, one the Archivist holds no view of, or one whose bytes the Archivist answers "
-    'it does not hold the resource of.","error":"Resource not found"},{"name":"conver'
-    'sation-not-found","status":404,"situation":"A conversation the knowledge base do'
-    "es not hold: a `{conversationId}` that is no ConversationId, or one the Archivis"
-    't answers it does not hold.","error":"Conversation not found"},{"name":"run-not-'
-    'found","status":404,"situation":"A run a conversation the knowledge base holds d'
-    "oes not have: a `{runId}` that is no RunId, or one the Archivist answers the con"
-    'versation does not have.","error":"Run not found"},{"name":"representation-not-f'
-    'ound","status":404,"situation":"A resource the knowledge base holds, whose bytes'
-    " the Archivist answers it does not hold, or which has no representation with the"
-    ' `checksum` asked for.","error":"Resource representation not found"},{"name":"co'
-    'rrelation-claimed","status":409,"situation":"An emit whose `correlationId` anoth'
-    'er client has claimed: `{correlationId}` is it.","error":"correlationId {correla'
-    'tionId} is already claimed"},{"name":"too-large","status":413,"situation":"A bod'
-    'y larger than its operation\'s `maxBodyBytes`, which `{maxBodyBytes}` is.","error'
-    '":"The body is larger than {maxBodyBytes} bytes, this operation\'s maxBodyBytes"}'
-    ',{"name":"idempotency-key-reused","status":422,"code":"unprocessable","situation'
-    '":"An emit sent again under its `Idempotency-Key` with another body.","error":"T'
-    'his Idempotency-Key was first sent with another body"},{"name":"emit-rate","stat'
-    'us":429,"code":"emit-rate","situation":"An emit past its principal\'s emit-rate b'
-    'ucket.","error":"This principal\'s emits have used its bucket"},{"name":"unanswer'
-    'ed-requests","status":429,"code":"unanswered-requests","situation":"A request on'
-    " the bus past its client's unanswered requests: `{max}` is the most it may hold."
-    '","error":"client has {max} unanswered requests; retry when one settles"},{"name'
-    '":"streams","status":429,"code":"streams","situation":"A subscription past the s'
-    'treams its principal may hold.","error":"This principal holds as many streams as'
-    ' it may"},{"name":"internal","status":500,"situation":"A fault of the gateway\'s '
-    'own; its log says what.","error":"Internal server error"},{"name":"content-store'
-    '-unavailable","status":503,"situation":"A read or an upload the Archivist did no'
-    "t answer as its API states: it could not be reached, it did not answer in time, "
-    "it refused the gateway, or it answered what its API does not; or the gateway cou"
-    'ld not get its own service token to ask it with.","error":"Content store unavail'
-    'able"},{"name":"plane-unavailable","status":503,"situation":"An emit, or anythin'
-    "g that reads or writes a table the replicas share, while the signal plane's brok"
-    'er is not connected.","error":"The signal plane is unavailable: its broker is no'
-    't connected"},{"name":"capacity","status":503,"code":"capacity","situation":"A s'
-    'ubscription past the queued bytes the gateway can hold.","error":"The gateway ho'
-    'lds as many queued bytes as it can"}],"failures":[{"name":"peer-unavailable","co'
-    'de":"peer-unavailable","situation":"A request on the bus that no subscriber answ'
-    'ers: `{channel}` is the request\'s channel. Its payload carries no stamp.","messa'
-    'ge":"No subscriber for {channel}: the service that answers it is not connected"}'
-    '],"challenges":{"noCredential":"Bearer resource_metadata=\\"{origin}/.well-known/'
-    'oauth-protected-resource\\"","refused":"Bearer error=\\"invalid_token\\", resource_'
-    'metadata=\\"{origin}/.well-known/oauth-protected-resource\\""}}'
+    "` does not accept: expired, of another knowledge base, of another resource, of a"
+    'nother file than the read names or on a read that names none, or not one.","erro'
+    'r":"Invalid media token"},{"name":"refusal-rate","status":429,"code":"refusal-ra'
+    'te","situation":"Any of the 401s above, once the refusals its holder has had hav'
+    'e used their allowance.","error":"The credential was refused, and its holder\'s r'
+    'efused requests have used their allowance"},{"name":"not-json","status":400,"sit'
+    'uation":"An operation whose body is JSON, given one that is not.","error":"The b'
+    'ody is not JSON"},{"name":"no-idempotency-key","status":400,"situation":"An oper'
+    'ation that requires an `Idempotency-Key`, asked without one.","error":"The reque'
+    'st carries no Idempotency-Key"},{"name":"idempotency-key-not-text","status":400,'
+    '"situation":"An `Idempotency-Key` with a character that is not visible ASCII.","'
+    'error":"The Idempotency-Key is not text: only visible ASCII characters"},{"name"'
+    ':"idempotency-key-length","status":400,"situation":"An `Idempotency-Key` shorter'
+    " or longer than its parameter allows: `{minLength}` and `{maxLength}` are its sc"
+    'hema\'s.","error":"The Idempotency-Key must be {minLength} to {maxLength} charact'
+    'ers"},{"name":"not-an-id","status":400,"situation":"An upload to a conversation '
+    "or a turn whose id in the path is not one: `{name}` is the path's parameter, `co"
+    'nversationId` or `turnId`. The Archivist is not asked.","error":"{name} is not a'
+    'n id"},{"name":"unknown-channel","status":400,"situation":"An emit on a channel '
+    'the bus registry does not register: `{channel}` is the one it named.","error":"U'
+    'nknown channel: {channel}"},{"name":"not-emitted","status":400,"situation":"An e'
+    "mit on a channel no principal may emit through the gateway: one that never leave"
+    "s a process, or one the gateway publishes itself (the bus registry's `mayEmit`)."
+    ' `{channel}` is the one it named.","error":"{channel} is not emitted through the'
+    ' gateway"},{"name":"emit-forbidden","status":403,"situation":"An emit on a chann'
+    "el only a principal holding a role may emit, by one whose token does not carry i"
+    "t (the bus registry's `mayEmit`): `{channel}` is the channel, and `{role}` the r"
+    'ole.","error":"Only a principal holding {role} may emit {channel}"},{"name":"inv'
+    'alid-payload","status":400,"situation":"An emit whose payload its channel\'s sche'
+    "ma refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the "
+    "JSON Pointer of what is refused, or root>: <the refusal>`, joined by `; `. A mem"
+    "ber that is missing, or that its object may not have, is refused of the object, "
+    "and the refusal names the member. Where a schema is one of several, the refusals"
+    " are those of the one the value says it is. An object says it by the member the "
+    "schema's `discriminator` names; where that member is missing, or says none of th"
+    "em, that is the one refusal. Any other value says it by what it is and holds: on"
+    "e of the several is ruled out by the value's JSON type, by a member of the value"
+    " that it has not and another has, and by what a member holds, where it refuses t"
+    "hat and another takes it. Where none is left, or more than one, the one refusal "
+    'is that the value is none of them.","error":"Invalid payload for {channel}: {pro'
+    'blems}"},{"name":"correlation-without-client","status":400,"situation":"An emit '
+    'that carries a `correlationId` and no `clientId`: `{channel}` is its channel.","'
+    'error":"clientId is required to emit {channel} with a correlationId"},{"name":"n'
+    'o-subscription","status":400,"situation":"A subscription with no global channel '
+    'and no scoped entry.","error":"At least one global channel or scoped entry is re'
+    'quired"},{"name":"duplicate-scope","status":400,"situation":"A subscription whos'
+    'e `scoped` names one scope twice: `{scope}` is that scope.","error":"duplicate s'
+    'cope \\"{scope}\\" in matrix"},{"name":"not-found","status":404,"situation":"A pat'
+    'h the gateway does not serve, or a method a path it serves does not take.","erro'
+    'r":"Not found"},{"name":"resource-not-found","status":404,"situation":"A resourc'
+    "e the knowledge base does not hold: an `{id}` that is no ResourceId, one the Arc"
+    "hivist holds no view of, or one whose bytes the Archivist answers it does not ho"
+    'ld the resource of.","error":"Resource not found"},{"name":"conversation-not-fou'
+    'nd","status":404,"situation":"A conversation the knowledge base does not hold: a'
+    " `{conversationId}` that is no ConversationId, or one the Archivist answers it d"
+    'oes not hold.","error":"Conversation not found"},{"name":"run-not-found","status'
+    '":404,"situation":"A run a conversation the knowledge base holds does not have: '
+    "a `{runId}` that is no RunId, or one the Archivist answers the conversation does"
+    ' not have.","error":"Run not found"},{"name":"representation-not-found","status"'
+    ':404,"situation":"A resource the knowledge base holds, whose bytes the Archivist'
+    " answers it does not hold, or which has no representation with the `checksum` as"
+    'ked for.","error":"Resource representation not found"},{"name":"correlation-clai'
+    'med","status":409,"situation":"An emit whose `correlationId` another client has '
+    'claimed: `{correlationId}` is it.","error":"correlationId {correlationId} is alr'
+    'eady claimed"},{"name":"too-large","status":413,"situation":"A body larger than '
+    'its operation\'s `maxBodyBytes`, which `{maxBodyBytes}` is.","error":"The body is'
+    ' larger than {maxBodyBytes} bytes, this operation\'s maxBodyBytes"},{"name":"idem'
+    'potency-key-reused","status":422,"code":"unprocessable","situation":"An emit sen'
+    't again under its `Idempotency-Key` with another body.","error":"This Idempotenc'
+    'y-Key was first sent with another body"},{"name":"emit-rate","status":429,"code"'
+    ':"emit-rate","situation":"An emit past its principal\'s emit-rate bucket.","error'
+    '":"This principal\'s emits have used its bucket"},{"name":"unanswered-requests","'
+    'status":429,"code":"unanswered-requests","situation":"A request on the bus past '
+    'its client\'s unanswered requests: `{max}` is the most it may hold.","error":"cli'
+    'ent has {max} unanswered requests; retry when one settles"},{"name":"streams","s'
+    'tatus":429,"code":"streams","situation":"A subscription past the streams its pri'
+    'ncipal may hold.","error":"This principal holds as many streams as it may"},{"na'
+    'me":"internal","status":500,"situation":"A fault of the gateway\'s own; its log s'
+    'ays what.","error":"Internal server error"},{"name":"content-store-unavailable",'
+    '"status":503,"situation":"A read or an upload the Archivist did not answer as it'
+    "s API states: it could not be reached, it did not answer in time, it refused the"
+    " gateway, or it answered what its API does not; or the gateway could not get its"
+    ' own service token to ask it with.","error":"Content store unavailable"},{"name"'
+    ':"plane-unavailable","status":503,"situation":"An emit, or anything that reads o'
+    "r writes a table the replicas share, while the signal plane's broker is not conn"
+    'ected.","error":"The signal plane is unavailable: its broker is not connected"},'
+    '{"name":"capacity","status":503,"code":"capacity","situation":"A subscription pa'
+    'st the queued bytes the gateway can hold.","error":"The gateway holds as many qu'
+    'eued bytes as it can"}],"failures":[{"name":"peer-unavailable","code":"peer-unav'
+    'ailable","situation":"A request on the bus that no subscriber answers: `{channel'
+    '}` is the request\'s channel. Its payload carries no stamp.","message":"No subscr'
+    'iber for {channel}: the service that answers it is not connected"}],"challenges"'
+    ':{"noCredential":"Bearer resource_metadata=\\"{origin}/.well-known/oauth-protecte'
+    'd-resource\\"","refused":"Bearer error=\\"invalid_token\\", resource_metadata=\\"{or'
+    'igin}/.well-known/oauth-protected-resource\\""}}'
 )
 """protocol/specs/src/gateway/messages.json, read as `GatewayMessages`."""
 

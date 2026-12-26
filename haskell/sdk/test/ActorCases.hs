@@ -100,7 +100,6 @@ acts step = case step of
   ProtocolData.ClientStateUnitsStepsItemSay _ -> True
   ProtocolData.ClientStateUnitsStepsItemDeliver _ -> True
   ProtocolData.ClientStateUnitsStepsItemAnswer _ -> True
-  ProtocolData.ClientStateUnitsStepsItemQueueReply _ -> True
   ProtocolData.ClientStateUnitsStepsItemDispose _ -> True
   ProtocolData.ClientStateUnitsStepsItemReopen _ -> True
   _ -> False
@@ -270,7 +269,7 @@ subset :: Value -> Value -> Bool
 subset (Object expected) (Object actual) = all (\(key, value) -> maybe False (matches value) (KM.lookup key actual)) (KM.toList expected)
 subset expected actual = matches expected actual
 
-data Rig = Rig Client.Client Transport.TransportInput (TVar [BusFrame]) (TVar (Map.Map Text [Value])) Tasks.Tasks
+data Rig = Rig Client.Client Transport.TransportInput (TVar [BusFrame]) Tasks.Tasks
 
 makeRig :: Time.ControlledTime -> (Value -> Value) -> ProtocolData.ClientStateUnitsTransport -> IO Rig
 makeRig time expanded config = do
@@ -318,7 +317,7 @@ makeRig time expanded config = do
   Transport.setState input Transport.ConnectionStateConnecting
   Transport.setState input Transport.ConnectionStateOpen
   client <- Client.newClient carrier content Nothing clock Settings.protocolClientTiming Settings.protocolTransportTiming Nothing
-  pure (Rig client input sent replies tasks)
+  pure (Rig client input sent tasks)
   where
     unexpected :: IO result
     unexpected = ioError (userError "state-unit case unexpectedly used content transport")
@@ -342,7 +341,7 @@ actorCases protocol = do
     let named = ProtocolData.clientStateUnitsCasesItemCase row
     result <- timeout 20000000 $ do
       time <- Time.newTime
-      bracket (makeRig time expanded (ProtocolData.clientStateUnitsCasesItemTransport row)) (\(Rig client _ _ _ _) -> Client.dispose client) $ \(Rig client input sent queued tasks) -> do
+      bracket (makeRig time expanded (ProtocolData.clientStateUnitsCasesItemTransport row)) (\(Rig client _ _ _) -> Client.dispose client) $ \(Rig client input sent tasks) -> do
         notes <- newTVarIO []
         settled <- newTVarIO False
         let channels = fromMaybe [] (ProtocolData.clientStateUnitsCasesItemListen row)
@@ -388,11 +387,6 @@ actorCases protocol = do
                   original <- requested (ProtocolData.clientStateUnitsAnswerAnswer answered) (fromInteger (ProtocolData.clientStateUnitsAnswerNth answered))
                   payload <- decode (expanded (ProtocolData.clientStateUnitsAnswerPayload answered))
                   Transport.receive input (BusFrame (ProtocolData.clientStateUnitsAnswerReply answered) (busFrameCorrelationId original) payload Nothing)
-                ProtocolData.ClientStateUnitsStepsItemQueueReply queuedReply ->
-                  atomically $
-                    modifyTVar'
-                      queued
-                      (Map.insertWith (flip (++)) (ProtocolData.clientStateUnitsQueueReplyQueueReply queuedReply) [expanded (ProtocolData.clientStateUnitsQueueReplyResponse queuedReply)])
                 ProtocolData.ClientStateUnitsStepsItemReopen _ ->
                   mapM_ (Transport.setState input) [Transport.ConnectionStateReconnecting, Transport.ConnectionStateConnecting, Transport.ConnectionStateOpen]
                 ProtocolData.ClientStateUnitsStepsItemDispose disposed -> lookupUnit (ProtocolData.clientStateUnitsDisposeDispose disposed) >>= \(Unit _ _ _ end) -> end

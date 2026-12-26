@@ -263,18 +263,10 @@ func idOf(t *testing.T, text string) api.ResourceId {
 	return id
 }
 
-// jobTiming is the client's waits, with a followed job asked for its status
-// soon after it falls silent.
-func jobTiming() xynolog.ClientTiming {
-	timing := xynolog.DefaultClientTiming()
-	timing.JobSilence, timing.JobStatusPoll = 50*time.Millisecond, 50*time.Millisecond
-	return timing
-}
-
 // testClient is a client over doubles, closed when the test ends.
-func testClient(t *testing.T, timing xynolog.ClientTiming) xynologtest.TestClient {
+func testClient(t *testing.T) xynologtest.TestClient {
 	t.Helper()
-	made := xynologtest.NewTestClient(xynologtest.TestClientConfig{Timing: timing})
+	made := xynologtest.NewTestClient(xynologtest.TestClientConfig{Timing: xynolog.DefaultClientTiming()})
 	t.Cleanup(func() {
 		made.Client.Close()
 		made.Transport.Close()
@@ -282,15 +274,14 @@ func testClient(t *testing.T, timing xynolog.ClientTiming) xynologtest.TestClien
 	return made
 }
 
-// completed is a job:status-requested response: the job, of type of, complete with result.
-func completed(jobID, of, result string) json.RawMessage {
-	return json.RawMessage(fmt.Sprintf(`{"status":"complete","metadata":{"id":%q,"type":%q,"userId":"did:web:kb.example:users:alice","created":"2026-10-26T00:00:00.000Z","revision":3,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-26T00:00:01.000Z","completedAt":"2026-10-26T00:00:05.000Z","result":%s}`, jobID, of, result))
+// completed announces the job, of type of, as complete with result, once all
+// that can be done before its end is done.
+func completed(transport *xynologtest.FaultyTransport, jobID, of, result string) {
+	synctest.Wait()
+	transport.Deliver(xynolog.Frame{Channel: bus.JobAnnounce.Channel(), Payload: json.RawMessage(fmt.Sprintf(`{"jobId":%q,"job":{"status":"complete","metadata":{"id":%q,"type":%q,"userId":"did:web:kb.example:users:alice","created":"2026-10-26T00:00:00.000Z","revision":3,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-26T00:00:01.000Z","completedAt":"2026-10-26T00:00:05.000Z","result":%s}}`, jobID, jobID, of, result))})
 }
 
-var (
-	jobCreate = bus.JobCreate.Request().Channel()
-	jobStatus = bus.JobStatusRequested.Request().Channel()
-)
+var jobCreate = bus.JobCreate.Request().Channel()
 
 // ── The programs ────────────────────────────────────────────────────────
 
@@ -345,18 +336,22 @@ func TestAPerson(t *testing.T) {
 
 func TestAFirstProgram(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		made := testClient(t, jobTiming())
+		made := testClient(t)
 		made.Transport.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`), json.RawMessage(`{"jobId":"job-2"}`))
-		made.Transport.QueueReply(jobStatus,
-			completed("job-1", "mark", `{"found":3,"persisted":3}`),
-			completed("job-2", "yield", `{"resourceId":"res-summary","resourceName":"A summary","truncated":false,"citations":0,"citationsDropped":0}`))
 		made.Transport.QueueReply(bus.GatherResourceRequested.Request().Channel(), json.RawMessage(
 			`{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"test-content-1","name":"Attention Is All You Need","representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{}}`))
 
-		summary, ok, err := readme.Summarize(within(t), made.Client, []byte("%PDF-1.7"))
-		if err != nil || !ok || summary.String() != "res-summary" {
-			t.Fatalf("the summary is %q (%v, %v)", summary, ok, err)
-		}
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			summary, ok, err := readme.Summarize(within(t), made.Client, []byte("%PDF-1.7"))
+			if err != nil || !ok || summary.String() != "res-summary" {
+				t.Errorf("the summary is %q (%v, %v)", summary, ok, err)
+			}
+		}()
+		completed(made.Transport, "job-1", "mark", `{"found":3,"persisted":3}`)
+		completed(made.Transport, "job-2", "yield", `{"resourceId":"res-summary","resourceName":"A summary","truncated":false,"citations":0,"citationsDropped":0}`)
+		<-done
 	})
 }
 
@@ -434,10 +429,9 @@ func TestAConversation(t *testing.T) {
 
 func TestTheClient(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		made := testClient(t, jobTiming())
+		made := testClient(t)
 		made.Transport.QueueReply(bus.BrowseResourceRequested.Request().Channel(), json.RawMessage(`{"resource":`+aResource+`,"lastSequence":1}`))
 		made.Transport.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`))
-		made.Transport.QueueReply(jobStatus, completed("job-1", "mark", `{"found":1,"persisted":1}`))
 		made.Transport.Counted(2)
 		resource := idOf(t, "res-1")
 		made.Content.Seed(resource, api.ResourceRepresentation{Data: []byte("Some notes.\n"), ContentType: "text/plain; charset=utf-8"})
@@ -445,7 +439,10 @@ func TestTheClient(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := readme.Annotate(within(t), made.Client, resource, annotation); err != nil {
+		ended := make(chan error, 1)
+		go func() { ended <- readme.Annotate(within(t), made.Client, resource, annotation) }()
+		completed(made.Transport, "job-1", "mark", `{"found":1,"persisted":1}`)
+		if err := <-ended; err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -453,7 +450,7 @@ func TestTheClient(t *testing.T) {
 
 func TestLiveQueries(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		made := testClient(t, xynolog.DefaultClientTiming())
+		made := testClient(t)
 		resource := idOf(t, "res-1")
 		made.Content.SeedAnnotations(resource, api.GetAnnotationsResponse{Annotations: []api.Annotation{}, Total: 0})
 		watching, stop := context.WithTimeout(context.Background(), 300*time.Millisecond)
@@ -470,7 +467,7 @@ func TestLiveQueries(t *testing.T) {
 
 func TestStateUnits(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		made := testClient(t, xynolog.DefaultClientTiming())
+		made := testClient(t)
 		beckon := state.NewBeckonStateUnit(made.Client, idOf(t, "res-1"))
 		done := make(chan struct{})
 		go func() {

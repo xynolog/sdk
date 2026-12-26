@@ -368,13 +368,16 @@ public static class ServiceTexts
     /// <summary>Its claims beside `iat` and `exp`, each filled as the table says. protocol/specs/src/gateway/media-token.json, /claims/sub.</summary>
     public static string GatewayMediaTokenClaimsSub(string resourceId) => resourceId;
 
+    /// <summary>Its claims beside `iat` and `exp`, each filled as the table says. protocol/specs/src/gateway/media-token.json, /claims/checksum.</summary>
+    public static string GatewayMediaTokenClaimsChecksum(string checksum) => checksum;
+
     /// <summary>A protected operation, asked with no credential: no `Authorization` header, a scheme that is not `Bearer`, a `Bearer` with no token, or a media token anywhere it is not accepted. protocol/specs/src/gateway/messages.json, /messages/0/error.</summary>
     public static string GatewayMessagesMessagesNoCredential() => "Unauthorized";
 
     /// <summary>A bearer token the gateway does not accept. protocol/specs/src/gateway/messages.json, /messages/1/error.</summary>
     public static string GatewayMessagesMessagesRefusedToken() => "Invalid token";
 
-    /// <summary>A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base, of another resource, or not one. protocol/specs/src/gateway/messages.json, /messages/2/error.</summary>
+    /// <summary>A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base, of another resource, of another file than the read names or on a read that names none, or not one. protocol/specs/src/gateway/messages.json, /messages/2/error.</summary>
     public static string GatewayMessagesMessagesRefusedMediaToken() => "Invalid media token";
 
     /// <summary>Any of the 401s above, once the refusals its holder has had have used their allowance. protocol/specs/src/gateway/messages.json, /messages/3/error.</summary>

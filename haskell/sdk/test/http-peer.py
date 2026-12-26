@@ -11,6 +11,7 @@ import re
 import socket
 import sys
 import threading
+import urllib.parse
 from collections.abc import Sequence
 from typing import Literal, NamedTuple, TypedDict, override
 
@@ -71,6 +72,13 @@ for method, path in routes.values():
         keyed = any(parameter.get("name") == "Idempotency-Key" for parameter in operation["parameters"])
         answer = operation["responses"]["202"]["content"]["application/json"]["schema"]["$ref"]
         uploads.append(Upload(method, of_path(path), keyed, answer.rsplit("/", 1)[-1]))
+# What the read of an address that opens one file names in its query: the file, and the token that opens it.
+[checksum_name] = [
+    parameter["name"]
+    for parameter in given["openapi"]["paths"][routes["getResourceRepresentationWithMediaToken"][1]]["get"]["parameters"]
+    if parameter.get("in") == "query"
+]
+media_token_name = given["openapi"]["components"]["securitySchemes"]["mediaToken"]["name"]
 # A form's part, as a client writes one: its name, its file's name and media type when it is a file's, and its bytes.
 form_part = re.compile(
     rb'\r\nContent-Disposition: form-data; name="([^"]*)"(?:; filename="([^"]*)"\r\nContent-Type: ([^\r\n]*))?\r\n\r\n(.*)', re.DOTALL
@@ -93,6 +101,8 @@ subscribe_ready = threading.Event()
 subscribe_ready.set()
 gate = threading.Lock()
 listeners: list[tuple[dict[str, object], queue.Queue[tuple[object, str]]]] = []
+# Each media token given, with the resource and the checksum it was asked for.
+media_tokens: list[tuple[str, str, str]] = []
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -343,11 +353,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
             ("getCurrentUser", "UserResponse"),
             ("getStatus", "StatusResponse"),
             ("getProtectedResourceMetadata", "ProtectedResourceMetadata"),
-            ("createMediaToken", "MediaTokenResponse"),
         ]:
             if self.path == routes[operation][1]:
                 self.reply(fixtures[schema])
                 return
+        if (self.command, self.path) == routes["createMediaToken"]:
+            body = json.loads(raw)
+            with gate:
+                record["body"] = body
+                # Another each time, and one no query carries as it is written.
+                token = f"a&b=c+d{len(media_tokens) + 1}"
+                media_tokens.append((token, body["resourceId"], body["checksum"]))
+            self.reply({"token": token, "expiresInSeconds": 90})
+            return
+        method, path = routes["getResourceRepresentationWithMediaToken"]
+        address = urllib.parse.urlsplit(self.path)
+        if self.command == method and of_path(path).fullmatch(address.path):
+            named = dict(urllib.parse.parse_qsl(address.query))
+            with gate:
+                opens = (named.get(media_token_name), address.path.rsplit("/", 1)[-1], named.get(checksum_name)) in media_tokens
+            if opens:
+                self.reply(b"the one file", media="text/plain")
+            else:
+                self.reply({"error": "media token refused"}, 401)
+            return
         for operation, schema in [("getConversation", "Conversation"), ("getConversationRun", "ConversationRunDetail")]:
             method, path = routes[operation]
             if self.command == method and of_path(path).fullmatch(self.path):

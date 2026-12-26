@@ -1627,11 +1627,13 @@ export interface components {
     /**
      * Content format as a MIME type, optionally with parameters. The base type
      * (everything before the first ';') MUST be a SupportedMediaType;
-     * parameters such as charset are preserved as metadata. Semantic validation
-     * happens in code at the create/yield boundary — there is deliberately no
-     * pattern here, the vocabulary lives in SupportedMediaType. Examples:
-     * text/plain, text/plain; charset=iso-8859-1, text/markdown;
-     * charset=windows-1252, image/png, application/pdf
+     * parameters such as charset are preserved as metadata. It holds no ASCII
+     * control code but a tab: a file is answered with it as its Content-Type,
+     * which carries none. Semantic validation happens in code at the
+     * create/yield boundary — there is deliberately no pattern here, the
+     * vocabulary lives in SupportedMediaType. Examples: text/plain, text/plain;
+     * charset=iso-8859-1, text/markdown; charset=windows-1252, image/png,
+     * application/pdf
      */
     ContentFormat: string & { readonly __brand: 'ContentFormat' };
     ContextualSummaryResponse: {
@@ -1748,9 +1750,11 @@ export interface components {
      * A conversation's id: a name, never a path. 1 to 128 of the letters
      * `a`–`z`, the digits, `_` and `-`. It names the folder the conversation is
      * kept in, and has no capital, since a file system may ignore case: two ids
-     * that differed in nothing else would name one folder. Whoever begins a
-     * conversation chooses it, and another conversation of the knowledge base
-     * has another.
+     * that differed in nothing else would name one folder. Nor is it `aux`,
+     * `con`, `nul`, `prn`, `com1` to `com9` or `lpt0` to `lpt9`: a knowledge
+     * base with a folder of such a name cannot be checked out on Windows. A
+     * longer id may begin with one. Whoever begins a conversation chooses its
+     * id, and another conversation of the knowledge base has another.
      */
     ConversationId: string & { readonly __brand: 'ConversationId' };
     /**
@@ -5254,15 +5258,25 @@ export interface components {
       leftOut: { [key: string]: string };
     };
     MediaTokenRequest: {
-      /** The resource ID to generate a media token for */
+      /** The resource whose file the token opens. */
       resourceId: components['schemas']['ResourceId'];
+      /**
+       * The one file of it that the token opens: the `checksum` of its
+       * Representation. Whether the resource has it is not looked up.
+       */
+      checksum: string;
     };
     MediaTokenResponse: {
       /**
-       * Short-lived media token for use as ?token= query parameter on resource
-       * URLs
+       * The media token, for the `token` query parameter of `GET
+       * /api/resources/{id}`, beside the `checksum` it was asked for.
        */
       token: string;
+      /**
+       * How long the token is good for, from when it was minted: its `exp` less
+       * its `iat`.
+       */
+      expiresInSeconds: number;
     };
     /**
      * definitions/tables/media_types/registry.ml: the media types a knowledge
@@ -9356,21 +9370,6 @@ export interface records {
     failureClass?: components['schemas']['FailureClass'];
   };
   /**
-   * How a job's `pollUntilComplete` asks for the job's status: how long it
-   * waits between its asks, and how long it goes on asking. A member left out
-   * is definitions/tables/client/timing.ml's: `jobPollMs` and
-   * `jobPollTimeoutMs`.
-   */
-  JobPollOptions: {
-    /** How long it waits between one ask and the next, in milliseconds. */
-    everyMs?: number;
-    /**
-     * How long it goes on asking, from its first ask, before it fails as timed
-     * out, in milliseconds.
-     */
-    withinMs?: number;
-  };
-  /**
    * What a held job that stops on a cancellation states it had reached
    * (`job:cancel`): the units finished, and the furthest each unit begun got.
    */
@@ -9442,6 +9441,23 @@ export interface records {
     limit?: number;
     /** Enable semantic similarity scoring in addition to keyword matching */
     useSemanticScoring?: boolean;
+  };
+  /**
+   * An address that opens one file of a resource by itself, for what is given
+   * an address and nothing else: an image, a media player, a download link
+   * (contract/TRANSPORT-HTTP.md, An address that opens one file).
+   */
+  MediaUrl: {
+    /**
+     * The address, under the client's own base URL. Whoever holds it can read
+     * the file until it ends.
+     */
+    url: string;
+    /**
+     * How long the address is good for, from when the gateway minted the token
+     * in it. A read begun by then is answered whole.
+     */
+    expiresInSeconds: number;
   };
   /**
    * A request/reply operation of the bus, by its request channel: each of
@@ -11428,8 +11444,11 @@ export type ConversationEndRunCommand =
  * A conversation's id: a name, never a path. 1 to 128 of the letters `a`–`z`,
  * the digits, `_` and `-`. It names the folder the conversation is kept in, and
  * has no capital, since a file system may ignore case: two ids that differed in
- * nothing else would name one folder. Whoever begins a conversation chooses it,
- * and another conversation of the knowledge base has another.
+ * nothing else would name one folder. Nor is it `aux`, `con`, `nul`, `prn`,
+ * `com1` to `com9` or `lpt0` to `lpt9`: a knowledge base with a folder of such
+ * a name cannot be checked out on Windows. A longer id may begin with one.
+ * Whoever begins a conversation chooses its id, and another conversation of the
+ * knowledge base has another.
  */
 export type ConversationId = components['schemas']['ConversationId'];
 
@@ -14230,13 +14249,6 @@ export type JobEventKind = records['JobEventKind'];
 export type JobFailure = records['JobFailure'];
 
 /**
- * How a job's `pollUntilComplete` asks for the job's status: how long it waits
- * between its asks, and how long it goes on asking. A member left out is
- * definitions/tables/client/timing.ml's: `jobPollMs` and `jobPollTimeoutMs`.
- */
-export type JobPollOptions = records['JobPollOptions'];
-
-/**
  * What a held job that stops on a cancellation states it had reached
  * (`job:cancel`): the units finished, and the furthest each unit begun got.
  */
@@ -14280,6 +14292,13 @@ export type MatchQuality = records['MatchQuality'];
  * sent for one left out.
  */
 export type MatchSearchOptions = records['MatchSearchOptions'];
+
+/**
+ * An address that opens one file of a resource by itself, for what is given an
+ * address and nothing else: an image, a media player, a download link
+ * (contract/TRANSPORT-HTTP.md, An address that opens one file).
+ */
+export type MediaUrl = records['MediaUrl'];
 
 /**
  * A request/reply operation of the bus, by its request channel: each of
@@ -15299,6 +15318,7 @@ export type GatewayMediaTokenClaims = {
   purpose: 'media';
   iss: '{domain}';
   sub: '{resourceId}';
+  checksum: '{checksum}';
 };
 
 export type GatewayMessagesMessagesItem = {
@@ -17290,6 +17310,7 @@ export type ConformanceStepBackendBackend =
   | 'conversation-run'
   | 'uploaded'
   | 'added'
+  | 'address-opened'
   | 'refuse'
   | 'unanswered'
   | 'answer-lost'

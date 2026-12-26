@@ -92,4 +92,4 @@ The guarantees every `ITransport` implementation must honor — including `HttpT
 ## Other docs in this package
 
 - [`LOGGING.md`](./LOGGING.md) — logger interface, what gets logged, integration examples.
-- [`MEDIA-TOKENS.md`](./MEDIA-TOKENS.md) — short-lived JWT for binary URL fetches that can't carry an `Authorization` header.
+- [`MEDIA-TOKENS.md`](./MEDIA-TOKENS.md) — the address `getMediaUrl` makes, which opens one file of a resource, for what sends no `Authorization` header.

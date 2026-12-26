@@ -8,15 +8,17 @@ from collections.abc import Mapping
 from typing import assert_never
 
 import pytest
-from aio import pass_time, run, run_still, soon, turns
+from aio import StillLoop, pass_time, run, run_still, soon, turns
+from gateway_server import GatewayServer
 from json_values import JsonObject
-from kb import job_held, refusing, silent
+from kb import answer, job_held, refusing, silent
 from pydantic import JsonValue
 from shown import CARRIED, parts_of, printed
 
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import ClientTiming, XynologClient
 from xynolog.errors import BusRequestError, JobError, TransportError
+from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import ResourceId
 from xynolog.model import written
 from xynolog.namespaces.follow import Delegation
@@ -49,8 +51,9 @@ from xynolog.types import (
     YieldJobCompleteCommand,
     YieldJobDone,
 )
+from xynolog.watched import Variable
 
-SILENCE, POLL = ClientTiming().job_silence_ms / 1000, ClientTiming().job_status_poll_ms / 1000
+ASK_AGAIN = ClientTiming().job_ask_again_ms / 1000
 RESOURCE = ResourceId("res-1")
 CONTEXT: JsonObject = {
     "focus": {
@@ -94,6 +97,16 @@ def generation(client: Client, *, stall_deadline_ms: int | None, max_tokens: int
 def say(client: Client, channel: str, job_id: str, of: JobType = "mark", /, **more: JsonValue) -> None:
     """A frame of the lifecycle of the job `job_id`, which is `of` that type."""
     client.bus.emit(channel, {"resourceId": "res-1", "jobId": job_id, "jobType": of, **more})
+
+
+def announce(client: Client, job: JsonObject) -> None:
+    """The dispatcher's word of how `job-1` stands, which is `job`."""
+    client.bus.emit("job:announce", {"jobId": "job-1", "job": job})
+
+
+def say_unreadably(client: Client) -> None:
+    """A report of some job that does not say which: a follower refuses it, and asks for its job's status."""
+    client.bus.emit("job:report-progress", {"resourceId": "res-1", "jobType": "mark", **progress(20)})
 
 
 def progress(percentage: float) -> JsonObject:
@@ -338,7 +351,7 @@ def test_a_refused_frame_of_the_lifecycle_is_reported_once_the_job_has_its_id_in
         transport.deliver(Frame(channel="job:created", payload={"response": {"jobId": "job-1"}}, correlation_id=created.correlation_id))
         await turns()
         # After it: a frame whose payload is not its channel's, which names no job.
-        client.bus.emit("job:report-progress", {"resourceId": "res-1", "jobType": "mark", **progress(20)})
+        say_unreadably(client)
         await turns()
         assert not task.done()
         say(client, "job:complete", "job-1")
@@ -359,59 +372,138 @@ def test_a_refused_frame_of_the_lifecycle_is_reported_once_the_job_has_its_id_in
     run(scenario())
 
 
-def test_a_refused_frame_is_no_word_of_the_job_so_its_silence_goes_on_and_its_end_is_learned_from_its_status() -> None:
+def test_a_completion_that_is_refused_is_not_taken_for_the_end_which_is_learned_from_the_job_s_status() -> None:
     async def scenario() -> None:
         client, transport = world()
         transport.queue_reply("job:status-requested", [job_held("complete")])
         task, _ = following(highlighting(client))
         await turns()
-        await pass_time(SILENCE - 1, step=0.5)
-        # Its completion, refused: not taken for the end, nor for word of the job.
         client.bus.emit("job:complete", {"resourceId": "res-1", "jobType": "mark"})
-        await pass_time(1.5, step=0.5)
-        assert [dict(frame.payload) for frame in asked(transport, "job:status-requested")] == [{"jobId": "job-1"}]
         assert await soon(task) == ["created job-1", "refused job:complete payload.jobId", "complete"]
+        assert [dict(frame.payload) for frame in asked(transport, "job:status-requested")] == [{"jobId": "job-1"}]
         await client.close()
 
     run(scenario())
 
 
-def test_a_silent_job_is_asked_for_its_status_until_its_status_is_an_end() -> None:
+def test_a_drop_that_is_over_at_once_is_noticed_and_the_job_s_status_asked_for_once() -> None:
+    async def scenario() -> None:
+        client, transport = world(answered=False)
+        task, _ = following(highlighting(client))
+        await turns()
+        # Before the job has its id: no turn of the loop passes between the drop and the opening.
+        transport.set_state("reconnecting")
+        transport.set_state("open")
+        await turns()
+        assert asked(transport, "job:status-requested") == []
+        answer(transport, asked(transport, "job:create")[0], {"jobId": "job-1"})
+        await turns()
+        assert len(asked(transport, "job:status-requested")) == 1
+        answer(transport, asked(transport, "job:status-requested")[0], job_held("running"))
+        await turns()
+        # And after it.
+        transport.set_state("reconnecting")
+        transport.set_state("open")
+        await turns()
+        assert len(asked(transport, "job:status-requested")) == 2
+        assert not task.done()
+        await client.close()
+        assert await soon(task) == ["created job-1", "error bus.closed"]
+
+    run(scenario())
+
+
+def test_a_follower_that_begins_while_its_stream_is_down_asks_at_no_first_opening_and_at_the_next() -> None:
     async def scenario() -> None:
         client, transport = world()
-        transport.queue_reply("job:status-requested", [job_held("running"), job_held("complete")])
-        task, seen = following(highlighting(client))
+        transport.set_state("connecting")
+        task, _ = following(highlighting(client))
         await turns()
-
-        await pass_time(SILENCE - 0.1, step=0.1)
-        assert asked(transport, "job:status-requested") == []
-        await pass_time(0.2, step=0.1)
-        assert [dict(frame.payload) for frame in asked(transport, "job:status-requested")] == [{"jobId": "job-1"}]
-        # The second ask comes a poll after the first, and not before.
-        await pass_time(POLL - 0.3, step=0.1)
-        assert len(asked(transport, "job:status-requested")) == 1
-        assert not task.done()
-        await pass_time(0.4, step=0.1)
+        # The job's creation waits for the opening, so nothing was said of the job before it.
+        assert transport.emitted == []
+        transport.set_state("open")
+        await turns()
+        assert [frame.channel for frame in transport.emitted] == ["job:create"]
+        transport.queue_reply("job:status-requested", [job_held("complete")])
+        transport.set_state("reconnecting")
+        await turns()
+        assert len(transport.emitted) == 1
+        transport.set_state("open")
         assert await soon(task) == ["created job-1", "complete"]
-        assert len(asked(transport, "job:status-requested")) == 2
-
-        # What the stream did not carry, from the status, which says what the job was and what it was about.
-        done = seen[1]
-        assert isinstance(done, JobEventComplete)
-        assert (done.data.job_id, done.data.resource_id, done.data.job_type, done.data.result) == ("job-1", "res-1", "mark", None)
         await client.close()
+
+    run(scenario())
+
+
+def test_a_follower_whose_stream_is_handed_to_another_and_never_drops_asks_nothing() -> None:
+    async def scenario() -> None:
+        async with (
+            GatewayServer() as gateway,
+            HttpTransport(
+                gateway.origin, token=Variable[str | None]("t"), channels=BRIDGED_CHANNELS, timing=TransportTiming(linger_ms=10)
+            ) as transport,
+            XynologClient(transport, transport.content, transport, timing=ClientTiming()) as client,
+        ):
+            gateway.on_emit = lambda emitted: gateway.send(
+                "e-1", {"channel": "job:created", "payload": {"response": {"jobId": "job-1"}}, "correlationId": emitted["correlationId"]}
+            )
+            events = aiter(client.mark.delegate(RESOURCE, HighlightingJobParams(motivation="highlighting")))
+            assert (await soon(anext(events))).kind == "created"
+            # A scope taken opens a stream in place of the first, which is read until it is closed.
+            with transport.subscribe_to_resource(RESOURCE):
+                await soon(gateway.streams(2))
+                await soon(gateway.streams_left_open(1))
+                report: JsonObject = {"resourceId": "res-1", "jobId": "job-1", "jobType": "mark", **progress(10)}
+                gateway.send("e-2", {"channel": "job:report-progress", "payload": report})
+                assert (await soon(anext(events))).kind == "progress"
+            assert [emitted["channel"] for emitted in gateway.emits] == ["job:create"]
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("read", [True, False], ids=["read", "awaited"])
+@pytest.mark.parametrize("waiting", [True, False], ids=["while it waits to ask again", "while an ask is out"])
+def test_a_follower_that_is_abandoned_asks_nothing_more_and_leaves_no_timer_and_no_task(read: bool, waiting: bool) -> None:
+    async def scenario() -> None:
+        client, transport = world(answered=False)
+        loop = asyncio.get_running_loop()
+        assert isinstance(loop, StillLoop)
+        # A generation, so that its stall deadline is running too.
+        delegation = generation(client, stall_deadline_ms=60_000)
+        task: asyncio.Task[object] = following(delegation)[0] if read else asyncio.ensure_future(_awaited(delegation))
+        await turns()
+        answer(transport, asked(transport, "job:create")[0], {"jobId": "job-1"})
+        announce(client, job_held("running", "yield"))
+        say_unreadably(client)
+        await turns()
+        ask = asked(transport, "job:status-requested")[0].correlation_id
+        if waiting:
+            unanswered = {"message": "nothing answers", "code": "peer-unavailable"}
+            transport.deliver(Frame(channel="job:status-failed", payload=unanswered, correlation_id=ask))
+            await turns()
+        assert transport.pending_replies == ([] if waiting else [ask])
+        assert loop.next_due() is not None
+
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        await turns()
+        assert transport.pending_replies == []
+        assert loop.next_due() is None
+        transport.set_state("reconnecting")
+        transport.set_state("open")
+        await turns()
+        assert [frame.channel for frame in transport.emitted] == ["job:create", "job:status-requested"]
+        # `run_still` fails if a task is left, and nothing here has closed the client.
 
     run_still(scenario())
 
 
-def refusing_first_ask(code: str | None) -> Refuse:
-    """A gateway that answers the first ask for a job's status with a failure stating `code`, or none, and refuses nothing else."""
-    refused: list[str] = []
+def refusing_with(code: str | None) -> Refuse:
+    """A gateway that answers each ask for a job's status with a failure stating `code`, or none, and refuses nothing else."""
 
     def refuse(operation: str, payload: Mapping[str, JsonValue]) -> Mapping[str, JsonValue] | None:
-        if operation != "job:status-requested" or refused:
+        if operation != "job:status-requested":
             return None
-        refused.append(operation)
         said: JsonObject = {"message": "the scripted gateway refuses the ask"}
         if code is not None:
             said["code"] = code
@@ -420,61 +512,39 @@ def refusing_first_ask(code: str | None) -> Refuse:
     return refuse
 
 
-def test_an_ask_for_the_status_that_fails_with_a_code_the_follow_rule_names_is_asked_again_at_the_next_poll() -> None:
-    async def scenario() -> None:
-        client, transport = world()
-        # Refused as `bus.peer-unavailable`: the service that answers is not connected yet.
-        transport.refuse_when(refusing_first_ask("peer-unavailable"))
-        transport.queue_reply("job:status-requested", [job_held("complete")])
-        task, _ = following(highlighting(client))
-        await turns()
-
-        await pass_time(SILENCE + 0.1, step=0.1)
-        assert len(asked(transport, "job:status-requested")) == 1
-        assert not task.done()
-        await pass_time(POLL, step=0.1)
-        assert await soon(task) == ["created job-1", "complete"]
-        assert len(asked(transport, "job:status-requested")) == 2
-        await client.close()
-
-    run(scenario())
-
-
 def test_an_ask_for_the_status_that_fails_with_any_other_code_ends_the_follower_with_it_and_the_job_is_not_cancelled() -> None:
     async def scenario() -> None:
         client, transport = world()
-        # A refusal that states no code, as a job's record deleted by retention is.
-        transport.refuse_when(refusing_first_ask(None))
-        task, _ = following(highlighting(client))
+        # A refusal that states no code.
+        transport.refuse_when(refusing_with(None))
+        awaiting = asyncio.ensure_future(_awaited(highlighting(client)))
         await turns()
-
-        await pass_time(SILENCE + 0.1, step=0.1)
-        assert await soon(task) == ["created job-1", "error bus.rejected"]
-        await pass_time(POLL, step=0.1)
-        assert len(asked(transport, "job:status-requested")) == 1
-        assert asked(transport, "job:cancel-requested") == []
+        say_unreadably(client)
+        with pytest.raises(BusRequestError, match="the scripted gateway refuses the ask") as ended:
+            await soon(awaiting)
+        assert ended.value.code == "bus.rejected"
+        await pass_time(ASK_AGAIN * 2, step=0.5)
+        assert [frame.channel for frame in transport.emitted] == ["job:create", "job:status-requested"]
         await client.close()
 
     run(scenario())
 
 
-def test_a_status_carries_the_result_its_job_was_stored_with_and_an_empty_one_is_none() -> None:
-    async def scenario(result: JsonValue) -> JobEvent[MarkJobCompleteCommand]:
-        client, transport = world()
-        transport.queue_reply("job:status-requested", [job_held("complete", result=result)])
-        task, seen = following(highlighting(client))
+def test_an_announced_completion_is_the_job_s_with_the_result_it_was_stored_with_and_an_empty_one_is_none() -> None:
+    async def scenario(result: JsonValue) -> MarkJobCompleteCommand:
+        client, _ = world()
+        awaiting = asyncio.ensure_future(_awaited(highlighting(client)))
         await turns()
-        await pass_time(SILENCE + 0.1, step=0.5)
-        assert await soon(task) == ["created job-1", "complete"]
+        announce(client, job_held("complete", result=result))
+        done = await soon(awaiting)
         await client.close()
-        return seen[1]
+        return done
 
+    # What the frame that did not come would have said: what the job was, what it was about, and what it made.
     stored = run(scenario({"found": 3, "persisted": 2}))
-    assert isinstance(stored, JobEventComplete)
-    assert stored.data.result == MarkJobDone(found=3, persisted=2)
-    empty = run(scenario({}))
-    assert isinstance(empty, JobEventComplete)
-    assert empty.data.result is None
+    assert (stored.job_id, stored.resource_id, stored.job_type) == ("job-1", "res-1", "mark")
+    assert stored.result == MarkJobDone(found=3, persisted=2)
+    assert run(scenario({})).result is None
 
 
 def test_a_completion_heard_that_is_another_verb_s_ends_the_follower_and_is_no_failure_of_the_job() -> None:
@@ -494,7 +564,7 @@ def test_a_completion_heard_that_is_another_verb_s_ends_the_follower_and_is_no_f
 
 
 @pytest.mark.parametrize(
-    ("delegated", "answered", "said"),
+    ("delegated", "announced", "said"),
     [
         ("mark", "yield", {}),
         ("mark", "yield", {"result": GENERATED}),
@@ -503,65 +573,41 @@ def test_a_completion_heard_that_is_another_verb_s_ends_the_follower_and_is_no_f
         ("yield", "yield", {"result": {"found": 3, "persisted": 2}}),
     ],
     ids=[
-        "a mark job, and the status is a yield job's",
-        "a mark job, and the status is a yield job's with its result",
+        "a mark job, and the job announced is a yield job",
+        "a mark job, and the job announced is a yield job with its result",
         "a mark job, and the result is a generation's",
-        "a yield job, and the status is a mark job's",
+        "a yield job, and the job announced is a mark job",
         "a yield job, and the result is a mark job's counts",
     ],
 )
-def test_a_status_whose_completion_is_not_the_verb_s_ends_the_follower_and_is_no_failure_of_the_job(
-    delegated: JobType, answered: JobType, said: JsonObject
+def test_an_announced_completion_that_is_not_the_verb_s_ends_the_follower_and_is_no_failure_of_the_job(
+    delegated: JobType, announced: JobType, said: JsonObject
 ) -> None:
     async def scenario() -> None:
-        client, transport = world()
-        transport.queue_reply("job:status-requested", [job_held("complete", answered, **said)])
+        client, _ = world()
         task = following(highlighting(client))[0] if delegated == "mark" else following(generation(client, stall_deadline_ms=None))[0]
         await turns()
-        await pass_time(SILENCE + 0.1, step=0.5)
-        # What the knowledge base answered is not the protocol's: no completion is made of it, and the job is not said to have failed.
+        announce(client, job_held("complete", announced, **said))
+        # What the knowledge base said is not the protocol's: no completion is made of it, and the job is not said to have failed.
         assert await soon(task) == ["created job-1", "error error"]
         await client.close()
 
     run(scenario())
 
 
-def test_a_status_whose_completion_is_not_the_verb_s_is_told_as_what_it_is() -> None:
+def test_an_announced_completion_that_is_not_the_verb_s_is_told_as_what_it_is() -> None:
     async def scenario() -> None:
-        client, transport = world()
-        transport.queue_reply("job:status-requested", [job_held("complete", result={**GENERATED, "resourceName": CARRIED})])
+        client, _ = world()
         awaiting = asyncio.ensure_future(_awaited(highlighting(client)))
         await turns()
-        await pass_time(SILENCE + 0.1, step=0.5)
+        announce(client, job_held("complete", result={**GENERATED, "resourceName": CARRIED}))
         with pytest.raises(TransportError) as ended:
             await soon(awaiting)
         # It is said by its first fault, and in none of the words of what the job made.
-        assert ended.value.message == "The status of job job-1 is not a completed mark job's: it has no `result.found`"
+        assert ended.value.message == "Job job-1, as the queue has it, is not a completed mark job's: it has no `result.found`"
         assert parts_of(CARRIED, printed(ended.value)) == []
         assert ended.value.code == "error"
         await client.close()
-
-    run(scenario())
-
-
-def test_every_frame_of_the_job_starts_the_silence_again() -> None:
-    async def scenario() -> None:
-        client, transport = world()
-        transport.queue_reply("job:status-requested", [job_held("running")] * 2)
-        task, _ = following(highlighting(client))
-        await turns()
-        await pass_time(SILENCE - 1, step=0.5)
-        say(client, "job:report-progress", "job-1", **progress(10))
-        await pass_time(SILENCE - 1, step=0.5)
-        assert asked(transport, "job:status-requested") == []
-        await pass_time(2, step=0.5)
-        assert len(asked(transport, "job:status-requested")) == 1
-        # A status that is no end is asked for again at the next poll.
-        await pass_time(POLL + 0.5, step=0.5)
-        assert len(asked(transport, "job:status-requested")) == 2
-        assert not task.done()
-        await client.close()
-        assert await soon(task) == ["created job-1", "progress 10", "error bus.closed"]
 
     run(scenario())
 
@@ -575,15 +621,14 @@ def test_every_frame_of_the_job_starts_the_silence_again() -> None:
     ],
     ids=["failed", "failed, with a class", "cancelled"],
 )
-def test_a_status_that_is_an_end_and_no_completion_ends_the_follower_with_it(
+def test_an_announced_end_that_is_no_completion_ends_the_follower_with_it(
     reached: str, more: JsonObject, code: str, message: str, failure_class: str | None
 ) -> None:
     async def scenario() -> None:
-        client, transport = world()
-        transport.queue_reply("job:status-requested", [job_held(reached, **more)])
+        client, _ = world()
         failed = asyncio.ensure_future(_awaited(highlighting(client)))
         await turns()
-        await pass_time(SILENCE + 0.1, step=0.5)
+        announce(client, job_held(reached, **more))
         with pytest.raises(JobError) as ended:
             await soon(failed)
         assert (ended.value.code, ended.value.message, ended.value.job_id) == (code, message, "job-1")
@@ -599,12 +644,10 @@ def test_a_failure_the_queue_will_retry_is_reported_and_followed_past() -> None:
         task, seen = following(highlighting(client))
         await turns()
         say(client, "job:fail", "job-1", error="a blip", willRetry=True)
-        # The attempt that died is not asked about, however long the next takes.
-        await pass_time(SILENCE * 3, step=1)
-        assert asked(transport, "job:status-requested") == []
         say(client, "job:report-progress", "job-1", **progress(60))
         say(client, "job:complete", "job-1")
         assert await soon(task) == ["created job-1", "failed", "progress 60", "complete"]
+        assert asked(transport, "job:status-requested") == []
         setback = seen[1]
         assert isinstance(setback, JobEventFailed)
         assert (setback.kind, setback.data.error) == ("failed", "a blip")
@@ -648,13 +691,11 @@ def test_the_conclusion_of_a_silent_workers_job_is_read_as_the_failure_it_stands
             "willRetry": True,
         }
         say(client, "job:conclude", "job-1", **concluded("failed", **failed))
-        # The attempt that died is not asked about, however long the next takes.
-        await pass_time(SILENCE * 3, step=1)
-        assert asked(transport, "job:status-requested") == []
         say(client, "job:conclude", "job-1", **concluded("failed", **{**failed, "attempt": 2, "willRetry": False}))
         with pytest.raises(JobError, match="worker presumed dead") as ended:
             await soon(reading)
         assert (ended.value.code, ended.value.job_id, ended.value.failure_class) == ("job.failed", "job-1", "transient")
+        assert asked(transport, "job:status-requested") == []
 
         assert [kind(event) for event in seen] == ["created job-1", "failed"]
         setback = seen[1]
@@ -779,15 +820,15 @@ def test_a_job_whose_creation_is_refused_is_its_followers_failure() -> None:
 # ── A generation, which may stall ───────────────────────────────────────
 
 
-def test_a_generation_that_says_nothing_is_cancelled_and_given_up_on() -> None:
+def test_a_generation_that_runs_and_says_nothing_is_cancelled_and_given_up_on() -> None:
     async def scenario() -> None:
         client, transport = world()
-        # Its status says it is running for as long as it is asked: only the deadline ends it.
-        transport.queue_reply("job:status-requested", [job_held("running")] * 50)
         stalled = asyncio.ensure_future(_awaited(generation(client, stall_deadline_ms=30_000)))
         await turns()
         assert [(frame.channel, sorted(frame.payload)) for frame in transport.emitted] == [("job:create", ["jobType", "params"])]
 
+        announce(client, job_held("running", "yield"))
+        await turns()
         await pass_time(29.5, step=0.5)
         assert not stalled.done()
         assert asked(transport, "job:cancel-requested") == []
@@ -803,38 +844,15 @@ def test_a_generation_that_says_nothing_is_cancelled_and_given_up_on() -> None:
     run(scenario())
 
 
-def test_a_generation_that_stalls_before_its_job_is_known_has_nothing_to_cancel() -> None:
-    async def scenario() -> None:
-        client, transport = world(answered=False)
-        stalled = asyncio.ensure_future(_awaited(generation(client, stall_deadline_ms=5_000)))
-        await turns()
-        await pass_time(5.5, step=0.5)
-        with pytest.raises(JobError) as ended:
-            await soon(stalled)
-        assert (ended.value.code, ended.value.job_id) == ("job.stalled", None)
-        await turns()
-        assert asked(transport, "job:cancel-requested") == []
-        await client.close()
-
-    run(scenario())
-
-
-def test_what_a_generation_says_starts_its_stall_deadline_again_and_a_setback_is_followed_past() -> None:
+def test_a_generation_that_completes_within_its_deadline_is_not_cancelled_when_that_would_have_passed() -> None:
     async def scenario() -> None:
         client, transport = world()
-        transport.queue_reply("job:status-requested", [job_held("running")] * 50)
         task, _ = following(generation(client, stall_deadline_ms=30_000))
         await turns()
+        announce(client, job_held("running", "yield"))
         await pass_time(25, step=1)
-        say(client, "job:report-progress", "job-1", "yield", **progress(10))
-        await pass_time(25, step=1)
-        # The setback was heard: a deadline left running would cancel the attempt that is coming.
-        say(client, "job:fail", "job-1", "yield", error="a blip", willRetry=True)
-        await pass_time(25, step=1)
-        assert not task.done()
-        assert asked(transport, "job:cancel-requested") == []
         say(client, "job:complete", "job-1", "yield")
-        assert await soon(task) == ["created job-1", "progress 10", "failed", "complete"]
+        assert await soon(task) == ["created job-1", "complete"]
         await pass_time(60, step=5)
         assert asked(transport, "job:cancel-requested") == []
         await client.close()
@@ -842,14 +860,18 @@ def test_what_a_generation_says_starts_its_stall_deadline_again_and_a_setback_is
     run(scenario())
 
 
-def test_a_refused_frame_does_not_start_a_generation_s_stall_deadline_again() -> None:
+def test_neither_a_refused_frame_nor_a_status_no_later_than_what_was_announced_starts_a_generation_s_stall_deadline_again() -> None:
     async def scenario() -> None:
         client, transport = world()
-        transport.queue_reply("job:status-requested", [job_held("running")] * 50)
         task, _ = following(generation(client, stall_deadline_ms=30_000))
         await turns()
+        announce(client, job_held("running", "yield"))
         await pass_time(25, step=1)
-        client.bus.emit("job:report-progress", {"resourceId": "res-1", "jobType": "yield", **progress(10)})
+        # The status asked for is the copy that was announced.
+        transport.queue_reply("job:status-requested", [job_held("running", "yield")])
+        say_unreadably(client)
+        await turns()
+        assert len(asked(transport, "job:status-requested")) == 1
         await pass_time(5.5, step=0.5)
         assert await soon(task) == ["created job-1", "refused job:report-progress payload.jobId", "error job.stalled"]
         await client.close()
@@ -867,9 +889,10 @@ def test_how_long_a_generation_may_be_silent_grows_with_what_was_asked_of_it() -
 
 def test_a_generation_waits_as_long_as_its_length_allows_when_no_deadline_is_stated() -> None:
     async def scenario() -> None:
-        client, transport = world()
-        transport.queue_reply("job:status-requested", [job_held("running")] * 100)
+        client, _ = world()
         stalled = asyncio.ensure_future(_awaited(generation(client, stall_deadline_ms=None, max_tokens=4000)))
+        await turns()
+        announce(client, job_held("running", "yield"))
         await turns()
         await pass_time(299, step=1)
         assert not stalled.done()
@@ -885,19 +908,25 @@ def test_a_generation_waits_as_long_as_its_length_allows_when_no_deadline_is_sta
 # ── A client's waits, and its end ───────────────────────────────────────
 
 
-def test_a_client_told_other_waits_keeps_them() -> None:
+def test_a_client_told_another_wait_to_ask_again_keeps_it() -> None:
     async def scenario() -> None:
         transport = FaultyTransport(channels=BRIDGED_CHANNELS)
         transport.queue_reply("job:create", [{"jobId": "job-1"}])
-        transport.queue_reply("job:status-requested", [job_held("complete")])
-        client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming(job_silence_ms=50, job_status_poll_ms=20))
-        assert (client.timing.job_silence_ms, client.timing.bus_request_timeout_ms) == (50, 30_000)
-        # No clock is moved: a twentieth of a second is waited out.
-        done = await soon(highlighting(client))
-        assert (done.job_id, done.result) == ("job-1", None)
+        client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming(job_ask_again_ms=17_000))
+        assert (client.timing.job_ask_again_ms, client.timing.bus_request_timeout_ms) == (17_000, 30_000)
+        transport.refuse_when(refusing_with("peer-unavailable"))
+        task, _ = following(highlighting(client))
+        await turns()
+        say_unreadably(client)
+        await turns()
+        await pass_time(16.999)
+        assert len(asked(transport, "job:status-requested")) == 1
+        await pass_time(0.001)
+        assert len(asked(transport, "job:status-requested")) == 2
         await client.close()
+        assert await soon(task) == ["created job-1", "refused job:report-progress payload.jobId", "error bus.closed"]
 
-    run(scenario())
+    run_still(scenario())
 
 
 def test_a_client_that_closes_ends_the_jobs_it_was_following() -> None:

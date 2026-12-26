@@ -14,9 +14,9 @@ import (
 	"github.com/xynolog/sdk/go/mediatypes"
 )
 
-// generationStallDeadline is how long a followed generation may say nothing
-// before its follower gives up on it: a floor, and a wait that grows with
-// the length asked for. A generation says nothing while its model writes, so
+// generationStallDeadline is how long a followed generation may run and say
+// nothing before its follower gives up on it: a floor, and a wait that grows
+// with the length asked for. A generation says nothing while its model writes, so
 // the silence it is allowed depends on how much it was asked to write.
 func generationStallDeadline(maxTokens *int) time.Duration {
 	tokens := timing.GenerationStallAssumedTokensCount
@@ -73,11 +73,12 @@ func (n *yieldNamespace) GivenText(ctx context.Context, data api.PutGivenTextReq
 
 // Delegate delegates the making of a resource from a gathered context, as a
 // yield job: its progress and its completion. The context's focus says what
-// the job is about, so the job names no resource. A follower that hears
-// nothing for stallDeadlineMs milliseconds asks for that job to be cancelled
-// and ends as stalled; when stallDeadlineMs is nil, for a deadline that grows
-// with params.MaxTokens, by the generationStall timings of
-// protocol/specs/src/client/timing.json.
+// the job is about, so the job names no resource. A follower whose job runs and
+// says nothing for stallDeadlineMs milliseconds asks for that job to be
+// cancelled and ends as stalled; when stallDeadlineMs is nil, for a deadline
+// that grows with params.MaxTokens, by the generationStall timings of
+// protocol/specs/src/client/timing.json. A job that waits for a worker, the
+// first time or to be tried again, is not given up on.
 func (n *yieldNamespace) Delegate(params api.GenerationJobParams, stallDeadlineMs *int) *Delegation[api.YieldJobCompleteCommand] {
 	if unfocused := focused(params.Context); unfocused != nil {
 		return refused[api.YieldJobCompleteCommand](n.links, unfocused)

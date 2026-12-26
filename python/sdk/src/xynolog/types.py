@@ -425,6 +425,7 @@ __all__ = [
     "GatewayConfigSignalType",
     "GatewayMediaToken",
     "GatewayMediaTokenClaims",
+    "GatewayMediaTokenClaimsChecksum",
     "GatewayMediaTokenClaimsIss",
     "GatewayMediaTokenClaimsPurpose",
     "GatewayMediaTokenClaimsSub",
@@ -565,7 +566,6 @@ __all__ = [
     "JobMetadata",
     "JobParams",
     "JobPending",
-    "JobPollOptions",
     "JobPosition",
     "JobProgress",
     "JobProgressAnalyzing",
@@ -730,6 +730,7 @@ __all__ = [
     "MediaTokenResponse",
     "MediaTypesRegistry",
     "MediaTypesRegistryMediaTypesItem",
+    "MediaUrl",
     "MemoryGraphConfig",
     "MemoryLimit",
     "MemoryVectorsConfig",
@@ -4701,6 +4702,7 @@ type ConformanceStepBackendBackend = Annotated[
         "conversation-run",
         "uploaded",
         "added",
+        "address-opened",
         "refuse",
         "unanswered",
         "answer-lost",
@@ -5808,7 +5810,7 @@ class ConnectionIdentity(WireModel, frozen=True, extra="forbid"):
 
 ContentFormat = NewType("ContentFormat", str)
 """
-Content format as a MIME type, optionally with parameters. The base type (everything before the first ';') MUST be a SupportedMediaType; parameters such as charset are preserved as metadata. Semantic validation happens in code at the create/yield boundary — there is deliberately no pattern here, the vocabulary lives in SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, text/markdown; charset=windows-1252, image/png, application/pdf
+Content format as a MIME type, optionally with parameters. The base type (everything before the first ';') MUST be a SupportedMediaType; parameters such as charset are preserved as metadata. It holds no ASCII control code but a tab: a file is answered with it as its Content-Type, which carries none. Semantic validation happens in code at the create/yield boundary — there is deliberately no pattern here, the vocabulary lives in SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, text/markdown; charset=windows-1252, image/png, application/pdf
 """
 
 
@@ -7355,6 +7357,8 @@ type GatewayMediaTokenClaimsIss = Literal["{domain}"]
 
 type GatewayMediaTokenClaimsSub = Literal["{resourceId}"]
 
+type GatewayMediaTokenClaimsChecksum = Literal["{checksum}"]
+
 
 class GatewayMediaTokenClaims(WireModel, frozen=True, extra="forbid"):
     """
@@ -7364,6 +7368,7 @@ class GatewayMediaTokenClaims(WireModel, frozen=True, extra="forbid"):
     purpose: GatewayMediaTokenClaimsPurpose
     iss: GatewayMediaTokenClaimsIss
     sub: GatewayMediaTokenClaimsSub
+    checksum: GatewayMediaTokenClaimsChecksum
 
 
 class GatewayMediaToken(WireModel, frozen=True, extra="forbid"):
@@ -9379,22 +9384,6 @@ class JobListResult(WireModel, frozen=True):
     response: JobListResponse
 
 
-class JobPollOptions(WireModel, frozen=True, extra="forbid"):
-    """
-    How a job's `pollUntilComplete` asks for the job's status: how long it waits between its asks, and how long it goes on asking. A member left out is definitions/tables/client/timing.ml's: `jobPollMs` and `jobPollTimeoutMs`.
-    """
-
-    every_ms: Annotated[
-        int | None, Field(alias="everyMs", description="How long it waits between one ask and the next, in milliseconds.")
-    ] = None
-    within_ms: Annotated[
-        int | None,
-        Field(
-            alias="withinMs", description="How long it goes on asking, from its first ask, before it fails as timed out, in milliseconds."
-        ),
-    ] = None
-
-
 class MarkJobQueuedEvent(WireModel, frozen=True):
     """
     What wakes workers for a pending `mark` job: its parameters as it was created.
@@ -11090,11 +11079,26 @@ class McpTools(WireModel, frozen=True, extra="forbid"):
 
 
 class MediaTokenRequest(WireModel, frozen=True):
-    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource ID to generate a media token for")]
+    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource whose file the token opens.")]
+    checksum: Annotated[
+        str,
+        Field(
+            description="The one file of it that the token opens: the `checksum` of its Representation. Whether the resource has it is not looked up."
+        ),
+    ]
 
 
 class MediaTokenResponse(WireModel, frozen=True):
-    token: Annotated[str, Field(description="Short-lived media token for use as ?token= query parameter on resource URLs")]
+    token: Annotated[
+        str,
+        Field(
+            description="The media token, for the `token` query parameter of `GET /api/resources/{id}`, beside the `checksum` it was asked for."
+        ),
+    ]
+    expires_in_seconds: Annotated[
+        int,
+        Field(alias="expiresInSeconds", description="How long the token is good for, from when it was minted: its `exp` less its `iat`."),
+    ]
 
 
 class MediaTypesRegistryMediaTypesItem(WireModel, frozen=True, extra="forbid"):
@@ -11129,6 +11133,23 @@ class MediaTypesRegistry(WireModel, frozen=True, extra="forbid"):
     ]
     media_types: Annotated[
         list[MediaTypesRegistryMediaTypesItem], Field(alias="mediaTypes", description="One row for each member of SupportedMediaType.")
+    ]
+
+
+class MediaUrl(WireModel, frozen=True, extra="forbid"):
+    """
+    An address that opens one file of a resource by itself, for what is given an address and nothing else: an image, a media player, a download link (contract/TRANSPORT-HTTP.md, An address that opens one file).
+    """
+
+    url: Annotated[
+        str, Field(description="The address, under the client's own base URL. Whoever holds it can read the file until it ends.")
+    ]
+    expires_in_seconds: Annotated[
+        int,
+        Field(
+            alias="expiresInSeconds",
+            description="How long the address is good for, from when the gateway minted the token in it. A read begun by then is answered whole.",
+        ),
     ]
 
 

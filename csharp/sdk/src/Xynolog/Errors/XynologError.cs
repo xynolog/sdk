@@ -113,7 +113,7 @@ public sealed class SessionError(string code, string message, Exception? inner =
 /// <summary>Thrown when a job a caller follows fails, stalls or is cancelled.</summary>
 public sealed class JobError : XynologError, IDelegationFailure
 {
-    internal JobError(string code, string message, JobId? jobId, FailureClass? failureClass = null) : base(message)
+    internal JobError(string code, string message, JobId jobId, FailureClass? failureClass = null) : base(message)
     {
         DelegationFailureCode = DelegationFailureCode.OfJob(code);
         Code = code;
@@ -125,8 +125,8 @@ public sealed class JobError : XynologError, IDelegationFailure
     public string Code { get; }
     /// <inheritdoc/>
     public DelegationFailureCode DelegationFailureCode { get; }
-    /// <summary>The job that failed, when the failure is one job's.</summary>
-    public JobId? JobId { get; }
+    /// <summary>The job that failed, stalled or was cancelled.</summary>
+    public JobId JobId { get; }
     /// <summary>Whether the job's failure is transient or permanent, when the job stated it.</summary>
     public FailureClass? FailureClass { get; }
 }

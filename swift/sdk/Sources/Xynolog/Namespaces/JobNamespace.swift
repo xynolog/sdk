@@ -31,27 +31,4 @@ struct JobNamespace: JobNamespaceProtocol {
     try await wire.request(Operations.jobCancelRequested, JobCancelRequest(jobId: jobId)).response
       .cancelled
   }
-  func pollUntilComplete(
-    _ jobId: JobId, options: JobPollOptions?, onStatus: (@Sendable (Job) -> Void)?
-  ) async throws -> Job {
-    let interval = Duration.milliseconds(options?.everyMs ?? Timings.jobPollMs)
-    let timeout = Duration.milliseconds(options?.withinMs ?? Timings.jobPollTimeoutMs)
-    let elapsed = stopwatch(clock)
-    while true {
-      try Task.checkCancellation()
-      if elapsed() >= timeout { throw BusRequestError(.busTimeout, "Job polling timed out") }
-      let job: Job
-      do {
-        job = try await within(timeout - elapsed(), on: clock) { try await status(jobId) }
-      } catch is RequestDeadline { throw BusRequestError(.busTimeout, "Job polling timed out") }
-      onStatus?(job)
-      switch job {
-      case .jobComplete, .jobFailed, .jobCancelled: return job
-      case .jobPending, .jobRunning: break
-      }
-      let left = timeout - elapsed()
-      if left <= .zero { throw BusRequestError(.busTimeout, "Job polling timed out") }
-      try await clock.sleep(for: min(left, interval))
-    }
-  }
 }

@@ -982,6 +982,13 @@ func GatewayMediaTokenClaimsSub(resourceId string) string {
 	return resourceId
 }
 
+// GatewayMediaTokenClaimsChecksum fills
+// protocol/specs/src/gateway/media-token.json, /claims/checksum. Its claims
+// beside `iat` and `exp`, each filled as the table says.
+func GatewayMediaTokenClaimsChecksum(checksum string) string {
+	return checksum
+}
+
 // GatewayMessagesMessagesNoCredential fills
 // protocol/specs/src/gateway/messages.json, /messages/0/error. A protected
 // operation, asked with no credential: no `Authorization` header, a scheme
@@ -1001,7 +1008,8 @@ func GatewayMessagesMessagesRefusedToken() string {
 // GatewayMessagesMessagesRefusedMediaToken fills
 // protocol/specs/src/gateway/messages.json, /messages/2/error. A media token
 // `GET /api/resources/{id}` does not accept: expired, of another knowledge
-// base, of another resource, or not one.
+// base, of another resource, of another file than the read names or on a read
+// that names none, or not one.
 func GatewayMessagesMessagesRefusedMediaToken() string {
 	return "Invalid media token"
 }

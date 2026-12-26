@@ -2,7 +2,7 @@ open Eio.Std
 include Client_record
 
 let connect ~client_timing ~transport_timing ?telemetry ?persistence ~sw ~clock
-    ~session ~client_id ~key ~call ~global ~on_event () =
+    ~session ~client_id ~key ~gateway ~call ~global ~on_event () =
   (* Where the client keeps what its kept queries hold, and the stream's
      places: none until it is given a person to keep for. *)
   let kept = ref None in
@@ -12,7 +12,7 @@ let connect ~client_timing ~transport_timing ?telemetry ?persistence ~sw ~clock
   in
   let http =
     Http_wire.make ~timing:transport_timing ?telemetry ~clock ~session ~key
-      ~on_error:report ~call ()
+      ~on_error:report ~gateway ~call ()
   in
   let follower = ref None in
   let live = ref None in
@@ -281,22 +281,18 @@ let fresh query =
 
 let invalidate query = Live_query.invalidate query.cache query.query_key
 
-let refused schema (fault : Fault.t) =
-  Request_outcome.unreadable
-    (schema ^ ": its member " ^ fault.member ^ " is refused")
-
 let read descriptor of_model value =
   match
     Models.read descriptor
       (Yojson.Raw.from_string (Yojson.Safe.to_string value))
   with
   | Ok model -> Ok (of_model model)
-  | Error fault -> refused (Models.name descriptor) fault
+  | Error fault -> Request_outcome.unreadable ~fault (Models.name descriptor)
 
 let read_json schema of_json value =
   match of_json value with
   | Ok read -> Ok read
-  | Error fault -> refused schema fault
+  | Error fault -> Request_outcome.unreadable ~fault schema
 
 let read_text = function
   | `String text -> Ok text
@@ -358,4 +354,7 @@ let gateway descriptor of_model reply =
   Result.bind (content reply) (fun body ->
       match Strict_json.read body with
       | Ok value -> read descriptor of_model value
-      | Error _ -> Request_outcome.unreadable (Models.name descriptor))
+      | Error message ->
+          Request_outcome.unreadable
+            ~fault:(Refusals.fault_of (Models.Invalid_json message))
+            (Models.name descriptor))

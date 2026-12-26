@@ -139,7 +139,7 @@ list unit number = try (pagesFrom Nothing) >>= either failed pure
           writeTVar (listing unit) Nothing
           present unit (\now -> now {jobsStateFailure = Just problem})
         when (asksAgainAfter problem) $ do
-          Job.awaitStatusPoll (Client.job (client unit))
+          Job.awaitAskAgain (Client.job (client unit))
           atomically (whileLatest (begin unit))
     whileLatest action = do
       latest <- readTVar (begun unit)

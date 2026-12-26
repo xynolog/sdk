@@ -49,16 +49,10 @@ export const MAX_STORED_BYTES_COUNT = 2097152;
 /** How many of what a stream says it keeps for its first reader while none has come: a session's errors, its own and its transport's failures, a transport's failures, a registry's own errors, and a worker's claim refusals and stalls. One more drops the oldest kept, so the first reader hears the latest this many, in the order they were said. A registry reads a session as soon as it is handed back, so it hears everything the opening said, which is a handful; the bound is for a stream nobody reads, which would otherwise keep everything it says until it ends. */
 export const ERRORS_KEPT_FOR_FIRST_READER_COUNT = 100;
 
-/** How often a job's `pollUntilComplete` asks for its status (`job:status-requested`) until the status is an end, when its caller names no interval of its own. */
-export const JOB_POLL_MS = 1000;
-
-/** How long a job's `pollUntilComplete` goes on asking for its status before it fails as timed out, when its caller names no limit of its own: from its first ask, its asks and the waits between them included. */
-export const JOB_POLL_TIMEOUT_MS = 60000;
-
-/** The shortest a client waits, with a generation it follows saying nothing, before it asks for the job to be cancelled and gives up on it. A floor, so a job that never says anything at all is caught whatever its size. */
+/** The shortest a client waits, with a generation it follows running and saying nothing, before it asks for the job to be cancelled and gives up on it. The time a job waits for a worker is not counted. A floor, so a job that says nothing at all once it runs is caught whatever its size. */
 export const GENERATION_STALL_FLOOR_MS = 120000;
 
-/** How long a followed generation may be silent for each token it was asked for. A generation says nothing while its model writes, so the wait grows with the length of what was asked: four thousand tokens allow five minutes. The floor applies below it. */
+/** How long a followed generation that runs may be silent for each token it was asked for. A generation says nothing while its model writes, so the wait grows with the length of what was asked: four thousand tokens allow five minutes. The floor applies below it. */
 export const GENERATION_STALL_PER_TOKEN_MS = 75;
 
 /** The length assumed of a generation whose request states no `maxTokens`: the worker's own ceiling for one. At this length the floor decides the wait. */
@@ -121,18 +115,15 @@ export interface ClientTiming {
   busRequestTimeoutMs: number;
   /** How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event. */
   invalidationWindowMs: number;
-  /** How long a job a client is following may say nothing before the client asks for its status. A job's progress and its end reach the client as passing frames, which a dropped stream loses and nothing redelivers; `job:status-requested` is how a follower learns what it missed. Every frame of the job starts the wait again. */
-  jobSilenceMs: number;
-  /** How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end; and how long one that follows every job waits to list them again, when a listing failed that may yet succeed. */
-  jobStatusPollMs: number;
+  /** How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job). */
+  jobAskAgainMs: number;
 }
 
 /** The table's values of ClientTiming. */
 export const DEFAULT_CLIENT_TIMING: ClientTiming = {
   busRequestTimeoutMs: 30000,
   invalidationWindowMs: 1000,
-  jobSilenceMs: 10000,
-  jobStatusPollMs: 5000,
+  jobAskAgainMs: 5000,
 };
 
 /** What a caller may set of the timing a transport keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */

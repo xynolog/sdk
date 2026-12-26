@@ -22,6 +22,7 @@ import {
   turnId,
   type ByteSource,
   type GivenTextKind,
+  type IGatewayOperations,
   type PutBinaryRequest,
   type PutMessageRequest,
   type PutRepresentationRequest,
@@ -30,6 +31,7 @@ import {
   createTestClient,
   createTestSession,
   inMemoryContent,
+  stubGateway,
 } from '../testing';
 import { mockConversation, mockConversationRun } from './fixtures/conversation';
 
@@ -120,6 +122,42 @@ describe('createTestClient', () => {
     ).rejects.toThrow('no anchored text for res-1');
     // A read of content: the double's content transport is asked, not the bus.
     expect(transport.requestLog).toHaveLength(0);
+
+    client.dispose();
+  });
+});
+
+describe('stubGateway', () => {
+  it('refuses the address of a file no test gave it, and names the operation', async () => {
+    const { client } = createTestClient({
+      gateway: stubGateway(),
+      timing: DEFAULT_CLIENT_TIMING,
+    });
+
+    await expect(
+      client.auth!.mediaUrl(resourceId('res-1'), 'c0ffee'),
+    ).rejects.toThrow('stubGateway: not scripted: getMediaUrl');
+
+    client.dispose();
+  });
+
+  it('gives the address a test scripts, asked for by its resource and its checksum', async () => {
+    const made = {
+      url: 'https://kb.test/api/resources/res-1?checksum=c0ffee&token=one',
+      expiresInSeconds: 90,
+    };
+    const getMediaUrl = vi
+      .fn<IGatewayOperations['getMediaUrl']>()
+      .mockResolvedValue(made);
+    const { client } = createTestClient({
+      gateway: { ...stubGateway(), getMediaUrl },
+      timing: DEFAULT_CLIENT_TIMING,
+    });
+
+    await expect(
+      client.auth!.mediaUrl(resourceId('res-1'), 'c0ffee'),
+    ).resolves.toEqual(made);
+    expect(getMediaUrl.mock.calls).toEqual([['res-1', 'c0ffee']]);
 
     client.dispose();
   });

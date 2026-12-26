@@ -110,7 +110,7 @@ constructor(
         } catch (failure: XynologError) {
             unlessGivenUp { failed(failure) }
             if (!isAskedAgain(failure)) return
-            delay(client.timing.jobStatusPollMs)
+            delay(client.timing.jobAskAgainMs)
             unlessGivenUp { list() }
         }
     }

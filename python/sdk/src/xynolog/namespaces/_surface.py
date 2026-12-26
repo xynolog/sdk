@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 
 from typing import TYPE_CHECKING, Protocol
 
@@ -64,7 +64,7 @@ if TYPE_CHECKING:
         MatchResourcesResponse,
         MatchSearchRequest,
         MatchSearchResult,
-        MediaTokenResponse,
+        MediaUrl,
         Motivation,
         ProtectedResourceMetadata,
         PutBinaryRequest,
@@ -341,15 +341,6 @@ class JobNamespace(Protocol):
 
     async def status(self, job_id: JobId) -> Job: ...
 
-    async def poll_until_complete(
-        self,
-        job_id: JobId,
-        *,
-        every_ms: int | None = ...,
-        within_ms: int | None = ...,
-        on_status: Callable[[Job], None] | None = ...,
-    ) -> Job: ...
-
     async def list(self, page: JobListRequest) -> JobListResponse: ...
 
     async def cancel(self, job_id: JobId) -> bool: ...
@@ -408,7 +399,7 @@ class AuthNamespace(Protocol):
 
     async def me(self) -> UserResponse: ...
 
-    async def media_token(self, resource_id: ResourceId) -> MediaTokenResponse: ...
+    async def media_url(self, resource_id: ResourceId, checksum: str) -> MediaUrl: ...
 
     async def protected_resource_metadata(self) -> ProtectedResourceMetadata: ...
 

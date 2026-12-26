@@ -81,6 +81,7 @@ internal static class GatewayResponseHeader
 internal static class GatewayQueryParameter
 {
     internal const string Checksum = "checksum";
+    internal const string MediaToken = "token";
 }
 
 internal static class ResourceUploadField

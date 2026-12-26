@@ -187,7 +187,6 @@ public sealed partial class TransportTests
                     Assert.True(asked.Length > nth, $"Request {nth} on {answer.Answer} was not sent");
                     Reply(gateway, asked[nth], answer.Reply, Resolve(answer.Payload));
                     break;
-                case ClientStateUnitsStepsItem.QueueReply(var queued): QueueReply(queued.QueueReply, Resolve(queued.Response)); break;
                 case ClientStateUnitsStepsItem.Invoke(var invoke):
                     Invoke(units[invoke.Of], invoke.Invoke, invoke.Args.ToDictionary(arg => arg.Key, arg => Resolve(arg.Value)));
                     break;

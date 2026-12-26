@@ -777,6 +777,12 @@ ROWS: Final[tuple[Row, ...]] = (
         filled=service_texts.gateway_media_token_claims_sub(resource_id="{resourceId}"),
     ),
     Row(
+        function="gateway_media_token_claims_checksum",
+        table="gateway/media-token.json",
+        place=("claims", "checksum"),
+        filled=service_texts.gateway_media_token_claims_checksum(checksum="{checksum}"),
+    ),
+    Row(
         function="gateway_messages_messages_no_credential",
         table="gateway/messages.json",
         place=("messages", "0", "error"),

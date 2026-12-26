@@ -4,7 +4,7 @@
 use crate::errors::XynologError;
 use crate::prelude::AuthNamespace;
 use crate::transport::GatewayOperations;
-use crate::types::{MediaTokenResponse, ProtectedResourceMetadata, ResourceId, UserResponse};
+use crate::types::{MediaUrl, ProtectedResourceMetadata, ResourceId, UserResponse};
 use std::sync::Arc;
 
 pub struct Auth {
@@ -23,12 +23,16 @@ impl AuthNamespace for Auth {
         Ok(self.gateway.get_current_user().await?)
     }
 
-    /// A token that lets a browser fetch one resource's bytes.
-    async fn media_token(
+    /// The address that opens the one file of a resource that has `checksum`,
+    /// for what is given an address and nothing else: an image, a media player,
+    /// a download link. It is good for its `expires_in_seconds`, counted from
+    /// the call.
+    async fn media_url(
         &self,
         resource_id: &ResourceId,
-    ) -> Result<MediaTokenResponse, XynologError> {
-        Ok(self.gateway.get_media_token(resource_id).await?)
+        checksum: &str,
+    ) -> Result<MediaUrl, XynologError> {
+        Ok(self.gateway.get_media_url(resource_id, checksum).await?)
     }
 
     /// Which issuer the knowledge base trusts: where to send someone to sign in.

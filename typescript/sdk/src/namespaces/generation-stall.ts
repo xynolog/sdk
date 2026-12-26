@@ -34,18 +34,17 @@ export function deriveStallDeadlineMs(maxTokens: number | undefined): number {
 }
 
 /**
- * Inter-event silence exceeded the deadline. By the time this reaches a
- * consumer the guard has already asked for the stalled job to be cancelled
- * (`job:cancel-requested`, by its `jobId`) — unless no job was known yet,
- * when `jobId` is null and there was nothing to cancel. Consumers word their
- * own user-facing message — the SDK ships no copy.
+ * A running job's silence exceeded the deadline. By the time this reaches a
+ * consumer the guard has already asked for the job to be cancelled
+ * (`job:cancel-requested`, by its `jobId`). Consumers word their own
+ * user-facing message — the SDK ships no copy.
  */
 export class GenerationStallError extends XynologError {
   readonly code: JobErrorCode = 'job.stalled';
 
   constructor(
     public readonly deadlineMs: number,
-    public readonly jobId: string | null,
+    public readonly jobId: string,
   ) {
     super(
       `generation stalled: no event within ${deadlineMs}ms — cancel requested`,

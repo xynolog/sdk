@@ -7032,6 +7032,7 @@ impl ConformanceStep {
                     Literal::Text("conversation-run"),
                     Literal::Text("uploaded"),
                     Literal::Text("added"),
+                    Literal::Text("address-opened"),
                     Literal::Text("refuse"),
                     Literal::Text("unanswered"),
                     Literal::Text("answer-lost"),
@@ -7245,6 +7246,8 @@ pub enum ConformanceStepBackendBackend {
     Uploaded,
     #[serde(rename = "added")]
     Added,
+    #[serde(rename = "address-opened")]
+    AddressOpened,
     #[serde(rename = "refuse")]
     Refuse,
     #[serde(rename = "unanswered")]
@@ -7284,6 +7287,7 @@ impl ConformanceStepBackendBackend {
             ConformanceStepBackendBackend::ConversationRun => "conversation-run",
             ConformanceStepBackendBackend::Uploaded => "uploaded",
             ConformanceStepBackendBackend::Added => "added",
+            ConformanceStepBackendBackend::AddressOpened => "address-opened",
             ConformanceStepBackendBackend::Refuse => "refuse",
             ConformanceStepBackendBackend::Unanswered => "unanswered",
             ConformanceStepBackendBackend::AnswerLost => "answer-lost",
@@ -7793,7 +7797,7 @@ impl ConnectionState {
 schema!(ConnectionState);
 held!(ConnectionState);
 
-/// Content format as a MIME type, optionally with parameters. The base type (everything before the first ';') MUST be a SupportedMediaType; parameters such as charset are preserved as metadata. Semantic validation happens in code at the create/yield boundary — there is deliberately no pattern here, the vocabulary lives in SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, text/markdown; charset=windows-1252, image/png, application/pdf
+/// Content format as a MIME type, optionally with parameters. The base type (everything before the first ';') MUST be a SupportedMediaType; parameters such as charset are preserved as metadata. It holds no ASCII control code but a tab: a file is answered with it as its Content-Type, which carries none. Semantic validation happens in code at the create/yield boundary — there is deliberately no pattern here, the vocabulary lives in SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, text/markdown; charset=windows-1252, image/png, application/pdf
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
@@ -8214,7 +8218,7 @@ impl ConversationEndRunCommand {
 schema!(ConversationEndRunCommand);
 held!(ConversationEndRunCommand);
 
-/// A conversation's id: a name, never a path. 1 to 128 of the letters `a`–`z`, the digits, `_` and `-`. It names the folder the conversation is kept in, and has no capital, since a file system may ignore case: two ids that differed in nothing else would name one folder. Whoever begins a conversation chooses it, and another conversation of the knowledge base has another.
+/// A conversation's id: a name, never a path. 1 to 128 of the letters `a`–`z`, the digits, `_` and `-`. It names the folder the conversation is kept in, and has no capital, since a file system may ignore case: two ids that differed in nothing else would name one folder. Nor is it `aux`, `con`, `nul`, `prn`, `com1` to `com9` or `lpt0` to `lpt9`: a knowledge base with a folder of such a name cannot be checked out on Windows. A longer id may begin with one. Whoever begins a conversation chooses its id, and another conversation of the knowledge base has another.
 #[derive(
     Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -8223,7 +8227,7 @@ pub struct ConversationId(String);
 
 impl ConversationId {
     /// The rule a value is held to, as the spec writes it.
-    pub const PATTERN: &'static str = "^[a-z0-9_-]{1,128}$";
+    pub const PATTERN: &'static str = "^([a-z0-9_-]{1,2}|([bd-moq-z0-9_-][a-z0-9_-]{2}|a([a-tv-z0-9_-][a-z0-9_-]|u[a-wy-z0-9_-])|c([a-np-z0-9_-][a-z0-9_-]|o[a-mo-z0-9_-])|n([a-tv-z0-9_-][a-z0-9_-]|u[a-km-z0-9_-])|p([a-qs-z0-9_-][a-z0-9_-]|r[a-mo-z0-9_-]))|([a-bd-km-z0-9_-][a-z0-9_-]{3}|c([a-np-z0-9_-][a-z0-9_-]{2}|o([a-ln-z0-9_-][a-z0-9_-]|m[a-z0_-]))|l([a-oq-z0-9_-][a-z0-9_-]{2}|p([a-su-z0-9_-][a-z0-9_-]|t[a-z_-])))|[a-z0-9_-]{5,128})$";
 
     /// `value` as a `ConversationId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<ConversationId, InvalidIdentifier> {
@@ -10881,6 +10885,7 @@ pub struct GatewayMediaTokenClaims {
     pub purpose: GatewayMediaTokenClaimsPurpose,
     pub iss: GatewayMediaTokenClaimsIss,
     pub sub: GatewayMediaTokenClaimsSub,
+    pub checksum: GatewayMediaTokenClaimsChecksum,
 }
 
 impl Default for GatewayMediaTokenClaims {
@@ -10896,6 +10901,24 @@ impl GatewayMediaTokenClaims {
             purpose: GatewayMediaTokenClaimsPurpose::Media,
             iss: GatewayMediaTokenClaimsIss::Domain,
             sub: GatewayMediaTokenClaimsSub::ResourceId,
+            checksum: GatewayMediaTokenClaimsChecksum::Checksum,
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum GatewayMediaTokenClaimsChecksum {
+    #[serde(rename = "{checksum}")]
+    Checksum,
+}
+
+impl GatewayMediaTokenClaimsChecksum {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            GatewayMediaTokenClaimsChecksum::Checksum => "{checksum}",
         }
     }
 }
@@ -14486,23 +14509,6 @@ impl JobPendingStatus {
         }
     }
 }
-
-/// How a job's `pollUntilComplete` asks for the job's status: how long it waits between its asks, and how long it goes on asking. A member left out is definitions/tables/client/timing.ml's: `jobPollMs` and `jobPollTimeoutMs`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct JobPollOptions {
-    /// How long it waits between one ask and the next, in milliseconds.
-    #[serde(rename = "everyMs")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub every_ms: Option<u64>,
-    /// How long it goes on asking, from its first ask, before it fails as timed out, in milliseconds.
-    #[serde(rename = "withinMs")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub within_ms: Option<u64>,
-}
-
-schema!(JobPollOptions);
-held!(JobPollOptions);
 
 /// A place in the order jobs are listed in, just after one job: oldest `metadata.created` first, and by id among equals. It stays where it is whatever becomes of that job.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19016,9 +19022,11 @@ pub struct McpToolsToolsItemResultWhole {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct MediaTokenRequest {
-    /// The resource ID to generate a media token for
+    /// The resource whose file the token opens.
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
+    /// The one file of it that the token opens: the `checksum` of its Representation. Whether the resource has it is not looked up.
+    pub checksum: String,
 }
 
 schema!(MediaTokenRequest);
@@ -19026,8 +19034,11 @@ held!(MediaTokenRequest);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct MediaTokenResponse {
-    /// Short-lived media token for use as ?token= query parameter on resource URLs
+    /// The media token, for the `token` query parameter of `GET /api/resources/{id}`, beside the `checksum` it was asked for.
     pub token: String,
+    /// How long the token is good for, from when it was minted: its `exp` less its `iat`.
+    #[serde(rename = "expiresInSeconds")]
+    pub expires_in_seconds: u64,
 }
 
 schema!(MediaTokenResponse);
@@ -19078,6 +19089,20 @@ pub struct MediaTypesRegistryMediaTypesItem {
     pub uploadable: bool,
     pub generatable: bool,
 }
+
+/// An address that opens one file of a resource by itself, for what is given an address and nothing else: an image, a media player, a download link (contract/TRANSPORT-HTTP.md, An address that opens one file).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MediaUrl {
+    /// The address, under the client's own base URL. Whoever holds it can read the file until it ends.
+    pub url: String,
+    /// How long the address is good for, from when the gateway minted the token in it. A read begun by then is answered whole.
+    #[serde(rename = "expiresInSeconds")]
+    pub expires_in_seconds: u64,
+}
+
+schema!(MediaUrl);
+held!(MediaUrl);
 
 /// A graph held in the memory of the one process that is given it: for a test. It cannot be shared between processes, so a service that writes the graph for another to read, or reads what another wrote, refuses it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]

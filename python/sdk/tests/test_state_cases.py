@@ -45,7 +45,6 @@ from xynolog.protocol_data import (
     ClientStateUnitsNothingSent,
     ClientStateUnitsObject,
     ClientStateUnitsPass,
-    ClientStateUnitsQueueReply,
     ClientStateUnitsReopen,
     ClientStateUnitsSay,
     ClientStateUnitsSearched,
@@ -425,8 +424,6 @@ async def perform(
         case ClientStateUnitsAnswer():
             asked = request_id(transport, step.answer, step.nth)
             transport.deliver(Frame(channel=step.reply, payload=payload(step.payload), correlation_id=asked))
-        case ClientStateUnitsQueueReply():
-            transport.queue_reply(step.queue_reply, [resolved(step.response)])
         case ClientStateUnitsInvoke():
             method: Method = getattr(units[step.of], snake(step.invoke))
             method(**arguments(step.invoke, method, step.args))

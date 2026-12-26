@@ -233,7 +233,8 @@ attention. Each is a namespace of the client.
 | Attention | `beckon` | Direct attention across participants | `beckon.hover`, `beckon.sparkle`, `beckon.openResource` |
 
 Beside the eight are `job` and `conversation`, and `auth` and `system` when the
-client has a gateway. What each flow means is in
+client has a gateway. `auth.mediaUrl` gives the address of one file of a resource, for an
+image, a player or a download link, which send no `Authorization` header. What each flow means is in
 [protocol/contract/flows](https://github.com/xynolog/protocol/tree/main/contract/flows).
 
 The calls of `frame`, `mark`, `bind` and `conversation` that record something, and `yield.turn`,
@@ -505,7 +506,7 @@ who the SDK is for, where it goes, and the docs in reading order.
 - [`@xynolog/core`](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/core) — domain types, `ITransport` contract, `Bus`, OpenAPI-derived schemas
 - [`@xynolog/http-transport`](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/http-transport) — HTTP transport (`HttpTransport`, `HttpContentTransport`)
 - [`@xynolog/observability`](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/observability) — OpenTelemetry tracing the SDK propagates across the bus
-- [`@xynolog/react-ui`](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/react-ui) — the embeddable `ResourceViewer` (bring-your-own-session) plus React hooks (`useResourceLoader`, `useMediaToken`, `useObservable`) and the web `SessionStorage`; its docs cross-link the [Developer Guide](https://github.com/xynolog/docs/blob/main/builder/DEVELOPER-GUIDE.md)
+- [`@xynolog/react-ui`](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/react-ui) — the embeddable `ResourceViewer` (bring-your-own-session) plus React hooks (`useResourceLoader`, `useMediaUrl`, `useObservable`) and the web `SessionStorage`; its docs cross-link the [Developer Guide](https://github.com/xynolog/docs/blob/main/builder/DEVELOPER-GUIDE.md)
 
 ## License
 

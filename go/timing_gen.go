@@ -31,17 +31,13 @@ type ClientTiming struct {
 	// end. Each refetch is a request the session's principal pays for, and
 	// another principal's bulk write invalidates an observed key once per event.
 	InvalidationWindow time.Duration
-	// JobSilence is jobSilenceMs: How long a job a client is following may say
-	// nothing before the client asks for its status. A job's progress and its
-	// end reach the client as passing frames, which a dropped stream loses and
-	// nothing redelivers; `job:status-requested` is how a follower learns what
-	// it missed. Every frame of the job starts the wait again.
-	JobSilence time.Duration
-	// JobStatusPoll is jobStatusPollMs: How often a client asks for the status
-	// of a job that has been silent for `jobSilenceMs`, until the job says
-	// something or its status is an end; and how long one that follows every job
-	// waits to list them again, when a listing failed that may yet succeed.
-	JobStatusPoll time.Duration
+	// JobAskAgain is jobAskAgainMs: How long a client waits before it asks again
+	// about its jobs, after an ask that failed and may yet be answered (`follow`
+	// in definitions/tables/retry/rules.ml): a job's follower for the job's
+	// status, and one that follows every job for the list of them. A client is
+	// told of every change of a job, and asks on no other clock
+	// (contract/JOBS.md § Following a job).
+	JobAskAgain time.Duration
 }
 
 // DefaultClientTiming is the table's values of ClientTiming.
@@ -49,8 +45,7 @@ func DefaultClientTiming() ClientTiming {
 	return ClientTiming{
 		BusRequestTimeout:  30000 * time.Millisecond,
 		InvalidationWindow: 1000 * time.Millisecond,
-		JobSilence:         10000 * time.Millisecond,
-		JobStatusPoll:      5000 * time.Millisecond,
+		JobAskAgain:        5000 * time.Millisecond,
 	}
 }
 

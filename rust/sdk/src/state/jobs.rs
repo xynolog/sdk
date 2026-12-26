@@ -12,7 +12,7 @@
 //! one it missed by falling behind, so it lists them all again. A listing
 //! that fails is told as the state's `failure`, and the jobs stay as they
 //! were last known; one that may yet succeed is begun again after the
-//! client's `job_status_poll`.
+//! client's `job_ask_again`.
 //!
 //! One task does all of it, so an opening, an announcement and a page are
 //! each taken whole, and of those that are ready at once in that order. An
@@ -245,7 +245,7 @@ impl Jobs {
             ..RetryFacts::default()
         };
         self.listing = if FOLLOW.retryable(&facts) {
-            Listing::Due(Instant::now() + self.client.timing().job_status_poll)
+            Listing::Due(Instant::now() + self.client.timing().job_ask_again)
         } else {
             Listing::Idle
         };

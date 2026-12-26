@@ -122,7 +122,6 @@ export function ImageAnnotateRenderer({
   zoom = 1,
   onLoadError,
 }: AnnotateMediaRendererProps) {
-  if (!content) return null;
   return (
     <SvgDrawingCanvas
       imageUrl={content}
@@ -150,7 +149,6 @@ export function PdfAnnotateRenderer({
   hoverDelayMs = HOVER_DELAY_MS,
   zoom = 1,
 }: AnnotateMediaRendererProps) {
-  if (!content) return null;
   return (
     <Suspense
       fallback={

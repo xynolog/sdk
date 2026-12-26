@@ -1,12 +1,13 @@
 'use client';
 
-import type { EventMap, ResourceId } from '@xynolog/core';
+import type { EventMap, RenderMode, ResourceId } from '@xynolog/core';
 import {
   useEffect,
   useRef,
   useCallback,
   useMemo,
   memo,
+  type ComponentType,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { annotationId as toAnnotationId } from '@xynolog/core';
@@ -35,6 +36,7 @@ import { useSessionEventSubscriptions } from '../../hooks/useSessionEventSubscri
 import {
   defaultBrowseRenderers,
   type BrowseMediaRenderers,
+  type MediaRendererProps,
 } from './browse-renderers';
 import { DownloadFileLink } from './DownloadFileLink';
 import {
@@ -45,9 +47,12 @@ import { renderModeOf } from '../../lib/render-mode';
 import { translationSourceOf } from '../../lib/translation-source';
 
 interface Props {
-  content: string;
+  /** The decoded text, or the file's address; `undefined` when it could not be had, and then the view shows the type and its download. A text with nothing in it is `''`. */
+  content: string | undefined;
   /** The media type of the resource's display; `undefined` when it has none, and then nothing is previewed. */
   mimeType: string | undefined;
+  /** The checksum of the resource's display, the file its download link offers; `undefined` when it states none, and then the link stays disabled. */
+  checksum: string | undefined;
   resourceUri: ResourceId;
   annotations: AnnotationsCollection;
   /** Zoom the rendered resource content, leaving the browse toolbar at its normal size. */
@@ -102,6 +107,78 @@ export const BrowseView = memo(function BrowseView(
 });
 
 /**
+ * Whether there is something to show, and what shows it.
+ *
+ * `text`/`image`/`pdf`/`audio`/`video` share one shell (toolbar +
+ * annotation-overlay container). `none` (no preview, or an unknown type) has
+ * its own metadata+download structure, which content that cannot be shown has
+ * too, and a resource with no display the same with nothing to download.
+ * Callers can override any renderer via `renderers`.
+ */
+function BrowseViewBody(props: Props) {
+  const {
+    content,
+    mimeType,
+    checksum,
+    resourceUri,
+    session,
+    renderers,
+    inline = false,
+  } = props;
+  const { shown, onLoadError } = useLoadError(content);
+
+  const render = renderModeOf(mimeType);
+  const mediaRenderers: BrowseMediaRenderers = {
+    ...defaultBrowseRenderers,
+    ...renderers,
+  };
+  const Renderer = render === 'none' ? undefined : mediaRenderers[render];
+
+  if (mimeType === undefined || !Renderer || shown === undefined) {
+    return (
+      <div
+        className={`xynolog-browse-view xynolog-browse-view--unsupported${inline ? ' xynolog-browse-view--inline' : ''}`}
+        data-mime-type="unsupported"
+      >
+        <div className="xynolog-browse-view__empty">
+          <p className="xynolog-browse-view__empty-message">
+            {mimeType === undefined
+              ? 'Preview not available: the resource has no display'
+              : `Preview not available for ${mimeType}`}
+          </p>
+          {mimeType !== undefined && (
+            <DownloadFileLink
+              resourceUri={resourceUri}
+              checksum={checksum}
+              session={session}
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <BrowseViewContent
+      {...props}
+      content={shown}
+      mimeType={mimeType}
+      render={render}
+      Renderer={Renderer}
+      onLoadError={onLoadError}
+    />
+  );
+}
+
+interface ContentProps extends Props {
+  content: string;
+  mimeType: string;
+  render: RenderMode;
+  Renderer: ComponentType<MediaRendererProps>;
+  onLoadError: () => void;
+}
+
+/**
  * View component for browsing annotated resources in read-only mode.
  *
  * Two-layer rendering:
@@ -114,9 +191,12 @@ export const BrowseView = memo(function BrowseView(
  * @subscribes beckon:hover - Highlight annotation on hover
  * @subscribes beckon:focus - Scroll to and highlight the annotation, or to the top when it names none, unless `resourceId` names a different resource
  */
-function BrowseViewBody({
+function BrowseViewContent({
   content,
   mimeType,
+  render,
+  Renderer,
+  onLoadError,
   zoom = 1,
   resourceUri,
   annotations,
@@ -128,16 +208,12 @@ function BrowseViewBody({
   hoverDelayMs = HOVER_DELAY_MS,
   session,
   sparkleAnnotationIds,
-  renderers,
   onLinkClick,
   onReferenceHover,
   inline = false,
-}: Props) {
+}: ContentProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const inlineMod = inline ? ' xynolog-browse-view--inline' : '';
-
-  const render = renderModeOf(mimeType);
-  const { failed, onLoadError } = useLoadError(content);
 
   const { highlights, references, assessments, comments, tags } = annotations;
 
@@ -374,38 +450,6 @@ function BrowseViewBody({
     },
     [onLinkClick],
   );
-
-  // Route to the media renderer for this render mode. `text`/`image`/`pdf` share
-  // the shell (toolbar + annotation-overlay container); `none` (no preview, or an
-  // unknown type) has its own metadata+download structure, which content its
-  // renderer could not show has too, and a resource with no display the same with
-  // nothing to download. Callers can override any renderer via `renderers`.
-  const mediaRenderers: BrowseMediaRenderers = {
-    ...defaultBrowseRenderers,
-    ...renderers,
-  };
-  const Renderer = render === 'none' ? undefined : mediaRenderers[render];
-
-  if (mimeType === undefined || !Renderer || failed) {
-    return (
-      <div
-        ref={containerRef}
-        className={`xynolog-browse-view xynolog-browse-view--unsupported${inlineMod}`}
-        data-mime-type="unsupported"
-      >
-        <div className="xynolog-browse-view__empty">
-          <p className="xynolog-browse-view__empty-message">
-            {mimeType === undefined
-              ? 'Preview not available: the resource has no display'
-              : `Preview not available for ${mimeType}`}
-          </p>
-          {mimeType !== undefined && (
-            <DownloadFileLink resourceUri={resourceUri} session={session} />
-          )}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className={`xynolog-browse-view${inlineMod}`} data-mime-type={render}>

@@ -51,11 +51,11 @@ func TestATimingRecordWithAMemberLeftOutIsRefusedNamingEachMemberLeftOut(t *test
 		t.Fatalf("the table's records are refused: %v", err)
 	}
 	client := xynolog.DefaultClientTiming()
-	client.JobSilence = 0
+	client.JobAskAgain = 0
 	transport := xynolog.DefaultTransportTiming()
 	transport.EmitRetry.MaxDelayMs = 0
 	transport.Linger = 0
-	for record, refused := range map[string]error{"ClientTiming.JobSilence zero": client.Refused(), "TransportTiming.EmitRetry.MaxDelayMs, TransportTiming.Linger zero": transport.Refused()} {
+	for record, refused := range map[string]error{"ClientTiming.JobAskAgain zero": client.Refused(), "TransportTiming.EmitRetry.MaxDelayMs, TransportTiming.Linger zero": transport.Refused()} {
 		if refused == nil || !strings.Contains(refused.Error(), record) {
 			t.Errorf("a record that leaves %s is refused with %v", record, refused)
 		}

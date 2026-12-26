@@ -123,7 +123,7 @@ and fail t current failure =
   if Retry.retryable Follow ~code:failure.code () then (
     let clock = Client.clock t.client in
     Clock.sleep_until clock
-      (State_task.deadline clock t.client.timing.job_status_poll_ms);
+      (State_task.deadline clock t.client.timing.job_ask_again_ms);
     if current () then list t current)
 
 (* Begins a listing, in place of the one under way or the wait for one. *)

@@ -41,7 +41,6 @@ import {
   type EventMap,
   type HttpEndpoint,
   type JobFilter,
-  type JobRunning,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
@@ -1070,104 +1069,6 @@ async function saveDebounce(
   };
 }
 
-const JOB_RUNNING: JobRunning = {
-  status: 'running',
-  metadata: {
-    id: jobId('job-1'),
-    type: 'mark',
-    userId: userId('did:web:example.org:users:alice'),
-    created: '2026-10-01T00:00:00.000Z',
-    revision: 2,
-    retryCount: 0,
-    maxRetries: 1,
-  },
-  params: { resourceId: RESOURCE, motivation: 'highlighting' },
-  startedAt: '2026-10-01T00:00:01.000Z',
-  progress: {},
-};
-
-const PROGRESSED: EventMap['job:report-progress'] = {
-  resourceId: RESOURCE,
-  jobId: jobId('job-1'),
-  jobType: 'mark',
-  percentage: 10,
-  progress: { percentage: 10 },
-};
-
-async function jobFollower(
-  _given: protocolData.ClientClockCasesGiven | undefined,
-  held: Held,
-): Promise<Subject> {
-  const { client, transport } = createTestClient({
-    timing: DEFAULT_CLIENT_TIMING,
-    transport: {
-      makeResponse: answering(held, {
-        'job:create': () => ({ jobId: 'job-1' }),
-        'job:status-requested': () => JOB_RUNNING,
-      }),
-    },
-  });
-  held.later(() => client.dispose());
-  held.reading(
-    client.mark.delegate(RESOURCE, { motivation: 'highlighting' }),
-    "the job's follower",
-  );
-  return {
-    counted: () => asked(transport, 'job:status-requested'),
-    // The test transport hands what it is sent on a channel that is no request to the client's stream, as the wire does another participant's.
-    act: async () => {
-      await transport.emit('job:report-progress', PROGRESSED);
-    },
-  };
-}
-
-/** A client's `job.pollUntilComplete` of one job, naming no interval and no limit, over a transport that answers every status ask with the job running. */
-function polling(held: Held): {
-  transport: FaultyTransport;
-  poll: Promise<unknown>;
-} {
-  const { client, transport } = createTestClient({
-    timing: DEFAULT_CLIENT_TIMING,
-    transport: {
-      makeResponse: answering(held, {
-        'job:status-requested': () => JOB_RUNNING,
-      }),
-    },
-  });
-  held.later(() => client.dispose());
-  return { transport, poll: client.job.pollUntilComplete(jobId('job-1')) };
-}
-
-async function jobPoll(
-  _given: protocolData.ClientClockCasesGiven | undefined,
-  held: Held,
-): Promise<Subject> {
-  const { transport, poll } = polling(held);
-  // How it ends is what jobPollTimeout counts.
-  poll.then(
-    () => held.wrong.push('the poll ended'),
-    () => {},
-  );
-  return { counted: () => asked(transport, 'job:status-requested') };
-}
-
-async function jobPollTimeout(
-  _given: protocolData.ClientClockCasesGiven | undefined,
-  held: Held,
-): Promise<Subject> {
-  const { poll } = polling(held);
-  let timedOut = 0;
-  poll.then(
-    () => held.wrong.push('the poll ended'),
-    (error: unknown) => {
-      if (error instanceof BusRequestError && error.code === 'bus.timeout')
-        timedOut += 1;
-      else held.wrong.push(`the poll failed otherwise: ${said(error)}`);
-    },
-  );
-  return { counted: () => timedOut };
-}
-
 /** How this SDK builds each subject the table names. */
 const SUBJECTS: Record<string, Build> = {
   refusedStream,
@@ -1182,13 +1083,10 @@ const SUBJECTS: Record<string, Build> = {
   discovery,
   invalidationWindow,
   saveDebounce,
-  jobFollower,
   unansweredRequest,
   unansweredEmit,
   refusedBusRequest,
   timedOutBusRequest,
-  jobPoll,
-  jobPollTimeout,
   refusedAgentSignIn,
   unreachableAgentSignIn,
   refusedAgentGrant,

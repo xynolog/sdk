@@ -773,12 +773,12 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobEvent.json",
     "https://xynolog.org/protocol/JobEventKind.json",
     "https://xynolog.org/protocol/JobFailure.json",
-    "https://xynolog.org/protocol/JobPollOptions.json",
     "https://xynolog.org/protocol/JobReached.json",
     "https://xynolog.org/protocol/JobsState.json",
     "https://xynolog.org/protocol/KbIdentityConflict.json",
     "https://xynolog.org/protocol/MatchQuality.json",
     "https://xynolog.org/protocol/MatchSearchOptions.json",
+    "https://xynolog.org/protocol/MediaUrl.json",
     "https://xynolog.org/protocol/OperationName.json",
     "https://xynolog.org/protocol/PdfCoordinate.json",
     "https://xynolog.org/protocol/PendingAnnotation.json",
@@ -1534,8 +1534,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobEvent.json": "specs/src/client/types/JobEvent.json",
     "https://xynolog.org/protocol/JobEventKind.json": "specs/src/client/types/JobEventKind.json",
     "https://xynolog.org/protocol/JobFailure.json": "specs/src/client/types/JobFailure.json",
-    "https://xynolog.org/protocol/JobPollOptions.json":
-      "specs/src/client/types/JobPollOptions.json",
     "https://xynolog.org/protocol/JobReached.json": "specs/src/client/types/JobReached.json",
     "https://xynolog.org/protocol/JobsState.json": "specs/src/client/types/JobsState.json",
     "https://xynolog.org/protocol/KbIdentityConflict.json":
@@ -1543,6 +1541,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/MatchQuality.json": "specs/src/client/types/MatchQuality.json",
     "https://xynolog.org/protocol/MatchSearchOptions.json":
       "specs/src/client/types/MatchSearchOptions.json",
+    "https://xynolog.org/protocol/MediaUrl.json": "specs/src/client/types/MediaUrl.json",
     "https://xynolog.org/protocol/OperationName.json": "specs/src/client/types/OperationName.json",
     "https://xynolog.org/protocol/PdfCoordinate.json": "specs/src/client/types/PdfCoordinate.json",
     "https://xynolog.org/protocol/PendingAnnotation.json":
@@ -2720,6 +2719,8 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "job-create", json: try readPrinted(root, "conformance/sdk/wire/job-create.json")),
       CorpusCase(
+        name: "media-url", json: try readPrinted(root, "conformance/sdk/wire/media-url.json")),
+      CorpusCase(
         name: "message-upload",
         json: try readPrinted(root, "conformance/sdk/wire/message-upload.json")),
       CorpusCase(
@@ -2744,6 +2745,9 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "read-unanswered",
         json: try readPrinted(root, "conformance/sdk/wire/read-unanswered.json")),
+      CorpusCase(
+        name: "refused-across-handoff",
+        json: try readPrinted(root, "conformance/sdk/wire/refused-across-handoff.json")),
       CorpusCase(
         name: "representation-answer-lost",
         json: try readPrinted(root, "conformance/sdk/wire/representation-answer-lost.json")),
@@ -2866,6 +2870,9 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "job-across-drop",
         json: try readPrinted(root, "conformance/sdk/live/job-across-drop.json")),
+      CorpusCase(
+        name: "job-announced",
+        json: try readPrinted(root, "conformance/sdk/live/job-announced.json")),
       CorpusCase(
         name: "job-cancelled",
         json: try readPrinted(root, "conformance/sdk/live/job-cancelled.json")),

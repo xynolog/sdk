@@ -61,7 +61,7 @@ public sealed partial class TransportTests
     });
 
     [Fact]
-    public Task AJobsUnitDisposedWhileItWaitsListsNoMore() => FollowJobsAsync(new ClientTiming { JobStatusPollMs = 17_000 }, async jobs =>
+    public Task AJobsUnitDisposedWhileItWaitsListsNoMore() => FollowJobsAsync(new ClientTiming { JobAskAgainMs = 17_000 }, async jobs =>
     {
         jobs.Refuse();
         await jobs.OpenAsync();
@@ -87,7 +87,7 @@ public sealed partial class TransportTests
     });
 
     [Fact]
-    public Task AJobsUnitWaitsItsClientsOwnJobStatusPollMsToListAgain() => FollowJobsAsync(new ClientTiming { JobStatusPollMs = 17_000 }, async jobs =>
+    public Task AJobsUnitWaitsItsClientsOwnJobAskAgainMsToListAgain() => FollowJobsAsync(new ClientTiming { JobAskAgainMs = 17_000 }, async jobs =>
     {
         jobs.Refuse();
         await jobs.OpenAsync();
@@ -103,7 +103,7 @@ public sealed partial class TransportTests
     });
 
     [Fact]
-    public Task AStreamThatOpensAgainEndsAJobsUnitsWait() => FollowJobsAsync(new ClientTiming { JobStatusPollMs = 17_000 }, async jobs =>
+    public Task AStreamThatOpensAgainEndsAJobsUnitsWait() => FollowJobsAsync(new ClientTiming { JobAskAgainMs = 17_000 }, async jobs =>
     {
         jobs.Refuse();
         await jobs.OpenAsync();

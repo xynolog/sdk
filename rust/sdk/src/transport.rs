@@ -27,10 +27,10 @@ use crate::types::ConnectionState;
 use crate::types::ResourceRepresentationStream;
 use crate::types::{
     AddRepresentationResponse, AnchoredTextAnswer, Conversation, ConversationRunDetail,
-    CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse, HealthResponse,
-    MediaTokenResponse, ProtectedResourceMetadata, PutBinaryRequest, PutGivenTextRequest,
-    PutMessageRequest, PutRepresentationRequest, ResourceRepresentation, StatusResponse,
-    UploadProgress, UploadProgressFinished, UserResponse,
+    CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse, HealthResponse, MediaUrl,
+    ProtectedResourceMetadata, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
+    PutRepresentationRequest, ResourceRepresentation, StatusResponse, UploadProgress,
+    UploadProgressFinished, UserResponse,
 };
 use crate::types::{BusFrame, Envelope, Fault, FrameRefusal, Schema, TraceCarrier};
 use crate::types::{ConversationId, ResourceId, RunId, TurnId};
@@ -691,11 +691,15 @@ pub trait ContentTransport: Send + Sync + 'static {
 pub trait GatewayOperations: Send + Sync + 'static {
     fn get_current_user(&self) -> BoxFuture<'_, Result<UserResponse, TransportError>>;
 
-    /// A token that lets a browser fetch one resource's bytes.
-    fn get_media_token<'a>(
+    /// The address that opens the one file of a resource that has `checksum`,
+    /// for what is given an address and nothing else: an image, a media player,
+    /// a download link. It is good for its `expires_in_seconds`, counted from
+    /// the call. Each call asks the gateway for a new one.
+    fn get_media_url<'a>(
         &'a self,
         resource_id: &'a ResourceId,
-    ) -> BoxFuture<'a, Result<MediaTokenResponse, TransportError>>;
+        checksum: &'a str,
+    ) -> BoxFuture<'a, Result<MediaUrl, TransportError>>;
 
     /// Which issuer the knowledge base trusts (RFC 9728). Public: read before
     /// any token exists.

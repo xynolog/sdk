@@ -13,7 +13,7 @@ Each kind of contract the pinned Protocol states, how many items it has, and how
 | control notifications | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 |
 | error codes | 71 | 71 | 71 | 71 | 71 | 71 | 71 | 71 | 71 | 71 |
 | identifier kinds | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 |
-| timing | 47 | 47 | 47 | 47 | 47 | 47 | 47 | 47 | 47 | 47 |
+| timing | 44 | 44 | 44 | 44 | 44 | 44 | 44 | 44 | 44 | 44 |
 | option defaults | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 |
 | stored keys | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
 | service environment variables | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 |
@@ -24,5 +24,5 @@ Each kind of contract the pinned Protocol states, how many items it has, and how
 | testing records | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
 | gateway operations | 20 | 20 | 20 | 20 | 20 | 20 | 20 | 20 | 20 | 20 |
 | archivist operations | 20 | 20 | 20 | 20 | 20 | 20 | 20 | 20 | 20 | 20 |
-| surface methods | 81 | 81 | 81 | 81 | 81 | 81 | 81 | 81 | 81 | 81 |
+| surface methods | 80 | 80 | 80 | 80 | 80 | 80 | 80 | 80 | 80 | 80 |
 | state units | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 |

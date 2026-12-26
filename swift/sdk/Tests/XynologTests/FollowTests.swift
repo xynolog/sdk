@@ -62,11 +62,92 @@ private func named<Value>(_ delegation: Delegation<Value>) -> (
   Watched<[String]>, Task<Void, any Error>
 ) {
   let names = Watched<[String]>([])
-  let reading = Task {
+  let reading = spawn {
     for try await event in delegation { names.set(names.value + [eventName(event)]) }
   }
   return (names, reading)
 }
+/// What a test follows one job with: a client over a gateway that creates job-1 and answers for its
+/// status as the test says, and a clock only the test moves.
+private struct Followed {
+  let probe = ProbeTransport(channels: bridgedChannels)
+  let clock = TestClock()
+  let client: XynologClient
+  private let executor: CaseExecutor
+
+  init(timing: ClientTiming, executor: CaseExecutor) async throws {
+    self.executor = executor
+    client = try await XynologClient(transport: probe, timing: timing, clock: clock)
+    answer { throw BusRequestError(.busPeerUnavailable, "Nobody is there") }
+  }
+
+  /// Answers each status request from now on with `status`.
+  func answer(_ status: @escaping @Sendable () async throws -> Job) {
+    probe.handle { name, _ in
+      switch name {
+      case Operations.jobCreate.request.name: return try jobCreatedFixture()
+      case Operations.jobStatusRequested.request.name: return try jobStatusFixture(await status())
+      case Operations.jobCancelRequested.request.name:
+        return try wirePayload(ResponseEnvelope(response: JobCancelResult(cancelled: true)))
+      default: throw ShapeFailure.shape("Unscripted request: \(name)")
+      }
+    }
+  }
+
+  func mark() throws -> Delegation<MarkJobCompleteCommand> {
+    try client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
+  }
+
+  func generation(stallMs: Int) throws -> Delegation<YieldJobCompleteCommand> {
+    try client.yield.delegate(
+      GenerationJobParams(title: "Notes", storageUri: "file://notes.md", context: contextFixture()),
+      stallDeadlineMs: stallMs)
+  }
+
+  func announce(_ job: Job) throws {
+    try report(
+      Channels.jobAnnounce, JobAnnouncement(jobId: JobId("job-1"), job: job), on: client.bus)
+  }
+
+  /// A frame on `channel` that names no job, which its reader refuses.
+  func refuse(_ channel: String) {
+    client.bus.receive(
+      refused(channel, "payload.jobId", .lacks, ["resourceId": .string("res-1")]))
+  }
+
+  /// The stream drops and is open again, with nothing run between.
+  func reopen() {
+    probe.state.set(.reconnecting)
+    probe.state.set(.open)
+  }
+
+  /// The operations asked for, once everything ready has run.
+  func asked() async -> [String] {
+    await executor.settle()
+    return probe.calls.map(\.name)
+  }
+
+  func pass(_ duration: Duration) async {
+    await executor.settle()
+    clock.advance(by: duration)
+    await executor.settle()
+  }
+}
+/// Runs `test` on a thread of its own, so that its settle sees everything it made ready.
+private func followed(
+  timing: ClientTiming = ClientTiming(), _ test: (Followed) async throws -> Void
+) async throws {
+  let executor = CaseExecutor()
+  defer { executor.stop() }
+  try await executor.run {
+    let followed = try await Followed(timing: timing, executor: executor)
+    defer { followed.client.dispose() }
+    try await test(followed)
+  }
+}
+private let created = Operations.jobCreate.request.name
+private let statusAsked = Operations.jobStatusRequested.request.name
+private let cancelAsked = Operations.jobCancelRequested.request.name
 /// Until `clock` has a sleeper due at `due`.
 func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
   try await withinTestDeadline {
@@ -81,7 +162,7 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
   let reply = try jobCreatedFixture()
   defer { Task { await gate.release(reply) } }
   probe.handle { [weak client] name, payload in
-    #expect(name == Operations.jobCreate.request.name)
+    if name == statusAsked { return try jobStatusFixture(.jobRunning(jobRunningFixture())) }
     let bus = try #require(client?.bus)
     try report(Channels.jobReportProgress, progress("unrelated", percentage: 90), on: bus)
     bus.receive(.frame(ReceivedFrame(channel: Channels.jobReportProgress.name, payload: [:])))
@@ -110,7 +191,7 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
     return
   }
   #expect(value.percentage == 10)
-  #expect(probe.calls.count == 1)
+  #expect(probe.calls.filter { $0.name == created }.count == 1)
 }
 @Test func aRefusedFrameOfTheLifecycleIsReportedOnceTheJobHasItsIdInTheOrderItCame() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
@@ -119,7 +200,8 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
   let gate = ReplyGate<[String: JSONValue]>()
   let reply = try jobCreatedFixture()
   defer { Task { await gate.release(reply) } }
-  probe.handle { [weak client] _, _ in
+  probe.handle { [weak client] name, _ in
+    if name == statusAsked { return try jobStatusFixture(.jobRunning(jobRunningFixture())) }
     let bus = try #require(client?.bus)
     // Before the job has its id: held, as the job's own frames are.
     bus.receive(
@@ -159,7 +241,10 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
   let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
-  probe.handle { _, _ in try jobCreatedFixture() }
+  probe.handle { name, _ in
+    if name == statusAsked { return try jobStatusFixture(.jobRunning(jobRunningFixture())) }
+    return try jobCreatedFixture()
+  }
   let (names, reading) = named(
     try client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams()))
   try await withinTestDeadline { for await heard in names where heard == ["created"] { return } }
@@ -179,74 +264,23 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
   try await withinTestDeadline { try await reading.value }
   #expect(names.value == ["created", "refused job:complete payload.jobType malformed", "complete"])
 }
-@Test func aRefusedFrameIsNoWordOfTheJobItsSilenceGoesOnBeingCounted() async throws {
-  let clock = TestClock()
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(jobSilenceMs: 1000, jobStatusPollMs: 60000),
-    clock: clock)
-  defer { client.dispose() }
-  probe.handle { name, _ in
-    if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
-    #expect(name == Operations.jobStatusRequested.request.name)
-    return try jobStatusFixture(.jobComplete(jobCompleteFixture()))
-  }
-  let (names, reading) = named(
-    try client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams()))
-  try await withinTestDeadline { for await heard in names where heard == ["created"] { return } }
-  // The job has been silent since its creation, at the clock's start.
-  try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(1000)))
-  clock.advance(by: .milliseconds(750))
-  client.bus.receive(
-    refused(
-      Channels.jobComplete.name, "payload.jobId", .lacks,
-      ["resourceId": .string("res-1"), "jobType": .string("mark")]))
-  try await withinTestDeadline { for await heard in names where heard.count == 2 { return } }
-  // Asked once the job has been silent for its silence since its creation, not since the refusal.
-  clock.advance(by: .milliseconds(250))
-  try await withinTestDeadline { try await reading.value }
-  #expect(names.value == ["created", "refused job:complete payload.jobId lacks", "complete"])
-  #expect(
-    probe.calls.map(\.name) == [
-      Operations.jobCreate.request.name, Operations.jobStatusRequested.request.name,
-    ])
-}
 @Test func aRefusedFrameStartsNoGenerationsStallDeadlineAgain() async throws {
-  let clock = TestClock()
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(jobSilenceMs: 60000, jobStatusPollMs: 60000),
-    clock: clock)
-  defer { client.dispose() }
-  let cancelled = Watched(false)
-  probe.handle { name, _ in
-    if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
-    #expect(name == Operations.jobCancelRequested.request.name)
-    cancelled.set(true)
-    return try wirePayload(ResponseEnvelope(response: JobCancelResult(cancelled: true)))
+  try await followed { test in
+    // What it says is no later than what is announced.
+    test.answer { .jobRunning(try jobRunningFixture()) }
+    let (names, reading) = named(try test.generation(stallMs: 1000))
+    #expect(await test.asked() == [created])
+    try test.announce(.jobRunning(jobRunningFixture()))
+    await test.pass(.milliseconds(750))
+    test.refuse(Channels.jobReportProgress.name)
+    await test.pass(.milliseconds(249))
+    #expect(await test.asked() == [created, statusAsked])
+    await test.pass(.milliseconds(1))
+    #expect(await test.asked() == [created, statusAsked, cancelAsked])
+    let ended = await #expect(throws: JobError.self) { try await reading.value }
+    #expect(ended?.reason == .jobStalled)
+    #expect(names.value == ["created", "refused job:report-progress payload.jobId lacks"])
   }
-  let params = try GenerationJobParams(
-    title: "Notes", storageUri: "file://notes.md", context: contextFixture())
-  let (names, reading) = named(try client.yield.delegate(params, stallDeadlineMs: 1000))
-  try await withinTestDeadline { for await heard in names where heard == ["created"] { return } }
-  // The deadline was set when the following began, at the clock's start.
-  try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(1000)))
-  clock.advance(by: .milliseconds(750))
-  client.bus.receive(
-    refused(
-      Channels.jobReportProgress.name, "payload.jobId", .lacks,
-      ["resourceId": .string("res-1"), "jobType": .string("yield")]))
-  try await withinTestDeadline { for await heard in names where heard.count == 2 { return } }
-  clock.advance(by: .milliseconds(250))
-  do {
-    try await withinTestDeadline { try await reading.value }
-    Issue.record("A silent job completed")
-  } catch let error as JobError {
-    #expect(error.reason == .jobStalled)
-    #expect(error.jobId?.value == "job-1")
-  }
-  try await withinTestDeadline { for await ready in cancelled where ready { return } }
-  #expect(names.value == ["created", "refused job:report-progress payload.jobId lacks"])
 }
 /// A test clock that keeps each instant it is asked to sleep until.
 final class AskedClock: Clock {
@@ -262,46 +296,6 @@ final class AskedClock: Clock {
   func asked(_ due: TestClock.Instant) -> Int {
     instants.withLock { $0.filter { $0 == due }.count }
   }
-}
-@Test func aRefusedFrameStartsNoMarkUnitsQuietAgain() async throws {
-  let clock = AskedClock()
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(jobSilenceMs: 600_000, jobStatusPollMs: 600_000),
-    clock: clock)
-  defer { client.dispose() }
-  probe.handle { name, _ in
-    #expect(name == Operations.jobCreate.request.name)
-    return try jobCreatedFixture()
-  }
-  let mark = MarkStateUnit(client: client, resourceId: try ResourceId("res-1"))
-  defer { mark.dispose() }
-  let silence = Duration.milliseconds(Timings.delegateSilenceMs)
-  let quiet = clock.now.advanced(by: silence)
-  mark.requestDelegate(try markParams())
-  // Its quiet is counted from the delegation, and again from the job's creation.
-  try await withinTestDeadline {
-    while clock.asked(quiet) < 2 { try await Task.sleep(for: .milliseconds(1)) }
-  }
-  #expect(mark.jobId.value?.value == "job-1")
-  clock.clock.advance(by: silence / 2)
-  client.bus.receive(
-    refused(
-      Channels.jobReportProgress.name, "payload.jobId", .lacks,
-      ["resourceId": .string("res-1"), "jobType": .string("mark")]))
-  // The progress after the refusal is the unit's next word of the job: once the unit holds it, it
-  // has heard the refusal, and each start of its quiet since has asked a sleep until one instant.
-  try report(Channels.jobReportProgress, progress(percentage: 50), on: client.bus)
-  try await withinTestDeadline {
-    for await held in mark.progress where held?.percentage == 50 { return }
-  }
-  let again = clock.now.advanced(by: silence)
-  try await withinTestDeadline {
-    while clock.asked(again) < 1 { try await Task.sleep(for: .milliseconds(1)) }
-  }
-  // A start of the quiet asks its sleep at once; one for the refusal would have come beside it.
-  try await Task.sleep(for: .milliseconds(50))
-  #expect(clock.asked(again) == 1, "the quiet started again for the progress alone")
 }
 @Test func aRetriedAttemptIsReportedAndNotAnEnd() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
@@ -353,7 +347,7 @@ final class AskedClock: Clock {
       #expect(error.reason == .jobFailed)
       #expect(error.description == "the model refused")
       #expect(error.failureClass == .withheld)
-      #expect(error.jobId?.value == "job-1")
+      #expect(error.jobId.value == "job-1")
     }
   }
 }
@@ -398,7 +392,7 @@ func aCancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(beforeTheJo
   } catch let error as JobError {
     #expect(error.reason == .jobCancelled)
     #expect(error.description == "The job was cancelled")
-    #expect(error.jobId?.value == "job-1")
+    #expect(error.jobId.value == "job-1")
   }
   #expect(names.value == ["created", "progress"])
   #expect(probe.calls.map(\.name) == [Operations.jobCreate.request.name])
@@ -406,11 +400,8 @@ func aCancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(beforeTheJo
 // The conclusion of a job whose worker went silent is the job:fail it stands for: a setback says
 // what a job:fail names and nothing else, and one that is final ends the follower with its class.
 @Test func theConclusionOfASilentWorkersJobIsReadAsTheFailureItStandsFor() async throws {
-  let clock = TestClock()
   let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(jobSilenceMs: 1000, jobStatusPollMs: 1000),
-    clock: clock)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   probe.handle { name, _ in
     #expect(name == Operations.jobCreate.request.name)
@@ -427,7 +418,7 @@ func aCancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(beforeTheJo
   }
   let params = try GenerationJobParams(
     title: "Notes", storageUri: "file://notes.md", context: contextFixture())
-  let delegation = try client.yield.delegate(params, stallDeadlineMs: 5000)
+  let delegation = try client.yield.delegate(params)
   let events = Watched<[JobEvent<YieldJobCompleteCommand>]>([])
   do {
     try await withinTestDeadline {
@@ -435,15 +426,8 @@ func aCancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(beforeTheJo
         events.set(events.value + [event])
         switch event {
         case .created:
-          // The job has been silent since its creation, at the clock's start.
-          try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(1000)))
-          clock.advance(by: .milliseconds(750))
           try report(Channels.jobConclude, swept(attempt: 1, willRetry: true), on: client.bus)
         case .failed:
-          // The attempt that died is not asked about: the follower next wakes for its stall
-          // deadline, which the setback started again.
-          try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(5000)))
-          clock.advance(by: .milliseconds(4999))
           try report(Channels.jobConclude, swept(attempt: 2, willRetry: false), on: client.bus)
         case .progress, .refused, .complete: break
         }
@@ -454,7 +438,7 @@ func aCancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(beforeTheJo
     #expect(error.reason == .jobFailed)
     #expect(error.description == "worker presumed dead")
     #expect(error.failureClass == .transient)
-    #expect(error.jobId?.value == "job-1")
+    #expect(error.jobId.value == "job-1")
   }
   #expect(events.value.map(eventName) == ["created", "failed"])
   guard case .failed(let setback)? = events.value.last else {
@@ -469,77 +453,8 @@ func aCancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(beforeTheJo
         willRetry: true))
   #expect(probe.calls.map(\.name) == [Operations.jobCreate.request.name])
 }
-@Test func silencePollsOneAtATimeAndRecoversAnUnheardEnd() async throws {
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(jobSilenceMs: 5, jobStatusPollMs: 5))
-  defer { client.dispose() }
-  let polls = Mutex(0)
-  let inFlight = Mutex(0)
-  probe.handle { name, _ in
-    if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
-    #expect(name == Operations.jobStatusRequested.request.name)
-    let now = inFlight.withLock {
-      $0 += 1
-      return $0
-    }
-    #expect(now == 1)
-    defer { inFlight.withLock { $0 -= 1 } }
-    try await Task.sleep(for: .milliseconds(20))
-    let count = polls.withLock {
-      $0 += 1
-      return $0
-    }
-    if count == 1 { throw TransportError(.unavailable, "offline") }
-    return try jobStatusFixture(.jobComplete(jobCompleteFixture()))
-  }
-  let complete = try await withinTestDeadline {
-    try await client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
-      .completed()
-  }
-  #expect(complete.jobId.value == "job-1")
-  #expect(polls.withLock { $0 } == 2)
-}
-@Test func aStaleStatusCannotEndTheAttemptThatFollowsASetback() async throws {
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(jobSilenceMs: 5, jobStatusPollMs: 5))
-  defer { client.dispose() }
-  let gate = ReplyGate<[String: JSONValue]>()
-  let stale = try jobStatusFixture(.jobFailed(jobFailedFixture(error: "old attempt")))
-  defer { Task { await gate.release(stale) } }
-  probe.handle { name, _ in
-    if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
-    return await gate.wait()
-  }
-  let following = try client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
-  let observed = Watched(0)
-  let collecting = Task {
-    for try await event in following {
-      if case .failed = event { observed.set(1) }
-      if case .complete(let value) = event { return value }
-    }
-    throw ShapeFailure.shape("Missing completion")
-  }
-  try await withinTestDeadline { for await ready in gate.started where ready { return } }
-  try report(
-    Channels.jobFail,
-    JobFailCommand(
-      resourceId: ResourceId("res-1"), jobId: JobId("job-1"), jobType: .mark,
-      error: "retry", willRetry: true), on: client.bus)
-  try await withinTestDeadline { for await value in observed where value == 1 { return } }
-  await gate.release(stale)
-  try await Task.sleep(for: .milliseconds(20))
-  try report(
-    Channels.jobComplete,
-    JobCompleteCommand.markJobCompleteCommand(
-      MarkJobCompleteCommand(resourceId: ResourceId("res-1"), jobId: JobId("job-1"))),
-    on: client.bus)
-  #expect(
-    try await withinTestDeadline { try await collecting.value }.jobId.value == "job-1")
-}
-@Test func statusReportsCancellationAndFailureAndRejectsTheWrongVerb() async throws {
-  let ends: [(status: Job, code: DelegationFailureCode, message: String)] = [
+@Test func aJobAnnouncedToHaveEndedEndsItsFollowerWithThatEndUnlessItIsAnotherVerbs() async throws {
+  let ends: [(announced: Job, code: DelegationFailureCode, message: String)] = [
     (
       .jobCancelled(try jobCancelledFixture()), DelegationFailureCode(JobErrorCode.jobCancelled),
       "The job was cancelled"
@@ -554,100 +469,31 @@ func aCancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(beforeTheJo
       "The job's completion is not the delegated verb's"
     ),
   ]
-  for (status, code, message) in ends {
-    let probe = ProbeTransport(channels: bridgedChannels)
-    let client = try await XynologClient(
-      transport: probe, timing: ClientTiming(jobSilenceMs: 1, jobStatusPollMs: 1))
-    defer { client.dispose() }
-    probe.handle { name, _ in
-      if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
-      return try jobStatusFixture(status)
-    }
-    do {
-      _ = try await withinTestDeadline {
-        try await client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
-          .completed()
-      }
-      Issue.record("An invalid end succeeded")
-    } catch let error as any DelegationFailure {
-      #expect(error.delegationFailureCode == code)
-      #expect(String(describing: error) == message)
+  for (announced, code, message) in ends {
+    try await followed { test in
+      let (_, reading) = named(try test.mark())
+      #expect(await test.asked() == [created])
+      try test.announce(announced)
+      #expect(await test.asked() == [created])
+      let ended = await #expect(throws: (any Error).self) { try await reading.value }
+      let failure = try #require(ended as? any DelegationFailure)
+      #expect(failure.delegationFailureCode == code)
+      #expect(String(describing: failure) == message)
     }
   }
 }
 @Test func generationStallCancelsTheNamedJobAndEndsAsStalled() async throws {
-  let clock = TestClock()
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(jobSilenceMs: 1000, jobStatusPollMs: 1000),
-    clock: clock)
-  defer { client.dispose() }
-  let cancelled = Watched(false)
-  probe.handle { name, _ in
-    if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
-    #expect(name == Operations.jobCancelRequested.request.name)
-    cancelled.set(true)
-    return try wirePayload(ResponseEnvelope(response: JobCancelResult(cancelled: true)))
+  try await followed { test in
+    let (_, reading) = named(try test.generation(stallMs: 100))
+    #expect(await test.asked() == [created])
+    try test.announce(.jobRunning(jobRunningFixture()))
+    await test.pass(.milliseconds(100))
+    #expect(await test.asked() == [created, cancelAsked])
+    #expect(test.probe.calls.last?.payload == ["jobId": .string("job-1")])
+    let ended = await #expect(throws: JobError.self) { try await reading.value }
+    #expect(ended?.reason == .jobStalled)
+    #expect(ended?.jobId.value == "job-1")
   }
-  let params = try GenerationJobParams(
-    title: "Notes", storageUri: "file://notes.md", context: contextFixture())
-  let (names, reading) = named(try client.yield.delegate(params, stallDeadlineMs: 100))
-  try await withinTestDeadline { for await heard in names where heard == ["created"] { return } }
-  // The deadline was set when the following began, at the clock's start.
-  try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(100)))
-  clock.advance(by: .milliseconds(100))
-  do {
-    try await withinTestDeadline { try await reading.value }
-    Issue.record("A silent job completed")
-  } catch let error as JobError {
-    #expect(error.reason == .jobStalled)
-    #expect(error.jobId?.value == "job-1")
-  }
-  try await withinTestDeadline { for await ready in cancelled where ready { return } }
-}
-@Test func progressRestartsAGenerationStallDeadline() async throws {
-  let clock = TestClock()
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(jobSilenceMs: 60000, jobStatusPollMs: 60000),
-    clock: clock)
-  defer { client.dispose() }
-  probe.handle { _, _ in try jobCreatedFixture() }
-  let params = try GenerationJobParams(
-    title: "Notes", storageUri: "file://notes.md", context: contextFixture())
-  let stallMs = 2_000
-  let following = try client.yield.delegate(params, stallDeadlineMs: stallMs)
-  let created = Watched(false)
-  let collector = Task {
-    for try await event in following {
-      if case .created = event { created.set(true) }
-      if case .complete(let value) = event { return value }
-    }
-    throw ShapeFailure.shape("Missing completion")
-  }
-  try await withinTestDeadline { for await ready in created where ready { return } }
-  // The deadline was set when the following began, at the clock's start. Each progress comes a
-  // millisecond before the deadline the last one set, so the job outlives its first deadline only
-  // because each progress restarts it.
-  var deadline = clock.now.advanced(by: .milliseconds(stallMs))
-  for _ in 0..<3 {
-    try await sleeping(clock, until: deadline)
-    clock.advance(by: clock.now.duration(to: deadline) - .milliseconds(1))
-    try report(
-      Channels.jobReportProgress,
-      JobReportProgressCommand(
-        resourceId: ResourceId("res-1"), jobId: JobId("job-1"), jobType: .yield, percentage: 10),
-      on: client.bus)
-    deadline = clock.now.advanced(by: .milliseconds(stallMs))
-  }
-  try await sleeping(clock, until: deadline)
-  try report(
-    Channels.jobComplete,
-    JobCompleteCommand.yieldJobCompleteCommand(
-      YieldJobCompleteCommand(resourceId: ResourceId("res-1"), jobId: JobId("job-1"))),
-    on: client.bus)
-  #expect(
-    try await withinTestDeadline { try await collector.value }.jobId.value == "job-1")
 }
 @Test func cancellingAFollowerStopsFollowingWithoutCancellingItsJob() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
@@ -669,104 +515,29 @@ func aCancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(beforeTheJo
   #expect(probe.calls.map(\.name) == [Operations.jobCreate.request.name])
 }
 private struct UnexpectedStatusFailure: Error {}
-@Test func unexpectedStatusFailuresAndWrongCompletionFramesReachTheCaller() async throws {
-  for wrongFrame in [false, true] {
-    let probe = ProbeTransport(channels: bridgedChannels)
-    let client = try await XynologClient(
-      transport: probe,
-      timing: wrongFrame ? ClientTiming() : ClientTiming(jobSilenceMs: 1, jobStatusPollMs: 1))
-    defer { client.dispose() }
-    probe.handle { [weak client] name, _ in
-      if name == Operations.jobCreate.request.name {
-        if wrongFrame {
-          try report(
-            Channels.jobComplete,
-            JobCompleteCommand.yieldJobCompleteCommand(
-              YieldJobCompleteCommand(resourceId: ResourceId("res-1"), jobId: JobId("job-1"))),
-            on: #require(client?.bus))
-        }
-        return try jobCreatedFixture()
-      }
-      throw UnexpectedStatusFailure()
-    }
-    do {
-      _ = try await withinTestDeadline {
-        try await client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
-          .completed()
-      }
-      Issue.record("Invalid follower completed")
-    } catch is UnexpectedStatusFailure { #expect(!wrongFrame) } catch let error as TransportError {
-      #expect(wrongFrame)
-      #expect(error.reason == .error)
-    }
+@Test func aStatusFailureThatIsNoRequestsReachesTheCaller() async throws {
+  try await followed { test in
+    test.answer { throw UnexpectedStatusFailure() }
+    let (_, reading) = named(try test.mark())
+    #expect(await test.asked() == [created])
+    test.reopen()
+    #expect(await test.asked() == [created, statusAsked])
+    await #expect(throws: UnexpectedStatusFailure.self) { try await reading.value }
   }
 }
-@Test func jobPollingReportsEveryStatusUntilCompletion() async throws {
-  let clock = AskedClock()
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
-  defer { client.dispose() }
-  let pending = Job.jobPending(try jobPendingFixture())
-  let complete = Job.jobComplete(try jobCompleteFixture())
-  let calls = Mutex(0)
-  probe.handle { _, _ in
-    let count = calls.withLock {
-      $0 += 1
-      return $0
-    }
-    return try jobStatusFixture(count == 1 ? pending : complete)
+@Test func aCompletionFrameOfAnotherVerbReachesTheCaller() async throws {
+  try await followed { test in
+    let (_, reading) = named(try test.mark())
+    #expect(await test.asked() == [created])
+    try report(
+      Channels.jobComplete,
+      JobCompleteCommand.yieldJobCompleteCommand(
+        YieldJobCompleteCommand(resourceId: ResourceId("res-1"), jobId: JobId("job-1"))),
+      on: test.client.bus)
+    #expect(await test.asked() == [created])
+    let ended = await #expect(throws: TransportError.self) { try await reading.value }
+    #expect(ended?.reason == .error)
   }
-  let statuses = Mutex<[Job]>([])
-  let nextAsk = clock.now.advanced(by: .milliseconds(1000))
-  let polling = Task {
-    try await client.job.pollUntilComplete(
-      JobId("job-1"), options: JobPollOptions(everyMs: 1000, withinMs: 10000)
-    ) {
-      job in statuses.withLock { $0.append(job) }
-    }
-  }
-  try await withinTestDeadline {
-    while clock.asked(nextAsk) < 1 { try await Task.sleep(for: .milliseconds(1)) }
-  }
-  #expect(statuses.withLock { $0 } == [pending])
-  clock.clock.advance(by: .milliseconds(1000))
-  #expect(try await withinTestDeadline { try await polling.value } == complete)
-  #expect(statuses.withLock { $0 } == [pending, complete])
-  #expect(probe.calls.count == 2)
-}
-@Test(arguments: [false, true])
-func jobPollingDeadlineBoundsRequestsAndIntervals(unanswered: Bool) async throws {
-  let clock = AskedClock()
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
-  defer { client.dispose() }
-  let requestBegan = Watched(false)
-  let requestEnded = Watched(false)
-  probe.handle { _, _ in
-    requestBegan.set(true)
-    defer { requestEnded.set(true) }
-    if unanswered { try await Task.sleep(for: .milliseconds(60000)) }
-    return try jobStatusFixture(.jobPending(jobPendingFixture()))
-  }
-  let deadline = clock.now.advanced(by: .milliseconds(2000))
-  let polling = Task {
-    try await client.job.pollUntilComplete(
-      JobId("job-1"), options: JobPollOptions(everyMs: 60000, withinMs: 2000))
-  }
-  // The request's bound sleeps until the deadline; answered, so does the interval after it.
-  let waits = unanswered ? 1 : 2
-  try await withinTestDeadline {
-    while !requestBegan.value || clock.asked(deadline) < waits {
-      try await Task.sleep(for: .milliseconds(1))
-    }
-  }
-  clock.clock.advance(by: .milliseconds(2000))
-  do {
-    _ = try await withinTestDeadline { try await polling.value }
-    Issue.record("Unanswered polling succeeded")
-  } catch let error as BusRequestError { #expect(error.reason == .busTimeout) }
-  #expect(requestEnded.value)
-  #expect(probe.calls.count == 1)
 }
 @Test func learnedCompletionUsesOnlyTheDelegatedVerbsResult() throws {
   var job = try jobCompleteFixture(
@@ -825,70 +596,109 @@ func jobPollingDeadlineBoundsRequestsAndIntervals(unanswered: Bool) async throws
   #expect(markDecline.reason == declined.reason)
 }
 @Test func followingRefusesAnotherJobsStatusAndExposesItsFailureCode() async throws {
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(jobSilenceMs: 1, jobStatusPollMs: 1))
-  defer { client.dispose() }
-  probe.handle { name, _ in
-    if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
-    return try jobStatusFixture(.jobComplete(jobCompleteFixture("another-job")))
-  }
-  do {
-    _ = try await withinTestDeadline {
-      try await client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
-        .completed()
-    }
-    Issue.record("Another job's status completed the delegation")
-  } catch let error as TransportError {
-    #expect(error.reason == .error)
-    #expect(error.description.contains("not the followed job"))
+  try await followed { test in
+    test.answer { .jobComplete(try jobCompleteFixture("another-job")) }
+    let (_, reading) = named(try test.mark())
+    #expect(await test.asked() == [created])
+    test.reopen()
+    #expect(await test.asked() == [created, statusAsked])
+    let ended = await #expect(throws: TransportError.self) { try await reading.value }
+    #expect(ended?.reason == .error)
+    #expect(ended?.description.contains("not the followed job") == true)
   }
   let failed = JobError(
     reason: .jobFailed, description: "failed", jobId: try JobId("job-1"), failureClass: .transient)
   #expect(failed.code == failed.reason.rawValue)
 }
-@Test func anAskThatFailedWithACodeTheFollowRuleNamesIsAskedAgain() async throws {
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(jobSilenceMs: 1, jobStatusPollMs: 1))
-  defer { client.dispose() }
-  let asks = Mutex(0)
-  probe.handle { name, _ in
-    if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
-    let ask = asks.withLock {
-      $0 += 1
-      return $0
-    }
-    if ask == 1 { throw BusRequestError(.busPeerUnavailable, "The worker is not connected yet") }
-    return try jobStatusFixture(.jobComplete(jobCompleteFixture()))
+@Test func anAskThatFailedForNowIsMadeAgainAfterTheClientsOwnWait() async throws {
+  try await followed(timing: ClientTiming(jobAskAgainMs: 17_000)) { test in
+    let (names, reading) = named(try test.mark())
+    #expect(await test.asked() == [created])
+    test.reopen()
+    #expect(await test.asked() == [created, statusAsked])
+    test.answer { .jobComplete(try jobCompleteFixture()) }
+    await test.pass(.milliseconds(16_999))
+    #expect(await test.asked() == [created, statusAsked])
+    await test.pass(.milliseconds(1))
+    #expect(await test.asked() == [created, statusAsked, statusAsked])
+    try await reading.value
+    #expect(names.value == ["created", "complete"])
   }
-  let complete = try await withinTestDeadline {
-    try await client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
-      .completed()
-  }
-  #expect(complete.jobId.value == "job-1")
-  #expect(asks.withLock { $0 } == 2)
 }
 @Test func anAskThatFailedWithAnyOtherCodeEndsTheFollowerAndNotTheJob() async throws {
-  let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(jobSilenceMs: 1, jobStatusPollMs: 1))
-  defer { client.dispose() }
-  probe.handle { name, _ in
-    if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
-    throw BusRequestError(.busRejected, "The job's record is gone")
+  try await followed { test in
+    test.answer { throw BusRequestError(.busRejected, "The job's record is gone") }
+    let (_, reading) = named(try test.mark())
+    #expect(await test.asked() == [created])
+    test.reopen()
+    #expect(await test.asked() == [created, statusAsked])
+    let ended = await #expect(throws: (any Error).self) { try await reading.value }
+    #expect(
+      (ended as? any DelegationFailure)?.delegationFailureCode
+        == DelegationFailureCode(BusRequestErrorCode.busRejected))
   }
-  do {
-    _ = try await withinTestDeadline {
-      try await client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
-        .completed()
+}
+@Test func aDropBeforeTheJobHasItsIdIsAskedAboutOnceItHas() async throws {
+  try await followed { test in
+    test.probe.handle { [clock = test.clock] name, _ in
+      if name == statusAsked { return try jobStatusFixture(.jobComplete(jobCompleteFixture())) }
+      try await clock.sleep(for: .seconds(1))
+      return try jobCreatedFixture()
     }
-    Issue.record("A follower whose ask was refused completed")
-  } catch let error as any DelegationFailure {
-    #expect(error.delegationFailureCode == DelegationFailureCode(BusRequestErrorCode.busRejected))
+    let (names, reading) = named(try test.mark())
+    #expect(await test.asked() == [created])
+    test.reopen()
+    #expect(await test.asked() == [created])
+    await test.pass(.seconds(1))
+    #expect(await test.asked() == [created, statusAsked])
+    try await reading.value
+    #expect(names.value == ["created", "complete"])
   }
-  #expect(
-    probe.calls.map(\.name) == [
-      Operations.jobCreate.request.name, Operations.jobStatusRequested.request.name,
-    ])
+}
+@Test func aFollowerThatBeganBeforeItsStreamWasOpenAsksNothingWhenItOpensAndAsksAfterADrop()
+  async throws
+{
+  try await followed { test in
+    test.answer { .jobComplete(try jobCompleteFixture()) }
+    test.probe.state.set(.connecting)
+    let (names, reading) = named(try test.mark())
+    #expect(await test.asked() == [created])
+    test.probe.state.set(.open)
+    #expect(await test.asked() == [created])
+    // A stream handed over says that it is open again, and never closed.
+    test.probe.state.set(.open)
+    #expect(await test.asked() == [created])
+    test.reopen()
+    #expect(await test.asked() == [created, statusAsked])
+    try await reading.value
+    #expect(names.value == ["created", "complete"])
+  }
+}
+@Test(arguments: [
+  "while its ask is unanswered", "while it waits to ask again", "while its job runs",
+])
+func aFollowerAbandonedLeavesNoTimerAndAsksNothingMore(at: String) async throws {
+  try await followed { test in
+    #expect(test.clock.wakes.isEmpty)
+    let (_, reading) = named(try test.generation(stallMs: 1000))
+    #expect(await test.asked() == [created])
+    switch at {
+    case "while its ask is unanswered":
+      test.answer { [clock = test.clock] in
+        try await clock.sleep(for: .seconds(1))
+        return .jobRunning(try jobRunningFixture())
+      }
+      test.reopen()
+    case "while it waits to ask again": test.reopen()
+    default: try test.announce(.jobRunning(jobRunningFixture()))
+    }
+    let asked = await test.asked()
+    #expect(!test.clock.wakes.isEmpty)
+    reading.cancel()
+    #expect(await test.asked() == asked)
+    #expect(test.clock.wakes.isEmpty)
+    test.reopen()
+    await test.pass(.milliseconds(2 * ClientTiming().jobAskAgainMs))
+    #expect(await test.asked() == asked)
+  }
 }

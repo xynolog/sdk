@@ -30,7 +30,7 @@ let entries =
     entry ~docs:"Emitted." ~record:T.Transport "emitRetry" (budget 4 1000 4000);
     entry ~docs:python_wrapped "refreshRetry" (budget 4 500 4000);
     entry ~docs:"Counted, */ even." "seenEventIdsCount" (T.Integer 512);
-    entry ~docs:"Silent." ~record:T.Client "jobSilenceMs" (T.Integer 10000);
+    entry ~docs:"Asked." ~record:T.Client "jobAskAgainMs" (T.Integer 5000);
     entry ~docs:"Hovered." ~member:"hoverDwell.delay" "hoverDelayMs"
       (T.Integer 150);
   ]
@@ -88,7 +88,7 @@ let rules =
               Budget
                 { attempts = 4; initial_delay_ms = 500; max_delay_ms = 4000 } );
             ("seenEventIdsCount", Count 512);
-            ("jobSilenceMs", Duration 10000);
+            ("jobAskAgainMs", Duration 5000);
             ("hoverDelayMs", Duration 150);
             ("jobClaimTimeoutMs", Duration 10000);
           ]
@@ -100,7 +100,7 @@ let rules =
         Alcotest.(check (list (pair string (list string))))
           "records"
           [
-            ("ClientTiming", [ "jobSilenceMs" ]);
+            ("ClientTiming", [ "jobAskAgainMs" ]);
             ("TransportTiming", [ "lingerMs"; "emitRetry" ]);
           ]
           (List.map
@@ -290,14 +290,14 @@ import (
 // name. DefaultClientTiming is the table's values; a caller that wants
 // another sets that field.
 type ClientTiming struct {
-~// JobSilence is jobSilenceMs: Silent.
-~JobSilence time.Duration
+~// JobAskAgain is jobAskAgainMs: Asked.
+~JobAskAgain time.Duration
 }
 
 // DefaultClientTiming is the table's values of ClientTiming.
 func DefaultClientTiming() ClientTiming {
 ~return ClientTiming{
-~~JobSilence: 10000 * time.Millisecond,
+~~JobAskAgain: 5000 * time.Millisecond,
 ~}
 }
 
@@ -373,7 +373,7 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
     "emitRetry",
     "refreshRetry",
     "seenEventIdsCount",
-    "jobSilenceMs",
+    "jobAskAgainMs",
     "hoverDelayMs",
     "jobClaimTimeoutMs",
 )
@@ -384,8 +384,8 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
 class ClientTiming:
     """What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another."""
 
-    job_silence_ms: int = 10000
-    """Silent."""
+    job_ask_again_ms: int = 5000
+    """Asked."""
 
 
 @final
@@ -419,13 +419,13 @@ export const JOB_CLAIM_TIMEOUT_MS = 10000;
 
 /** What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */
 export interface ClientTiming {
-  /** Silent. */
-  jobSilenceMs: number;
+  /** Asked. */
+  jobAskAgainMs: number;
 }
 
 /** The table's values of ClientTiming. */
 export const DEFAULT_CLIENT_TIMING: ClientTiming = {
-  jobSilenceMs: 10000,
+  jobAskAgainMs: 5000,
 };
 
 /** What a caller may set of the timing a transport keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */

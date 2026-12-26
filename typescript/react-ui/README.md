@@ -92,7 +92,16 @@ function App({ translationManager, children }: { translationManager: Translation
 ### 2. Use Components
 
 ```tsx
-import { ResourceViewer, useResourceLoader, useXynolog, useObservable } from '@xynolog/react-ui';
+import {
+  ResourceViewer,
+  useObservable,
+  useResourceContent,
+  useResourceLoader,
+  useXynolog,
+  type AnnotationsCollection,
+} from '@xynolog/react-ui';
+import type { ResourceDescriptor, ResourceId } from '@xynolog/core';
+import type { XynologSession } from '@xynolog/sdk';
 
 function Resource({ rId }: { rId: ResourceId }) {
   // The active session (null until one is signed in) and its client
@@ -101,9 +110,21 @@ function Resource({ rId }: { rId: ResourceId }) {
   // the read-through cache; useResourceLoader subscribes to both.
   const { resource, annotations } = useResourceLoader(session?.client ?? null, rId);
 
-  if (!resource) return <div>Loading...</div>;
+  if (!session || !resource) return <div>Loading...</div>;
+  return <TextResource session={session} resource={resource} annotations={annotations} />;
+}
 
-  // `content` is the decoded text the host fetched (see useResourceContent)
+function TextResource({ session, resource, annotations }: {
+  session: XynologSession;
+  resource: ResourceDescriptor;
+  annotations: AnnotationsCollection;
+}) {
+  // The decoded text. A picture, a PDF or a recording takes its address instead, from useMediaUrl.
+  const { content, loading } = useResourceContent(session.client, resource['@id'], resource);
+
+  // `content` is undefined while it loads, and when it could not be had. The viewer shows the
+  // second as "no preview", so it waits for the first.
+  if (loading) return <div>Loading...</div>;
   return <ResourceViewer locale="en" session={session} resource={{ ...resource, content }} annotations={annotations} />;
 }
 ```

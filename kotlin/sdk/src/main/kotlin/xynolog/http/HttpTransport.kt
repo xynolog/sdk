@@ -21,6 +21,7 @@ import xynolog.channels.RESOURCE_SCOPED_CHANNELS
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
+import xynolog.identity.encodeUriComponent
 import xynolog.retry.BOOT
 import xynolog.retry.RetryFacts
 import xynolog.retry.equalJitter
@@ -44,6 +45,7 @@ import xynolog.types.ConnectionState
 import xynolog.types.HealthResponse
 import xynolog.types.MediaTokenRequest
 import xynolog.types.MediaTokenResponse
+import xynolog.types.MediaUrl
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.StatusResponse
@@ -245,13 +247,15 @@ public class HttpTransport @JvmOverloads constructor(
 
     override fun getCurrentUserFuture(): CompletableFuture<UserResponse> = scope.futureOf { getCurrentUser() }
 
-    override suspend fun getMediaToken(resourceId: ResourceId): MediaTokenResponse {
-        val body = wireText(MediaTokenRequest.serializer(), MediaTokenRequest(resourceId = resourceId))
-        return exchange.answer(MediaTokenResponse.serializer(), CREATE_MEDIA_TOKEN.method, CREATE_MEDIA_TOKEN.path, headers = mapOf("Content-Type" to CREATE_MEDIA_TOKEN_SENDS), body = { body.toByteArray().toRequestBody() })
+    override suspend fun getMediaUrl(resourceId: ResourceId, checksum: String): MediaUrl {
+        val body = wireText(MediaTokenRequest.serializer(), MediaTokenRequest(resourceId = resourceId, checksum = checksum))
+        val minted = exchange.answer(MediaTokenResponse.serializer(), CREATE_MEDIA_TOKEN.method, CREATE_MEDIA_TOKEN.path, headers = mapOf("Content-Type" to CREATE_MEDIA_TOKEN_SENDS), body = { body.toByteArray().toRequestBody() })
+        val path = GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN.pathOf(resourceId, checksum)
+        return MediaUrl(url = "$baseUrl$path&$QUERY_MEDIA_TOKEN=${encodeUriComponent(minted.token)}", expiresInSeconds = minted.expiresInSeconds)
     }
 
     @JvmExposeBoxed
-    override fun getMediaTokenFuture(resourceId: ResourceId): CompletableFuture<MediaTokenResponse> = scope.futureOf { getMediaToken(resourceId) }
+    override fun getMediaUrlFuture(resourceId: ResourceId, checksum: String): CompletableFuture<MediaUrl> = scope.futureOf { getMediaUrl(resourceId, checksum) }
 
     override suspend fun getProtectedResourceMetadata(): ProtectedResourceMetadata =
         exchange.answer(ProtectedResourceMetadata.serializer(), GET_PROTECTED_RESOURCE_METADATA.method, GET_PROTECTED_RESOURCE_METADATA.path, authenticated = false)

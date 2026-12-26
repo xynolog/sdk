@@ -39,13 +39,21 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-/** A session whose gateway mints the media token `tok-1`. */
+const CHECKSUM = 'c0ffee';
+const address = (id: string, token: string) =>
+  `http://gateway.test/api/resources/${id}?checksum=${CHECKSUM}&token=${token}`;
+/** The address a recording's download is given. */
+const DOWNLOAD = address('res-1', 'download');
+
+/** A session whose gateway gives each file the address `DOWNLOAD`. */
 function testSession(): XynologSession {
   const { session, client } = createTestSession({
     ...testTiming,
     gateway: {
       ...stubGateway(),
-      getMediaToken: vi.fn().mockResolvedValue({ token: 'tok-1' }),
+      getMediaUrl: vi
+        .fn()
+        .mockResolvedValue({ url: DOWNLOAD, expiresInSeconds: 3600 }),
     },
   });
   cleanups.push(() => client.dispose());
@@ -60,8 +68,10 @@ const recording = (id: string, mediaType: string, token: string) =>
     created: '2024-01-01T00:00:00Z',
     entityTypes: [],
     archived: false,
-    representations: [{ mediaType, byteSize: 100, rel: 'display' }],
-    content: `http://gateway.test/api/resources/${id}?token=${token}`,
+    representations: [
+      { mediaType, byteSize: 100, rel: 'display', checksum: CHECKSUM },
+    ],
+    content: address(id, token),
   }) as ResourceDescriptor & { content: string };
 
 type ViewerProps = React.ComponentProps<typeof ResourceViewer>;
@@ -123,10 +133,7 @@ describe.each(RECORDINGS)(
       ).toBeInTheDocument();
       expect(
         await screen.findByRole('link', { name: 'Download File' }),
-      ).toHaveAttribute(
-        'href',
-        `${session.client.baseUrl}/api/resources/res-1?token=tok-1`,
-      );
+      ).toHaveAttribute('href', DOWNLOAD);
       expect(player()).not.toBeInTheDocument();
     });
   },

@@ -220,6 +220,7 @@ library internal
     Xynolog.Internal.Stored
     Xynolog.Internal.Generated.ClientAssertion
     Xynolog.Internal.Generated.ServiceProof
+    Xynolog.Internal.Generated.GatewayQueryParameter
     Xynolog.Internal.Generated.GivenTextFormat
     Xynolog.Internal.Issuer
     Xynolog.Internal.Digest

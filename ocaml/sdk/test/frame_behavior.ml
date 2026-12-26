@@ -51,8 +51,8 @@ let saying operation said act =
       ~key:(fun () ->
         incr serial;
         string_of_int !serial)
-      ~call:(Testing.call transport) ~global:B.bridged_channels ~on_event:ignore
-      ()
+      ~gateway:Unread_gateway.address ~call:(Testing.call transport)
+      ~global:B.bridged_channels ~on_event:ignore ()
   in
   act client (fun member ->
       List.map

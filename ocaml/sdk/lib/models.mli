@@ -335,7 +335,6 @@ val job_list_result : [ `JobListResult ] descriptor
 val job_metadata : [ `JobMetadata ] descriptor
 val job_params : [ `JobParams ] descriptor
 val job_pending : [ `JobPending ] descriptor
-val job_poll_options : [ `JobPollOptions ] descriptor
 val job_position : [ `JobPosition ] descriptor
 val job_progress : [ `JobProgress ] descriptor
 val job_progress_analyzing : [ `JobProgressAnalyzing ] descriptor
@@ -448,6 +447,7 @@ val mcp_tools : [ `McpTools ] descriptor
 val media_token_request : [ `MediaTokenRequest ] descriptor
 val media_token_response : [ `MediaTokenResponse ] descriptor
 val media_types_registry : [ `MediaTypesRegistry ] descriptor
+val media_url : [ `MediaUrl ] descriptor
 val memory_graph_config : [ `MemoryGraphConfig ] descriptor
 val memory_limit : [ `MemoryLimit ] descriptor
 val memory_vectors_config : [ `MemoryVectorsConfig ] descriptor

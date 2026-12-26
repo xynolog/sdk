@@ -1,8 +1,8 @@
 (* The gateway HTTP group: what the gateway's HTTP surface states that an
    SDK's transport says (protocol/specs/src/openapi.json, its paths and
    schemas), for each SDK that does not generate its transport, and the
-   client secret form and the given text's media type Haskell's transport
-   sends. Model reads it once; each
+   client secret form, the given text's media type and the query parameters
+   Haskell's transport sends. Model reads it once; each
    writes its language's file. *)
 
 module Model = Model
@@ -31,6 +31,7 @@ let files ~root:_ ({ spec; _ } : Protocol.t) =
             Csharp.file m;
             haskell;
             Haskell.given_text_format m;
+            Haskell.query_parameters m;
             Ocaml.file m;
             Ocaml.archivist spec;
           ])

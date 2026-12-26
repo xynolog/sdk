@@ -174,6 +174,13 @@ the coming release's, and gathers its changes as they land.
 - `channels::facts` gives the facts of the channel a name is of, or none.
 - Where the bus registry says something of a channel itself, its type in
   `channels` says it too: `MarkCommit`, `WeaveApplied` and `BusResumeGap`.
+- `gateway_http::representation_target_with_media_token`: the path and query of
+  an address that opens one file of a resource, and
+  `gateway_http::QUERY_MEDIA_TOKEN`, the query parameter its token goes in
+  (protocol#314).
+- `types::GatewayMediaTokenClaims` has the `checksum` of the file a media token
+  opens, a `types::GatewayMediaTokenClaimsChecksum`, and `service_texts` gains a
+  function for it, `gateway_media_token_claims_checksum` (protocol#314).
 
 ### Changed
 
@@ -185,13 +192,12 @@ the coming release's, and gathers its changes as they land.
   `ResourceCreatedPayload` gain an `originated_from`, so a struct literal of
   any of them states it.
 - **Breaking:** a job's status is the job as the queue holds it (protocol#268):
-  `job.status`, `job.poll_until_complete` and its `on_status` give a
-  `types::Job`, where they gave a `types::JobStatusResponse`, which is gone, as
-  `JobStatusResponseStatus` is. A match on it gives the state the job is in,
-  such as a `JobComplete`. Its id, type, requester and creation time are in its
-  `metadata`, and its `params` are there too. A dispatcher that answers the old
-  shape is refused: a follower that asks one for a job's status ends with
-  `error`.
+  `job.status` gives a `types::Job`, where it gave a
+  `types::JobStatusResponse`, which is gone, as `JobStatusResponseStatus` is. A
+  match on it gives the state the job is in, such as a `JobComplete`. Its id,
+  type, requester and creation time are in its `metadata`, and its `params` are
+  there too. A dispatcher that answers the old shape is refused: a follower that
+  asks one for a job's status ends with `error`.
 - **Breaking:** a `types::YieldJobDone` states its `citations`, those made, and
   its `citations_dropped`, those the model wrote that were not (protocol#271).
   A worker that completes a `yield` job states both, and a completion without
@@ -241,11 +247,10 @@ the coming release's, and gathers its changes as they land.
   representation is added to a resource or removed from it. A match that lists
   every `refresh::RefreshTrigger` states the two.
 - `mark.delegate` and `yield_.delegate` follow `job:conclude` (protocol#273). A
-  cancellation ends the delegation with `job.cancelled` when it is announced,
-  not at the next ask for the job's status. The conclusion of a job whose
-  worker went silent is given as the `job:fail` it stands for: a
-  `JobEvent::Failed` when the queue will try the job again, and `job.failed`
-  with its `failure_class` when it will not.
+  cancellation ends the delegation with `job.cancelled` when it is announced.
+  The conclusion of a job whose worker went silent is given as the `job:fail`
+  it stands for: a `JobEvent::Failed` when the queue will try the job again,
+  and `job.failed` with its `failure_class` when it will not.
 - A delegated job's events are given in the order its frames came, whichever
   of its channels each came on. Frames of two channels that were waiting at
   once could be given out of it.
@@ -428,6 +433,50 @@ the coming release's, and gathers its changes as they land.
   payload declares are its facts' `stamps`.
 - `channels::BRIDGED_CHANNELS` and `channels::RESOURCE_SCOPED_CHANNELS` name the
   channels they did, in the order of the bus registry's event map.
+- **Breaking:** the client makes the address a player is given, and it opens one
+  file (protocol#314). `auth.media_url(resource_id, checksum)` takes the place
+  of `auth.media_token(resource_id)`, and `get_media_url` that of
+  `get_media_token` in `transport::GatewayOperations`, so what implements
+  `prelude::AuthNamespace` or `GatewayOperations` states the new one. It gives a
+  `types::MediaUrl`, whose `url` opens the file of the resource that has that
+  checksum, for an image, a media player or a download link, which are given an
+  address and nothing else. The address is good for its `expires_in_seconds`,
+  counted from when it was asked for. A media token opened every file of its
+  resource, and the caller wrote the address it went in. A struct literal of a
+  `types::MediaTokenRequest` or a `types::GatewayMediaTokenClaims` states its
+  `checksum`, and one of a `types::MediaTokenResponse` its `expires_in_seconds`.
+  It needs a gateway of the same Protocol: the answer of an earlier one is
+  refused.
+- **Breaking:** `testing::StubGateway::media_url` scripts the `MediaUrl` that
+  `get_media_url` answers, in place of `media_token`, and `calls` records the
+  resource and the checksum each was asked for, as `get_media_url res-1 9f86`.
+- The sdk conformance driver takes `media-url` in place of `media-token`, for
+  Protocol's `sdk/wire/media-url`, and `ConformanceStepBackendBackend` gains
+  `AddressOpened` (protocol#314).
+- `mark.delegate` and `yield_.delegate` are told how their job goes, and ask for
+  its status on no timer (protocol#309). They read `job:announce` beside the
+  frames a worker sends, so a job's end is learned though the frame that said it
+  was lost. They ask for the status only where they may have missed something:
+  the stream opened again after a drop, a frame was refused, their reader fell
+  behind, or the queue let go of the job. An ask that failed and may yet be
+  answered is made again after `job_ask_again`.
+- **Breaking:** the stall deadline of `yield_.delegate` runs only while the job
+  does (protocol#309). A generation that waits for a worker, the first time or
+  to be tried again, is not given up on however long it waits, where one that
+  waited past its deadline was cancelled. So the `job_id` of an
+  `errors::JobError` is a `JobId`, where it was an `Option` that a generation
+  which stalled could leave `None`.
+- **Breaking:** the `job_status_poll` of `ClientTiming` is `job_ask_again`, and
+  how long a `state::JobsStateUnit` waits to list again after a failure that may
+  pass, as before (protocol#309).
+
+### Removed
+
+- **Breaking:** `job.poll_until_complete`, which `prelude::JobNamespace` no
+  longer has, `types::JobPollOptions`, `timing::JOB_POLL`,
+  `timing::JOB_POLL_TIMEOUT` and the `job_silence` of `ClientTiming`
+  (protocol#309). `mark.delegate` and `yield_.delegate` give a job's end when it
+  comes, and a `state::JobsStateUnit` each change of every job.
 
 ### Fixed
 

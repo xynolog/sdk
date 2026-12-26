@@ -26,7 +26,7 @@ This connects to a knowledge base with an access token you already hold and prin
 open Xynolog
 
 let () =
-  let gateway = Uri.of_string Sys.argv.(1) and token = Sys.argv.(2) in
+  let gateway = Sys.argv.(1) and token = Sys.argv.(2) in
   Eio_main.run @@ fun env ->
   Eio.Switch.run @@ fun sw ->
   let http = Cohttp_eio.Client.make ~https:None (Eio.Stdenv.net env) in
@@ -37,7 +37,7 @@ let () =
           ~headers:(Cohttp.Header.of_list headers)
           ~body
           (Cohttp.Code.method_of_string meth)
-          (Uri.with_query' (Uri.with_path gateway path) query)
+          (Uri.with_query' (Uri.with_path (Uri.of_string gateway) path) query)
       with Failure message when message = "connection closed by peer" ->
         raise End_of_file
     in
@@ -64,8 +64,8 @@ let () =
   in
   let client =
     Client.connect ~client_timing:Client_timing.client_defaults
-      ~transport_timing ~sw ~clock ~session ~client_id:(key ()) ~key ~call
-      ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+      ~transport_timing ~sw ~clock ~session ~client_id:(key ()) ~key ~gateway
+      ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
   (match Client.Browse.kb client with
   | Ok description ->
@@ -76,7 +76,7 @@ let () =
   Session.close session
 ```
 
-Its Dune `libraries` are `xynolog eio_main cohttp-eio uri cstruct yojson`. The session renews nothing, so the client holds the token until the gateway refuses it. The adapter speaks plain HTTP: TLS is the adapter's, and for an `https` gateway the application gives `Cohttp_eio.Client.make` its `~https`. `~query` is what a request's URL asks after its path, as a read by checksum does, and `Uri.with_query'` percent-encodes it. It sends each body with the Content-Length the client puts in its headers, and chunked when they carry none, as for an upload with a source that states no length. The client hands `call` the body as a stream it reads piece by piece, but cohttp-eio 6.3.0 copies what it reads into its write buffer without waiting for the socket: an upload's source is read through, and its bytes held in memory, while the socket drains them, however slowly the gateway reads. A held file, `Records.Byte_source.Held` of its path, reaches `call` as the same stream a produced source does: the client opens it with `Eio.Path.open_in` for each sending, and states its size as the upload starts as its length, the one every sending states: a sending that finds it another size fails the upload as `Error`, sent no more. cohttp-eio says a gateway hung up without answering by raising `Failure "connection closed by peer"`; the adapter raises `End_of_file` for it, so the client counts it as the network's failure.
+Its Dune `libraries` are `xynolog eio_main cohttp-eio uri cstruct yojson`. The session renews nothing, so the client holds the token until the gateway refuses it. The adapter speaks plain HTTP: TLS is the adapter's, and for an `https` gateway the application gives `Cohttp_eio.Client.make` its `~https`. `~path` is the whole path of a request's URL, percent-encoded: that of the gateway's URL, when it has one, and then the operation's. The adapter puts it in place of the gateway's, as `Uri.with_path` does, and joins nothing to it. `~query` is what the request's URL asks after its path, as a read by checksum does, and `Uri.with_query'` percent-encodes it. It sends each body with the Content-Length the client puts in its headers, and chunked when they carry none, as for an upload with a source that states no length. The client hands `call` the body as a stream it reads piece by piece, but cohttp-eio 6.3.0 copies what it reads into its write buffer without waiting for the socket: an upload's source is read through, and its bytes held in memory, while the socket drains them, however slowly the gateway reads. A held file, `Records.Byte_source.Held` of its path, reaches `call` as the same stream a produced source does: the client opens it with `Eio.Path.open_in` for each sending, and states its size as the upload starts as its length, the one every sending states: a sending that finds it another size fails the upload as `Error`, sent no more. cohttp-eio says a gateway hung up without answering by raising `Failure "connection closed by peer"`; the adapter raises `End_of_file` for it, so the client counts it as the network's failure.
 
 ## Sign in and connect
 
@@ -84,7 +84,9 @@ Its Dune `libraries` are `xynolog eio_main cohttp-eio uri cstruct yojson`. The s
 - **Interactive application.** Use `Registry.begin_sign_in` to store the pending PKCE exchange and get the authorization URL. After the redirect, use `Registry.complete_sign_in` to consume the callback and verify the knowledge base. The registry keeps everything in the `Storage.t` it is given, whose `update` must commit atomically when several application contexts share it. `Registry.http_session_factory` builds each knowledge base's session over its gateway, as `Client.connect` does, and renews its sign-in at the issuer. Its client keeps the persisted queries and the stream's places for the person the gateway names, which the stored sign-in records, and writes them only while the stored sign-in names that person. Signing out, removing the knowledge base, a new sign-in in its place, and a session whose sign-in expires or is refused each delete every key of that person. `Registry.sign_out` and `Registry.remove` act on a knowledge base the registry holds an entry of or a sign-in is stored for, and refuse any other id as `Unknown_kb`, changing nothing. Each revokes the sign-in it forgets at the issuer that issued it, where the sign-in states a revocation endpoint, through the config's `http` and in a fiber on its `sw`: forgetting never waits on the issuer, and an issuer that refuses or does not answer changes nothing.
 - **Agent.** Make the account's `Service_token` with a client secret or RSA key, and give it to `Agent.sign_in`. For RSA assertions, initialize Mirage's secure random generator and supply a fresh assertion ID. An account has one token in a process: a client the process makes as the same account asks the same `Service_token` for its token (`token`, `authorization`), and names a token refused to have it renewed (`renew`). A token that falls due, or that the agent and that client are both refused, is renewed for both by one grant.
 
-Pass the credential session, Eio switch, clock, and gateway HTTP adapter to `Client.connect`, with the channels its bus subscribes to as `~global`: `Bus_registry.bridged_channels` for a full client. The application owns the HTTP adapter, the client, and the lifetime of its Eio switch. `~client_timing` and `~transport_timing`, both required, are what a caller may set of the timing a client and its transport keep: `Client_timing.client_defaults` and `Client_timing.transport_defaults`, or a record changed from them. The transport's record bounds every request it names, so each maker of a request to the issuer, a launcher's discovery read, a session or an agent takes it too (`~timing`). Every other timing is a constant of `Client_timing`. The [sign-in guide](https://github.com/xynolog/docs/blob/main/builder/SIGN-IN.md) describes the grants.
+Pass the credential session, Eio switch, clock, and gateway HTTP adapter to `Client.connect`, with the gateway's URL, which the adapter sends to, as `~gateway`, and the channels its bus subscribes to as `~global`: `Bus_registry.bridged_channels` for a full client. Each request is under the gateway's URL: the `~path` the adapter is given begins with that URL's own, so the adapter adds none. The application owns the HTTP adapter, the client, and the lifetime of its Eio switch. `~client_timing` and `~transport_timing`, both required, are what a caller may set of the timing a client and its transport keep: `Client_timing.client_defaults` and `Client_timing.transport_defaults`, or a record changed from them. The transport's record bounds every request it names, so each maker of a request to the issuer, a launcher's discovery read, a session or an agent takes it too (`~timing`). Every other timing is a constant of `Client_timing`. The [sign-in guide](https://github.com/xynolog/docs/blob/main/builder/SIGN-IN.md) describes the grants.
+
+`Client.Auth.media_url` gives an address that opens one file of a resource by itself, for what is given an address and nothing else: an image, a media player, a download link. It takes the resource and the checksum of the file, and the address is under the client's `~gateway`. It is good for `expires_in_seconds`, counted from when it was asked for, and whoever holds it can read the file until then. Each call asks the gateway for a new one, so give a player its next before the one it has ends.
 
 `Client.errors` says each failure of the client's transport, from its first request on. `State_units.Session.errors` says the session's own errors and what its client says, in the order met. The first reader of each is first given the latest said before it came. A registry's factory builds each knowledge base's session and reads none of its errors. `Registry.activate` reads them from the first thing the session said: `Registry.errors` says the session's own errors, and a refusal for lack of permission goes to the signals the factory was handed. A session the factory cannot build is said on `Registry.errors` as `session.construct-failed`. `Registry.close` closes the active session's client and then ends the session and `Registry.errors`, so what the client's closing flush meets is said first; an activation after it builds nothing. `Error_codes` names each code of the bus request, transport, job and session vocabularies of `protocol/specs/src/errors/codes.json`, from which it is generated.
 

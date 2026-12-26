@@ -24,7 +24,7 @@ import xynolog.types.ConnectionState
 import xynolog.types.JobsState
 
 /** Not the wait a client is made with when it states none. */
-private const val POLL_MS = 17_000L
+private const val ASK_AGAIN_MS = 17_000L
 
 private val NO_JOBS: JsonElement = JsonObject(mapOf("jobs" to JsonArray(emptyList()), "limit" to JsonPrimitive(200), "total" to JsonPrimitive(0)))
 
@@ -36,7 +36,7 @@ private class Following(test: TestScope) {
     private val clock = StandardTestDispatcher(test.testScheduler)
     private val gateway = Recording()
     val transport = FaultyTransport(BRIDGED_CHANNELS, respond = { _, _ -> NO_JOBS }, context = clock)
-    val client = XynologClient(transport, gateway, gateway, ClientTiming(jobStatusPollMs = POLL_MS), null, clock, test.testScheduler.timeSource)
+    val client = XynologClient(transport, gateway, gateway, ClientTiming(jobAskAgainMs = ASK_AGAIN_MS), null, clock, test.testScheduler.timeSource)
     var refusing = false
 
     init {
@@ -80,12 +80,12 @@ class JobsStateUnitTest {
     }
 
     @Test
-    fun theJobsAreListedAgainAfterTheClientsOwnPoll() = following { following, unit ->
+    fun theJobsAreListedAgainAfterTheClientsOwnWait() = following { following, unit ->
         following.refusing = true
         opens(following)
         assertEquals(BusRequestErrorCode.PeerUnavailable, (unit.state.value.failure as BusRequestError).reason)
         following.refusing = false
-        advanceTimeBy(POLL_MS)
+        advanceTimeBy(ASK_AGAIN_MS)
         assertEquals(1, following.listings)
         runCurrent()
         assertEquals(2, following.listings)
@@ -97,13 +97,13 @@ class JobsStateUnitTest {
         following.refusing = true
         opens(following)
         following.refusing = false
-        advanceTimeBy(POLL_MS / 2)
+        advanceTimeBy(ASK_AGAIN_MS / 2)
         following.transport.setState(ConnectionState.Reconnecting)
         following.transport.setState(ConnectionState.Open)
         runCurrent()
         assertEquals(2, following.listings)
         assertEquals(JobsState(emptyList(), isListed = true), unit.state.value)
-        advanceTimeBy(POLL_MS)
+        advanceTimeBy(ASK_AGAIN_MS)
         runCurrent()
         assertEquals(2, following.listings)
     }

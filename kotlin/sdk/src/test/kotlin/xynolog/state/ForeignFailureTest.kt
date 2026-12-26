@@ -5,7 +5,6 @@ package xynolog.state
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -25,6 +24,7 @@ import xynolog.identifiers.ResourceId
 import xynolog.testing.FaultyTransport
 import xynolog.testing.Respond
 import xynolog.transport.Frame
+import xynolog.types.ConnectionState
 import xynolog.types.HighlightingJobParams
 import xynolog.types.JobProgress
 import xynolog.types.Motivation
@@ -88,8 +88,9 @@ class ForeignFailureTest {
         assertEquals(JobProgress(percentage = 5.0), unit.progress.value)
         assertEquals(JobId("job-1"), unit.jobId.value)
 
-        // The job says nothing, and the ask for its status fails with an error that is none of a follower's.
-        advanceTimeBy(ClientTiming().jobSilenceMs + 1)
+        // The stream drops and opens again, and the ask for the job's status fails with an error that is none of a follower's.
+        world.transport.setState(ConnectionState.Reconnecting)
+        world.transport.setState(ConnectionState.Open)
         runCurrent()
         // The error itself, or the copy of it kotlinx.coroutines makes to carry its trace, which holds it as its cause.
         assertSame(foreign, generateSequence(world.thrown.single(), Throwable::cause).last())
@@ -117,8 +118,9 @@ class ForeignFailureTest {
         assertEquals(JobProgress(percentage = 5.0), unit.progress.value)
         assertEquals(JobId("job-1"), unit.jobId.value)
 
-        // The job says nothing, and the ask for its status fails with an error that is none of a follower's.
-        advanceTimeBy(ClientTiming().jobSilenceMs + 1)
+        // The stream drops and opens again, and the ask for the job's status fails with an error that is none of a follower's.
+        world.transport.setState(ConnectionState.Reconnecting)
+        world.transport.setState(ConnectionState.Open)
         runCurrent()
         // The error itself, or the copy of it kotlinx.coroutines makes to carry its trace, which holds it as its cause.
         assertSame(foreign, generateSequence(world.thrown.single(), Throwable::cause).last())

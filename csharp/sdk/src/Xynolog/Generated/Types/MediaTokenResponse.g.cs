@@ -8,4 +8,5 @@ namespace Xynolog.Types;
 public sealed record MediaTokenResponse
 {
     [global::Xynolog.Serialization.Wire("token")] public required string Token { get; init; }
+    [global::Xynolog.Serialization.Wire("expiresInSeconds")] public required long ExpiresInSeconds { get; init; }
 }

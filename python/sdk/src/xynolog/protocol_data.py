@@ -214,7 +214,6 @@ __all__ = [
     "ClientStateUnitsNothingSent",
     "ClientStateUnitsObject",
     "ClientStateUnitsPass",
-    "ClientStateUnitsQueueReply",
     "ClientStateUnitsReopen",
     "ClientStateUnitsSay",
     "ClientStateUnitsSearched",
@@ -1749,9 +1748,6 @@ type ClientClockCasesSubject = Literal[
     "handoffLinger",
     "heldJobStall",
     "invalidationWindow",
-    "jobFollower",
-    "jobPoll",
-    "jobPollTimeout",
     "refusedAccountToken",
     "refusedAgentGrant",
     "refusedAgentSignIn",
@@ -1893,11 +1889,6 @@ class ClientStateUnitsAnswer(WireModel, frozen=True, extra="forbid"):
     payload: JsonValue
 
 
-class ClientStateUnitsQueueReply(WireModel, frozen=True, extra="forbid"):
-    queue_reply: Annotated[str, Field(alias="queueReply")]
-    response: JsonValue
-
-
 class ClientStateUnitsInvoke(WireModel, frozen=True, extra="forbid"):
     invoke: str
     of: str
@@ -1974,7 +1965,6 @@ type ClientStateUnitsStepsItem = (
     | ClientStateUnitsSay
     | ClientStateUnitsDeliver
     | ClientStateUnitsAnswer
-    | ClientStateUnitsQueueReply
     | ClientStateUnitsInvoke
     | ClientStateUnitsStepsItemPass
     | ClientStateUnitsDispose
@@ -6102,12 +6092,12 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobEvent.json": "specs/src/client/types/JobEvent.json",
         "https://xynolog.org/protocol/JobEventKind.json": "specs/src/client/types/JobEventKind.json",
         "https://xynolog.org/protocol/JobFailure.json": "specs/src/client/types/JobFailure.json",
-        "https://xynolog.org/protocol/JobPollOptions.json": "specs/src/client/types/JobPollOptions.json",
         "https://xynolog.org/protocol/JobReached.json": "specs/src/client/types/JobReached.json",
         "https://xynolog.org/protocol/JobsState.json": "specs/src/client/types/JobsState.json",
         "https://xynolog.org/protocol/KbIdentityConflict.json": "specs/src/client/types/KbIdentityConflict.json",
         "https://xynolog.org/protocol/MatchQuality.json": "specs/src/client/types/MatchQuality.json",
         "https://xynolog.org/protocol/MatchSearchOptions.json": "specs/src/client/types/MatchSearchOptions.json",
+        "https://xynolog.org/protocol/MediaUrl.json": "specs/src/client/types/MediaUrl.json",
         "https://xynolog.org/protocol/OperationName.json": "specs/src/client/types/OperationName.json",
         "https://xynolog.org/protocol/PdfCoordinate.json": "specs/src/client/types/PdfCoordinate.json",
         "https://xynolog.org/protocol/PendingAnnotation.json": "specs/src/client/types/PendingAnnotation.json",
@@ -6771,6 +6761,7 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "given-text-upload": "conformance/sdk/wire/given-text-upload.json",
         "job-cancel-outcomes": "conformance/sdk/wire/job-cancel-outcomes.json",
         "job-create": "conformance/sdk/wire/job-create.json",
+        "media-url": "conformance/sdk/wire/media-url.json",
         "message-upload": "conformance/sdk/wire/message-upload.json",
         "message-upload-answer-lost": "conformance/sdk/wire/message-upload-answer-lost.json",
         "number-written": "conformance/sdk/wire/number-written.json",
@@ -6780,6 +6771,7 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "passing-across-handoff": "conformance/sdk/wire/passing-across-handoff.json",
         "pending-replies": "conformance/sdk/wire/pending-replies.json",
         "read-unanswered": "conformance/sdk/wire/read-unanswered.json",
+        "refused-across-handoff": "conformance/sdk/wire/refused-across-handoff.json",
         "representation-answer-lost": "conformance/sdk/wire/representation-answer-lost.json",
         "representation-refused": "conformance/sdk/wire/representation-refused.json",
         "request-abandoned": "conformance/sdk/wire/request-abandoned.json",
@@ -6824,6 +6816,7 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "invalidate-while-fetching": "conformance/sdk/live/invalidate-while-fetching.json",
         "invalidation": "conformance/sdk/live/invalidation.json",
         "job-across-drop": "conformance/sdk/live/job-across-drop.json",
+        "job-announced": "conformance/sdk/live/job-announced.json",
         "job-cancelled": "conformance/sdk/live/job-cancelled.json",
         "job-cancelled-unheard": "conformance/sdk/live/job-cancelled-unheard.json",
         "job-created": "conformance/sdk/live/job-created.json",

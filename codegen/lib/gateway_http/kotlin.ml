@@ -3,11 +3,11 @@
    internal to the SDK: each operation as a GatewayRoute named for its
    operationId, with its method and path; the media types each sends and
    answers with, stated only where it has a body; each header it is asked
-   with and each it answers with; each query parameter; the members of each
-   upload, an entry each, with the name each is sent under and whether
-   every upload sends it, in the schema's order; a bus frame's members, by
-   name; and the client secret form, its fixed members as they are and the
-   others the account's. *)
+   with and each it answers with; each query parameter, a credential's by its
+   security scheme; the members of each upload, an entry each, with the name
+   each is sent under and whether every upload sends it, in the schema's
+   order; a bus frame's members, by name; and the client secret form, its
+   fixed members as they are and the others the account's. *)
 
 module K = Kotlin_syntax
 
@@ -181,8 +181,9 @@ let file (m : Model.t) =
               m.answered);
         K.Packed
           (List.map
-             (fun p -> constant ("QUERY_" ^ Text.upper_snake p) (K.Str p))
-             m.queried);
+             (fun (called, name) ->
+               constant ("QUERY_" ^ Text.upper_snake called) (K.Str name))
+             (Model.query_parameters m));
       ]
     @ List.map upload_fields m.uploads
     @ [

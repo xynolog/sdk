@@ -22,7 +22,7 @@ import { Gather } from '../gather';
 import { Match } from '../match';
 import { Yield } from '../yield';
 import { Job } from '../job';
-import { JobFailedError } from '../job-status-poll';
+import { JobFailedError } from '../job-status';
 import type {
   AddRepresentationResponse,
   ByteSource,
@@ -66,6 +66,12 @@ const j1 = (type: JobType): Pick<JobPending, 'metadata' | 'params'> => ({
     maxRetries: 1,
   },
   params: { resourceId: RID },
+});
+const UNREADABLE = new Refused({
+  channel: 'job:announce',
+  member: 'payload.jobId',
+  reason: 'lacks',
+  payload: {},
 });
 // The job's resource is derived FROM the focus — these fixtures carry RID/AID so
 // the derivation pins below compare against known values.
@@ -160,6 +166,7 @@ describe('Mark', () => {
         reply('job:created', { response: { jobId: JID } }),
     });
     mark = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -176,6 +183,7 @@ describe('Mark', () => {
         }),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -198,6 +206,7 @@ describe('Mark', () => {
         reply('mark:delete-ok', { response: { annotationId: AID } }),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -213,6 +222,7 @@ describe('Mark', () => {
   it('delete() REJECTS on mark:delete-failed — a delete failure is not silently dropped', async () => {
     const mock = createMockTransport();
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -233,6 +243,7 @@ describe('Mark', () => {
       'mark:archive': (reply) => reply('mark:archive-ok', {}),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -248,6 +259,7 @@ describe('Mark', () => {
   it('archive() REJECTS on mark:archive-failed — an archive failure is not silently dropped', async () => {
     const mock = createMockTransport();
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -268,6 +280,7 @@ describe('Mark', () => {
       'mark:unarchive': (reply) => reply('mark:unarchive-ok', {}),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -283,6 +296,7 @@ describe('Mark', () => {
   it('unarchive() REJECTS on mark:unarchive-failed (a failure is never a silent no-op)', async () => {
     const mock = createMockTransport();
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -306,6 +320,7 @@ describe('Mark', () => {
         reply('mark:update-entity-types-ok', {}),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -325,6 +340,7 @@ describe('Mark', () => {
   it('updateEntityTypes() REJECTS on mark:update-entity-types-failed — a tag write failure is not silently dropped', async () => {
     const mock = createMockTransport();
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -420,52 +436,6 @@ describe('Mark', () => {
     expect(events[0]).toEqual({ kind: 'created', data: { jobId: JID } });
   });
 
-  it('delegate() falls back to job polling when SSE is silent', async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-      'job:status-requested': (reply) =>
-        reply('job:status-result', {
-          response: {
-            ...j1('mark'),
-            status: 'complete',
-            startedAt: STARTED,
-            completedAt: ENDED,
-            result: { found: 5, persisted: 5 },
-          },
-        }),
-    });
-    const m = new Mark(
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    const progress: JobEvent<JobCompleteCommand>[] = [];
-    let completed = false;
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      next: (p) => progress.push(p),
-      complete: () => {
-        completed = true;
-      },
-    });
-
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.advanceTimersByTimeAsync(16_000);
-
-    expect(mock.emitSpy).toHaveBeenCalledWith(
-      'job:status-requested',
-      expect.any(Object),
-      expect.objectContaining({ correlationId: expect.any(String) }),
-    );
-    expect(completed).toBe(true);
-
-    bus.destroy();
-    vi.useRealTimers();
-  });
-
   it("delegate() awaited gives the mark job's completion, its result a mark job's", async () => {
     const done = mark
       .delegate(RID, { motivation: 'highlighting' })
@@ -488,57 +458,35 @@ describe('Mark', () => {
     expect(counts).toEqual({ found: 3, persisted: 2, errors: 1 });
   });
 
-  it("delegate() errors when the job's status carries another verb's result: it is not the job that was delegated", async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-      'job:status-requested': (reply) =>
-        reply('job:status-result', {
-          response: {
-            ...j1('mark'),
-            status: 'complete',
-            startedAt: STARTED,
-            completedAt: ENDED,
-            result: {
-              resourceId: resourceId('res-made'),
-              resourceName: 'Made',
-              truncated: false,
-              citations: 0,
-              citationsDropped: 0,
-            },
-          },
-        }),
+  it("delegate() errors when the job is announced with another verb's result: it is not the job that was delegated", async () => {
+    const failed = new Promise<Error>((resolve) => {
+      mark
+        .delegate(RID, { motivation: 'highlighting' })
+        .subscribe({ error: resolve });
     });
-    const m = new Mark(
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    let failure: unknown;
-    let completed = false;
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      error: (e) => {
-        failure = e;
-      },
-      complete: () => {
-        completed = true;
+    await new Promise((r) => setTimeout(r, 10));
+    eventBus.emit('job:announce', {
+      jobId: JID,
+      job: {
+        ...j1('mark'),
+        status: 'complete',
+        startedAt: STARTED,
+        completedAt: ENDED,
+        result: {
+          resourceId: resourceId('res-made'),
+          resourceName: 'Made',
+          truncated: false,
+          citations: 0,
+          citationsDropped: 0,
+        },
       },
     });
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.advanceTimersByTimeAsync(16_000);
 
-    expect(completed).toBe(false);
     // Not a failed job: the transport's code for a failure no other names.
-    expect(failure).toMatchObject({
+    expect(await failed).toMatchObject({
       code: 'error',
-      message: "The status of job j1 is not a completed mark job's",
+      message: "Job j1, as the queue has it, is not a completed mark job's",
     });
-
-    bus.destroy();
-    vi.useRealTimers();
   });
 
   it("delegate() errors on a job:complete of its job that is another verb's", async () => {
@@ -567,83 +515,6 @@ describe('Mark', () => {
     });
   });
 
-  it('delegate() SSE completion wins over polling', async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-    });
-    const m = new Mark(
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    let completed = false;
-    m.delegate(RID, {
-      motivation: 'linking',
-      entityTypes: ['Person'],
-    }).subscribe({
-      next: () => {},
-      complete: () => {
-        completed = true;
-      },
-    });
-
-    await vi.advanceTimersByTimeAsync(100);
-    bus.emit('job:complete', {
-      jobId: JID,
-      resourceId: RID,
-      _userId: UID,
-      jobType: 'mark',
-      result: { found: 0, persisted: 0 },
-    });
-    expect(completed).toBe(true);
-
-    bus.destroy();
-    vi.useRealTimers();
-  });
-
-  it('delegate() progress resets poll timer', async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-    });
-    const m = new Mark(
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      next: () => {},
-      error: () => {},
-    });
-
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.advanceTimersByTimeAsync(9_000);
-    bus.emit('job:report-progress', {
-      jobId: JID,
-      resourceId: RID,
-      _userId: UID,
-      jobType: 'mark',
-      percentage: 50,
-      progress: { percentage: 50, message: { code: 'analyzing' } },
-    });
-
-    await vi.advanceTimersByTimeAsync(9_000);
-    expect(mock.emitSpy).not.toHaveBeenCalledWith(
-      'job:status-requested',
-      expect.any(Object),
-    );
-
-    bus.destroy();
-    vi.useRealTimers();
-  });
-
   // ── A retryable failure is not the end ───────────────────────────────
   // The queue re-queues a transient failure while the budget has room, and
   // the work continues on a fresh worker. A stream that ended on every
@@ -659,6 +530,7 @@ describe('Mark', () => {
         reply('job:created', { response: { jobId: JID } }),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -727,6 +599,7 @@ describe('Mark', () => {
         reply('job:created', { response: { jobId: JID } }),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -787,48 +660,6 @@ describe('Mark', () => {
     bus.destroy();
   });
 
-  it('delegate() takes a refused frame for no word of the job: its silence goes on being counted, and the status is asked for', async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-    });
-    const m = new Mark(
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      next: () => {},
-      error: () => {},
-    });
-
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.advanceTimersByTimeAsync(
-      DEFAULT_CLIENT_TIMING.jobSilenceMs - 1_000,
-    );
-    bus.emit(
-      'job:complete',
-      new Refused({
-        channel: 'job:complete',
-        member: 'payload.jobId',
-        reason: 'lacks',
-        payload: { resourceId: RID, jobType: 'mark' },
-      }),
-    );
-    await vi.advanceTimersByTimeAsync(1_000);
-
-    expect(mock.emitSpy).toHaveBeenCalledWith(
-      'job:status-requested',
-      { jobId: JID },
-      expect.objectContaining({ correlationId: expect.any(String) }),
-    );
-
-    bus.destroy();
-    vi.useRealTimers();
-  });
-
   it('delegate() still errors when the failure IS terminal', async () => {
     const bus = new EventBus();
     const mock = createMockTransport({
@@ -836,6 +667,7 @@ describe('Mark', () => {
         reply('job:created', { response: { jobId: JID } }),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -872,6 +704,7 @@ describe('Mark', () => {
         reply('job:created', { response: { jobId: JID } }),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -896,48 +729,6 @@ describe('Mark', () => {
     bus.destroy();
   });
 
-  it("delegate() ends as cancelled when the job's status says it was", async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-      'job:status-requested': (reply) =>
-        reply('job:status-result', {
-          response: { ...j1('mark'), status: 'cancelled', completedAt: ENDED },
-        }),
-    });
-    const m = new Mark(
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    let failure: unknown;
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      error: (e) => {
-        failure = e;
-      },
-    });
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.advanceTimersByTimeAsync(16_000);
-
-    expect(failure).toMatchObject({
-      name: 'JobCancelledError',
-      code: 'job.cancelled',
-      message: 'The job was cancelled',
-      jobId: 'j1',
-    });
-    // Asked about once: a cancelled job is over.
-    expect(
-      mock.emitSpy.mock.calls.filter(
-        ([channel]) => channel === 'job:status-requested',
-      ),
-    ).toHaveLength(1);
-    bus.destroy();
-    vi.useRealTimers();
-  });
-
   it('delegate() ends as cancelled when the dispatcher announces it of its job, and passes over the cancellation of another', async () => {
     const bus = new EventBus();
     const mock = createMockTransport({
@@ -945,6 +736,7 @@ describe('Mark', () => {
         reply('job:created', { response: { jobId: JID } }),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -993,6 +785,7 @@ describe('Mark', () => {
         reply('job:created', { response: { jobId: JID } }),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -1039,14 +832,6 @@ describe('Mark', () => {
         },
       },
     ]);
-    // The attempt that died is not asked about.
-    await vi.advanceTimersByTimeAsync(DEFAULT_CLIENT_TIMING.jobSilenceMs * 2);
-    expect(
-      mock.emitSpy.mock.calls.filter(
-        ([channel]) => channel === 'job:status-requested',
-      ),
-    ).toHaveLength(0);
-
     bus.emit('job:conclude', { ...swept, attempt: 2, willRetry: false });
     expect(failure).toBeInstanceOf(JobFailedError);
     expect(failure).toMatchObject({
@@ -1060,86 +845,33 @@ describe('Mark', () => {
     vi.useRealTimers();
   });
 
-  it("delegate() reports a failure it learned from the job's status under the same code", async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-      'job:status-requested': (reply) =>
-        reply('job:status-result', {
-          response: {
-            ...j1('mark'),
-            status: 'failed',
-            startedAt: STARTED,
-            completedAt: ENDED,
-            error: 'worker gave up',
-            failureClass: 'deterministic',
-          },
-        }),
+  it('delegate() reports a failure it learned from an announcement as it does one a worker says', async () => {
+    const failed = new Promise<Error>((resolve) => {
+      mark
+        .delegate(RID, { motivation: 'highlighting' })
+        .subscribe({ error: resolve });
     });
-    const m = new Mark(
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    let failure: unknown;
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      error: (e) => {
-        failure = e;
+    await new Promise((r) => setTimeout(r, 10));
+    eventBus.emit('job:announce', {
+      jobId: JID,
+      job: {
+        ...j1('mark'),
+        status: 'failed',
+        startedAt: STARTED,
+        completedAt: ENDED,
+        error: 'worker gave up',
+        failureClass: 'deterministic',
       },
     });
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.advanceTimersByTimeAsync(16_000);
 
+    const failure = await failed;
     expect(failure).toBeInstanceOf(JobFailedError);
-    expect((failure as JobFailedError).code).toBe('job.failed');
-    expect((failure as JobFailedError).message).toBe('worker gave up');
-    expect((failure as JobFailedError).failureClass).toBe('deterministic');
-    bus.destroy();
-    vi.useRealTimers();
-  });
-
-  it('delegate() asks again at the next poll for a status the follow rule asks again for', async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-      'job:status-requested': (reply) =>
-        reply('job:status-failed', {
-          message: 'the queue is not answering',
-          code: 'peer-unavailable',
-        }),
+    expect(failure).toMatchObject({
+      code: 'job.failed',
+      message: 'worker gave up',
+      jobId: 'j1',
+      failureClass: 'deterministic',
     });
-    const m = new Mark(
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    let ended = false;
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      error: () => {
-        ended = true;
-      },
-      complete: () => {
-        ended = true;
-      },
-    });
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.advanceTimersByTimeAsync(16_000);
-
-    // `bus.peer-unavailable` is a code of the follow rule: the job is still followed, and asked about again.
-    expect(
-      mock.emitSpy.mock.calls.filter(
-        ([channel]) => channel === 'job:status-requested',
-      ),
-    ).toHaveLength(2);
-    expect(ended).toBe(false);
-    bus.destroy();
-    vi.useRealTimers();
   });
 
   it('delegate() ends with what a status ask failed with when the follow rule does not ask again for its code, and cancels nothing', async () => {
@@ -1153,6 +885,7 @@ describe('Mark', () => {
         reply('job:status-failed', { message: 'no such job' }),
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -1164,8 +897,10 @@ describe('Mark', () => {
         failure = e;
       },
     });
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.advanceTimersByTimeAsync(16_000);
+    await vi.advanceTimersByTimeAsync(0);
+    // What it cannot read may have been of its job, so it asks.
+    bus.emit('job:announce', UNREADABLE);
+    await vi.advanceTimersByTimeAsync(DEFAULT_CLIENT_TIMING.jobAskAgainMs * 2);
 
     expect(failure).toBeInstanceOf(BusRequestError);
     expect((failure as BusRequestError).code).toBe('bus.rejected');
@@ -1174,44 +909,6 @@ describe('Mark', () => {
     // Asked about once: the follower ended there, and the job was left alone.
     expect(asked('job:status-requested')).toHaveLength(1);
     expect(asked('job:cancel-requested')).toHaveLength(0);
-    bus.destroy();
-    vi.useRealTimers();
-  });
-
-  it('delegate() asks for a status one at a time: a poll that comes round while the last ask is unanswered asks nothing', async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-      // Never answered: each ask is settled only by its own deadline.
-      'job:status-requested': () => {},
-    });
-    const m = new Mark(
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-    const asked = () =>
-      mock.emitSpy.mock.calls.filter(
-        ([channel]) => channel === 'job:status-requested',
-      );
-
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      error: () => {},
-    });
-    await vi.advanceTimersByTimeAsync(100);
-    // The silence, then four polls, all inside the first ask's deadline.
-    await vi.advanceTimersByTimeAsync(
-      DEFAULT_CLIENT_TIMING.jobSilenceMs +
-        4 * DEFAULT_CLIENT_TIMING.jobStatusPollMs,
-    );
-    expect(asked()).toHaveLength(1);
-    // The first ask times out; the poll after that asks again.
-    await vi.advanceTimersByTimeAsync(
-      DEFAULT_CLIENT_TIMING.busRequestTimeoutMs,
-    );
-    expect(asked()).toHaveLength(2);
     bus.destroy();
     vi.useRealTimers();
   });
@@ -1228,6 +925,7 @@ describe('Mark', () => {
       },
     });
     const m = new Mark(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -1239,8 +937,10 @@ describe('Mark', () => {
         failure = e;
       },
     });
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.advanceTimersByTimeAsync(16_000);
+    await vi.advanceTimersByTimeAsync(0);
+    // What it cannot read may have been of its job, so it asks.
+    bus.emit('job:announce', UNREADABLE);
+    await vi.advanceTimersByTimeAsync(DEFAULT_CLIENT_TIMING.jobAskAgainMs * 2);
 
     expect(failure).toBe(broken);
     // Asked about once: the follower ended there.
@@ -1486,7 +1186,6 @@ describe('Job', () => {
       mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
-      DEFAULT_CLIENT_TIMING,
     );
 
     await expect(j.cancel(jobId('j-42'))).resolves.toBe(true);
@@ -1504,7 +1203,6 @@ describe('Job', () => {
       mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
-      DEFAULT_CLIENT_TIMING,
     );
     const assertion = expect(job.cancel(jobId('j-42'))).rejects.toThrow(
       /queue down/,
@@ -1517,40 +1215,6 @@ describe('Job', () => {
       { correlationId: cid },
     );
     await assertion;
-  });
-});
-
-describe('Job.pollUntilComplete', () => {
-  it('a job that does not end within the time allowed fails as a timeout, under its code', async () => {
-    vi.useFakeTimers();
-    const mock = createMockTransport({
-      'job:status-requested': (reply) =>
-        reply('job:status-result', {
-          response: {
-            ...j1('mark'),
-            status: 'running',
-            startedAt: STARTED,
-            progress: {},
-          },
-        }),
-    });
-    const job = new Job(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      new EventBus(),
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    const polling = job.pollUntilComplete(jobId('j1'), {
-      everyMs: 10,
-      withinMs: 50,
-    });
-    const refusal = expect(polling).rejects.toMatchObject({
-      code: 'bus.timeout',
-    });
-    await vi.advanceTimersByTimeAsync(200);
-    await refusal;
-    vi.useRealTimers();
   });
 });
 
@@ -1577,6 +1241,7 @@ describe('Yield', () => {
     });
     emitSpy = mock.emitSpy;
     yld = new Yield(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       content,
@@ -1774,8 +1439,10 @@ describe('Yield', () => {
   });
 
   it('resource() of an empty source over the in-memory content says started, then none of it sent, then finished', async () => {
+    const transport = createMockTransport({}).transport;
     const inMemory = new Yield(
-      new Bus(createMockTransport({}).transport, DEFAULT_CLIENT_TIMING),
+      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       inMemoryContent(),
       DEFAULT_CLIENT_TIMING,
@@ -2149,107 +1816,48 @@ describe('Yield', () => {
     });
   });
 
-  it('delegate() falls back to job polling when SSE is silent', async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-      'job:status-requested': (reply) =>
-        reply('job:status-result', {
-          response: {
-            ...j1('yield'),
-            status: 'complete',
-            startedAt: STARTED,
-            completedAt: ENDED,
-            result: {
-              resourceId: resourceId('res-poll'),
-              resourceName: 'T',
-              truncated: false,
-              citations: 0,
-              citationsDropped: 0,
-            },
-          },
-        }),
-    });
-    const y = new Yield(
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      makeMockContent(),
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    const progress: unknown[] = [];
-    let completed = false;
-    y.delegate({
-      title: 'T',
-      storageUri: 'file://x',
-      context: annotationContextFor('res-1', 'ann-1'),
-    }).subscribe({
-      next: (p) => progress.push(p),
-      complete: () => {
-        completed = true;
-      },
-    });
-
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.advanceTimersByTimeAsync(16_000);
-
-    expect(mock.emitSpy).toHaveBeenCalledWith(
-      'job:status-requested',
-      expect.any(Object),
-      expect.objectContaining({ correlationId: expect.any(String) }),
-    );
-    expect(completed).toBe(true);
-
-    bus.destroy();
-    vi.useRealTimers();
-  });
-
-  it('delegate() SSE completion wins over polling', async () => {
-    vi.useFakeTimers();
+  it('delegate() completes with the generation its job is announced to have made', async () => {
     const bus = new EventBus();
     const mock = createMockTransport({
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
     const y = new Yield(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       makeMockContent(),
       DEFAULT_CLIENT_TIMING,
     );
+    const done = y
+      .delegate({
+        title: 'T',
+        storageUri: 'file://x',
+        context: annotationContextFor('res-1', 'ann-1'),
+      })
+      .run(() => {});
+    await new Promise((r) => setTimeout(r, 10));
 
-    let completed = false;
-    y.delegate({
-      title: 'T',
-      storageUri: 'file://x',
-      context: annotationContextFor('res-1', 'ann-1'),
-    }).subscribe({
-      next: () => {},
-      complete: () => {
-        completed = true;
-      },
-    });
-
-    await vi.advanceTimersByTimeAsync(100);
-    bus.emit('job:complete', {
+    const made = {
+      resourceId: resourceId('res-made'),
+      resourceName: 'T',
+      truncated: false,
+      citations: 0,
+      citationsDropped: 0,
+    };
+    bus.emit('job:announce', {
       jobId: JID,
-      resourceId: RID,
-      _userId: UID,
-      jobType: 'yield',
-      result: {
-        resourceId: resourceId('res-new'),
-        resourceName: 'T',
-        truncated: false,
-        citations: 0,
-        citationsDropped: 0,
+      job: {
+        ...j1('yield'),
+        status: 'complete',
+        startedAt: STARTED,
+        completedAt: ENDED,
+        result: made,
       },
     });
-    expect(completed).toBe(true);
 
+    await expect(done).resolves.toMatchObject({ jobId: 'j1', result: made });
     bus.destroy();
-    vi.useRealTimers();
   });
 });
 
@@ -2372,6 +1980,7 @@ describe('late-rejection guards', () => {
     const { promise, reject } = makeDeferred<void>();
     const { transport, bus } = makeDeferredEmitTransport(promise);
     const mark = new Mark(
+      transport,
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
       DEFAULT_CLIENT_TIMING,
@@ -2397,6 +2006,7 @@ describe('late-rejection guards', () => {
     const { promise, reject } = makeDeferred<void>();
     const { transport, bus } = makeDeferredEmitTransport(promise);
     const yld = new Yield(
+      transport,
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
       makeMockContent(),
@@ -2439,6 +2049,7 @@ describe('Yield.resource — runtime fallback when Buffer is unavailable', () =>
     content = makeMockContent();
     const mock = createMockTransport();
     yld = new Yield(
+      mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       content,

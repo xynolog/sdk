@@ -79,6 +79,7 @@ end
 
 module Query_parameter = struct
   let checksum = "checksum"
+  let media_token = "token"
 end
 
 module Resource_upload_field = struct

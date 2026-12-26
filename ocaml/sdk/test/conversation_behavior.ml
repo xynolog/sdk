@@ -27,13 +27,17 @@ let run_detail_json =
   ^ arguments
   ^ {|}],"by":{"@type":"Person","@id":"did:web:example.org:users:ada"},"called":"2026-01-01T00:00:00.000Z"}]}|}
 
-(* What the gateway answers of content: the conversation, its run, and nothing
-   else. *)
+(* What the gateway answers: the conversation, its run, a conversation that
+   lacks its turns, one that is no JSON, a person that is none either, and
+   nothing else. *)
 let content ~meth ~path ~query:_ ~headers:_ ~body:_ =
   let answered status text = (status, [], Eio.Flow.string_source text) in
   match (meth, path) with
   | "GET", "/conversations/c-1" -> answered 200 conversation_json
   | "GET", "/conversations/c-1/runs/run-1" -> answered 200 run_detail_json
+  | "GET", "/conversations/c-3" ->
+      answered 200 {|{"conversationId":"c-3","title":"Where?","runs":[]}|}
+  | "GET", ("/conversations/c-4" | "/api/users/me") -> answered 200 "<html>"
   | _ -> answered 404 {|{"error":"There is none"}|}
 
 (* Runs [act] with a client whose gateway answers a bus request as [respond]
@@ -82,7 +86,8 @@ let connected ?(respond = fun ~channel:_ _ -> None) act =
       ~key:(fun () ->
         incr serial;
         string_of_int !serial)
-      ~call ~global:B.bridged_channels ~on_event:ignore ()
+      ~gateway:Unread_gateway.address ~call ~global:B.bridged_channels
+      ~on_event:ignore ()
   in
   act client
     ~settle:(fun () -> Eio.Time.sleep (Eio.Stdenv.clock env) 5.)
@@ -146,6 +151,27 @@ let absent () =
          | Client.Transport_failure failure -> failure.status
          | Own _ -> Alcotest.fail "a session's own error is said")
        !said)
+
+(* A reply that is not its schema's, or no JSON, fails, saying its first
+   fault. *)
+let faulty () =
+  connected @@ fun client ~settle:_ ~scopes:_ ->
+  let fails ~said = function
+    | Ok _ -> Alcotest.failf "it is read, where %s" said
+    | Error (failure : Request_failure.t) ->
+        Alcotest.(check string)
+          "it says the fault"
+          ("The reply does not read as " ^ said ^ ".")
+          failure.message
+  in
+  let conversation id =
+    Client.fresh
+      (Client.Browse.conversation client
+         (Result.get_ok (Identifiers.Conversation_id.of_string id)))
+  in
+  fails ~said:"Conversation: it has no `turns`" (conversation "c-3");
+  fails ~said:"conversation: it is malformed" (conversation "c-4");
+  fails ~said:"UserResponse: it is malformed" (Client.Auth.me client)
 
 (* No resource's scope carries the events of a conversation, so watching one
    asks for none, as watching a resource does. *)
@@ -255,6 +281,7 @@ let () =
         [
           Alcotest.test_case "a conversation and a run" `Quick read;
           Alcotest.test_case "none there is" `Quick absent;
+          Alcotest.test_case "a reply with a fault" `Quick faulty;
           Alcotest.test_case "no resource's scope" `Quick no_scope;
         ] );
       ( "requests",

@@ -27,6 +27,7 @@ use xynolog::errors::{BusRequestError, TransportError, TransportErrorCode};
 use xynolog::event_bus::EventBus;
 use xynolog::gateway_http::{
     self, EMIT_ON_BUS, GET_CURRENT_USER, Method, REQUEST_HEADER_IDEMPOTENCY_KEY, Route,
+    representation_target_with_media_token,
 };
 use xynolog::retry::{self, RetryFacts, retry_after, retry_with_backoff};
 use xynolog::timing;
@@ -38,7 +39,8 @@ use xynolog::types::ServiceTelemetryLogLinesBusOpsItem;
 use xynolog::types::TraceCarrier;
 use xynolog::types::{
     BusEmitAccepted, BusEmitRequest, ErrorResponse, HealthResponse, LimitRefusal, LimitRefusalCode,
-    MediaTokenRequest, MediaTokenResponse, ProtectedResourceMetadata, StatusResponse, UserResponse,
+    MediaTokenRequest, MediaTokenResponse, MediaUrl, ProtectedResourceMetadata, StatusResponse,
+    UserResponse,
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{Fault, FrameRefusalReason};
@@ -887,21 +889,29 @@ impl GatewayOperations for HttpTransport {
         Box::pin(self.inner.shared.current_user())
     }
 
-    fn get_media_token<'a>(
+    fn get_media_url<'a>(
         &'a self,
         resource_id: &'a ResourceId,
-    ) -> BoxFuture<'a, Result<MediaTokenResponse, TransportError>> {
+        checksum: &'a str,
+    ) -> BoxFuture<'a, Result<MediaUrl, TransportError>> {
         Box::pin(async move {
             let body = MediaTokenRequest {
                 resource_id: resource_id.clone(),
+                checksum: checksum.to_owned(),
             };
             let route = gateway_http::CREATE_MEDIA_TOKEN;
-            self.inner
-                .shared
+            let shared = &self.inner.shared;
+            let minted: MediaTokenResponse = shared
                 .answer(method_of(&route), route.path, true, |request| {
                     request.json(&body)
                 })
-                .await
+                .await?;
+            let target =
+                representation_target_with_media_token(resource_id, checksum, &minted.token);
+            Ok(MediaUrl {
+                url: format!("{}{target}", shared.base_url),
+                expires_in_seconds: minted.expires_in_seconds,
+            })
         })
     }
 

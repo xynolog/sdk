@@ -59,7 +59,6 @@ import xynolog.types.GenerationJobParams
 import xynolog.types.GivenTextKind
 import xynolog.types.Instrument
 import xynolog.types.JobListRequest
-import xynolog.types.JobPollOptions
 import xynolog.types.MarkJobParams
 import xynolog.types.MarkSubmitEvent
 import xynolog.types.MatchSearchOptions
@@ -258,7 +257,6 @@ private val calls: Map<String, Call> = mapOf(
     "job.conclude" to { c, _ -> c.job.conclude() },
     "job.announce" to { c, _ -> c.job.announce() },
     "job.status" to { c, a -> c.job.status(a.job()) },
-    "job.pollUntilComplete" to { c, a -> c.job.pollUntilComplete(a.job(), a.stated("options", JobPollOptions.serializer())) },
     "job.list" to { c, a -> c.job.list(a.read("page", JobListRequest.serializer())) },
     "job.cancel" to { c, a -> c.job.cancel(a.job()) },
     // Read, the claims claim: the first claim is what the row holds.
@@ -291,7 +289,7 @@ private val calls: Map<String, Call> = mapOf(
         c.conversation.endRun(a.conversation(), a.run(), a.read("outcome", RunEnd.serializer()), a.stated("reason", String.serializer()), a.instrument())
     },
     "auth.me" to { c, _ -> c.auth.me() },
-    "auth.mediaToken" to { c, a -> c.auth.mediaToken(a.resource()) },
+    "auth.mediaUrl" to { c, a -> c.auth.mediaUrl(a.resource(), a.text("checksum")) },
     "auth.protectedResourceMetadata" to { c, _ -> c.auth.protectedResourceMetadata() },
     "system.healthCheck" to { c, _ -> c.system.healthCheck() },
     "system.status" to { c, _ -> c.system.status() },

@@ -371,13 +371,16 @@ public object ServiceTexts {
     /** Its claims beside `iat` and `exp`, each filled as the table says. protocol/specs/src/gateway/media-token.json, /claims/sub. */
     public fun gatewayMediaTokenClaimsSub(resourceId: String): String = resourceId
 
+    /** Its claims beside `iat` and `exp`, each filled as the table says. protocol/specs/src/gateway/media-token.json, /claims/checksum. */
+    public fun gatewayMediaTokenClaimsChecksum(checksum: String): String = checksum
+
     /** A protected operation, asked with no credential: no `Authorization` header, a scheme that is not `Bearer`, a `Bearer` with no token, or a media token anywhere it is not accepted. protocol/specs/src/gateway/messages.json, /messages/0/error. */
     public fun gatewayMessagesMessagesNoCredential(): String = "Unauthorized"
 
     /** A bearer token the gateway does not accept. protocol/specs/src/gateway/messages.json, /messages/1/error. */
     public fun gatewayMessagesMessagesRefusedToken(): String = "Invalid token"
 
-    /** A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base, of another resource, or not one. protocol/specs/src/gateway/messages.json, /messages/2/error. */
+    /** A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base, of another resource, of another file than the read names or on a read that names none, or not one. protocol/specs/src/gateway/messages.json, /messages/2/error. */
     public fun gatewayMessagesMessagesRefusedMediaToken(): String = "Invalid media token"
 
     /** Any of the 401s above, once the refusals its holder has had have used their allowance. protocol/specs/src/gateway/messages.json, /messages/3/error. */

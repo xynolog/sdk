@@ -1,8 +1,8 @@
-module Xynolog.Internal.Auth (AuthNamespace, newAuth, me, meHolding, meOnce, mediaToken, protectedResourceMetadata) where
+module Xynolog.Internal.Auth (AuthNamespace, newAuth, me, meHolding, meOnce, mediaUrl, protectedResourceMetadata) where
 
 import Data.Text (Text)
 import Xynolog.Gateway
-import Xynolog.Internal.Generated.Namespaces (AuthNamespaceMe, AuthNamespaceMediaToken, AuthNamespaceProtectedResourceMetadata)
+import Xynolog.Internal.Generated.Namespaces (AuthNamespaceMe, AuthNamespaceMediaUrl, AuthNamespaceProtectedResourceMetadata)
 import Xynolog.Types (UserResponse)
 
 data AuthNamespace = AuthNamespace GatewayOperations
@@ -24,8 +24,8 @@ meHolding (AuthNamespace gateway) token = getCurrentUser gateway (Just token)
 meOnce :: AuthNamespace -> Text -> IO UserResponse
 meOnce (AuthNamespace gateway) = getCurrentUserOnce gateway
 
-mediaToken :: AuthNamespace -> AuthNamespaceMediaToken
-mediaToken (AuthNamespace gateway) = getMediaToken gateway
+mediaUrl :: AuthNamespace -> AuthNamespaceMediaUrl
+mediaUrl (AuthNamespace gateway) = getMediaUrl gateway
 
 protectedResourceMetadata :: AuthNamespace -> AuthNamespaceProtectedResourceMetadata
 protectedResourceMetadata (AuthNamespace gateway) = getProtectedResourceMetadata gateway

@@ -6,13 +6,10 @@ package xynolog
 
 import (
 	"context"
-	"fmt"
 	"iter"
-	"time"
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
-	"github.com/xynolog/sdk/go/internal/timing"
 )
 
 // jobNamespace is jobs: their lifecycle, their status, the list of those the
@@ -72,70 +69,6 @@ func (n *jobNamespace) Status(ctx context.Context, jobID api.JobId) (api.Job, er
 func (n *jobNamespace) List(ctx context.Context, page api.JobListRequest) (api.JobListResponse, error) {
 	answer, err := Request(ctx, n.links.wire, bus.JobListRequested, page)
 	return answer.Response, err
-}
-
-// stateOf is the one of Job's members a job the queue answered with is.
-func stateOf(job api.Job) (any, *TransportError) {
-	held, err := job.Member()
-	if err != nil {
-		return nil, transportErrorWithoutResponse(fmt.Sprintf("The job a status answered is in no state a job has: %v", err), api.TransportErrorCodeError)
-	}
-	return held, nil
-}
-
-// PollUntilComplete asks for a job's status every options.EveryMs until it
-// has ended, giving each answer to onStatus when it is not nil. It gives the
-// job as it ended. One that has not ended within options.WithinMs
-// of the first ask, its asks and the waits between them included, fails as a
-// timeout then: an ask or a wait under way at that instant is cut short. A
-// wait left out (nil, or options nil) is jobPollMs and jobPollTimeoutMs of
-// protocol/specs/src/client/timing.json.
-func (n *jobNamespace) PollUntilComplete(ctx context.Context, jobID api.JobId, options *api.JobPollOptions, onStatus func(api.Job)) (api.Job, error) {
-	var stated api.JobPollOptions
-	if options != nil {
-		stated = *options
-	}
-	every := waitStated(stated.EveryMs, timing.JobPoll)
-	within := waitStated(stated.WithinMs, timing.JobPollTimeout)
-	deadline := time.Now().Add(within)
-	polling, stop := context.WithDeadline(ctx, deadline)
-	defer stop()
-	// ended is the failure of a poll whose polling is over: the caller's
-	// ending, or the limit's coming.
-	ended := func(job api.Job) (api.Job, error) {
-		if err := ctx.Err(); err != nil {
-			return job, err
-		}
-		return job, &BusRequestError{Code: api.BusRequestErrorCodeTimeout, Message: fmt.Sprintf("Job polling timeout after %dms", within.Milliseconds())}
-	}
-	for {
-		job, err := n.Status(polling, jobID)
-		if err != nil {
-			if polling.Err() != nil {
-				return ended(job)
-			}
-			return job, err
-		}
-		if onStatus != nil {
-			onStatus(job)
-		}
-		held, unread := stateOf(job)
-		if unread != nil {
-			return job, unread
-		}
-		switch held.(type) {
-		case api.JobComplete, api.JobFailed, api.JobCancelled:
-			return job, nil
-		}
-		select {
-		case <-ctx.Done():
-			return job, ctx.Err()
-		case <-time.After(min(every, time.Until(deadline))):
-		}
-		if !time.Now().Before(deadline) {
-			return ended(job)
-		}
-	}
 }
 
 // Cancel cancels one job: whether the queue acted on it. A pending job is

@@ -1,11 +1,11 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
-module ClockCases (clockCasesFor, clockCensus, Scenario (..), cacheClockCases, httpClockCases, discoveryClockCases, clientClockCases, jobPollClockCases) where
+module ClockCases (clockCasesFor, clockCensus, Scenario (..), cacheClockCases, httpClockCases, discoveryClockCases, clientClockCases) where
 
-import Control.Concurrent.Async (async, cancel, poll)
+import Control.Concurrent.Async (async, cancel)
 import Control.Concurrent.STM
-import Control.Exception (SomeException, bracket, finally, throwIO, try)
+import Control.Exception (SomeException, bracket, finally, try)
 import Control.Monad (forM_, unless, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, toJSON)
@@ -37,7 +37,6 @@ import Xynolog.Gateway qualified as Gateway
 import Xynolog.Http qualified as Http
 import Xynolog.Http.Routes qualified as Route
 import Xynolog.Internal.Generated.TimingValues (timingValues)
-import Xynolog.Job qualified as Job
 import Xynolog.ProtocolData (ClientClockCasesSubject (..))
 import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Retry qualified as Retry
@@ -364,32 +363,3 @@ clientClockCases protocol fixtures = do
     let payload = case toJSON stored {storedEventResponseResourceId = Just identity} of Object fields -> BusFramePayload fields; _ -> error "stored event is not an object"
         action = Transport.receive input (BusFrame (Channel.channelName Channel.MarkAdded) Nothing payload (Just identity))
     pure (Scenario action (readTVarIO count) (Client.dispose client `finally` cancel observer))
-
--- | A client's job.pollUntilComplete of one job, naming no interval and no limit, over a transport that answers every
--- status request with that job running.
-jobPollClockCases :: FilePath -> Map.Map Text Value -> IO [ClientClockCasesSubject]
-jobPollClockCases protocol fixtures = do
-  table <- ProtocolData.clientClockCases protocol
-  clockCasesFor table [ClientClockCasesSubjectJobPoll, ClientClockCasesSubjectJobPollTimeout] $ \time row -> do
-    asks <- newTVarIO 0
-    timedOut <- newTVarIO 0
-    identity <- either (ioError . userError) pure (mkJobId "polled-job")
-    held <- fixture fixtures "JobRunning"
-    let running = JobStatusResult (JobJobRunning held {jobRunningMetadata = (jobRunningMetadata held) {jobMetadataId = identity}})
-    (client, _) <- inProcessClient time $ \input frame -> do
-      unless (busFrameChannel frame == Channel.channelName Channel.JobStatusRequested) (ioError (userError "unexpected job poll request"))
-      atomically (modifyTVar' asks (+ 1))
-      reply input frame Channel.JobStatusResult running
-    poller <- async $ do
-      outcome <- try (Job.pollUntilComplete (Client.job client) identity Nothing Nothing)
-      case outcome of
-        Left failure | busRequestErrorCode failure == Code.BusRequestTimeout -> atomically (modifyTVar' timedOut (+ 1))
-        Left failure -> throwIO failure
-        Right _ -> ioError (userError "the poll of a running job ended")
-    let counter = if ProtocolData.clientClockCasesCasesItemSubject row == ClientClockCasesSubjectJobPoll then asks else timedOut
-        count = do
-          ended <- poll poller
-          case ended of
-            Just (Left problem) -> throwIO problem
-            _ -> readTVarIO counter
-    pure (Scenario (pure ()) count (Client.dispose client `finally` cancel poller))

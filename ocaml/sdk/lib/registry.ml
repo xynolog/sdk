@@ -877,8 +877,8 @@ let http_session_factory ~sw ~clock ~client_timing ~transport_timing ~http ~call
           let client =
             Client.connect ~client_timing ~transport_timing ~sw ~clock
               ~session:credentials ~client_id:(fresh_id ()) ~key:fresh_id
-              ~call:(call ~gateway) ~global:Bus_registry.bridged_channels
-              ~on_event:ignore ()
+              ~gateway ~call:(call ~gateway)
+              ~global:Bus_registry.bridged_channels ~on_event:ignore ()
           in
           let attach person_key =
             Lock.exclusively ~protect:true keeping.lock (fun () ->

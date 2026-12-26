@@ -35,8 +35,8 @@ import xynolog.types.byteSourceOf
 import java.util.concurrent.CompletableFuture
 
 /**
- * How long a followed generation may say nothing before its follower gives up
- * on it: a floor, and a wait that grows with the length asked for. A
+ * How long a followed generation may run and say nothing before its follower
+ * gives up on it: a floor, and a wait that grows with the length asked for. A
  * generation says nothing while its model writes, so the silence it is
  * allowed depends on how much it was asked to write.
  */
@@ -106,10 +106,11 @@ public class YieldNamespaceImpl internal constructor(private val links: Links, p
     /**
      * Delegate the making of a resource from a gathered context, as a `yield`
      * job: its progress and its completion. The context's focus says what the
-     * job is about, so the job names no resource. A follower that hears
-     * nothing for `stallDeadlineMs`, or for a wait that grows with
+     * job is about, so the job names no resource. A follower whose job runs
+     * and says nothing for `stallDeadlineMs`, or for a wait that grows with
      * `params.maxTokens` when none is stated, asks for that job to be
-     * cancelled and ends as stalled.
+     * cancelled and ends as stalled. A job that waits for a worker, the first
+     * time or to be tried again, is not given up on, however long it waits.
      */
     override fun delegate(params: GenerationJobParams, stallDeadlineMs: Long?): Delegation<YieldJobCompleteCommand> =
         follow(links, YieldJobCreateCommand(params = params), YieldJobCompleteCommand::class.java, stallDeadlineMs ?: generationStallDeadlineMs(params.maxTokens))

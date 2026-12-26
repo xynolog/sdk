@@ -147,9 +147,9 @@ public class JobError @JvmExposeBoxed constructor(
     /** Why, as a code of the job vocabulary. */
     override val reason: JobErrorCode,
     message: String,
-    /** The job, when its creation was answered. */
+    /** The job. */
     @get:JvmExposeBoxed
-    public val jobId: JobId?,
+    public val jobId: JobId,
     /** What kind of failure its worker said it was, when it said: a provider that would not answer, or a job that broke. */
     public val failureClass: FailureClass?,
 ) : XynologError(message),

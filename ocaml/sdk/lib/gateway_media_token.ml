@@ -21,7 +21,12 @@ let header_of_json : Yojson.Safe.t -> (header, Fault.t) Stdlib.result =
       Ok ({ alg = v_alg; typ = v_typ } : header)
   | _ -> malformed ""
 
-type claims = { purpose : string; iss : string; sub : string }
+type claims = {
+  purpose : string;
+  iss : string;
+  sub : string;
+  checksum : string;
+}
 
 let claims_json (r : claims) =
   `Assoc
@@ -30,13 +35,14 @@ let claims_json (r : claims) =
          Option.Some ("purpose", (fun s -> `String s) r.purpose);
          Option.Some ("iss", (fun s -> `String s) r.iss);
          Option.Some ("sub", (fun s -> `String s) r.sub);
+         Option.Some ("checksum", (fun s -> `String s) r.checksum);
        ])
 
 let claims_of_json : Yojson.Safe.t -> (claims, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "purpose"; "iss"; "sub" ] members in
+      let* () = only [ "purpose"; "iss"; "sub"; "checksum" ] members in
       let* v_purpose =
         required (constant (`String "media") string) "purpose" members
       in
@@ -46,7 +52,17 @@ let claims_of_json : Yojson.Safe.t -> (claims, Fault.t) Stdlib.result =
       let* v_sub =
         required (constant (`String "{resourceId}") string) "sub" members
       in
-      Ok ({ purpose = v_purpose; iss = v_iss; sub = v_sub } : claims)
+      let* v_checksum =
+        required (constant (`String "{checksum}") string) "checksum" members
+      in
+      Ok
+        ({
+           purpose = v_purpose;
+           iss = v_iss;
+           sub = v_sub;
+           checksum = v_checksum;
+         }
+          : claims)
   | _ -> malformed ""
 
 type t = {
@@ -96,16 +112,24 @@ let table : t =
         JSON Web Token with `header`, signed by HS256 with the first key of \
         the gateway's `JWT_SECRET` ring, which signs nothing else; it is \
         accepted under any key of the ring. Its claims are `claims`, with \
-        `{domain}` the domain the gateway's document names and `{resourceId}` \
-        the resource it was asked for, and `iat`, the second it was minted, \
+        `{domain}` the domain the gateway's document names, `{resourceId}` the \
+        resource it was asked for and `{checksum}` the checksum of the one \
+        file of it that it was asked for, and `iat`, the second it was minted, \
         and `exp`, `lifetimeSeconds` later. The gateway accepts one with no \
-        leeway on `exp`, whose `purpose`, `iss` and `sub` are these, and `sub` \
-        the resource the path names; anything else is refused \
+        leeway on `exp`, whose `purpose`, `iss`, `sub` and `checksum` are \
+        these, `sub` the resource the path names and `checksum` the one the \
+        query names; anything else is refused \
         (definitions/tables/gateway/messages.ml, `refused-media-token`), and \
         anywhere else a media token is no credential.";
      header = ({ alg = "HS256"; typ = "JWT" } : header);
      claims =
-       ({ purpose = "media"; iss = "{domain}"; sub = "{resourceId}" } : claims);
-     lifetime_seconds = 300;
+       ({
+          purpose = "media";
+          iss = "{domain}";
+          sub = "{resourceId}";
+          checksum = "{checksum}";
+        }
+         : claims);
+     lifetime_seconds = 3600;
    }
     : t)

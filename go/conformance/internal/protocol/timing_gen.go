@@ -16,8 +16,7 @@ func clientTimingRows(timing *xynolog.ClientTiming) map[string]timingRow {
 	return map[string]timingRow{
 		"busRequestTimeoutMs":  durationRow(&timing.BusRequestTimeout),
 		"invalidationWindowMs": durationRow(&timing.InvalidationWindow),
-		"jobSilenceMs":         durationRow(&timing.JobSilence),
-		"jobStatusPollMs":      durationRow(&timing.JobStatusPoll),
+		"jobAskAgainMs":        durationRow(&timing.JobAskAgain),
 	}
 }
 

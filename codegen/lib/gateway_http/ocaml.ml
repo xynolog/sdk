@@ -4,8 +4,9 @@
    with an [Idempotency-Key]; the media types each sends and
    answers with, in [Media], stated only where it has a body; each header it
    is asked with, in [Request_header], and each it answers with, in
-   [Response_header]; each query parameter, in [Query_parameter]; the members
-   of each upload, in a module named for its schema ([Resource_upload_field]),
+   [Response_header]; each query parameter, in [Query_parameter], a
+   credential's by its security scheme; the members of each upload, in a
+   module named for its schema ([Resource_upload_field]),
    each by the name it is sent under and [all] in the schema's order; a bus frame's members, in
    [Bus_frame]; and the client secret form, its fixed members as they are
    and the others the account's. *)
@@ -121,7 +122,9 @@ let file (m : Model.t) =
         O.module_ "Response_header"
           (List.map (fun h -> O.let_ (header_name h) (O.string h)) m.answered);
         O.module_ "Query_parameter"
-          (List.map (fun p -> O.let_ (Text.snake p) (O.string p)) m.queried);
+          (List.map
+             (fun (called, name) -> O.let_ (Text.snake called) (O.string name))
+             (Model.query_parameters m));
       ]
     @ List.map upload_fields m.uploads
     @ [

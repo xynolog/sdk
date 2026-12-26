@@ -216,13 +216,12 @@ the coming release's, and gathers its changes as they land.
   `Records.Yield_create_command.t` and `Records.Resource_created_payload.t`
   gain an `originated_from`, so a record literal of any of them states one.
 - **Breaking:** a job's status is the job as the queue holds it (protocol#268):
-  `Client.Job.status`, `Client.Job.poll_until_complete` and its `on_status` give
-  a `Records.Job.t`, where they gave a `Records.Job_status_response.t`, which is
-  gone. Its constructor is the state it is in, such as `JobComplete`, a
-  `Records.Job_complete.t`. Its id, type, requester and creation time are in its
-  `metadata`, and its `params` are there too. A dispatcher that answers the old
-  shape is refused: a follower that asks one for a job's status ends with
-  `error`.
+  `Client.Job.status` gives a `Records.Job.t`, where it gave a
+  `Records.Job_status_response.t`, which is gone. Its constructor is the state it
+  is in, such as `JobComplete`, a `Records.Job_complete.t`. Its id, type,
+  requester and creation time are in its `metadata`, and its `params` are there
+  too. A dispatcher that answers the old shape is refused: a follower that asks
+  one for a job's status ends with `error`.
 - **Breaking:** a `Records.Yield_job_done.t` states its `citations`, those made,
   and its `citations_dropped`, those the model wrote that were not
   (protocol#271). A worker that completes a `yield` job states both, and a
@@ -239,13 +238,9 @@ the coming release's, and gathers its changes as they land.
   channels, so a match that names every constructor of one names those too.
 - `Client.Mark.delegate` and `Client.Yield.delegate` follow `job:conclude`
   (protocol#273). A cancellation ends the delegation with `job.cancelled` when
-  it is announced, not at the next ask for the job's status. The conclusion of a
-  job whose worker went silent is given as the `job:fail` it stands for: a
-  `Records.Job_event.Failed` when the queue will try the job again, and
-  `job.failed` with its `failure_class` when it will not.
-- A delegation told that the queue will try its job again does not ask for the
-  job's status until the next attempt says something, as Protocol states. It
-  asked `job_status_poll_ms` after the setback, about the attempt that died.
+  it is announced. The conclusion of a job whose worker went silent is given as
+  the `job:fail` it stands for: a `Records.Job_event.Failed` when the queue will
+  try the job again, and `job.failed` with its `failure_class` when it will not.
 - **Breaking:** a commit nobody answered is sent again (protocol#302), for up to
   twice `mark_commit_timeout_ms`, two minutes unless it is stated, where
   `Worker.commit` asked the record whether the batch's last annotation was
@@ -397,6 +392,68 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential.
+- **Breaking:** the address an image, a media player or a download link is given
+  opens one file of a resource (protocol#314). `Client.Auth.media_url` takes the
+  place of `Client.Auth.media_token`, which gave a token to make an address of:
+  it takes the resource and the checksum of the file, and gives a
+  `Records.Media_url.t`, whose `url` is the whole address. It opens that file
+  for as long as `expires_in_seconds` says, counted from when it was asked for,
+  and each call asks for a new one. `Http_wire.media_url` takes the place of
+  `Http_wire.media_token` and gives the same record, where that gave the
+  answer's text. It needs a gateway of the same Protocol: an answer that does
+  not say how long its token is good for fails the call as `Error`, with the
+  answer's status, saying that it has no `expiresInSeconds`.
+- **Breaking:** `Client.connect`, `Http_wire.make` and `Agent.sign_in` take a
+  `~gateway`: the gateway's address, an absolute URL, which their `~call` sends
+  to. Each request, and each address `Client.Auth.media_url` gives, is under it:
+  the `~path` that `~call` is given is the whole path of the request's URL, the
+  gateway's own and then the operation's, where it was the operation's alone. An
+  adapter that sends to `Uri.with_path gateway path`, as the README's does,
+  stays as it is, and now reaches a gateway whose address has a path. One that
+  puts the gateway's path before `path` itself no longer does.
+  `Registry.http_session_factory` takes what it took, and gives each client the
+  address of its knowledge base's gateway. `Testing.call` answers as a gateway
+  whose address has no path.
+- **Breaking:** a record literal of a `Records.Media_token_request.t` or a
+  `Service_tables.Gateway_media_token.claims` states its `checksum`, and one of
+  a `Records.Media_token_response.t` its `expires_in_seconds` (protocol#314). A
+  module of your own of `Namespace_types.Auth` has a `media_url` where it had a
+  `media_token`.
+- The sdk conformance driver takes `media-url`, with a `resource` and a
+  `checksum`, in place of `media-token`, for Protocol's `sdk/wire/media-url`
+  (protocol#314). `Records.Conformance_step_backend.Backend.t` gains
+  `Address_opened`, and `Service_texts` a function for the checksum a media
+  token states, `gateway_media_token_claims_checksum`.
+- A reply that is not its schema's fails saying its first fault in the words
+  every SDK says one in, as `Refusals.said` gives them: that it has no `turns`,
+  where it said that its member turns is refused, and that it is malformed when
+  it is no JSON. The answer to an upload still says only that it names no
+  resource, or no representation. `Request_outcome.unreadable` takes that
+  `?fault`, and `Http_wire.unreadable` makes the same failure as the
+  transport's.
+- `Client.Mark.delegate` and `Client.Yield.delegate` are told how their job
+  goes, and ask for its status on no timer (protocol#309). They read
+  `job:announce` beside the frames a worker sends, so a job's end is learned
+  though the frame that said it was lost. They ask for the status only where
+  they may have missed something: the stream opened again after a drop, a frame
+  was refused, or the queue let go of the job. An ask that failed and may yet be
+  answered is made again after `job_ask_again_ms`.
+- **Breaking:** the stall deadline of `Client.Yield.delegate` runs only while
+  the job does (protocol#309). A generation that waits for a worker, the first
+  time or to be tried again, is not given up on however long it waits, where one
+  that waited past its deadline was cancelled.
+- **Breaking:** the `job_status_poll_ms` of a `Client_timing.client` is
+  `job_ask_again_ms`, and how long `State_units.Jobs` waits to list again after
+  a failure that may pass, as before (protocol#309).
+
+### Removed
+
+- **Breaking:** `Client.Job.poll_until_complete`, `Records.Job_poll_options`,
+  `Models.job_poll_options`, `Client_timing.job_poll_ms`,
+  `Client_timing.job_poll_timeout_ms` and the `job_silence_ms` of a
+  `Client_timing.client` (protocol#309). `Client.Mark.delegate` and
+  `Client.Yield.delegate` give a job's end when it comes, and `State_units.Jobs`
+  each change of every job.
 
 ### Fixed
 

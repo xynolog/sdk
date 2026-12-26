@@ -347,11 +347,6 @@ const CALLS: Calls = {
     conclude: (c) => c.job.conclude$,
     announce: (c) => c.job.announce$,
     status: (c, a) => c.job.status(jobId(String(a['jobId']))),
-    pollUntilComplete: (c, a) =>
-      c.job.pollUntilComplete(jobId(String(a['jobId'])), {
-        everyMs: 10,
-        withinMs: 50,
-      }),
     list: (c, a) => c.job.list(a['page'] as unknown as JobListRequest),
     cancel: (c, a) => c.job.cancel(jobId(String(a['jobId']))),
     claim: (c, a) => c.job.claim(a['options'] as unknown as ClaimOptions),
@@ -395,7 +390,8 @@ const CALLS: Calls = {
   },
   auth: {
     me: (c) => gatewayOf(c.auth).me(),
-    mediaToken: (c, a) => gatewayOf(c.auth).mediaToken(rid(a)),
+    mediaUrl: (c, a) =>
+      gatewayOf(c.auth).mediaUrl(rid(a), String(a['checksum'])),
     protectedResourceMetadata: (c) =>
       gatewayOf(c.auth).protectedResourceMetadata(),
   },
@@ -522,8 +518,8 @@ function recordingGateway(calls: Recorded[]): IGatewayOperations {
   };
   return {
     getCurrentUser: () => refused('getCurrentUser'),
-    getMediaToken: (id) =>
-      refused('getMediaToken', { resourceId: id as string }),
+    getMediaUrl: (id, checksum) =>
+      refused('getMediaUrl', { resourceId: id as string, checksum }),
     getProtectedResourceMetadata: () => refused('getProtectedResourceMetadata'),
     healthCheck: () => refused('healthCheck'),
     getStatus: () => refused('getStatus'),

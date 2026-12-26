@@ -8,4 +8,5 @@ namespace Xynolog.Types;
 public sealed record MediaTokenRequest
 {
     [global::Xynolog.Serialization.Wire("resourceId")] public required global::Xynolog.Identifiers.ResourceId ResourceId { get; init; }
+    [global::Xynolog.Serialization.Wire("checksum")] public required string Checksum { get; init; }
 }

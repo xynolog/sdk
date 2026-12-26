@@ -14,7 +14,7 @@ internal static class JobCompletion
 
     /// <summary>The completion a complete job stands for. A job completed without a result is stored with an empty
     /// one.</summary>
-    internal static JobCompleteCommand FromStatus(JobComplete job)
+    internal static JobCompleteCommand Of(JobComplete job)
     {
         var result = job.Result switch
         {

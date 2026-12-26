@@ -237,8 +237,9 @@ let refused_write row () =
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
       ~client_id:"cases"
       ~key:(fun () -> "key")
-      ~call:(Testing.call transport) ~persistence:(persistence storage)
-      ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+      ~gateway:Unread_gateway.address ~call:(Testing.call transport)
+      ~persistence:(persistence storage) ~global:Bus_registry.bridged_channels
+      ~on_event:ignore ()
   in
   let said = ref [] in
   let _release =
@@ -293,7 +294,8 @@ let place (row : Cases.places_item) () =
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
       ~client_id:"cases"
       ~key:(fun () -> "key")
-      ~call:(Testing.call transport) ~persistence ~global:[] ~on_event:ignore ()
+      ~gateway:Unread_gateway.address ~call:(Testing.call transport)
+      ~persistence ~global:[] ~on_event:ignore ()
   in
   let places =
     List.sort compare (Subscription.positions (Client.subscription client))

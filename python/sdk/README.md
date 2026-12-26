@@ -349,13 +349,16 @@ Every method returns one of nine shapes, and the table says which:
   `YieldJobCompleteCommand`, whose `result` is the resource the job made
   (`YieldJobDone`) or a decline. A type checker holds what reads a
   `mark` job's result to those two, and never offers it a generation's. Read,
-  the job reports its progress and ends with that same completion. A job that
-  says nothing is asked for its status, so a completion the stream did not
-  carry is still heard. It ends as a `JobError` when the job failed for good
-  (its `failure_class` says which kind of failure, where the failure has
-  one), was cancelled, or (a generation) said nothing for longer than its
-  length allows; and as a `TransportError` when what completed is not a job of the
-  verb that was delegated.
+  the job reports its progress and ends with that same completion. The
+  dispatcher announces each change of a job, so a completion whose own frame
+  the stream did not carry is still heard, and the job's status is asked for
+  only when something may have been missed: the stream opened again after a
+  drop, a frame was refused, or the queue let go of the job. It ends as a
+  `JobError` when the job failed for good (its `failure_class` says which kind
+  of failure, where the failure has one), was cancelled, or (a generation) ran
+  and said nothing for longer than its length allows, the time it waited for a
+  worker not counted; and as a `TransportError` when what completed is not a
+  job of the verb that was delegated.
 - **`client.bus`** is the client's own bus: every frame its transport
   delivered, and every signal its own parts gave each other.
   **`client.wire`** is the bus over the transport, typed by channel.
@@ -1228,6 +1231,15 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
 - **What is read is what was stored**, byte for byte, with its media type. A
   time or a URI in an answer is the text the gateway sent, and a field it sent
   as null is `None`.
+- **An address that opens one file** is for what is given an address and
+  nothing else, such as an image, a media player or a download link: it can
+  send no token of its own. The transport's `get_media_url`, which
+  `client.auth.media_url` calls, takes a resource and the `checksum` of one of
+  its files, and gives a `MediaUrl`: the `url`, and how many seconds it is good
+  for, as the gateway says, counted from when it was asked for
+  (`expires_in_seconds`). Each call asks the gateway for a new one, and a
+  program that shows a file for longer asks again before then. Whoever holds
+  the address can read the file until it ends.
 - **A streamed read** is a `ResourceRepresentationStream`: its media type,
   and its `stream`, a `ByteStream`, the bytes as they arrive, read once. Its
   holder closes it, as `async with aclosing(streamed.stream)` does however the

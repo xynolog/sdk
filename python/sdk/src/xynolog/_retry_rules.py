@@ -24,14 +24,14 @@ RULES: Final[RetryRules] = RetryRules.model_validate_json(
     "tions/tables/session/cases.ml, `startup`). `refresh` retries one of `statuses`, "
     "one at or above `statusFrom`, and, as `noResponse` says, an exchange the issuer "
     "did not answer. `follow` is asked only about the code a request failed with, by "
-    "whoever sends that request again itself. A job's follower asks for the job's sta"
-    "tus again at its next poll when the code is one of `codes`. A jobs unit lists th"
-    "e jobs again after `jobStatusPollMs`. A held job sends a batch of annotations ag"
-    "ain (contract/WORKER-CONTRACT.md A5, which also sends one again, once, after `er"
-    "ror`). No rule retries 401: a refused credential is renewed before any rule is a"
-    'sked.","boot":{"statuses":[429,503,504]},"job":{"statuses":[408,409,429],"status'
-    'From":500},"transport":{"statuses":[408,413,429,500,502,503,504],"idempotentMeth'
-    'ods":["GET","HEAD","PUT","DELETE","OPTIONS","TRACE"]},"refresh":{"statuses":[408'
-    ',429],"statusFrom":500,"noResponse":true},"follow":{"codes":["bus.timeout","bus.'
-    'peer-unavailable","rate-limited","unavailable"]}}'
+    "whoever sends that request again itself. When the code is one of `codes`, a job'"
+    "s follower asks for the job's status again, and a jobs unit lists the jobs again"
+    ", after `jobAskAgainMs`. A held job sends a batch of annotations again (contract"
+    "/WORKER-CONTRACT.md A5, which also sends one again, once, after `error`). No rul"
+    'e retries 401: a refused credential is renewed before any rule is asked.","boot"'
+    ':{"statuses":[429,503,504]},"job":{"statuses":[408,409,429],"statusFrom":500},"t'
+    'ransport":{"statuses":[408,413,429,500,502,503,504],"idempotentMethods":["GET","'
+    'HEAD","PUT","DELETE","OPTIONS","TRACE"]},"refresh":{"statuses":[408,429],"status'
+    'From":500,"noResponse":true},"follow":{"codes":["bus.timeout","bus.peer-unavaila'
+    'ble","rate-limited","unavailable"]}}'
 )

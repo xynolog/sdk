@@ -616,8 +616,11 @@ const operations: Record<
     return opened().getCurrentUser();
   },
 
-  'media-token'(args) {
-    return opened().getMediaToken(identifier(args, 'resource', isResourceId));
+  'media-url'(args) {
+    return opened().getMediaUrl(
+      identifier(args, 'resource', isResourceId),
+      text(args, 'checksum'),
+    );
   },
 
   'protected-resource-metadata'() {

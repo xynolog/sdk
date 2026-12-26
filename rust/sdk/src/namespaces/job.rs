@@ -9,16 +9,12 @@ use crate::channels::{
 };
 use crate::claims::Claims;
 use crate::client::Links;
-use crate::errors::{BusRequestError, BusRequestErrorCode, XynologError};
+use crate::errors::XynologError;
 use crate::event_bus::BusFrames;
 use crate::prelude::JobNamespace;
-use crate::timing::{JOB_POLL, JOB_POLL_TIMEOUT};
 use crate::types::{
-    self, ClaimOptions, JobCancelRequest, JobId, JobListRequest, JobListResponse, JobPollOptions,
-    JobStatusRequest,
+    self, ClaimOptions, JobCancelRequest, JobId, JobListRequest, JobListResponse, JobStatusRequest,
 };
-use std::time::Duration;
-use tokio::time::Instant;
 
 pub struct Job {
     links: Links,
@@ -76,52 +72,6 @@ impl JobNamespace for Job {
             })
             .await?;
         Ok(answer.response)
-    }
-
-    /// Ask for a job's status at once, and then every `options.every_ms`
-    /// (`timing::JOB_POLL` when it is `None`), until it has ended, giving
-    /// each answer to `on_status`, when given: the job as it ended. One that
-    /// has not ended `options.within_ms` (`timing::JOB_POLL_TIMEOUT` when it
-    /// is `None`) of the first ask, its asks and the waits between them
-    /// included, fails as a timeout at that limit.
-    async fn poll_until_complete(
-        &self,
-        job_id: &JobId,
-        options: Option<JobPollOptions>,
-        mut on_status: Option<&mut (dyn FnMut(&types::Job) + Send)>,
-    ) -> Result<types::Job, XynologError> {
-        let options = options.unwrap_or_default();
-        let every = options.every_ms.map_or(JOB_POLL, Duration::from_millis);
-        let within = options
-            .within_ms
-            .map_or(JOB_POLL_TIMEOUT, Duration::from_millis);
-        let deadline = Instant::now() + within;
-        let timed_out = || -> XynologError {
-            BusRequestError::new(
-                BusRequestErrorCode::Timeout,
-                format!("Job polling timeout after {}ms", within.as_millis()),
-            )
-            .into()
-        };
-        loop {
-            let Ok(asked) = tokio::time::timeout_at(deadline, self.status(job_id)).await else {
-                return Err(timed_out());
-            };
-            let job = asked?;
-            if let Some(on_status) = on_status.as_mut() {
-                on_status(&job);
-            }
-            match job {
-                types::Job::JobComplete(_)
-                | types::Job::JobFailed(_)
-                | types::Job::JobCancelled(_) => return Ok(job),
-                types::Job::JobPending(_) | types::Job::JobRunning(_) => {}
-            }
-            tokio::time::sleep_until((Instant::now() + every).min(deadline)).await;
-            if Instant::now() >= deadline {
-                return Err(timed_out());
-            }
-        }
     }
 
     /// One page of the jobs the queue has, or of one resource's, oldest

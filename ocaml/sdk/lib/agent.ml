@@ -9,7 +9,7 @@ let did t = t.did
 let session t = t.session
 let close t = Session.close t.session
 
-let sign_in ~sw ~clock ~timing ~service ~key ~call () =
+let sign_in ~sw ~clock ~timing ~service ~key ~gateway ~call () =
   match Service_token.token service with
   | Error failure -> Error (Account failure)
   | Ok initial ->
@@ -27,7 +27,8 @@ let sign_in ~sw ~clock ~timing ~service ~key ~call () =
           ~initial_token:(Some initial) ~renew ()
       in
       let http =
-        Http_wire.make ~timing ~clock ~session ~key ~on_error:ignore ~call ()
+        Http_wire.make ~timing ~clock ~session ~key ~on_error:ignore ~gateway
+          ~call ()
       in
       (* One request, as the grant is one: starting a sign-in again is the
          service's (WORKER-SERVICE R3). *)

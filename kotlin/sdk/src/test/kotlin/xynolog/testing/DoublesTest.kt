@@ -46,6 +46,7 @@ import xynolog.types.Conversation
 import xynolog.types.ConversationRunDetail
 import xynolog.types.GivenTextKind
 import xynolog.types.Instrument
+import xynolog.types.MediaUrl
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -650,12 +651,15 @@ class DoublesTest {
     @Test
     fun aStubGatewayAnswersOnlyWhatItWasToldToAndRecordsEveryCall() = runTest(timeout = 10.seconds) {
         val gateway = StubGateway()
-        val refused = assertThrows<TransportError> { gateway.getMediaToken(RESOURCE) }
-        assertTrue(refused.message.contains("getMediaToken"), refused.message)
+        val refused = assertThrows<TransportError> { gateway.getMediaUrl(RESOURCE, "9f86d081") }
+        assertTrue(refused.message.contains("getMediaUrl"), refused.message)
+        val address = MediaUrl(url = "http://kb.test/the-picture", expiresInSeconds = 90)
+        gateway.mediaUrl(address)
+        assertSame(address, gateway.getMediaUrl(RESOURCE, "60303ae2"))
         val health = wireJson.decodeFromJsonElement(xynolog.types.HealthResponse.serializer(), obj("status" to text("ok"), "message" to text("all well"), "timestamp" to text("2026-01-01T00:00:00.000Z"), "version" to text("1")))
         gateway.health(health)
         assertSame(health, gateway.healthCheck())
-        assertEquals(listOf("getMediaToken res-1", "healthCheck"), gateway.calls)
+        assertEquals(listOf("getMediaUrl res-1 9f86d081", "getMediaUrl res-1 60303ae2", "healthCheck"), gateway.calls)
     }
 
     @Test

@@ -3,14 +3,11 @@
 Creating a job is `mark.delegate` and `yield_.delegate`.
 """
 
-import asyncio
-from collections.abc import Callable
 from typing import Final, final
 
 from xynolog.bus import Typed
 from xynolog.channels import JOB_ANNOUNCE, JOB_COMPLETE, JOB_CONCLUDE, JOB_FAIL, JOB_QUEUED, JOB_REPORT_PROGRESS
 from xynolog.claims import Claims
-from xynolog.errors import BusRequestError
 from xynolog.identifiers import JobId
 from xynolog.namespaces.links import Links
 from xynolog.operations import JOB_CANCEL_REQUESTED, JOB_LIST_REQUESTED, JOB_STATUS_REQUESTED
@@ -18,8 +15,6 @@ from xynolog.timing import (
     HELD_JOB_STALL_CHECK_MS,
     HELD_JOB_STALL_MS,
     JOB_CLAIM_TIMEOUT_MS,
-    JOB_POLL_MS,
-    JOB_POLL_TIMEOUT_MS,
     MARK_COMMIT_AGAIN_MS,
     MARK_COMMIT_TIMEOUT_MS,
 )
@@ -27,13 +22,10 @@ from xynolog.types import (
     ClaimOptions,
     Job,
     JobAnnouncement,
-    JobCancelled,
     JobCancelRequest,
-    JobComplete,
     JobCompleteCommand,
     JobConclusion,
     JobFailCommand,
-    JobFailed,
     JobListRequest,
     JobListResponse,
     JobQueuedEvent,
@@ -86,40 +78,6 @@ class JobNamespace:
     async def status(self, job_id: JobId) -> Job:
         """The job as the queue holds it: which of `Job`'s members it is says its status."""
         return (await self._links.request(JOB_STATUS_REQUESTED, JobStatusRequest(job_id=job_id))).response
-
-    async def poll_until_complete(
-        self,
-        job_id: JobId,
-        *,
-        every_ms: int | None = None,
-        within_ms: int | None = None,
-        on_status: Callable[[Job], None] | None = None,
-    ) -> Job:
-        """Ask for a job's status every `every_ms` until it has ended, giving each answer to `on_status`.
-
-        The job as it ended. One that has not ended `within_ms` after the
-        first ask, its asks and the waits between them included, fails as a
-        timeout then: the ask or the wait under way is given up, and no ask
-        follows. The two are the values of protocol/specs/src/client/timing.json
-        unless a caller states others.
-        """
-        every_ms = JOB_POLL_MS if every_ms is None else every_ms
-        within_ms = JOB_POLL_TIMEOUT_MS if within_ms is None else within_ms
-        due = asyncio.timeout_at(asyncio.get_running_loop().time() + within_ms / 1000)
-        try:
-            async with due:
-                while True:
-                    job = await self.status(job_id)
-                    if on_status is not None:
-                        on_status(job)
-                    if isinstance(job, JobComplete | JobFailed | JobCancelled):
-                        return job
-                    await asyncio.sleep(every_ms / 1000)
-        except TimeoutError:
-            # Only the poll's own deadline times it out.
-            if not due.expired():
-                raise
-            raise BusRequestError("bus.timeout", f"Job polling timeout after {within_ms}ms") from None
 
     async def list(self, page: JobListRequest) -> JobListResponse:
         """One page of the jobs the queue has, or of one resource's, oldest first.

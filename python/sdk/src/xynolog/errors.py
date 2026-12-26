@@ -108,13 +108,13 @@ class BusRequestError(XynologError):
 
 @final
 class JobError(XynologError):
-    """A job its follower saw end without completing: it failed for good, was cancelled, or said nothing for too long."""
+    """A job its follower saw end without completing: it failed for good, was cancelled, or ran and said nothing for too long."""
 
-    def __init__(self, code: JobErrorCode, message: str, *, job_id: JobId | None, failure_class: FailureClass | None) -> None:
+    def __init__(self, code: JobErrorCode, message: str, *, job_id: JobId, failure_class: FailureClass | None) -> None:
         super().__init__(message)
         self._code: Final = code
         self.job_id: Final = job_id
-        """The job, when its creation was answered: one that stalled before that has no id."""
+        """The job."""
         self.failure_class: Final = failure_class
         """The failure's class, for a job that failed and whose failure has one.
 

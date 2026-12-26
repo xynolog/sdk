@@ -38,11 +38,13 @@ let gateway_openapi =
    token.\",\"tags\":[\"System\"],\"security\":[],\"parameters\":[{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
    resource's \
    metadata.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ProtectedResourceMetadata\"}}}},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}}}},\"/api/tokens/media\":{\"post\":{\"operationId\":\"createMediaToken\",\"summary\":\"Generate \
-   Media Token\",\"description\":\"A short-lived, resource-scoped media token \
-   (see the `mediaToken` scheme) for a `?token=` query parameter on `GET \
-   /api/resources/{id}`, for `<img>`, media players, PDF.js and download \
-   links, which are given an address and nothing else. It reads any of the \
-   resource's representations. Requires a bearer \
+   Media Token\",\"description\":\"A media token (see the `mediaToken` scheme) \
+   for the `token` query parameter of `GET /api/resources/{id}`, for `<img>`, \
+   media players, PDF.js and download links, which are given an address and \
+   nothing else. It reads one file of one resource, the one `checksum` names, \
+   and the read names that `checksum` too. The Archivist is asked nothing: a \
+   token for a file the resource does not have is minted, and what it opens is \
+   a 404. Requires a bearer \
    token.\",\"tags\":[\"Authentication\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"requestBody\":{\"required\":true,\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/MediaTokenRequest\"}}}},\"responses\":{\"200\":{\"description\":\"Media \
    token \
    generated\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/MediaTokenResponse\"}}}},\"400\":{\"description\":\"The \
@@ -384,11 +386,15 @@ let gateway_openapi =
    Content-Type, Accept never read. Exists only as the auth affordance for \
    `<img>`, media players, PDF.js and download links, which are given an \
    address and nothing else: the `?token=` media token rides along \
-   automatically.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]},{\"mediaToken\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
+   automatically. A read with a media token names the token's own `checksum`, \
+   and is refused 401 when it names another or none, whatever bearer token \
+   comes beside \
+   it.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]},{\"mediaToken\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
    of the resource's representations to answer, by the `checksum` its \
    description gives it. Absent, the display. One that is no representation's, \
-   or no checksum, names \
-   none.\",\"schema\":{\"type\":\"string\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"},{\"name\":\"Range\",\"in\":\"header\",\"required\":false,\"description\":\"Asks \
+   or no checksum, names none. With a media token, the `checksum` the token \
+   was asked \
+   for.\",\"schema\":{\"type\":\"string\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"},{\"name\":\"Range\",\"in\":\"header\",\"required\":false,\"description\":\"Asks \
    for one range of the bytes in place of the whole (RFC 9110 \194\167 14.2): \
    `bytes=<first>-<last>`, `bytes=<first>-` for every byte from `<first>` on, \
    or `bytes=-<count>` for the last `<count>`. The first byte is 0. \
@@ -1168,11 +1174,12 @@ let gateway_openapi =
    47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"ContentFormat\":{\"description\":\"Content \
    format as a MIME type, optionally with parameters. The base type \
    (everything before the first ';') MUST be a SupportedMediaType; parameters \
-   such as charset are preserved as metadata. Semantic validation happens in \
-   code at the create/yield boundary \226\128\148 there is deliberately no \
-   pattern here, the vocabulary lives in SupportedMediaType. Examples: \
-   text/plain, text/plain; charset=iso-8859-1, text/markdown; \
-   charset=windows-1252, image/png, \
+   such as charset are preserved as metadata. It holds no ASCII control code \
+   but a tab: a file is answered with it as its Content-Type, which carries \
+   none. Semantic validation happens in code at the create/yield boundary \
+   \226\128\148 there is deliberately no pattern here, the vocabulary lives in \
+   SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, \
+   text/markdown; charset=windows-1252, image/png, \
    application/pdf\",\"type\":\"string\",\"examples\":[\"text/plain; \
    charset=utf-8\"]},\"ContextualSummaryResponse\":{\"type\":\"object\",\"properties\":{\"summary\":{\"type\":\"string\"},\"relevantFields\":{\"description\":\"What \
    the summary is of: the resource the annotation is on, and the annotation's \
@@ -1222,10 +1229,12 @@ let gateway_openapi =
    conversation's id: a name, never a path. 1 to 128 of the letters \
    `a`\226\128\147`z`, the digits, `_` and `-`. It names the folder the \
    conversation is kept in, and has no capital, since a file system may ignore \
-   case: two ids that differed in nothing else would name one folder. Whoever \
-   begins a conversation chooses it, and another conversation of the knowledge \
-   base has \
-   another.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9_-]{1,128}$\"},\"ConversationNamedPayload\":{\"description\":\"Payload \
+   case: two ids that differed in nothing else would name one folder. Nor is \
+   it `aux`, `con`, `nul`, `prn`, `com1` to `com9` or `lpt0` to `lpt9`: a \
+   knowledge base with a folder of such a name cannot be checked out on \
+   Windows. A longer id may begin with one. Whoever begins a conversation \
+   chooses its id, and another conversation of the knowledge base has \
+   another.\",\"type\":\"string\",\"pattern\":\"^([a-z0-9_-]{1,2}|([bd-moq-z0-9_-][a-z0-9_-]{2}|a([a-tv-z0-9_-][a-z0-9_-]|u[a-wy-z0-9_-])|c([a-np-z0-9_-][a-z0-9_-]|o[a-mo-z0-9_-])|n([a-tv-z0-9_-][a-z0-9_-]|u[a-km-z0-9_-])|p([a-qs-z0-9_-][a-z0-9_-]|r[a-mo-z0-9_-]))|([a-bd-km-z0-9_-][a-z0-9_-]{3}|c([a-np-z0-9_-][a-z0-9_-]{2}|o([a-ln-z0-9_-][a-z0-9_-]|m[a-z0_-]))|l([a-oq-z0-9_-][a-z0-9_-]{2}|p([a-su-z0-9_-][a-z0-9_-]|t[a-z_-])))|[a-z0-9_-]{5,128})$\"},\"ConversationNamedPayload\":{\"description\":\"Payload \
    for mark:conversation-named domain event: a conversation was given a name, \
    in place of any it \
    had.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"name\":{\"description\":\"What \
@@ -2941,10 +2950,15 @@ let gateway_openapi =
    channel.\",\"type\":\"object\",\"properties\":{\"referenceId\":{\"$ref\":\"#/components/schemas/AnnotationId\"},\"response\":{\"description\":\"The \
    scored candidates, best \
    first.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ScoredResource\"}}},\"required\":[\"referenceId\",\"response\"]},\"MediaTokenRequest\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
-   resource ID to generate a media token \
-   for\"}},\"required\":[\"resourceId\"]},\"MediaTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"Short-lived \
-   media token for use as ?token= query parameter on resource \
-   URLs\",\"type\":\"string\"}},\"required\":[\"token\"]},\"MessageUpload\":{\"description\":\"The \
+   resource whose file the token opens.\"},\"checksum\":{\"description\":\"The \
+   one file of it that the token opens: the `checksum` of its Representation. \
+   Whether the resource has it is not looked \
+   up.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"resourceId\",\"checksum\"]},\"MediaTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"The \
+   media token, for the `token` query parameter of `GET /api/resources/{id}`, \
+   beside the `checksum` it was asked \
+   for.\",\"type\":\"string\"},\"expiresInSeconds\":{\"description\":\"How \
+   long the token is good for, from when it was minted: its `exp` less its \
+   `iat`.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"token\",\"expiresInSeconds\"]},\"MessageUpload\":{\"description\":\"The \
    multipart upload of a turn with its message. A client sends it to the \
    gateway's `PUT /conversations/{conversationId}/turns/{turnId}`, which \
    forwards it untouched to the Archivist's route of the same path. The \
@@ -4014,12 +4028,12 @@ let gateway_openapi =
    media token from `POST /api/tokens/media`, as \
    definitions/tables/gateway/media_token.ml states it: signed by the \
    gateway's own key ring (`JWT_SECRET`), which signs nothing else, naming the \
-   knowledge base whose gateway minted it and one of its resources. Accepted \
-   only by `GET /api/resources/{id}` of that knowledge base's gateway, and \
-   only for the resource it names: a gateway sharing the ring but serving \
-   another knowledge base refuses it \226\128\148 for `<img>`, media players, \
-   PDF.js and download links, which are given an address and nothing \
-   else.\"}}}}"
+   knowledge base whose gateway minted it, one of its resources and one file \
+   of that, by its checksum. Accepted only by `GET /api/resources/{id}` of \
+   that knowledge base's gateway, and only for the file it names, which the \
+   read's `checksum` names too: a gateway sharing the ring but serving another \
+   knowledge base refuses it \226\128\148 for `<img>`, media players, PDF.js \
+   and download links, which are given an address and nothing else.\"}}}}"
 [@@ocaml.doc
   "The gateway's OpenAPI document, bundled whole, as the gateway serves it."]
 
@@ -4712,7 +4726,7 @@ let archivist_openapi =
    the stream is of. Its pattern is `streams` in \
    definitions/tables/archivist/layout.ml: each kind's `name`, its id's own \
    pattern in place of the \
-   id.\",\"type\":\"string\",\"pattern\":\"^(resources/[A-Za-z0-9_-]{1,128}|vocabulary|principals/did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*|conversations/[a-z0-9_-]{1,128})$\"},\"ArchivistStreamsResponse\":{\"description\":\"Every \
+   id.\",\"type\":\"string\",\"pattern\":\"^(resources/[A-Za-z0-9_-]{1,128}|vocabulary|principals/did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*|conversations/([a-z0-9_-]{1,2}|([bd-moq-z0-9_-][a-z0-9_-]{2}|a([a-tv-z0-9_-][a-z0-9_-]|u[a-wy-z0-9_-])|c([a-np-z0-9_-][a-z0-9_-]|o[a-mo-z0-9_-])|n([a-tv-z0-9_-][a-z0-9_-]|u[a-km-z0-9_-])|p([a-qs-z0-9_-][a-z0-9_-]|r[a-mo-z0-9_-]))|([a-bd-km-z0-9_-][a-z0-9_-]{3}|c([a-np-z0-9_-][a-z0-9_-]{2}|o([a-ln-z0-9_-][a-z0-9_-]|m[a-z0_-]))|l([a-oq-z0-9_-][a-z0-9_-]{2}|p([a-su-z0-9_-][a-z0-9_-]|t[a-z_-])))|[a-z0-9_-]{5,128}))$\"},\"ArchivistStreamsResponse\":{\"description\":\"Every \
    stream of the event log that holds an event, of whatever kind, each by its \
    name with the sequence number of its last event, in no order: the \
    Archivist's answer to `GET \
@@ -4745,10 +4759,12 @@ let archivist_openapi =
    conversation's id: a name, never a path. 1 to 128 of the letters \
    `a`\226\128\147`z`, the digits, `_` and `-`. It names the folder the \
    conversation is kept in, and has no capital, since a file system may ignore \
-   case: two ids that differed in nothing else would name one folder. Whoever \
-   begins a conversation chooses it, and another conversation of the knowledge \
-   base has \
-   another.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9_-]{1,128}$\"},\"ConversationRun\":{\"description\":\"A \
+   case: two ids that differed in nothing else would name one folder. Nor is \
+   it `aux`, `con`, `nul`, `prn`, `com1` to `com9` or `lpt0` to `lpt9`: a \
+   knowledge base with a folder of such a name cannot be checked out on \
+   Windows. A longer id may begin with one. Whoever begins a conversation \
+   chooses its id, and another conversation of the knowledge base has \
+   another.\",\"type\":\"string\",\"pattern\":\"^([a-z0-9_-]{1,2}|([bd-moq-z0-9_-][a-z0-9_-]{2}|a([a-tv-z0-9_-][a-z0-9_-]|u[a-wy-z0-9_-])|c([a-np-z0-9_-][a-z0-9_-]|o[a-mo-z0-9_-])|n([a-tv-z0-9_-][a-z0-9_-]|u[a-km-z0-9_-])|p([a-qs-z0-9_-][a-z0-9_-]|r[a-mo-z0-9_-]))|([a-bd-km-z0-9_-][a-z0-9_-]{3}|c([a-np-z0-9_-][a-z0-9_-]{2}|o([a-ln-z0-9_-][a-z0-9_-]|m[a-z0_-]))|l([a-oq-z0-9_-][a-z0-9_-]{2}|p([a-su-z0-9_-][a-z0-9_-]|t[a-z_-])))|[a-z0-9_-]{5,128})$\"},\"ConversationRun\":{\"description\":\"A \
    run of a model over a conversation, as the conversation's log recorded it: \
    what it was given, and how it stands. Its calls are in \
    ConversationRunDetail.\",\"type\":\"object\",\"properties\":{\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"answersTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
@@ -5623,7 +5639,7 @@ let service_schemas =
    the stream is of. Its pattern is `streams` in \
    definitions/tables/archivist/layout.ml: each kind's `name`, its id's own \
    pattern in place of the \
-   id.\",\"type\":\"string\",\"pattern\":\"^(resources/[A-Za-z0-9_-]{1,128}|vocabulary|principals/did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*|conversations/[a-z0-9_-]{1,128})$\"},\"ArchivistStreamsResponse\":{\"description\":\"Every \
+   id.\",\"type\":\"string\",\"pattern\":\"^(resources/[A-Za-z0-9_-]{1,128}|vocabulary|principals/did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*|conversations/([a-z0-9_-]{1,2}|([bd-moq-z0-9_-][a-z0-9_-]{2}|a([a-tv-z0-9_-][a-z0-9_-]|u[a-wy-z0-9_-])|c([a-np-z0-9_-][a-z0-9_-]|o[a-mo-z0-9_-])|n([a-tv-z0-9_-][a-z0-9_-]|u[a-km-z0-9_-])|p([a-qs-z0-9_-][a-z0-9_-]|r[a-mo-z0-9_-]))|([a-bd-km-z0-9_-][a-z0-9_-]{3}|c([a-np-z0-9_-][a-z0-9_-]{2}|o([a-ln-z0-9_-][a-z0-9_-]|m[a-z0_-]))|l([a-oq-z0-9_-][a-z0-9_-]{2}|p([a-su-z0-9_-][a-z0-9_-]|t[a-z_-])))|[a-z0-9_-]{5,128}))$\"},\"ArchivistStreamsResponse\":{\"description\":\"Every \
    stream of the event log that holds an event, of whatever kind, each by its \
    name with the sequence number of its last event, in no order: the \
    Archivist's answer to `GET \
@@ -6027,11 +6043,12 @@ let service_schemas =
    moves.\",\"type\":\"string\",\"enum\":[\"initial\",\"connecting\",\"open\",\"reconnecting\",\"degraded\",\"unauthenticated\",\"closed\"]},\"ContentFormat\":{\"description\":\"Content \
    format as a MIME type, optionally with parameters. The base type \
    (everything before the first ';') MUST be a SupportedMediaType; parameters \
-   such as charset are preserved as metadata. Semantic validation happens in \
-   code at the create/yield boundary \226\128\148 there is deliberately no \
-   pattern here, the vocabulary lives in SupportedMediaType. Examples: \
-   text/plain, text/plain; charset=iso-8859-1, text/markdown; \
-   charset=windows-1252, image/png, \
+   such as charset are preserved as metadata. It holds no ASCII control code \
+   but a tab: a file is answered with it as its Content-Type, which carries \
+   none. Semantic validation happens in code at the create/yield boundary \
+   \226\128\148 there is deliberately no pattern here, the vocabulary lives in \
+   SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, \
+   text/markdown; charset=windows-1252, image/png, \
    application/pdf\",\"type\":\"string\",\"examples\":[\"text/plain; \
    charset=utf-8\"]},\"ContextualSummaryResponse\":{\"type\":\"object\",\"properties\":{\"summary\":{\"type\":\"string\"},\"relevantFields\":{\"description\":\"What \
    the summary is of: the resource the annotation is on, and the annotation's \
@@ -6081,10 +6098,12 @@ let service_schemas =
    conversation's id: a name, never a path. 1 to 128 of the letters \
    `a`\226\128\147`z`, the digits, `_` and `-`. It names the folder the \
    conversation is kept in, and has no capital, since a file system may ignore \
-   case: two ids that differed in nothing else would name one folder. Whoever \
-   begins a conversation chooses it, and another conversation of the knowledge \
-   base has \
-   another.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9_-]{1,128}$\"},\"ConversationNamedPayload\":{\"description\":\"Payload \
+   case: two ids that differed in nothing else would name one folder. Nor is \
+   it `aux`, `con`, `nul`, `prn`, `com1` to `com9` or `lpt0` to `lpt9`: a \
+   knowledge base with a folder of such a name cannot be checked out on \
+   Windows. A longer id may begin with one. Whoever begins a conversation \
+   chooses its id, and another conversation of the knowledge base has \
+   another.\",\"type\":\"string\",\"pattern\":\"^([a-z0-9_-]{1,2}|([bd-moq-z0-9_-][a-z0-9_-]{2}|a([a-tv-z0-9_-][a-z0-9_-]|u[a-wy-z0-9_-])|c([a-np-z0-9_-][a-z0-9_-]|o[a-mo-z0-9_-])|n([a-tv-z0-9_-][a-z0-9_-]|u[a-km-z0-9_-])|p([a-qs-z0-9_-][a-z0-9_-]|r[a-mo-z0-9_-]))|([a-bd-km-z0-9_-][a-z0-9_-]{3}|c([a-np-z0-9_-][a-z0-9_-]{2}|o([a-ln-z0-9_-][a-z0-9_-]|m[a-z0_-]))|l([a-oq-z0-9_-][a-z0-9_-]{2}|p([a-su-z0-9_-][a-z0-9_-]|t[a-z_-])))|[a-z0-9_-]{5,128})$\"},\"ConversationNamedPayload\":{\"description\":\"Payload \
    for mark:conversation-named domain event: a conversation was given a name, \
    in place of any it \
    had.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"name\":{\"description\":\"What \
@@ -8013,10 +8032,15 @@ let service_schemas =
    channel.\",\"type\":\"object\",\"properties\":{\"referenceId\":{\"$ref\":\"#/definitions/AnnotationId\"},\"response\":{\"description\":\"The \
    scored candidates, best \
    first.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ScoredResource\"}}},\"required\":[\"referenceId\",\"response\"]},\"MediaTokenRequest\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
-   resource ID to generate a media token \
-   for\"}},\"required\":[\"resourceId\"]},\"MediaTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"Short-lived \
-   media token for use as ?token= query parameter on resource \
-   URLs\",\"type\":\"string\"}},\"required\":[\"token\"]},\"MemoryGraphConfig\":{\"description\":\"A \
+   resource whose file the token opens.\"},\"checksum\":{\"description\":\"The \
+   one file of it that the token opens: the `checksum` of its Representation. \
+   Whether the resource has it is not looked \
+   up.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"resourceId\",\"checksum\"]},\"MediaTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"The \
+   media token, for the `token` query parameter of `GET /api/resources/{id}`, \
+   beside the `checksum` it was asked \
+   for.\",\"type\":\"string\"},\"expiresInSeconds\":{\"description\":\"How \
+   long the token is good for, from when it was minted: its `exp` less its \
+   `iat`.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"token\",\"expiresInSeconds\"]},\"MemoryGraphConfig\":{\"description\":\"A \
    graph held in the memory of the one process that is given it: for a test. \
    It cannot be shared between processes, so a service that writes the graph \
    for another to read, or reads what another wrote, refuses \

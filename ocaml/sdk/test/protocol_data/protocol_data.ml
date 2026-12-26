@@ -4390,9 +4390,6 @@ module Client_clock_cases = struct
     | Handoff_linger
     | Held_job_stall
     | Invalidation_window
-    | Job_follower
-    | Job_poll
-    | Job_poll_timeout
     | Refused_account_token
     | Refused_agent_grant
     | Refused_agent_sign_in
@@ -4416,9 +4413,6 @@ module Client_clock_cases = struct
     | (Handoff_linger : subject) -> "handoffLinger"
     | (Held_job_stall : subject) -> "heldJobStall"
     | (Invalidation_window : subject) -> "invalidationWindow"
-    | (Job_follower : subject) -> "jobFollower"
-    | (Job_poll : subject) -> "jobPoll"
-    | (Job_poll_timeout : subject) -> "jobPollTimeout"
     | (Refused_account_token : subject) -> "refusedAccountToken"
     | (Refused_agent_grant : subject) -> "refusedAgentGrant"
     | (Refused_agent_sign_in : subject) -> "refusedAgentSignIn"
@@ -4444,9 +4438,6 @@ module Client_clock_cases = struct
     | "handoffLinger" -> Some (Handoff_linger : subject)
     | "heldJobStall" -> Some (Held_job_stall : subject)
     | "invalidationWindow" -> Some (Invalidation_window : subject)
-    | "jobFollower" -> Some (Job_follower : subject)
-    | "jobPoll" -> Some (Job_poll : subject)
-    | "jobPollTimeout" -> Some (Job_poll_timeout : subject)
     | "refusedAccountToken" -> Some (Refused_account_token : subject)
     | "refusedAgentGrant" -> Some (Refused_agent_grant : subject)
     | "refusedAgentSignIn" -> Some (Refused_agent_sign_in : subject)
@@ -5189,28 +5180,6 @@ module Client_state_units = struct
             : answer)
     | _ -> malformed ""
 
-  type queue_reply = { queue_reply : string; response : Yojson.Safe.t }
-
-  let queue_reply_json (r : queue_reply) =
-    `Assoc
-      (List.filter_map Fun.id
-         [
-           Option.Some ("queueReply", (fun s -> `String s) r.queue_reply);
-           Option.Some ("response", Fun.id r.response);
-         ])
-
-  let queue_reply_of_json :
-      Yojson.Safe.t -> (queue_reply, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = only [ "queueReply"; "response" ] members in
-        let* v_queue_reply = required string "queueReply" members in
-        let* v_response = required any "response" members in
-        Ok
-          ({ queue_reply = v_queue_reply; response = v_response } : queue_reply)
-    | _ -> malformed ""
-
   type invoke = {
     invoke : string;
     of_ : string;
@@ -5586,7 +5555,6 @@ module Client_state_units = struct
     | Say of say
     | Deliver of deliver
     | Answer of answer
-    | Queue_reply of queue_reply
     | Invoke of invoke
     | Pass of steps_item_pass
     | Dispose of dispose
@@ -5606,7 +5574,6 @@ module Client_state_units = struct
     | (Say v : steps_item) -> say_json v
     | (Deliver v : steps_item) -> deliver_json v
     | (Answer v : steps_item) -> answer_json v
-    | (Queue_reply v : steps_item) -> queue_reply_json v
     | (Invoke v : steps_item) -> invoke_json v
     | (Pass v : steps_item) -> steps_item_pass_json v
     | (Dispose v : steps_item) -> dispose_json v
@@ -5664,17 +5631,6 @@ module Client_state_units = struct
                 Result.map
                   (fun v -> (Answer v : steps_item))
                   ((record answer_of_json) "" json));
-          };
-        Members
-          {
-            required = [ "queueReply"; "response" ];
-            stated = [ "queueReply"; "response" ];
-            fixed = [];
-            read =
-              (fun json ->
-                Result.map
-                  (fun v -> (Queue_reply v : steps_item))
-                  ((record queue_reply_of_json) "" json));
           };
         Members
           {
@@ -33135,12 +33091,12 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/JobEvent.json";
     "https://xynolog.org/protocol/JobEventKind.json";
     "https://xynolog.org/protocol/JobFailure.json";
-    "https://xynolog.org/protocol/JobPollOptions.json";
     "https://xynolog.org/protocol/JobReached.json";
     "https://xynolog.org/protocol/JobsState.json";
     "https://xynolog.org/protocol/KbIdentityConflict.json";
     "https://xynolog.org/protocol/MatchQuality.json";
     "https://xynolog.org/protocol/MatchSearchOptions.json";
+    "https://xynolog.org/protocol/MediaUrl.json";
     "https://xynolog.org/protocol/OperationName.json";
     "https://xynolog.org/protocol/PdfCoordinate.json";
     "https://xynolog.org/protocol/PendingAnnotation.json";
@@ -33948,8 +33904,6 @@ let schema root id =
         "specs/src/client/types/JobEventKind.json"
     | "https://xynolog.org/protocol/JobFailure.json" ->
         "specs/src/client/types/JobFailure.json"
-    | "https://xynolog.org/protocol/JobPollOptions.json" ->
-        "specs/src/client/types/JobPollOptions.json"
     | "https://xynolog.org/protocol/JobReached.json" ->
         "specs/src/client/types/JobReached.json"
     | "https://xynolog.org/protocol/JobsState.json" ->
@@ -33960,6 +33914,8 @@ let schema root id =
         "specs/src/client/types/MatchQuality.json"
     | "https://xynolog.org/protocol/MatchSearchOptions.json" ->
         "specs/src/client/types/MatchSearchOptions.json"
+    | "https://xynolog.org/protocol/MediaUrl.json" ->
+        "specs/src/client/types/MediaUrl.json"
     | "https://xynolog.org/protocol/OperationName.json" ->
         "specs/src/client/types/OperationName.json"
     | "https://xynolog.org/protocol/PdfCoordinate.json" ->
@@ -35361,6 +35317,10 @@ let sdk_suite : string -> corpus_case list =
       json = Printed_tree.json root "conformance/sdk/wire/job-create.json";
     };
     {
+      name = "media-url";
+      json = Printed_tree.json root "conformance/sdk/wire/media-url.json";
+    };
+    {
       name = "message-upload";
       json = Printed_tree.json root "conformance/sdk/wire/message-upload.json";
     };
@@ -35400,6 +35360,12 @@ let sdk_suite : string -> corpus_case list =
     {
       name = "read-unanswered";
       json = Printed_tree.json root "conformance/sdk/wire/read-unanswered.json";
+    };
+    {
+      name = "refused-across-handoff";
+      json =
+        Printed_tree.json root
+          "conformance/sdk/wire/refused-across-handoff.json";
     };
     {
       name = "representation-answer-lost";
@@ -35615,6 +35581,10 @@ let sdk_suite : string -> corpus_case list =
     {
       name = "job-across-drop";
       json = Printed_tree.json root "conformance/sdk/live/job-across-drop.json";
+    };
+    {
+      name = "job-announced";
+      json = Printed_tree.json root "conformance/sdk/live/job-announced.json";
     };
     {
       name = "job-cancelled";

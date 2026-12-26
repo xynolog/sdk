@@ -4720,7 +4720,7 @@ var conformanceStepMembers = []unionMember{
 	{"ConformanceStepFrame", readAs[ConformanceStepFrame], []signature{{kind: objectKind, required: []string{"frame", "is"}, allowed: []string{"frame", "is"}}}},
 	{"ConformanceStepFrames", readAs[ConformanceStepFrames], []signature{{kind: objectKind, required: []string{"frames", "count"}, allowed: []string{"frames", "count"}}}},
 	{"ConformanceStepError", readAs[ConformanceStepError], []signature{{kind: objectKind, required: []string{"error"}, allowed: []string{"error"}}}},
-	{"ConformanceStepBackend", readAs[ConformanceStepBackend], []signature{{kind: objectKind, required: []string{"backend"}, allowed: []string{"backend", "with", "turnedAway"}, fixed: []fixedValues{{"backend", []any{"listen", "emit", "record", "content", "description", "annotations", "anchored-text", "conversation", "conversation-run", "uploaded", "added", "refuse", "unanswered", "answer-lost", "hold", "release", "rechunk", "carry", "cut", "down", "up", "archivist"}}}}}},
+	{"ConformanceStepBackend", readAs[ConformanceStepBackend], []signature{{kind: objectKind, required: []string{"backend"}, allowed: []string{"backend", "with", "turnedAway"}, fixed: []fixedValues{{"backend", []any{"listen", "emit", "record", "content", "description", "annotations", "anchored-text", "conversation", "conversation-run", "uploaded", "added", "address-opened", "refuse", "unanswered", "answer-lost", "hold", "release", "rechunk", "carry", "cut", "down", "up", "archivist"}}}}}},
 	{"ConformanceStepQuiet", readAs[ConformanceStepQuiet], []signature{{kind: objectKind, required: []string{"quiet"}, allowed: []string{"quiet"}}}},
 	{"ConformanceStepObserve", readAs[ConformanceStepObserve], []signature{{kind: objectKind, required: []string{"observe", "as"}, allowed: []string{"observe", "as"}}}},
 	{"ConformanceStepLeave", readAs[ConformanceStepLeave], []signature{{kind: objectKind, required: []string{"leave"}, allowed: []string{"leave"}}}},
@@ -4777,6 +4777,7 @@ const (
 	ConformanceStepBackendBackendConversationRun ConformanceStepBackendBackend = "conversation-run"
 	ConformanceStepBackendBackendUploaded        ConformanceStepBackendBackend = "uploaded"
 	ConformanceStepBackendBackendAdded           ConformanceStepBackendBackend = "added"
+	ConformanceStepBackendBackendAddressOpened   ConformanceStepBackendBackend = "address-opened"
 	ConformanceStepBackendBackendRefuse          ConformanceStepBackendBackend = "refuse"
 	ConformanceStepBackendBackendUnanswered      ConformanceStepBackendBackend = "unanswered"
 	ConformanceStepBackendBackendAnswerLost      ConformanceStepBackendBackend = "answer-lost"
@@ -4793,7 +4794,7 @@ const (
 // Valid is whether e is one of ConformanceStepBackendBackend's values.
 func (e ConformanceStepBackendBackend) Valid() bool {
 	switch e {
-	case ConformanceStepBackendBackendListen, ConformanceStepBackendBackendEmit, ConformanceStepBackendBackendRecord, ConformanceStepBackendBackendContent, ConformanceStepBackendBackendDescription, ConformanceStepBackendBackendAnnotations, ConformanceStepBackendBackendAnchoredText, ConformanceStepBackendBackendConversation, ConformanceStepBackendBackendConversationRun, ConformanceStepBackendBackendUploaded, ConformanceStepBackendBackendAdded, ConformanceStepBackendBackendRefuse, ConformanceStepBackendBackendUnanswered, ConformanceStepBackendBackendAnswerLost, ConformanceStepBackendBackendHold, ConformanceStepBackendBackendRelease, ConformanceStepBackendBackendRechunk, ConformanceStepBackendBackendCarry, ConformanceStepBackendBackendCut, ConformanceStepBackendBackendDown, ConformanceStepBackendBackendUp, ConformanceStepBackendBackendArchivist:
+	case ConformanceStepBackendBackendListen, ConformanceStepBackendBackendEmit, ConformanceStepBackendBackendRecord, ConformanceStepBackendBackendContent, ConformanceStepBackendBackendDescription, ConformanceStepBackendBackendAnnotations, ConformanceStepBackendBackendAnchoredText, ConformanceStepBackendBackendConversation, ConformanceStepBackendBackendConversationRun, ConformanceStepBackendBackendUploaded, ConformanceStepBackendBackendAdded, ConformanceStepBackendBackendAddressOpened, ConformanceStepBackendBackendRefuse, ConformanceStepBackendBackendUnanswered, ConformanceStepBackendBackendAnswerLost, ConformanceStepBackendBackendHold, ConformanceStepBackendBackendRelease, ConformanceStepBackendBackendRechunk, ConformanceStepBackendBackendCarry, ConformanceStepBackendBackendCut, ConformanceStepBackendBackendDown, ConformanceStepBackendBackendUp, ConformanceStepBackendBackendArchivist:
 		return true
 	}
 	return false
@@ -5237,10 +5238,12 @@ func (e ConnectionState) Valid() bool {
 // ContentFormat Content format as a MIME type, optionally with parameters.
 // The base type (everything before the first ';') MUST be a
 // SupportedMediaType; parameters such as charset are preserved as metadata.
-// Semantic validation happens in code at the create/yield boundary — there is
-// deliberately no pattern here, the vocabulary lives in SupportedMediaType.
-// Examples: text/plain, text/plain; charset=iso-8859-1, text/markdown;
-// charset=windows-1252, image/png, application/pdf
+// It holds no ASCII control code but a tab: a file is answered with it as its
+// Content-Type, which carries none. Semantic validation happens in code at
+// the create/yield boundary — there is deliberately no pattern here, the
+// vocabulary lives in SupportedMediaType. Examples: text/plain, text/plain;
+// charset=iso-8859-1, text/markdown; charset=windows-1252, image/png,
+// application/pdf
 type ContentFormat string
 
 type ContextualSummaryResponse struct {
@@ -7534,9 +7537,26 @@ type GatewayMediaToken struct {
 // GatewayMediaTokenClaims Its claims beside `iat` and `exp`, each filled as
 // the table says.
 type GatewayMediaTokenClaims struct {
-	Purpose GatewayMediaTokenClaimsPurpose `json:"purpose"`
-	Iss     GatewayMediaTokenClaimsIss     `json:"iss"`
-	Sub     GatewayMediaTokenClaimsSub     `json:"sub"`
+	Purpose  GatewayMediaTokenClaimsPurpose  `json:"purpose"`
+	Iss      GatewayMediaTokenClaimsIss      `json:"iss"`
+	Sub      GatewayMediaTokenClaimsSub      `json:"sub"`
+	Checksum GatewayMediaTokenClaimsChecksum `json:"checksum"`
+}
+
+type GatewayMediaTokenClaimsChecksum string
+
+// The values of GatewayMediaTokenClaimsChecksum.
+const (
+	GatewayMediaTokenClaimsChecksumChecksum GatewayMediaTokenClaimsChecksum = "{checksum}"
+)
+
+// Valid is whether e is one of GatewayMediaTokenClaimsChecksum's values.
+func (e GatewayMediaTokenClaimsChecksum) Valid() bool {
+	switch e {
+	case GatewayMediaTokenClaimsChecksumChecksum:
+		return true
+	}
+	return false
 }
 
 type GatewayMediaTokenClaimsIss string
@@ -10260,18 +10280,6 @@ func (e JobPendingStatus) Valid() bool {
 		return true
 	}
 	return false
-}
-
-// JobPollOptions How a job's `pollUntilComplete` asks for the job's status:
-// how long it waits between its asks, and how long it goes on asking. A
-// member left out is definitions/tables/client/timing.ml's: `jobPollMs` and
-// `jobPollTimeoutMs`.
-type JobPollOptions struct {
-	// EveryMs How long it waits between one ask and the next, in milliseconds.
-	EveryMs *int `json:"everyMs,omitempty"`
-	// WithinMs How long it goes on asking, from its first ask, before it fails
-	// as timed out, in milliseconds.
-	WithinMs *int `json:"withinMs,omitempty"`
 }
 
 // JobPosition A place in the order jobs are listed in, just after one job:
@@ -13488,14 +13496,20 @@ type McpToolsToolsItemResultWhole struct {
 func (McpToolsToolsItemResultWhole) memberOfMcpToolsToolsItemResult() {}
 
 type MediaTokenRequest struct {
-	// ResourceId The resource ID to generate a media token for
+	// ResourceId The resource whose file the token opens.
 	ResourceId ResourceId `json:"resourceId"`
+	// Checksum The one file of it that the token opens: the `checksum` of its
+	// Representation. Whether the resource has it is not looked up.
+	Checksum string `json:"checksum"`
 }
 
 type MediaTokenResponse struct {
-	// Token Short-lived media token for use as ?token= query parameter on
-	// resource URLs
+	// Token The media token, for the `token` query parameter of `GET
+	// /api/resources/{id}`, beside the `checksum` it was asked for.
 	Token string `json:"token"`
+	// ExpiresInSeconds How long the token is good for, from when it was minted:
+	// its `exp` less its `iat`.
+	ExpiresInSeconds int `json:"expiresInSeconds"`
 }
 
 // MediaTypesRegistry definitions/tables/media_types/registry.ml: the media
@@ -13544,6 +13558,18 @@ type MediaTypesRegistryMediaTypesItem struct {
 	Authorable  bool   `json:"authorable"`
 	Uploadable  bool   `json:"uploadable"`
 	Generatable bool   `json:"generatable"`
+}
+
+// MediaUrl An address that opens one file of a resource by itself, for what
+// is given an address and nothing else: an image, a media player, a download
+// link (contract/TRANSPORT-HTTP.md, An address that opens one file).
+type MediaUrl struct {
+	// Url The address, under the client's own base URL. Whoever holds it can
+	// read the file until it ends.
+	Url string `json:"url"`
+	// ExpiresInSeconds How long the address is good for, from when the gateway
+	// minted the token in it. A read begun by then is answered whole.
+	ExpiresInSeconds int `json:"expiresInSeconds"`
 }
 
 // MemoryGraphConfig A graph held in the memory of the one process that is

@@ -7,14 +7,14 @@ use crate::errors::{TransportError, TransportErrorCode};
 use crate::transport::{BoxFuture, GatewayOperations};
 use crate::types::ResourceId;
 use crate::types::{
-    HealthResponse, MediaTokenResponse, ProtectedResourceMetadata, StatusResponse, UserResponse,
+    HealthResponse, MediaUrl, ProtectedResourceMetadata, StatusResponse, UserResponse,
 };
 use std::sync::{Arc, Mutex, MutexGuard};
 
 #[derive(Default)]
 struct Scripted {
     current_user: Option<UserResponse>,
-    media_token: Option<MediaTokenResponse>,
+    media_url: Option<MediaUrl>,
     protected_resource_metadata: Option<ProtectedResourceMetadata>,
     health: Option<HealthResponse>,
     status: Option<StatusResponse>,
@@ -42,8 +42,8 @@ impl StubGateway {
         self.scripted().current_user = Some(answer);
     }
 
-    pub fn media_token(&self, answer: MediaTokenResponse) {
-        self.scripted().media_token = Some(answer);
+    pub fn media_url(&self, answer: MediaUrl) {
+        self.scripted().media_url = Some(answer);
     }
 
     pub fn protected_resource_metadata(&self, answer: ProtectedResourceMetadata) {
@@ -58,24 +58,25 @@ impl StubGateway {
         self.scripted().status = Some(answer);
     }
 
-    /// Every operation called, in order, each as its name and, when it has
-    /// one, the resource it was called for: `get_media_token res-1`.
+    /// Every operation called, in order, each as its name and, when it is of
+    /// a file, the resource and the checksum it was asked for:
+    /// `get_media_url res-1 9f86`.
     pub fn calls(&self) -> Vec<String> {
         self.scripted().calls.clone()
     }
 
-    /// Record a call of `operation` and give what was scripted for it.
+    /// Record a call of `operation`, asked `of` each of these, and give what
+    /// was scripted for it.
     fn answer<T: Clone>(
         &self,
         operation: &str,
-        of: Option<&str>,
+        of: &[&str],
         scripted: impl FnOnce(&Scripted) -> &Option<T>,
     ) -> Result<T, TransportError> {
         let mut state = self.scripted();
-        state.calls.push(match of {
-            Some(resource_id) => format!("{operation} {resource_id}"),
-            None => operation.to_owned(),
-        });
+        let mut call = vec![operation];
+        call.extend(of);
+        state.calls.push(call.join(" "));
         scripted(&state).clone().ok_or_else(|| {
             TransportError::without_response(
                 format!("StubGateway: not scripted: {operation}"),
@@ -87,16 +88,17 @@ impl StubGateway {
 
 impl GatewayOperations for StubGateway {
     fn get_current_user(&self) -> BoxFuture<'_, Result<UserResponse, TransportError>> {
-        Box::pin(async move { self.answer("get_current_user", None, |s| &s.current_user) })
+        Box::pin(async move { self.answer("get_current_user", &[], |s| &s.current_user) })
     }
 
-    fn get_media_token<'a>(
+    fn get_media_url<'a>(
         &'a self,
         resource_id: &'a ResourceId,
-    ) -> BoxFuture<'a, Result<MediaTokenResponse, TransportError>> {
+        checksum: &'a str,
+    ) -> BoxFuture<'a, Result<MediaUrl, TransportError>> {
         Box::pin(async move {
-            self.answer("get_media_token", Some(resource_id.as_str()), |s| {
-                &s.media_token
+            self.answer("get_media_url", &[resource_id.as_str(), checksum], |s| {
+                &s.media_url
             })
         })
     }
@@ -105,17 +107,17 @@ impl GatewayOperations for StubGateway {
         &self,
     ) -> BoxFuture<'_, Result<ProtectedResourceMetadata, TransportError>> {
         Box::pin(async move {
-            self.answer("get_protected_resource_metadata", None, |s| {
+            self.answer("get_protected_resource_metadata", &[], |s| {
                 &s.protected_resource_metadata
             })
         })
     }
 
     fn health_check(&self) -> BoxFuture<'_, Result<HealthResponse, TransportError>> {
-        Box::pin(async move { self.answer("health_check", None, |s| &s.health) })
+        Box::pin(async move { self.answer("health_check", &[], |s| &s.health) })
     }
 
     fn get_status(&self) -> BoxFuture<'_, Result<StatusResponse, TransportError>> {
-        Box::pin(async move { self.answer("get_status", None, |s| &s.status) })
+        Box::pin(async move { self.answer("get_status", &[], |s| &s.status) })
     }
 }

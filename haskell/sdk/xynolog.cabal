@@ -220,6 +220,7 @@ library internal
     Xynolog.Internal.Stored
     Xynolog.Internal.Generated.ClientAssertion
     Xynolog.Internal.Generated.ServiceProof
+    Xynolog.Internal.Generated.GatewayQueryParameter
     Xynolog.Internal.Generated.GivenTextFormat
     Xynolog.Internal.Issuer
     Xynolog.Internal.Digest
@@ -541,7 +542,6 @@ library internal
     Xynolog.Internal.Generated.Models.JobMetadata
     Xynolog.Internal.Generated.Models.JobParams
     Xynolog.Internal.Generated.Models.JobPending
-    Xynolog.Internal.Generated.Models.JobPollOptions
     Xynolog.Internal.Generated.Models.JobPosition
     Xynolog.Internal.Generated.Models.JobProgress
     Xynolog.Internal.Generated.Models.JobProgressAnalyzing
@@ -647,6 +647,7 @@ library internal
     Xynolog.Internal.Generated.Models.MediaTokenRequest
     Xynolog.Internal.Generated.Models.MediaTokenResponse
     Xynolog.Internal.Generated.Models.MediaTypesRegistry
+    Xynolog.Internal.Generated.Models.MediaUrl
     Xynolog.Internal.Generated.Models.MemoryGraphConfig
     Xynolog.Internal.Generated.Models.MemoryLimit
     Xynolog.Internal.Generated.Models.MemoryVectorsConfig

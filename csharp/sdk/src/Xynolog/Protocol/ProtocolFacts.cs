@@ -21,8 +21,10 @@ internal static class ProtocolFacts
         ? ClientTables.RetryRules.Refresh.Statuses.Any(retried => retried.Value == answered) || answered >= ClientTables.RetryRules.Refresh.StatusFrom.Value
         : ClientTables.RetryRules.Refresh.NoResponse;
 
-    /// <summary>Whether a request that failed with <paramref name="code"/> is made again: a follower's ask for its job's
-    /// status (contract/JOBS.md § Following a job), and a held job's commit (contract/WORKER-CONTRACT.md A5).</summary>
+    /// <summary>Whether a request that failed with <paramref name="code"/> is made again, after jobAskAgainMs: a follower's
+    /// ask for its job's status, which may have ended unheard (contract/JOBS.md § Following a job), and a listing of every
+    /// job (§ Following every job). And a held job's commit (contract/WORKER-CONTRACT.md A5), after a wait of its
+    /// own.</summary>
     internal static bool RetryFollow(RequestFailureCode code) => ClientTables.RetryRules.Follow.Codes.Contains(code);
 
     internal static long? RetryAfterMilliseconds(string? header)

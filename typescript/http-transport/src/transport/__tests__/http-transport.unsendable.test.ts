@@ -106,7 +106,10 @@ type Asking = (
 
 const REQUESTS: ReadonlyArray<readonly [string, Asking]> = [
   ['GET /api/users/me', (transport) => transport.getCurrentUser()],
-  ['POST /api/tokens/media', (transport) => transport.getMediaToken(RESOURCE)],
+  [
+    'POST /api/tokens/media',
+    (transport) => transport.getMediaUrl(RESOURCE, 'c0ffee'),
+  ],
   ['GET /api/health', (transport) => transport.healthCheck()],
   ['GET /api/status', (transport) => transport.getStatus()],
   [

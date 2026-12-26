@@ -49,7 +49,6 @@ from xynolog.types import (
     FrameRefusal,
     GatheredContext,
     Instrument,
-    Job,
     JobComplete,
     JobListRequest,
     JobPending,
@@ -424,21 +423,14 @@ def test_a_request_waits_as_long_as_its_client_was_told_and_a_closed_client_ends
     run(scenario())
 
 
-def test_a_jobs_status_is_asked_for_until_it_has_ended_and_each_answer_is_given_to_whoever_watches() -> None:
+def test_a_jobs_status_is_the_job_as_the_queue_holds_it_and_its_cancellation_says_whether_the_queue_took_it() -> None:
     async def scenario() -> None:
         client, transport = world()
-        transport.queue_reply("job:status-requested", [job_held("pending"), job_held("running"), job_held("complete")])
-        watched: list[Job] = []
-        ended = await soon(client.job.poll_until_complete(JobId("job-1"), every_ms=5, within_ms=5_000, on_status=watched.append))
+        transport.queue_reply("job:status-requested", [job_held("running"), job_held("complete")])
+        assert isinstance(await soon(client.job.status(JobId("job-1"))), JobRunning)
+        ended = await soon(client.job.status(JobId("job-1")))
         assert isinstance(ended, JobComplete)
         assert (ended.metadata.id, ended.params.resource_id) == ("job-1", RESOURCE)
-        assert [type(answer) for answer in watched] == [JobPending, JobRunning, JobComplete]
-
-        # One that has not ended in time fails as a timeout, having been asked at least once.
-        transport.queue_reply("job:status-requested", [job_held("running")] * 50)
-        with pytest.raises(BusRequestError, match="Job polling timeout after 30ms") as late:
-            await soon(client.job.poll_until_complete(JobId("job-1"), every_ms=10, within_ms=30))
-        assert late.value.code == "bus.timeout"
 
         transport.queue_reply("job:cancel-requested", [{"cancelled": True}])
         assert await soon(client.job.cancel(JobId("job-1"))) is True

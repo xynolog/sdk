@@ -144,14 +144,6 @@ public data class ClientStateUnitsAnswer(
     public val payload: JsonElement,
 )
 
-/** `queue_reply` of the model of ClientStateUnits. */
-@Generated
-@Serializable
-public data class ClientStateUnitsQueueReply(
-    public val queueReply: String,
-    public val response: JsonElement,
-)
-
 /** `invoke` of the model of ClientStateUnits. */
 @Generated
 @Serializable
@@ -348,12 +340,6 @@ public sealed interface ClientStateUnitsStepsItem {
         internal object Serializer : WrapperSerializer<ClientStateUnitsStepsItem.Answer, ClientStateUnitsAnswer>(ClientStateUnitsStepsItem.Answer::class, ClientStateUnitsAnswer.serializer(), { ClientStateUnitsStepsItem.Answer(it) }, ClientStateUnitsStepsItem.Answer::value)
     }
 
-    /** The case Queue_reply: its payload, as `value`. */
-    @Serializable(with = ClientStateUnitsStepsItem.QueueReply.Serializer::class)
-    public data class QueueReply(public val value: ClientStateUnitsQueueReply) : ClientStateUnitsStepsItem {
-        internal object Serializer : WrapperSerializer<ClientStateUnitsStepsItem.QueueReply, ClientStateUnitsQueueReply>(ClientStateUnitsStepsItem.QueueReply::class, ClientStateUnitsQueueReply.serializer(), { ClientStateUnitsStepsItem.QueueReply(it) }, ClientStateUnitsStepsItem.QueueReply::value)
-    }
-
     /** The case Invoke: its payload, as `value`. */
     @Serializable(with = ClientStateUnitsStepsItem.Invoke.Serializer::class)
     public data class Invoke(public val value: ClientStateUnitsInvoke) : ClientStateUnitsStepsItem {
@@ -468,15 +454,6 @@ internal object ClientStateUnitsStepsItemSerializer : SignatureUnionSerializer<C
                 kind = Kind.OBJECT,
                 required = listOf("answer", "nth", "reply", "payload"),
                 allowed = listOf("answer", "nth", "reply", "payload"),
-                fixed = emptyList(),
-                values = null,
-            ),
-        ),
-        listOf(
-            Signature(
-                kind = Kind.OBJECT,
-                required = listOf("queueReply", "response"),
-                allowed = listOf("queueReply", "response"),
                 fixed = emptyList(),
                 values = null,
             ),
@@ -605,7 +582,6 @@ internal object ClientStateUnitsStepsItemSerializer : SignatureUnionSerializer<C
             ClientStateUnitsStepsItem.Say.serializer(),
             ClientStateUnitsStepsItem.Deliver.serializer(),
             ClientStateUnitsStepsItem.Answer.serializer(),
-            ClientStateUnitsStepsItem.QueueReply.serializer(),
             ClientStateUnitsStepsItem.Invoke.serializer(),
             ClientStateUnitsStepsItem.Pass.serializer(),
             ClientStateUnitsStepsItem.Dispose.serializer(),

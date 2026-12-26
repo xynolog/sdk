@@ -1052,6 +1052,13 @@ pub fn gateway_media_token_claims_sub(resource_id: &str) -> String {
     [resource_id].concat()
 }
 
+/// Its claims beside `iat` and `exp`, each filled as the table says.
+///
+/// protocol/specs/src/gateway/media-token.json, /claims/checksum.
+pub fn gateway_media_token_claims_checksum(checksum: &str) -> String {
+    [checksum].concat()
+}
+
 /// A protected operation, asked with no credential: no `Authorization` header, a scheme that is not `Bearer`, a `Bearer` with no token, or a media token anywhere it is not accepted.
 ///
 /// protocol/specs/src/gateway/messages.json, /messages/0/error.
@@ -1066,7 +1073,7 @@ pub fn gateway_messages_messages_refused_token() -> String {
     "Invalid token".to_owned()
 }
 
-/// A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base, of another resource, or not one.
+/// A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base, of another resource, of another file than the read names or on a read that names none, or not one.
 ///
 /// protocol/specs/src/gateway/messages.json, /messages/2/error.
 pub fn gateway_messages_messages_refused_media_token() -> String {

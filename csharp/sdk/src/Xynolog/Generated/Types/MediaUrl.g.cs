@@ -5,8 +5,8 @@
 namespace Xynolog.Types;
 
 [global::Xynolog.Serialization.WireObject]
-public sealed record JobPollOptions
+public sealed record MediaUrl
 {
-    [global::Xynolog.Serialization.Wire("everyMs")] public long? EveryMs { get; init; }
-    [global::Xynolog.Serialization.Wire("withinMs")] public long? WithinMs { get; init; }
+    [global::Xynolog.Serialization.Wire("url")] public required string Url { get; init; }
+    [global::Xynolog.Serialization.Wire("expiresInSeconds")] public required long ExpiresInSeconds { get; init; }
 }

@@ -106,7 +106,6 @@ public interface IJobNamespace
     public global::System.Collections.Generic.IAsyncEnumerable<global::Xynolog.Heard<global::Xynolog.Types.JobConclusion>> Conclude(global::System.Threading.CancellationToken cancellation = default);
     public global::System.Collections.Generic.IAsyncEnumerable<global::Xynolog.Heard<global::Xynolog.Types.JobAnnouncement>> Announce(global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.Job> StatusAsync(global::Xynolog.Identifiers.JobId jobId, global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task<global::Xynolog.Types.Job> PollUntilCompleteAsync(global::Xynolog.Identifiers.JobId jobId, global::Xynolog.Types.JobPollOptions? options = null, global::System.Action<global::Xynolog.Types.Job>? onStatus = null, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.JobListResponse> ListAsync(global::Xynolog.Types.JobListRequest page, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<bool> CancelAsync(global::Xynolog.Identifiers.JobId jobId, global::System.Threading.CancellationToken cancellation = default);
     public global::Xynolog.Claims Claim(global::Xynolog.Types.ClaimOptions options);
@@ -123,7 +122,7 @@ public interface IConversationNamespace
 public interface IAuthNamespace
 {
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.UserResponse> MeAsync(global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task<global::Xynolog.Types.MediaTokenResponse> MediaTokenAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task<global::Xynolog.Types.MediaUrl> MediaUrlAsync(global::Xynolog.Identifiers.ResourceId resourceId, string checksum, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.ProtectedResourceMetadata> ProtectedResourceMetadataAsync(global::System.Threading.CancellationToken cancellation = default);
 }
 

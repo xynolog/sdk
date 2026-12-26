@@ -484,7 +484,6 @@ public sealed partial class TransportTests
 
     [Theory]
     [InlineData("auth", "me", "current-user", """{"did":"did:web:kb.example:users:ada","domain":"kb.example","email":null,"name":null,"image":null}""")]
-    [InlineData("auth", "mediaToken", "media-token", """{"token":"media"}""")]
     [InlineData("auth", "protectedResourceMetadata", "protected-resource-metadata", """{"resource":"https://kb.example","authorization_servers":["https://issuer.example"],"bearer_methods_supported":["header"]}""")]
     [InlineData("system", "healthCheck", "health", """{"status":"healthy","message":"up","version":"1","timestamp":"2026-11-03T00:00:00Z"}""")]
     [InlineData("system", "status", "status", """{"status":"ready","version":"1","features":{"semanticContent":"up","collaboration":"up"},"message":"ready"}""")]
@@ -517,8 +516,6 @@ public sealed partial class TransportTests
         var actual = method switch
         {
             "me" => JsonSerializer.SerializeToElement(await client.Auth.MeAsync()),
-            "mediaToken" => JsonSerializer.SerializeToElement(await client.Auth.MediaTokenAsync(
-                example.Args.GetProperty("resourceId").Deserialize<ResourceId>())),
             "protectedResourceMetadata" => JsonSerializer.SerializeToElement(await client.Auth.ProtectedResourceMetadataAsync()),
             "healthCheck" => JsonSerializer.SerializeToElement(await client.System.HealthCheckAsync()),
             "status" => JsonSerializer.SerializeToElement(await client.System.StatusAsync()),
@@ -528,6 +525,60 @@ public sealed partial class TransportTests
         Assert.True(JsonElement.DeepEquals(expected.RootElement, actual));
         Assert.Equal(1, requests);
     }
+
+    [Fact]
+    public async Task TheClientsMediaUrlFollowsItsSurfaceCase()
+    {
+        var example = Assert.Single(SurfaceStated("auth", "mediaUrl").Cases);
+        using var server = new Handler
+        {
+            Other = async (request, cancellation) =>
+            {
+                Assert.True(JsonElement.DeepEquals(example.Sends, await BodyAsync(request, cancellation)));
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"token":"media","expiresInSeconds":90}""") };
+            },
+        };
+        using var http = new HttpClient(server);
+        using var client = new XynologClient(new HttpTransport("http://unit.test", "credential", [], new TransportTiming(), httpClient: http), new ClientTiming());
+        var checksum = example.Args.GetProperty("checksum").GetString() ?? throw new InvalidOperationException("No checksum");
+        var address = await client.Auth.MediaUrlAsync(example.Args.GetProperty("resourceId").Deserialize<ResourceId>(), checksum);
+        Assert.Equal(new MediaUrl { Url = "http://unit.test/api/resources/res-1?checksum=" + checksum + "&token=media", ExpiresInSeconds = 90 }, address);
+    }
+
+    // No gateway's checksum or token holds what an address reads as its own, so no wire case of the conformance suite
+    // stages one that does.
+    [Fact]
+    public async Task EachAddressIsOfATokenOfItsOwnAndOpensTheFileForWhoeverHasIt()
+    {
+        const string checksum = "9f+86/d0";
+        var mints = new Queue<(string Token, long Seconds)>([("a&b=c+d", 90), ("e%f#g", 45)]);
+        var asked = new List<string>();
+        using var server = new Handler
+        {
+            Other = async (request, cancellation) =>
+            {
+                asked.Add(request.Method.Method + " " + request.RequestUri?.PathAndQuery + ", by " + (request.Headers.Authorization?.Parameter ?? "nobody"));
+                if (request.Method == HttpMethod.Get) return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("the recording") };
+                Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(new { resourceId = "r1", checksum }), await BodyAsync(request, cancellation)));
+                var (token, seconds) = mints.Dequeue();
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(new { token, expiresInSeconds = seconds })) };
+            },
+        };
+        using var http = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "credential", [], new TransportTiming(), httpClient: http);
+        foreach (var (token, seconds) in new[] { ("a%26b%3Dc%2Bd", 90), ("e%25f%23g", 45) })
+        {
+            var address = await transport.GetMediaUrlAsync(ResourceId.Parse("r1"), checksum);
+            var path = "/api/resources/r1?checksum=9f%2B86%2Fd0&token=" + token;
+            Assert.Equal(new MediaUrl { Url = "http://unit.test" + path, ExpiresInSeconds = seconds }, address);
+            Assert.Equal("the recording", await http.GetStringAsync(address.Url));
+            Assert.Equal(["POST /api/tokens/media, by credential", "GET " + path + ", by nobody"], asked);
+            asked.Clear();
+        }
+    }
+
+    private static async Task<JsonElement> BodyAsync(HttpRequestMessage request, CancellationToken cancellation) =>
+        JsonSerializer.Deserialize<JsonElement>(await (request.Content ?? throw new InvalidOperationException("No body")).ReadAsStringAsync(cancellation));
 
     /// <summary>The method <paramref name="method"/> of the namespace <paramref name="space"/>, as client/surface.json
     /// states it.</summary>
@@ -778,7 +829,7 @@ public sealed partial class TransportTests
             BeforeEmitReply = (_, cancellation) => Interlocked.Increment(ref replies) == 2 ? refusedElsewhere.Task.WaitAsync(cancellation) : Task.CompletedTask,
             Other = (request, _) => Task.FromResult(request.Headers.Authorization?.Parameter == "second"
                 ? new HttpResponseMessage(HttpStatusCode.Unauthorized) { Content = new StringContent("{\"error\":\"refused\"}") }
-                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"token\":\"media\"}") }),
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"token\":\"media\",\"expiresInSeconds\":90}") }),
         };
         using var client = new HttpClient(server);
         using var transport = new HttpTransport("http://unit.test", "first", ["beckon:focus"],
@@ -797,7 +848,7 @@ public sealed partial class TransportTests
         Assert.Equal("second", (await server.Emits.Reader.ReadAsync(deadline.Token)).Token);
 
         // The gateway holds the emit's answer until a request has had the emit's renewed token refused and is renewing it.
-        var media = transport.GetMediaTokenAsync(ResourceId.Parse("r1"), deadline.Token);
+        var media = transport.GetMediaUrlAsync(ResourceId.Parse("r1"), "9f86", deadline.Token);
         await secondAsked.Task.WaitAsync(deadline.Token);
         refusedElsewhere.SetResult();
         third.SetResult("third");
@@ -833,7 +884,7 @@ public sealed partial class TransportTests
         await OpenAsync(transport);
         await using var errors = transport.Errors().GetAsyncEnumerator();
         var next = errors.MoveNextAsync().AsTask();
-        var error = await Assert.ThrowsAsync<TransportError>(() => transport.GetMediaTokenAsync(ResourceId.Parse("r1")));
+        var error = await Assert.ThrowsAsync<TransportError>(() => transport.GetMediaUrlAsync(ResourceId.Parse("r1"), "9f86"));
         Assert.Equal(code, error.Code);
         Assert.Equal(status, error.Status);
         Assert.True(await next);
@@ -2059,7 +2110,6 @@ public sealed partial class TransportTests
                 "/api/health" => "{\"status\":\"healthy\",\"message\":\"ready\",\"version\":\"1\",\"timestamp\":\"2026-11-02T00:00:00.000Z\"}",
                 "/api/status" => "{\"status\":\"ready\",\"message\":\"ready\",\"version\":\"1\",\"features\":{\"semanticContent\":\"ready\",\"collaboration\":\"ready\"}}",
                 "/api/users/me" => "{\"did\":\"did:web:example.org:users:u\",\"email\":null,\"name\":null,\"image\":null,\"domain\":\"example.org\"}",
-                "/api/tokens/media" => "{\"token\":\"media-token\"}",
                 "/.well-known/oauth-protected-resource" => "{\"resource\":\"http://unit.test\",\"authorization_servers\":[],\"bearer_methods_supported\":[]}",
                 "/resources/r1/jsonld" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
                 "/resources/r1/annotations" => "{\"annotations\":[],\"total\":0}",
@@ -2075,7 +2125,6 @@ public sealed partial class TransportTests
         Assert.Equal("healthy", (await transport.HealthCheckAsync()).Status);
         Assert.Equal("ready", (await transport.GetStatusAsync()).Status);
         Assert.Equal("example.org", (await transport.GetCurrentUserAsync()).Domain);
-        Assert.Equal("media-token", (await transport.GetMediaTokenAsync(ResourceId.Parse("r1"))).Token);
         Assert.Equal("http://unit.test", (await transport.GetProtectedResourceMetadataAsync()).Resource);
         using var content = new HttpContentTransport(transport);
         Assert.Equal("one", (await content.GetResourceGraphAsync(ResourceId.Parse("r1"))).Resource.Name);

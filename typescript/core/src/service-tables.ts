@@ -1104,7 +1104,7 @@ export const EMBEDDING_REQUESTS: tables['EmbeddingRequests'] = {
 /** protocol/specs/src/gateway/media-token.json, as `GatewayMediaToken` types it. */
 export const GATEWAY_MEDIA_TOKEN: tables['GatewayMediaToken'] = {
   $comment:
-    "The media token (the `mediaToken` scheme of the gateway's document): what `POST /api/tokens/media` answers, and the one credential `GET /api/resources/{id}` takes in its `token` query parameter. It is a JSON Web Token with `header`, signed by HS256 with the first key of the gateway's `JWT_SECRET` ring, which signs nothing else; it is accepted under any key of the ring. Its claims are `claims`, with `{domain}` the domain the gateway's document names and `{resourceId}` the resource it was asked for, and `iat`, the second it was minted, and `exp`, `lifetimeSeconds` later. The gateway accepts one with no leeway on `exp`, whose `purpose`, `iss` and `sub` are these, and `sub` the resource the path names; anything else is refused (definitions/tables/gateway/messages.ml, `refused-media-token`), and anywhere else a media token is no credential.",
+    "The media token (the `mediaToken` scheme of the gateway's document): what `POST /api/tokens/media` answers, and the one credential `GET /api/resources/{id}` takes in its `token` query parameter. It is a JSON Web Token with `header`, signed by HS256 with the first key of the gateway's `JWT_SECRET` ring, which signs nothing else; it is accepted under any key of the ring. Its claims are `claims`, with `{domain}` the domain the gateway's document names, `{resourceId}` the resource it was asked for and `{checksum}` the checksum of the one file of it that it was asked for, and `iat`, the second it was minted, and `exp`, `lifetimeSeconds` later. The gateway accepts one with no leeway on `exp`, whose `purpose`, `iss`, `sub` and `checksum` are these, `sub` the resource the path names and `checksum` the one the query names; anything else is refused (definitions/tables/gateway/messages.ml, `refused-media-token`), and anywhere else a media token is no credential.",
   header: {
     alg: 'HS256',
     typ: 'JWT',
@@ -1113,8 +1113,9 @@ export const GATEWAY_MEDIA_TOKEN: tables['GatewayMediaToken'] = {
     purpose: 'media',
     iss: '{domain}',
     sub: '{resourceId}',
+    checksum: '{checksum}',
   },
-  lifetimeSeconds: 300,
+  lifetimeSeconds: 3600,
 };
 
 /** protocol/specs/src/gateway/messages.json, as `GatewayMessages` types it. */
@@ -1140,7 +1141,7 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
       name: 'refused-media-token',
       status: HttpStatus(401),
       situation:
-        'A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base, of another resource, or not one.',
+        'A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base, of another resource, of another file than the read names or on a read that names none, or not one.',
       error: 'Invalid media token',
     },
     {

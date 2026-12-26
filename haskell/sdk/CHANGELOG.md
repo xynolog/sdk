@@ -179,13 +179,12 @@ the coming release's, and gathers its changes as they land.
   `YieldCreateCommand` and `ResourceCreatedPayload` gain the member, so a record
   of any of them built whole states it.
 - **Breaking:** a job's status is the job as the queue holds it (protocol#268):
-  `Job.status`, `Job.pollUntilComplete` and its callback give a `Job`, where
-  they gave a `JobStatusResponse`, which is gone. Match it for the state it is
-  in, such as `JobJobComplete`, whose `JobComplete` holds the result. Its id,
-  type, requester and creation time are in its `JobMetadata`, and its
-  `JobParams` are there too. A dispatcher that answers the old shape is
-  refused: a follower that asks one for a job's status ends with a
-  `TransportError`, `error`.
+  `Job.status` gives a `Job`, where it gave a `JobStatusResponse`, which is
+  gone. Match it for the state it is in, such as `JobJobComplete`, whose
+  `JobComplete` holds the result. Its id, type, requester and creation time are
+  in its `JobMetadata`, and its `JobParams` are there too. A dispatcher that
+  answers the old shape is refused: a follower that asks one for a job's status
+  ends with a `TransportError`, `error`.
 - **Breaking:** a `YieldJobDone` states `yieldJobDoneCitations`, those made, and
   `yieldJobDoneCitationsDropped`, those the model wrote that were not
   (protocol#271). A worker that completes a `yield` job states both, and a
@@ -202,11 +201,11 @@ the coming release's, and gathers its changes as they land.
   `OperationName` name the new channels, so a `case` that names every
   constructor of one names those too.
 - `Mark.delegate` and `Yield.delegate` follow `job:conclude` (protocol#273). A
-  cancellation ends the delegation with `JobCancelled` when it is announced,
-  not at the next ask for the job's status. The conclusion of a job whose
-  worker went silent is given as the `job:fail` it stands for: a
-  `JobEventFailed` when the queue will try the job again, and a `JobError` of
-  `JobFailed`, with its `jobErrorFailureClass`, when it will not.
+  cancellation ends the delegation with `JobCancelled` when it is announced.
+  The conclusion of a job whose worker went silent is given as the `job:fail`
+  it stands for: a `JobEventFailed` when the queue will try the job again, and
+  a `JobError` of `JobFailed`, with its `jobErrorFailureClass`, when it will
+  not.
 - **Breaking:** `Worker.commit` sends a batch nobody answered for again, for up
   to two minutes, twice `claimOptionsMarkCommitTimeoutMs`, where it asked
   whether the batch's last annotation was on the record (protocol#302). The new
@@ -338,6 +337,51 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential (protocol#303).
+- **Breaking:** the address a media player, an `<img>` or a download link is
+  given opens one file of a resource (protocol#314). `Auth.mediaUrl` takes the
+  place of `Auth.mediaToken`: it takes the resource and the checksum of the
+  file, and gives a `MediaUrl`, whose `mediaUrlUrl` is the whole address, under
+  the client's base URL, where `Auth.mediaToken` gave a token to make one of. It
+  is good for as long as `mediaUrlExpiresInSeconds` says, counted from when it
+  was asked for, and each call asks for a new one. `AuthNamespaceMediaUrl` takes
+  the place of `AuthNamespaceMediaToken`, and a `GatewayOperations` has a
+  `getMediaUrl` where it had a `getMediaToken`. `MediaTokenRequest` gains its
+  `mediaTokenRequestChecksum`, `MediaTokenResponse` its
+  `mediaTokenResponseExpiresInSeconds`, and `GatewayMediaTokenClaims` its
+  `gatewayMediaTokenClaimsChecksum`, a `GatewayMediaTokenClaimsChecksum`, whose
+  text `gatewayMediaTokenClaimsChecksumText` gives, so a record of any of them
+  built whole states it. It needs a gateway of the same Protocol: an answer that
+  does not say how long its token is good for is refused.
+- **Breaking:** the sdk conformance driver takes `media-url`, with a `resource`
+  and a `checksum`, in place of `media-token`, for Protocol's
+  `sdk/wire/media-url` (protocol#314). `ConformanceStepBackendBackend` gains
+  `ConformanceStepBackendBackendAddressOpened`, and `Xynolog.ServiceTexts` a
+  function for the checksum a media token states,
+  `gatewayMediaTokenClaimsChecksum`.
+- `Mark.delegate` and `Yield.delegate` are told how their job goes, and ask for
+  its status on no timer (protocol#309). They read `job:announce` beside the
+  frames a worker sends, so a job's end is learned though the frame that said it
+  was lost. They ask for the status only where they may have missed something:
+  the stream opened again after a drop, a frame was refused, or the queue let go
+  of the job. An ask that failed and may yet be answered is made again after
+  `jobAskAgainMs`.
+- **Breaking:** the stall deadline of `Yield.delegate` runs only while the job
+  does (protocol#309). A generation that waits for a worker, the first time or
+  to be tried again, is not given up on however long it waits, where one that
+  waited past its deadline was cancelled. So the `jobErrorJobId` of a `JobError`
+  is a `JobId`, where it was a `Maybe JobId`: every one is of a job that has its
+  id.
+- **Breaking:** the `jobStatusPollMs` of `ClientTiming` is `jobAskAgainMs`, and
+  how long `Xynolog.State.Jobs` waits to list again after a failure that may
+  pass, as before (protocol#309).
+
+### Removed
+
+- **Breaking:** `Job.pollUntilComplete`, `JobNamespacePollUntilComplete`,
+  `JobPollOptions`, `Xynolog.Timing`'s `jobPollMs` and `jobPollTimeoutMs`, and
+  the `jobSilenceMs` of `ClientTiming` (protocol#309). `Mark.delegate` and
+  `Yield.delegate` give a job's end when it comes, and `Xynolog.State.Jobs` each
+  change of every job.
 
 ### Fixed
 

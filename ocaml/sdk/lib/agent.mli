@@ -15,6 +15,7 @@ val sign_in :
   timing:Client_timing.transport ->
   service:Service_token.service_token ->
   key:(unit -> string) ->
+  gateway:string ->
   call:
     (sw:Eio.Switch.t ->
     meth:string ->
@@ -29,9 +30,10 @@ val sign_in :
     makes as the same account shares it. The agent signs in with the token it
     holds, and renews by naming the token it holds, so a token that falls due,
     or that the agent and that client are both refused, is renewed for both by
-    one grant. The key source provides HTTP idempotency keys. [timing] bounds
-    the request for who the token is, and steps the session's renewal backoff.
-*)
+    one grant. The key source provides HTTP idempotency keys. [gateway] is the
+    gateway's address, an absolute URL, which [call] sends to as
+    {!Client.connect}'s does. [timing] bounds the request for who the token is,
+    and steps the session's renewal backoff. *)
 
 val did : t -> Identifiers.User_id.t
 val session : t -> Session.t

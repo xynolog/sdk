@@ -13,7 +13,7 @@ use xynolog::errors::DelegationFailure;
 use xynolog::prelude::*;
 use xynolog::testing::{FaultyTransport, TestClient, TestClientOptions, as_id, create_test_client};
 use xynolog::trace::continued;
-use xynolog::types::GenerationJobParams;
+use xynolog::types::{Envelope, GenerationJobParams};
 
 /// The traces two callers work in.
 const ONE: &str = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
@@ -110,15 +110,40 @@ async fn a_stalled_job_is_cancelled_in_the_trace_of_who_followed_it() {
         },
     }))
     .expect("generation params");
-    let followed = rig
-        .client
-        .yield_
-        .delegate(params, Some(5000))
-        .into_future()
-        .with_context(continued(Some(ONE), None))
-        .await;
+    let running: Map<String, Value> = serde_json::from_value(json!({
+        "jobId": "job-1",
+        "job": {
+            "status": "running",
+            "metadata": {
+                "id": "job-1",
+                "type": "yield",
+                "userId": "did:web:example.org:users:alice",
+                "created": "2026-10-01T00:00:00.000Z",
+                "revision": 2,
+                "retryCount": 0,
+                "maxRetries": 1,
+            },
+            "params": { "resourceId": "res-1" },
+            "startedAt": "2026-10-01T00:00:01.000Z",
+            "progress": {},
+        },
+    }))
+    .expect("an announcement");
+    let (followed, ()) = tokio::join!(
+        rig.client
+            .yield_
+            .delegate(params, Some(5000))
+            .into_future()
+            .with_context(continued(Some(ONE), None)),
+        async {
+            settle().await;
+            rig.client
+                .bus()
+                .emit("job:announce", running, Envelope::default());
+        }
+    );
     assert!(
-        matches!(&followed, Err(DelegationFailure::Job(stalled)) if stalled.job_id.as_deref() == Some("job-1")),
+        matches!(&followed, Err(DelegationFailure::Job(stalled)) if stalled.job_id == "job-1"),
         "the job stalls: {followed:?}"
     );
     settle().await;

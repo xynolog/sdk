@@ -211,6 +211,7 @@ describe('BrowseView Component', () => {
   const defaultProps = {
     content: '# Test Content\n\nThis is test markdown content.',
     mimeType: 'text/markdown',
+    checksum: 'c0ffee',
     resourceUri: resourceId('test-resource'),
     annotations: {
       highlights: [],
@@ -857,6 +858,7 @@ describe('BrowseView — beckon:focus is guarded by resourceId', () => {
         translationManager={englishTranslationManager}
         content="hello world"
         mimeType="text/plain"
+        checksum="c0ffee"
         resourceUri={resourceId('res-1')}
         annotations={{
           highlights: [],
@@ -890,6 +892,7 @@ describe('BrowseView — beckon:focus is guarded by resourceId', () => {
         translationManager={englishTranslationManager}
         content="hello world"
         mimeType="text/plain"
+        checksum="c0ffee"
         resourceUri={resourceId('res-1')}
         annotations={{
           highlights: [],

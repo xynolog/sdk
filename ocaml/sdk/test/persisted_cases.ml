@@ -211,6 +211,10 @@ let gateway ~sw ~clock ~who_is =
     | "/api/users/me" ->
         let status, body = who_is (List.assoc "authorization" headers) in
         (status, [], Eio.Flow.string_source body)
+    | "/api/tokens/media" ->
+        ( 200,
+          [],
+          Eio.Flow.string_source {|{"token":"minted","expiresInSeconds":90}|} )
     | _ -> Alcotest.fail ("the gateway is asked for " ^ path)
   in
   let call ~gateway:_ ~sw ~meth ~path ~query ~headers ~body =
@@ -400,8 +404,8 @@ let standing_in ~sw ~clock transport : R.session_factory =
     Client.connect ~client_timing:Client_timing.client_defaults
       ~transport_timing:Client_timing.transport_defaults ?persistence ~sw ~clock
       ~session:credentials ~client_id:registered.id ~key:(fresh_ids ())
-      ~call:(Testing.call transport) ~global:Bus_registry.bridged_channels
-      ~on_event:ignore ()
+      ~gateway:Unread_gateway.address ~call:(Testing.call transport)
+      ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
   Ok
     ( State_units.Session.make ~validate:false ~id:registered.id
@@ -531,6 +535,32 @@ let forget (row : T.forget_item) () =
     match row.by with
     | Sign_in -> Some (sign_in ~access:"new" ~refresh:"refresh-new" None)
     | _ -> None)
+
+(* The client the registry's HTTP factory makes gives the address of a file
+   under the address of the knowledge base's gateway. *)
+let address () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let storage = Table_storage.make (Hashtbl.create 8) in
+  store_signed_in storage Named (unexpired 1);
+  let gateway = gateway ~sw ~clock ~who_is:(fun _ -> names) in
+  let ((_, client) as made) =
+    session_over ~sw ~clock ~gateway ~issuer:renews storage
+  in
+  let given =
+    Client.Auth.media_url client
+      (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+      "checksum-1"
+  in
+  finish made;
+  Alcotest.(check (option string))
+    "the address"
+    (Some
+       "http://localhost:4010/api/resources/res-1?checksum=checksum-1&token=minted")
+    (Option.map
+       (fun (address : Records.Media_url.t) -> address.url)
+       (Result.to_option given))
 
 (* ---- startup ---- *)
 
@@ -834,6 +864,10 @@ let () =
         (fun row -> row.why);
       cases "resumeFrom" session_persisted_cases.resume_from resume_from
         (fun row -> row.why);
+      ( "gateway's address",
+        [
+          Alcotest.test_case "the address of a file is under it" `Quick address;
+        ] );
       ( "refused write",
         [
           Alcotest.test_case "leaves the keeping and its forget working" `Quick

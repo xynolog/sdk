@@ -294,11 +294,11 @@ func TestASearchThatIsAbandonedIsLetGo(t *testing.T) {
 	})
 }
 
-// everyJob is a unit of every job over transport, whose client waits poll
+// everyJob is a unit of every job over transport, whose client waits askAgain
 // before it lists again, and how many listings it has begun.
-func everyJob(t *testing.T, transport *xynologtest.FaultyTransport, poll time.Duration) (unit *state.JobsStateUnit, listings func() int) {
+func everyJob(t *testing.T, transport *xynologtest.FaultyTransport, askAgain time.Duration) (unit *state.JobsStateUnit, listings func() int) {
 	timing := xynolog.DefaultClientTiming()
-	timing.JobStatusPoll = poll
+	timing.JobAskAgain = askAgain
 	made := xynologtest.NewTestClient(xynologtest.TestClientConfig{Transport: transport, Timing: timing})
 	unit = state.NewJobsStateUnit(made.Client, nil)
 	t.Cleanup(func() {
@@ -339,7 +339,7 @@ func TestTheJobsAreListedOnceTheStreamOpens(t *testing.T) {
 	})
 }
 
-func TestTheJobsAreListedAgainAfterTheClientsOwnPoll(t *testing.T) {
+func TestTheJobsAreListedAgainAfterTheClientsOwnWait(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels})
 		transport.RefuseWhen(nobodyThere)
@@ -349,11 +349,11 @@ func TestTheJobsAreListedAgainAfterTheClientsOwnPoll(t *testing.T) {
 		}
 		time.Sleep(17*time.Second - time.Millisecond)
 		if got := listings(); got != 1 {
-			t.Fatalf("%d listings were begun before the poll was over", got)
+			t.Fatalf("%d listings were begun before the wait was over", got)
 		}
 		time.Sleep(time.Millisecond)
 		if got := listings(); got != 2 {
-			t.Fatalf("%d listings were begun by the end of the poll", got)
+			t.Fatalf("%d listings were begun by the end of the wait", got)
 		}
 	})
 }

@@ -74,8 +74,9 @@ type ContentTransport interface {
 type GatewayOperations interface {
 	// GetCurrentUser is who the gateway says this client's token is.
 	GetCurrentUser(ctx context.Context) (api.UserResponse, error)
-	// GetMediaToken is a token for reading a resource's media.
-	GetMediaToken(ctx context.Context, resource api.ResourceId) (api.MediaTokenResponse, error)
+	// GetMediaUrl is an address that opens one file of resource by itself, the
+	// one that has checksum, and how long it is good for.
+	GetMediaUrl(ctx context.Context, resource api.ResourceId, checksum string) (api.MediaUrl, error)
 	// GetProtectedResourceMetadata is the gateway's OAuth protected resource
 	// metadata.
 	GetProtectedResourceMetadata(ctx context.Context) (api.ProtectedResourceMetadata, error)
@@ -789,22 +790,24 @@ func (t *HTTPTransport) GetCurrentUser(ctx context.Context) (api.UserResponse, e
 	return answer[api.UserResponse](ctx, t.shared, t.operation(RouteGetCurrentUser, true))
 }
 
-// GetMediaToken is a token for reading a resource's media.
-func (t *HTTPTransport) GetMediaToken(ctx context.Context, resource api.ResourceId) (api.MediaTokenResponse, error) {
+// GetMediaUrl is where a reader that sends no bearer, such as a page's <img>,
+// reads the file of resource that has checksum
+// (getResourceRepresentationWithMediaToken): an address under this transport's
+// base URL, with the token the gateway mints for that file.
+func (t *HTTPTransport) GetMediaUrl(ctx context.Context, resource api.ResourceId, checksum string) (api.MediaUrl, error) {
 	spec := t.operation(RouteCreateMediaToken, true)
-	body, err := jsonBody(api.MediaTokenRequest{ResourceId: resource})
+	body, err := jsonBody(api.MediaTokenRequest{ResourceId: resource, Checksum: checksum})
 	if err != nil {
-		return api.MediaTokenResponse{}, t.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("a media token request that does not serialize: %v", err), api.TransportErrorCodeError))
+		return api.MediaUrl{}, t.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("a media token request that does not serialize: %v", err), api.TransportErrorCodeError))
 	}
 	spec.body, spec.contentType = body, routeCreateMediaTokenSends
-	return answer[api.MediaTokenResponse](ctx, t.shared, spec)
-}
-
-// MediaURL is where a reader that sends no bearer, such as a page's <img>,
-// reads resource's representation: getResourceRepresentationWithMediaToken,
-// with a token GetMediaToken gave for that resource.
-func (t *HTTPTransport) MediaURL(resource api.ResourceId, token api.MediaTokenResponse) string {
-	return t.shared.baseURL + resourcepath.Of(RouteGetResourceRepresentationWithMediaToken.Path, resource) + "?" + url.Values{MediaTokenQuery: {token.Token}}.Encode()
+	minted, err := answer[api.MediaTokenResponse](ctx, t.shared, spec)
+	if err != nil {
+		return api.MediaUrl{}, err
+	}
+	path := resourcepath.Of(RouteGetResourceRepresentationWithMediaToken.Path, resource)
+	query := url.Values{queryChecksum: {checksum}, MediaTokenQuery: {minted.Token}}
+	return api.MediaUrl{Url: t.shared.baseURL + path + "?" + query.Encode(), ExpiresInSeconds: minted.ExpiresInSeconds}, nil
 }
 
 // GetProtectedResourceMetadata is the gateway's OAuth protected resource

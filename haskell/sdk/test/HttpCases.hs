@@ -7,7 +7,7 @@ import Control.Concurrent (threadDelay)
 import Control.Concurrent.Async (async, cancel, race, wait, withAsync)
 import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, bracket_, finally, onException, try)
-import Control.Monad (forM, forM_, forever, unless, void, when)
+import Control.Monad (forM, forM_, forever, replicateM, unless, void, when)
 import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), eitherDecode, eitherDecodeStrict', encode, fromJSON, object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
@@ -602,7 +602,6 @@ httpCases root protocol samples = do
             Nothing -> ioError (userError "HTTP client has no auth namespace")
             Just auth -> do
               Auth.me auth >>= require "typed current user changed" . (== fromFixture "UserResponse")
-              Auth.mediaToken auth resource >>= require "typed media token changed" . (== fromFixture "MediaTokenResponse")
               Auth.protectedResourceMetadata auth >>= require "protected metadata changed" . (== fromFixture "ProtectedResourceMetadata")
           case Client.system client of
             Nothing -> ioError (userError "HTTP client has no system namespace")
@@ -934,6 +933,7 @@ httpCases root protocol samples = do
       reach peer "the client's disposal"
       Client.dispose client
       _ <- awaitState peer (\value -> length (values "subscriptions" value) == count "disconnected" value)
+      mediaUrlCases peer (options pool)
       credentialCases peer (options pool) supplied renewals clock waits
       recoveryCases peer (options pool) clock waits
       pure ()
@@ -1503,6 +1503,27 @@ httpFaults peer http client resource clock waits = do
     cancel reader
     _ <- awaitState peer ((== 1) . count "bodyClosed")
     pure ()
+
+-- | The address that opens one file of a resource: what the gateway is asked for it, what it is made of, that it is
+-- another each time, and that it is read with nothing beside it.
+mediaUrlCases :: Peer -> Http.HttpOptions -> IO ()
+mediaUrlCases peer options = do
+  reach peer "the address of one file"
+  before <- length . values "requests" <$> readState peer
+  given <- bracket (Http.newHttpTransport options {Http.httpBaseUrl = peerOrigin peer <> "/"}) Http.dispose $ \http ->
+    replicateM 2 (Auth.mediaUrl (Auth.newAuth (Http.gateway http)) (identified (mkResourceId "added_to-1")) askedChecksum)
+  asked <- drop before . values "requests" <$> readState peer
+  let mints = [(field "method" request, field "body" request) | request <- asked, field "path" request == Just (String (Routes.routePath Routes.CreateMediaToken))]
+  require
+    ("each address was not asked for with its resource and its checksum: " ++ show mints)
+    (mints == replicate 2 (Just (String "POST"), Just (object ["resourceId" .= String "added_to-1", "checksum" .= askedChecksum])))
+  let made token = MediaUrl {mediaUrlUrl = peerOrigin peer <> "/api/resources/added_to-1?checksum=" <> encodedChecksum <> "&token=" <> token, mediaUrlExpiresInSeconds = 90}
+  require
+    ("an address is not the base URL's, with its resource, its checksum and its own token, for as long as the gateway said: " ++ show given)
+    (given == [made "a%26b%3Dc%2Bd1", made "a%26b%3Dc%2Bd2"])
+  forM_ given $ \address -> do
+    opened <- parseRequest (Text.unpack (mediaUrlUrl address)) >>= \reading -> httpLbs reading (peerControl peer)
+    require ("an address did not open its file: " ++ show (responseStatus opened)) (responseBody opened == "the one file")
 
 credentialCases :: Peer -> Http.HttpOptions -> TVar (Maybe Text) -> IORef [Text] -> TVar Integer -> TVar (Set.Set Integer) -> IO ()
 credentialCases peer options supplied renewals clock waits = do

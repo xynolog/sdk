@@ -973,6 +973,12 @@ let gateway_media_token_claims_sub ~resource_id =
   "Its claims beside `iat` and `exp`, each filled as the table says. \
    protocol/specs/src/gateway/media-token.json, /claims/sub."]
 
+let gateway_media_token_claims_checksum ~checksum =
+  String.concat "" [ checksum ]
+[@@ocaml.doc
+  "Its claims beside `iat` and `exp`, each filled as the table says. \
+   protocol/specs/src/gateway/media-token.json, /claims/checksum."]
+
 let gateway_messages_messages_no_credential () = "Unauthorized"
 [@@ocaml.doc
   "A protected operation, asked with no credential: no `Authorization` header, \
@@ -988,7 +994,8 @@ let gateway_messages_messages_refused_token () = "Invalid token"
 let gateway_messages_messages_refused_media_token () = "Invalid media token"
 [@@ocaml.doc
   "A media token `GET /api/resources/\\{id\\}` does not accept: expired, of \
-   another knowledge base, of another resource, or not one. \
+   another knowledge base, of another resource, of another file than the read \
+   names or on a read that names none, or not one. \
    protocol/specs/src/gateway/messages.json, /messages/2/error."]
 
 let gateway_messages_messages_refusal_rate () =

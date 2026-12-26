@@ -16,14 +16,11 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.serializer
 import okhttp3.Request
@@ -51,7 +48,6 @@ import xynolog.http.HttpTransport
 import xynolog.http.SecretCredential
 import xynolog.http.ServiceToken
 import xynolog.http.signInDevice
-import xynolog.identifiers.JobId
 import xynolog.jobs.JOB_CLAIM_CHANNELS
 import xynolog.jobs.running
 import xynolog.live.KbWorld
@@ -74,7 +70,6 @@ import xynolog.signin.SCRIPT_CLIENT_ID
 import xynolog.testing.FaultyTransport
 import xynolog.testing.REFUSE_UNSCRIPTED
 import xynolog.testing.Respond
-import xynolog.transport.Frame
 import xynolog.types.AccessToken
 import xynolog.types.ClaimOptions
 import xynolog.types.ConnectionState
@@ -82,8 +77,6 @@ import xynolog.types.DiscoveredKB
 import xynolog.types.DiscoveryManaged
 import xynolog.types.DiscoveryRead
 import xynolog.types.DiscoveryUnchanged
-import xynolog.types.HighlightingJobParams
-import xynolog.types.Job
 import xynolog.types.JobFilter
 import xynolog.types.JobProgress
 import xynolog.types.RetryBudget
@@ -614,58 +607,6 @@ private suspend fun saveDebounce(given: ClientClockCasesGiven?, bench: Bench): S
     )
 }
 
-private val JOB_RUNNING: JsonElement =
-    Json.parseToJsonElement("""{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}""")
-
-private val PROGRESSED: JsonObject =
-    Json.parseToJsonElement("""{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":10,"progress":{"percentage":10}}""").jsonObject
-
-private suspend fun jobFollower(given: ClientClockCasesGiven?, bench: Bench): Subject {
-    // A job queue with one job, `job-1`, which it creates when asked and says is running whenever it is asked.
-    val queue = Respond { operation, payload ->
-        when (operation) {
-            "job:create" -> JsonObject(mapOf("jobId" to JsonPrimitive("job-1")))
-            "job:status-requested" -> JOB_RUNNING
-            else -> REFUSE_UNSCRIPTED.respond(operation, payload)
-        }
-    }
-    val transport = bench.held(FaultyTransport(BRIDGED_CHANNELS, emptyList(), queue, bench.context))
-    val gateway = Recording()
-    val client = bench.held(XynologClient(transport, gateway, gateway, ClientTiming(), null, bench.context, bench.clock))
-    bench.work.launch { client.mark.delegate(RESOURCE, HighlightingJobParams()).collect {} }
-    return Subject({ transport.requestLog.count { it.channel == "job:status-requested" } }, { transport.deliver(Frame("job:report-progress", PROGRESSED)) })
-}
-
-/** A client's poll of `job-1`, naming no interval and no limit, over a job queue that says the job is running whenever it is asked. */
-private fun jobPolled(bench: Bench): Pair<FaultyTransport, Deferred<Job>> {
-    val queue = Respond { operation, payload -> if (operation == "job:status-requested") JOB_RUNNING else REFUSE_UNSCRIPTED.respond(operation, payload) }
-    val transport = bench.held(FaultyTransport(BRIDGED_CHANNELS, emptyList(), queue, bench.context))
-    val gateway = Recording()
-    val client = bench.held(XynologClient(transport, gateway, gateway, ClientTiming(), null, bench.context, bench.clock))
-    return transport to bench.work.async { client.job.pollUntilComplete(JobId("job-1")) }
-}
-
-private suspend fun jobPoll(given: ClientClockCasesGiven?, bench: Bench): Subject {
-    val (transport, _) = jobPolled(bench)
-    return Subject({ transport.requestLog.count { it.channel == "job:status-requested" } }, null)
-}
-
-private suspend fun jobPollTimeout(given: ClientClockCasesGiven?, bench: Bench): Subject {
-    val (_, polling) = jobPolled(bench)
-    return Subject(
-        {
-            if (!polling.isCompleted) {
-                0
-            } else {
-                val failure = polling.getCompletionExceptionOrNull()
-                assertTrue(failure is BusRequestError && failure.reason == BusRequestErrorCode.Timeout, "the poll ended otherwise: $failure")
-                1
-            }
-        },
-        null,
-    )
-}
-
 /** How this SDK builds each subject the table names. */
 private val SUBJECTS: Map<ClientClockCasesSubject, suspend (ClientClockCasesGiven?, Bench) -> Subject> = mapOf(
     ClientClockCasesSubject.RefusedStream to ::refusedStream,
@@ -680,13 +621,10 @@ private val SUBJECTS: Map<ClientClockCasesSubject, suspend (ClientClockCasesGive
     ClientClockCasesSubject.Discovery to ::discovery,
     ClientClockCasesSubject.InvalidationWindow to ::invalidationWindow,
     ClientClockCasesSubject.SaveDebounce to ::saveDebounce,
-    ClientClockCasesSubject.JobFollower to ::jobFollower,
     ClientClockCasesSubject.UnansweredRequest to ::unansweredRequest,
     ClientClockCasesSubject.UnansweredEmit to ::unansweredEmit,
     ClientClockCasesSubject.RefusedBusRequest to ::refusedBusRequest,
     ClientClockCasesSubject.TimedOutBusRequest to ::timedOutBusRequest,
-    ClientClockCasesSubject.JobPoll to ::jobPoll,
-    ClientClockCasesSubject.JobPollTimeout to ::jobPollTimeout,
     ClientClockCasesSubject.RefusedAgentSignIn to ::refusedAgentSignIn,
     ClientClockCasesSubject.UnreachableAgentSignIn to ::unreachableAgentSignIn,
     ClientClockCasesSubject.RefusedAgentGrant to ::refusedAgentGrant,

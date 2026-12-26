@@ -322,7 +322,8 @@ class Live:
         return None
 
     async def yield_delegate(self, _: int, args: Arguments) -> JsonValue:
-        """A `yield` job of the `params` it is created with, whose follower gives up on it after `stallDeadlineMs` of silence."""
+        """A `yield` job of the `params` it is created with, whose follower gives up on it once it has run in silence for
+        `stallDeadlineMs`."""
         client = self._opened()
         observer = self._free(args)
         try:

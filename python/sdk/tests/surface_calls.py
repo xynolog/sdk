@@ -473,14 +473,6 @@ def job_status(client: Client, args: Args) -> Awaitable[object] | None:
     return client.job.status(job_id=given(args, "jobId", JOB_ID))
 
 
-def job_poll_until_complete(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.job.poll_until_complete(
-        job_id=given(args, "jobId", JOB_ID),
-        every_ms=member(args, "options", "everyMs", INT),
-        within_ms=member(args, "options", "withinMs", INT),
-    )
-
-
 def job_list(client: Client, args: Args) -> Awaitable[object] | None:
     return client.job.list(page=given(args, "page", JOB_LIST_REQUEST))
 
@@ -540,8 +532,8 @@ def auth_me(client: Client, args: Args) -> Awaitable[object] | None:
     return client.auth.me()
 
 
-def auth_media_token(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.auth.media_token(resource_id=given(args, "resourceId", RESOURCE_ID))
+def auth_media_url(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.auth.media_url(resource_id=given(args, "resourceId", RESOURCE_ID), checksum=given(args, "checksum", STR))
 
 
 def auth_protected_resource_metadata(client: Client, args: Args) -> Awaitable[object] | None:
@@ -619,7 +611,6 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("beckon", "hover"): beckon_hover,
     ("beckon", "sparkle"): beckon_sparkle,
     ("job", "status"): job_status,
-    ("job", "pollUntilComplete"): job_poll_until_complete,
     ("job", "list"): job_list,
     ("job", "cancel"): job_cancel,
     ("job", "claim"): job_claim,
@@ -628,7 +619,7 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("conversation", "returnTool"): conversation_return_tool,
     ("conversation", "endRun"): conversation_end_run,
     ("auth", "me"): auth_me,
-    ("auth", "mediaToken"): auth_media_token,
+    ("auth", "mediaUrl"): auth_media_url,
     ("auth", "protectedResourceMetadata"): auth_protected_resource_metadata,
     ("system", "healthCheck"): system_health_check,
     ("system", "status"): system_status,

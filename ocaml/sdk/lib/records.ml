@@ -868,28 +868,6 @@ module Job_failure = struct
         ]
 end
 
-module Job_poll_options = struct
-  type t = { every_ms : int option; within_ms : int option }
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* every_ms = optional int "everyMs" members in
-        let* within_ms = optional int "withinMs" members in
-        Ok { every_ms; within_ms }
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun value ->
-      write
-        [
-          ("everyMs", Option.map json_int value.every_ms);
-          ("withinMs", Option.map json_int value.within_ms);
-        ]
-end
-
 module Job_reached = struct
   type t = {
     completed_units : string list option;
@@ -984,6 +962,28 @@ module Match_search_options = struct
         [
           ("limit", Option.map json_int value.limit);
           ("useSemanticScoring", Option.map json_bool value.use_semantic_scoring);
+        ]
+end
+
+module Media_url = struct
+  type t = { url : string; expires_in_seconds : int }
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* url = required string "url" members in
+        let* expires_in_seconds = required int "expiresInSeconds" members in
+        Ok { url; expires_in_seconds }
+    | _ -> malformed ""
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("url", Some (json_string value.url));
+          ("expiresInSeconds", Some (json_int value.expires_in_seconds));
         ]
 end
 
@@ -4831,17 +4831,24 @@ module Match_resources_request = struct
 end
 
 module Media_token_request = struct
-  type t = { resource_id : string }
+  type t = { resource_id : string; checksum : string }
 
   let project fields =
     let reader = start fields in
-    { resource_id = required reader string "resourceId" }
+    {
+      resource_id = required reader string "resourceId";
+      checksum = required reader string "checksum";
+    }
 
   let of_model (model : [ `MediaTokenRequest ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
-    write [ ("resourceId", Some (json_string value.resource_id)) ]
+    write
+      [
+        ("resourceId", Some (json_string value.resource_id));
+        ("checksum", Some (json_string value.checksum));
+      ]
 
   let to_model value =
     Models.decode Models.media_token_request
@@ -4849,16 +4856,24 @@ module Media_token_request = struct
 end
 
 module Media_token_response = struct
-  type t = { token : string }
+  type t = { token : string; expires_in_seconds : int }
 
   let project fields =
     let reader = start fields in
-    { token = required reader string "token" }
+    {
+      token = required reader string "token";
+      expires_in_seconds = required reader int "expiresInSeconds";
+    }
 
   let of_model (model : [ `MediaTokenResponse ] Models.t) =
     project (fields_of (Models.json model))
 
-  let to_json (value : t) = write [ ("token", Some (json_string value.token)) ]
+  let to_json (value : t) =
+    write
+      [
+        ("token", Some (json_string value.token));
+        ("expiresInSeconds", Some (json_int value.expires_in_seconds));
+      ]
 
   let to_model value =
     Models.decode Models.media_token_response
@@ -19918,6 +19933,7 @@ module Conformance_step_backend = struct
       | Conversation_run
       | Uploaded
       | Added
+      | Address_opened
       | Refuse
       | Unanswered
       | Answer_lost
@@ -19942,6 +19958,7 @@ module Conformance_step_backend = struct
       | Conversation_run -> "conversation-run"
       | Uploaded -> "uploaded"
       | Added -> "added"
+      | Address_opened -> "address-opened"
       | Refuse -> "refuse"
       | Unanswered -> "unanswered"
       | Answer_lost -> "answer-lost"
@@ -19966,6 +19983,7 @@ module Conformance_step_backend = struct
       | "conversation-run" -> Some Conversation_run
       | "uploaded" -> Some Uploaded
       | "added" -> Some Added
+      | "address-opened" -> Some Address_opened
       | "refuse" -> Some Refuse
       | "unanswered" -> Some Unanswered
       | "answer-lost" -> Some Answer_lost
@@ -22776,6 +22794,7 @@ module Conformance_step = struct
                   Text_value "conversation-run";
                   Text_value "uploaded";
                   Text_value "added";
+                  Text_value "address-opened";
                   Text_value "refuse";
                   Text_value "unanswered";
                   Text_value "answer-lost";

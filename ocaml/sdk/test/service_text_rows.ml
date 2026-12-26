@@ -1320,6 +1320,17 @@ let rows : row list =
           ~resource_id:"{resourceId}";
     };
     {
+      function_ = "gateway_media_token_claims_checksum";
+      table = "gateway/media-token.json";
+      json =
+        Xynolog.Service_tables.Gateway_media_token.t_json
+          Xynolog.Service_tables.Gateway_media_token.table;
+      place = [ "claims"; "checksum" ];
+      filled =
+        Xynolog.Service_texts.gateway_media_token_claims_checksum
+          ~checksum:"{checksum}";
+    };
+    {
       function_ = "gateway_messages_messages_no_credential";
       table = "gateway/messages.json";
       json =

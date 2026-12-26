@@ -2,8 +2,10 @@
    client secret form as the SDK posts it
    (generated/.../ServiceProof.hs): [secretProof], of the account's id and
    secret, the form's members in order, each fixed member the word of its
-   generated constructor. And the media type of each text a model is given
-   (generated/.../GivenTextFormat.hs). *)
+   generated constructor. The media type of each text a model is given
+   (generated/.../GivenTextFormat.hs). And each query parameter, a
+   credential's by its security scheme
+   (generated/.../GatewayQueryParameter.hs). *)
 
 module H = Haskell_syntax
 
@@ -142,5 +144,28 @@ let given_text_format (m : Model.t) =
                       m.given_text_formats;
                 };
             ];
+        };
+  }
+
+let query_parameters (m : Model.t) =
+  {
+    Output.path =
+      "haskell/sdk/generated/Xynolog/Internal/Generated/GatewayQueryParameter.hs";
+    text =
+      H.text
+        {
+          banner =
+            Banner.lines ~from_:"protocol/specs/src/openapi.json and its paths"
+              __FILE__;
+          extensions = [ "OverloadedStrings" ];
+          name = "Xynolog.Internal.Generated.GatewayQueryParameter";
+          imports = [ H.import "Data.ByteString" ~items:[ Plain "ByteString" ] ];
+          body =
+            List.map
+              (fun (called, name) ->
+                H.value
+                  ("query" ^ Text.pascal called)
+                  (T_name "ByteString") (Str name))
+              (Model.query_parameters m);
         };
   }

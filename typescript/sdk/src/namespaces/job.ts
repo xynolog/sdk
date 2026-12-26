@@ -1,7 +1,6 @@
 import type { Observable } from 'rxjs';
 import type {
   Bus,
-  ClientTiming,
   EventBus,
   EventMap,
   Job as QueuedJob,
@@ -10,12 +9,7 @@ import type {
   JobListResponse,
   Refused,
 } from '@xynolog/core';
-import type { ClaimOptions, ITransport, JobPollOptions } from '@xynolog/core';
-import {
-  BusRequestError,
-  JOB_POLL_MS,
-  JOB_POLL_TIMEOUT_MS,
-} from '@xynolog/core';
+import type { ClaimOptions, ITransport } from '@xynolog/core';
 import { ClaimsObservable } from '../claims';
 import type { JobNamespace } from './surface';
 
@@ -24,7 +18,6 @@ export class Job implements JobNamespace {
     private readonly transport: ITransport,
     private readonly wire: Bus,
     private readonly bus: EventBus,
-    private readonly timing: ClientTiming,
   ) {}
 
   /**
@@ -74,46 +67,6 @@ export class Job implements JobNamespace {
   async status(jobId: JobId): Promise<QueuedJob> {
     return (await this.wire.request('job:status-requested', { jobId }))
       .response;
-  }
-
-  async pollUntilComplete(
-    jobId: JobId,
-    options?: JobPollOptions,
-    onStatus?: (job: QueuedJob) => void,
-  ): Promise<QueuedJob> {
-    const interval = options?.everyMs ?? JOB_POLL_MS;
-    const timeout = options?.withinMs ?? JOB_POLL_TIMEOUT_MS;
-    const due = Date.now() + timeout;
-    const timedOut = () =>
-      new BusRequestError(
-        `Job polling timed out after ${timeout}ms`,
-        'bus.timeout',
-        { jobId },
-      );
-
-    while (true) {
-      const left = due - Date.now();
-      if (left <= 0) throw timedOut();
-      // The limit counts the asks too: one still unanswered at it fails there.
-      const { response: job } = await this.wire.request(
-        'job:status-requested',
-        { jobId },
-        Math.min(left, this.timing.busRequestTimeoutMs),
-      );
-      onStatus?.(job);
-      if (
-        job.status === 'complete' ||
-        job.status === 'failed' ||
-        job.status === 'cancelled'
-      ) {
-        return job;
-      }
-      const waitLeft = due - Date.now();
-      if (waitLeft <= 0) throw timedOut();
-      await new Promise((resolve) =>
-        setTimeout(resolve, Math.min(interval, waitLeft)),
-      );
-    }
   }
 
   /**

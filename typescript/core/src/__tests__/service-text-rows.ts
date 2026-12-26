@@ -123,6 +123,7 @@ import {
   dispatcherMessagesErrorsPresumedDead,
   gatewayMediaTokenClaimsIss,
   gatewayMediaTokenClaimsSub,
+  gatewayMediaTokenClaimsChecksum,
   gatewayMessagesMessagesNoCredential,
   gatewayMessagesMessagesRefusedToken,
   gatewayMessagesMessagesRefusedMediaToken,
@@ -1260,6 +1261,12 @@ export const ROWS: readonly Row[] = [
     table: 'gateway/media-token.json',
     place: ['claims', 'sub'],
     filled: gatewayMediaTokenClaimsSub({ resourceId: '{resourceId}' }),
+  },
+  {
+    function: 'gatewayMediaTokenClaimsChecksum',
+    table: 'gateway/media-token.json',
+    place: ['claims', 'checksum'],
+    filled: gatewayMediaTokenClaimsChecksum({ checksum: '{checksum}' }),
   },
   {
     function: 'gatewayMessagesMessagesNoCredential',

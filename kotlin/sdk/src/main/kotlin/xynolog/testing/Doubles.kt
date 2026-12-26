@@ -32,7 +32,7 @@ import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.HealthResponse
-import xynolog.types.MediaTokenResponse
+import xynolog.types.MediaUrl
 import xynolog.types.Opening
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
@@ -358,7 +358,7 @@ public class InMemoryContent : ContentTransport {
  */
 public class StubGateway : GatewayOperations {
     private var currentUser: UserResponse? = null
-    private var mediaToken: MediaTokenResponse? = null
+    private var mediaUrl: MediaUrl? = null
     private var protectedResourceMetadata: ProtectedResourceMetadata? = null
     private var health: HealthResponse? = null
     private var status: StatusResponse? = null
@@ -368,8 +368,8 @@ public class StubGateway : GatewayOperations {
     /** What `getCurrentUser` answers. */
     public fun currentUser(answer: UserResponse): Unit = synchronized(this) { currentUser = answer }
 
-    /** What `getMediaToken` answers, of any resource. */
-    public fun mediaToken(answer: MediaTokenResponse): Unit = synchronized(this) { mediaToken = answer }
+    /** What `getMediaUrl` answers, of any file of any resource. */
+    public fun mediaUrl(answer: MediaUrl): Unit = synchronized(this) { mediaUrl = answer }
 
     /** What `getProtectedResourceMetadata` answers. */
     public fun protectedResourceMetadata(answer: ProtectedResourceMetadata): Unit = synchronized(this) { protectedResourceMetadata = answer }
@@ -380,11 +380,11 @@ public class StubGateway : GatewayOperations {
     /** What `getStatus` answers. */
     public fun status(answer: StatusResponse): Unit = synchronized(this) { status = answer }
 
-    /** Every operation called, in order: its name and, when it has one, the resource it was called for (`getMediaToken res-1`). */
+    /** Every operation called, in order: its name and, when it is of a file, the file's resource and its checksum (`getMediaUrl res-1 9f86d081`). */
     public val calls: List<String> get() = synchronized(this) { made.toList() }
 
-    private fun <T : Any> answered(operation: String, scripted: () -> T?, of: ResourceId? = null): T = synchronized(this) {
-        made += if (of == null) operation else "$operation ${of.value}"
+    private fun <T : Any> answered(operation: String, scripted: () -> T?, vararg of: String): T = synchronized(this) {
+        made += listOf(operation, *of).joinToString(" ")
         scripted() ?: throw TransportError(TransportErrorCode.Error, "StubGateway: not scripted: $operation")
     }
 
@@ -392,10 +392,10 @@ public class StubGateway : GatewayOperations {
 
     override fun getCurrentUserFuture(): CompletableFuture<UserResponse> = scope.futureOf { getCurrentUser() }
 
-    override suspend fun getMediaToken(resourceId: ResourceId): MediaTokenResponse = answered("getMediaToken", { mediaToken }, resourceId)
+    override suspend fun getMediaUrl(resourceId: ResourceId, checksum: String): MediaUrl = answered("getMediaUrl", { mediaUrl }, resourceId.value, checksum)
 
     @JvmExposeBoxed
-    override fun getMediaTokenFuture(resourceId: ResourceId): CompletableFuture<MediaTokenResponse> = scope.futureOf { getMediaToken(resourceId) }
+    override fun getMediaUrlFuture(resourceId: ResourceId, checksum: String): CompletableFuture<MediaUrl> = scope.futureOf { getMediaUrl(resourceId, checksum) }
 
     override suspend fun getProtectedResourceMetadata(): ProtectedResourceMetadata = answered("getProtectedResourceMetadata", { protectedResourceMetadata })
 

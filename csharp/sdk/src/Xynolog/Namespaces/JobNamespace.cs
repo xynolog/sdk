@@ -1,4 +1,3 @@
-using Xynolog.Errors;
 using Xynolog.Identifiers;
 using Xynolog.Http;
 using Xynolog.Protocol;
@@ -13,16 +12,12 @@ internal sealed class JobNamespace : IJobNamespace
     private readonly Bus wire;
     private readonly EventBus bus;
     private readonly HttpTransport transport;
-    private readonly TimeProvider clock;
-    private readonly CancellationToken closed;
 
     internal JobNamespace(Bus wire, EventBus bus, HttpTransport transport)
     {
         this.wire = wire;
         this.bus = bus;
         this.transport = transport;
-        clock = transport.Clock;
-        closed = transport.Closed;
     }
 
     /// <summary>Claims, for a worker, each job it comes to hold that one of the options' filters accepts, waiting as long as
@@ -70,39 +65,4 @@ internal sealed class JobNamespace : IJobNamespace
     public async Task<bool> CancelAsync(JobId jobId, CancellationToken cancellation = default) =>
         (await wire.RequestAsync(BusOperations.JobCancelRequested, new JobCancelRequest { JobId = jobId },
             cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response.Cancelled;
-
-    /// <summary>Returns the job once it has ended, reporting it as each ask along the way found it. It asks every
-    /// <see cref="JobPollOptions.EveryMs"/>, jobPollMs when the options name none, and fails as timed out at
-    /// <see cref="JobPollOptions.WithinMs"/> from its first ask, jobPollTimeoutMs when they name none.</summary>
-    public async Task<Job> PollUntilCompleteAsync(JobId jobId, JobPollOptions? options = null,
-        Action<Job>? onStatus = null, CancellationToken cancellation = default)
-    {
-        var everyMs = options?.EveryMs ?? Timings.JobPollMs;
-        var limitMs = options?.WithinMs ?? Timings.JobPollTimeoutMs;
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(everyMs, nameof(options));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limitMs, nameof(options));
-        var interval = TimeSpan.FromMilliseconds(everyMs);
-        using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(limitMs), clock);
-        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, closed, cancellation);
-        try
-        {
-            while (true)
-            {
-                waiting.Token.ThrowIfCancellationRequested();
-                var job = await StatusAsync(jobId, waiting.Token).ConfigureAwait(Spawning.Captures);
-                waiting.Token.ThrowIfCancellationRequested();
-                onStatus?.Invoke(job);
-                if (job is not (Job.JobPending or Job.JobRunning)) return job;
-                await Task.Delay(interval, clock, waiting.Token).ConfigureAwait(Spawning.Captures);
-            }
-        }
-        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested && closed.IsCancellationRequested)
-        {
-            throw new BusRequestError(BusRequestErrorCode.Closed, "The client closed while polling the job");
-        }
-        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested && deadline.IsCancellationRequested)
-        {
-            throw new BusRequestError(BusRequestErrorCode.Timeout, "Job polling timed out");
-        }
-    }
 }

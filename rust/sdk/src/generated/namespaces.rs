@@ -51,7 +51,6 @@ use crate::types::Job;
 use crate::types::JobId;
 use crate::types::JobListRequest;
 use crate::types::JobListResponse;
-use crate::types::JobPollOptions;
 use crate::types::KbDescription;
 use crate::types::ListConversationsResponse;
 use crate::types::ListResourcesResponse;
@@ -63,7 +62,7 @@ use crate::types::MatchResourcesResponse;
 use crate::types::MatchSearchOptions;
 use crate::types::MatchSearchRequest;
 use crate::types::MatchSearchResult;
-use crate::types::MediaTokenResponse;
+use crate::types::MediaUrl;
 use crate::types::Motivation;
 use crate::types::ProtectedResourceMetadata;
 use crate::types::PutBinaryRequest;
@@ -357,12 +356,6 @@ pub trait JobNamespace {
     fn conclude(&self) -> Typed<JobConclude, BusFrames>;
     fn announce(&self) -> Typed<JobAnnounce, BusFrames>;
     fn status(&self, job_id: &JobId) -> impl Future<Output = Result<Job, XynologError>> + Send;
-    fn poll_until_complete(
-        &self,
-        job_id: &JobId,
-        options: Option<JobPollOptions>,
-        on_status: Option<&mut (dyn FnMut(&Job) + Send)>,
-    ) -> impl Future<Output = Result<Job, XynologError>> + Send;
     fn list(
         &self,
         page: JobListRequest,
@@ -414,10 +407,11 @@ pub trait ConversationNamespace {
 /// The gateway's view of who is signed in. Present when the client was given a gateway.
 pub trait AuthNamespace {
     fn me(&self) -> impl Future<Output = Result<UserResponse, XynologError>> + Send;
-    fn media_token(
+    fn media_url(
         &self,
         resource_id: &ResourceId,
-    ) -> impl Future<Output = Result<MediaTokenResponse, XynologError>> + Send;
+        checksum: &str,
+    ) -> impl Future<Output = Result<MediaUrl, XynologError>> + Send;
     fn protected_resource_metadata(
         &self,
     ) -> impl Future<Output = Result<ProtectedResourceMetadata, XynologError>> + Send;

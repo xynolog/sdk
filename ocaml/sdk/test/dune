@@ -13,6 +13,10 @@
  (modules protocol_root))
 
 (library
+ (name unread_gateway)
+ (modules unread_gateway))
+
+(library
  (name table_storage)
  (modules table_storage)
  (libraries xynolog))
@@ -65,7 +69,7 @@
 (test
  (name session_renewal)
  (modules session_renewal)
- (libraries protocol_data table_storage protocol_root xynolog eio.mock mtime base64 yojson alcotest))
+ (libraries protocol_data unread_gateway table_storage protocol_root xynolog eio.mock mtime base64 yojson alcotest))
 
 (test
  (name worker_filters)
@@ -80,7 +84,7 @@
 (test
  (name number_cases)
  (modules number_cases)
- (libraries protocol_data protocol_root xynolog eio eio.mock yojson alcotest))
+ (libraries protocol_data unread_gateway protocol_root xynolog eio eio.mock yojson alcotest))
 
 ; The store's names, as the SDK's private module generated from Protocol's
 ; table holds them.
@@ -96,6 +100,7 @@
  (modules sign_in sign_in_store_names)
  (libraries
   protocol_data
+  unread_gateway
   protocol_root
   xynolog
   eio.mock
@@ -118,37 +123,37 @@
 (test
  (name surface_behavior)
  (modules surface_behavior fault_said_rows)
- (libraries protocol_data protocol_root xynolog served_body upload_request eio.mock yojson alcotest))
+ (libraries protocol_data unread_gateway protocol_root xynolog served_body upload_request eio.mock yojson alcotest))
 
 (test
  (name handoff_behavior)
  (modules handoff_behavior)
- (libraries xynolog served_body eio.mock mtime yojson alcotest))
+ (libraries unread_gateway xynolog served_body eio.mock mtime yojson alcotest))
 
 (test
  (name frame_behavior)
  (modules frame_behavior)
- (libraries xynolog eio.mock yojson alcotest))
+ (libraries unread_gateway xynolog eio.mock yojson alcotest))
 
 (test
  (name persisted_cases)
  (modules persisted_cases)
- (libraries protocol_data table_storage protocol_root xynolog eio.mock mtime yojson base64 alcotest))
+ (libraries protocol_data unread_gateway table_storage protocol_root xynolog eio.mock mtime yojson base64 alcotest))
 
 (test
  (name registry_behavior)
  (modules registry_behavior)
- (libraries protocol_data table_storage protocol_root recorded_tracer xynolog served_body eio.mock mtime yojson base64 opentelemetry alcotest))
+ (libraries protocol_data unread_gateway table_storage protocol_root recorded_tracer xynolog served_body eio.mock mtime yojson base64 opentelemetry alcotest))
 
 (test
  (name state_behavior)
  (modules state_behavior)
- (libraries protocol_data protocol_root xynolog served_body eio.mock mtime yojson alcotest))
+ (libraries protocol_data unread_gateway protocol_root xynolog served_body eio.mock mtime yojson alcotest))
 
 (test
  (name answer_cases)
  (modules answer_cases)
- (libraries protocol_data protocol_root xynolog served_body eio.mock yojson alcotest))
+ (libraries protocol_data unread_gateway protocol_root xynolog served_body eio.mock yojson alcotest))
 
 (test
  (name helper_behavior)
@@ -163,7 +168,7 @@
 (test
  (name completion_behavior)
  (modules completion_behavior)
- (libraries protocol_data table_storage protocol_root xynolog eio.mock yojson alcotest mtime uri))
+ (libraries protocol_data unread_gateway table_storage protocol_root xynolog eio.mock yojson alcotest mtime uri))
 
 (test
  (name closure_behavior)
@@ -189,22 +194,22 @@
 (test
  (name cache_cases)
  (modules cache_cases)
- (libraries protocol_data protocol_root xynolog eio.mock mtime yojson alcotest))
+ (libraries protocol_data unread_gateway protocol_root xynolog eio.mock mtime yojson alcotest))
 
 (test
  (name upload_behavior)
  (modules upload_behavior)
- (libraries xynolog served_body upload_request eio.mock eio_main unix yojson alcotest))
+ (libraries unread_gateway xynolog served_body upload_request eio.mock eio_main unix yojson alcotest))
 
 (test
  (name conversation_behavior)
  (modules conversation_behavior)
- (libraries xynolog served_body eio.mock yojson alcotest))
+ (libraries unread_gateway xynolog served_body eio.mock yojson alcotest))
 
 (test
  (name bus_log_behavior)
  (modules bus_log_behavior)
- (libraries xynolog served_body recorded_tracer eio.mock mtime yojson opentelemetry alcotest unix str))
+ (libraries unread_gateway xynolog served_body recorded_tracer eio.mock mtime yojson opentelemetry alcotest unix str))
 
 (test
  (name service_texts)

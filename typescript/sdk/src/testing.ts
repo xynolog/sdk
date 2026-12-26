@@ -454,7 +454,7 @@ export function stubGateway(): IGatewayOperations {
     Promise.reject(new Error(`stubGateway: not scripted: ${name}`));
   return {
     getCurrentUser: notScripted('getCurrentUser'),
-    getMediaToken: notScripted('getMediaToken'),
+    getMediaUrl: notScripted('getMediaUrl'),
     getProtectedResourceMetadata: notScripted('getProtectedResourceMetadata'),
     healthCheck: notScripted('healthCheck'),
     getStatus: notScripted('getStatus'),

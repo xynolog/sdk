@@ -127,7 +127,8 @@ let resource ?further file http =
 (* Uploads [file], as [send] does, to a gateway whose answer to the [n]th
    sending is [answer n]: what the upload ends with, each sending, each
    progress report and each failure on the error stream. *)
-let uploading_with ?(read = Served_body.text) ?(on_progress = ignore)
+let uploading_with ?(gateway = Unread_gateway.address)
+    ?(read = Served_body.text) ?(on_progress = ignore)
     ?(send = resource ?further:None) ~answer file ~clock ~session =
   let sendings = ref [] and progress = ref [] and failures = ref [] in
   let call ~sw:_ ~meth ~path ~query:_ ~headers ~body =
@@ -146,7 +147,7 @@ let uploading_with ?(read = Served_body.text) ?(on_progress = ignore)
         incr keys;
         "key-" ^ string_of_int !keys)
       ~on_error:(fun failure -> failures := !failures @ [ failure ])
-      ~call ()
+      ~gateway ~call ()
   in
   let ended =
     match
@@ -443,6 +444,22 @@ let sized () =
     sending.length;
   Alcotest.(check int) "each opening is released" !opened !released
 
+(* What an upload's request is sent to is the whole path of its URL, as a URL
+   states it: the gateway's own, less the slash at its end, and then the
+   operation's. *)
+let under_the_gateways_path () =
+  let file, _, _ = source "bytes" ~length:None in
+  let _, sendings, _, _ =
+    run
+      (uploading_with ~gateway:"http://gateway.test/a%20kb/"
+         ~answer:(fun _ -> created ())
+         file)
+  in
+  Alcotest.(check (list (pair string string)))
+    "where it is sent"
+    [ ("POST", "/a%20kb/resources") ]
+    (List.map (fun sending -> sending.route) sendings)
+
 let empty ~length () =
   let file, _, _ = source "" ~length in
   let ended, _, progress, _ = uploading ~answer:(fun _ -> created ()) file in
@@ -617,7 +634,7 @@ let cancelled ~mid_body () =
     Http_wire.make ~timing:Client_timing.transport_defaults ~clock ~session
       ~key:(fun () -> "key")
       ~on_error:(fun _ -> Alcotest.fail "a cancelled upload reports a failure")
-      ~call ()
+      ~gateway:Unread_gateway.address ~call ()
   in
   Fiber.first
     (fun () ->
@@ -1168,6 +1185,7 @@ let through_a_client () =
       ~key:(fun () ->
         incr serial;
         "key-" ^ string_of_int !serial)
+      ~gateway:Unread_gateway.address
       ~call:
         (Testing.call ~content
            (Testing.transport ~sw ~clock ~schedule:[] ~respond))
@@ -1483,7 +1501,7 @@ let held_cancelled () =
     Http_wire.make ~timing:Client_timing.transport_defaults ~clock ~session
       ~key:(fun () -> "key")
       ~on_error:(fun _ -> Alcotest.fail "a cancelled upload reports a failure")
-      ~call ()
+      ~gateway:Unread_gateway.address ~call ()
   in
   Fiber.first
     (fun () -> ignore (resource (Held path) http ~on_progress:ignore))
@@ -1500,6 +1518,8 @@ let () =
           Alcotest.test_case "upload-unsized-unanswered" `Quick
             unsized_unanswered;
           Alcotest.test_case "a stated length" `Quick sized;
+          Alcotest.test_case "a gateway whose address has a path" `Quick
+            under_the_gateways_path;
           Alcotest.test_case "an empty source" `Quick (empty ~length:None);
           Alcotest.test_case "an empty source stating its length" `Quick
             (empty ~length:(Some 0));

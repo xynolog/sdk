@@ -80,7 +80,7 @@ func (w *wire) Operations() []string {
 		"put", "upload", "upload-unsized", "upload-held", "resize-held", "put-representation", "get", "get-stream",
 		"graph", "annotations", "anchored-text",
 		"put-message", "put-given-text", "conversation", "conversation-run",
-		"health", "status", "current-user", "media-token", "protected-resource-metadata", "sync",
+		"health", "status", "current-user", "media-url", "protected-resource-metadata", "sync",
 	}
 }
 
@@ -191,8 +191,10 @@ func (w *wire) Run(ctx context.Context, id uint64, op string, args protocol.Argu
 		return w.get(ctx, args, false)
 	case "get-stream":
 		return w.get(ctx, args, true)
-	case "graph", "annotations", "anchored-text", "media-token":
+	case "graph", "annotations", "anchored-text":
 		return w.ofResource(ctx, op, args)
+	case "media-url":
+		return w.mediaUrl(ctx, args)
 	case "put-message":
 		return w.putMessage(ctx, args)
 	case "put-given-text":
@@ -754,8 +756,7 @@ func (w *wire) get(ctx context.Context, args protocol.Arguments, asStream bool) 
 	return map[string]any{"contentType": contentType, "bytes": base64.StdEncoding.EncodeToString(bytes)}, nil
 }
 
-// ofResource is a read of one resource, or a media token for it: what the
-// gateway answered.
+// ofResource is a read of one resource: what the gateway answered.
 func (w *wire) ofResource(ctx context.Context, op string, args protocol.Arguments) (any, error) {
 	c, err := w.current()
 	if err != nil {
@@ -770,10 +771,25 @@ func (w *wire) ofResource(ctx context.Context, op string, args protocol.Argument
 		return c.content.GetResourceGraph(ctx, id)
 	case "annotations":
 		return c.content.GetAnnotations(ctx, id)
-	case "anchored-text":
-		return c.content.GetAnchoredText(ctx, id)
 	}
-	return c.transport.GetMediaToken(ctx, id)
+	return c.content.GetAnchoredText(ctx, id)
+}
+
+// mediaUrl is the address that opens one file of a resource.
+func (w *wire) mediaUrl(ctx context.Context, args protocol.Arguments) (any, error) {
+	c, err := w.current()
+	if err != nil {
+		return nil, err
+	}
+	id, err := protocol.ID(args, "resource", api.ParseResourceId)
+	if err != nil {
+		return nil, err
+	}
+	checksum, err := protocol.Text(args, "checksum")
+	if err != nil {
+		return nil, err
+	}
+	return c.transport.GetMediaUrl(ctx, id, checksum)
 }
 
 // ofConversation is a read of one conversation, or of one run over it: what

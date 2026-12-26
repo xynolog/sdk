@@ -84,7 +84,8 @@ let answered (row : Cases.cases_item) =
   let client =
     Client.connect ~client_timing:Client_timing.client_defaults
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
-      ~client_id:"answer" ~key ~call ~global:[] ~on_event:ignore ()
+      ~client_id:"answer" ~key ~gateway:Unread_gateway.address ~call ~global:[]
+      ~on_event:ignore ()
   in
   let (Bus_registry.Operation operation) =
     List.find

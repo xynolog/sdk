@@ -53,7 +53,6 @@ import xynolog.types.JobConclusion
 import xynolog.types.JobFailCommand
 import xynolog.types.JobListRequest
 import xynolog.types.JobListResponse
-import xynolog.types.JobPollOptions
 import xynolog.types.JobQueuedEvent
 import xynolog.types.JobReportProgressCommand
 import xynolog.types.KbDescription
@@ -67,7 +66,7 @@ import xynolog.types.MatchResourcesResponse
 import xynolog.types.MatchSearchOptions
 import xynolog.types.MatchSearchRequest
 import xynolog.types.MatchSearchResult
-import xynolog.types.MediaTokenResponse
+import xynolog.types.MediaUrl
 import xynolog.types.Motivation
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
@@ -88,7 +87,6 @@ import xynolog.types.ToolCallOutcome
 import xynolog.types.UserResponse
 import xynolog.types.YieldJobCompleteCommand
 import java.util.concurrent.CompletableFuture
-import java.util.function.Consumer
 
 /** The knowledge base's vocabulary: what kinds of things exist. */
 public interface FrameNamespace {
@@ -339,11 +337,6 @@ public interface JobNamespace {
     /** `status`, for Java. */
     public fun statusFuture(jobId: JobId): CompletableFuture<Job>
 
-    public suspend fun pollUntilComplete(jobId: JobId, options: JobPollOptions? = null, onStatus: ((Job) -> Unit)? = null): Job
-
-    /** `pollUntilComplete`, for Java. */
-    public fun pollUntilCompleteFuture(jobId: JobId, options: JobPollOptions? = null, onStatus: Consumer<Job>? = null): CompletableFuture<Job>
-
     public suspend fun list(page: JobListRequest): JobListResponse
 
     /** `list`, for Java. */
@@ -387,10 +380,10 @@ public interface AuthNamespace {
     /** `me`, for Java. */
     public fun meFuture(): CompletableFuture<UserResponse>
 
-    public suspend fun mediaToken(resourceId: ResourceId): MediaTokenResponse
+    public suspend fun mediaUrl(resourceId: ResourceId, checksum: String): MediaUrl
 
-    /** `mediaToken`, for Java. */
-    public fun mediaTokenFuture(resourceId: ResourceId): CompletableFuture<MediaTokenResponse>
+    /** `mediaUrl`, for Java. */
+    public fun mediaUrlFuture(resourceId: ResourceId, checksum: String): CompletableFuture<MediaUrl>
 
     public suspend fun protectedResourceMetadata(): ProtectedResourceMetadata
 

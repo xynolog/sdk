@@ -87,7 +87,10 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
   let content name read =
     match Strict_json.read (read ()) with
     | Ok answered -> Ok answered
-    | Error _ -> Request_outcome.unreadable name
+    | Error message ->
+        Request_outcome.unreadable
+          ~fault:(Refusals.fault_of (Models.Invalid_json message))
+          name
     | exception Http_wire.Failed failure ->
         Error (Request_outcome.of_http failure)
   in

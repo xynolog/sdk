@@ -7191,9 +7191,9 @@ public indirect enum ConformanceStep: Codable, Sendable, Hashable {
               .text("listen"), .text("emit"), .text("record"), .text("content"),
               .text("description"), .text("annotations"), .text("anchored-text"),
               .text("conversation"), .text("conversation-run"), .text("uploaded"), .text("added"),
-              .text("refuse"), .text("unanswered"), .text("answer-lost"), .text("hold"),
-              .text("release"), .text("rechunk"), .text("carry"), .text("cut"), .text("down"),
-              .text("up"), .text("archivist"),
+              .text("address-opened"), .text("refuse"), .text("unanswered"), .text("answer-lost"),
+              .text("hold"), .text("release"), .text("rechunk"), .text("carry"), .text("cut"),
+              .text("down"), .text("up"), .text("archivist"),
             ])
         ], values: nil)
     ],
@@ -7389,6 +7389,7 @@ public enum ConformanceStepBackendBackend: String, Codable, Sendable, CaseIterab
   case conversationRun = "conversation-run"
   case uploaded = "uploaded"
   case added = "added"
+  case addressOpened = "address-opened"
   case refuse = "refuse"
   case unanswered = "unanswered"
   case answerLost = "answer-lost"
@@ -8646,7 +8647,11 @@ public struct ConversationId: Identifier {
   public var description: String { value }
   public init(_ value: String) throws {
     guard isID("ConversationId", value) else {
-      throw InvalidIdentifier(kind: "ConversationId", pattern: "^[a-z0-9_-]{1,128}$", value: value)
+      throw InvalidIdentifier(
+        kind: "ConversationId",
+        pattern:
+          "^([a-z0-9_-]{1,2}|([bd-moq-z0-9_-][a-z0-9_-]{2}|a([a-tv-z0-9_-][a-z0-9_-]|u[a-wy-z0-9_-])|c([a-np-z0-9_-][a-z0-9_-]|o[a-mo-z0-9_-])|n([a-tv-z0-9_-][a-z0-9_-]|u[a-km-z0-9_-])|p([a-qs-z0-9_-][a-z0-9_-]|r[a-mo-z0-9_-]))|([a-bd-km-z0-9_-][a-z0-9_-]{3}|c([a-np-z0-9_-][a-z0-9_-]{2}|o([a-ln-z0-9_-][a-z0-9_-]|m[a-z0_-]))|l([a-oq-z0-9_-][a-z0-9_-]{2}|p([a-su-z0-9_-][a-z0-9_-]|t[a-z_-])))|[a-z0-9_-]{5,128})$",
+        value: value)
     }
     self.value = value
   }
@@ -11518,24 +11523,32 @@ public struct GatewayMediaTokenClaims: Codable, Sendable, Hashable {
   public let purpose: GatewayMediaTokenClaimsPurpose
   public let iss: GatewayMediaTokenClaimsIss
   public let sub: GatewayMediaTokenClaimsSub
+  public let checksum: GatewayMediaTokenClaimsChecksum
   public init() {
     self.purpose = .media
     self.iss = .domain
     self.sub = .resourceId
+    self.checksum = .checksum
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["purpose", "iss", "sub"], in: "GatewayMediaTokenClaims")
+    try c.refuseUnknown(["purpose", "iss", "sub", "checksum"], in: "GatewayMediaTokenClaims")
     self.purpose = try c.value("purpose")
     self.iss = try c.value("iss")
     self.sub = try c.value("sub")
+    self.checksum = try c.value("checksum")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.purpose, as: "purpose")
     try c.encode(self.iss, as: "iss")
     try c.encode(self.sub, as: "sub")
+    try c.encode(self.checksum, as: "checksum")
   }
+}
+
+public enum GatewayMediaTokenClaimsChecksum: String, Codable, Sendable, CaseIterable {
+  case checksum = "{checksum}"
 }
 
 public enum GatewayMediaTokenClaimsIss: String, Codable, Sendable, CaseIterable {
@@ -15674,30 +15687,6 @@ extension JobPending: Held {
 
 public enum JobPendingStatus: String, Codable, Sendable, CaseIterable {
   case pending = "pending"
-}
-
-public struct JobPollOptions: Codable, Sendable, Hashable {
-  public var everyMs: Int?
-  public var withinMs: Int?
-  public init(everyMs: Int? = nil, withinMs: Int? = nil) {
-    self.everyMs = everyMs
-    self.withinMs = withinMs
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["everyMs", "withinMs"], in: "JobPollOptions")
-    self.everyMs = try c.ifPresent("everyMs")
-    self.withinMs = try c.ifPresent("withinMs")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encodeIfPresent(self.everyMs, as: "everyMs")
-    try c.encodeIfPresent(self.withinMs, as: "withinMs")
-  }
-}
-
-extension JobPollOptions: Held {
-  public static var heldShape: Shape { Shape(ref: "JobPollOptions") }
 }
 
 public struct JobPosition: Codable, Sendable, Hashable {
@@ -20383,16 +20372,20 @@ public struct McpToolsToolsItemResultWhole: Codable, Sendable, Hashable {
 
 public struct MediaTokenRequest: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
-  public init(resourceId: ResourceId) {
+  public var checksum: String
+  public init(resourceId: ResourceId, checksum: String) {
     self.resourceId = resourceId
+    self.checksum = checksum
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.resourceId = try c.value("resourceId")
+    self.checksum = try c.value("checksum")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.resourceId, as: "resourceId")
+    try c.encode(self.checksum, as: "checksum")
   }
 }
 
@@ -20402,16 +20395,20 @@ extension MediaTokenRequest: Held {
 
 public struct MediaTokenResponse: Codable, Sendable, Hashable {
   public var token: String
-  public init(token: String) {
+  public var expiresInSeconds: Int
+  public init(token: String, expiresInSeconds: Int) {
     self.token = token
+    self.expiresInSeconds = expiresInSeconds
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.token = try c.value("token")
+    self.expiresInSeconds = try c.value("expiresInSeconds")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.token, as: "token")
+    try c.encode(self.expiresInSeconds, as: "expiresInSeconds")
   }
 }
 
@@ -20517,6 +20514,30 @@ public struct MediaTypesRegistryMediaTypesItem: Codable, Sendable, Hashable {
     try c.encode(self.uploadable, as: "uploadable")
     try c.encode(self.generatable, as: "generatable")
   }
+}
+
+public struct MediaUrl: Codable, Sendable, Hashable {
+  public var url: String
+  public var expiresInSeconds: Int
+  public init(url: String, expiresInSeconds: Int) {
+    self.url = url
+    self.expiresInSeconds = expiresInSeconds
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["url", "expiresInSeconds"], in: "MediaUrl")
+    self.url = try c.value("url")
+    self.expiresInSeconds = try c.value("expiresInSeconds")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.url, as: "url")
+    try c.encode(self.expiresInSeconds, as: "expiresInSeconds")
+  }
+}
+
+extension MediaUrl: Held {
+  public static var heldShape: Shape { Shape(ref: "MediaUrl") }
 }
 
 public struct MemoryGraphConfig: Codable, Sendable, Hashable {
@@ -31676,8 +31697,6 @@ public enum Timings {
   public static let saveDebounceMs: Int = 50
   public static let maxStoredBytesCount: Int = 2_097_152
   public static let errorsKeptForFirstReaderCount: Int = 100
-  public static let jobPollMs: Int = 1000
-  public static let jobPollTimeoutMs: Int = 60000
   public static let generationStallFloorMs: Int = 120000
   public static let generationStallPerTokenMs: Int = 75
   public static let generationStallAssumedTokensCount: Int = 500
@@ -31705,18 +31724,14 @@ public struct ClientTiming: Sendable {
   public var busRequestTimeoutMs: Int
   /// How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event.
   public var invalidationWindowMs: Int
-  /// How long a job a client is following may say nothing before the client asks for its status. A job's progress and its end reach the client as passing frames, which a dropped stream loses and nothing redelivers; `job:status-requested` is how a follower learns what it missed. Every frame of the job starts the wait again.
-  public var jobSilenceMs: Int
-  /// How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end; and how long one that follows every job waits to list them again, when a listing failed that may yet succeed.
-  public var jobStatusPollMs: Int
+  /// How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job).
+  public var jobAskAgainMs: Int
   public init(
-    busRequestTimeoutMs: Int = 30000, invalidationWindowMs: Int = 1000, jobSilenceMs: Int = 10000,
-    jobStatusPollMs: Int = 5000
+    busRequestTimeoutMs: Int = 30000, invalidationWindowMs: Int = 1000, jobAskAgainMs: Int = 5000
   ) {
     self.busRequestTimeoutMs = busRequestTimeoutMs
     self.invalidationWindowMs = invalidationWindowMs
-    self.jobSilenceMs = jobSilenceMs
-    self.jobStatusPollMs = jobStatusPollMs
+    self.jobAskAgainMs = jobAskAgainMs
   }
 }
 /// What a caller may set of the timing a transport keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another.
@@ -31754,8 +31769,7 @@ extension ClientTiming {
   public static let timingRows: [String: PartialKeyPath<ClientTiming> & Sendable] = [
     "busRequestTimeoutMs": \ClientTiming.busRequestTimeoutMs,
     "invalidationWindowMs": \ClientTiming.invalidationWindowMs,
-    "jobSilenceMs": \ClientTiming.jobSilenceMs,
-    "jobStatusPollMs": \ClientTiming.jobStatusPollMs,
+    "jobAskAgainMs": \ClientTiming.jobAskAgainMs,
   ]
 }
 extension TransportTiming {
@@ -34715,7 +34729,220 @@ internal let requiredSchemas: [String: Shape] = {
               .step(Step(of: [110...110], min: 1, max: 1)),
               .step(Step(of: [115...115], min: 1, max: 1)),
               .step(Step(of: [47...47], min: 1, max: 1)),
-              .step(Step(of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 128)),
+              .group(
+                Group(
+                  either: [
+                    [.step(Step(of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 2))],
+                    [
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(
+                                Step(
+                                  of: [
+                                    45...45, 48...57, 95...95, 98...98, 100...109, 111...111,
+                                    113...122,
+                                  ], min: 1, max: 1)),
+                              .step(
+                                Step(of: [45...45, 48...57, 95...95, 97...122], min: 2, max: 2)),
+                            ],
+                            [
+                              .step(Step(of: [97...97], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...116, 118...122],
+                                          min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 1)
+                                      ),
+                                    ],
+                                    [
+                                      .step(Step(of: [117...117], min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...119, 121...122],
+                                          min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [99...99], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...110, 112...122],
+                                          min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 1)
+                                      ),
+                                    ],
+                                    [
+                                      .step(Step(of: [111...111], min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...109, 111...122],
+                                          min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [110...110], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...116, 118...122],
+                                          min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 1)
+                                      ),
+                                    ],
+                                    [
+                                      .step(Step(of: [117...117], min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...107, 109...122],
+                                          min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [112...112], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...113, 115...122],
+                                          min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 1)
+                                      ),
+                                    ],
+                                    [
+                                      .step(Step(of: [114...114], min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...109, 111...122],
+                                          min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1))
+                    ],
+                    [
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 95...95, 97...98, 100...107, 109...122],
+                                  min: 1, max: 1)),
+                              .step(
+                                Step(of: [45...45, 48...57, 95...95, 97...122], min: 3, max: 3)),
+                            ],
+                            [
+                              .step(Step(of: [99...99], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...110, 112...122],
+                                          min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...122], min: 2, max: 2)
+                                      ),
+                                    ],
+                                    [
+                                      .step(Step(of: [111...111], min: 1, max: 1)),
+                                      .group(
+                                        Group(
+                                          either: [
+                                            [
+                                              .step(
+                                                Step(
+                                                  of: [
+                                                    45...45, 48...57, 95...95, 97...108, 110...122,
+                                                  ], min: 1, max: 1)),
+                                              .step(
+                                                Step(
+                                                  of: [45...45, 48...57, 95...95, 97...122], min: 1,
+                                                  max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [109...109], min: 1, max: 1)),
+                                              .step(
+                                                Step(
+                                                  of: [45...45, 48...48, 95...95, 97...122], min: 1,
+                                                  max: 1)),
+                                            ],
+                                          ], min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [108...108], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...111, 113...122],
+                                          min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...122], min: 2, max: 2)
+                                      ),
+                                    ],
+                                    [
+                                      .step(Step(of: [112...112], min: 1, max: 1)),
+                                      .group(
+                                        Group(
+                                          either: [
+                                            [
+                                              .step(
+                                                Step(
+                                                  of: [
+                                                    45...45, 48...57, 95...95, 97...115, 117...122,
+                                                  ], min: 1, max: 1)),
+                                              .step(
+                                                Step(
+                                                  of: [45...45, 48...57, 95...95, 97...122], min: 1,
+                                                  max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [116...116], min: 1, max: 1)),
+                                              .step(
+                                                Step(
+                                                  of: [45...45, 95...95, 97...122], min: 1, max: 1)),
+                                            ],
+                                          ], min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1))
+                    ], [.step(Step(of: [45...45, 48...57, 95...95, 97...122], min: 5, max: 128))],
+                  ], min: 1, max: 1)),
             ],
           ], min: 1, max: 1))
     ])
@@ -36402,9 +36629,10 @@ internal let requiredSchemas: [String: Shape] = {
               .string("listen"), .string("emit"), .string("record"), .string("content"),
               .string("description"), .string("annotations"), .string("anchored-text"),
               .string("conversation"), .string("conversation-run"), .string("uploaded"),
-              .string("added"), .string("refuse"), .string("unanswered"), .string("answer-lost"),
-              .string("hold"), .string("release"), .string("rechunk"), .string("carry"),
-              .string("cut"), .string("down"), .string("up"), .string("archivist"),
+              .string("added"), .string("address-opened"), .string("refuse"), .string("unanswered"),
+              .string("answer-lost"), .string("hold"), .string("release"), .string("rechunk"),
+              .string("carry"), .string("cut"), .string("down"), .string("up"),
+              .string("archivist"),
             ]),
           "turnedAway": Shape(
             kinds: [.object, .string],
@@ -36735,7 +36963,204 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["ConversationId"] = Shape(
     kinds: [.string],
-    pattern: [.step(Step(of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 128))])
+    pattern: [
+      .group(
+        Group(
+          either: [
+            [.step(Step(of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 2))],
+            [
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(
+                        Step(
+                          of: [
+                            45...45, 48...57, 95...95, 98...98, 100...109, 111...111, 113...122,
+                          ], min: 1, max: 1)),
+                      .step(Step(of: [45...45, 48...57, 95...95, 97...122], min: 2, max: 2)),
+                    ],
+                    [
+                      .step(Step(of: [97...97], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 95...95, 97...116, 118...122], min: 1,
+                                  max: 1)),
+                              .step(
+                                Step(of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [117...117], min: 1, max: 1)),
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 95...95, 97...119, 121...122], min: 1,
+                                  max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [99...99], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 95...95, 97...110, 112...122], min: 1,
+                                  max: 1)),
+                              .step(
+                                Step(of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [111...111], min: 1, max: 1)),
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 95...95, 97...109, 111...122], min: 1,
+                                  max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [110...110], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 95...95, 97...116, 118...122], min: 1,
+                                  max: 1)),
+                              .step(
+                                Step(of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [117...117], min: 1, max: 1)),
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 95...95, 97...107, 109...122], min: 1,
+                                  max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [112...112], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 95...95, 97...113, 115...122], min: 1,
+                                  max: 1)),
+                              .step(
+                                Step(of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [114...114], min: 1, max: 1)),
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 95...95, 97...109, 111...122], min: 1,
+                                  max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                    ],
+                  ], min: 1, max: 1))
+            ],
+            [
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(
+                        Step(
+                          of: [45...45, 48...57, 95...95, 97...98, 100...107, 109...122], min: 1,
+                          max: 1)),
+                      .step(Step(of: [45...45, 48...57, 95...95, 97...122], min: 3, max: 3)),
+                    ],
+                    [
+                      .step(Step(of: [99...99], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 95...95, 97...110, 112...122], min: 1,
+                                  max: 1)),
+                              .step(
+                                Step(of: [45...45, 48...57, 95...95, 97...122], min: 2, max: 2)),
+                            ],
+                            [
+                              .step(Step(of: [111...111], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...108, 110...122],
+                                          min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 1)
+                                      ),
+                                    ],
+                                    [
+                                      .step(Step(of: [109...109], min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...48, 95...95, 97...122], min: 1, max: 1)
+                                      ),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [108...108], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 95...95, 97...111, 113...122], min: 1,
+                                  max: 1)),
+                              .step(
+                                Step(of: [45...45, 48...57, 95...95, 97...122], min: 2, max: 2)),
+                            ],
+                            [
+                              .step(Step(of: [112...112], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...115, 117...122],
+                                          min: 1, max: 1)),
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 1)
+                                      ),
+                                    ],
+                                    [
+                                      .step(Step(of: [116...116], min: 1, max: 1)),
+                                      .step(
+                                        Step(of: [45...45, 95...95, 97...122], min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                    ],
+                  ], min: 1, max: 1))
+            ], [.step(Step(of: [45...45, 48...57, 95...95, 97...122], min: 5, max: 128))],
+          ], min: 1, max: 1))
+    ])
   shapes["ConversationNamedPayload"] = Shape(
     kinds: [.object], required: ["conversationId", "name"],
     members: [
@@ -38570,12 +38995,6 @@ internal let requiredSchemas: [String: Shape] = {
       "metadata": Shape(ref: "JobMetadata"), "params": Shape(ref: "JobParams"),
       "status": Shape(kinds: [.string], enumeration: [.string("pending")]),
     ], closed: ["metadata", "params", "status"])
-  shapes["JobPollOptions"] = Shape(
-    kinds: [.object],
-    members: [
-      "everyMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-      "withinMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-    ], closed: ["everyMs", "withinMs"])
   shapes["JobPosition"] = Shape(
     kinds: [.object], required: ["created", "id"],
     members: ["created": Shape(kinds: [.string]), "id": Shape(ref: "JobId")],
@@ -39918,9 +40337,18 @@ internal let requiredSchemas: [String: Shape] = {
           ])),
     ], closed: ["$comment", "kb", "leftOut", "tools"])
   shapes["MediaTokenRequest"] = Shape(
-    kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
+    kinds: [.object], required: ["resourceId", "checksum"],
+    members: [
+      "checksum": Shape(
+        kinds: [.string], pattern: [.step(Step(of: [48...57, 97...102], min: 64, max: 64))]),
+      "resourceId": Shape(ref: "ResourceId"),
+    ])
   shapes["MediaTokenResponse"] = Shape(
-    kinds: [.object], required: ["token"], members: ["token": Shape(kinds: [.string])])
+    kinds: [.object], required: ["token", "expiresInSeconds"],
+    members: [
+      "expiresInSeconds": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "token": Shape(kinds: [.string]),
+    ])
   shapes["MediaTypesRegistry"] = Shape(
     kinds: [.object],
     required: ["$comment", "render", "anchoring", "textSource", "extensionAliases", "mediaTypes"],
@@ -40033,6 +40461,12 @@ internal let requiredSchemas: [String: Shape] = {
             .step(Step(of: [45...45, 97...122], min: 0, max: nil)),
           ])),
     ], closed: ["$comment", "anchoring", "extensionAliases", "mediaTypes", "render", "textSource"])
+  shapes["MediaUrl"] = Shape(
+    kinds: [.object], required: ["url", "expiresInSeconds"],
+    members: [
+      "expiresInSeconds": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "url": Shape(kinds: [.string]),
+    ], closed: ["expiresInSeconds", "url"])
   shapes["MemoryGraphConfig"] = Shape(
     kinds: [.object], required: ["type"],
     members: ["type": Shape(kinds: [.string], enumeration: [.string("memory")])], closed: ["type"])

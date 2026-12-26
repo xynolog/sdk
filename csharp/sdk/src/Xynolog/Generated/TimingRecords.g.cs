@@ -9,10 +9,8 @@ public sealed record ClientTiming
     public int BusRequestTimeoutMs { get; init; } = 30000;
     /// <summary>How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event.</summary>
     public int InvalidationWindowMs { get; init; } = 1000;
-    /// <summary>How long a job a client is following may say nothing before the client asks for its status. A job's progress and its end reach the client as passing frames, which a dropped stream loses and nothing redelivers; `job:status-requested` is how a follower learns what it missed. Every frame of the job starts the wait again.</summary>
-    public int JobSilenceMs { get; init; } = 10000;
-    /// <summary>How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end; and how long one that follows every job waits to list them again, when a listing failed that may yet succeed.</summary>
-    public int JobStatusPollMs { get; init; } = 5000;
+    /// <summary>How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job).</summary>
+    public int JobAskAgainMs { get; init; } = 5000;
 }
 
 public sealed record TransportTiming

@@ -11,7 +11,7 @@ package state
 // each reached it. An announcement it cannot read may be of any job, so it
 // lists them all again. A listing that fails is told as the state's Failure,
 // and the jobs stay as they were last known; one that may yet succeed is begun
-// again after the client's JobStatusPoll. It starts no job and cancels none.
+// again after the client's JobAskAgain. It starts no job and cancels none.
 
 import (
 	"cmp"
@@ -249,7 +249,7 @@ func (u *JobsStateUnit) failed(why error) {
 		return
 	}
 	var waiting *time.Timer
-	waiting = time.AfterFunc(clienttiming.JobStatusPoll(u.client), func() {
+	waiting = time.AfterFunc(clienttiming.JobAskAgain(u.client), func() {
 		u.mu.Lock()
 		defer u.mu.Unlock()
 		// One that ran out as another listing began lists nothing.

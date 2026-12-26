@@ -11,12 +11,13 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MediaTokenResponse = MediaTokenResponse
-  { mediaTokenResponseToken :: Text
+  { mediaTokenResponseToken :: Text,
+    mediaTokenResponseExpiresInSeconds :: Integer
   }
   deriving (Eq, Show)
 
-instance FromJSON MediaTokenResponse where parseJSON = checked "MediaTokenResponse" $ withObject "MediaTokenResponse" (\fields -> MediaTokenResponse <$> (fields .: "token"))
+instance FromJSON MediaTokenResponse where parseJSON = checked "MediaTokenResponse" $ withObject "MediaTokenResponse" (\fields -> MediaTokenResponse <$> (fields .: "token") <*> (fields .: "expiresInSeconds"))
 
-instance ToJSON MediaTokenResponse where toJSON value = Object (KM.fromList (concat [[("token", toJSON (mediaTokenResponseToken value))]]))
+instance ToJSON MediaTokenResponse where toJSON value = Object (KM.fromList (concat [[("token", toJSON (mediaTokenResponseToken value))], [("expiresInSeconds", toJSON (mediaTokenResponseExpiresInSeconds value))]]))
 
 instance Held MediaTokenResponse where heldAs _ = Component "MediaTokenResponse"

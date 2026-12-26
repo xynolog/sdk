@@ -345,7 +345,7 @@ func AsMe(ctx context.Context, kb api.KbTarget, home string) error {
   document's among them. A zero record states no wait at all, and is refused:
   a maker that gives an error gives one, and `NewHTTPTransport`, `NewClient`,
   `NewWire`, `NewServiceToken` and `discovery.HttpDiscovery` panic. A wait
-  `api.ClaimOptions` or `api.JobPollOptions` leaves nil is the table's. `state.NewHoverDwell` is given its delay, `state.NewSearchPipeline`
+  `api.ClaimOptions` leaves nil is the table's. `state.NewHoverDwell` is given its delay, `state.NewSearchPipeline`
   its debounce and `discovery.SubscribeDiscovery` its interval, whose values in
   the table are `state.HoverDelay`, `state.SearchDebounce` and
   `discovery.DiscoveryInterval`. Every other wait is the table's.
@@ -472,12 +472,15 @@ Every method returns one of nine shapes, and the table says which:
   `api.JobEvent[C]`: `api.JobEventCreated[C]`, `api.JobEventProgress[C]`,
   `api.JobEventFailed[C]`, `api.JobEventRefused[C]` and
   `api.JobEventComplete[C]`, read with a type switch. A `JobEventRefused` is
-  a frame of a job's progress, completion, failure or conclusion that was
-  refused, naming its channel and the member and reason of its fault: it names
-  no job, and the job goes on being followed. A job that says nothing is asked
-  for its status, so a completion the stream did not carry is still heard. It
-  ends as a `*JobError` when the job failed for good, was cancelled, or (a
-  generation) said nothing for longer than its stall deadline allows; and as a
+  a frame of a job's progress, completion, failure or conclusion, or of the
+  queue's announcement of it, that was refused, naming its channel and the
+  member and reason of its fault: it names no job, and the job goes on being
+  followed. The queue announces each change of a job, so its end is heard
+  though the frame that said it was lost; and the job is asked for its status
+  when its follower may have missed something, its stream having opened again
+  after a drop or a frame having been refused. It ends as a `*JobError` when
+  the job failed for good, was cancelled, or (a generation) ran and said
+  nothing for longer than its stall deadline allows; and as a
   `*TransportError` when what completed is not a job of the verb that was
   delegated.
 - **What an act was done with** is its `instrument`, a list of
@@ -1253,6 +1256,15 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   the resource's display, or, given a `checksum`, the representation whose
   description states it. `client.Browse.ResourceRepresentation` takes one
   too.
+- **An address that opens one file** is for what is given an address and
+  nothing else, such as an image, a media player or a download link: it can
+  send no token of its own. `GetMediaUrl`, which `client.Auth.MediaUrl` calls,
+  takes a resource and the `checksum` of one of its files, and gives an
+  `api.MediaUrl`: the `Url`, and how many seconds it is good for, as the
+  gateway says, counted from when it was asked for (`ExpiresInSeconds`). Each
+  call asks the gateway for a new one, and a program that shows a file for
+  longer asks again before then. Whoever holds the address can read the file
+  until it ends.
 - **A resource's description and its anchored text are read here too**, by
   `GetResourceGraph` and `GetAnchoredText`, which are what
   `client.Browse.ResourceGraph` and `client.Browse.ResourceAnchoredText`

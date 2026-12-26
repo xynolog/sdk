@@ -167,13 +167,13 @@ impl TransportErrorCode {
 /// Why a job its client follows ended without a result. A failure the queue will retry is not one of these: the job goes on, and its follower is told of the setback and keeps following.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum JobErrorCode {
-    /// The job failed and will not be tried again: the failure its worker reported, the one the dispatcher's `job:conclude` carries, or the one its status states.
+    /// The job failed and will not be tried again: the failure its worker reported, the one the dispatcher's `job:conclude` carries, or the one the job states as the queue holds it, announced or asked for.
     #[serde(rename = "job.failed")]
     Failed,
-    /// The job was cancelled before it ended, as the dispatcher's `job:conclude` or its status states.
+    /// The job was cancelled before it ended, as the dispatcher's `job:conclude` says, or the job as the queue holds it, announced or asked for.
     #[serde(rename = "job.cancelled")]
     Cancelled,
-    /// The job said nothing for longer than its follower allows. The follower has asked for that job to be cancelled.
+    /// The job ran and said nothing for longer than its follower allows. The follower has asked for that job to be cancelled.
     #[serde(rename = "job.stalled")]
     Stalled,
 }

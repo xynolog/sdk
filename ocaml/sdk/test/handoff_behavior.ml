@@ -85,7 +85,7 @@ let handing_over ?(take = fun () -> Alcotest.fail "nothing is sent") prepare act
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
       ~client_id:"handoff"
       ~key:(fun () -> "key")
-      ~call ~global:[]
+      ~gateway:Unread_gateway.address ~call ~global:[]
       ~on_event:(fun event -> told := said event :: !told)
       ()
   in
