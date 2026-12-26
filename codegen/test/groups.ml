@@ -911,6 +911,15 @@ let census =
   [
     case "the record carries every member of the registry's model" (fun () ->
         Census.registry (every_derived ()));
+    case "the record carries every member of the pinned registry" (fun () ->
+        match
+          Result.bind Pinned.protocol (fun { Protocol.spec; _ } ->
+              Bus.Registry.of_spec spec)
+        with
+        | Ok bus -> Census.registry bus
+        | Error errors ->
+            Alcotest.fail
+              (String.concat "\n" (List.map Decode.error_to_string errors)));
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list (pair string (option string))))

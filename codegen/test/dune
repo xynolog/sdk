@@ -1,7 +1,7 @@
 (test
  (name groups)
  (modules groups)
- (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture yojson alcotest))
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture pinned yojson alcotest))
 
 (test
  (name required)
