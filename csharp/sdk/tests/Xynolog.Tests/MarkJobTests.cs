@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.Extensions.Time.Testing;
 using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
@@ -173,7 +172,6 @@ public sealed partial class TransportTests
     [Theory]
     [InlineData("status")]
     [InlineData("cancel")]
-    [InlineData("pollUntilComplete")]
     [InlineData("list")]
     public async Task JobRequestsFollowTheirSurfaceCases(string method)
     {
@@ -187,7 +185,6 @@ public sealed partial class TransportTests
         foreach (var example in row.Cases)
         {
             var job = example.Args.TryGetProperty("jobId", out var jobId) ? jobId.Deserialize<JobId>() : default;
-            var running = new Job.JobRunning(RunningMarkJob() with { Metadata = MetadataOf(job, JobType.Mark) });
             var finished = CompleteJob(job, JobType.Mark, new JobStoredResult.JobResult(new JobResult.MarkJobDone(new MarkJobDone { Found = 3, Persisted = 2 })));
             switch (method)
             {
@@ -216,37 +213,11 @@ public sealed partial class TransportTests
                         await ExpectRequestAsync(server, row, example, deadline.Token);
                     }
                     continue;
-                case "pollUntilComplete":
-                    var seen = new List<Job>();
-                    var responses = new Queue<Job>([running, finished]);
-                    server.Answer = sent => Reply(server, sent, BusOperations.JobStatusRequested.Result.Name, new JobStatusResult { Response = responses.Dequeue() });
-                    AssertWrittenAlike(finished, await client.Job.PollUntilCompleteAsync(job, new JobPollOptions { EveryMs = 1 },
-                        onStatus: seen.Add, cancellation: deadline.Token));
-                    AssertWrittenAlike<IReadOnlyList<Job>>([running, finished], seen);
-                    await ExpectRequestAsync(server, row, example, deadline.Token);
-                    break;
                 default: throw new InvalidOperationException("Unknown Job request: " + method);
             }
             await ExpectRequestAsync(server, row, example, deadline.Token);
             Assert.False(server.Emits.Reader.TryPeek(out _));
         }
-    }
-
-    [Fact]
-    public async Task JobPollDeadlineAppliesWhileAStatusReplyIsPending()
-    {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        var clock = new FakeTimeProvider();
-        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(client.Transport);
-        var polling = client.Job.PollUntilCompleteAsync(JobId.Parse("job-1"), new JobPollOptions { WithinMs = 100 }, cancellation: deadline.Token);
-        await server.Emits.Reader.ReadAsync(deadline.Token);
-        clock.Advance(TimeSpan.FromMilliseconds(100));
-        var error = await Assert.ThrowsAsync<BusRequestError>(() => polling);
-        Assert.Equal("bus.timeout", error.Code);
-        Assert.False(server.Emits.Reader.TryPeek(out _));
     }
 
     private static async Task ExpectRequestAsync(Handler server, ClientSurfaceMethodsItem row, ClientSurfaceCasesItem example, CancellationToken cancellation)

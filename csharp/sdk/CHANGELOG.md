@@ -165,13 +165,13 @@ the coming release's, and gathers its changes as they land.
   holds one. `YieldCreateCommand` and `ResourceCreatedPayload` gain the same
   member, null unless it is stated.
 - **Breaking:** a job's status is the job as the queue holds it (protocol#268):
-  `Job.StatusAsync`, `Job.PollUntilCompleteAsync` and its `onStatus` give a
-  `Xynolog.Types.Job`, where they gave a `JobStatusResponse`, which is gone with
-  its `JobStatusResponseStatus`. A `switch` reads it as the state it is in, such
-  as `Job.JobComplete(var complete)`. Its id, type, requester and creation time
-  are in its `Metadata`, and its `Params` are there too. A dispatcher that
-  answers the old shape is refused: a follower that asks one for a job's status
-  ends with `error`.
+  `Job.StatusAsync` gives a `Xynolog.Types.Job`, where it gave a
+  `JobStatusResponse`, which is gone with its `JobStatusResponseStatus`. A
+  `switch` reads it as the state it is in, such as
+  `Job.JobComplete(var complete)`. Its id, type, requester and creation time are
+  in its `Metadata`, and its `Params` are there too. A dispatcher that answers
+  the old shape is refused: a follower that asks one for a job's status ends
+  with `error`.
 - **Breaking:** a `YieldJobDone` states its `Citations`, those made, and its
   `CitationsDropped`, those the model wrote that were not (protocol#271). Both
   are `required`, so an initializer that leaves one out does not compile, and a
@@ -213,11 +213,10 @@ the coming release's, and gathers its changes as they land.
   is no media type ends it with a `TransportError` of code `error`, before any
   of it is sent.
 - `Mark.Delegate` and `Yield.Delegate` follow `job:conclude` (protocol#273). A
-  cancellation ends the delegation with `job.cancelled` when it is announced,
-  not at the next ask for the job's status. The conclusion of a job whose
-  worker went silent is given as the `job:fail` it stands for: a
-  `JobEvent<T>.Failed` when the queue will try the job again, and a `JobError`,
-  `job.failed`, with its `FailureClass` when it will not.
+  cancellation ends the delegation with `job.cancelled` when it is announced.
+  The conclusion of a job whose worker went silent is given as the `job:fail` it
+  stands for: a `JobEvent<T>.Failed` when the queue will try the job again, and a
+  `JobError`, `job.failed`, with its `FailureClass` when it will not.
 - **Breaking:** a held job's `CommitAsync` that nobody answered is sent again,
   for up to two minutes from the call, where the SDK asked whether the batch's
   last annotation was recorded (protocol#302). A sending waits
@@ -354,6 +353,29 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other. A text a
   model is given carries none, and the client does not send it again but with a
   renewed credential (protocol#303).
+- `Mark.Delegate` and `Yield.Delegate` are told how their job goes, and ask for
+  its status on no timer (protocol#309). They read `job:announce` beside the
+  frames a worker sends, so a job's end is learned though the frame that said it
+  was lost. They ask for the status only where they may have missed something:
+  the stream opened again after a drop, a frame was refused, or the queue let go
+  of the job. An ask that failed and may yet be answered is made again after
+  `JobAskAgainMs`.
+- **Breaking:** the stall deadline of `Yield.Delegate` runs only while the job
+  does (protocol#309). A generation that waits for a worker, the first time or
+  to be tried again, is not given up on however long it waits, where one that
+  waited past its deadline was cancelled. So a `JobError` always has the `JobId`
+  of its job, a `JobId` where it was a `JobId?`: that of a job that stalled could
+  be null.
+- **Breaking:** the `JobStatusPollMs` of `ClientTiming` is `JobAskAgainMs`, and
+  how long a `JobsStateUnit` waits to list again after a failure that may pass,
+  as before (protocol#309).
+
+### Removed
+
+- **Breaking:** `Job.PollUntilCompleteAsync`, `JobPollOptions`,
+  `Timings.JobPollMs`, `Timings.JobPollTimeoutMs` and the `JobSilenceMs` of
+  `ClientTiming` (protocol#309). `Mark.Delegate` and `Yield.Delegate` give a
+  job's end when it comes, and a `JobsStateUnit` each change of every job.
 
 ## 0.8.4
 

@@ -41,7 +41,7 @@ public sealed class XynologClient : IDisposable
         Match = new MatchNamespace(Wire, Bus, live);
         var jobs = new JobNamespace(Wire, Bus, transport);
         Job = jobs;
-        var follower = new JobFollower(Wire, Bus, jobs, transport.Clock, transport.Closed, timing);
+        var follower = new JobFollower(transport, Wire, Bus, jobs, timing);
         Conversation = new ConversationNamespace(Wire);
         Mark = new MarkNamespace(Wire, Bus, follower);
         Yield = new YieldNamespace(follower, Wire, Bus, content);

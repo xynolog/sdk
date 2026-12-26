@@ -1,17 +1,22 @@
 using Xynolog.Errors;
+using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Namespaces;
 using Xynolog.Protocol;
+using Xynolog.State;
 using Xynolog.Types;
 
 namespace Xynolog;
 
-internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, TimeProvider clock, CancellationToken closed, ClientTiming timing)
+/// <summary>Follows one job from its creation to its end (protocol/contract/JOBS.md § Following a job). It is told how
+/// the job goes, and asks for its status only when it may have missed something, never because time has
+/// passed.</summary>
+internal sealed class JobFollower(HttpTransport transport, Bus wire, EventBus bus, JobNamespace jobs, ClientTiming timing)
 {
-    /// <summary>The channels a job is spoken of on: by its worker, and by the dispatcher where it concludes the job
-    /// itself.</summary>
+    /// <summary>The channels a job is spoken of on: by its worker, and by the dispatcher, where it concludes the job
+    /// itself and after each change, which gives the job as the queue has it.</summary>
     private static readonly string[] LifecycleChannels =
-        [BusChannels.JobReportProgress.Name, BusChannels.JobFail.Name, BusChannels.JobComplete.Name, BusChannels.JobConclude.Name];
+        [BusChannels.JobReportProgress.Name, BusChannels.JobFail.Name, BusChannels.JobComplete.Name, BusChannels.JobConclude.Name, BusChannels.JobAnnounce.Name];
 
     internal Delegation<T> Follow<T>(JobCreateCommand command, Func<JobCompleteCommand, T> complete, int? stallMs = null) =>
         new((report, cancellation) => FollowAsync(command, complete, stallMs, report, cancellation));
@@ -19,105 +24,139 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
     private async Task<T> FollowAsync<T>(JobCreateCommand command, Func<JobCompleteCommand, T> complete, int? stallMs,
         Action<JobEvent<T>>? report, CancellationToken cancellation)
     {
-        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellation, closed);
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellation, transport.Closed);
         var stop = lifetime.Token;
         using var events = bus.Listen(LifecycleChannels);
-        var start = clock.GetTimestamp();
-        double Now() => clock.GetElapsedTime(start).TotalMilliseconds;
+        var start = transport.Clock.GetTimestamp();
+        double Now() => transport.Clock.GetElapsedTime(start).TotalMilliseconds;
 
-        CancellationTokenSource? pollLifetime = null;
-        Task<Job?>? polling = null;
-        void StopPoll()
-        {
-            pollLifetime?.Cancel();
-            pollLifetime?.Dispose();
-            if (polling is not null) _ = ObserveDroppedPollAsync(polling);
-            pollLifetime = null;
-            polling = null;
-        }
-
+        var states = transport.States(stop).GetAsyncEnumerator(stop);
+        Task<bool>? nextState = null;
+        Task<Job>? asking = null;
         try
         {
             stop.ThrowIfCancellationRequested();
-            var created = await CreateAsync(command, stallMs, stop).ConfigureAwait(Spawning.Captures);
+            // Listened to from before the job is asked for. Each state is kept until it is read here, so a drop that is
+            // over at once is noticed, and one that comes before the job has its id.
+            nextState = Spawning.AsTask(states.MoveNextAsync());
+            var created = (await wire.RequestAsync(BusOperations.JobCreate, command, cancellation: stop).ConfigureAwait(Spawning.Captures)).Response;
             report?.Invoke(new JobEvent<T>.Created { Data = created });
             var job = created.JobId;
-            double? askAt = Now() + timing.JobSilenceMs;
-            double? stallAt = stallMs;
+            var hasOpened = false;
+            // The revision of the latest copy of the job taken, announced or asked for.
+            var revision = -1L;
+            // Whether something has come up to ask the job's status for since the last ask was made.
+            var toAsk = false;
+            double? askAt = null;
+            double? stallAt = null;
             Task<bool>? ready = null;
 
             while (true)
             {
                 stop.ThrowIfCancellationRequested();
 
+                while (nextState is { IsCompleted: true })
+                {
+                    if (!await nextState.ConfigureAwait(Spawning.Captures))
+                    {
+                        nextState = null;
+                        break;
+                    }
+                    if (states.Current == ConnectionState.Open)
+                    {
+                        // The first opening follows no drop, and job:create waits for it, so nothing was said of the job before it.
+                        toAsk |= hasOpened;
+                        hasOpened = true;
+                    }
+                    nextState = Spawning.AsTask(states.MoveNextAsync());
+                }
+
                 // One subscription queues all lifecycle channels in arrival order, including
                 // frames that arrived before the create reply named the job.
+                Lifecycle? said = null;
                 if (events.Reader.TryRead(out var carried))
                 {
                     var heard = Read(carried);
                     if (heard is Heard<Lifecycle>.Refused(var refusal))
                     {
-                        // A refused frame names no job: it may be this job's or another's, and it is no word of the job.
+                        // A refused frame names no job, and is no word of the job, but what was refused may have been.
                         report?.Invoke(new JobEvent<T>.Refused { Data = new JobEventRefusedData { Channel = refusal.Channel, Member = refusal.Member, Reason = refusal.Reason } });
+                        toAsk = true;
                         continue;
                     }
-                    if (heard is Heard<Lifecycle>.Delivered { Frame.Payload: var update } && update.Id == job)
+                    if (heard is Heard<Lifecycle>.Delivered { Frame.Payload: var delivered }) said = delivered;
+                }
+                else if (asking is { IsCompleted: true })
+                {
+                    try
                     {
-                        StopPoll();
-                        var now = Now();
-                        stallAt = now + stallMs;
-                        switch (update)
-                        {
-                            case Lifecycle.Progress(var progress):
-                                if (progress.Progress is { } detail) report?.Invoke(new JobEvent<T>.Progress { Data = detail });
-                                askAt = now + timing.JobSilenceMs;
-                                break;
-                            case Lifecycle.Failed(var failure):
-                                if (failure.WillRetry != true) throw Failed(job, failure.Error, failure.FailureClass);
-                                report?.Invoke(new JobEvent<T>.Failed { Data = failure });
-                                askAt = null;
-                                break;
-                            case Lifecycle.Cancelled:
-                                throw Cancelled(job);
-                            case Lifecycle.Complete(var value):
-                                return complete(value);
-                        }
-                        continue;
+                        // A status says what an announcement of the job would.
+                        said = new Lifecycle.Announced(new JobAnnouncement { JobId = job, Job = await asking.ConfigureAwait(Spawning.Captures) });
                     }
+                    catch (Exception error) when (error is IRequestFailure failure && ProtocolFacts.RetryFollow(failure.RequestFailureCode))
+                    {
+                        askAt = Now() + timing.JobAskAgainMs;
+                    }
+                    asking = null;
                 }
 
-                var elapsed = Now();
-                if (stallAt <= elapsed)
+                if (said is not null)
+                {
+                    if (said.Id != job) continue;
+                    switch (said)
+                    {
+                        case Lifecycle.Progress(var progress):
+                            if (progress.Progress is { } detail) report?.Invoke(new JobEvent<T>.Progress { Data = detail });
+                            // Channels have no order between them, so a report may be of an attempt that is over: it starts no deadline that is stopped.
+                            if (stallAt is not null) stallAt = Now() + stallMs;
+                            break;
+                        case Lifecycle.Failed(var failure):
+                            if (failure.WillRetry != true) throw Failed(job, failure.Error, failure.FailureClass);
+                            report?.Invoke(new JobEvent<T>.Failed { Data = failure });
+                            stallAt = null;
+                            break;
+                        case Lifecycle.Cancelled:
+                            throw Cancelled(job);
+                        case Lifecycle.Complete(var value):
+                            return complete(value);
+                        case Lifecycle.Announced({ Job: null }):
+                            // The queue let go of the job, which its status says too, as the end.
+                            toAsk = true;
+                            break;
+                        case Lifecycle.Announced({ Job: { } copy }) when MetadataOf(copy).Revision > revision:
+                            revision = MetadataOf(copy).Revision;
+                            switch (copy)
+                            {
+                                case Job.JobPending:
+                                    stallAt = null;
+                                    break;
+                                case Job.JobRunning:
+                                    stallAt = Now() + stallMs;
+                                    break;
+                                case Job.JobComplete(var completed):
+                                    return complete(JobCompletion.Of(completed));
+                                case Job.JobFailed(var failed):
+                                    throw Failed(job, failed.Error, failed.FailureClass);
+                                case Job.JobCancelled:
+                                    throw Cancelled(job);
+                            }
+                            break;
+                    }
+                    continue;
+                }
+
+                if (stallAt <= Now())
                 {
                     _ = CancelStalledAsync(job);
                     throw Stalled(job);
                 }
 
-                if (polling is { IsCompleted: true })
+                if (askAt <= Now()) toAsk = true;
+                if (toAsk && asking is null)
                 {
-                    var status = await polling.ConfigureAwait(Spawning.Captures);
-                    StopPoll();
-                    if (status is not null)
-                    {
-                        if (MetadataOf(status).Id != job)
-                            throw new TransportError(TransportErrorCode.Error, "The status is not the followed job's.");
-                        switch (status)
-                        {
-                            case Job.JobComplete(var completed):
-                                return complete(JobCompletion.FromStatus(completed));
-                            case Job.JobFailed(var failed):
-                                throw Failed(job, failed.Error, failed.FailureClass);
-                            case Job.JobCancelled:
-                                throw Cancelled(job);
-                        }
-                    }
-                }
-
-                if (polling is null && askAt <= elapsed)
-                {
-                    pollLifetime = CancellationTokenSource.CreateLinkedTokenSource(stop);
-                    polling = PollAsync(job, pollLifetime.Token);
-                    askAt = elapsed + timing.JobStatusPollMs;
+                    toAsk = false;
+                    askAt = null;
+                    asking = AskAsync(job, stop);
                 }
 
                 if (ready is { IsCompleted: true })
@@ -134,61 +173,44 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
                 }
 
                 using var timer = CancellationTokenSource.CreateLinkedTokenSource(stop);
-                var waits = new List<Task>(3) { ready };
-                if (polling is not null) waits.Add(polling);
-                var next = Math.Min(stallAt ?? double.PositiveInfinity,
-                    (polling is null ? askAt : null) ?? double.PositiveInfinity);
+                var waits = new List<Task>(4) { ready };
+                if (nextState is not null) waits.Add(nextState);
+                if (asking is not null) waits.Add(asking);
+                var next = Math.Min(stallAt ?? double.PositiveInfinity, askAt ?? double.PositiveInfinity);
                 if (double.IsFinite(next))
                 {
                     var delay = TimeSpan.FromMilliseconds(Math.Ceiling(Math.Max(0, next - Now())));
-                    waits.Add(Task.Delay(delay, clock, timer.Token));
+                    waits.Add(Task.Delay(delay, transport.Clock, timer.Token));
                 }
                 await Spawning.WhenAny(waits).ConfigureAwait(Spawning.Captures);
                 timer.Cancel();
             }
         }
-        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested && closed.IsCancellationRequested)
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested && transport.Closed.IsCancellationRequested)
         {
             throw Closed();
         }
         finally
         {
-            StopPoll();
             lifetime.Cancel();
+            if (asking is not null) await UnitWork.ObserveAsync(asking).ConfigureAwait(Spawning.Captures);
+            // An enumerator is disposed of once no step of it is under way.
+            if (nextState is not null) await UnitWork.ObserveAsync(nextState).ConfigureAwait(Spawning.Captures);
+            await states.DisposeAsync().ConfigureAwait(Spawning.Captures);
         }
     }
 
-    private async Task<JobCreatedResultResponse> CreateAsync(JobCreateCommand command, int? stallMs, CancellationToken cancellation)
+    private async Task<Job> AskAsync(JobId job, CancellationToken cancellation)
     {
-        using var deadline = new CancellationTokenSource(
-            stallMs is int duration ? TimeSpan.FromMilliseconds(duration) : Timeout.InfiniteTimeSpan, clock);
-        using var creating = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellation);
-        try
-        {
-            return (await wire.RequestAsync(BusOperations.JobCreate, command, cancellation: creating.Token)
-                .ConfigureAwait(Spawning.Captures)).Response;
-        }
-        catch (OperationCanceledException) when (deadline.IsCancellationRequested && !cancellation.IsCancellationRequested)
-        {
-            throw Stalled(null);
-        }
-    }
-
-    // An ask that failed with a code the follow rule names, or one given up, is asked again at the next poll; one that
-    // failed with any other ends the follower with its error, and the job is not cancelled.
-    private async Task<Job?> PollAsync(JobId job, CancellationToken cancellation)
-    {
-        try { return await jobs.StatusAsync(job, cancellation).ConfigureAwait(Spawning.Captures); }
-        catch (Exception error) when (error is OperationCanceledException ||
-            (error is IRequestFailure failure && ProtocolFacts.RetryFollow(failure.RequestFailureCode)))
-        {
-            return null;
-        }
+        var answered = await jobs.StatusAsync(job, cancellation).ConfigureAwait(Spawning.Captures);
+        return MetadataOf(answered).Id == job
+            ? answered
+            : throw new TransportError(TransportErrorCode.Error, "The status is not the followed job's.");
     }
 
     private async Task CancelStalledAsync(JobId job)
     {
-        try { await jobs.CancelAsync(job, closed).ConfigureAwait(Spawning.Captures); }
+        try { await jobs.CancelAsync(job, transport.Closed).ConfigureAwait(Spawning.Captures); }
         catch (Exception error) when (error is BusRequestError or TransportError or OperationCanceledException)
         {
             // The local stall is terminal even when the cancellation request cannot be delivered.
@@ -202,6 +224,7 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
         if (carried.Channel == BusChannels.JobReportProgress.Name) return Said(Bus.Heard(BusChannels.JobReportProgress, carried), progress => new Lifecycle.Progress(progress));
         if (carried.Channel == BusChannels.JobFail.Name) return Said(Bus.Heard(BusChannels.JobFail, carried), failure => new Lifecycle.Failed(failure));
         if (carried.Channel == BusChannels.JobComplete.Name) return Said(Bus.Heard(BusChannels.JobComplete, carried), completion => new Lifecycle.Complete(completion));
+        if (carried.Channel == BusChannels.JobAnnounce.Name) return Said(Bus.Heard(BusChannels.JobAnnounce, carried), announced => new Lifecycle.Announced(announced));
         return Bus.Heard(BusChannels.JobConclude, carried) switch
         {
             Heard<JobConclusion>.Delivered { Frame: var delivered } => delivered.Payload switch
@@ -246,12 +269,10 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
 
     private static JobError Cancelled(JobId job) => new(JobErrorCode.Cancelled, "The job was cancelled.", job);
 
-    private static JobError Stalled(JobId? job) =>
+    private static JobError Stalled(JobId job) =>
         new(JobErrorCode.Stalled, "The job stalled without an update.", job);
 
     private static BusRequestError Closed() => new(BusRequestErrorCode.Closed, "The client closed while following a job.");
-
-    private static async Task ObserveDroppedPollAsync(Task poll) => await poll.ConfigureAwait(Spawning.Options(ConfigureAwaitOptions.SuppressThrowing));
 
     private abstract record Lifecycle(JobId Id)
     {
@@ -259,5 +280,6 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
         internal sealed record Failed(JobFailCommand Value) : Lifecycle(Value.JobId);
         internal sealed record Cancelled(CancelledJobConclusion Value) : Lifecycle(Value.JobId);
         internal sealed record Complete(JobCompleteCommand Value) : Lifecycle(JobCompletion.Id(Value));
+        internal sealed record Announced(JobAnnouncement Value) : Lifecycle(Value.JobId);
     }
 }

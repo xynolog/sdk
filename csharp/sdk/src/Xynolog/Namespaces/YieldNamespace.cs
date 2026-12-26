@@ -93,7 +93,8 @@ internal sealed class YieldNamespace : IYieldNamespace
     /// <summary>Emits the clone signal, which carries no payload, on this client's own bus.</summary>
     public void Clone() => bus.Emit(BusChannels.YieldClone, new EmptyBusPayload());
 
-    /// <summary>Follows generation grounded in the supplied context. The stall deadline applies locally.</summary>
+    /// <summary>Follows generation grounded in the supplied context. The stall deadline applies locally, and only while
+    /// the job runs: the time it waits for a worker is not counted.</summary>
     public Delegation<YieldJobCompleteCommand> Delegate(GenerationJobParams params_, long? stallDeadlineMs = null)
     {
         var stall = stallDeadlineMs ?? GenerationStallMs(params_.MaxTokens);
