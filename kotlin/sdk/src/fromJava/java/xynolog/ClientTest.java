@@ -247,8 +247,13 @@ final class ClientTest {
     @Test
     void aLiveQueryIsReadThroughItsPublisherAndItsStatesAreValuesJavaTellsApart() throws Exception {
         try (Opened opened = new Opened()) {
+            // A subscriber that falls behind is given the latest state, not each one it missed, so the types are answered once it has been given the state before them.
+            CompletableFuture<Void> pending = new CompletableFuture<>();
             opened.gateway.answer = body -> {
-                if (body.contains("\"channel\":\"browse:entity-types-requested\"")) return reply("browse:entity-types-result", "{\"response\":{\"entityTypes\":[\"Person\"]}}", body);
+                if (body.contains("\"channel\":\"browse:entity-types-requested\"")) {
+                    pending.orTimeout(10, SECONDS).join();
+                    return reply("browse:entity-types-result", "{\"response\":{\"entityTypes\":[\"Person\"]}}", body);
+                }
                 if (body.contains("\"channel\":\"browse:tag-schemas-requested\"")) return reply("browse:tag-schemas-failed", "{\"message\":\"no schemas here\"}", body);
                 return null;
             };
@@ -266,6 +271,7 @@ final class ClientTest {
                     // The three states are values: Java tells them apart by their classes.
                     if (state instanceof CacheState.Pending) {
                         seen.add("pending");
+                        pending.complete(null);
                     } else if (state instanceof CacheState.Ready<List<String>> ready) {
                         seen.add("ready");
                         value.complete(ready.getValue());

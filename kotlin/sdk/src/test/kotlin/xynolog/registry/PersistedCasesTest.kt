@@ -1,12 +1,16 @@
 package xynolog.registry
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
@@ -273,10 +277,22 @@ private class ClosingWrites(private val scripted: ScriptedSessions, private val 
     }
 }
 
+/** Runs a client's work as it comes, on a clock that nothing moves: a save, which waits for a pause, is made only as the client closes. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun onAStoppedClock(): CoroutineDispatcher = UnconfinedTestDispatcher(TestCoroutineScheduler())
+
 /** A collector of a resource's query, which holds the resource's scope until it is closed. */
 private class Watching(client: XynologClient, id: String, scope: CoroutineScope) : AutoCloseable {
     private val states = Channel<CacheState<ResourceDescriptor>>(Channel.UNLIMITED)
-    private val collecting = scope.launch { client.browse.resource(ResourceId(id)).collect { states.send(it) } }
+
+    /** Complete once the first state has been given. */
+    val begun = CompletableDeferred<Unit>()
+    private val collecting = scope.launch {
+        client.browse.resource(ResourceId(id)).collect {
+            states.send(it)
+            begun.complete(Unit)
+        }
+    }
 
     /** `kept` when the first state given is what was kept, `fresh` when the first value given is the gateway's answer; otherwise, what was given. */
     suspend fun given(): String = withTimeout(10_000) {
@@ -440,11 +456,23 @@ class PersistedCasesTest {
     /**
      * The session the registry's factory over HTTP builds, held as the factory
      * gives it: a registry shows a session only once it is ready, and `first`
-     * is asked before.
+     * is asked before. A collector that falls behind is given the latest state,
+     * not each one it missed, so the gateway answers a read of a resource only
+     * once the collector has been given the state shown before the answer.
      */
     private fun startup(row: SessionPersistedCasesStartupItem): Unit = runBlocking {
         Realm().use { realm ->
             realm.answersFresh()
+            val answer = realm.onEmit
+            val reads = Channel<JsonObject>(Channel.UNLIMITED)
+            realm.onEmit = { emit -> if (emit.text("channel") == "browse:resource-requested") reads.trySend(emit).getOrThrow() else answer(emit) }
+            suspend fun shown(watching: Watching): String {
+                withTimeout(10_000) {
+                    watching.begun.await()
+                    answer(reads.receive())
+                }
+                return watching.given()
+            }
             realm.hold(WHO)
             val kept = cases.startupStorage
             val storage = ListedStorage()
@@ -458,7 +486,7 @@ class PersistedCasesTest {
             SessionSignals().use { signals ->
                 HttpSessionFactory(ClientTiming(), TransportTiming()).session(SessionFactoryOptions(realm.kbA(), storage, signals)).use { opened ->
                     eventually("the gateway is asked who the token is") { realm.of(WHO).isNotEmpty() }
-                    assertEquals(row.first.value, Watching(opened.client, "res-2", this).use { it.given() }, "first")
+                    assertEquals(row.first.value, Watching(opened.client, "res-2", this).use { shown(it) }, "first")
                     when (row.gateway) {
                         SessionPersistedCasesGateway.Names -> realm.release(WHO, Said(200, whoAmI))
                         SessionPersistedCasesGateway.Unreachable -> {
@@ -470,7 +498,7 @@ class PersistedCasesTest {
                     withTimeout(10_000) { opened.session.ready() }
                     assertEquals(row.recorded, storedSession(storage, KB_A)?.personKey, "recorded")
                     Watching(opened.client, "res-1", this).use { watching ->
-                        assertEquals(row.then.value, watching.given(), "then")
+                        assertEquals(row.then.value, shown(watching), "then")
                         eventually("a stream names res-1") { realm.scoped("res-1") != null }
                         assertEquals(row.place, realm.scoped("res-1")?.textOrNull("lastEventId"), "place")
                     }
@@ -491,11 +519,10 @@ class PersistedCasesTest {
             val storage = SharedStorage()
             saveKnowledgeBases(storage, listOf(realm.kbA()))
             storeSession(storage, KB_A, realm.signIn(JO))
-            XynologBrowser(XynologBrowserConfig(storage, HttpSessionFactory(ClientTiming(), TransportTiming()))).use { browser ->
+            XynologBrowser(XynologBrowserConfig(storage, HttpSessionFactory(ClientTiming(), TransportTiming(), context = onAStoppedClock()))).use { browser ->
                 val client = live(browser).client
                 assertEquals("fresh", Watching(client, "res-1", this).use { it.given() })
-                // The table's state holds only while the client has not yet written what it holds of res-1: its write waits
-                // for a pause, and nothing here waits.
+                // The table's state holds only while the client has not yet written what it holds of res-1.
                 assertNull(storage.get(JO_RESOURCE_ON_A), "the client wrote res-1 before the other context wrote its sign-in")
                 val elsewhere = storage.context()
                 when (val stored = row.stored) {
@@ -523,10 +550,9 @@ class PersistedCasesTest {
             repeat(10) { realm.script(WHO, Said(200, whoAmI)) }
             val storage = MemoryStorage()
             val kept = MemorySignIn(realm.held(JO))
-            sessionFromKept(realm.targetA(), kept, ClientTiming(), TransportTiming(), storage = storage).use { opened ->
+            sessionFromKept(realm.targetA(), kept, ClientTiming(), TransportTiming(), storage = storage, context = onAStoppedClock()).use { opened ->
                 assertEquals("fresh", Watching(opened.client, "res-1", this).use { it.given() })
-                // The table's state holds only while the client has not yet written what it holds of res-1: its write waits
-                // for a pause, and nothing here waits.
+                // The table's state holds only while the client has not yet written what it holds of res-1.
                 assertNull(storage.get(JO_RESOURCE_ON_A), "the client wrote res-1 before its sign-in was changed")
                 when (val stored = row.stored) {
                     null -> kept.forget()
@@ -578,7 +604,7 @@ class PersistedCasesTest {
                         assertEquals("fresh", Watching(client, "res-2", this).use { it.given() })
                         eventually("the client wrote res-2") { storage.get(JO_RESOURCE_ON_A)?.contains("\"res-2\"") == true }
                         // The places are written in the same step, just after the document.
-                        settle()
+                        withTimeout(10_000) { client.flushed() }
                     }
                 }
                 val before = realm.subscriptions.size
