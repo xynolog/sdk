@@ -129,6 +129,7 @@ __all__ = [
     "dispatcher_messages_errors_presumed_dead",
     "gateway_media_token_claims_iss",
     "gateway_media_token_claims_sub",
+    "gateway_media_token_claims_checksum",
     "gateway_messages_messages_no_credential",
     "gateway_messages_messages_refused_token",
     "gateway_messages_messages_refused_media_token",
@@ -1365,6 +1366,13 @@ def gateway_media_token_claims_sub(*, resource_id: str) -> str:
     return resource_id
 
 
+def gateway_media_token_claims_checksum(*, checksum: str) -> str:
+    """Its claims beside `iat` and `exp`, each filled as the table says.
+    protocol/specs/src/gateway/media-token.json, /claims/checksum.
+    """
+    return checksum
+
+
 def gateway_messages_messages_no_credential() -> str:
     """A protected operation, asked with no credential: no `Authorization` header, a scheme that is
     not `Bearer`, a `Bearer` with no token, or a media token anywhere it is not accepted.
@@ -1382,8 +1390,8 @@ def gateway_messages_messages_refused_token() -> str:
 
 def gateway_messages_messages_refused_media_token() -> str:
     """A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base,
-    of another resource, or not one. protocol/specs/src/gateway/messages.json,
-    /messages/2/error.
+    of another resource, of another file than the read names or on a read that names none, or
+    not one. protocol/specs/src/gateway/messages.json, /messages/2/error.
     """
     return "Invalid media token"
 

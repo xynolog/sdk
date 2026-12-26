@@ -130,6 +130,7 @@ internal static class ServiceTextRows
         ["DispatcherMessagesErrorsPresumedDead"] = new("dispatcher/messages.json", ServiceTables.DispatcherMessages, ["errors", "0", "error"], ServiceTexts.DispatcherMessagesErrorsPresumedDead("{minutes}")),
         ["GatewayMediaTokenClaimsIss"] = new("gateway/media-token.json", ServiceTables.GatewayMediaToken, ["claims", "iss"], ServiceTexts.GatewayMediaTokenClaimsIss("{domain}")),
         ["GatewayMediaTokenClaimsSub"] = new("gateway/media-token.json", ServiceTables.GatewayMediaToken, ["claims", "sub"], ServiceTexts.GatewayMediaTokenClaimsSub("{resourceId}")),
+        ["GatewayMediaTokenClaimsChecksum"] = new("gateway/media-token.json", ServiceTables.GatewayMediaToken, ["claims", "checksum"], ServiceTexts.GatewayMediaTokenClaimsChecksum("{checksum}")),
         ["GatewayMessagesMessagesNoCredential"] = new("gateway/messages.json", ServiceTables.GatewayMessages, ["messages", "0", "error"], ServiceTexts.GatewayMessagesMessagesNoCredential()),
         ["GatewayMessagesMessagesRefusedToken"] = new("gateway/messages.json", ServiceTables.GatewayMessages, ["messages", "1", "error"], ServiceTexts.GatewayMessagesMessagesRefusedToken()),
         ["GatewayMessagesMessagesRefusedMediaToken"] = new("gateway/messages.json", ServiceTables.GatewayMessages, ["messages", "2", "error"], ServiceTexts.GatewayMessagesMessagesRefusedMediaToken()),

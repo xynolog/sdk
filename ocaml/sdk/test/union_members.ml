@@ -1844,6 +1844,7 @@ let unions =
                     Text_value "conversation-run";
                     Text_value "uploaded";
                     Text_value "added";
+                    Text_value "address-opened";
                     Text_value "refuse";
                     Text_value "unanswered";
                     Text_value "answer-lost";

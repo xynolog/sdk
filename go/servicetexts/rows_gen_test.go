@@ -891,6 +891,13 @@ var rows = []row{
 		filled:   GatewayMediaTokenClaimsSub("{resourceId}"),
 	},
 	{
+		function: "GatewayMediaTokenClaimsChecksum",
+		file:     "gateway/media-token.json",
+		table:    servicetables.GatewayMediaToken,
+		place:    []string{"claims", "checksum"},
+		filled:   GatewayMediaTokenClaimsChecksum("{checksum}"),
+	},
+	{
 		function: "GatewayMessagesMessagesNoCredential",
 		file:     "gateway/messages.json",
 		table:    servicetables.GatewayMessages,

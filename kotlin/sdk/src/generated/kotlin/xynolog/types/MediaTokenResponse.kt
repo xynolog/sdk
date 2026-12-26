@@ -12,19 +12,22 @@ import xynolog.Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MediaTokenResponse(
-    /** Short-lived media token for use as ?token= query parameter on resource URLs */
+    /** The media token, for the `token` query parameter of `GET /api/resources/{id}`, beside the `checksum` it was asked for. */
     public val token: String,
+    /** How long the token is good for, from when it was minted: its `exp` less its `iat`. */
+    public val expiresInSeconds: Long,
 ) {
     /** How Java makes a `MediaTokenResponse`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val token: String,
+        private val expiresInSeconds: Long,
     ) {
-        public fun build(): MediaTokenResponse = MediaTokenResponse(token = token)
+        public fun build(): MediaTokenResponse = MediaTokenResponse(token = token, expiresInSeconds = expiresInSeconds)
     }
 
     public companion object {
         /** A builder of a `MediaTokenResponse` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(token: String): Builder = Builder(token)
+        public fun builder(token: String, expiresInSeconds: Long): Builder = Builder(token, expiresInSeconds)
     }
 }

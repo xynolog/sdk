@@ -467,6 +467,15 @@ let () =
   Alcotest.check Alcotest.bool
     "ConversationId: whoever begins a conversation chooses its id" true
     (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "_c-1"));
+  Alcotest.check Alcotest.bool
+    "ConversationId: it may begin with a name Windows keeps for itself" true
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "con-2"));
+  Alcotest.check Alcotest.bool
+    "ConversationId: or with a port's, and have more digits" true
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "com10"));
+  Alcotest.check Alcotest.bool
+    "ConversationId: Windows keeps `com1` to `com9`, and not this" true
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "com0"));
   Alcotest.check Alcotest.bool "ConversationId: 128 characters" true
     (Result.is_ok
        (Xynolog.Identifiers.Conversation_id.of_string
@@ -483,6 +492,29 @@ let () =
      folders of `C-1` and `c-1` are one"
     false
     (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "C-1"));
+  Alcotest.check Alcotest.bool
+    "ConversationId: Windows keeps this name for itself, and checks out no \
+     folder of it"
+    false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "con"));
+  Alcotest.check Alcotest.bool "ConversationId: nor of this one" false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "aux"));
+  Alcotest.check Alcotest.bool "ConversationId: nor of this" false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "nul"));
+  Alcotest.check Alcotest.bool "ConversationId: nor of this" false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "prn"));
+  Alcotest.check Alcotest.bool "ConversationId: nor of a port's, from `com1`"
+    false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "com1"));
+  Alcotest.check Alcotest.bool "ConversationId: to `com9`" false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "com9"));
+  Alcotest.check Alcotest.bool "ConversationId: and from `lpt1`" false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "lpt1"));
+  Alcotest.check Alcotest.bool "ConversationId: to `lpt9`" false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "lpt9"));
+  Alcotest.check Alcotest.bool
+    "ConversationId: Git for Windows checks out no folder of this name" false
+    (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "lpt0"));
   Alcotest.check Alcotest.bool "ConversationId: no `.` at all" false
     (Result.is_ok (Xynolog.Identifiers.Conversation_id.of_string "a.json"));
   Alcotest.check Alcotest.bool "ConversationId: an id is one segment of a path"

@@ -16401,6 +16401,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/client/types/MatchSearchOptions.json",
     ),
     (
+        "https://xynolog.org/protocol/MediaUrl.json",
+        "specs/src/client/types/MediaUrl.json",
+    ),
+    (
         "https://xynolog.org/protocol/OperationName.json",
         "specs/src/client/types/OperationName.json",
     ),
@@ -18984,6 +18988,7 @@ const SDK_SUITE: &[(&str, &str)] = &[
         "conformance/sdk/wire/job-cancel-outcomes.json",
     ),
     ("job-create", "conformance/sdk/wire/job-create.json"),
+    ("media-url", "conformance/sdk/wire/media-url.json"),
     ("message-upload", "conformance/sdk/wire/message-upload.json"),
     (
         "message-upload-answer-lost",

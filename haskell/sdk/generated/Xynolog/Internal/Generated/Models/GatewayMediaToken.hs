@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.GatewayMediaToken (GatewayMediaToken (..), GatewayMediaTokenClaims (..), GatewayMediaTokenClaimsIss (..), gatewayMediaTokenClaimsIssText, GatewayMediaTokenClaimsPurpose (..), gatewayMediaTokenClaimsPurposeText, GatewayMediaTokenClaimsSub (..), gatewayMediaTokenClaimsSubText, GatewayMediaTokenHeader (..), GatewayMediaTokenHeaderAlg (..), gatewayMediaTokenHeaderAlgText, GatewayMediaTokenHeaderTyp (..), gatewayMediaTokenHeaderTypText) where
+module Xynolog.Internal.Generated.Models.GatewayMediaToken (GatewayMediaToken (..), GatewayMediaTokenClaims (..), GatewayMediaTokenClaimsChecksum (..), gatewayMediaTokenClaimsChecksumText, GatewayMediaTokenClaimsIss (..), gatewayMediaTokenClaimsIssText, GatewayMediaTokenClaimsPurpose (..), gatewayMediaTokenClaimsPurposeText, GatewayMediaTokenClaimsSub (..), gatewayMediaTokenClaimsSubText, GatewayMediaTokenHeader (..), GatewayMediaTokenHeaderAlg (..), gatewayMediaTokenHeaderAlgText, GatewayMediaTokenHeaderTyp (..), gatewayMediaTokenHeaderTypText) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -23,13 +23,23 @@ instance ToJSON GatewayMediaToken where toJSON value = Object (KM.fromList (conc
 data GatewayMediaTokenClaims = GatewayMediaTokenClaims
   { gatewayMediaTokenClaimsPurpose :: GatewayMediaTokenClaimsPurpose,
     gatewayMediaTokenClaimsIss :: GatewayMediaTokenClaimsIss,
-    gatewayMediaTokenClaimsSub :: GatewayMediaTokenClaimsSub
+    gatewayMediaTokenClaimsSub :: GatewayMediaTokenClaimsSub,
+    gatewayMediaTokenClaimsChecksum :: GatewayMediaTokenClaimsChecksum
   }
   deriving (Eq, Show)
 
-instance FromJSON GatewayMediaTokenClaims where parseJSON = withObject "GatewayMediaTokenClaims" (\fields -> GatewayMediaTokenClaims <$> (fields .: "purpose") <*> (fields .: "iss") <*> (fields .: "sub"))
+instance FromJSON GatewayMediaTokenClaims where parseJSON = withObject "GatewayMediaTokenClaims" (\fields -> GatewayMediaTokenClaims <$> (fields .: "purpose") <*> (fields .: "iss") <*> (fields .: "sub") <*> (fields .: "checksum"))
 
-instance ToJSON GatewayMediaTokenClaims where toJSON value = Object (KM.fromList (concat [[("purpose", toJSON (gatewayMediaTokenClaimsPurpose value))], [("iss", toJSON (gatewayMediaTokenClaimsIss value))], [("sub", toJSON (gatewayMediaTokenClaimsSub value))]]))
+instance ToJSON GatewayMediaTokenClaims where toJSON value = Object (KM.fromList (concat [[("purpose", toJSON (gatewayMediaTokenClaimsPurpose value))], [("iss", toJSON (gatewayMediaTokenClaimsIss value))], [("sub", toJSON (gatewayMediaTokenClaimsSub value))], [("checksum", toJSON (gatewayMediaTokenClaimsChecksum value))]]))
+
+data GatewayMediaTokenClaimsChecksum = GatewayMediaTokenClaimsChecksumChecksum deriving (Eq, Show)
+
+instance FromJSON GatewayMediaTokenClaimsChecksum where parseJSON = \value -> if value == String "{checksum}" then pure GatewayMediaTokenClaimsChecksumChecksum else fail "unknown enumeration member"
+
+instance ToJSON GatewayMediaTokenClaimsChecksum where toJSON GatewayMediaTokenClaimsChecksumChecksum = String "{checksum}"
+
+gatewayMediaTokenClaimsChecksumText :: GatewayMediaTokenClaimsChecksum -> Text
+gatewayMediaTokenClaimsChecksumText GatewayMediaTokenClaimsChecksumChecksum = "{checksum}"
 
 data GatewayMediaTokenClaimsIss = GatewayMediaTokenClaimsIssDomain deriving (Eq, Show)
 

@@ -437,6 +437,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "MediaTokenRequest": return try roundTrip(MediaTokenRequest.self, value)
   case "MediaTokenResponse": return try roundTrip(MediaTokenResponse.self, value)
   case "MediaTypesRegistry": return try roundTrip(MediaTypesRegistry.self, value)
+  case "MediaUrl": return try roundTrip(MediaUrl.self, value)
   case "MemoryGraphConfig": return try roundTrip(MemoryGraphConfig.self, value)
   case "MemoryLimit": return try roundTrip(MemoryLimit.self, value)
   case "MemoryVectorsConfig": return try roundTrip(MemoryVectorsConfig.self, value)

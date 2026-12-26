@@ -66,7 +66,7 @@ import xynolog.types.MatchResourcesResponse
 import xynolog.types.MatchSearchOptions
 import xynolog.types.MatchSearchRequest
 import xynolog.types.MatchSearchResult
-import xynolog.types.MediaTokenResponse
+import xynolog.types.MediaUrl
 import xynolog.types.Motivation
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
@@ -380,10 +380,10 @@ public interface AuthNamespace {
     /** `me`, for Java. */
     public fun meFuture(): CompletableFuture<UserResponse>
 
-    public suspend fun mediaToken(resourceId: ResourceId): MediaTokenResponse
+    public suspend fun mediaUrl(resourceId: ResourceId, checksum: String): MediaUrl
 
-    /** `mediaToken`, for Java. */
-    public fun mediaTokenFuture(resourceId: ResourceId): CompletableFuture<MediaTokenResponse>
+    /** `mediaUrl`, for Java. */
+    public fun mediaUrlFuture(resourceId: ResourceId, checksum: String): CompletableFuture<MediaUrl>
 
     public suspend fun protectedResourceMetadata(): ProtectedResourceMetadata
 

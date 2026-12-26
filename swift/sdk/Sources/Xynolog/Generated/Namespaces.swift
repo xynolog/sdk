@@ -392,7 +392,7 @@ extension ConversationNamespaceProtocol {
 /// The gateway's view of who is signed in. Present when the client was given a gateway.
 public protocol AuthNamespaceProtocol: Sendable {
   func me() async throws -> UserResponse
-  func mediaToken(_ resourceId: ResourceId) async throws -> MediaTokenResponse
+  func mediaUrl(resourceId: ResourceId, checksum: String) async throws -> MediaUrl
   func protectedResourceMetadata() async throws -> ProtectedResourceMetadata
 }
 

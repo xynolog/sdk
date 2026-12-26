@@ -143,7 +143,7 @@ type ConversationNamespace interface {
 // client was given a gateway.
 type AuthNamespace interface {
 	Me(ctx context.Context) (api.UserResponse, error)
-	MediaToken(ctx context.Context, resourceId api.ResourceId) (api.MediaTokenResponse, error)
+	MediaUrl(ctx context.Context, resourceId api.ResourceId, checksum string) (api.MediaUrl, error)
 	ProtectedResourceMetadata(ctx context.Context) (api.ProtectedResourceMetadata, error)
 }
 

@@ -54,6 +54,7 @@ __all__ = [
     "GIVEN_TEXT_FORMATS",
     "GatewayRoute",
     "QUERY_CHECKSUM",
+    "QUERY_MEDIA_TOKEN",
     "REQUEST_HEADER_IDEMPOTENCY_KEY",
     "REQUEST_HEADER_IF_RANGE",
     "REQUEST_HEADER_RANGE",
@@ -199,6 +200,7 @@ RESPONSE_HEADER_RETRY_AFTER: Final = "Retry-After"
 RESPONSE_HEADER_WWW_AUTHENTICATE: Final = "WWW-Authenticate"
 
 QUERY_CHECKSUM: Final = "checksum"
+QUERY_MEDIA_TOKEN: Final = "token"
 
 BUS_FRAME_CHANNEL: Final = "channel"
 BUS_FRAME_CORRELATION_ID: Final = "correlationId"

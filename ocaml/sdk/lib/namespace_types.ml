@@ -413,10 +413,11 @@ end
 module type Auth = sig
   val me : Client_core.t -> (User_response.t, Request_failure.t) result
 
-  val media_token :
+  val media_url :
     Client_core.t ->
     Identifiers.Resource_id.t ->
-    (Media_token_response.t, Request_failure.t) result
+    string ->
+    (Media_url.t, Request_failure.t) result
 
   val protected_resource_metadata :
     Client_core.t -> (Protected_resource_metadata.t, Request_failure.t) result

@@ -965,6 +965,28 @@ module Match_search_options = struct
         ]
 end
 
+module Media_url = struct
+  type t = { url : string; expires_in_seconds : int }
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* url = required string "url" members in
+        let* expires_in_seconds = required int "expiresInSeconds" members in
+        Ok { url; expires_in_seconds }
+    | _ -> malformed ""
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("url", Some (json_string value.url));
+          ("expiresInSeconds", Some (json_int value.expires_in_seconds));
+        ]
+end
+
 module Pdf_coordinate = struct
   type t = { page : int; x : float; y : float; width : float; height : float }
 
@@ -4809,17 +4831,24 @@ module Match_resources_request = struct
 end
 
 module Media_token_request = struct
-  type t = { resource_id : string }
+  type t = { resource_id : string; checksum : string }
 
   let project fields =
     let reader = start fields in
-    { resource_id = required reader string "resourceId" }
+    {
+      resource_id = required reader string "resourceId";
+      checksum = required reader string "checksum";
+    }
 
   let of_model (model : [ `MediaTokenRequest ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
-    write [ ("resourceId", Some (json_string value.resource_id)) ]
+    write
+      [
+        ("resourceId", Some (json_string value.resource_id));
+        ("checksum", Some (json_string value.checksum));
+      ]
 
   let to_model value =
     Models.decode Models.media_token_request
@@ -4827,16 +4856,24 @@ module Media_token_request = struct
 end
 
 module Media_token_response = struct
-  type t = { token : string }
+  type t = { token : string; expires_in_seconds : int }
 
   let project fields =
     let reader = start fields in
-    { token = required reader string "token" }
+    {
+      token = required reader string "token";
+      expires_in_seconds = required reader int "expiresInSeconds";
+    }
 
   let of_model (model : [ `MediaTokenResponse ] Models.t) =
     project (fields_of (Models.json model))
 
-  let to_json (value : t) = write [ ("token", Some (json_string value.token)) ]
+  let to_json (value : t) =
+    write
+      [
+        ("token", Some (json_string value.token));
+        ("expiresInSeconds", Some (json_int value.expires_in_seconds));
+      ]
 
   let to_model value =
     Models.decode Models.media_token_response
@@ -19896,6 +19933,7 @@ module Conformance_step_backend = struct
       | Conversation_run
       | Uploaded
       | Added
+      | Address_opened
       | Refuse
       | Unanswered
       | Answer_lost
@@ -19920,6 +19958,7 @@ module Conformance_step_backend = struct
       | Conversation_run -> "conversation-run"
       | Uploaded -> "uploaded"
       | Added -> "added"
+      | Address_opened -> "address-opened"
       | Refuse -> "refuse"
       | Unanswered -> "unanswered"
       | Answer_lost -> "answer-lost"
@@ -19944,6 +19983,7 @@ module Conformance_step_backend = struct
       | "conversation-run" -> Some Conversation_run
       | "uploaded" -> Some Uploaded
       | "added" -> Some Added
+      | "address-opened" -> Some Address_opened
       | "refuse" -> Some Refuse
       | "unanswered" -> Some Unanswered
       | "answer-lost" -> Some Answer_lost
@@ -22754,6 +22794,7 @@ module Conformance_step = struct
                   Text_value "conversation-run";
                   Text_value "uploaded";
                   Text_value "added";
+                  Text_value "address-opened";
                   Text_value "refuse";
                   Text_value "unanswered";
                   Text_value "answer-lost";

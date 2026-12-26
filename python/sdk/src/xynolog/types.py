@@ -425,6 +425,7 @@ __all__ = [
     "GatewayConfigSignalType",
     "GatewayMediaToken",
     "GatewayMediaTokenClaims",
+    "GatewayMediaTokenClaimsChecksum",
     "GatewayMediaTokenClaimsIss",
     "GatewayMediaTokenClaimsPurpose",
     "GatewayMediaTokenClaimsSub",
@@ -729,6 +730,7 @@ __all__ = [
     "MediaTokenResponse",
     "MediaTypesRegistry",
     "MediaTypesRegistryMediaTypesItem",
+    "MediaUrl",
     "MemoryGraphConfig",
     "MemoryLimit",
     "MemoryVectorsConfig",
@@ -4700,6 +4702,7 @@ type ConformanceStepBackendBackend = Annotated[
         "conversation-run",
         "uploaded",
         "added",
+        "address-opened",
         "refuse",
         "unanswered",
         "answer-lost",
@@ -7354,6 +7357,8 @@ type GatewayMediaTokenClaimsIss = Literal["{domain}"]
 
 type GatewayMediaTokenClaimsSub = Literal["{resourceId}"]
 
+type GatewayMediaTokenClaimsChecksum = Literal["{checksum}"]
+
 
 class GatewayMediaTokenClaims(WireModel, frozen=True, extra="forbid"):
     """
@@ -7363,6 +7368,7 @@ class GatewayMediaTokenClaims(WireModel, frozen=True, extra="forbid"):
     purpose: GatewayMediaTokenClaimsPurpose
     iss: GatewayMediaTokenClaimsIss
     sub: GatewayMediaTokenClaimsSub
+    checksum: GatewayMediaTokenClaimsChecksum
 
 
 class GatewayMediaToken(WireModel, frozen=True, extra="forbid"):
@@ -11073,11 +11079,26 @@ class McpTools(WireModel, frozen=True, extra="forbid"):
 
 
 class MediaTokenRequest(WireModel, frozen=True):
-    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource ID to generate a media token for")]
+    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource whose file the token opens.")]
+    checksum: Annotated[
+        str,
+        Field(
+            description="The one file of it that the token opens: the `checksum` of its Representation. Whether the resource has it is not looked up."
+        ),
+    ]
 
 
 class MediaTokenResponse(WireModel, frozen=True):
-    token: Annotated[str, Field(description="Short-lived media token for use as ?token= query parameter on resource URLs")]
+    token: Annotated[
+        str,
+        Field(
+            description="The media token, for the `token` query parameter of `GET /api/resources/{id}`, beside the `checksum` it was asked for."
+        ),
+    ]
+    expires_in_seconds: Annotated[
+        int,
+        Field(alias="expiresInSeconds", description="How long the token is good for, from when it was minted: its `exp` less its `iat`."),
+    ]
 
 
 class MediaTypesRegistryMediaTypesItem(WireModel, frozen=True, extra="forbid"):
@@ -11112,6 +11133,23 @@ class MediaTypesRegistry(WireModel, frozen=True, extra="forbid"):
     ]
     media_types: Annotated[
         list[MediaTypesRegistryMediaTypesItem], Field(alias="mediaTypes", description="One row for each member of SupportedMediaType.")
+    ]
+
+
+class MediaUrl(WireModel, frozen=True, extra="forbid"):
+    """
+    An address that opens one file of a resource by itself, for what is given an address and nothing else: an image, a media player, a download link (contract/TRANSPORT-HTTP.md, An address that opens one file).
+    """
+
+    url: Annotated[
+        str, Field(description="The address, under the client's own base URL. Whoever holds it can read the file until it ends.")
+    ]
+    expires_in_seconds: Annotated[
+        int,
+        Field(
+            alias="expiresInSeconds",
+            description="How long the address is good for, from when the gateway minted the token in it. A read begun by then is answered whole.",
+        ),
     ]
 
 

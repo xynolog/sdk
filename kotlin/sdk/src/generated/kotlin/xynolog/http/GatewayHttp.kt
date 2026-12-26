@@ -111,6 +111,7 @@ internal const val RESPONSE_HEADER_RETRY_AFTER = "Retry-After"
 internal const val RESPONSE_HEADER_WWW_AUTHENTICATE = "WWW-Authenticate"
 
 internal const val QUERY_CHECKSUM = "checksum"
+internal const val QUERY_MEDIA_TOKEN = "token"
 
 /** A member of a `ResourceUpload`, in the schema's order. */
 internal enum class ResourceUploadField(val wire: String, val required: Boolean) {

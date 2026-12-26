@@ -2130,9 +2130,12 @@ let tools : tool list =
            `a`\226\128\147`z`, the digits, `_` and `-`. It names the folder \
            the conversation is kept in, and has no capital, since a file \
            system may ignore case: two ids that differed in nothing else would \
-           name one folder. Whoever begins a conversation chooses it, and \
-           another conversation of the knowledge base has \
-           another.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9_-]{1,128}$\"},\"ConversationReference\":{\"description\":\"A \
+           name one folder. Nor is it `aux`, `con`, `nul`, `prn`, `com1` to \
+           `com9` or `lpt0` to `lpt9`: a knowledge base with a folder of such \
+           a name cannot be checked out on Windows. A longer id may begin with \
+           one. Whoever begins a conversation chooses its id, and another \
+           conversation of the knowledge base has \
+           another.\",\"type\":\"string\",\"pattern\":\"^([a-z0-9_-]{1,2}|([bd-moq-z0-9_-][a-z0-9_-]{2}|a([a-tv-z0-9_-][a-z0-9_-]|u[a-wy-z0-9_-])|c([a-np-z0-9_-][a-z0-9_-]|o[a-mo-z0-9_-])|n([a-tv-z0-9_-][a-z0-9_-]|u[a-km-z0-9_-])|p([a-qs-z0-9_-][a-z0-9_-]|r[a-mo-z0-9_-]))|([a-bd-km-z0-9_-][a-z0-9_-]{3}|c([a-np-z0-9_-][a-z0-9_-]{2}|o([a-ln-z0-9_-][a-z0-9_-]|m[a-z0_-]))|l([a-oq-z0-9_-][a-z0-9_-]{2}|p([a-su-z0-9_-][a-z0-9_-]|t[a-z_-])))|[a-z0-9_-]{5,128})$\"},\"ConversationReference\":{\"description\":\"A \
            conversation that refers to a resource: the resource is the message \
            of one of its turns, or a text a model was given in it. It is one \
            entry, however many of its turns and runs refer to the \

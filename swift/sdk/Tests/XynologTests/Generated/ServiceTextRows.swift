@@ -460,6 +460,9 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "gatewayMediaTokenClaimsSub", table: "gateway/media-token.json",
     place: ["claims", "sub"], filled: gatewayMediaTokenClaimsSub(resourceId: "{resourceId}")),
   ServiceTextRow(
+    function: "gatewayMediaTokenClaimsChecksum", table: "gateway/media-token.json",
+    place: ["claims", "checksum"], filled: gatewayMediaTokenClaimsChecksum(checksum: "{checksum}")),
+  ServiceTextRow(
     function: "gatewayMessagesMessagesNoCredential", table: "gateway/messages.json",
     place: ["messages", "0", "error"], filled: gatewayMessagesMessagesNoCredential()),
   ServiceTextRow(

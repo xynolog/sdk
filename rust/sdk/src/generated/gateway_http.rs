@@ -214,6 +214,7 @@ pub const RESPONSE_HEADER_LINK: &str = "Link";
 pub const RESPONSE_HEADER_RETRY_AFTER: &str = "Retry-After";
 pub const RESPONSE_HEADER_WWW_AUTHENTICATE: &str = "WWW-Authenticate";
 pub const QUERY_CHECKSUM: &str = "checksum";
+pub const QUERY_MEDIA_TOKEN: &str = "token";
 
 /// A member of a `ResourceUpload`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

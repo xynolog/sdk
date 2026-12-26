@@ -62,7 +62,7 @@ use crate::types::MatchResourcesResponse;
 use crate::types::MatchSearchOptions;
 use crate::types::MatchSearchRequest;
 use crate::types::MatchSearchResult;
-use crate::types::MediaTokenResponse;
+use crate::types::MediaUrl;
 use crate::types::Motivation;
 use crate::types::ProtectedResourceMetadata;
 use crate::types::PutBinaryRequest;
@@ -407,10 +407,11 @@ pub trait ConversationNamespace {
 /// The gateway's view of who is signed in. Present when the client was given a gateway.
 pub trait AuthNamespace {
     fn me(&self) -> impl Future<Output = Result<UserResponse, XynologError>> + Send;
-    fn media_token(
+    fn media_url(
         &self,
         resource_id: &ResourceId,
-    ) -> impl Future<Output = Result<MediaTokenResponse, XynologError>> + Send;
+        checksum: &str,
+    ) -> impl Future<Output = Result<MediaUrl, XynologError>> + Send;
     fn protected_resource_metadata(
         &self,
     ) -> impl Future<Output = Result<ProtectedResourceMetadata, XynologError>> + Send;

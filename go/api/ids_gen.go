@@ -309,18 +309,20 @@ func (id *KbDid) UnmarshalText(text []byte) error {
 // A conversation's id: a name, never a path. 1 to 128 of the letters `a`–`z`,
 // the digits, `_` and `-`. It names the folder the conversation is kept in,
 // and has no capital, since a file system may ignore case: two ids that
-// differed in nothing else would name one folder. Whoever begins a
-// conversation chooses it, and another conversation of the knowledge base has
-// another.
+// differed in nothing else would name one folder. Nor is it `aux`, `con`,
+// `nul`, `prn`, `com1` to `com9` or `lpt0` to `lpt9`: a knowledge base with a
+// folder of such a name cannot be checked out on Windows. A longer id may
+// begin with one. Whoever begins a conversation chooses its id, and another
+// conversation of the knowledge base has another.
 //
 // It is made only by ParseConversationId, which holds text to the kind's rule, and
 // by decoding, which goes through the same rule. Its zero value is no id: it
 // is refused wherever an id is written, and IsZero names it.
 type ConversationId struct{ text string }
 
-const conversationIdPattern = "^[a-z0-9_-]{1,128}$"
+const conversationIdPattern = "^([a-z0-9_-]{1,2}|([bd-moq-z0-9_-][a-z0-9_-]{2}|a([a-tv-z0-9_-][a-z0-9_-]|u[a-wy-z0-9_-])|c([a-np-z0-9_-][a-z0-9_-]|o[a-mo-z0-9_-])|n([a-tv-z0-9_-][a-z0-9_-]|u[a-km-z0-9_-])|p([a-qs-z0-9_-][a-z0-9_-]|r[a-mo-z0-9_-]))|([a-bd-km-z0-9_-][a-z0-9_-]{3}|c([a-np-z0-9_-][a-z0-9_-]{2}|o([a-ln-z0-9_-][a-z0-9_-]|m[a-z0_-]))|l([a-oq-z0-9_-][a-z0-9_-]{2}|p([a-su-z0-9_-][a-z0-9_-]|t[a-z_-])))|[a-z0-9_-]{5,128})$"
 
-var conversationIdRule = regexp.MustCompile("^[a-z0-9_-]{1,128}$")
+var conversationIdRule = regexp.MustCompile("^([a-z0-9_-]{1,2}|([bd-moq-z0-9_-][a-z0-9_-]{2}|a([a-tv-z0-9_-][a-z0-9_-]|u[a-wy-z0-9_-])|c([a-np-z0-9_-][a-z0-9_-]|o[a-mo-z0-9_-])|n([a-tv-z0-9_-][a-z0-9_-]|u[a-km-z0-9_-])|p([a-qs-z0-9_-][a-z0-9_-]|r[a-mo-z0-9_-]))|([a-bd-km-z0-9_-][a-z0-9_-]{3}|c([a-np-z0-9_-][a-z0-9_-]{2}|o([a-ln-z0-9_-][a-z0-9_-]|m[a-z0_-]))|l([a-oq-z0-9_-][a-z0-9_-]{2}|p([a-su-z0-9_-][a-z0-9_-]|t[a-z_-])))|[a-z0-9_-]{5,128})$")
 
 // ParseConversationId is text as a ConversationId, or an *InvalidIdentifierError when the
 // kind's rule refuses it.

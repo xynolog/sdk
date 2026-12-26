@@ -33052,6 +33052,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/KbIdentityConflict.json";
     "https://xynolog.org/protocol/MatchQuality.json";
     "https://xynolog.org/protocol/MatchSearchOptions.json";
+    "https://xynolog.org/protocol/MediaUrl.json";
     "https://xynolog.org/protocol/OperationName.json";
     "https://xynolog.org/protocol/PdfCoordinate.json";
     "https://xynolog.org/protocol/PendingAnnotation.json";
@@ -33869,6 +33870,8 @@ let schema root id =
         "specs/src/client/types/MatchQuality.json"
     | "https://xynolog.org/protocol/MatchSearchOptions.json" ->
         "specs/src/client/types/MatchSearchOptions.json"
+    | "https://xynolog.org/protocol/MediaUrl.json" ->
+        "specs/src/client/types/MediaUrl.json"
     | "https://xynolog.org/protocol/OperationName.json" ->
         "specs/src/client/types/OperationName.json"
     | "https://xynolog.org/protocol/PdfCoordinate.json" ->
@@ -35268,6 +35271,10 @@ let sdk_suite : string -> corpus_case list =
     {
       name = "job-create";
       json = Printed_tree.json root "conformance/sdk/wire/job-create.json";
+    };
+    {
+      name = "media-url";
+      json = Printed_tree.json root "conformance/sdk/wire/media-url.json";
     };
     {
       name = "message-upload";

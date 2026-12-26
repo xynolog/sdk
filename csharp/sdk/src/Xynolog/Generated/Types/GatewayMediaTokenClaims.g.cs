@@ -10,4 +10,5 @@ public sealed record GatewayMediaTokenClaims
     [global::Xynolog.Serialization.Wire("purpose")] public global::Xynolog.Types.GatewayMediaTokenClaimsPurpose Purpose => global::Xynolog.Types.GatewayMediaTokenClaimsPurpose.Media;
     [global::Xynolog.Serialization.Wire("iss")] public global::Xynolog.Types.GatewayMediaTokenClaimsIss Iss => global::Xynolog.Types.GatewayMediaTokenClaimsIss.Domain;
     [global::Xynolog.Serialization.Wire("sub")] public global::Xynolog.Types.GatewayMediaTokenClaimsSub Sub => global::Xynolog.Types.GatewayMediaTokenClaimsSub.ResourceId;
+    [global::Xynolog.Serialization.Wire("checksum")] public global::Xynolog.Types.GatewayMediaTokenClaimsChecksum Checksum => global::Xynolog.Types.GatewayMediaTokenClaimsChecksum.Checksum;
 }

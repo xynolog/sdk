@@ -47,6 +47,9 @@ public enum class ConformanceStepBackendBackend(
     @SerialName("added")
     Added("added"),
 
+    @SerialName("address-opened")
+    AddressOpened("address-opened"),
+
     @SerialName("refuse")
     Refuse("refuse"),
 

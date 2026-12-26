@@ -18,6 +18,7 @@ public enum ConformanceStepBackendBackend
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("conversation-run")] ConversationRun,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("uploaded")] Uploaded,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("added")] Added,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("address-opened")] AddressOpened,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("refuse")] Refuse,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("unanswered")] Unanswered,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("answer-lost")] AnswerLost,

@@ -348,9 +348,10 @@ export interface ConversationNamespace {
  */
 export interface AuthNamespace {
   me: () => Promise<components['schemas']['UserResponse']>;
-  mediaToken: (
+  mediaUrl: (
     resourceId: components['schemas']['ResourceId'],
-  ) => Promise<components['schemas']['MediaTokenResponse']>;
+    checksum: string,
+  ) => Promise<records['MediaUrl']>;
   protectedResourceMetadata: () => Promise<
     components['schemas']['ProtectedResourceMetadata']
   >;

@@ -18,6 +18,8 @@ public data class GatewayMediaTokenClaims(
     public val iss: GatewayMediaTokenClaimsIss = GatewayMediaTokenClaimsIss.Domain,
     @EncodeDefault
     public val sub: GatewayMediaTokenClaimsSub = GatewayMediaTokenClaimsSub.ResourceId,
+    @EncodeDefault
+    public val checksum: GatewayMediaTokenClaimsChecksum = GatewayMediaTokenClaimsChecksum.Checksum,
 ) {
     /** How Java makes a `GatewayMediaTokenClaims`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor() {

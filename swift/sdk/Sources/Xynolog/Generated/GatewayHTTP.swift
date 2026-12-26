@@ -184,9 +184,10 @@ public enum GatewayResponseHeader {
   public static let wwwAuthenticate = "WWW-Authenticate"
 }
 
-/// Each query parameter the gateway's operations take.
+/// Each query parameter the gateway's operations take, a credential's by its security scheme.
 public enum GatewayQueryParameter {
   public static let checksum = "checksum"
+  public static let mediaToken = "token"
 }
 
 /// A member of a `ResourceUpload`, by the name it is sent under.

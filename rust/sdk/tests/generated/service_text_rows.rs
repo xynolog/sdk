@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 408] {
+pub fn rows() -> [Row; 409] {
     [
         Row {
             function: "archivist_layout_streams_resource_name",
@@ -779,6 +779,12 @@ pub fn rows() -> [Row; 408] {
             table: "gateway/media-token.json",
             place: &["claims", "sub"],
             filled: gateway_media_token_claims_sub("{resourceId}"),
+        },
+        Row {
+            function: "gateway_media_token_claims_checksum",
+            table: "gateway/media-token.json",
+            place: &["claims", "checksum"],
+            filled: gateway_media_token_claims_checksum("{checksum}"),
         },
         Row {
             function: "gateway_messages_messages_no_credential",

@@ -122,7 +122,7 @@ public interface IConversationNamespace
 public interface IAuthNamespace
 {
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.UserResponse> MeAsync(global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task<global::Xynolog.Types.MediaTokenResponse> MediaTokenAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task<global::Xynolog.Types.MediaUrl> MediaUrlAsync(global::Xynolog.Identifiers.ResourceId resourceId, string checksum, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.ProtectedResourceMetadata> ProtectedResourceMetadataAsync(global::System.Threading.CancellationToken cancellation = default);
 }
 

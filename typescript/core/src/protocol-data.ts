@@ -5410,13 +5410,14 @@ const gatewayMediaTokenHeaderShape: Shape = {
 
 const gatewayMediaTokenClaimsShape: Shape = {
   kinds: ['object'],
-  required: ['purpose', 'iss', 'sub'],
+  required: ['purpose', 'iss', 'sub', 'checksum'],
   members: {
     purpose: { enum: ['media'] },
     iss: { enum: ['{domain}'] },
     sub: { enum: ['{resourceId}'] },
+    checksum: { enum: ['{checksum}'] },
   },
-  closed: ['purpose', 'iss', 'sub'],
+  closed: ['purpose', 'iss', 'sub', 'checksum'],
 };
 
 const gatewayMediaTokenTableShape: Shape = {
@@ -18236,6 +18237,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/KbIdentityConflict.json',
   'https://xynolog.org/protocol/MatchQuality.json',
   'https://xynolog.org/protocol/MatchSearchOptions.json',
+  'https://xynolog.org/protocol/MediaUrl.json',
   'https://xynolog.org/protocol/OperationName.json',
   'https://xynolog.org/protocol/PdfCoordinate.json',
   'https://xynolog.org/protocol/PendingAnnotation.json',
@@ -19049,6 +19051,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/MatchQuality.json',
   'https://xynolog.org/protocol/MatchSearchOptions.json':
     'specs/src/client/types/MatchSearchOptions.json',
+  'https://xynolog.org/protocol/MediaUrl.json':
+    'specs/src/client/types/MediaUrl.json',
   'https://xynolog.org/protocol/OperationName.json':
     'specs/src/client/types/OperationName.json',
   'https://xynolog.org/protocol/PdfCoordinate.json':
@@ -20340,6 +20344,7 @@ export const SDK_SUITE = [
   'given-text-upload',
   'job-cancel-outcomes',
   'job-create',
+  'media-url',
   'message-upload',
   'message-upload-answer-lost',
   'number-written',
@@ -20453,6 +20458,7 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   'given-text-upload': 'conformance/sdk/wire/given-text-upload.json',
   'job-cancel-outcomes': 'conformance/sdk/wire/job-cancel-outcomes.json',
   'job-create': 'conformance/sdk/wire/job-create.json',
+  'media-url': 'conformance/sdk/wire/media-url.json',
   'message-upload': 'conformance/sdk/wire/message-upload.json',
   'message-upload-answer-lost':
     'conformance/sdk/wire/message-upload-answer-lost.json',

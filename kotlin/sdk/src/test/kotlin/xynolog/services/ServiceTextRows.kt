@@ -754,6 +754,12 @@ internal object ServiceTextRows {
             filled = ServiceTexts.gatewayMediaTokenClaimsSub(resourceId = "{resourceId}"),
         ),
         ServiceTextRow(
+            function = "gatewayMediaTokenClaimsChecksum",
+            table = "gateway/media-token.json",
+            place = listOf("claims", "checksum"),
+            filled = ServiceTexts.gatewayMediaTokenClaimsChecksum(checksum = "{checksum}"),
+        ),
+        ServiceTextRow(
             function = "gatewayMessagesMessagesNoCredential",
             table = "gateway/messages.json",
             place = listOf("messages", "0", "error"),

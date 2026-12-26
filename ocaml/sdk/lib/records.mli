@@ -324,6 +324,13 @@ module Match_search_options : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Media_url : sig
+  type t = { url : string; expires_in_seconds : int }
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
 module Pdf_coordinate : sig
   type t = { page : int; x : float; y : float; width : float; height : float }
 
@@ -1965,7 +1972,7 @@ module Match_resources_request : sig
 end
 
 module Media_token_request : sig
-  type t = { resource_id : string }
+  type t = { resource_id : string; checksum : string }
 
   val of_model : [ `MediaTokenRequest ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -1975,7 +1982,7 @@ module Media_token_request : sig
 end
 
 module Media_token_response : sig
-  type t = { token : string }
+  type t = { token : string; expires_in_seconds : int }
 
   val of_model : [ `MediaTokenResponse ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -7580,6 +7587,7 @@ module Conformance_step_backend : sig
       | Conversation_run
       | Uploaded
       | Added
+      | Address_opened
       | Refuse
       | Unanswered
       | Answer_lost

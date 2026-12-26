@@ -776,6 +776,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/KbIdentityConflict.json",
     "https://xynolog.org/protocol/MatchQuality.json",
     "https://xynolog.org/protocol/MatchSearchOptions.json",
+    "https://xynolog.org/protocol/MediaUrl.json",
     "https://xynolog.org/protocol/OperationName.json",
     "https://xynolog.org/protocol/PdfCoordinate.json",
     "https://xynolog.org/protocol/PendingAnnotation.json",
@@ -1538,6 +1539,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/MatchQuality.json": "specs/src/client/types/MatchQuality.json",
     "https://xynolog.org/protocol/MatchSearchOptions.json":
       "specs/src/client/types/MatchSearchOptions.json",
+    "https://xynolog.org/protocol/MediaUrl.json": "specs/src/client/types/MediaUrl.json",
     "https://xynolog.org/protocol/OperationName.json": "specs/src/client/types/OperationName.json",
     "https://xynolog.org/protocol/PdfCoordinate.json": "specs/src/client/types/PdfCoordinate.json",
     "https://xynolog.org/protocol/PendingAnnotation.json":
@@ -2713,6 +2715,8 @@ public enum ProtocolData: Sendable {
         json: try readTable(root, "conformance/sdk/wire/job-cancel-outcomes.json")),
       CorpusCase(
         name: "job-create", json: try readTable(root, "conformance/sdk/wire/job-create.json")),
+      CorpusCase(
+        name: "media-url", json: try readTable(root, "conformance/sdk/wire/media-url.json")),
       CorpusCase(
         name: "message-upload",
         json: try readTable(root, "conformance/sdk/wire/message-upload.json")),

@@ -1404,6 +1404,17 @@ export function gatewayMediaTokenClaimsSub(placeholders: {
 }
 
 /**
+ * Its claims beside `iat` and `exp`, each filled as the table says.
+ *
+ * protocol/specs/src/gateway/media-token.json, /claims/checksum.
+ */
+export function gatewayMediaTokenClaimsChecksum(placeholders: {
+  readonly checksum: string;
+}): string {
+  return `${placeholders.checksum}`;
+}
+
+/**
  * A protected operation, asked with no credential: no `Authorization` header, a
  * scheme that is not `Bearer`, a `Bearer` with no token, or a media token
  * anywhere it is not accepted.
@@ -1425,7 +1436,8 @@ export function gatewayMessagesMessagesRefusedToken(): string {
 
 /**
  * A media token `GET /api/resources/{id}` does not accept: expired, of another
- * knowledge base, of another resource, or not one.
+ * knowledge base, of another resource, of another file than the read names or
+ * on a read that names none, or not one.
  *
  * protocol/specs/src/gateway/messages.json, /messages/2/error.
  */

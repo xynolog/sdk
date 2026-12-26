@@ -447,6 +447,7 @@ val mcp_tools : [ `McpTools ] descriptor
 val media_token_request : [ `MediaTokenRequest ] descriptor
 val media_token_response : [ `MediaTokenResponse ] descriptor
 val media_types_registry : [ `MediaTypesRegistry ] descriptor
+val media_url : [ `MediaUrl ] descriptor
 val memory_graph_config : [ `MemoryGraphConfig ] descriptor
 val memory_limit : [ `MemoryLimit ] descriptor
 val memory_vectors_config : [ `MemoryVectorsConfig ] descriptor

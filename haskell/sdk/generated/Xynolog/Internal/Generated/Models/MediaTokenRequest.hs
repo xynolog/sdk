@@ -6,17 +6,19 @@ module Xynolog.Internal.Generated.Models.MediaTokenRequest (MediaTokenRequest (.
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
+import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MediaTokenRequest = MediaTokenRequest
-  { mediaTokenRequestResourceId :: ResourceId
+  { mediaTokenRequestResourceId :: ResourceId,
+    mediaTokenRequestChecksum :: Text
   }
   deriving (Eq, Show)
 
-instance FromJSON MediaTokenRequest where parseJSON = checked "MediaTokenRequest" $ withObject "MediaTokenRequest" (\fields -> MediaTokenRequest <$> (fields .: "resourceId"))
+instance FromJSON MediaTokenRequest where parseJSON = checked "MediaTokenRequest" $ withObject "MediaTokenRequest" (\fields -> MediaTokenRequest <$> (fields .: "resourceId") <*> (fields .: "checksum"))
 
-instance ToJSON MediaTokenRequest where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (mediaTokenRequestResourceId value))]]))
+instance ToJSON MediaTokenRequest where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (mediaTokenRequestResourceId value))], [("checksum", toJSON (mediaTokenRequestChecksum value))]]))
 
 instance Held MediaTokenRequest where heldAs _ = Component "MediaTokenRequest"

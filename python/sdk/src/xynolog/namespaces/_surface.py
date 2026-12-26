@@ -64,7 +64,7 @@ if TYPE_CHECKING:
         MatchResourcesResponse,
         MatchSearchRequest,
         MatchSearchResult,
-        MediaTokenResponse,
+        MediaUrl,
         Motivation,
         ProtectedResourceMetadata,
         PutBinaryRequest,
@@ -399,7 +399,7 @@ class AuthNamespace(Protocol):
 
     async def me(self) -> UserResponse: ...
 
-    async def media_token(self, resource_id: ResourceId) -> MediaTokenResponse: ...
+    async def media_url(self, resource_id: ResourceId, checksum: str) -> MediaUrl: ...
 
     async def protected_resource_metadata(self) -> ProtectedResourceMetadata: ...
 

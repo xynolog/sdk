@@ -13,21 +13,24 @@ import xynolog.identifiers.ResourceId
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MediaTokenRequest(
-    /** The resource ID to generate a media token for */
+    /** The resource whose file the token opens. */
     @get:JvmExposeBoxed
     public val resourceId: ResourceId,
+    /** The one file of it that the token opens: the `checksum` of its Representation. Whether the resource has it is not looked up. */
+    public val checksum: String,
 ) {
     /** How Java makes a `MediaTokenRequest`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val resourceId: ResourceId,
+        private val checksum: String,
     ) {
-        public fun build(): MediaTokenRequest = MediaTokenRequest(resourceId = resourceId)
+        public fun build(): MediaTokenRequest = MediaTokenRequest(resourceId = resourceId, checksum = checksum)
     }
 
     public companion object {
         /** A builder of a `MediaTokenRequest` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(resourceId: ResourceId): Builder = Builder(resourceId)
+        public fun builder(resourceId: ResourceId, checksum: String): Builder = Builder(resourceId, checksum)
     }
 }
