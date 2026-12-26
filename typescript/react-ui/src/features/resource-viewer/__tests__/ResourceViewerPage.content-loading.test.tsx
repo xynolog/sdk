@@ -171,6 +171,8 @@ describe('ResourceViewerPage — one owner of content loading', () => {
     ['a PDF', 'application/pdf'],
     ['a GIF', 'image/gif'],
     ['an SVG, though it is XML', 'image/svg+xml'],
+    ['a film', 'video/mp4'],
+    ['a sound recording', 'audio/mpeg'],
   ])(
     '%s is never fetched as a representation: its bytes travel by the media-token URL',
     async (_what, mediaType) => {

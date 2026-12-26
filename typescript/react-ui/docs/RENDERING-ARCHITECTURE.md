@@ -7,7 +7,9 @@ The `@xynolog/react-ui` package provides **two rendering pipelines** for display
 - **AnnotateView** (curation mode): CodeMirror-based editor with decorations and widgets
 - **BrowseView** (browse mode): ReactMarkdown with DOM Range overlay for annotations
 
-Both show text, images and PDFs. Which viewer a type gets is the media-type registry's `render` (`@xynolog/core`), never its name.
+Both show text, images and PDFs. Audio and video are played in BrowseView alone, since nothing here marks a span of a recording. Which viewer a type gets is the media-type registry's `render` (`@xynolog/core`), never its name.
+
+What has no annotate renderer, the host's or the default, opens in BrowseView whatever mode the last resource was left in, and its toolbar has no Mode control (`annotateRendererOf`).
 
 ## Dual Rendering Architecture
 
@@ -41,7 +43,9 @@ ResourceViewer
     └── Content area (routed by the registry's `render`):
         ├── MemoizedMarkdown + DOM overlay (`text`)
         ├── PdfAnnotationCanvas (`pdf`)
-        └── SvgDrawingCanvas, read-only (`image`)
+        ├── SvgDrawingCanvas, read-only (`image`)
+        ├── AudioPlayer (`audio`)
+        └── VideoPlayer (`video`)
 ```
 
 ## Key Components
@@ -76,7 +80,7 @@ ResourceViewer
 
 A type with no viewer, one the registry does not have, and content that does not load get the same from both views: the type and its download, and no toolbar.
 
-The registry says which viewer a type gets, not that every browser decodes every file of it: Chrome shows no TIFF. So both views give their renderer an `onLoadError`, which it calls when its content does not load. The failure is that content's alone (`useLoadError`): a media URL is made anew each time its token is renewed, and the new one is tried, since a refused token fails a load too. `PdfAnnotationCanvas` shows its own error, and does not call it.
+The registry says which viewer a type gets, not that every browser decodes every file of it: Chrome shows no TIFF, and no browser plays every video. So both views give their renderer an `onLoadError`, which it calls when its content does not load. The failure is that content's alone (`useLoadError`): a media URL is made anew each time its token is renewed, and the new one is tried, since a refused token fails a load too. `PdfAnnotationCanvas` shows its own error, and does not call it.
 
 ### SvgDrawingCanvas
 
@@ -91,6 +95,14 @@ Protocol's `contract/W3C-SELECTORS.md` says which pixels a region of a picture c
 | An SVG with a `viewBox` and no size, less than twice as wide as it is high | 150 high: a square one is 150 by 150 | Firefox makes it 300 wide: 300 by 300 ([bug 2007965](https://bugzilla.mozilla.org/show_bug.cgi?id=2007965)) |
 | A WebP with an orientation tag | Turned as the tag says | Chrome does not turn it |
 | A JPEG whose EXIF size and resolution agree | The pixels it holds | Chrome and Safari scale it by the resolution |
+
+### AudioPlayer and VideoPlayer
+
+**Location**: `src/components/media-player/MediaPlayer.tsx`
+
+The browser's own `<audio>` or `<video>`, with its controls. A recording's URL is made anew each time its media token is renewed, which can be while it plays, and an element that is given a URL begins again: paused, at the start, at its default speed. So the player sets the URL on the element itself, and gives it back its place, its speed and whether it was playing. It loads again to do so, which can be heard as a short gap.
+
+Each resource has a player of its own (`key`), so one recording's place is never another's. A recording that did not load is tried again from the start.
 
 ### CodeMirrorRenderer
 

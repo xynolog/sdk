@@ -83,6 +83,8 @@ const CONTENT_SOURCE: Record<RenderMode, ContentSource> = {
   text: 'text',
   image: 'media-url',
   pdf: 'media-url',
+  audio: 'media-url',
+  video: 'media-url',
   none: 'none',
 };
 
@@ -228,7 +230,7 @@ export function ResourceViewerPage({
     useResourceAnnotations();
 
   // The view the viewer mounts decides what the page loads: decoded text for a
-  // text view, a media-token URL for an image or PDF view, and nothing for a
+  // text view, a media-token URL for every other view, and nothing for a
   // type with no preview — that fallback reads no content, and its download
   // link mints its own token. A registry miss has no preview either, and nor
   // has a resource with no display: BrowseView and AnnotateView read it alike.

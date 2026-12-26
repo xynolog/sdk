@@ -52,6 +52,7 @@
 
 /* Component-Level CSS */
 @import '../components/pdf-annotation/PdfAnnotationCanvas.css';
+@import '../components/media-player/MediaPlayer.css';
 @import '../components/resource/panels/CollaborationPanel.css';
 @import '../components/resource/panels/JsonLdPanel.css';
 @import '../components/resource/panels/ReferencesPanel.css';

@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm';
 import type { Annotation } from '@xynolog/core';
 import type { XynologSession } from '@xynolog/sdk';
 import { SvgDrawingCanvas } from '../image-annotation/SvgDrawingCanvas';
+import { AudioPlayer, VideoPlayer } from '../media-player/MediaPlayer';
 import { useTranslations } from '../../contexts/TranslationContext';
 
 // Lazy-load the PDF component to avoid SSR issues with browser PDF.js loading.
@@ -25,7 +26,7 @@ const PdfAnnotationCanvas = lazy(() =>
 
 /**
  * Common props for a read-only ("browse") media renderer. `content` is decoded
- * text for the text renderer, or a media URL for the image / PDF renderers.
+ * text for the text renderer, or a media URL for every other.
  * A consumer can implement this interface to swap in a custom renderer.
  */
 export interface MediaRendererProps {
@@ -127,6 +128,28 @@ export function PdfBrowseRenderer({
   );
 }
 
+// A player keeps its place when its URL is renewed, and that place is its own
+// recording's: hence the key, which gives another resource another player.
+export function AudioBrowseRenderer({
+  content,
+  resourceUri,
+  onLoadError,
+}: MediaRendererProps) {
+  return (
+    <AudioPlayer key={resourceUri} src={content} onLoadError={onLoadError} />
+  );
+}
+
+export function VideoBrowseRenderer({
+  content,
+  resourceUri,
+  onLoadError,
+}: MediaRendererProps) {
+  return (
+    <VideoPlayer key={resourceUri} src={content} onLoadError={onLoadError} />
+  );
+}
+
 /**
  * Default read-only media renderers. `BrowseView` merges a caller's `renderers`
  * override on top of these, so a host can swap one renderer (e.g. its own PDF
@@ -139,4 +162,6 @@ export const defaultBrowseRenderers: Record<
   text: TextBrowseRenderer,
   image: ImageBrowseRenderer,
   pdf: PdfBrowseRenderer,
+  audio: AudioBrowseRenderer,
+  video: VideoBrowseRenderer,
 };

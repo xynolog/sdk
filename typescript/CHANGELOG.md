@@ -263,6 +263,31 @@ the coming release's, and gathers its changes as they land.
 - Protocol 9068158 (protocol#282): `annotationsSvgSizeCases` reads Protocol's
   new `annotations/svg-size-cases.json`, the size of an SVG, in whose pixels a
   region of it is counted, as `AnnotationsSvgSizeCasesTable`.
+- **Breaking:** Protocol 869db68 (protocol#284): audio and video can be
+  annotated, at a span of their time. In `MEDIA_TYPES` the `render` of each of
+  their types is `audio` or `video` and its `anchoring` `media-fragment`, where
+  both were `none`. A `RenderMode` and an `AnchoringModel` have the three values
+  more, so a `switch` that must name each needs a case for them.
+- `@xynolog/react-ui` plays audio and video in the browser's own player, by its
+  new `AudioBrowseRenderer` and `VideoBrowseRenderer`. One the browser does not
+  play still gets its type and its download. The player goes on from its place,
+  at its speed, when its media token is renewed. Nothing there marks a span yet:
+  `defaultAnnotateRenderers` has no entry for either, and a host's
+  `annotateRenderers` may give one.
+- `ResourceViewer` opens for reading what it has nothing to annotate with,
+  though `annotateMode` is on: audio, video, a type with no viewer and a
+  resource with no display. The last two then say that there is no preview,
+  where they said that annotating is not supported. The new `annotateRendererOf`
+  says what a render mode is annotated with, if anything.
+- `BrowseView` has a Mode control only where it is given an `onModeChange`.
+  Without one, the control did nothing.
+- Protocol 869db68 (protocol#284): `annotationsMediaFragmentCases` reads
+  Protocol's new `annotations/media-fragment-cases.json`, the spans of a
+  recording that a `FragmentSelector` names, and how one is written, as
+  `AnnotationsMediaFragmentCasesTable`.
+- **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
+  which `SupportedMediaType` gains. A `switch` or a `Record` that must name each
+  names it too.
 - **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive
   name no file. `MarkArchiveCommand` has no `storageUri` and no `keepFile`, and
   `MarkUnarchiveCommand` has no `storageUri`. `mark.archive` and

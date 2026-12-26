@@ -180,12 +180,31 @@ export function PdfAnnotateRenderer({
  * `renderers` override on top of these, so a host can swap one renderer (its
  * own PDF viewer, say) or add a mode without forking the view — the same seam
  * `defaultBrowseRenderers` gives the read-only path.
+ *
+ * A recording has none: what marks a span of its time is a timeline, and there
+ * is none here.
  */
 export const defaultAnnotateRenderers: Record<
-  Exclude<RenderMode, 'none'>,
+  Exclude<RenderMode, 'none' | 'audio' | 'video'>,
   ComponentType<AnnotateMediaRendererProps>
 > = {
   text: TextAnnotateRenderer,
   image: ImageAnnotateRenderer,
   pdf: PdfAnnotateRenderer,
 };
+
+/**
+ * What marks a render mode's content: the host's own renderer, or else the
+ * default. Where there is neither, nothing here marks it, and `ResourceViewer`
+ * opens it for reading.
+ */
+export function annotateRendererOf(
+  render: RenderMode,
+  renderers: AnnotateMediaRenderers | undefined,
+): ComponentType<AnnotateMediaRendererProps> | undefined {
+  const merged: AnnotateMediaRenderers = {
+    ...defaultAnnotateRenderers,
+    ...renderers,
+  };
+  return merged[render];
+}

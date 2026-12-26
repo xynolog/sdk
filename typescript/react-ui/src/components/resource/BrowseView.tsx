@@ -71,7 +71,8 @@ interface Props {
   /** Inline display variant: auto-height to content, no inner scroll container, no pane chrome —
    *  drops into a chat bubble / card / list item. Default: fill-the-pane. */
   inline?: boolean;
-  /** The bar's Mode control reports the chosen mode here (the owner applies it). */
+  /** The bar's Mode control reports the chosen mode here (the owner applies it). Omit for content there is no
+   *  other mode for: the bar then has no such control. */
   onModeChange?: (mode: boolean) => void;
   /** The bar's Click control reports the chosen action here (the owner applies it). */
   onClickActionChange?: (action: ClickAction) => void;
@@ -412,7 +413,7 @@ function BrowseViewBody({
         <AnnotateToolbar
           selectedMotivation={null}
           selectedClick={selectedClick}
-          parts={['clickAction', 'mode']}
+          parts={onModeChange ? ['clickAction', 'mode'] : ['clickAction']}
           showDeleteButton={false}
           annotateMode={annotateMode}
           annotators={ANNOTATORS}

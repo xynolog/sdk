@@ -1,0 +1,17 @@
+/**
+ * Media Player Styles
+ *
+ * The browser's own player of a recording. A film is shown at its own size, or
+ * shrunk to fit; a sound recording's bar is as wide as its pane.
+ */
+
+.xynolog-media-player {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh; /* A film's controls are at its foot: a tall one keeps them in sight */
+  margin: 1.5rem auto;
+}
+
+.xynolog-media-player--audio {
+  width: 100%;
+}
