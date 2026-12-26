@@ -110,28 +110,18 @@ const MaxStoredBytesCount = 2097152
 // otherwise keep everything it says until it ends.
 const ErrorsKeptForFirstReaderCount = 100
 
-// JobPoll is jobPollMs: How often a job's `pollUntilComplete` asks for its
-// status (`job:status-requested`) until the status is an end, when its caller
-// names no interval of its own.
-const JobPoll = 1000 * time.Millisecond
-
-// JobPollTimeout is jobPollTimeoutMs: How long a job's `pollUntilComplete`
-// goes on asking for its status before it fails as timed out, when its caller
-// names no limit of its own: from its first ask, its asks and the waits
-// between them included.
-const JobPollTimeout = 60000 * time.Millisecond
-
 // GenerationStallFloor is generationStallFloorMs: The shortest a client
-// waits, with a generation it follows saying nothing, before it asks for the
-// job to be cancelled and gives up on it. A floor, so a job that never says
-// anything at all is caught whatever its size.
+// waits, with a generation it follows running and saying nothing, before it
+// asks for the job to be cancelled and gives up on it. The time a job waits
+// for a worker is not counted. A floor, so a job that says nothing at all
+// once it runs is caught whatever its size.
 const GenerationStallFloor = 120000 * time.Millisecond
 
 // GenerationStallPerToken is generationStallPerTokenMs: How long a followed
-// generation may be silent for each token it was asked for. A generation says
-// nothing while its model writes, so the wait grows with the length of what
-// was asked: four thousand tokens allow five minutes. The floor applies below
-// it.
+// generation that runs may be silent for each token it was asked for. A
+// generation says nothing while its model writes, so the wait grows with the
+// length of what was asked: four thousand tokens allow five minutes. The
+// floor applies below it.
 const GenerationStallPerToken = 75 * time.Millisecond
 
 // GenerationStallAssumedTokensCount is generationStallAssumedTokensCount: The

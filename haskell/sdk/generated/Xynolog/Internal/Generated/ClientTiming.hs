@@ -12,19 +12,18 @@ import Data.Aeson.KeyMap qualified as KM
 data ClientTiming = ClientTiming
   { busRequestTimeoutMs :: Integer,
     invalidationWindowMs :: Integer,
-    jobSilenceMs :: Integer,
-    jobStatusPollMs :: Integer
+    jobAskAgainMs :: Integer
   }
   deriving (Eq, Show)
 
 protocolClientTiming :: ClientTiming
-protocolClientTiming = ClientTiming {busRequestTimeoutMs = 30000, invalidationWindowMs = 1000, jobSilenceMs = 10000, jobStatusPollMs = 5000}
+protocolClientTiming = ClientTiming {busRequestTimeoutMs = 30000, invalidationWindowMs = 1000, jobAskAgainMs = 5000}
 
-instance ToJSON ClientTiming where toJSON value = object ["busRequestTimeoutMs" .= busRequestTimeoutMs value, "invalidationWindowMs" .= invalidationWindowMs value, "jobSilenceMs" .= jobSilenceMs value, "jobStatusPollMs" .= jobStatusPollMs value]
+instance ToJSON ClientTiming where toJSON value = object ["busRequestTimeoutMs" .= busRequestTimeoutMs value, "invalidationWindowMs" .= invalidationWindowMs value, "jobAskAgainMs" .= jobAskAgainMs value]
 
 instance FromJSON ClientTiming where
   parseJSON = withObject "ClientTiming" $ \fields -> do
-    unless (all (`elem` ["busRequestTimeoutMs", "invalidationWindowMs", "jobSilenceMs", "jobStatusPollMs"]) (KM.keys fields)) (fail "Unknown timing member")
-    value <- ClientTiming <$> (fields .: "busRequestTimeoutMs") <*> (fields .: "invalidationWindowMs") <*> (fields .: "jobSilenceMs") <*> (fields .: "jobStatusPollMs")
-    unless (all (>= 0) [busRequestTimeoutMs value, invalidationWindowMs value, jobSilenceMs value, jobStatusPollMs value]) (fail "Negative timing member")
+    unless (all (`elem` ["busRequestTimeoutMs", "invalidationWindowMs", "jobAskAgainMs"]) (KM.keys fields)) (fail "Unknown timing member")
+    value <- ClientTiming <$> (fields .: "busRequestTimeoutMs") <*> (fields .: "invalidationWindowMs") <*> (fields .: "jobAskAgainMs")
+    unless (all (>= 0) [busRequestTimeoutMs value, invalidationWindowMs value, jobAskAgainMs value]) (fail "Negative timing member")
     pure value

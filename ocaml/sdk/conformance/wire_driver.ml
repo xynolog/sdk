@@ -381,7 +381,9 @@ let run mode env =
                    trace;
                  };
              })
-    | _ -> ()
+    | Error (Xynolog.Wire_stream.Invalid_frame { route = None; _ }) ->
+        output_json (Line.ErrorStream { error = error C.Transport.(code Error) })
+    | Ok _ | Error (Invalid_frame _ | Unknown_channel _) -> ()
   in
   let on_event = report_frame in
   let open_client input =

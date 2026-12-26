@@ -615,7 +615,6 @@ roundTrip name value = case name of
   "JobParams" -> toJSON <$> (parseEither parseJSON value :: Either String JobParams)
   "JobPending" -> toJSON <$> (parseEither parseJSON value :: Either String JobPending)
   "JobPendingStatus" -> toJSON <$> (parseEither parseJSON value :: Either String JobPendingStatus)
-  "JobPollOptions" -> toJSON <$> (parseEither parseJSON value :: Either String JobPollOptions)
   "JobPosition" -> toJSON <$> (parseEither parseJSON value :: Either String JobPosition)
   "JobProgress" -> toJSON <$> (parseEither parseJSON value :: Either String JobProgress)
   "JobProgressAnalyzing" -> toJSON <$> (parseEither parseJSON value :: Either String JobProgressAnalyzing)

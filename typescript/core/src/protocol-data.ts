@@ -2767,9 +2767,6 @@ export type ClientClockCasesSubject =
   | 'handoffLinger'
   | 'heldJobStall'
   | 'invalidationWindow'
-  | 'jobFollower'
-  | 'jobPoll'
-  | 'jobPollTimeout'
   | 'refusedAccountToken'
   | 'refusedAgentGrant'
   | 'refusedAgentSignIn'
@@ -2838,9 +2835,6 @@ const clientClockCasesSubjectShape: Shape = {
     'handoffLinger',
     'heldJobStall',
     'invalidationWindow',
-    'jobFollower',
-    'jobPoll',
-    'jobPollTimeout',
     'refusedAccountToken',
     'refusedAgentGrant',
     'refusedAgentSignIn',
@@ -3151,11 +3145,6 @@ export type ClientStateUnitsAnswer = {
   payload: Json;
 };
 
-export type ClientStateUnitsQueueReply = {
-  queueReply: string;
-  response: Json;
-};
-
 export type ClientStateUnitsInvoke = {
   invoke: string;
   of: string;
@@ -3232,7 +3221,6 @@ export type ClientStateUnitsStepsItem =
   | ClientStateUnitsSay
   | ClientStateUnitsDeliver
   | ClientStateUnitsAnswer
-  | ClientStateUnitsQueueReply
   | ClientStateUnitsInvoke
   | ClientStateUnitsStepsItemPass
   | ClientStateUnitsDispose
@@ -3347,16 +3335,6 @@ const clientStateUnitsAnswerShape: Shape = {
     payload: {},
   },
   closed: ['answer', 'nth', 'reply', 'payload'],
-};
-
-const clientStateUnitsQueueReplyShape: Shape = {
-  kinds: ['object'],
-  required: ['queueReply', 'response'],
-  members: {
-    queueReply: { kinds: ['string'] },
-    response: {},
-  },
-  closed: ['queueReply', 'response'],
 };
 
 const clientStateUnitsInvokeShape: Shape = {
@@ -3520,7 +3498,6 @@ const clientStateUnitsStepsItemShape: Shape = {
     clientStateUnitsSayShape,
     clientStateUnitsDeliverShape,
     clientStateUnitsAnswerShape,
-    clientStateUnitsQueueReplyShape,
     clientStateUnitsInvokeShape,
     clientStateUnitsStepsItemPassShape,
     clientStateUnitsDisposeShape,
@@ -18254,7 +18231,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/JobEvent.json',
   'https://xynolog.org/protocol/JobEventKind.json',
   'https://xynolog.org/protocol/JobFailure.json',
-  'https://xynolog.org/protocol/JobPollOptions.json',
   'https://xynolog.org/protocol/JobReached.json',
   'https://xynolog.org/protocol/JobsState.json',
   'https://xynolog.org/protocol/KbIdentityConflict.json',
@@ -19063,8 +19039,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/JobEventKind.json',
   'https://xynolog.org/protocol/JobFailure.json':
     'specs/src/client/types/JobFailure.json',
-  'https://xynolog.org/protocol/JobPollOptions.json':
-    'specs/src/client/types/JobPollOptions.json',
   'https://xynolog.org/protocol/JobReached.json':
     'specs/src/client/types/JobReached.json',
   'https://xynolog.org/protocol/JobsState.json':
@@ -20375,6 +20349,7 @@ export const SDK_SUITE = [
   'passing-across-handoff',
   'pending-replies',
   'read-unanswered',
+  'refused-across-handoff',
   'representation-answer-lost',
   'representation-refused',
   'request-abandoned',
@@ -20419,6 +20394,7 @@ export const SDK_SUITE = [
   'invalidate-while-fetching',
   'invalidation',
   'job-across-drop',
+  'job-announced',
   'job-cancelled',
   'job-cancelled-unheard',
   'job-created',
@@ -20487,6 +20463,7 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   'passing-across-handoff': 'conformance/sdk/wire/passing-across-handoff.json',
   'pending-replies': 'conformance/sdk/wire/pending-replies.json',
   'read-unanswered': 'conformance/sdk/wire/read-unanswered.json',
+  'refused-across-handoff': 'conformance/sdk/wire/refused-across-handoff.json',
   'representation-answer-lost':
     'conformance/sdk/wire/representation-answer-lost.json',
   'representation-refused': 'conformance/sdk/wire/representation-refused.json',
@@ -20543,6 +20520,7 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
     'conformance/sdk/live/invalidate-while-fetching.json',
   invalidation: 'conformance/sdk/live/invalidation.json',
   'job-across-drop': 'conformance/sdk/live/job-across-drop.json',
+  'job-announced': 'conformance/sdk/live/job-announced.json',
   'job-cancelled': 'conformance/sdk/live/job-cancelled.json',
   'job-cancelled-unheard': 'conformance/sdk/live/job-cancelled-unheard.json',
   'job-created': 'conformance/sdk/live/job-created.json',

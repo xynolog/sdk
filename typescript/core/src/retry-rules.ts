@@ -168,8 +168,8 @@ const follow: RetryRule = {
   name: 'follow',
   rationale:
     "A job's follower's ask for the job's status, asked about the code the ask failed " +
-    'with. Asking again is how a follower that heard nothing learns how its job ended, so ' +
-    'a failure that may pass is asked again at the next poll: a reply that did not come in ' +
+    'with. The follower may have missed how its job ended, so a failure that may pass is ' +
+    'asked again once `jobAskAgainMs` is over: a reply that did not come in ' +
     'time, an answering service not yet connected, a limit, a gateway that could not be ' +
     'reached. Any other ends the follower with its code, never the job: asking again cannot ' +
     'mend it, and a follower that asked forever would never say so. A held job asks the same ' +

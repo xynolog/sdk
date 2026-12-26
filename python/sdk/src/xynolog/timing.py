@@ -41,8 +41,6 @@ __all__ = [
     "INFERENCE_SCHEMA_TIMEOUT_MS",
     "INFERENCE_TIMEOUT_MS",
     "JOB_CLAIM_TIMEOUT_MS",
-    "JOB_POLL_MS",
-    "JOB_POLL_TIMEOUT_MS",
     "MARK_COMMIT_AGAIN_MS",
     "MARK_COMMIT_TIMEOUT_MS",
     "MAX_RECONNECT_MS",
@@ -138,23 +136,15 @@ MAX_STORED_BYTES_COUNT: Final = 2097152
 # for a stream nobody reads, which would otherwise keep everything it says until it ends.
 ERRORS_KEPT_FOR_FIRST_READER_COUNT: Final = 100
 
-# How often a job's `pollUntilComplete` asks for its status (`job:status-requested`) until the
-# status is an end, when its caller names no interval of its own.
-JOB_POLL_MS: Final = 1000
-
-# How long a job's `pollUntilComplete` goes on asking for its status before it fails as timed
-# out, when its caller names no limit of its own: from its first ask, its asks and the waits
-# between them included.
-JOB_POLL_TIMEOUT_MS: Final = 60000
-
-# The shortest a client waits, with a generation it follows saying nothing, before it asks for
-# the job to be cancelled and gives up on it. A floor, so a job that never says anything at all
-# is caught whatever its size.
+# The shortest a client waits, with a generation it follows running and saying nothing, before
+# it asks for the job to be cancelled and gives up on it. The time a job waits for a worker is
+# not counted. A floor, so a job that says nothing at all once it runs is caught whatever its
+# size.
 GENERATION_STALL_FLOOR_MS: Final = 120000
 
-# How long a followed generation may be silent for each token it was asked for. A generation
-# says nothing while its model writes, so the wait grows with the length of what was asked: four
-# thousand tokens allow five minutes. The floor applies below it.
+# How long a followed generation that runs may be silent for each token it was asked for. A
+# generation says nothing while its model writes, so the wait grows with the length of what was
+# asked: four thousand tokens allow five minutes. The floor applies below it.
 GENERATION_STALL_PER_TOKEN_MS: Final = 75
 
 # The length assumed of a generation whose request states no `maxTokens`: the worker's own
@@ -291,10 +281,7 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
     "saveDebounceMs",
     "maxStoredBytesCount",
     "errorsKeptForFirstReaderCount",
-    "jobSilenceMs",
-    "jobStatusPollMs",
-    "jobPollMs",
-    "jobPollTimeoutMs",
+    "jobAskAgainMs",
     "generationStallFloorMs",
     "generationStallPerTokenMs",
     "generationStallAssumedTokensCount",
@@ -327,10 +314,8 @@ class ClientTiming:
     """How long a bus request has, from the call, to be answered: the wait for the stream to open, the emit with its retries and the waits between them, and the wait for the reply. When it falls due the request fails as timed out, and an emit still in flight is given up, with no attempt after it. The gateway keeps a reply for redelivery at least twice this long (`replyRetentionSeconds` on POST /bus/subscribe), so a reply published during an outage is still there when the requester reconnects inside its own deadline."""
     invalidation_window_ms: int = 1000
     """How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event."""
-    job_silence_ms: int = 10000
-    """How long a job a client is following may say nothing before the client asks for its status. A job's progress and its end reach the client as passing frames, which a dropped stream loses and nothing redelivers; `job:status-requested` is how a follower learns what it missed. Every frame of the job starts the wait again."""
-    job_status_poll_ms: int = 5000
-    """How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end; and how long one that follows every job waits to list them again, when a listing failed that may yet succeed."""
+    job_ask_again_ms: int = 5000
+    """How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job)."""
 
 
 @final

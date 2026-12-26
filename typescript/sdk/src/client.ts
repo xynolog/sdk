@@ -218,15 +218,21 @@ export class XynologClient {
     );
     this.browse = this.#browse;
     ownBrowse(this, this.#browse);
-    this.mark = new Mark(this.wire, this.bus, timing);
+    this.mark = new Mark(this.transport, this.wire, this.bus, timing);
     this.bind = new Bind(this.wire, this.bus);
     this.#gather = new Gather(this.transport, this.wire, this.bus, timing);
     this.gather = this.#gather;
     this.#match = new Match(this.transport, this.wire, this.bus, timing);
     this.match = this.#match;
-    this.yield = new Yield(this.wire, this.bus, this.content, timing);
+    this.yield = new Yield(
+      this.transport,
+      this.wire,
+      this.bus,
+      this.content,
+      timing,
+    );
     this.beckon = new Beckon(this.wire, this.bus);
-    this.job = new Job(this.transport, this.wire, this.bus, timing);
+    this.job = new Job(this.transport, this.wire, this.bus);
     this.conversation = new Conversation(this.wire);
     this.auth = gateway ? new Auth(gateway) : undefined;
     this.system = gateway ? new System(gateway) : undefined;

@@ -22,8 +22,6 @@ internal object Timings {
     const val SAVE_DEBOUNCE_MS: Long = 50
     const val MAX_STORED_BYTES_COUNT: Long = 2097152
     const val ERRORS_KEPT_FOR_FIRST_READER_COUNT: Long = 100
-    const val JOB_POLL_MS: Long = 1000
-    const val JOB_POLL_TIMEOUT_MS: Long = 60000
     const val GENERATION_STALL_FLOOR_MS: Long = 120000
     const val GENERATION_STALL_PER_TOKEN_MS: Long = 75
     const val GENERATION_STALL_ASSUMED_TOKENS_COUNT: Long = 500
@@ -53,10 +51,8 @@ public data class ClientTiming @JvmOverloads constructor(
     public val busRequestTimeoutMs: Long = 30000,
     /** How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event. */
     public val invalidationWindowMs: Long = 1000,
-    /** How long a job a client is following may say nothing before the client asks for its status. A job's progress and its end reach the client as passing frames, which a dropped stream loses and nothing redelivers; `job:status-requested` is how a follower learns what it missed. Every frame of the job starts the wait again. */
-    public val jobSilenceMs: Long = 10000,
-    /** How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end; and how long one that follows every job waits to list them again, when a listing failed that may yet succeed. */
-    public val jobStatusPollMs: Long = 5000,
+    /** How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job). */
+    public val jobAskAgainMs: Long = 5000,
 )
 
 /** What a caller may set of the timing a transport keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */

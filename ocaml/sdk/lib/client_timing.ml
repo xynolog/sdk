@@ -22,8 +22,6 @@ let device_poll_floor_ms = 1000
 let save_debounce_ms = 50
 let max_stored_bytes_count = 2097152
 let errors_kept_for_first_reader_count = 100
-let job_poll_ms = 1000
-let job_poll_timeout_ms = 60000
 let generation_stall_floor_ms = 120000
 let generation_stall_per_token_ms = 75
 let generation_stall_assumed_tokens_count = 500
@@ -48,16 +46,14 @@ let inference_schema_timeout_ms = 1500
 type client = {
   bus_request_timeout_ms : int;
   invalidation_window_ms : int;
-  job_silence_ms : int;
-  job_status_poll_ms : int;
+  job_ask_again_ms : int;
 }
 
 let client_defaults : client =
   {
     bus_request_timeout_ms = 30000;
     invalidation_window_ms = 1000;
-    job_silence_ms = 10000;
-    job_status_poll_ms = 5000;
+    job_ask_again_ms = 5000;
   }
 
 type transport = {
@@ -96,8 +92,7 @@ let client_rows : (string * client row) list =
       Amount (fun t v -> { t with bus_request_timeout_ms = v }) );
     ( "invalidationWindowMs",
       Amount (fun t v -> { t with invalidation_window_ms = v }) );
-    ("jobSilenceMs", Amount (fun t v -> { t with job_silence_ms = v }));
-    ("jobStatusPollMs", Amount (fun t v -> { t with job_status_poll_ms = v }));
+    ("jobAskAgainMs", Amount (fun t v -> { t with job_ask_again_ms = v }));
   ]
 
 let transport_rows : (string * transport row) list =

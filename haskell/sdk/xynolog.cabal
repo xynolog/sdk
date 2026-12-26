@@ -543,7 +543,6 @@ library internal
     Xynolog.Internal.Generated.Models.JobMetadata
     Xynolog.Internal.Generated.Models.JobParams
     Xynolog.Internal.Generated.Models.JobPending
-    Xynolog.Internal.Generated.Models.JobPollOptions
     Xynolog.Internal.Generated.Models.JobPosition
     Xynolog.Internal.Generated.Models.JobProgress
     Xynolog.Internal.Generated.Models.JobProgressAnalyzing

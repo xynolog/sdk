@@ -93,11 +93,11 @@ public static class TransportErrorCode
 
 public static class JobErrorCode
 {
-    /// <summary>The job failed and will not be tried again: the failure its worker reported, the one the dispatcher's `job:conclude` carries, or the one its status states.</summary>
+    /// <summary>The job failed and will not be tried again: the failure its worker reported, the one the dispatcher's `job:conclude` carries, or the one the job states as the queue holds it, announced or asked for.</summary>
     public const string Failed = "job.failed";
-    /// <summary>The job was cancelled before it ended, as the dispatcher's `job:conclude` or its status states.</summary>
+    /// <summary>The job was cancelled before it ended, as the dispatcher's `job:conclude` says, or the job as the queue holds it, announced or asked for.</summary>
     public const string Cancelled = "job.cancelled";
-    /// <summary>The job said nothing for longer than its follower allows. The follower has asked for that job to be cancelled.</summary>
+    /// <summary>The job ran and said nothing for longer than its follower allows. The follower has asked for that job to be cancelled.</summary>
     public const string Stalled = "job.stalled";
 }
 

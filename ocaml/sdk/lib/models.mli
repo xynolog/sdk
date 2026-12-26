@@ -335,7 +335,6 @@ val job_list_result : [ `JobListResult ] descriptor
 val job_metadata : [ `JobMetadata ] descriptor
 val job_params : [ `JobParams ] descriptor
 val job_pending : [ `JobPending ] descriptor
-val job_poll_options : [ `JobPollOptions ] descriptor
 val job_position : [ `JobPosition ] descriptor
 val job_progress : [ `JobProgress ] descriptor
 val job_progress_analyzing : [ `JobProgressAnalyzing ] descriptor

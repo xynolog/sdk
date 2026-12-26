@@ -165,14 +165,14 @@ type JobErrorCode string
 
 const (
 	// The job failed and will not be tried again: the failure its worker
-	// reported, the one the dispatcher's `job:conclude` carries, or the one its
-	// status states.
+	// reported, the one the dispatcher's `job:conclude` carries, or the one the
+	// job states as the queue holds it, announced or asked for.
 	JobErrorCodeFailed JobErrorCode = "job.failed"
 	// The job was cancelled before it ended, as the dispatcher's `job:conclude`
-	// or its status states.
+	// says, or the job as the queue holds it, announced or asked for.
 	JobErrorCodeCancelled JobErrorCode = "job.cancelled"
-	// The job said nothing for longer than its follower allows. The follower has
-	// asked for that job to be cancelled.
+	// The job ran and said nothing for longer than its follower allows. The
+	// follower has asked for that job to be cancelled.
 	JobErrorCodeStalled JobErrorCode = "job.stalled"
 )
 

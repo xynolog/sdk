@@ -13,7 +13,7 @@ import {
   delegationFailure,
   type DelegationFailure,
 } from '../../namespaces/delegation';
-import { JobCancelledError } from '../../namespaces/job-status-poll';
+import { JobCancelledError } from '../../namespaces/job-status';
 import type { JobProgress, YieldJobCompleteCommand } from '@xynolog/core';
 
 export interface YieldStateUnit extends StateUnit {

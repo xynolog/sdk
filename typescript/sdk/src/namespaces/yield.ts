@@ -13,7 +13,7 @@ import {
   sourcesOf,
 } from '@xynolog/core';
 
-import type { Bus, IContentTransport } from '@xynolog/core';
+import type { Bus, IContentTransport, ITransport } from '@xynolog/core';
 import { isReportedJobResult, isYieldJobResult } from '@xynolog/core';
 import { UploadObservable, type DelegationObservable } from '../awaitable';
 import { doneWith } from '../instrument';
@@ -109,6 +109,7 @@ function uploading<T>(
 
 export class Yield implements YieldNamespace {
   constructor(
+    private readonly transport: ITransport,
     private readonly wire: Bus,
     private readonly bus: EventBus,
     private readonly content: IContentTransport,
@@ -243,6 +244,7 @@ export class Yield implements YieldNamespace {
       );
     }
     return delegated(
+      this.transport,
       this.wire,
       this.bus,
       this.timing,

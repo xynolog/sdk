@@ -13753,34 +13753,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
-        "JobPollOptions",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            members: &[
-                (
-                    "everyMs",
-                    Shape {
-                        kinds: Some(&[Kind::Integer]),
-                        minimum: Some(0.0),
-                        maximum: Some(9007199254740991.0),
-                        ..NONE
-                    },
-                ),
-                (
-                    "withinMs",
-                    Shape {
-                        kinds: Some(&[Kind::Integer]),
-                        minimum: Some(0.0),
-                        maximum: Some(9007199254740991.0),
-                        ..NONE
-                    },
-                ),
-            ],
-            closed: Some(&["everyMs", "withinMs"]),
-            ..NONE
-        },
-    ),
-    (
         "JobPosition",
         Shape {
             kinds: Some(&[Kind::Object]),

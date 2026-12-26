@@ -17,7 +17,7 @@ import {
   delegationFailure,
   type DelegationFailure,
 } from '../../namespaces/delegation';
-import { JobCancelledError } from '../../namespaces/job-status-poll';
+import { JobCancelledError } from '../../namespaces/job-status';
 import type { JobProgress } from '@xynolog/core';
 
 export interface MarkStateUnit extends StateUnit {

@@ -771,7 +771,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobEvent.json",
     "https://xynolog.org/protocol/JobEventKind.json",
     "https://xynolog.org/protocol/JobFailure.json",
-    "https://xynolog.org/protocol/JobPollOptions.json",
     "https://xynolog.org/protocol/JobReached.json",
     "https://xynolog.org/protocol/JobsState.json",
     "https://xynolog.org/protocol/KbIdentityConflict.json",
@@ -1532,8 +1531,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobEvent.json": "specs/src/client/types/JobEvent.json",
     "https://xynolog.org/protocol/JobEventKind.json": "specs/src/client/types/JobEventKind.json",
     "https://xynolog.org/protocol/JobFailure.json": "specs/src/client/types/JobFailure.json",
-    "https://xynolog.org/protocol/JobPollOptions.json":
-      "specs/src/client/types/JobPollOptions.json",
     "https://xynolog.org/protocol/JobReached.json": "specs/src/client/types/JobReached.json",
     "https://xynolog.org/protocol/JobsState.json": "specs/src/client/types/JobsState.json",
     "https://xynolog.org/protocol/KbIdentityConflict.json":
@@ -2741,6 +2738,9 @@ public enum ProtocolData: Sendable {
         name: "read-unanswered",
         json: try readTable(root, "conformance/sdk/wire/read-unanswered.json")),
       CorpusCase(
+        name: "refused-across-handoff",
+        json: try readTable(root, "conformance/sdk/wire/refused-across-handoff.json")),
+      CorpusCase(
         name: "representation-answer-lost",
         json: try readTable(root, "conformance/sdk/wire/representation-answer-lost.json")),
       CorpusCase(
@@ -2860,6 +2860,8 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "job-across-drop",
         json: try readTable(root, "conformance/sdk/live/job-across-drop.json")),
+      CorpusCase(
+        name: "job-announced", json: try readTable(root, "conformance/sdk/live/job-announced.json")),
       CorpusCase(
         name: "job-cancelled", json: try readTable(root, "conformance/sdk/live/job-cancelled.json")),
       CorpusCase(

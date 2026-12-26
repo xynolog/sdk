@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 
 from typing import TYPE_CHECKING, Protocol
 
@@ -340,15 +340,6 @@ class JobNamespace(Protocol):
     def announce(self) -> Typed[JobAnnouncement]: ...
 
     async def status(self, job_id: JobId) -> Job: ...
-
-    async def poll_until_complete(
-        self,
-        job_id: JobId,
-        *,
-        every_ms: int | None = ...,
-        within_ms: int | None = ...,
-        on_status: Callable[[Job], None] | None = ...,
-    ) -> Job: ...
 
     async def list(self, page: JobListRequest) -> JobListResponse: ...
 

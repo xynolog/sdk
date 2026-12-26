@@ -51,7 +51,6 @@ use crate::types::Job;
 use crate::types::JobId;
 use crate::types::JobListRequest;
 use crate::types::JobListResponse;
-use crate::types::JobPollOptions;
 use crate::types::KbDescription;
 use crate::types::ListConversationsResponse;
 use crate::types::ListResourcesResponse;
@@ -357,12 +356,6 @@ pub trait JobNamespace {
     fn conclude(&self) -> Typed<JobConclude, BusFrames>;
     fn announce(&self) -> Typed<JobAnnounce, BusFrames>;
     fn status(&self, job_id: &JobId) -> impl Future<Output = Result<Job, XynologError>> + Send;
-    fn poll_until_complete(
-        &self,
-        job_id: &JobId,
-        options: Option<JobPollOptions>,
-        on_status: Option<&mut (dyn FnMut(&Job) + Send)>,
-    ) -> impl Future<Output = Result<Job, XynologError>> + Send;
     fn list(
         &self,
         page: JobListRequest,

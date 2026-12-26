@@ -358,13 +358,6 @@ module type Job = sig
   val status :
     Client_core.t -> Identifiers.Job_id.t -> (Job.t, Request_failure.t) result
 
-  val poll_until_complete :
-    Client_core.t ->
-    ?options:Job_poll_options.t ->
-    ?on_status:(Job.t -> unit) ->
-    Identifiers.Job_id.t ->
-    (Job.t, Request_failure.t) result
-
   val list :
     Client_core.t ->
     Job_list_request.t ->

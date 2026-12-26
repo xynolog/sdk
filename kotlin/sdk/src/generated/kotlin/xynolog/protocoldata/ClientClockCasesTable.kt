@@ -38,15 +38,6 @@ public enum class ClientClockCasesSubject(
     @SerialName("invalidationWindow")
     InvalidationWindow("invalidationWindow"),
 
-    @SerialName("jobFollower")
-    JobFollower("jobFollower"),
-
-    @SerialName("jobPoll")
-    JobPoll("jobPoll"),
-
-    @SerialName("jobPollTimeout")
-    JobPollTimeout("jobPollTimeout"),
-
     @SerialName("refusedAccountToken")
     RefusedAccountToken("refusedAccountToken"),
 

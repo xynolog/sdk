@@ -8435,14 +8435,6 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['metadata', 'params', 'status'],
   },
-  JobPollOptions: {
-    kinds: ['object'],
-    members: {
-      everyMs: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
-      withinMs: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
-    },
-    closed: ['everyMs', 'withinMs'],
-  },
   JobPosition: {
     kinds: ['object'],
     required: ['created', 'id'],

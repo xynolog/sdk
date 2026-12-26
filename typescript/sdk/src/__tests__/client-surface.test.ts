@@ -347,11 +347,6 @@ const CALLS: Calls = {
     conclude: (c) => c.job.conclude$,
     announce: (c) => c.job.announce$,
     status: (c, a) => c.job.status(jobId(String(a['jobId']))),
-    pollUntilComplete: (c, a) =>
-      c.job.pollUntilComplete(jobId(String(a['jobId'])), {
-        everyMs: 10,
-        withinMs: 50,
-      }),
     list: (c, a) => c.job.list(a['page'] as unknown as JobListRequest),
     cancel: (c, a) => c.job.cancel(jobId(String(a['jobId']))),
     claim: (c, a) => c.job.claim(a['options'] as unknown as ClaimOptions),
