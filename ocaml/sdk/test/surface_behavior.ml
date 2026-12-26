@@ -548,11 +548,6 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         await_open client;
         frame channel None sends
     | "job.status" -> ignore (C.Job.status client (job_id (field "jobId" args)))
-    | "job.pollUntilComplete" ->
-        ignore
-          (C.Job.poll_until_complete client
-             ~options:{ every_ms = None; within_ms = Some 1000 }
-             (job_id (field "jobId" args)))
     | "job.list" ->
         ignore
           (C.Job.list client

@@ -146,14 +146,14 @@
     "lib/client_core.mli": "84aab9765ce957bc40cd128ba89cee7611c17cb40924a187f51517e635e82c76",
     "lib/client_query.ml": "ee4a4eb0ecc0b8eb10d6f2bab52f5dd08e756eda19cf016135f6bb0d38e2c945",
     "lib/client_record.ml": "35fade505a0020f728ebe972f9297f753056dabedca2421f316864f79cfcbdcd",
-    "lib/client_timing.ml": "49180d4e69319f9e12e7be1f4736f876f2a2babd3fb47826a7a2dbe7706e61db",
-    "lib/client_timing.mli": "d1dd815ff6b746183405814adbae12a6ee30b8f14278e90d6df5add0775d1084",
+    "lib/client_timing.ml": "14df0ca9848e37e1af08cf5ababbea8fb987f70ba9afa453303772431f4806be",
+    "lib/client_timing.mli": "ad1e050b9c4b78158863a432da3c0e91bb24aea89e8ed721408f1d057a58bf7e",
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
     "lib/control.ml": "654b4ba5e39280a5d41d2cce664fbd169a7ca7c6daf3d181be56b7a583a860eb",
     "lib/control_service_groups.ml": "85cd339863f3400b17bf75797a1a6a4976268a2d21f1880cad17c3456bbbcf73",
     "lib/conversation.ml": "d27df97504163cf1e5c0b5cc3ebd7dd470c2cb10c94f6584d684d1cb4a2e0bb5",
-    "lib/delegation.ml": "5b37d34cf7d1915635017257f41033159c972240c71f77d081471a20f93476e0",
+    "lib/delegation.ml": "27037dc64094f2c9e52e7ffb3da0566e24a3ee352718a41d02547f504122c31a",
     "lib/delegation.mli": "fd23fc50c11e28d86b7f38094c9decc4417c3ec060ec0a7737356956f3189c66",
     "lib/discovery.ml": "cfe33655b24bdf7e9cfd00cf2a2c0ba89421b03da95eb442eeb76b233abf6e86",
     "lib/discovery.mli": "e6586a0ebc2fbd8529b253677c619bf90b1f0f1c9ca7adab7f1a70807f58450a",
@@ -187,11 +187,11 @@
     "lib/identifiers.mli": "9ce21b12258837fa1fba8639835309eb0a47f3b33f488696eb6528ff4aa5bfa5",
     "lib/identity.ml": "e768cfbb04f401ca845f40103f72c816077716e9ae253043bcfe94aa62659862",
     "lib/inference_provider_keys.ml": "d8dbcf735dbccd8dec5f4f65068bc00a0d36ea60a775601c752898682ea7e43d",
-    "lib/job.ml": "7044b1524c154b454770b0f7243b6ec557a1251aba55c679db1f0577a9130de9",
+    "lib/job.ml": "9350433890c413dc3a26da3168f0bc4ac87d7ae5d9da8eb05ee4a3f03ed81717",
     "lib/job_filter.ml": "d0b6bff412af0031c187c9f667c7d75cbff5d486f48c24d34d6441e4d13e4c01",
     "lib/job_filter.mli": "b6990830290c4a2b5d24abce0d0da6f5138eb7abd7799cd8674b97e2918d9b42",
     "lib/jobs_budgets.ml": "1be15aac2710f311c4c32079dfbbac9f8f2e28576a06f6795bd96d80a749017b",
-    "lib/jobs_state.ml": "cfb73e322d4b4a6388b0d74dde8a25b493bab1eed19edb59e9638213b57c6d15",
+    "lib/jobs_state.ml": "3180e77d77121fd28db4a780240c522f2cf94418e8bedd18a6bfc8bb1f7ee8d1",
     "lib/jobs_state.mli": "ce5e21413041ad3279b75f493395a8e8bc82c380690cee181459fc7b23fbc925",
     "lib/jobs_storage.ml": "74b197068a009c19a5dc483b2f2a1433bfe10b28df98db621aca86026995e33f",
     "lib/json_scan.ml": "d5e34a0929189ae943218ecc8dcd6a82fd3a33c49edc8317ad503b51f055d1f0",
@@ -224,9 +224,9 @@
     "lib/media_facts.ml": "568464b29cdf65577bdebafc0f46743b322d213ad04e89637ec85a013c13e752",
     "lib/media_types.ml": "a9e28d8513a622682e2d45cdd3b96c7cdfbf863a1e4e0fe9cc979e1467a6514b",
     "lib/media_types.mli": "7be8e0b1bb37da703176f1b865b55ae67849a7325cb9187cbdf8a23f1e269ce4",
-    "lib/models.ml": "075f2f6674b364757fd179521742ba95372fd1b50ce31065ea68e2d116e1d913",
-    "lib/models.mli": "3369dfda25a4afacf61406e7a5d297d96d43fa9ca34e4b0f56d7e97e1c171483",
-    "lib/namespace_types.ml": "b1af34340d265b0369e5228e8013c658091d862aa9bf55cbd4f8c8e22e6cbee4",
+    "lib/models.ml": "6df2eb9b1dc2840e00258c1d8658c8fe7baae77da68fb6b0c69457ec6f92d488",
+    "lib/models.mli": "4d88a76df118fbe1e8b05c7eef735d89b15e5ebd0ad0f390f0832c730dbfab67",
+    "lib/namespace_types.ml": "8ce3f92abd105da2f2572d1685830191a67cd77ae61e4d3576d63f48ee1cc7e6",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
     "lib/oauth_facts.ml": "c700208e22f8861ffeb78ff17afe4554723b2d54a64a4f8d6a2aa53270cbf677",
@@ -234,12 +234,12 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "405c21cc624a8c27bf70e11cdcfa02bb32d2ab6ac422deb7416ba417416900ca",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
-    "lib/protocol_data.ml": "bf332c59248fe4df3defe135ea9abd24146c302b65cf10f95e8fdfc6f96eb55b",
+    "lib/protocol_data.ml": "eb6ba9521f6d5632a38e155da90f249fb94ab8f6c16994f24ef090e7dd7cabc1",
     "lib/queued_job.ml": "5d046d147e63729114abc4567dc2ee15c2b0bd2e3648014ae56c52a90e7f9bb8",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "2eb6c9f248caa3e27b8dbd274b051b4f83e955189e141c5c44cce6608c9586ae",
-    "lib/records.mli": "8c8009cbe854096322e04841afcd5a8e1700db78e505a0b969988a574b196f50",
+    "lib/records.ml": "a26e1fb33810fb619ece09bd29ab0105efe6949b979313bdc99037ff4548c303",
+    "lib/records.mli": "4e55102881d5808586dfdd052755f28d909319418d6395a55d9a3f1c2d9eb139",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
     "lib/registry.ml": "dc5ab1c0ab510b9fddfa0779df161ded5e6004051e7f7361b7355210bf361a83",
@@ -252,13 +252,13 @@
     "lib/resources.ml": "7b2101a7d49e0f6e329efacf3fcca24ebb2140842be15850a9fa64361da38999",
     "lib/resources.mli": "744200b663dd9927f9a136223385b9fa8dec0a8560f9227a9c5f8dd8624970ec",
     "lib/retry.ml": "34410ebc4ce59a05d35e4d10daab22269c9a44c182ab66227992cc72d2f73fe8",
-    "lib/retry.mli": "1abcadc663be07acc202a38bcad669ee3d500b4c47717c5ead0ff7f30d9a3773",
-    "lib/retry_rules.ml": "6de7a6f8ea42b72ad12452eb80565c6beeaac53a49f9f8568109cb1f8d2de9a5",
+    "lib/retry.mli": "c680a0bafb13652ed853f7244f9c9b93983d1480bfc396099fcd234cd673596d",
+    "lib/retry_rules.ml": "6f427d30c947fc33af5c426b6f60dda032ddd9d4038b92d647704d2c4ef9be69",
     "lib/running.ml": "d1e491aa088ca534f4668aa784ce843b98aea9c83b0dfe42c8f679dbb8c0cb03",
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "6888c32d6ec8a55396ce8eb7b9bb8b2cc52d0b7c80a31a4046ade203c3486cf6",
+    "lib/schema_shapes.ml": "1f4351c76d096315953d069b41324ac3b84ee8bf72ece9605983ba792297ebb3",
     "lib/schema_texts.ml": "70630ed8df6feb7b0d6b5e3d3876e7e0a127ec6e97d39efea966d46728468bd2",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
@@ -335,7 +335,7 @@
     "lib/xynolog.ml": "789784769889cab6f948ed78837b7e7af3d9017176770123325eb53be2cbc342",
     "lib/xynolog.mli": "227f7c6ebcc0f0d863c2f09f661b08b4dabab6653a846bab1cf8fe2e30b26dfc",
     "lib/yield.ml": "7d4a12007beb55230f39a3651cd5dbc33359f216da439aec661912ec1e94e98d",
-    "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
+    "lib/yield.mli": "95d7586c395de2fb7735aa7e08ecd1cef1da4c6bf1a5b08c5300e8dcb9c1feb0",
     "lib/yield_state.ml": "522167aacfe71d082def2868fba07d08acaa61dd66f8ff9e55e61f799974156b",
     "lib/yield_state.mli": "e907af950156dadbd822c89f9a93004978c9023b1490df6f172ec32ed844324d",
     "probes/api_inventory.ml": "97b819335b2d6d55f2f4a7c73422ad4df34ca5e459fe4df300f01a0ff5efb36a",
@@ -9517,11 +9517,6 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Models.job_poll_options",
-      "declaration": "val job_poll_options : [ `JobPollOptions ] descriptor"
-    },
-    {
-      "kind": "value",
       "path": "Xynolog.Models.job_position",
       "declaration": "val job_position : [ `JobPosition ] descriptor"
     },
@@ -11861,31 +11856,6 @@
     {
       "kind": "value",
       "path": "Xynolog.Records.Job_failure.to_json",
-      "declaration": "val to_json : t -> Yojson.Safe.t"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Job_poll_options",
-      "declaration": "module Job_poll_options :\n  sig\n    type t = { every_ms : int option; within_ms : int option; }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Job_poll_options.t",
-      "declaration": "type t = { every_ms : int option; within_ms : int option; }",
-      "representation": "record",
-      "fields": [
-        "every_ms",
-        "within_ms"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Job_poll_options.of_json",
-      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Job_poll_options.to_json",
       "declaration": "val to_json : t -> Yojson.Safe.t"
     },
     {
@@ -42893,11 +42863,6 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Client.Job.poll_until_complete",
-      "declaration": "val poll_until_complete :\n  Xynolog__.Client_core.t ->\n  ?options:Xynolog__.Records.Job_poll_options.t ->\n  ?on_status:(Xynolog__.Records.Job.t -> unit) ->\n  Xynolog__.Identifiers.Job_id.t ->\n  (Xynolog__.Records.Job.t, Xynolog__.Request_failure.t) result"
-    },
-    {
-      "kind": "value",
       "path": "Xynolog.Client.Job.list",
       "declaration": "val list :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Records.Job_list_request.t ->\n  (Xynolog__.Records.Job_list_response.t, Xynolog__.Request_failure.t) result"
     },
@@ -43577,11 +43542,6 @@
       "kind": "value",
       "path": "Xynolog.Job.status",
       "declaration": "val status :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Job_id.t ->\n  (Xynolog__.Records.Job.t, Xynolog__.Request_failure.t) result"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Job.poll_until_complete",
-      "declaration": "val poll_until_complete :\n  Xynolog__.Client_core.t ->\n  ?options:Xynolog__.Records.Job_poll_options.t ->\n  ?on_status:(Xynolog__.Records.Job.t -> unit) ->\n  Xynolog__.Identifiers.Job_id.t ->\n  (Xynolog__.Records.Job.t, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
@@ -45485,16 +45445,6 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Client_timing.job_poll_ms",
-      "declaration": "val job_poll_ms : int"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Client_timing.job_poll_timeout_ms",
-      "declaration": "val job_poll_timeout_ms : int"
-    },
-    {
-      "kind": "value",
       "path": "Xynolog.Client_timing.generation_stall_floor_ms",
       "declaration": "val generation_stall_floor_ms : int"
     },
@@ -45596,13 +45546,12 @@
     {
       "kind": "type",
       "path": "Xynolog.Client_timing.client",
-      "declaration": "type client = {\n  bus_request_timeout_ms : int;\n  invalidation_window_ms : int;\n  job_silence_ms : int;\n  job_status_poll_ms : int;\n}",
+      "declaration": "type client = {\n  bus_request_timeout_ms : int;\n  invalidation_window_ms : int;\n  job_ask_again_ms : int;\n}",
       "representation": "record",
       "fields": [
         "bus_request_timeout_ms",
         "invalidation_window_ms",
-        "job_silence_ms",
-        "job_status_poll_ms"
+        "job_ask_again_ms"
       ]
     },
     {
@@ -54153,12 +54102,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Client_clock_cases",
-      "declaration": "module Client_clock_cases :\n  sig\n    type subject =\n        Degraded_stream\n      | Device_grant\n      | Discovery\n      | Handoff_linger\n      | Held_job_stall\n      | Invalidation_window\n      | Job_follower\n      | Job_poll\n      | Job_poll_timeout\n      | Refused_account_token\n      | Refused_agent_grant\n      | Refused_agent_sign_in\n      | Refused_bus_request\n      | Refused_stream\n      | Renewal\n      | Save_debounce\n      | Scope_let_go\n      | Scope_taken\n      | Shared_account_token\n      | Timed_out_bus_request\n      | Unanswered_emit\n      | Unanswered_request\n      | Unanswered_stream\n      | Unreachable_agent_sign_in\n    val subject_value : subject -> string\n    val subject_json : subject -> [> `String of string ]\n    val subject_of_value : string -> subject option\n    type counted = { counted : int; }\n    val counted_json :\n      counted -> [> `Assoc of (string * [> `Int of int ]) list ]\n    val counted_of_json :\n      Yojson.Safe.t -> (counted, Xynolog__.Fault.t) result\n    type object_ = {\n      timing : string;\n      times : float option;\n      plus_ms : int option;\n    }\n    val object__json :\n      object_ ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type pass_pass = Integer of int | Object of object_\n    val pass_pass_json :\n      pass_pass ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list\n       | `Int of int ]\n    val pass_pass_of_json :\n      Yojson.Safe.t -> (pass_pass, Xynolog__.Fault.t) result\n    type pass = { pass : pass_pass; }\n    val pass_json :\n      pass ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list ]\n    val pass_of_json : Yojson.Safe.t -> (pass, Xynolog__.Fault.t) result\n    type item_steps_item = Settle | Act\n    val item_steps_item_value : item_steps_item -> string\n    val item_steps_item_json : item_steps_item -> [> `String of string ]\n    val item_steps_item_of_value : string -> item_steps_item option\n    type steps_item =\n        String of item_steps_item\n      | Counted of counted\n      | Pass of pass\n    val steps_item_json :\n      steps_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list\n       | `String of string ]\n    val steps_item_of_json :\n      Yojson.Safe.t -> (steps_item, Xynolog__.Fault.t) result\n    type given = {\n      retry_after_seconds : int option;\n      lifetime_seconds : int option;\n      interval_seconds : int option;\n      answers : string list option;\n      status : int option;\n    }\n    val given_json :\n      given ->\n      [> `Assoc of\n           (string * [> `Int of int | `List of [> `String of string ] list ])\n           list ]\n    val given_of_json : Yojson.Safe.t -> (given, Xynolog__.Fault.t) result\n    type cases_item = {\n      subject : subject;\n      case : string;\n      steps : steps_item list;\n      given : given option;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Int of int | `List of [> `String of string ] list ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Float of float\n                              | `Int of int\n                              | `String of string ])\n                            list\n                        | `Int of int ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Int of int\n                              | `List of [> `String of string ] list ])\n                            list\n                        | `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `Assoc of\n                                       (string *\n                                        [> `Float of float\n                                         | `Int of int\n                                         | `String of string ])\n                                       list\n                                   | `Int of int ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Client_clock_cases :\n  sig\n    type subject =\n        Degraded_stream\n      | Device_grant\n      | Discovery\n      | Handoff_linger\n      | Held_job_stall\n      | Invalidation_window\n      | Refused_account_token\n      | Refused_agent_grant\n      | Refused_agent_sign_in\n      | Refused_bus_request\n      | Refused_stream\n      | Renewal\n      | Save_debounce\n      | Scope_let_go\n      | Scope_taken\n      | Shared_account_token\n      | Timed_out_bus_request\n      | Unanswered_emit\n      | Unanswered_request\n      | Unanswered_stream\n      | Unreachable_agent_sign_in\n    val subject_value : subject -> string\n    val subject_json : subject -> [> `String of string ]\n    val subject_of_value : string -> subject option\n    type counted = { counted : int; }\n    val counted_json :\n      counted -> [> `Assoc of (string * [> `Int of int ]) list ]\n    val counted_of_json :\n      Yojson.Safe.t -> (counted, Xynolog__.Fault.t) result\n    type object_ = {\n      timing : string;\n      times : float option;\n      plus_ms : int option;\n    }\n    val object__json :\n      object_ ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type pass_pass = Integer of int | Object of object_\n    val pass_pass_json :\n      pass_pass ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list\n       | `Int of int ]\n    val pass_pass_of_json :\n      Yojson.Safe.t -> (pass_pass, Xynolog__.Fault.t) result\n    type pass = { pass : pass_pass; }\n    val pass_json :\n      pass ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list ]\n    val pass_of_json : Yojson.Safe.t -> (pass, Xynolog__.Fault.t) result\n    type item_steps_item = Settle | Act\n    val item_steps_item_value : item_steps_item -> string\n    val item_steps_item_json : item_steps_item -> [> `String of string ]\n    val item_steps_item_of_value : string -> item_steps_item option\n    type steps_item =\n        String of item_steps_item\n      | Counted of counted\n      | Pass of pass\n    val steps_item_json :\n      steps_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list\n       | `String of string ]\n    val steps_item_of_json :\n      Yojson.Safe.t -> (steps_item, Xynolog__.Fault.t) result\n    type given = {\n      retry_after_seconds : int option;\n      lifetime_seconds : int option;\n      interval_seconds : int option;\n      answers : string list option;\n      status : int option;\n    }\n    val given_json :\n      given ->\n      [> `Assoc of\n           (string * [> `Int of int | `List of [> `String of string ] list ])\n           list ]\n    val given_of_json : Yojson.Safe.t -> (given, Xynolog__.Fault.t) result\n    type cases_item = {\n      subject : subject;\n      case : string;\n      steps : steps_item list;\n      given : given option;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Int of int | `List of [> `String of string ] list ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Float of float\n                              | `Int of int\n                              | `String of string ])\n                            list\n                        | `Int of int ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Int of int\n                              | `List of [> `String of string ] list ])\n                            list\n                        | `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `Assoc of\n                                       (string *\n                                        [> `Float of float\n                                         | `Int of int\n                                         | `String of string ])\n                                       list\n                                   | `Int of int ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Protocol_data.Client_clock_cases.subject",
-      "declaration": "type subject =\n    Degraded_stream\n  | Device_grant\n  | Discovery\n  | Handoff_linger\n  | Held_job_stall\n  | Invalidation_window\n  | Job_follower\n  | Job_poll\n  | Job_poll_timeout\n  | Refused_account_token\n  | Refused_agent_grant\n  | Refused_agent_sign_in\n  | Refused_bus_request\n  | Refused_stream\n  | Renewal\n  | Save_debounce\n  | Scope_let_go\n  | Scope_taken\n  | Shared_account_token\n  | Timed_out_bus_request\n  | Unanswered_emit\n  | Unanswered_request\n  | Unanswered_stream\n  | Unreachable_agent_sign_in",
+      "declaration": "type subject =\n    Degraded_stream\n  | Device_grant\n  | Discovery\n  | Handoff_linger\n  | Held_job_stall\n  | Invalidation_window\n  | Refused_account_token\n  | Refused_agent_grant\n  | Refused_agent_sign_in\n  | Refused_bus_request\n  | Refused_stream\n  | Renewal\n  | Save_debounce\n  | Scope_let_go\n  | Scope_taken\n  | Shared_account_token\n  | Timed_out_bus_request\n  | Unanswered_emit\n  | Unanswered_request\n  | Unanswered_stream\n  | Unreachable_agent_sign_in",
       "representation": "variant",
       "constructors": [
         "Degraded_stream",
@@ -54167,9 +54116,6 @@
         "Handoff_linger",
         "Held_job_stall",
         "Invalidation_window",
-        "Job_follower",
-        "Job_poll",
-        "Job_poll_timeout",
         "Refused_account_token",
         "Refused_agent_grant",
         "Refused_agent_sign_in",
@@ -54214,21 +54160,6 @@
         },
         {
           "name": "Invalidation_window",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Job_follower",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Job_poll",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Job_poll_timeout",
           "fields": [],
           "unit": true
         },
@@ -54722,7 +54653,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Client_state_units",
-      "declaration": "module Client_state_units :\n  sig\n    type fixtures = { context : Yojson.Safe.t; generation : Yojson.Safe.t; }\n    val fixtures_json :\n      fixtures -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val fixtures_of_json :\n      Yojson.Safe.t -> (fixtures, Xynolog__.Fault.t) result\n    type answers = Refuses | Never | Jobs\n    val answers_value : answers -> string\n    val answers_json : answers -> [> `String of string ]\n    val answers_of_value : string -> answers option\n    type transport = {\n      answers : answers;\n      replies : (string * Yojson.Safe.t list) list option;\n      delay_ms : int option;\n    }\n    val transport_json :\n      transport ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `List of Yojson.Safe.t list ]) list\n             | `Int of int\n             | `String of string ])\n           list ]\n    val transport_of_json :\n      Yojson.Safe.t -> (transport, Xynolog__.Fault.t) result\n    type object_ = {\n      timing : string;\n      times : float option;\n      plus_ms : int option;\n    }\n    val object__json :\n      object_ ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type pass = Integer of int | Object of object_\n    val pass_json :\n      pass ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list\n       | `Int of int ]\n    val pass_of_json : Yojson.Safe.t -> (pass, Xynolog__.Fault.t) result\n    type made_value = {\n      resource_id : string option;\n      locale : string option;\n      delay_ms : pass option;\n      debounce_ms : int option;\n      initial_query : string option;\n    }\n    val made_value_json :\n      made_value ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int\n             | `String of string ])\n           list ]\n    val made_value_of_json :\n      Yojson.Safe.t -> (made_value, Xynolog__.Fault.t) result\n    type say = {\n      say : string;\n      correlation_id : string option;\n      payload : Yojson.Safe.t;\n    }\n    val say_json : say -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val say_of_json : Yojson.Safe.t -> (say, Xynolog__.Fault.t) result\n    type deliver = {\n      deliver : string;\n      correlation_id : string option;\n      payload : Yojson.Safe.t;\n    }\n    val deliver_json :\n      deliver -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val deliver_of_json :\n      Yojson.Safe.t -> (deliver, Xynolog__.Fault.t) result\n    type answer = {\n      answer : string;\n      nth : int;\n      reply : string;\n      payload : Yojson.Safe.t;\n    }\n    val answer_json : answer -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val answer_of_json : Yojson.Safe.t -> (answer, Xynolog__.Fault.t) result\n    type queue_reply = { queue_reply : string; response : Yojson.Safe.t; }\n    val queue_reply_json :\n      queue_reply -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val queue_reply_of_json :\n      Yojson.Safe.t -> (queue_reply, Xynolog__.Fault.t) result\n    type invoke = {\n      invoke : string;\n      of_ : string;\n      args : (string * Yojson.Safe.t) list;\n    }\n    val invoke_json :\n      invoke ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * Yojson.Safe.t) list | `String of string ])\n           list ]\n    val invoke_of_json : Yojson.Safe.t -> (invoke, Xynolog__.Fault.t) result\n    type steps_item_pass = { pass : pass; }\n    val steps_item_pass_json :\n      steps_item_pass ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list ]\n    val steps_item_pass_of_json :\n      Yojson.Safe.t -> (steps_item_pass, Xynolog__.Fault.t) result\n    type dispose = { dispose : string; }\n    val dispose_json :\n      dispose -> [> `Assoc of (string * [> `String of string ]) list ]\n    val dispose_of_json :\n      Yojson.Safe.t -> (dispose, Xynolog__.Fault.t) result\n    type answer_search = {\n      answer_search : int;\n      results : string list option;\n    }\n    val answer_search_json :\n      answer_search ->\n      [> `Assoc of\n           (string *\n            [> `Int of int | `List of [> `String of string ] list | `Null ])\n           list ]\n    val answer_search_of_json :\n      Yojson.Safe.t -> (answer_search, Xynolog__.Fault.t) result\n    type expect = { expect : (string * (string * Yojson.Safe.t) list) list; }\n    val expect_json :\n      expect ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string * [> `Assoc of (string * Yojson.Safe.t) list ]) list\n            ])\n           list ]\n    val expect_of_json : Yojson.Safe.t -> (expect, Xynolog__.Fault.t) result\n    type sent_payloads = { sent : string; payloads : Yojson.Safe.t list; }\n    val sent_payloads_json :\n      sent_payloads ->\n      [> `Assoc of\n           (string * [> `List of Yojson.Safe.t list | `String of string ])\n           list ]\n    val sent_payloads_of_json :\n      Yojson.Safe.t -> (sent_payloads, Xynolog__.Fault.t) result\n    type sent_count = { sent : string; count : int; }\n    val sent_count_json :\n      sent_count ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list ]\n    val sent_count_of_json :\n      Yojson.Safe.t -> (sent_count, Xynolog__.Fault.t) result\n    type nothing_sent = { nothing_sent : bool; }\n    val nothing_sent_json :\n      nothing_sent -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val nothing_sent_of_json :\n      Yojson.Safe.t -> (nothing_sent, Xynolog__.Fault.t) result\n    type correlation_id_object = { sent : string; nth : int; }\n    val correlation_id_object_json :\n      correlation_id_object ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list ]\n    val correlation_id_object_of_json :\n      Yojson.Safe.t -> (correlation_id_object, Xynolog__.Fault.t) result\n    type correlation_id = String of string | Object of correlation_id_object\n    val correlation_id_json :\n      correlation_id ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list\n       | `String of string ]\n    val correlation_id_of_json :\n      Yojson.Safe.t -> (correlation_id, Xynolog__.Fault.t) result\n    type heard_item = {\n      channel : string;\n      correlation_id : correlation_id option;\n      payload : Yojson.Safe.t;\n    }\n    val heard_item_json :\n      heard_item -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val heard_item_of_json :\n      Yojson.Safe.t -> (heard_item, Xynolog__.Fault.t) result\n    type heard = { heard : heard_item list; }\n    val heard_json :\n      heard ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `Assoc of (string * Yojson.Safe.t) list ] list ])\n           list ]\n    val heard_of_json : Yojson.Safe.t -> (heard, Xynolog__.Fault.t) result\n    type ended = { ended : (string * string list) list; }\n    val ended_json :\n      ended ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string * [> `List of [> `String of string ] list ]) list ])\n           list ]\n    val ended_of_json : Yojson.Safe.t -> (ended, Xynolog__.Fault.t) result\n    type bus_destroyed = { bus_destroyed : bool; }\n    val bus_destroyed_json :\n      bus_destroyed -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val bus_destroyed_of_json :\n      Yojson.Safe.t -> (bus_destroyed, Xynolog__.Fault.t) result\n    type searched = { searched : string list; }\n    val searched_json :\n      searched ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n      ]\n    val searched_of_json :\n      Yojson.Safe.t -> (searched, Xynolog__.Fault.t) result\n    type reopen = { reopen : bool; }\n    val reopen_json :\n      reopen -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val reopen_of_json : Yojson.Safe.t -> (reopen, Xynolog__.Fault.t) result\n    type steps_item =\n        String\n      | Say of say\n      | Deliver of deliver\n      | Answer of answer\n      | Queue_reply of queue_reply\n      | Invoke of invoke\n      | Pass of steps_item_pass\n      | Dispose of dispose\n      | Answer_search of answer_search\n      | Expect of expect\n      | Sent_payloads of sent_payloads\n      | Sent_count of sent_count\n      | Nothing_sent of nothing_sent\n      | Heard of heard\n      | Ended of ended\n      | Bus_destroyed of bus_destroyed\n      | Searched of searched\n      | Reopen of reopen\n    val steps_item_json :\n      steps_item ->\n      [> `Assoc of (string * Yojson.Safe.t) list | `String of string ]\n    val steps_item_of_json :\n      Yojson.Safe.t -> (steps_item, Xynolog__.Fault.t) result\n    type cases_item = {\n      unit : string;\n      case : string;\n      transport : transport;\n      made : (string * made_value) list;\n      listen : string list option;\n      steps : steps_item list;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Assoc of\n                       (string *\n                        [> `Assoc of\n                             (string *\n                              [> `Float of float\n                               | `Int of int\n                               | `String of string ])\n                             list\n                         | `Int of int\n                         | `List of Yojson.Safe.t list\n                         | `String of string ])\n                       list\n                   | `Int of int\n                   | `String of string ])\n                 list\n             | `List of\n                 [> `Assoc of (string * Yojson.Safe.t) list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = {\n      comment : string;\n      fixtures : fixtures;\n      cases : cases_item list;\n    }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * Yojson.Safe.t) list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Assoc of\n                                  (string *\n                                   [> `Assoc of\n                                        (string *\n                                         [> `Float of float\n                                          | `Int of int\n                                          | `String of string ])\n                                        list\n                                    | `Int of int\n                                    | `List of Yojson.Safe.t list\n                                    | `String of string ])\n                                  list\n                              | `Int of int\n                              | `String of string ])\n                            list\n                        | `List of\n                            [> `Assoc of (string * Yojson.Safe.t) list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Client_state_units :\n  sig\n    type fixtures = { context : Yojson.Safe.t; generation : Yojson.Safe.t; }\n    val fixtures_json :\n      fixtures -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val fixtures_of_json :\n      Yojson.Safe.t -> (fixtures, Xynolog__.Fault.t) result\n    type answers = Refuses | Never | Jobs\n    val answers_value : answers -> string\n    val answers_json : answers -> [> `String of string ]\n    val answers_of_value : string -> answers option\n    type transport = {\n      answers : answers;\n      replies : (string * Yojson.Safe.t list) list option;\n      delay_ms : int option;\n    }\n    val transport_json :\n      transport ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `List of Yojson.Safe.t list ]) list\n             | `Int of int\n             | `String of string ])\n           list ]\n    val transport_of_json :\n      Yojson.Safe.t -> (transport, Xynolog__.Fault.t) result\n    type object_ = {\n      timing : string;\n      times : float option;\n      plus_ms : int option;\n    }\n    val object__json :\n      object_ ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type pass = Integer of int | Object of object_\n    val pass_json :\n      pass ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list\n       | `Int of int ]\n    val pass_of_json : Yojson.Safe.t -> (pass, Xynolog__.Fault.t) result\n    type made_value = {\n      resource_id : string option;\n      locale : string option;\n      delay_ms : pass option;\n      debounce_ms : int option;\n      initial_query : string option;\n    }\n    val made_value_json :\n      made_value ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int\n             | `String of string ])\n           list ]\n    val made_value_of_json :\n      Yojson.Safe.t -> (made_value, Xynolog__.Fault.t) result\n    type say = {\n      say : string;\n      correlation_id : string option;\n      payload : Yojson.Safe.t;\n    }\n    val say_json : say -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val say_of_json : Yojson.Safe.t -> (say, Xynolog__.Fault.t) result\n    type deliver = {\n      deliver : string;\n      correlation_id : string option;\n      payload : Yojson.Safe.t;\n    }\n    val deliver_json :\n      deliver -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val deliver_of_json :\n      Yojson.Safe.t -> (deliver, Xynolog__.Fault.t) result\n    type answer = {\n      answer : string;\n      nth : int;\n      reply : string;\n      payload : Yojson.Safe.t;\n    }\n    val answer_json : answer -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val answer_of_json : Yojson.Safe.t -> (answer, Xynolog__.Fault.t) result\n    type invoke = {\n      invoke : string;\n      of_ : string;\n      args : (string * Yojson.Safe.t) list;\n    }\n    val invoke_json :\n      invoke ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * Yojson.Safe.t) list | `String of string ])\n           list ]\n    val invoke_of_json : Yojson.Safe.t -> (invoke, Xynolog__.Fault.t) result\n    type steps_item_pass = { pass : pass; }\n    val steps_item_pass_json :\n      steps_item_pass ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list ]\n    val steps_item_pass_of_json :\n      Yojson.Safe.t -> (steps_item_pass, Xynolog__.Fault.t) result\n    type dispose = { dispose : string; }\n    val dispose_json :\n      dispose -> [> `Assoc of (string * [> `String of string ]) list ]\n    val dispose_of_json :\n      Yojson.Safe.t -> (dispose, Xynolog__.Fault.t) result\n    type answer_search = {\n      answer_search : int;\n      results : string list option;\n    }\n    val answer_search_json :\n      answer_search ->\n      [> `Assoc of\n           (string *\n            [> `Int of int | `List of [> `String of string ] list | `Null ])\n           list ]\n    val answer_search_of_json :\n      Yojson.Safe.t -> (answer_search, Xynolog__.Fault.t) result\n    type expect = { expect : (string * (string * Yojson.Safe.t) list) list; }\n    val expect_json :\n      expect ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string * [> `Assoc of (string * Yojson.Safe.t) list ]) list\n            ])\n           list ]\n    val expect_of_json : Yojson.Safe.t -> (expect, Xynolog__.Fault.t) result\n    type sent_payloads = { sent : string; payloads : Yojson.Safe.t list; }\n    val sent_payloads_json :\n      sent_payloads ->\n      [> `Assoc of\n           (string * [> `List of Yojson.Safe.t list | `String of string ])\n           list ]\n    val sent_payloads_of_json :\n      Yojson.Safe.t -> (sent_payloads, Xynolog__.Fault.t) result\n    type sent_count = { sent : string; count : int; }\n    val sent_count_json :\n      sent_count ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list ]\n    val sent_count_of_json :\n      Yojson.Safe.t -> (sent_count, Xynolog__.Fault.t) result\n    type nothing_sent = { nothing_sent : bool; }\n    val nothing_sent_json :\n      nothing_sent -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val nothing_sent_of_json :\n      Yojson.Safe.t -> (nothing_sent, Xynolog__.Fault.t) result\n    type correlation_id_object = { sent : string; nth : int; }\n    val correlation_id_object_json :\n      correlation_id_object ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list ]\n    val correlation_id_object_of_json :\n      Yojson.Safe.t -> (correlation_id_object, Xynolog__.Fault.t) result\n    type correlation_id = String of string | Object of correlation_id_object\n    val correlation_id_json :\n      correlation_id ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list\n       | `String of string ]\n    val correlation_id_of_json :\n      Yojson.Safe.t -> (correlation_id, Xynolog__.Fault.t) result\n    type heard_item = {\n      channel : string;\n      correlation_id : correlation_id option;\n      payload : Yojson.Safe.t;\n    }\n    val heard_item_json :\n      heard_item -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val heard_item_of_json :\n      Yojson.Safe.t -> (heard_item, Xynolog__.Fault.t) result\n    type heard = { heard : heard_item list; }\n    val heard_json :\n      heard ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `Assoc of (string * Yojson.Safe.t) list ] list ])\n           list ]\n    val heard_of_json : Yojson.Safe.t -> (heard, Xynolog__.Fault.t) result\n    type ended = { ended : (string * string list) list; }\n    val ended_json :\n      ended ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string * [> `List of [> `String of string ] list ]) list ])\n           list ]\n    val ended_of_json : Yojson.Safe.t -> (ended, Xynolog__.Fault.t) result\n    type bus_destroyed = { bus_destroyed : bool; }\n    val bus_destroyed_json :\n      bus_destroyed -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val bus_destroyed_of_json :\n      Yojson.Safe.t -> (bus_destroyed, Xynolog__.Fault.t) result\n    type searched = { searched : string list; }\n    val searched_json :\n      searched ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n      ]\n    val searched_of_json :\n      Yojson.Safe.t -> (searched, Xynolog__.Fault.t) result\n    type reopen = { reopen : bool; }\n    val reopen_json :\n      reopen -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val reopen_of_json : Yojson.Safe.t -> (reopen, Xynolog__.Fault.t) result\n    type steps_item =\n        String\n      | Say of say\n      | Deliver of deliver\n      | Answer of answer\n      | Invoke of invoke\n      | Pass of steps_item_pass\n      | Dispose of dispose\n      | Answer_search of answer_search\n      | Expect of expect\n      | Sent_payloads of sent_payloads\n      | Sent_count of sent_count\n      | Nothing_sent of nothing_sent\n      | Heard of heard\n      | Ended of ended\n      | Bus_destroyed of bus_destroyed\n      | Searched of searched\n      | Reopen of reopen\n    val steps_item_json :\n      steps_item ->\n      [> `Assoc of (string * Yojson.Safe.t) list | `String of string ]\n    val steps_item_of_json :\n      Yojson.Safe.t -> (steps_item, Xynolog__.Fault.t) result\n    type cases_item = {\n      unit : string;\n      case : string;\n      transport : transport;\n      made : (string * made_value) list;\n      listen : string list option;\n      steps : steps_item list;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Assoc of\n                       (string *\n                        [> `Assoc of\n                             (string *\n                              [> `Float of float\n                               | `Int of int\n                               | `String of string ])\n                             list\n                         | `Int of int\n                         | `List of Yojson.Safe.t list\n                         | `String of string ])\n                       list\n                   | `Int of int\n                   | `String of string ])\n                 list\n             | `List of\n                 [> `Assoc of (string * Yojson.Safe.t) list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = {\n      comment : string;\n      fixtures : fixtures;\n      cases : cases_item list;\n    }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * Yojson.Safe.t) list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Assoc of\n                                  (string *\n                                   [> `Assoc of\n                                        (string *\n                                         [> `Float of float\n                                          | `Int of int\n                                          | `String of string ])\n                                        list\n                                    | `Int of int\n                                    | `List of Yojson.Safe.t list\n                                    | `String of string ])\n                                  list\n                              | `Int of int\n                              | `String of string ])\n                            list\n                        | `List of\n                            [> `Assoc of (string * Yojson.Safe.t) list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
@@ -54947,26 +54878,6 @@
       "kind": "value",
       "path": "Xynolog.Protocol_data.Client_state_units.answer_of_json",
       "declaration": "val answer_of_json : Yojson.Safe.t -> (answer, Xynolog__.Fault.t) result"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Protocol_data.Client_state_units.queue_reply",
-      "declaration": "type queue_reply = { queue_reply : string; response : Yojson.Safe.t; }",
-      "representation": "record",
-      "fields": [
-        "queue_reply",
-        "response"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Protocol_data.Client_state_units.queue_reply_json",
-      "declaration": "val queue_reply_json :\n  queue_reply -> [> `Assoc of (string * Yojson.Safe.t) list ]"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Protocol_data.Client_state_units.queue_reply_of_json",
-      "declaration": "val queue_reply_of_json :\n  Yojson.Safe.t -> (queue_reply, Xynolog__.Fault.t) result"
     },
     {
       "kind": "type",
@@ -55296,14 +55207,13 @@
     {
       "kind": "type",
       "path": "Xynolog.Protocol_data.Client_state_units.steps_item",
-      "declaration": "type steps_item =\n    String\n  | Say of say\n  | Deliver of deliver\n  | Answer of answer\n  | Queue_reply of queue_reply\n  | Invoke of invoke\n  | Pass of steps_item_pass\n  | Dispose of dispose\n  | Answer_search of answer_search\n  | Expect of expect\n  | Sent_payloads of sent_payloads\n  | Sent_count of sent_count\n  | Nothing_sent of nothing_sent\n  | Heard of heard\n  | Ended of ended\n  | Bus_destroyed of bus_destroyed\n  | Searched of searched\n  | Reopen of reopen",
+      "declaration": "type steps_item =\n    String\n  | Say of say\n  | Deliver of deliver\n  | Answer of answer\n  | Invoke of invoke\n  | Pass of steps_item_pass\n  | Dispose of dispose\n  | Answer_search of answer_search\n  | Expect of expect\n  | Sent_payloads of sent_payloads\n  | Sent_count of sent_count\n  | Nothing_sent of nothing_sent\n  | Heard of heard\n  | Ended of ended\n  | Bus_destroyed of bus_destroyed\n  | Searched of searched\n  | Reopen of reopen",
       "representation": "variant",
       "constructors": [
         "String",
         "Say",
         "Deliver",
         "Answer",
-        "Queue_reply",
         "Invoke",
         "Pass",
         "Dispose",
@@ -55336,11 +55246,6 @@
         },
         {
           "name": "Answer",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Queue_reply",
           "fields": [],
           "unit": false
         },

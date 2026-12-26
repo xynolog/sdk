@@ -185,10 +185,6 @@ let run_case ~fixture (row : Units.cases_item) =
   List.iter
     (fun (name, values) -> Hashtbl.replace replies name (List.map sub values))
     (Option.value transport.replies ~default:[]);
-  let enqueue name response =
-    let values = Option.value (Hashtbl.find_opt replies name) ~default:[] in
-    Hashtbl.replace replies name (values @ [ response ])
-  in
   let automatic request =
     let name = string "channel" request in
     let explicit =
@@ -574,8 +570,6 @@ let run_case ~fixture (row : Units.cases_item) =
           dispose ()
       | Pass { pass = milliseconds } -> pass time (elapsed milliseconds)
       | Reopen _ -> reopen ()
-      | Queue_reply { queue_reply; response } ->
-          enqueue queue_reply (sub response)
       | Say { say; payload; _ } when String.starts_with ~prefix:"job:" say ->
           send_frame say (sub payload)
       | Say { say; correlation_id; payload } ->
@@ -675,7 +669,7 @@ let nobody_there =
       [ ("code", text "peer-unavailable"); ("message", text "nobody is there") ]
   )
 
-(* A client whose listings of the jobs [answer] answers, as a test drives it. *)
+(* A client whose requests [answer] answers, as a test drives it. *)
 type gateway = {
   client : Client.t;
   time : Eio_mock.Clock.Mono.t * Clock.t;
@@ -718,15 +712,16 @@ let with_gateway ?(client_timing = Client_timing.client_defaults)
   Client.close client;
   Session.close session
 
-let check_listings gateway reason expected =
+let sent_on channel gateway =
+  List.filter
+    (fun (sent : Testing.request_log_entry) -> sent.channel = channel)
+    (Testing.request_log gateway.transport)
+
+let check_sent channel gateway reason expected =
   settle ();
-  Alcotest.(check int)
-    reason expected
-    (List.length
-       (List.filter
-          (fun (sent : Testing.request_log_entry) ->
-            sent.channel = "job:list-requested")
-          (Testing.request_log gateway.transport)))
+  Alcotest.(check int) reason expected (List.length (sent_on channel gateway))
+
+let check_listings = check_sent "job:list-requested"
 
 let check_state unit reason expected =
   let state = V.get (U.Jobs.state unit) in
@@ -751,9 +746,9 @@ let made_while_down () =
       check_state unit "the jobs are listed" (0, true, None);
       U.Jobs.dispose unit)
 
-let clients_own_poll () =
+let clients_own_wait () =
   let client_timing =
-    { Client_timing.client_defaults with job_status_poll_ms = 17_000 }
+    { Client_timing.client_defaults with job_ask_again_ms = 17_000 }
   in
   with_gateway ~client_timing (Some nobody_there) (fun gateway ->
       let unit = U.Jobs.make gateway.client () in
@@ -778,9 +773,22 @@ let opening_ends_wait () =
       check_listings gateway "the wait that was over lists nothing" 2;
       U.Jobs.dispose unit)
 
+(* Has the client take up a resource's scope, which replaces its stream. *)
+let take_scope gateway =
+  let _release =
+    Subscription.hold_scope
+      (Client.subscription gateway.client)
+      {
+        resource = Result.get_ok (Identifiers.Resource_id.of_string "res-1");
+        channels = [ B.Channel B.Channels.mark_added ];
+      }
+  in
+  pass gateway.time Client_timing.reconnect_debounce_ms
+
 (* A stream that drops while its replacement is opening opens again as soon as
-   the replacement does, whether at once or some turns later. *)
-let drop_soon_over () =
+   the replacement does, whether at once or some turns later. [test] is given
+   what drops it so, and how many turns the drop lasts. *)
+let with_drops_soon_over answer test =
   for turns = 0 to 5 do
     let subscribes = ref 0 in
     let replaced, replace = Promise.create () in
@@ -788,30 +796,26 @@ let drop_soon_over () =
       incr subscribes;
       if !subscribes = 2 then Promise.await replaced
     in
-    with_gateway ~on_subscribe (Some no_jobs) (fun gateway ->
-        let unit = U.Jobs.make gateway.client () in
-        check_listings gateway "it lists as it is made" 1;
-        let _release =
-          Subscription.hold_scope
-            (Client.subscription gateway.client)
-            {
-              resource =
-                Result.get_ok (Identifiers.Resource_id.of_string "res-1");
-              channels = [ B.Channel B.Channels.mark_added ];
-            }
-        in
-        pass gateway.time Client_timing.reconnect_debounce_ms;
-        Alcotest.(check int) "a replacement is opening" 2 !subscribes;
-        Testing.disconnect gateway.transport;
-        for _ = 1 to turns do
-          Fiber.yield ()
-        done;
-        Promise.resolve replace ();
-        check_listings gateway
-          (Printf.sprintf "it lists again, the drop over in %d turns" turns)
-          2;
-        U.Jobs.dispose unit)
+    with_gateway ~on_subscribe answer (fun gateway ->
+        test gateway ~turns ~drop:(fun () ->
+            take_scope gateway;
+            Alcotest.(check int) "a replacement is opening" 2 !subscribes;
+            Testing.disconnect gateway.transport;
+            for _ = 1 to turns do
+              Fiber.yield ()
+            done;
+            Promise.resolve replace ()))
   done
+
+let drop_soon_over () =
+  with_drops_soon_over (Some no_jobs) (fun gateway ~turns ~drop ->
+      let unit = U.Jobs.make gateway.client () in
+      check_listings gateway "it lists as it is made" 1;
+      drop ();
+      check_listings gateway
+        (Printf.sprintf "it lists again, the drop over in %d turns" turns)
+        2;
+      U.Jobs.dispose unit)
 
 (* What every state unit keeps to, held of a unit whose listing is under way:
    a reader is given the state at once and hears its end once, disposing twice
@@ -868,6 +872,101 @@ let disposed () =
       check_listings gateway "only the other lists again" 3;
       U.Jobs.dispose other)
 
+let created =
+  ("job:created", assoc [ ("response", assoc [ ("jobId", text "job-1") ]) ])
+
+(* Has the client ask for a job, and follow it until the function returned is
+   called. *)
+let follow gateway =
+  Client.Mark.delegate gateway.client
+    (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+    (Records.Mark_job_params.of_model
+       (Result.get_ok
+          (Models.decode Models.mark_job_params
+             {|{"motivation":"highlighting"}|})))
+    ~on_report:ignore ~on_failure:ignore ~on_close:ignore ()
+
+let check_statuses = check_sent "job:status-requested"
+
+let follower_drop_soon_over () =
+  with_drops_soon_over (Some created) (fun gateway ~turns ~drop ->
+      let release = follow gateway in
+      check_statuses gateway "it asks for nothing as it begins" 0;
+      gateway.answer := None;
+      drop ();
+      check_statuses gateway
+        (Printf.sprintf "it asks once, the drop over in %d turns" turns)
+        1;
+      release ())
+
+(* A stream handed over to another without ever closing has missed nothing. *)
+let follower_handed_over () =
+  let subscribes = ref 0 in
+  let on_subscribe () = incr subscribes in
+  with_gateway ~on_subscribe (Some created) (fun gateway ->
+      let release = follow gateway in
+      take_scope gateway;
+      pass gateway.time transport_timing.linger_ms;
+      Alcotest.(check int) "its stream was replaced" 2 !subscribes;
+      check_statuses gateway "it asks for nothing" 0;
+      release ())
+
+(* job:create waits for the stream's first opening, so nothing was said of the
+   job before it. *)
+let follower_begun_while_down () =
+  let transport_timing = Client_timing.transport_defaults in
+  with_gateway ~transport_timing (Some created) (fun gateway ->
+      Testing.disconnect gateway.transport;
+      settle ();
+      let release = follow gateway in
+      pass gateway.time transport_timing.reconnect_ms;
+      check_sent "job:create" gateway "its job is asked for" 1;
+      check_statuses gateway "the first opening has it ask for nothing" 0;
+      gateway.answer := None;
+      Testing.disconnect gateway.transport;
+      pass gateway.time transport_timing.reconnect_ms;
+      check_statuses gateway "the next has it ask" 1;
+      release ())
+
+let follower_dropped_before_id () =
+  with_gateway None (fun gateway ->
+      let release = follow gateway in
+      Testing.disconnect gateway.transport;
+      check_statuses gateway "it cannot ask before its job has an id" 0;
+      let asked = List.hd (sent_on "job:create" gateway) in
+      let channel, payload = created in
+      Testing.deliver gateway.transport ?correlation_id:asked.correlation_id
+        channel payload;
+      check_statuses gateway "it asks once it has" 1;
+      release ())
+
+(* A follower let go while its ask is unanswered, or while it waits to ask
+   again, asks nothing more and leaves no wait behind. *)
+let follower_let_go () =
+  let nobody_there =
+    ( "job:status-failed",
+      assoc
+        [
+          ("code", text "peer-unavailable"); ("message", text "nobody is there");
+        ] )
+  in
+  List.iter
+    (fun answer ->
+      with_gateway (Some created) (fun gateway ->
+          let release = follow gateway in
+          settle ();
+          gateway.answer := answer;
+          Testing.disconnect gateway.transport;
+          check_statuses gateway "it asks as its stream opens again" 1;
+          release ();
+          settle ();
+          Alcotest.check_raises "no wait is left"
+            (Invalid_argument "No further events scheduled on mock clock")
+            (fun () -> Eio_mock.Clock.Mono.advance (fst gateway.time));
+          Testing.disconnect gateway.transport;
+          check_statuses gateway "it asks nothing more" 1))
+    [ None; Some nobody_there ]
+
 let () =
   let fixture = Units.fixtures_json client_state_units.fixtures in
   Alcotest.run "OCaml state units"
@@ -882,10 +981,21 @@ let () =
           Alcotest.test_case "made while the stream is down" `Quick
             made_while_down;
           Alcotest.test_case "the wait is the client's own" `Quick
-            clients_own_poll;
+            clients_own_wait;
           Alcotest.test_case "a stream that opens again ends the wait" `Quick
             opening_ends_wait;
           Alcotest.test_case "a drop that is soon over" `Quick drop_soon_over;
           Alcotest.test_case "disposed" `Quick disposed;
+        ] );
+      ( "following a job",
+        [
+          Alcotest.test_case "a drop that is soon over" `Quick
+            follower_drop_soon_over;
+          Alcotest.test_case "a stream handed over" `Quick follower_handed_over;
+          Alcotest.test_case "begun while the stream is down" `Quick
+            follower_begun_while_down;
+          Alcotest.test_case "a drop before the job has an id" `Quick
+            follower_dropped_before_id;
+          Alcotest.test_case "let go while it asks" `Quick follower_let_go;
         ] );
     ]
