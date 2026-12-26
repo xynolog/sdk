@@ -486,8 +486,8 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Typescript ->
           Absent
             "No TypeScript code reads a DID's kind: the record, in Rust, \
-             attributes every write, and the Browser reads the agents the \
-             record gives it."
+             attributes every write, and an app reads the agents the record \
+             gives it."
       | Python ->
           Absent
             "No Python code reads a DID's kind: the worker states its own \

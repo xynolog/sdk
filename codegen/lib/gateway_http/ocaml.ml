@@ -59,9 +59,9 @@ let fixed_word ~member value =
     ^ "." ^ stated_in
   in
   match
-    Ocaml_sdk.Records.stated_enum stated_in [ Schema.String_literal value ] None
+    Ocaml_sdk.Records.stated_enum stated_in [ Schema.String_literal value ]
   with
-  | Some { variants = [ (constructor, _, _) ]; _ } ->
+  | Some { variants = [ (constructor, _) ]; _ } ->
       O.call (module_ ^ ".to_string")
         [ O.construct (module_ ^ "." ^ constructor) ]
   | _ ->

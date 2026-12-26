@@ -21,7 +21,6 @@ public enum class StackCasesSchema(
     /** The value as the wire spells it. */
     public val value: String,
 ) {
-    Browser("Browser"),
     Inference("Inference"),
     Issuer("Issuer"),
     KnowledgeIndex("KnowledgeIndex"),

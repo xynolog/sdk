@@ -2,7 +2,7 @@
  * Icon rules, `.sr-only`, and the auth error display.
  *
  * No sign-in or sign-up form is styled here: a knowledge base trusts an
- * issuer and the Browser sends the user there, so no component in this
+ * issuer and the app sends the user there, so no component in this
  * package collects a credential. The icon rules and `.sr-only`, which a
  * dozen components render, are generic despite the file they live in.
  */

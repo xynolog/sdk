@@ -33,7 +33,6 @@ val inference_heartbeat_ms : int
 val anchored_text_reask_ms : int
 val hover_delay_ms : int
 val search_debounce_ms : int
-val discovery_interval_ms : int
 val checks_at_once_count : int
 val inference_limits_timeout_ms : int
 val inference_schema_timeout_ms : int

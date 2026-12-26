@@ -7,7 +7,6 @@ namespace Xynolog.Protocol;
 [global::Xynolog.Serialization.WireEnum]
 public enum StackCasesSchema
 {
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("Browser")] Browser,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("Inference")] Inference,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("Issuer")] Issuer,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("KnowledgeIndex")] KnowledgeIndex,

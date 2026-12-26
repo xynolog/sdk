@@ -473,7 +473,7 @@ let enumeration ~owner ~keys decl (cases : (string * string) list) =
     {
       (Models.enumeration ~modifiers:[ "public" ] (name ~owner decl)
          (List.map (fun (_, value) -> Schema.String_literal value) cases)
-         None ~text:true ~key:(List.mem decl keys))
+         ~text:true ~key:(List.mem decl keys))
       with
       S.doc = [ "`" ^ decl ^ "` of the model `" ^ owner ^ "`." ];
     };

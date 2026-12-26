@@ -340,9 +340,7 @@ to remember knowledge bases, activate a session, and keep open resources
 for each knowledge base. `beginSignIn` returns the issuer URL for the
 authorization-code flow with PKCE. Pass the redirect callback to
 `completeSignIn` to exchange the code, confirm which knowledge base answered,
-and activate it. Launcher discovery can read a document supplied by the app
-or a document over HTTP. The discovery stream reports absent launchers,
-managed knowledge bases, and changes by address.
+and activate it.
 
 The registry is the one reader of each session's `errors()`, from the first
 thing the session said. It says each of the session's own `SessionError`s on

@@ -1,4 +1,4 @@
-// Generated from every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json), and protocol/specs/src/client/discovery-absent.json; do not edit.
+// Generated from every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, and the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json); do not edit.
 // Regenerate: make generate (codegen/lib/required/rust.ml)
 pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
     (
@@ -2740,49 +2740,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
-        "Browser",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["apiVersion", "kind", "metadata", "spec"],
-            members: &[
-                ("apiVersion", reference("StackApiVersion")),
-                (
-                    "kind",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        enumeration: Some(&[Listed::Text("Browser")]),
-                        ..NONE
-                    },
-                ),
-                ("metadata", reference("Metadata")),
-                (
-                    "spec",
-                    Shape {
-                        kinds: Some(&[Kind::Object]),
-                        required: &["image", "resources", "port"],
-                        members: &[
-                            ("image", reference("Image")),
-                            (
-                                "port",
-                                Shape {
-                                    kinds: Some(&[Kind::Integer]),
-                                    minimum: Some(1.0),
-                                    maximum: Some(65535.0),
-                                    ..NONE
-                                },
-                            ),
-                            ("resources", reference("Resources")),
-                        ],
-                        closed: Some(&["image", "port", "resources"]),
-                        ..NONE
-                    },
-                ),
-            ],
-            closed: Some(&["apiVersion", "kind", "metadata", "spec"]),
-            ..NONE
-        },
-    ),
-    (
         "BusEmitAccepted",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -3499,78 +3456,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
             ],
             closed: Some(&["$comment", "states"]),
-            ..NONE
-        },
-    ),
-    (
-        "ClientDiscoveryAbsent",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["$comment", "reasons"],
-            members: &[
-                (
-                    "$comment",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        pattern: Some(&[
-                            Term::Step(Step {
-                                of: &[(0, 1114111)],
-                                min: 0,
-                                max: None,
-                            }),
-                            Term::Step(Step {
-                                of: &[
-                                    (0, 8),
-                                    (14, 31),
-                                    (33, 159),
-                                    (161, 5759),
-                                    (5761, 8191),
-                                    (8203, 8231),
-                                    (8234, 8238),
-                                    (8240, 8286),
-                                    (8288, 12287),
-                                    (12289, 65278),
-                                    (65280, 1114111),
-                                ],
-                                min: 1,
-                                max: Some(1),
-                            }),
-                            Term::Step(Step {
-                                of: &[(0, 1114111)],
-                                min: 0,
-                                max: None,
-                            }),
-                        ]),
-                        ..NONE
-                    },
-                ),
-                (
-                    "reasons",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        min_items: Some(1),
-                        items: Some(&Shape {
-                            kinds: Some(&[Kind::Object]),
-                            required: &["reason", "docs"],
-                            members: &[
-                                (
-                                    "docs",
-                                    Shape {
-                                        kinds: Some(&[Kind::String]),
-                                        min_length: Some(1),
-                                        ..NONE
-                                    },
-                                ),
-                                ("reason", reference("DiscoveryAbsentReason")),
-                            ],
-                            closed: Some(&["docs", "reason"]),
-                            ..NONE
-                        }),
-                        ..NONE
-                    },
-                ),
-            ],
-            closed: Some(&["$comment", "reasons"]),
             ..NONE
         },
     ),
@@ -8140,196 +8025,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("repo", of(&[Kind::String])),
                 ("siteName", of(&[Kind::String])),
             ],
-            ..NONE
-        },
-    ),
-    (
-        "DiscoveryAbsent",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["kind", "reason"],
-            members: &[
-                (
-                    "diagnostic",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        min_length: Some(1),
-                        ..NONE
-                    },
-                ),
-                (
-                    "kind",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        enumeration: Some(&[Listed::Text("absent")]),
-                        ..NONE
-                    },
-                ),
-                ("reason", reference("DiscoveryAbsentReason")),
-            ],
-            closed: Some(&["diagnostic", "kind", "reason"]),
-            ..NONE
-        },
-    ),
-    (
-        "DiscoveryAbsentReason",
-        Shape {
-            kinds: Some(&[Kind::String]),
-            enumeration: Some(&[
-                Listed::Text("not-found"),
-                Listed::Text("not-json"),
-                Listed::Text("invalid"),
-                Listed::Text("unsupported-version"),
-                Listed::Text("unreadable"),
-            ]),
-            ..NONE
-        },
-    ),
-    (
-        "DiscoveryDiff",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["state", "added", "updated", "removed", "duplicated"],
-            members: &[
-                (
-                    "added",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&reference("DiscoveredKB")),
-                        ..NONE
-                    },
-                ),
-                (
-                    "duplicated",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&Shape {
-                            kinds: Some(&[Kind::String]),
-                            min_length: Some(1),
-                            ..NONE
-                        }),
-                        ..NONE
-                    },
-                ),
-                (
-                    "removed",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&reference("DiscoveredKB")),
-                        ..NONE
-                    },
-                ),
-                ("state", reference("DiscoveryState")),
-                (
-                    "updated",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&reference("DiscoveredKB")),
-                        ..NONE
-                    },
-                ),
-            ],
-            closed: Some(&["added", "duplicated", "removed", "state", "updated"]),
-            ..NONE
-        },
-    ),
-    (
-        "DiscoveryDocument",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["version", "kbs"],
-            members: &[
-                (
-                    "kbs",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&reference("DiscoveredKB")),
-                        ..NONE
-                    },
-                ),
-                (
-                    "version",
-                    Shape {
-                        kinds: Some(&[Kind::Integer]),
-                        enumeration: Some(&[Listed::Number(1.0)]),
-                        minimum: Some(1.0),
-                        maximum: Some(9007199254740991.0),
-                        ..NONE
-                    },
-                ),
-            ],
-            ..NONE
-        },
-    ),
-    (
-        "DiscoveryManaged",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["kind", "kbs"],
-            members: &[
-                (
-                    "kbs",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&reference("DiscoveredKB")),
-                        ..NONE
-                    },
-                ),
-                (
-                    "kind",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        enumeration: Some(&[Listed::Text("managed")]),
-                        ..NONE
-                    },
-                ),
-            ],
-            closed: Some(&["kbs", "kind"]),
-            ..NONE
-        },
-    ),
-    (
-        "DiscoveryRead",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            one_of: &[
-                reference("DiscoveryAbsent"),
-                reference("DiscoveryManaged"),
-                reference("DiscoveryUnchanged"),
-            ],
-            discriminator: Some(Discriminator {
-                property: "kind",
-                mapping: &[("absent", 0), ("managed", 1), ("unchanged", 2)],
-            }),
-            ..NONE
-        },
-    ),
-    (
-        "DiscoveryState",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            one_of: &[reference("DiscoveryAbsent"), reference("DiscoveryManaged")],
-            discriminator: Some(Discriminator {
-                property: "kind",
-                mapping: &[("absent", 0), ("managed", 1)],
-            }),
-            ..NONE
-        },
-    ),
-    (
-        "DiscoveryUnchanged",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["kind"],
-            members: &[(
-                "kind",
-                Shape {
-                    kinds: Some(&[Kind::String]),
-                    enumeration: Some(&[Listed::Text("unchanged")]),
-                    ..NONE
-                },
-            )],
-            closed: Some(&["kind"]),
             ..NONE
         },
     ),
@@ -22156,7 +21851,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("vectors"),
                 Listed::Text("identity"),
                 Listed::Text("identity-store"),
-                Listed::Text("browser"),
                 Listed::Text("worker"),
                 Listed::Text("inference"),
                 Listed::Text("embedding"),
@@ -22856,7 +22550,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::String]),
                         enumeration: Some(&[
-                            Listed::Text("browser"),
                             Listed::Text("worker"),
                             Listed::Text("issuer"),
                             Listed::Text("vectors"),

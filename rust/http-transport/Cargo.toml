@@ -23,7 +23,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
 # Signing a person in, and sessions over a gateway: the issuer's grants with
-# PKCE, a registry's sign-in, the loopback redirect and discovery over HTTP.
+# PKCE, a registry's sign-in and the loopback redirect.
 # A service signs in as its own account, by its secret or its key, and
 # leaves it off.
 sign-in = ["tokio/net", "tokio/io-util"]

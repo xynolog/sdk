@@ -560,9 +560,9 @@ describe('HttpTransport — HTTP wire shape', () => {
   });
 
   describe('Multipart upload (HttpContentTransport.putBinary)', () => {
-    // Pin the multipart wire shape that POST /resources expects. The
-    // frontend compose page, the generation worker, and any future
-    // server-side caller all funnel through this serializer; drift
+    // Pin the multipart wire shape that POST /resources expects. An app's
+    // compose page, a worker, and any other caller all funnel through
+    // this serializer; drift
     // here = 400s or silent field drops at the route boundary.
 
     // Where there is no XMLHttpRequest, an upload is sent with the

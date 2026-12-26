@@ -9,7 +9,7 @@ let written schemas =
   let schemas = ("K", Author.schema ~type_:[ String ] ()) :: schemas in
   Python_types.module_
     (Typing.make (definitions schemas) ~roots:(List.map fst schemas)
-       ~identifiers:[ "K" ] ~value_docs:[])
+       ~identifiers:[ "K" ])
 
 let one json = written [ ("S", json) ]
 

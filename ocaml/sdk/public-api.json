@@ -146,23 +146,20 @@
     "lib/client_core.mli": "84aab9765ce957bc40cd128ba89cee7611c17cb40924a187f51517e635e82c76",
     "lib/client_query.ml": "ee4a4eb0ecc0b8eb10d6f2bab52f5dd08e756eda19cf016135f6bb0d38e2c945",
     "lib/client_record.ml": "35fade505a0020f728ebe972f9297f753056dabedca2421f316864f79cfcbdcd",
-    "lib/client_timing.ml": "49180d4e69319f9e12e7be1f4736f876f2a2babd3fb47826a7a2dbe7706e61db",
-    "lib/client_timing.mli": "d1dd815ff6b746183405814adbae12a6ee30b8f14278e90d6df5add0775d1084",
+    "lib/client_timing.ml": "6670cbbcfc8e2ce82d55af7f3600cee4a51b35221d2a14c18579768dbbbe0cb3",
+    "lib/client_timing.mli": "5192f6164002d75d59eba8ffe94d096a9c89062ea3dc206b349911aef2d408db",
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
     "lib/control.ml": "654b4ba5e39280a5d41d2cce664fbd169a7ca7c6daf3d181be56b7a583a860eb",
-    "lib/control_service_groups.ml": "85cd339863f3400b17bf75797a1a6a4976268a2d21f1880cad17c3456bbbcf73",
+    "lib/control_service_groups.ml": "335438eee682ba640994704e1542a4f3de753902326ec1b1c309fea9458b23c1",
     "lib/conversation.ml": "d27df97504163cf1e5c0b5cc3ebd7dd470c2cb10c94f6584d684d1cb4a2e0bb5",
     "lib/delegation.ml": "5b37d34cf7d1915635017257f41033159c972240c71f77d081471a20f93476e0",
     "lib/delegation.mli": "fd23fc50c11e28d86b7f38094c9decc4417c3ec060ec0a7737356956f3189c66",
-    "lib/discovery.ml": "cfe33655b24bdf7e9cfd00cf2a2c0ba89421b03da95eb442eeb76b233abf6e86",
-    "lib/discovery.mli": "e6586a0ebc2fbd8529b253677c619bf90b1f0f1c9ca7adab7f1a70807f58450a",
-    "lib/discovery_url_path.ml": "5e9d6493bc867097e70b50638f1215552e30dbf4b3dafa273998cc5433b5dc11",
     "lib/dispatcher_messages.ml": "fa2f2131232c12903c6d42bb6ee954d5e19afe515554e9a3e931e9a058503af1",
     "lib/dune": "3bad16f4e0d482aff9f3d944b804045544d55b1112879c291372b4e49c6918fb",
     "lib/embedding_requests.ml": "0025ea4f0b50ce7651db8d519daada0154c46065783fac57eed2cebea9f3481d",
     "lib/encoding_facts.ml": "bcbbed0696c462e8607f6964296ff4b3182e885d1442e2cdaffed810b8653ca9",
-    "lib/enums.ml": "f6b43d4b7d03f230ebf6df3667f4c232c06236384a8b6df460683c310e1f0c49",
+    "lib/enums.ml": "12cb1815b84df944831793eafd2c1893412749c74733d2bd4b8658a370909624",
     "lib/error_codes.ml": "1138c009d5ded274208f4965960c53c6b6dd2dbf1ed6de0394c2639a7a0abdd1",
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
     "lib/fault_said.ml": "503cb1773f2108e4fd94e1a6e433b81096da33b45b410a6c6082c6c11b31c828",
@@ -220,12 +217,12 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
-    "lib/mcp_tools.ml": "99f87a44c86490394bb34991ebf6fe4e086576d7de678f1621881a9740de4a32",
+    "lib/mcp_tools.ml": "b2da7431564a5ae669e962c1109d78f557bac74e180ac50ab0b7d7894d765d4c",
     "lib/media_facts.ml": "568464b29cdf65577bdebafc0f46743b322d213ad04e89637ec85a013c13e752",
     "lib/media_types.ml": "a9e28d8513a622682e2d45cdd3b96c7cdfbf863a1e4e0fe9cc979e1467a6514b",
     "lib/media_types.mli": "7be8e0b1bb37da703176f1b865b55ae67849a7325cb9187cbdf8a23f1e269ce4",
-    "lib/models.ml": "075f2f6674b364757fd179521742ba95372fd1b50ce31065ea68e2d116e1d913",
-    "lib/models.mli": "3369dfda25a4afacf61406e7a5d297d96d43fa9ca34e4b0f56d7e97e1c171483",
+    "lib/models.ml": "37a93f9a31552b7801a1b701024e57db7f2ab1b4757ad7d8b3df51402b10a6c7",
+    "lib/models.mli": "a1b9a6c14915f64b4d54488cac77b5d8711d2c0d3179a67a021a2eb33322ad0b",
     "lib/namespace_types.ml": "b1af34340d265b0369e5228e8013c658091d862aa9bf55cbd4f8c8e22e6cbee4",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
@@ -234,17 +231,17 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "405c21cc624a8c27bf70e11cdcfa02bb32d2ab6ac422deb7416ba417416900ca",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
-    "lib/protocol_data.ml": "bf332c59248fe4df3defe135ea9abd24146c302b65cf10f95e8fdfc6f96eb55b",
+    "lib/protocol_data.ml": "005733272dbd8db0dd91e44f8545b04661167e7e815a2c8a83f3d4fc21e250d4",
     "lib/queued_job.ml": "5d046d147e63729114abc4567dc2ee15c2b0bd2e3648014ae56c52a90e7f9bb8",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "2eb6c9f248caa3e27b8dbd274b051b4f83e955189e141c5c44cce6608c9586ae",
-    "lib/records.mli": "8c8009cbe854096322e04841afcd5a8e1700db78e505a0b969988a574b196f50",
+    "lib/records.ml": "a393bf653111de715226950b90ca2250b6f905941175be90b0a33e06f459782a",
+    "lib/records.mli": "9f222620ef244da0e1087af385f85fc8fa952f77ae5fbe324f18a8b6017b602a",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
     "lib/registry.ml": "dc5ab1c0ab510b9fddfa0779df161ded5e6004051e7f7361b7355210bf361a83",
     "lib/registry.mli": "ab8fdc3dd83e831e88a9dc4fa95276cef07b5b4fadfd00dac4a195cb7666cfe6",
-    "lib/registry_facts.ml": "69fc39a56bd695764e417897f56bbfd606afb74a356a7db61a22145d1aae6093",
+    "lib/registry_facts.ml": "bd26bca47acf52ef4f8fc9cd81c03110dfb375ff390f69ff4bea943050d8bdde",
     "lib/request_failure.ml": "c36adbb738a447df869eadc4498aa8f65015b948b82a71c806847243c0f4f44a",
     "lib/request_failure.mli": "eb31027842be1e89beff3c69e9d5cae587b032ffd7fe6f73ffd8eabef8bd3a7d",
     "lib/request_outcome.ml": "cfa5c9f3ed280d8052a5ab8d9e93983c12fee8f94dfe990a0920033f054bbbb3",
@@ -258,8 +255,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "6888c32d6ec8a55396ce8eb7b9bb8b2cc52d0b7c80a31a4046ade203c3486cf6",
-    "lib/schema_texts.ml": "70630ed8df6feb7b0d6b5e3d3876e7e0a127ec6e97d39efea966d46728468bd2",
+    "lib/schema_shapes.ml": "300648b4db81ea694d6887e443d438f5e502a097ecb4f94a1bc69cbf50c34323",
+    "lib/schema_texts.ml": "5e2e88ee0a5f3eacdefb7e3ac033b367e53746989cfba42062d33b48b9c0828a",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -332,8 +329,8 @@
     "lib/worker_facts.ml": "16bf8045801015f749e2a3e16e36c20954d1aaa8e783406858c29832f281a409",
     "lib/worker_generation_choices.ml": "3f746c20ad1f7f564911e3785bcc02b1d7839a84cb7baee5eeba1c2df0522381",
     "lib/worker_messages.ml": "07f30401b2b62ff93fad760ad071f3418e1812bfa9db14239fcc7a53896d54f3",
-    "lib/xynolog.ml": "789784769889cab6f948ed78837b7e7af3d9017176770123325eb53be2cbc342",
-    "lib/xynolog.mli": "227f7c6ebcc0f0d863c2f09f661b08b4dabab6653a846bab1cf8fe2e30b26dfc",
+    "lib/xynolog.ml": "30ae743bc807006c7a8306e0fef82f5172d31ea99154e42e1e8872bcde732b99",
+    "lib/xynolog.mli": "ead56c3c74274ca1182692aae2c32098a442d1a5aeaad586ec14208e93853345",
     "lib/yield.ml": "7d4a12007beb55230f39a3651cd5dbc33359f216da439aec661912ec1e94e98d",
     "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
     "lib/yield_state.ml": "522167aacfe71d082def2868fba07d08acaa61dd66f8ff9e55e61f799974156b",
@@ -2013,12 +2010,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Enums.Service_role",
-      "declaration": "module Service_role :\n  sig\n    type t =\n        Gateway\n      | Archivist\n      | Dispatcher\n      | Messaging\n      | Librarian\n      | Smelter\n      | Weaver\n      | Graph\n      | Vectors\n      | Identity\n      | Identity_store\n      | Browser\n      | Worker\n      | Inference\n      | Embedding\n      | Collector\n      | Traces\n      | Metrics\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+      "declaration": "module Service_role :\n  sig\n    type t =\n        Gateway\n      | Archivist\n      | Dispatcher\n      | Messaging\n      | Librarian\n      | Smelter\n      | Weaver\n      | Graph\n      | Vectors\n      | Identity\n      | Identity_store\n      | Worker\n      | Inference\n      | Embedding\n      | Collector\n      | Traces\n      | Metrics\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Enums.Service_role.t",
-      "declaration": "type t =\n    Gateway\n  | Archivist\n  | Dispatcher\n  | Messaging\n  | Librarian\n  | Smelter\n  | Weaver\n  | Graph\n  | Vectors\n  | Identity\n  | Identity_store\n  | Browser\n  | Worker\n  | Inference\n  | Embedding\n  | Collector\n  | Traces\n  | Metrics",
+      "declaration": "type t =\n    Gateway\n  | Archivist\n  | Dispatcher\n  | Messaging\n  | Librarian\n  | Smelter\n  | Weaver\n  | Graph\n  | Vectors\n  | Identity\n  | Identity_store\n  | Worker\n  | Inference\n  | Embedding\n  | Collector\n  | Traces\n  | Metrics",
       "representation": "variant",
       "constructors": [
         "Gateway",
@@ -2032,7 +2029,6 @@
         "Vectors",
         "Identity",
         "Identity_store",
-        "Browser",
         "Worker",
         "Inference",
         "Embedding",
@@ -2093,11 +2089,6 @@
         },
         {
           "name": "Identity_store",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Browser",
           "fields": [],
           "unit": true
         },
@@ -4177,61 +4168,6 @@
     {
       "kind": "value",
       "path": "Xynolog.Enums.Connection_state.of_string",
-      "declaration": "val of_string : string -> t option"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Enums.Discovery_absent_reason",
-      "declaration": "module Discovery_absent_reason :\n  sig\n    type t =\n        Not_found\n      | Not_json\n      | Invalid\n      | Unsupported_version\n      | Unreadable\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Enums.Discovery_absent_reason.t",
-      "declaration": "type t = Not_found | Not_json | Invalid | Unsupported_version | Unreadable",
-      "representation": "variant",
-      "constructors": [
-        "Not_found",
-        "Not_json",
-        "Invalid",
-        "Unsupported_version",
-        "Unreadable"
-      ],
-      "variants": [
-        {
-          "name": "Not_found",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Not_json",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Invalid",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Unsupported_version",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Unreadable",
-          "fields": [],
-          "unit": true
-        }
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Enums.Discovery_absent_reason.to_string",
-      "declaration": "val to_string : t -> string"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Enums.Discovery_absent_reason.of_string",
       "declaration": "val of_string : string -> t option"
     },
     {
@@ -8517,11 +8453,6 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Models.browser",
-      "declaration": "val browser : [ `Browser ] descriptor"
-    },
-    {
-      "kind": "value",
       "path": "Xynolog.Models.bus_emit_accepted",
       "declaration": "val bus_emit_accepted : [ `BusEmitAccepted ] descriptor"
     },
@@ -8599,11 +8530,6 @@
       "kind": "value",
       "path": "Xynolog.Models.client_connection_states",
       "declaration": "val client_connection_states : [ `ClientConnectionStates ] descriptor"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Models.client_discovery_absent",
-      "declaration": "val client_discovery_absent : [ `ClientDiscoveryAbsent ] descriptor"
     },
     {
       "kind": "value",
@@ -8834,46 +8760,6 @@
       "kind": "value",
       "path": "Xynolog.Models.discovered_kb",
       "declaration": "val discovered_kb : [ `DiscoveredKB ] descriptor"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Models.discovery_absent",
-      "declaration": "val discovery_absent : [ `DiscoveryAbsent ] descriptor"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Models.discovery_absent_reason",
-      "declaration": "val discovery_absent_reason : [ `DiscoveryAbsentReason ] descriptor"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Models.discovery_diff",
-      "declaration": "val discovery_diff : [ `DiscoveryDiff ] descriptor"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Models.discovery_document",
-      "declaration": "val discovery_document : [ `DiscoveryDocument ] descriptor"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Models.discovery_managed",
-      "declaration": "val discovery_managed : [ `DiscoveryManaged ] descriptor"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Models.discovery_read",
-      "declaration": "val discovery_read : [ `DiscoveryRead ] descriptor"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Models.discovery_state",
-      "declaration": "val discovery_state : [ `DiscoveryState ] descriptor"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Models.discovery_unchanged",
-      "declaration": "val discovery_unchanged : [ `DiscoveryUnchanged ] descriptor"
     },
     {
       "kind": "value",
@@ -11551,76 +11437,6 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Discovery_absent",
-      "declaration": "module Discovery_absent :\n  sig\n    type t = {\n      reason : Xynolog__.Enums.Discovery_absent_reason.t;\n      diagnostic : string option;\n    }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Discovery_absent.t",
-      "declaration": "type t = {\n  reason : Xynolog__.Enums.Discovery_absent_reason.t;\n  diagnostic : string option;\n}",
-      "representation": "record",
-      "fields": [
-        "reason",
-        "diagnostic"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_absent.of_json",
-      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_absent.to_json",
-      "declaration": "val to_json : t -> Yojson.Safe.t"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Discovery_managed",
-      "declaration": "module Discovery_managed :\n  sig\n    type t = { kbs : [ `DiscoveredKB ] Xynolog__.Models.t list; }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Discovery_managed.t",
-      "declaration": "type t = { kbs : [ `DiscoveredKB ] Xynolog__.Models.t list; }",
-      "representation": "record",
-      "fields": [
-        "kbs"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_managed.of_json",
-      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_managed.to_json",
-      "declaration": "val to_json : t -> Yojson.Safe.t"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Discovery_unchanged",
-      "declaration": "module Discovery_unchanged :\n  sig\n    type t = unit\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Discovery_unchanged.t",
-      "declaration": "type t = unit",
-      "representation": "abstract"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_unchanged.of_json",
-      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_unchanged.to_json",
-      "declaration": "val to_json : t -> Yojson.Safe.t"
-    },
-    {
-      "kind": "module",
       "path": "Xynolog.Records.Engine_with_limits",
       "declaration": "module Engine_with_limits :\n  sig\n    type t = {\n      engine : [ `Engine ] Xynolog__.Models.t;\n      jobs : [ `JobFilter ] Xynolog__.Models.t list option;\n      limits : [ `InferenceLimits ] Xynolog__.Models.t option;\n    }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
     },
@@ -12939,86 +12755,6 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Discovery_read",
-      "declaration": "module Discovery_read :\n  sig\n    type t =\n        Absent of Discovery_absent.t\n      | Managed of Discovery_managed.t\n      | Unchanged\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Discovery_read.t",
-      "declaration": "type t =\n    Absent of Discovery_absent.t\n  | Managed of Discovery_managed.t\n  | Unchanged",
-      "representation": "variant",
-      "constructors": [
-        "Absent",
-        "Managed",
-        "Unchanged"
-      ],
-      "variants": [
-        {
-          "name": "Absent",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Managed",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Unchanged",
-          "fields": [],
-          "unit": true
-        }
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_read.of_json",
-      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_read.to_json",
-      "declaration": "val to_json : t -> Yojson.Safe.t"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Discovery_state",
-      "declaration": "module Discovery_state :\n  sig\n    type t = Absent of Discovery_absent.t | Managed of Discovery_managed.t\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Discovery_state.t",
-      "declaration": "type t = Absent of Discovery_absent.t | Managed of Discovery_managed.t",
-      "representation": "variant",
-      "constructors": [
-        "Absent",
-        "Managed"
-      ],
-      "variants": [
-        {
-          "name": "Absent",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Managed",
-          "fields": [],
-          "unit": false
-        }
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_state.of_json",
-      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_state.to_json",
-      "declaration": "val to_json : t -> Yojson.Safe.t"
-    },
-    {
-      "kind": "module",
       "path": "Xynolog.Records.Engines_with_limits",
       "declaration": "module Engines_with_limits :\n  sig\n    type t = Engines_with_limits of Engine_with_limits.t list\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
     },
@@ -13264,34 +13000,6 @@
     {
       "kind": "value",
       "path": "Xynolog.Records.Signed_in.to_json",
-      "declaration": "val to_json : t -> Yojson.Safe.t"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Discovery_diff",
-      "declaration": "module Discovery_diff :\n  sig\n    type t = {\n      state : Discovery_state.t;\n      added : [ `DiscoveredKB ] Xynolog__.Models.t list;\n      updated : [ `DiscoveredKB ] Xynolog__.Models.t list;\n      removed : [ `DiscoveredKB ] Xynolog__.Models.t list;\n      duplicated : string list;\n    }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Discovery_diff.t",
-      "declaration": "type t = {\n  state : Discovery_state.t;\n  added : [ `DiscoveredKB ] Xynolog__.Models.t list;\n  updated : [ `DiscoveredKB ] Xynolog__.Models.t list;\n  removed : [ `DiscoveredKB ] Xynolog__.Models.t list;\n  duplicated : string list;\n}",
-      "representation": "record",
-      "fields": [
-        "state",
-        "added",
-        "updated",
-        "removed",
-        "duplicated"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_diff.of_json",
-      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_diff.to_json",
       "declaration": "val to_json : t -> Yojson.Safe.t"
     },
     {
@@ -14493,41 +14201,6 @@
       "kind": "value",
       "path": "Xynolog.Records.Dir_entry.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `DirEntry ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Discovered_kb",
-      "declaration": "module Discovered_kb :\n  sig\n    type t = {\n      host : string;\n      port : int;\n      placement : Xynolog__.Enums.Kb_placement.t;\n      repo : string option;\n      did : string;\n      site_name : string option;\n      managed_by : string;\n    }\n    val of_model : [ `DiscoveredKB ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `DiscoveredKB ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Discovered_kb.t",
-      "declaration": "type t = {\n  host : string;\n  port : int;\n  placement : Xynolog__.Enums.Kb_placement.t;\n  repo : string option;\n  did : string;\n  site_name : string option;\n  managed_by : string;\n}",
-      "representation": "record",
-      "fields": [
-        "host",
-        "port",
-        "placement",
-        "repo",
-        "did",
-        "site_name",
-        "managed_by"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovered_kb.of_model",
-      "declaration": "val of_model : [ `DiscoveredKB ] Xynolog__.Models.t -> t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovered_kb.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovered_kb.to_model",
-      "declaration": "val to_model :\n  t ->\n  ([ `DiscoveredKB ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",
@@ -20386,6 +20059,41 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Discovered_kb",
+      "declaration": "module Discovered_kb :\n  sig\n    type t = {\n      host : string;\n      port : int;\n      placement : Xynolog__.Enums.Kb_placement.t;\n      repo : string option;\n      did : string;\n      site_name : string option;\n      managed_by : string;\n    }\n    val of_model : [ `DiscoveredKB ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `DiscoveredKB ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Discovered_kb.t",
+      "declaration": "type t = {\n  host : string;\n  port : int;\n  placement : Xynolog__.Enums.Kb_placement.t;\n  repo : string option;\n  did : string;\n  site_name : string option;\n  managed_by : string;\n}",
+      "representation": "record",
+      "fields": [
+        "host",
+        "port",
+        "placement",
+        "repo",
+        "did",
+        "site_name",
+        "managed_by"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Discovered_kb.of_model",
+      "declaration": "val of_model : [ `DiscoveredKB ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Discovered_kb.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Discovered_kb.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `DiscoveredKB ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Field_fault",
       "declaration": "module Field_fault :\n  sig\n    type t = { field : string; message : string; }\n    val of_model : [ `FieldFault ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `FieldFault ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -21317,30 +21025,24 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Settings_path_params",
-      "declaration": "module Settings_path_params :\n  sig\n    module Document :\n      sig\n        type t = Browser | Worker | Issuer | Vectors\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      document : Document.t;\n    }\n    val of_model : [ `SettingsPathParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `SettingsPathParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Settings_path_params :\n  sig\n    module Document :\n      sig\n        type t = Worker | Issuer | Vectors\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      document : Document.t;\n    }\n    val of_model : [ `SettingsPathParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `SettingsPathParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "module",
       "path": "Xynolog.Records.Settings_path_params.Document",
-      "declaration": "module Document :\n  sig\n    type t = Browser | Worker | Issuer | Vectors\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+      "declaration": "module Document :\n  sig\n    type t = Worker | Issuer | Vectors\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Settings_path_params.Document.t",
-      "declaration": "type t = Browser | Worker | Issuer | Vectors",
+      "declaration": "type t = Worker | Issuer | Vectors",
       "representation": "variant",
       "constructors": [
-        "Browser",
         "Worker",
         "Issuer",
         "Vectors"
       ],
       "variants": [
-        {
-          "name": "Browser",
-          "fields": [],
-          "unit": true
-        },
         {
           "name": "Worker",
           "fields": [],
@@ -23194,26 +22896,6 @@
     {
       "kind": "value",
       "path": "Xynolog.Records.Client_connection_states_states_item.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Client_discovery_absent_reasons_item",
-      "declaration": "module Client_discovery_absent_reasons_item :\n  sig\n    type t = {\n      reason : Xynolog__.Enums.Discovery_absent_reason.t;\n      docs : string;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Client_discovery_absent_reasons_item.t",
-      "declaration": "type t = {\n  reason : Xynolog__.Enums.Discovery_absent_reason.t;\n  docs : string;\n}",
-      "representation": "record",
-      "fields": [
-        "reason",
-        "docs"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Client_discovery_absent_reasons_item.to_json",
       "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
@@ -26284,36 +25966,6 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Discovery_document",
-      "declaration": "module Discovery_document :\n  sig\n    type t = { version : int; kbs : Discovered_kb.t list; }\n    val of_model : [ `DiscoveryDocument ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `DiscoveryDocument ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Discovery_document.t",
-      "declaration": "type t = { version : int; kbs : Discovered_kb.t list; }",
-      "representation": "record",
-      "fields": [
-        "version",
-        "kbs"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_document.of_model",
-      "declaration": "val of_model : [ `DiscoveryDocument ] Xynolog__.Models.t -> t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_document.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Discovery_document.to_model",
-      "declaration": "val to_model :\n  t ->\n  ([ `DiscoveryDocument ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
-    },
-    {
-      "kind": "module",
       "path": "Xynolog.Records.Extracted_text",
       "declaration": "module Extracted_text :\n  sig\n    module Kind :\n      sig\n        type t = Extracted\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      text : string;\n      items : Pdf_text_item.t list;\n      kind : Kind.t;\n      method_ : Xynolog__.Enums.Extraction_method.t;\n      pdf_class : Xynolog__.Enums.Pdf_class.t option;\n      ocr_confidence : Ocr_confidence.t option;\n      unread_pages : int list option;\n    }\n    val of_model : [ `ExtractedText ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ExtractedText ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -27372,36 +27024,6 @@
       "kind": "value",
       "path": "Xynolog.Records.Client_connection_states.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `ClientConnectionStates ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Client_discovery_absent",
-      "declaration": "module Client_discovery_absent :\n  sig\n    type t = {\n      field_comment : string;\n      reasons : Client_discovery_absent_reasons_item.t list;\n    }\n    val of_model : [ `ClientDiscoveryAbsent ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ClientDiscoveryAbsent ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Client_discovery_absent.t",
-      "declaration": "type t = {\n  field_comment : string;\n  reasons : Client_discovery_absent_reasons_item.t list;\n}",
-      "representation": "record",
-      "fields": [
-        "field_comment",
-        "reasons"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Client_discovery_absent.of_model",
-      "declaration": "val of_model : [ `ClientDiscoveryAbsent ] Xynolog__.Models.t -> t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Client_discovery_absent.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Client_discovery_absent.to_model",
-      "declaration": "val to_model :\n  t ->\n  ([ `ClientDiscoveryAbsent ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",
@@ -33866,27 +33488,6 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Browser_spec",
-      "declaration": "module Browser_spec :\n  sig\n    type t = { image : Image.t; resources : Resources.t; port : int; }\n    val to_json : t -> Yojson.Raw.t\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Browser_spec.t",
-      "declaration": "type t = { image : Image.t; resources : Resources.t; port : int; }",
-      "representation": "record",
-      "fields": [
-        "image",
-        "resources",
-        "port"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Browser_spec.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "module",
       "path": "Xynolog.Records.Issuer_spec_database",
       "declaration": "module Issuer_spec_database :\n  sig\n    type t = {\n      type_ : string;\n      name : string;\n      user : string;\n      image : Image.t option;\n      resources : Resources.t option;\n      port : int option;\n      external_ : Issuer_spec_database_external.t option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
@@ -35585,69 +35186,6 @@
       "kind": "value",
       "path": "Xynolog.Records.Smelter_health.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `SmelterHealth ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Browser",
-      "declaration": "module Browser :\n  sig\n    module Kind :\n      sig\n        type t = Browser\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      api_version : Xynolog__.Enums.Stack_api_version.t;\n      kind : Kind.t;\n      metadata : Metadata.t;\n      spec : Browser_spec.t;\n    }\n    val of_model : [ `Browser ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `Browser ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result\n  end"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Browser.Kind",
-      "declaration": "module Kind :\n  sig\n    type t = Browser\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Browser.Kind.t",
-      "declaration": "type t = Browser",
-      "representation": "variant",
-      "constructors": [
-        "Browser"
-      ],
-      "variants": [
-        {
-          "name": "Browser",
-          "fields": [],
-          "unit": true
-        }
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Browser.Kind.to_string",
-      "declaration": "val to_string : t -> string"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Browser.Kind.of_string",
-      "declaration": "val of_string : string -> t option"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Browser.t",
-      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Stack_api_version.t;\n  kind : Kind.t;\n  metadata : Metadata.t;\n  spec : Browser_spec.t;\n}",
-      "representation": "record",
-      "fields": [
-        "api_version",
-        "kind",
-        "metadata",
-        "spec"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Browser.of_model",
-      "declaration": "val of_model : [ `Browser ] Xynolog__.Models.t -> t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Browser.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Browser.to_model",
-      "declaration": "val to_model :\n  t ->\n  ([ `Browser ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
     },
     {
       "kind": "module",
@@ -43764,53 +43302,6 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Discovery",
-      "declaration": "module Discovery = Xynolog__.Discovery",
-      "alias": "Xynolog__.Discovery"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Discovery.discovery_transport",
-      "declaration": "type discovery_transport = unit -> Xynolog__.Records.Discovery_read.t",
-      "representation": "abstract"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Discovery.discovery_interval",
-      "declaration": "val discovery_interval : int"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Discovery.parse_discovery_document",
-      "declaration": "val parse_discovery_document : string -> Xynolog__.Records.Discovery_state.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Discovery.text_discovery",
-      "declaration": "val text_discovery : (unit -> string option) -> discovery_transport"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Discovery.file_discovery",
-      "declaration": "val file_discovery : state_directory:string -> discovery_transport"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Discovery.http_discovery",
-      "declaration": "val http_discovery :\n  clock:Xynolog__.Clock.t ->\n  timing:Xynolog__.Client_timing.transport ->\n  (etag:string option -> int * string option * string) -> discovery_transport"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Discovery.discovery_diff",
-      "declaration": "val discovery_diff :\n  Xynolog__.Records.Discovery_state.t option ->\n  Xynolog__.Records.Discovery_state.t ->\n  Xynolog__.Records.Discovery_diff.t option"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Discovery.subscribe_discovery",
-      "declaration": "val subscribe_discovery :\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  ?interval_ms:int ->\n  discovery_transport ->\n  on_change:(Xynolog__.Records.Discovery_diff.t -> unit) -> unit -> unit"
-    },
-    {
-      "kind": "module",
       "path": "Xynolog.Registry",
       "declaration": "module Registry = Xynolog__.Registry",
       "alias": "Xynolog__.Registry"
@@ -45572,11 +45063,6 @@
       "kind": "value",
       "path": "Xynolog.Client_timing.search_debounce_ms",
       "declaration": "val search_debounce_ms : int"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Client_timing.discovery_interval_ms",
-      "declaration": "val discovery_interval_ms : int"
     },
     {
       "kind": "value",
@@ -50824,7 +50310,7 @@
     {
       "kind": "type",
       "path": "Xynolog.Control_service_groups.service_role",
-      "declaration": "type service_role =\n    Gateway\n  | Archivist\n  | Dispatcher\n  | Messaging\n  | Librarian\n  | Smelter\n  | Weaver\n  | Graph\n  | Vectors\n  | Identity\n  | Identity_store\n  | Browser\n  | Worker\n  | Inference\n  | Embedding\n  | Collector\n  | Traces\n  | Metrics",
+      "declaration": "type service_role =\n    Gateway\n  | Archivist\n  | Dispatcher\n  | Messaging\n  | Librarian\n  | Smelter\n  | Weaver\n  | Graph\n  | Vectors\n  | Identity\n  | Identity_store\n  | Worker\n  | Inference\n  | Embedding\n  | Collector\n  | Traces\n  | Metrics",
       "representation": "variant",
       "constructors": [
         "Gateway",
@@ -50838,7 +50324,6 @@
         "Vectors",
         "Identity",
         "Identity_store",
-        "Browser",
         "Worker",
         "Inference",
         "Embedding",
@@ -50899,11 +50384,6 @@
         },
         {
           "name": "Identity_store",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Browser",
           "fields": [],
           "unit": true
         },
@@ -54153,17 +53633,16 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Client_clock_cases",
-      "declaration": "module Client_clock_cases :\n  sig\n    type subject =\n        Degraded_stream\n      | Device_grant\n      | Discovery\n      | Handoff_linger\n      | Held_job_stall\n      | Invalidation_window\n      | Job_follower\n      | Job_poll\n      | Job_poll_timeout\n      | Refused_account_token\n      | Refused_agent_grant\n      | Refused_agent_sign_in\n      | Refused_bus_request\n      | Refused_stream\n      | Renewal\n      | Save_debounce\n      | Scope_let_go\n      | Scope_taken\n      | Shared_account_token\n      | Timed_out_bus_request\n      | Unanswered_emit\n      | Unanswered_request\n      | Unanswered_stream\n      | Unreachable_agent_sign_in\n    val subject_value : subject -> string\n    val subject_json : subject -> [> `String of string ]\n    val subject_of_value : string -> subject option\n    type counted = { counted : int; }\n    val counted_json :\n      counted -> [> `Assoc of (string * [> `Int of int ]) list ]\n    val counted_of_json :\n      Yojson.Safe.t -> (counted, Xynolog__.Fault.t) result\n    type object_ = {\n      timing : string;\n      times : float option;\n      plus_ms : int option;\n    }\n    val object__json :\n      object_ ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type pass_pass = Integer of int | Object of object_\n    val pass_pass_json :\n      pass_pass ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list\n       | `Int of int ]\n    val pass_pass_of_json :\n      Yojson.Safe.t -> (pass_pass, Xynolog__.Fault.t) result\n    type pass = { pass : pass_pass; }\n    val pass_json :\n      pass ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list ]\n    val pass_of_json : Yojson.Safe.t -> (pass, Xynolog__.Fault.t) result\n    type item_steps_item = Settle | Act\n    val item_steps_item_value : item_steps_item -> string\n    val item_steps_item_json : item_steps_item -> [> `String of string ]\n    val item_steps_item_of_value : string -> item_steps_item option\n    type steps_item =\n        String of item_steps_item\n      | Counted of counted\n      | Pass of pass\n    val steps_item_json :\n      steps_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list\n       | `String of string ]\n    val steps_item_of_json :\n      Yojson.Safe.t -> (steps_item, Xynolog__.Fault.t) result\n    type given = {\n      retry_after_seconds : int option;\n      lifetime_seconds : int option;\n      interval_seconds : int option;\n      answers : string list option;\n      status : int option;\n    }\n    val given_json :\n      given ->\n      [> `Assoc of\n           (string * [> `Int of int | `List of [> `String of string ] list ])\n           list ]\n    val given_of_json : Yojson.Safe.t -> (given, Xynolog__.Fault.t) result\n    type cases_item = {\n      subject : subject;\n      case : string;\n      steps : steps_item list;\n      given : given option;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Int of int | `List of [> `String of string ] list ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Float of float\n                              | `Int of int\n                              | `String of string ])\n                            list\n                        | `Int of int ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Int of int\n                              | `List of [> `String of string ] list ])\n                            list\n                        | `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `Assoc of\n                                       (string *\n                                        [> `Float of float\n                                         | `Int of int\n                                         | `String of string ])\n                                       list\n                                   | `Int of int ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Client_clock_cases :\n  sig\n    type subject =\n        Degraded_stream\n      | Device_grant\n      | Handoff_linger\n      | Held_job_stall\n      | Invalidation_window\n      | Job_follower\n      | Job_poll\n      | Job_poll_timeout\n      | Refused_account_token\n      | Refused_agent_grant\n      | Refused_agent_sign_in\n      | Refused_bus_request\n      | Refused_stream\n      | Renewal\n      | Save_debounce\n      | Scope_let_go\n      | Scope_taken\n      | Shared_account_token\n      | Timed_out_bus_request\n      | Unanswered_emit\n      | Unanswered_request\n      | Unanswered_stream\n      | Unreachable_agent_sign_in\n    val subject_value : subject -> string\n    val subject_json : subject -> [> `String of string ]\n    val subject_of_value : string -> subject option\n    type counted = { counted : int; }\n    val counted_json :\n      counted -> [> `Assoc of (string * [> `Int of int ]) list ]\n    val counted_of_json :\n      Yojson.Safe.t -> (counted, Xynolog__.Fault.t) result\n    type object_ = {\n      timing : string;\n      times : float option;\n      plus_ms : int option;\n    }\n    val object__json :\n      object_ ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type pass_pass = Integer of int | Object of object_\n    val pass_pass_json :\n      pass_pass ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list\n       | `Int of int ]\n    val pass_pass_of_json :\n      Yojson.Safe.t -> (pass_pass, Xynolog__.Fault.t) result\n    type pass = { pass : pass_pass; }\n    val pass_json :\n      pass ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list ]\n    val pass_of_json : Yojson.Safe.t -> (pass, Xynolog__.Fault.t) result\n    type item_steps_item = Settle | Act\n    val item_steps_item_value : item_steps_item -> string\n    val item_steps_item_json : item_steps_item -> [> `String of string ]\n    val item_steps_item_of_value : string -> item_steps_item option\n    type steps_item =\n        String of item_steps_item\n      | Counted of counted\n      | Pass of pass\n    val steps_item_json :\n      steps_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list\n       | `String of string ]\n    val steps_item_of_json :\n      Yojson.Safe.t -> (steps_item, Xynolog__.Fault.t) result\n    type given = {\n      retry_after_seconds : int option;\n      lifetime_seconds : int option;\n      interval_seconds : int option;\n      answers : string list option;\n      status : int option;\n    }\n    val given_json :\n      given ->\n      [> `Assoc of\n           (string * [> `Int of int | `List of [> `String of string ] list ])\n           list ]\n    val given_of_json : Yojson.Safe.t -> (given, Xynolog__.Fault.t) result\n    type cases_item = {\n      subject : subject;\n      case : string;\n      steps : steps_item list;\n      given : given option;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Int of int | `List of [> `String of string ] list ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Float of float\n                              | `Int of int\n                              | `String of string ])\n                            list\n                        | `Int of int ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Int of int\n                              | `List of [> `String of string ] list ])\n                            list\n                        | `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `Assoc of\n                                       (string *\n                                        [> `Float of float\n                                         | `Int of int\n                                         | `String of string ])\n                                       list\n                                   | `Int of int ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Protocol_data.Client_clock_cases.subject",
-      "declaration": "type subject =\n    Degraded_stream\n  | Device_grant\n  | Discovery\n  | Handoff_linger\n  | Held_job_stall\n  | Invalidation_window\n  | Job_follower\n  | Job_poll\n  | Job_poll_timeout\n  | Refused_account_token\n  | Refused_agent_grant\n  | Refused_agent_sign_in\n  | Refused_bus_request\n  | Refused_stream\n  | Renewal\n  | Save_debounce\n  | Scope_let_go\n  | Scope_taken\n  | Shared_account_token\n  | Timed_out_bus_request\n  | Unanswered_emit\n  | Unanswered_request\n  | Unanswered_stream\n  | Unreachable_agent_sign_in",
+      "declaration": "type subject =\n    Degraded_stream\n  | Device_grant\n  | Handoff_linger\n  | Held_job_stall\n  | Invalidation_window\n  | Job_follower\n  | Job_poll\n  | Job_poll_timeout\n  | Refused_account_token\n  | Refused_agent_grant\n  | Refused_agent_sign_in\n  | Refused_bus_request\n  | Refused_stream\n  | Renewal\n  | Save_debounce\n  | Scope_let_go\n  | Scope_taken\n  | Shared_account_token\n  | Timed_out_bus_request\n  | Unanswered_emit\n  | Unanswered_request\n  | Unanswered_stream\n  | Unreachable_agent_sign_in",
       "representation": "variant",
       "constructors": [
         "Degraded_stream",
         "Device_grant",
-        "Discovery",
         "Handoff_linger",
         "Held_job_stall",
         "Invalidation_window",
@@ -54194,11 +53673,6 @@
         },
         {
           "name": "Device_grant",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Discovery",
           "fields": [],
           "unit": true
         },
@@ -68030,15 +67504,14 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Stack_cases",
-      "declaration": "module Stack_cases :\n  sig\n    type schema =\n        Browser\n      | Inference\n      | Issuer\n      | Knowledge_index\n      | Project_config\n      | Stack_knowledge_base\n      | Vector_store\n      | Worker_pool\n    val schema_value : schema -> string\n    val schema_json : schema -> [> `String of string ]\n    val schema_of_value : string -> schema option\n    type patch_accepted = {\n      why : string;\n      schema : schema;\n      base : string;\n      patch : Yojson.Safe.t;\n      verdict : string;\n    }\n    val patch_accepted_json :\n      patch_accepted -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val patch_accepted_of_json :\n      Yojson.Safe.t -> (patch_accepted, Xynolog__.Fault.t) result\n    type reason =\n        Unknown_field\n      | Missing_required\n      | Wrong_type\n      | Not_allowed\n      | Exactly_one\n    val reason_value : reason -> string\n    val reason_json : reason -> [> `String of string ]\n    val reason_of_value : string -> reason option\n    type patch_refused = {\n      why : string;\n      schema : schema;\n      base : string;\n      patch : Yojson.Safe.t;\n      verdict : string;\n      at : string;\n      reason : reason;\n    }\n    val patch_refused_json :\n      patch_refused -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val patch_refused_of_json :\n      Yojson.Safe.t -> (patch_refused, Xynolog__.Fault.t) result\n    type document_accepted = {\n      why : string;\n      schema : schema;\n      document : string;\n      verdict : string;\n    }\n    val document_accepted_json :\n      document_accepted ->\n      [> `Assoc of (string * [> `String of string ]) list ]\n    val document_accepted_of_json :\n      Yojson.Safe.t -> (document_accepted, Xynolog__.Fault.t) result\n    type document_refused = {\n      why : string;\n      schema : schema;\n      document : string;\n      verdict : string;\n      at : string;\n      reason : reason;\n    }\n    val document_refused_json :\n      document_refused ->\n      [> `Assoc of (string * [> `String of string ]) list ]\n    val document_refused_of_json :\n      Yojson.Safe.t -> (document_refused, Xynolog__.Fault.t) result\n    type cases_item =\n        Patch_accepted of patch_accepted\n      | Patch_refused of patch_refused\n      | Document_accepted of document_accepted\n      | Document_refused of document_refused\n    val cases_item_json :\n      cases_item -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `Assoc of (string * Yojson.Safe.t) list ] list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Stack_cases :\n  sig\n    type schema =\n        Inference\n      | Issuer\n      | Knowledge_index\n      | Project_config\n      | Stack_knowledge_base\n      | Vector_store\n      | Worker_pool\n    val schema_value : schema -> string\n    val schema_json : schema -> [> `String of string ]\n    val schema_of_value : string -> schema option\n    type patch_accepted = {\n      why : string;\n      schema : schema;\n      base : string;\n      patch : Yojson.Safe.t;\n      verdict : string;\n    }\n    val patch_accepted_json :\n      patch_accepted -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val patch_accepted_of_json :\n      Yojson.Safe.t -> (patch_accepted, Xynolog__.Fault.t) result\n    type reason =\n        Unknown_field\n      | Missing_required\n      | Wrong_type\n      | Not_allowed\n      | Exactly_one\n    val reason_value : reason -> string\n    val reason_json : reason -> [> `String of string ]\n    val reason_of_value : string -> reason option\n    type patch_refused = {\n      why : string;\n      schema : schema;\n      base : string;\n      patch : Yojson.Safe.t;\n      verdict : string;\n      at : string;\n      reason : reason;\n    }\n    val patch_refused_json :\n      patch_refused -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val patch_refused_of_json :\n      Yojson.Safe.t -> (patch_refused, Xynolog__.Fault.t) result\n    type document_accepted = {\n      why : string;\n      schema : schema;\n      document : string;\n      verdict : string;\n    }\n    val document_accepted_json :\n      document_accepted ->\n      [> `Assoc of (string * [> `String of string ]) list ]\n    val document_accepted_of_json :\n      Yojson.Safe.t -> (document_accepted, Xynolog__.Fault.t) result\n    type document_refused = {\n      why : string;\n      schema : schema;\n      document : string;\n      verdict : string;\n      at : string;\n      reason : reason;\n    }\n    val document_refused_json :\n      document_refused ->\n      [> `Assoc of (string * [> `String of string ]) list ]\n    val document_refused_of_json :\n      Yojson.Safe.t -> (document_refused, Xynolog__.Fault.t) result\n    type cases_item =\n        Patch_accepted of patch_accepted\n      | Patch_refused of patch_refused\n      | Document_accepted of document_accepted\n      | Document_refused of document_refused\n    val cases_item_json :\n      cases_item -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `Assoc of (string * Yojson.Safe.t) list ] list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Protocol_data.Stack_cases.schema",
-      "declaration": "type schema =\n    Browser\n  | Inference\n  | Issuer\n  | Knowledge_index\n  | Project_config\n  | Stack_knowledge_base\n  | Vector_store\n  | Worker_pool",
+      "declaration": "type schema =\n    Inference\n  | Issuer\n  | Knowledge_index\n  | Project_config\n  | Stack_knowledge_base\n  | Vector_store\n  | Worker_pool",
       "representation": "variant",
       "constructors": [
-        "Browser",
         "Inference",
         "Issuer",
         "Knowledge_index",
@@ -68048,11 +67521,6 @@
         "Worker_pool"
       ],
       "variants": [
-        {
-          "name": "Browser",
-          "fields": [],
-          "unit": true
-        },
         {
           "name": "Inference",
           "fields": [],
@@ -72494,11 +71962,6 @@
       "kind": "value",
       "path": "Xynolog.Protocol_data.client_connection_states",
       "declaration": "val client_connection_states :\n  string -> Xynolog__.Records.Client_connection_states.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Protocol_data.client_discovery_absent",
-      "declaration": "val client_discovery_absent :\n  string -> Xynolog__.Records.Client_discovery_absent.t"
     },
     {
       "kind": "value",

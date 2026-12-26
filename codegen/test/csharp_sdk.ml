@@ -23,7 +23,7 @@ let made_at ?(identifiers = []) ?(payloads = []) roots =
          (roots
          @ List.map (fun (name, schema) -> (name, file name, schema)) payloads))
       ~roots:(List.map (fun (name, _, _) -> name) roots @ List.map fst payloads)
-      ~identifiers ~value_docs:[]
+      ~identifiers
   with
   | typing ->
       M.make ~ids ~typings:[ typing ]

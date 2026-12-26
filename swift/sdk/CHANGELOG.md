@@ -344,6 +344,24 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesHttpUploadPlaceEmpty` and
   `archivistMessagesHttpRepresentationPlaceEmpty`.
 
+### Removed
+
+- **Breaking:** `parseDiscoveryDocument`, `textDiscovery`, `httpDiscovery`,
+  `subscribeDiscovery`, `DiscoveryTransport` and `discoveryInterval`
+  (protocol#317). They read the document a launcher wrote of the knowledge
+  bases it manages, for Xynolog's web app, and both are gone. The document's
+  types leave with them: `DiscoveryDocument`, `DiscoveryState`,
+  `DiscoveryRead`, `DiscoveryManaged`, `DiscoveryAbsent`,
+  `DiscoveryAbsentReason`, `DiscoveryUnchanged` and `DiscoveryDiff`; and so do
+  `discoveryUrlPath`, `Timings.discoveryIntervalMs` and the loader
+  `clientDiscoveryAbsent`. What a launcher manages is its control API's to say,
+  in a `KnowledgeBaseStatus`.
+- **Breaking:** the service role `browser` (protocol#317):
+  `ServiceRole.browser` and `SettingsPathParamsDocument.browser`, and its stack
+  document's types, `Browser` and `BrowserSpec`. A launcher released before
+  this still names the role in its status, so a program that reads one moves
+  with its launcher.
+
 ### Fixed
 
 - An upload whose `format` holds a carriage return and a line feed together is

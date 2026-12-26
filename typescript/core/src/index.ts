@@ -422,7 +422,3 @@ export {
   retryAfterMs,
 } from './retry';
 export type { HttpStatusError } from './retry';
-
-// Browser ↔ launcher KB discovery — the canonical served URL of the
-// launcher's discovery document.
-export { DISCOVERY_URL_PATH } from './discovery';

@@ -5,10 +5,9 @@
    [BusRequestNotFound]); each code's wire spelling and the code a spelling
    reads as; and, for a vocabulary read from HTTP statuses, the code each
    status reads as. The round trip of each, by the vocabulary's name, is a
-   test's (test/Xynolog/Internal/Generated/ErrorRoundTrip.hs). Discovery's
-   absent reasons are a vocabulary as well, and written the same way. Beside
-   them, each vocabulary's codes by the name a schema's x-xynolog-codes names
-   it by ([Table.codes_by_member]). *)
+   test's (test/Xynolog/Internal/Generated/ErrorRoundTrip.hs). Beside them,
+   each vocabulary's codes by the name a schema's x-xynolog-codes names it by
+   ([Table.codes_by_member]). *)
 
 module H = Haskell_syntax
 

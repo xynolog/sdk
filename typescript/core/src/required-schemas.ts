@@ -1,4 +1,4 @@
-// Generated from every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json), and protocol/specs/src/client/discovery-absent.json; do not edit.
+// Generated from every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, and the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json); do not edit.
 // Regenerate: make generate (codegen/lib/required/typescript.ml)
 // The rules: codegen/lib/required/shape.ml
 
@@ -1652,26 +1652,6 @@ export const REQUIRED_SCHEMAS: {
     members: { response: { ref: 'GetTagSchemasResponse' } },
     held: ['response'],
   },
-  Browser: {
-    kinds: ['object'],
-    required: ['apiVersion', 'kind', 'metadata', 'spec'],
-    members: {
-      apiVersion: { ref: 'StackApiVersion' },
-      kind: { kinds: ['string'], enum: ['Browser'] },
-      metadata: { ref: 'Metadata' },
-      spec: {
-        kinds: ['object'],
-        required: ['image', 'resources', 'port'],
-        members: {
-          image: { ref: 'Image' },
-          port: { kinds: ['integer'], minimum: 1, maximum: 65535 },
-          resources: { ref: 'Resources' },
-        },
-        closed: ['image', 'port', 'resources'],
-      },
-    },
-    closed: ['apiVersion', 'kind', 'metadata', 'spec'],
-  },
   BusEmitAccepted: {
     kinds: ['object'],
     members: {
@@ -2167,50 +2147,6 @@ export const REQUIRED_SCHEMAS: {
       },
     },
     closed: ['$comment', 'states'],
-  },
-  ClientDiscoveryAbsent: {
-    kinds: ['object'],
-    required: ['$comment', 'reasons'],
-    members: {
-      $comment: {
-        kinds: ['string'],
-        pattern: [
-          { of: [[0, 1114111]], min: 0 },
-          {
-            of: [
-              [0, 8],
-              [14, 31],
-              [33, 159],
-              [161, 5759],
-              [5761, 8191],
-              [8203, 8231],
-              [8234, 8238],
-              [8240, 8286],
-              [8288, 12287],
-              [12289, 65278],
-              [65280, 1114111],
-            ],
-            min: 1,
-            max: 1,
-          },
-          { of: [[0, 1114111]], min: 0 },
-        ],
-      },
-      reasons: {
-        kinds: ['array'],
-        minItems: 1,
-        items: {
-          kinds: ['object'],
-          required: ['reason', 'docs'],
-          members: {
-            docs: { kinds: ['string'], minLength: 1 },
-            reason: { ref: 'DiscoveryAbsentReason' },
-          },
-          closed: ['docs', 'reason'],
-        },
-      },
-    },
-    closed: ['$comment', 'reasons'],
   },
   ClientOptionDefaults: {
     kinds: ['object'],
@@ -5252,87 +5188,6 @@ export const REQUIRED_SCHEMAS: {
       siteName: { kinds: ['string'] },
     },
     held: ['did', 'host', 'managedBy', 'placement', 'port', 'repo', 'siteName'],
-  },
-  DiscoveryAbsent: {
-    kinds: ['object'],
-    required: ['kind', 'reason'],
-    members: {
-      diagnostic: { kinds: ['string'], minLength: 1 },
-      kind: { kinds: ['string'], enum: ['absent'] },
-      reason: { ref: 'DiscoveryAbsentReason' },
-    },
-    closed: ['diagnostic', 'kind', 'reason'],
-  },
-  DiscoveryAbsentReason: {
-    kinds: ['string'],
-    enum: [
-      'not-found',
-      'not-json',
-      'invalid',
-      'unsupported-version',
-      'unreadable',
-    ],
-  },
-  DiscoveryDiff: {
-    kinds: ['object'],
-    required: ['state', 'added', 'updated', 'removed', 'duplicated'],
-    members: {
-      added: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-      duplicated: {
-        kinds: ['array'],
-        items: { kinds: ['string'], minLength: 1 },
-      },
-      removed: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-      state: { ref: 'DiscoveryState' },
-      updated: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-    },
-    closed: ['added', 'duplicated', 'removed', 'state', 'updated'],
-  },
-  DiscoveryDocument: {
-    kinds: ['object'],
-    required: ['version', 'kbs'],
-    members: {
-      kbs: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-      version: {
-        kinds: ['integer'],
-        enum: [1],
-        minimum: 1,
-        maximum: 9007199254740991,
-      },
-    },
-    held: ['kbs', 'version'],
-  },
-  DiscoveryManaged: {
-    kinds: ['object'],
-    required: ['kind', 'kbs'],
-    members: {
-      kbs: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-      kind: { kinds: ['string'], enum: ['managed'] },
-    },
-    closed: ['kbs', 'kind'],
-  },
-  DiscoveryRead: {
-    kinds: ['object'],
-    oneOf: [
-      { ref: 'DiscoveryAbsent' },
-      { ref: 'DiscoveryManaged' },
-      { ref: 'DiscoveryUnchanged' },
-    ],
-    discriminator: {
-      property: 'kind',
-      mapping: { absent: 0, managed: 1, unchanged: 2 },
-    },
-  },
-  DiscoveryState: {
-    kinds: ['object'],
-    oneOf: [{ ref: 'DiscoveryAbsent' }, { ref: 'DiscoveryManaged' }],
-    discriminator: { property: 'kind', mapping: { absent: 0, managed: 1 } },
-  },
-  DiscoveryUnchanged: {
-    kinds: ['object'],
-    required: ['kind'],
-    members: { kind: { kinds: ['string'], enum: ['unchanged'] } },
-    closed: ['kind'],
   },
   DispatcherConfig: {
     kinds: ['object'],
@@ -14342,7 +14197,6 @@ export const REQUIRED_SCHEMAS: {
       'vectors',
       'identity',
       'identity-store',
-      'browser',
       'worker',
       'inference',
       'embedding',
@@ -14711,10 +14565,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['apiVersion', 'document'],
     members: {
       apiVersion: { ref: 'ApiVersion' },
-      document: {
-        kinds: ['string'],
-        enum: ['browser', 'worker', 'issuer', 'vectors'],
-      },
+      document: { kinds: ['string'], enum: ['worker', 'issuer', 'vectors'] },
     },
     closed: ['apiVersion', 'document'],
   },

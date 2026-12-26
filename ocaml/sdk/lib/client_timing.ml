@@ -40,7 +40,6 @@ let inference_heartbeat_ms = 15000
 let anchored_text_reask_ms = 5000
 let hover_delay_ms = 150
 let search_debounce_ms = 250
-let discovery_interval_ms = 5000
 let checks_at_once_count = 4
 let inference_limits_timeout_ms = 1500
 let inference_schema_timeout_ms = 1500

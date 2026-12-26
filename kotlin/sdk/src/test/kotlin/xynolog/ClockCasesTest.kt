@@ -39,8 +39,6 @@ import xynolog.cache.Cache
 import xynolog.cache.CachePersister
 import xynolog.cache.CacheRefreshTrigger
 import xynolog.channels.BRIDGED_CHANNELS
-import xynolog.discovery.DiscoveryTransport
-import xynolog.discovery.subscribeDiscovery
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.TransportError
@@ -78,10 +76,6 @@ import xynolog.transport.Frame
 import xynolog.types.AccessToken
 import xynolog.types.ClaimOptions
 import xynolog.types.ConnectionState
-import xynolog.types.DiscoveredKB
-import xynolog.types.DiscoveryManaged
-import xynolog.types.DiscoveryRead
-import xynolog.types.DiscoveryUnchanged
 import xynolog.types.HighlightingJobParams
 import xynolog.types.Job
 import xynolog.types.JobFilter
@@ -555,30 +549,6 @@ private suspend fun heldJobStall(given: ClientClockCasesGiven?, bench: Bench): S
     return Subject(tally(bench, claims.stalled()) { true }, { job.progress(JobProgress(percentage = 50.0)) })
 }
 
-// ── Discovery ───────────────────────────────────────────────────────────
-
-private val MANAGED = DiscoveryManaged(
-    kbs = listOf(wireJson.decodeFromString(DiscoveredKB.serializer(), """{"host":"localhost","port":4000,"placement":"local","managedBy":"xynolog-launcher","did":"did:web:example.org:kb-a"}""")),
-)
-
-/** A launcher's document: one managed knowledge base at the first read, and unchanged at every read after it. */
-private class LauncherDocument : DiscoveryTransport {
-    var reads = 0
-        private set
-
-    override suspend fun read(): DiscoveryRead {
-        reads += 1
-        return if (reads == 1) MANAGED else DiscoveryUnchanged()
-    }
-}
-
-private suspend fun discovery(given: ClientClockCasesGiven?, bench: Bench): Subject {
-    val document = LauncherDocument()
-    val changes = bench.held(subscribeDiscovery(document, Timings.DISCOVERY_INTERVAL_MS))
-    bench.work.launch { changes.collect {} }
-    return Subject({ document.reads }, null)
-}
-
 // ── A client's queries and caches ───────────────────────────────────────
 
 private suspend fun invalidationWindow(given: ClientClockCasesGiven?, bench: Bench): Subject {
@@ -677,7 +647,6 @@ private val SUBJECTS: Map<ClientClockCasesSubject, suspend (ClientClockCasesGive
     ClientClockCasesSubject.Renewal to ::renewal,
     ClientClockCasesSubject.DeviceGrant to ::deviceGrant,
     ClientClockCasesSubject.HeldJobStall to ::heldJobStall,
-    ClientClockCasesSubject.Discovery to ::discovery,
     ClientClockCasesSubject.InvalidationWindow to ::invalidationWindow,
     ClientClockCasesSubject.SaveDebounce to ::saveDebounce,
     ClientClockCasesSubject.JobFollower to ::jobFollower,

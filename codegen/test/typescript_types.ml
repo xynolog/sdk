@@ -7,10 +7,7 @@ open Fixture
 
 (* [root]'s type, and each alias it meets, by its name, as its type. *)
 let writing ?(identifiers = []) schemas root =
-  let typing =
-    Typing.make (definitions schemas) ~roots:[ root ] ~identifiers
-      ~value_docs:[]
-  in
+  let typing = Typing.make (definitions schemas) ~roots:[ root ] ~identifiers in
   let names = Typescript_types.names ~typing Typescript_syntax.schema in
   let text =
     Typescript_syntax.type_ ~depth:0

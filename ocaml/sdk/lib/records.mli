@@ -159,30 +159,6 @@ module Device_code : sig
   val to_json : t -> Yojson.Safe.t
 end
 
-module Discovery_absent : sig
-  type t = {
-    reason : Enums.Discovery_absent_reason.t;
-    diagnostic : string option;
-  }
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
-module Discovery_managed : sig
-  type t = { kbs : [ `DiscoveredKB ] Models.t list }
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
-module Discovery_unchanged : sig
-  type t = unit
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
 module Engine_with_limits : sig
   type t = {
     engine : [ `Engine ] Models.t;
@@ -636,23 +612,6 @@ module Delivered : sig
   val to_json : ('p -> Yojson.Safe.t) -> 'p t -> Yojson.Safe.t
 end
 
-module Discovery_read : sig
-  type t =
-    | Absent of Discovery_absent.t
-    | Managed of Discovery_managed.t
-    | Unchanged
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
-module Discovery_state : sig
-  type t = Absent of Discovery_absent.t | Managed of Discovery_managed.t
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
 module Engines_with_limits : sig
   type t = Engines_with_limits of Engine_with_limits.t list
 
@@ -728,19 +687,6 @@ module Signed_in : sig
     kb_id : string option;
     expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
-  }
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
-module Discovery_diff : sig
-  type t = {
-    state : Discovery_state.t;
-    added : [ `DiscoveredKB ] Models.t list;
-    updated : [ `DiscoveredKB ] Models.t list;
-    removed : [ `DiscoveredKB ] Models.t list;
-    duplicated : string list;
   }
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
@@ -1153,22 +1099,6 @@ module Dir_entry : sig
   val of_model : [ `DirEntry ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `DirEntry ] Models.t, Models.decode_error) result
-end
-
-module Discovered_kb : sig
-  type t = {
-    host : string;
-    port : int;
-    placement : Enums.Kb_placement.t;
-    repo : string option;
-    did : string;
-    site_name : string option;
-    managed_by : string;
-  }
-
-  val of_model : [ `DiscoveredKB ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `DiscoveredKB ] Models.t, Models.decode_error) result
 end
 
 module Entity_tag_changed_payload : sig
@@ -3100,6 +3030,22 @@ module Codespace_root : sig
   val to_model : t -> ([ `CodespaceRoot ] Models.t, Models.decode_error) result
 end
 
+module Discovered_kb : sig
+  type t = {
+    host : string;
+    port : int;
+    placement : Enums.Kb_placement.t;
+    repo : string option;
+    did : string;
+    site_name : string option;
+    managed_by : string;
+  }
+
+  val of_model : [ `DiscoveredKB ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `DiscoveredKB ] Models.t, Models.decode_error) result
+end
+
 module Field_fault : sig
   type t = { field : string; message : string }
 
@@ -3416,7 +3362,7 @@ end
 
 module Settings_path_params : sig
   module Document : sig
-    type t = Browser | Worker | Issuer | Vectors
+    type t = Worker | Issuer | Vectors
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -3989,12 +3935,6 @@ module Client_connection_states_states_item : sig
     meaning : string;
     moves : Enums.Connection_state.t list;
   }
-
-  val to_json : t -> Yojson.Raw.t
-end
-
-module Client_discovery_absent_reasons_item : sig
-  type t = { reason : Enums.Discovery_absent_reason.t; docs : string }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -4976,16 +4916,6 @@ module Contextual_summary_response : sig
     t -> ([ `ContextualSummaryResponse ] Models.t, Models.decode_error) result
 end
 
-module Discovery_document : sig
-  type t = { version : int; kbs : Discovered_kb.t list }
-
-  val of_model : [ `DiscoveryDocument ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `DiscoveryDocument ] Models.t, Models.decode_error) result
-end
-
 module Extracted_text : sig
   module Kind : sig
     type t = Extracted
@@ -5378,19 +5308,6 @@ module Client_connection_states : sig
 
   val to_model :
     t -> ([ `ClientConnectionStates ] Models.t, Models.decode_error) result
-end
-
-module Client_discovery_absent : sig
-  type t = {
-    field_comment : string;
-    reasons : Client_discovery_absent_reasons_item.t list;
-  }
-
-  val of_model : [ `ClientDiscoveryAbsent ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `ClientDiscoveryAbsent ] Models.t, Models.decode_error) result
 end
 
 module Client_testing : sig
@@ -7721,12 +7638,6 @@ module Smelter_health_index : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Browser_spec : sig
-  type t = { image : Image.t; resources : Resources.t; port : int }
-
-  val to_json : t -> Yojson.Raw.t
-end
-
 module Issuer_spec_database : sig
   type t = {
     type_ : string;
@@ -8390,26 +8301,6 @@ module Smelter_health : sig
   val of_model : [ `SmelterHealth ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `SmelterHealth ] Models.t, Models.decode_error) result
-end
-
-module Browser : sig
-  module Kind : sig
-    type t = Browser
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    api_version : Enums.Stack_api_version.t;
-    kind : Kind.t;
-    metadata : Metadata.t;
-    spec : Browser_spec.t;
-  }
-
-  val of_model : [ `Browser ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `Browser ] Models.t, Models.decode_error) result
 end
 
 module Vector_store : sig

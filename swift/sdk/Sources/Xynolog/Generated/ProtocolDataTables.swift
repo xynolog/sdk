@@ -2558,7 +2558,6 @@ extension ProtocolData {
   public enum ClientClockCasesSubject: String, Codable, Sendable, CaseIterable {
     case degradedStream = "degradedStream"
     case deviceGrant = "deviceGrant"
-    case discovery = "discovery"
     case handoffLinger = "handoffLinger"
     case heldJobStall = "heldJobStall"
     case invalidationWindow = "invalidationWindow"
@@ -14543,7 +14542,6 @@ extension ProtocolData {
   }
   /// `schema` of the model `stack_cases`.
   public enum StackCasesSchema: String, Codable, Sendable, CaseIterable {
-    case browser = "Browser"
     case inference = "Inference"
     case issuer = "Issuer"
     case knowledgeIndex = "KnowledgeIndex"

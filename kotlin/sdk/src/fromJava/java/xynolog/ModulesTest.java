@@ -4,7 +4,6 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -15,14 +14,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Flow;
 import java.util.concurrent.atomic.AtomicInteger;
 import kotlin.jvm.internal.StringCompanionObject;
 import kotlinx.serialization.builtins.BuiltinSerializersKt;
 import org.junit.jupiter.api.Test;
 import xynolog.annotations.AnnotationsKt;
 import xynolog.bus.BusKt;
-import xynolog.discovery.DiscoveryKt;
 import xynolog.errors.BusRequestError;
 import xynolog.errors.IdentityUnverifiableError;
 import xynolog.errors.IdentityUnverifiableReason;
@@ -44,7 +41,6 @@ import xynolog.session.SessionSignals;
 import xynolog.session.TokensKt;
 import xynolog.storage.MemoryStorage;
 import xynolog.storage.StoragePersister;
-import xynolog.transport.Events;
 import xynolog.transport.TransportKt;
 import xynolog.types.AccessToken;
 import xynolog.types.AnchorMethod;
@@ -52,9 +48,6 @@ import xynolog.types.Annotation;
 import xynolog.types.AnnotationSelector;
 import xynolog.types.BeginAuthorizationOptions;
 import xynolog.types.ConnectionIdentity;
-import xynolog.types.DiscoveryDiff;
-import xynolog.types.DiscoveryRead;
-import xynolog.types.DiscoveryUnchanged;
 import xynolog.types.Expected;
 import xynolog.types.HttpEndpoint;
 import xynolog.types.HttpEndpointProtocol;
@@ -80,7 +73,7 @@ import xynolog.types.StoredSession;
 
 /**
  * The modules a Java program reaches past the client: an annotation's and a
- * resource's readers, the bus's vocabulary, discovery, a host's name, a
+ * resource's readers, the bus's vocabulary, a host's name, a
  * redirect sign-in, the registry's keeping, retrying, a cache's persistence
  * and a token's claims.
  */
@@ -94,30 +87,6 @@ final class ModulesTest {
     /** Wait for `future` to fail, and give what it failed with. */
     private static Throwable failure(CompletableFuture<?> future) {
         return assertThrows(ExecutionException.class, () -> future.get(10, SECONDS)).getCause();
-    }
-
-    private static <T> CompletableFuture<T> first(Flow.Publisher<T> publisher) {
-        CompletableFuture<T> first = new CompletableFuture<>();
-        publisher.subscribe(new Flow.Subscriber<>() {
-            @Override
-            public void onSubscribe(Flow.Subscription subscription) {
-                subscription.request(1);
-            }
-
-            @Override
-            public void onNext(T item) {
-                first.complete(item);
-            }
-
-            @Override
-            public void onError(Throwable error) {
-                first.completeExceptionally(error);
-            }
-
-            @Override
-            public void onComplete() {}
-        });
-        return first;
     }
 
     @Test
@@ -172,17 +141,6 @@ final class ModulesTest {
         BusRequestError refused = TransportKt.unsubscribed("job:queued");
         assertEquals("bus.unsubscribed", refused.getCode());
         assertTrue(BusKt.getPERSISTED_EVENT_TYPES().contains("mark:added"));
-    }
-
-    @Test
-    void aLaunchersDocumentIsWatchedFromJava() throws Exception {
-        assertTrue(DiscoveryKt.DISCOVERY_INTERVAL > 0);
-        assertNotNull(xynolog.http.DiscoveryKt.httpDiscovery("http://127.0.0.1:9", new TransportTiming()));
-        assertInstanceOf(DiscoveryRead.class, DiscoveryUnchanged.builder().build());
-        try (Events<DiscoveryDiff> diffs = DiscoveryKt.subscribeDiscovery(DiscoveryKt.textDiscovery(() -> "{\"version\":1,\"kbs\":[]}"), 10)) {
-            DiscoveryDiff first = first(diffs.asPublisher()).get(10, SECONDS);
-            assertEquals(List.of(), first.getAdded());
-        }
     }
 
     @Test

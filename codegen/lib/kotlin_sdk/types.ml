@@ -413,8 +413,8 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
   | T.Union _ when not wire ->
       refuse "%s: a union that is never JSON, which is generic in Kotlin" name
   | T.Union u -> union_declaration st name u about
-  | T.Enum { base = Some (T.Text _); values; docs } ->
-      enum_declaration name values docs about
+  | T.Enum { base = Some (T.Text _); values } ->
+      enum_declaration name values about
   | T.Enum
       { values = [ ((Schema.Int_literal _ | Schema.Bool_literal _) as v) ]; _ }
     ->
@@ -560,11 +560,10 @@ and holder st name ~bytes type_ about : written =
             K.Value_class name;
         ]))
 
-and enum_declaration name values docs about =
-  let about_of i = Option.map (fun docs -> K.Doc (List.nth docs i)) docs in
+and enum_declaration name values about =
   let entries =
     List.fold_left
-      (fun entries (i, value) ->
+      (fun entries value ->
         let text =
           match value with
           | Schema.String_literal s -> s
@@ -576,12 +575,11 @@ and enum_declaration name values docs about =
             variant;
         entries
         @ [
-            K.entry ?about:(about_of i)
+            K.entry
               ~annotations:(serial_name ~name:variant text)
               ~args:[ K.Str text ] variant;
           ])
-      []
-      (List.mapi (fun i value -> (i, value)) values)
+      [] values
   in
   Declared
     (fun unions ->

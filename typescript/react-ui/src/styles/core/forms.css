@@ -100,38 +100,6 @@
 
 /* Note: Disabled states for form controls are defined in their respective core files */
 
-/* Panel form elements */
-.xynolog-panel-label {
-  display: block;
-  font-size: var(--xynolog-text-sm);
-  font-weight: var(--xynolog-font-medium);
-  color: var(--xynolog-text-secondary);
-  margin-bottom: 0.5rem;
-}
-
-[data-theme="dark"] .xynolog-panel-label {
-  color: var(--xynolog-color-gray-300);
-}
-
-.xynolog-panel-hint {
-  font-size: var(--xynolog-text-xs);
-  color: var(--xynolog-color-gray-500);
-  margin-top: 0.25rem;
-}
-
-[data-theme="dark"] .xynolog-panel-hint {
-  color: var(--xynolog-color-gray-400);
-}
-
-.xynolog-panel-divider {
-  border-top: 1px solid var(--xynolog-color-gray-200);
-  padding-top: 0.5rem;
-}
-
-[data-theme="dark"] .xynolog-panel-divider {
-  border-top-color: var(--xynolog-color-gray-700);
-}
-
 /* ============================================
    Delegate Section Form Fields (single-dash BEM variant)
    Used in DelegateSection component

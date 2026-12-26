@@ -37,7 +37,6 @@ import (
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
-	"github.com/xynolog/sdk/go/discovery"
 	"github.com/xynolog/sdk/go/internal/protocolroot"
 	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/xynologtest"
@@ -823,47 +822,6 @@ func heldJobStall(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubje
 	}
 }
 
-// ── Discovery ───────────────────────────────────────────────────────────
-
-// launcherDocument is a launcher's document: one managed knowledge base at
-// the first read, and unchanged at every read after it.
-type launcherDocument struct {
-	reads        atomic.Int64
-	first, after api.DiscoveryRead
-}
-
-func (d *launcherDocument) Read(context.Context) (api.DiscoveryRead, error) {
-	if d.reads.Add(1) == 1 {
-		return d.first, nil
-	}
-	return d.after, nil
-}
-
-func discoverySubject(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
-	document := &launcherDocument{}
-	did, err := api.ParseKbDid("did:web:example.org:kb-a")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := document.first.From(api.DiscoveryManaged{Kbs: []api.DiscoveredKB{{
-		Host: "localhost", Port: 4000, Placement: api.KbPlacementLocal, ManagedBy: "xynolog-launcher", Did: did,
-	}}}); err != nil {
-		t.Fatal(err)
-	}
-	if err := document.after.From(api.DiscoveryUnchanged{}); err != nil {
-		t.Fatal(err)
-	}
-	background(t, func(ctx context.Context) {
-		for _, err := range discovery.SubscribeDiscovery(ctx, document, discovery.DiscoveryInterval) {
-			if err != nil {
-				t.Error(err)
-				return
-			}
-		}
-	})
-	return clockSubject{counted: func() int { return int(document.reads.Load()) }}
-}
-
 // ── A client's queries and caches ───────────────────────────────────────
 
 func invalidationWindow(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
@@ -1003,7 +961,6 @@ var clockSubjects = map[protocoldata.ClientClockCasesSubject]func(t *testing.T, 
 	"renewal":                renewalSubject,
 	"deviceGrant":            deviceGrant,
 	"heldJobStall":           heldJobStall,
-	"discovery":              discoverySubject,
 	"invalidationWindow":     invalidationWindow,
 	"saveDebounce":           saveDebounce,
 	"jobFollower":            jobFollower,

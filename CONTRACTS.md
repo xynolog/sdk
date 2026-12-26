@@ -6,14 +6,14 @@ Each kind of contract the pinned Protocol states, how many items it has, and how
 
 | Contract | Items | TypeScript | Python | Rust | Go | C# | Haskell | Kotlin | OCaml | Swift |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| schemas | 541 | 541 | 541 | 541 | 541 | 541 | 541 | 541 | 541 | 541 |
+| schemas | 538 | 538 | 538 | 538 | 538 | 538 | 538 | 538 | 538 | 538 |
 | client registry types | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 |
 | bus channels | 220 | 220 | 220 | 220 | 220 | 220 | 220 | 220 | 220 | 220 |
 | control methods | 22 | 22 | 22 | 22 | 22 | 22 | 22 | 22 | 22 | 22 |
 | control notifications | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 |
 | error codes | 71 | 71 | 71 | 71 | 71 | 71 | 71 | 71 | 71 | 71 |
 | identifier kinds | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 |
-| timing | 47 | 47 | 47 | 47 | 47 | 47 | 47 | 47 | 47 | 47 |
+| timing | 46 | 46 | 46 | 46 | 46 | 46 | 46 | 46 | 46 | 46 |
 | option defaults | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 |
 | stored keys | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
 | service environment variables | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 |

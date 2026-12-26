@@ -9,8 +9,7 @@ open Fixture
 let generated ?(identifiers = []) ?(accessors = []) ?(held = []) schemas root =
   Rust_syntax.text ~header:[]
     (G.items
-       (Typing.make (definitions schemas) ~roots:[ root ] ~identifiers
-          ~value_docs:[])
+       (Typing.make (definitions schemas) ~roots:[ root ] ~identifiers)
        ~accessors ~held)
 
 let thing pattern =

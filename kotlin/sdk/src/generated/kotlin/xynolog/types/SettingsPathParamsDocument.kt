@@ -7,16 +7,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** Whose document: the Browser's, the worker's, the issuer's or the vector store's. */
+/** Whose document: the worker's, the issuer's or the vector store's. */
 @Generated
 @Serializable
 public enum class SettingsPathParamsDocument(
     /** The value as the wire spells it. */
     public val value: String,
 ) {
-    @SerialName("browser")
-    Browser("browser"),
-
     @SerialName("worker")
     Worker("worker"),
 

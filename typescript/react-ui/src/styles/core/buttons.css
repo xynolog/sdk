@@ -694,49 +694,6 @@
   border-color: var(--xynolog-color-amber-400);
 }
 
-/* Sign out button */
-.xynolog-signout-button {
-  background-color: var(--xynolog-bg-secondary);
-  color: var(--xynolog-text-primary);
-  padding: 0.5rem 1rem;
-  border-radius: var(--xynolog-radius-lg);
-  font-size: var(--xynolog-text-sm);
-  font-weight: var(--xynolog-font-medium);
-  transition: all var(--xynolog-duration-base);
-  cursor: pointer;
-  border: none;
-  width: 100%;
-}
-
-.xynolog-signout-button:hover {
-  background-color: var(--xynolog-bg-tertiary);
-}
-
-.xynolog-signout-button:focus-visible {
-  outline: 2px solid var(--xynolog-color-primary-500);
-  outline-offset: 2px;
-}
-
-[data-theme="dark"] .xynolog-signout-button {
-  background-color: var(--xynolog-color-neutral-700);
-  color: var(--xynolog-text-primary);
-}
-
-[data-theme="dark"] .xynolog-signout-button:hover {
-  background-color: var(--xynolog-color-neutral-600);
-}
-
-/* Session info box */
-.xynolog-session-box {
-  background-color: var(--xynolog-bg-secondary);
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--xynolog-radius-lg);
-}
-
-[data-theme="dark"] .xynolog-session-box {
-  background-color: var(--xynolog-color-neutral-800);
-}
-
 /* The spinner SVG's two halves: a faint full ring, and the arc that turns.
    The rotation lives on the svg, so these only carry the contrast. */
 .xynolog-spinner-circle {

@@ -19,9 +19,9 @@ import type { KbDid } from './types';
  * (`xynoplex.github.io:xynoplex-caselaw-kb`), so encoding those colons
  * would mint a string nothing else in the system produces. The launcher
  * mints the identical string in Go (`kbconfig.go` `didWeb()`), and the two
- * MUST agree byte-for-byte: the Browser joins discovered KBs to connected
- * ones on this value, and a mismatch fails silently — looking implemented
- * while never matching.
+ * MUST agree byte-for-byte: a client joins the KBs a launcher lists to the
+ * ones it is connected to on this value, and a mismatch fails silently —
+ * looking implemented while never matching.
  *
  * A KB has no did when it declares no domain; identity is declared, never
  * defaulted or inferred from an address. Throws a `TypeError` for a domain

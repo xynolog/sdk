@@ -1169,7 +1169,6 @@ type ClientClockCasesSubject string
 const (
 	ClientClockCasesSubjectDegradedStream         ClientClockCasesSubject = "degradedStream"
 	ClientClockCasesSubjectDeviceGrant            ClientClockCasesSubject = "deviceGrant"
-	ClientClockCasesSubjectDiscovery              ClientClockCasesSubject = "discovery"
 	ClientClockCasesSubjectHandoffLinger          ClientClockCasesSubject = "handoffLinger"
 	ClientClockCasesSubjectHeldJobStall           ClientClockCasesSubject = "heldJobStall"
 	ClientClockCasesSubjectInvalidationWindow     ClientClockCasesSubject = "invalidationWindow"
@@ -1196,7 +1195,7 @@ const (
 // Valid is whether e is one of ClientClockCasesSubject's values.
 func (e ClientClockCasesSubject) Valid() bool {
 	switch e {
-	case ClientClockCasesSubjectDegradedStream, ClientClockCasesSubjectDeviceGrant, ClientClockCasesSubjectDiscovery, ClientClockCasesSubjectHandoffLinger, ClientClockCasesSubjectHeldJobStall, ClientClockCasesSubjectInvalidationWindow, ClientClockCasesSubjectJobFollower, ClientClockCasesSubjectJobPoll, ClientClockCasesSubjectJobPollTimeout, ClientClockCasesSubjectRefusedAccountToken, ClientClockCasesSubjectRefusedAgentGrant, ClientClockCasesSubjectRefusedAgentSignIn, ClientClockCasesSubjectRefusedBusRequest, ClientClockCasesSubjectRefusedStream, ClientClockCasesSubjectRenewal, ClientClockCasesSubjectSaveDebounce, ClientClockCasesSubjectScopeLetGo, ClientClockCasesSubjectScopeTaken, ClientClockCasesSubjectSharedAccountToken, ClientClockCasesSubjectTimedOutBusRequest, ClientClockCasesSubjectUnansweredEmit, ClientClockCasesSubjectUnansweredRequest, ClientClockCasesSubjectUnansweredStream, ClientClockCasesSubjectUnreachableAgentSignIn:
+	case ClientClockCasesSubjectDegradedStream, ClientClockCasesSubjectDeviceGrant, ClientClockCasesSubjectHandoffLinger, ClientClockCasesSubjectHeldJobStall, ClientClockCasesSubjectInvalidationWindow, ClientClockCasesSubjectJobFollower, ClientClockCasesSubjectJobPoll, ClientClockCasesSubjectJobPollTimeout, ClientClockCasesSubjectRefusedAccountToken, ClientClockCasesSubjectRefusedAgentGrant, ClientClockCasesSubjectRefusedAgentSignIn, ClientClockCasesSubjectRefusedBusRequest, ClientClockCasesSubjectRefusedStream, ClientClockCasesSubjectRenewal, ClientClockCasesSubjectSaveDebounce, ClientClockCasesSubjectScopeLetGo, ClientClockCasesSubjectScopeTaken, ClientClockCasesSubjectSharedAccountToken, ClientClockCasesSubjectTimedOutBusRequest, ClientClockCasesSubjectUnansweredEmit, ClientClockCasesSubjectUnansweredRequest, ClientClockCasesSubjectUnansweredStream, ClientClockCasesSubjectUnreachableAgentSignIn:
 		return true
 	}
 	return false
@@ -6497,7 +6496,6 @@ type StackCasesSchema string
 
 // The values of StackCasesSchema.
 const (
-	StackCasesSchemaBrowser            StackCasesSchema = "Browser"
 	StackCasesSchemaInference          StackCasesSchema = "Inference"
 	StackCasesSchemaIssuer             StackCasesSchema = "Issuer"
 	StackCasesSchemaKnowledgeIndex     StackCasesSchema = "KnowledgeIndex"
@@ -6510,7 +6508,7 @@ const (
 // Valid is whether e is one of StackCasesSchema's values.
 func (e StackCasesSchema) Valid() bool {
 	switch e {
-	case StackCasesSchemaBrowser, StackCasesSchemaInference, StackCasesSchemaIssuer, StackCasesSchemaKnowledgeIndex, StackCasesSchemaProjectConfig, StackCasesSchemaStackKnowledgeBase, StackCasesSchemaVectorStore, StackCasesSchemaWorkerPool:
+	case StackCasesSchemaInference, StackCasesSchemaIssuer, StackCasesSchemaKnowledgeIndex, StackCasesSchemaProjectConfig, StackCasesSchemaStackKnowledgeBase, StackCasesSchemaVectorStore, StackCasesSchemaWorkerPool:
 		return true
 	}
 	return false

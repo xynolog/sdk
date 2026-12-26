@@ -162,7 +162,7 @@ export interface ResourceViewerPageProps {
  * @subscribes beckon:sparkle - Trigger sparkle animation
  * @subscribes mark:added - Annotation was created (sparkle)
  * @subscribes mark:body-updated - Reference resolved via a linking-add operation (sparkle, both loci)
- * @subscribes browse:resource-open - Open a resource in the viewer (local links + the launcher's tour verbs)
+ * @subscribes browse:resource-open - Open a resource in the viewer (local links + another participant's `beckon.openResource`)
  * @subscribes browse:entity-type-clicked - Navigate filtered by entity type
  *
  * Outcome-notification channels (mark:create-error, mark:delete-error,
@@ -236,7 +236,7 @@ export function ResourceViewerPage({
   // has a resource with no display: BrowseView and AnnotateView read it alike.
   const resourceMediaType = getPrimaryMediaType(resource);
 
-  // Toolbar prefs: the POLICY layer. The page owns the Browser's global-toolbar
+  // Toolbar prefs: the POLICY layer. The page owns the global-toolbar
   // UX — shared values, localStorage persistence — and feeds the viewer its
   // controlled props; the components hold no pref state policy.
   const toolbarPrefs = useToolbarPrefs(getSelectorType(resourceMediaType));

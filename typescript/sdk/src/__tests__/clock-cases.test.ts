@@ -30,14 +30,11 @@ import {
   BusRequestError,
   gatewayRoutes,
   jobId,
-  kbDid,
   resourceId,
   ServiceToken,
   userId,
   watched,
   type BusOperationKey,
-  type DiscoveredKB,
-  type DiscoveryRead,
   type EventMap,
   type HttpEndpoint,
   type JobFilter,
@@ -50,7 +47,6 @@ import { createCache, type CachePersister } from '../cache';
 import type { HeldJob } from '../claims';
 import { JOB_CLAIM_CHANNELS } from '../worker-channels';
 import { XynologClient } from '../client';
-import { subscribeDiscovery, type DiscoveryTransport } from '../discovery';
 import { startAgentSession, type AgentSession } from '../session/agent-session';
 import { httpKb } from '../session/knowledge-base';
 import { signInWithDeviceGrant } from '../session/oauth';
@@ -951,42 +947,6 @@ async function heldJobStall(
   };
 }
 
-// ── Discovery ───────────────────────────────────────────────────────────
-
-const MANAGED: DiscoveredKB = {
-  host: 'localhost',
-  port: 4000,
-  placement: 'local',
-  managedBy: 'xynolog-launcher',
-  did: kbDid('example.org:kb-a'),
-};
-
-/** A launcher's document: one managed knowledge base at the first read, and unchanged at every read after it. */
-class LauncherDocument implements DiscoveryTransport {
-  reads = 0;
-
-  async read(): Promise<DiscoveryRead> {
-    this.reads += 1;
-    return this.reads === 1
-      ? { kind: 'managed', kbs: [MANAGED] }
-      : { kind: 'unchanged' };
-  }
-}
-
-async function discovery(
-  _given: protocolData.ClientClockCasesGiven | undefined,
-  held: Held,
-): Promise<Subject> {
-  const document = new LauncherDocument();
-  held.reading(
-    subscribeDiscovery(document, {
-      intervalMs: timingMs('discoveryIntervalMs'),
-    }),
-    'discovery',
-  );
-  return { counted: () => document.reads };
-}
-
 // ── A client's queries and caches ───────────────────────────────────────
 
 const asked = (
@@ -1179,7 +1139,6 @@ const SUBJECTS: Record<string, Build> = {
   renewal,
   deviceGrant,
   heldJobStall,
-  discovery,
   invalidationWindow,
   saveDebounce,
   jobFollower,

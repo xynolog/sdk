@@ -443,23 +443,7 @@ and declaration st name ~parameters (form : T.form)
       object_class st name ~parameters form ~doc
   | T.Alias (T.List items), None ->
       alias (sub "list" [ item st ~what:name items ])
-  | T.Enum { values; docs }, None ->
-      (* What each value means, a paragraph each, under the alias. *)
-      let meaning value docs =
-        let word =
-          match value with
-          | Schema.String_literal word -> word
-          | value -> Yojson.Safe.to_string (Schema.literal_json value)
-        in
-        Printf.sprintf "`%s`: %s" word docs
-      in
-      alias
-        ?doc:
-          (Option.map
-             (fun docs ->
-               P.As_is (String.concat "\n\n" (List.map2 meaning values docs)))
-             docs)
-        (literals values)
+  | T.Enum { values; _ }, None -> alias (literals values)
   | T.Map { key; value }, None -> alias (map_of st ~what:name key value)
   | T.Alias (T.Source { held = false }), None -> source_class name ~doc
   | T.Alias (T.Source { held = true }), None ->
@@ -749,8 +733,8 @@ let module_ (typing : T.t) =
         Banner.python_lines
           ~from_:
             "the component schemas of protocol/specs/src/openapi.json, the \
-             records of its tables, its client types, the services' tables' \
-             schemas and client/discovery-absent.json"
+             records of its tables, its client types and the services' tables' \
+             schemas"
           __FILE__;
       doc =
         As_is

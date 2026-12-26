@@ -34,7 +34,6 @@
 
 /* Panels */
 @import './panels/history-panel.css';
-@import './panels/user-panel.css';
 
 /* Features */
 @import './features/compose.css';

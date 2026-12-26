@@ -1,4 +1,4 @@
-# Generated from the component schemas of protocol/specs/src/openapi.json, the records of its tables, its client types, the services' tables' schemas and client/discovery-absent.json; do not edit.
+# Generated from the component schemas of protocol/specs/src/openapi.json, the records of its tables, its client types and the services' tables' schemas; do not edit.
 # Regenerate: make generate (codegen/lib/python_types/python_types.ml)
 # ruff: noqa: E501, I001, RUF002, RUF022, RUF100
 
@@ -157,9 +157,6 @@ __all__ = [
     "BrowseRouterPushEvent",
     "BrowseTagSchemasRequest",
     "BrowseTagSchemasResult",
-    "Browser",
-    "BrowserKind",
-    "BrowserSpec",
     "BusEmitAccepted",
     "BusEmitRequest",
     "BusEventMessage",
@@ -190,8 +187,6 @@ __all__ = [
     "ClaimRefusal",
     "ClientConnectionStates",
     "ClientConnectionStatesStatesItem",
-    "ClientDiscoveryAbsent",
-    "ClientDiscoveryAbsentReasonsItem",
     "ClientOptionDefaults",
     "ClientOptionDefaultsDefaultsItem",
     "ClientOptionDefaultsDefaultsItemSchemaDateTime",
@@ -350,14 +345,6 @@ __all__ = [
     "DirEntry",
     "DirectoryEntry",
     "DiscoveredKB",
-    "DiscoveryAbsent",
-    "DiscoveryAbsentReason",
-    "DiscoveryDiff",
-    "DiscoveryDocument",
-    "DiscoveryManaged",
-    "DiscoveryRead",
-    "DiscoveryState",
-    "DiscoveryUnchanged",
     "DispatcherConfig",
     "DispatcherConfigQueue",
     "DispatcherConfigTiming",
@@ -2535,7 +2522,7 @@ class HttpEndpoint(WireModel, frozen=True):
     """
 
     kind: Annotated[Literal["http"], Field(description="Discriminant: the endpoint is a gateway reached over HTTP.")]
-    host: Annotated[str, Field(description="The gateway's host, as a person or a discovery document gave it.")]
+    host: Annotated[str, Field(description="The gateway's host, as a person or the launcher gave it.")]
     port: Annotated[int, Field(description="The gateway's port.")]
     protocol: HttpEndpointProtocol
 
@@ -3316,85 +3303,6 @@ class BrowseTagSchemasResult(WireModel, frozen=True):
     response: GetTagSchemasResponse
 
 
-type StackApiVersion = Annotated[
-    Literal["xynolog.org/v1alpha1"],
-    Field(
-        description="The group and version of Xynolog's kinds. The group names who defines a kind, under the domain the knowledge bases' DIDs use; which knowledge base a document is about is said inside it."
-    ),
-]
-
-type BrowserKind = Literal["Browser"]
-
-
-class Metadata(WireModel, frozen=True, extra="forbid"):
-    """
-    What names a document, as Kubernetes names an object. Documents refer to one another by `name`.
-    """
-
-    name: Annotated[
-        str,
-        Field(
-            description="The document's name: lower-case letters, digits and `-`, beginning and ending with a letter or digit. It names the document, never the knowledge base."
-        ),
-    ]
-    namespace: Annotated[str | None, Field(description="The Kubernetes namespace the document belongs in. The launcher reads none.")] = None
-    labels: Annotated[dict[str, str] | None, Field(description="Kubernetes labels. The launcher reads none.")] = None
-    annotations: Annotated[dict[str, str] | None, Field(description="Kubernetes annotations. The launcher reads none.")] = None
-
-
-Image = NewType("Image", str)
-"""
-The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
-"""
-
-MemoryLimit = NewType("MemoryLimit", str)
-"""
-The memory ceiling: a whole number of gigabytes or megabytes, `8G` or `512M`.
-"""
-
-
-class ResourcesLimits(WireModel, frozen=True, extra="forbid"):
-    """
-    The most a container may use.
-    """
-
-    memory: MemoryLimit
-
-
-class Resources(WireModel, frozen=True, extra="forbid"):
-    """
-    What a container is given, in Kubernetes' spelling.
-    """
-
-    limits: ResourcesLimits
-
-
-class BrowserSpec(WireModel, frozen=True, extra="forbid"):
-    """
-    How the Browser runs.
-    """
-
-    image: Image
-    resources: Resources
-    port: Annotated[
-        int,
-        Field(
-            description="The port the Browser is published on, on this machine's loopback: where a person opens it, and the origin the issuer's realm allows its sign-in from."
-        ),
-    ]
-
-
-class Browser(WireModel, frozen=True, extra="forbid"):
-    """
-    The shared Browser: one viewer for every knowledge base the machine reaches. It belongs to no knowledge base, so its document is kept in the launcher's state home, in `stack/browser.yaml`, not in a knowledge base's repository.
-    """
-
-    api_version: Annotated[StackApiVersion, Field(alias="apiVersion")]
-    kind: BrowserKind
-    metadata: Metadata
-    spec: BrowserSpec
-
-
 class BusEmitAccepted(WireModel, frozen=True):
     """
     Result of publishing one event. `subscribers` is the number of observers attached to the target subject at dispatch — the GLOBAL subject for an unscoped emit, the scoped one when `scope` is set. Zero means the signal reached nobody: /bus/subscribe enforces no channel allowlist and the emit handler publishes unconditionally, so a client can emit a channel no participant subscribes to and otherwise receive a clean 202 with no way to tell. Deliberately NOT named `delivered`: this is the count at dispatch, and a subscriber may still drop the frame downstream, so the field is named after what the server can actually observe.
@@ -4036,39 +3944,6 @@ class ClientConnectionStates(WireModel, frozen=True, extra="forbid"):
     ]
 
 
-type DiscoveryAbsentReason = Annotated[
-    Literal["not-found", "not-json", "invalid", "unsupported-version", "unreadable"],
-    Field(
-        description="Why a client that read a launcher's discovery document found no launcher: one of the reasons of definitions/tables/client/discovery_absent.ml, which says what each means."
-    ),
-]
-"""`not-found`: There is no document where it was looked for: no file, an HTTP status that is not success, or a page that is not JSON.
-
-`not-json`: There is a document, and it is not JSON.
-
-`invalid`: It is JSON, and not a discovery document: one entry that is not what the schema says makes the whole document invalid, since a partial reading would hide a running knowledge base without a trace.
-
-`unsupported-version`: It is a discovery document of a version this client does not speak, and is not read in part.
-
-`unreadable`: It could not be read at all: the file could not be opened or decoded, or the request got no answer by its deadline."""
-
-
-class ClientDiscoveryAbsentReasonsItem(WireModel, frozen=True, extra="forbid"):
-    reason: DiscoveryAbsentReason
-    docs: Annotated[str, Field(description="What it is, in prose.")]
-
-
-class ClientDiscoveryAbsent(WireModel, frozen=True, extra="forbid"):
-    """
-    definitions/tables/client/discovery_absent.ml: why a client that read a launcher's discovery document found no launcher.
-    """
-
-    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
-    reasons: Annotated[
-        list[ClientDiscoveryAbsentReasonsItem], Field(description="Each reason, in DiscoveryAbsentReason's order, and what it means.")
-    ]
-
-
 class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter(WireModel, frozen=True, extra="forbid"):
     type_parameter: Annotated[
         str,
@@ -4485,7 +4360,7 @@ class CodespaceRoot(WireModel, frozen=True, extra="forbid"):
     did: Annotated[
         KbDid | None,
         Field(
-            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
+            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
     ] = None
     site_name: Annotated[
@@ -5978,7 +5853,7 @@ type ControlSender = Annotated[
 type ServiceGroup = Annotated[
     Literal["record", "index", "issuer", "knowledge-workers", "providers", "telemetry"],
     Field(
-        description="A group of services, as xynolog status reports them and --group names them: a knowledge base's record and its index, the issuer that signs its accounts in, the knowledge workers where people and agents work on it, the providers of its models, and the telemetry that watches them all."
+        description="A group of services, as xynolog status reports them and --group names them: a knowledge base's record and its index, the issuer that signs its accounts in, the knowledge workers that do its jobs, the providers of its models, and the telemetry that watches them all."
     ),
 ]
 
@@ -5995,7 +5870,6 @@ type ServiceRole = Annotated[
         "vectors",
         "identity",
         "identity-store",
-        "browser",
         "worker",
         "inference",
         "embedding",
@@ -6457,7 +6331,7 @@ class DeviceCode(WireModel, frozen=True, extra="forbid"):
 
 class DiscoveredKB(WireModel, frozen=True):
     """
-    One knowledge base the Xynolog launcher manages on this machine, as published in the discovery document (see DiscoveryDocument). Endpoints and identity only — never credentials; login remains the consumer's per-KB business.
+    One knowledge base the Xynolog launcher manages on this machine: the address it is reached at, and which it is. Endpoints and identity only — never credentials; login remains the consumer's per-KB business.
     """
 
     host: Annotated[
@@ -6484,7 +6358,7 @@ class DiscoveredKB(WireModel, frozen=True):
     did: Annotated[
         KbDid,
         Field(
-            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
+            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
     ]
     site_name: Annotated[
@@ -6492,85 +6366,8 @@ class DiscoveredKB(WireModel, frozen=True):
         Field(alias="siteName", description="Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display"),
     ] = None
     managed_by: Annotated[
-        str,
-        Field(
-            alias="managedBy",
-            description='The agent that owns this entry\'s lifecycle (the launcher writes "xynolog-launcher"). Consumers treat managed entries as authoritative for themselves — upsert on appearance, remove on disappearance — and never touch entries they did not write.',
-        ),
+        str, Field(alias="managedBy", description='The agent that owns this entry\'s lifecycle (the launcher writes "xynolog-launcher").')
     ]
-
-
-class DiscoveryAbsent(WireModel, frozen=True, extra="forbid"):
-    """
-    No launcher was found, and why.
-    """
-
-    kind: Literal["absent"]
-    reason: Annotated[DiscoveryAbsentReason, Field(description="Why.")]
-    diagnostic: Annotated[str | None, Field(description="What was wrong, in words, when there is more to say.")] = None
-
-
-class DiscoveryManaged(WireModel, frozen=True, extra="forbid"):
-    """
-    The knowledge bases a launcher manages: none is a launcher that manages nothing.
-    """
-
-    kind: Literal["managed"]
-    kbs: Annotated[list[DiscoveredKB], Field(description="Each knowledge base, as the document lists it.")]
-
-
-type DiscoveryState = Annotated[
-    DiscoveryAbsent | DiscoveryManaged,
-    Field(
-        description="What a launcher's discovery document says, told apart by `kind`: no launcher was found, or the knowledge bases one manages. A launcher that manages none is not an absent one.",
-        discriminator="kind",
-    ),
-]
-
-
-class DiscoveryDiff(WireModel, frozen=True, extra="forbid"):
-    """
-    How one poll's knowledge bases changed since the last state it gave.
-    """
-
-    state: Annotated[DiscoveryState, Field(description="The state the poll found.")]
-    added: Annotated[list[DiscoveredKB], Field(description="Each knowledge base the last state did not have.")]
-    updated: Annotated[list[DiscoveredKB], Field(description="Each knowledge base the last state had at the same address, now otherwise.")]
-    removed: Annotated[list[DiscoveredKB], Field(description="Each knowledge base the last state had, and this one does not.")]
-    duplicated: Annotated[
-        list[str],
-        Field(
-            description="Each address, as host:port, that more than one of the state's knowledge bases is at. At most one of them is true: `added` and `removed` count each address once, and every one is in `state`."
-        ),
-    ]
-
-
-class DiscoveryDocument(WireModel, frozen=True):
-    """
-    The launcher's KB discovery document — the schema of <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
-    """
-
-    version: Annotated[
-        Literal[1], Field(description="Document schema version. Consumers MUST check it and ignore documents they do not understand.")
-    ]
-    kbs: Annotated[list[DiscoveredKB], Field(description="Every KB the launcher currently manages, local and forwarded")]
-
-
-class DiscoveryUnchanged(WireModel, frozen=True, extra="forbid"):
-    """
-    Nothing changed since the last read of a launcher's discovery document.
-    """
-
-    kind: Literal["unchanged"]
-
-
-type DiscoveryRead = Annotated[
-    DiscoveryAbsent | DiscoveryManaged | DiscoveryUnchanged,
-    Field(
-        description="What one read of a launcher's discovery document gave: a DiscoveryState's absent or managed, or that nothing changed since the last read. Told apart by `kind`, as DiscoveryState's are.",
-        discriminator="kind",
-    ),
-]
 
 
 class KbIdentity(WireModel, frozen=True, extra="forbid"):
@@ -8104,7 +7901,35 @@ class IdentityUsersListResult(WireModel, frozen=True, extra="forbid"):
     users: Annotated[list[IdentityUser], Field(description="Accounts, sorted by sign-in name.")]
 
 
+Image = NewType("Image", str)
+"""
+The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
+"""
+
+type StackApiVersion = Annotated[
+    Literal["xynolog.org/v1alpha1"],
+    Field(
+        description="The group and version of Xynolog's kinds. The group names who defines a kind, under the domain the knowledge bases' DIDs use; which knowledge base a document is about is said inside it."
+    ),
+]
+
 type InferenceKind = Literal["Inference"]
+
+
+class Metadata(WireModel, frozen=True, extra="forbid"):
+    """
+    What names a document, as Kubernetes names an object. Documents refer to one another by `name`.
+    """
+
+    name: Annotated[
+        str,
+        Field(
+            description="The document's name: lower-case letters, digits and `-`, beginning and ending with a letter or digit. It names the document, never the knowledge base."
+        ),
+    ]
+    namespace: Annotated[str | None, Field(description="The Kubernetes namespace the document belongs in. The launcher reads none.")] = None
+    labels: Annotated[dict[str, str] | None, Field(description="Kubernetes labels. The launcher reads none.")] = None
+    annotations: Annotated[dict[str, str] | None, Field(description="Kubernetes annotations. The launcher reads none.")] = None
 
 
 class SecretRef(WireModel, frozen=True, extra="forbid"):
@@ -8217,6 +8042,27 @@ class IssuedTokens(WireModel, frozen=True, extra="forbid"):
 
 
 type IssuerKind = Literal["Issuer"]
+
+MemoryLimit = NewType("MemoryLimit", str)
+"""
+The memory ceiling: a whole number of gigabytes or megabytes, `8G` or `512M`.
+"""
+
+
+class ResourcesLimits(WireModel, frozen=True, extra="forbid"):
+    """
+    The most a container may use.
+    """
+
+    memory: MemoryLimit
+
+
+class Resources(WireModel, frozen=True, extra="forbid"):
+    """
+    What a container is given, in Kubernetes' spelling.
+    """
+
+    limits: ResourcesLimits
 
 
 class Runner(WireModel, frozen=True):
@@ -9845,7 +9691,7 @@ class ServiceStatus(WireModel, frozen=True, extra="forbid"):
     page: Annotated[
         str | None,
         Field(
-            description="The page a person opens: the Browser, the interfaces of Neo4j, Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one. It carries no secret: a page that asks for a password or a key asks the person."
+            description="The page a person opens: the interfaces of Neo4j, Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one. It carries no secret: a page that asks for a password or a key asks the person."
         ),
     ] = None
     realm: Annotated[
@@ -9912,7 +9758,7 @@ class KnowledgeBaseStatus(WireModel, frozen=True, extra="forbid"):
     did: Annotated[
         KbDid | None,
         Field(
-            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
+            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
     ] = None
     site_name: Annotated[
@@ -9922,7 +9768,12 @@ class KnowledgeBaseStatus(WireModel, frozen=True, extra="forbid"):
     identity_error: Annotated[
         str | None, Field(alias="identityError", description="Why its identity could not be read from its clone, when it could not.")
     ] = None
-    kb: Annotated[DiscoveredKB | None, Field(description="The knowledge base as the discovery document publishes it, when it does.")] = None
+    kb: Annotated[
+        DiscoveredKB | None,
+        Field(
+            description="The knowledge base at its address on this machine. Absent when no stack of it is recorded, when it has no identity, when a codespace's is not forwarded here, and when another stack holds the address."
+        ),
+    ] = None
     runtime: Annotated[Runtime | None, Field(description="The runtime its record names.")] = None
     starts_under: Annotated[
         Runtime | None,
@@ -10483,7 +10334,7 @@ class LocalRoot(WireModel, frozen=True, extra="forbid"):
     did: Annotated[
         KbDid | None,
         Field(
-            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
+            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
     ] = None
     site_name: Annotated[
@@ -11458,7 +11309,7 @@ type ProtectedResourceMetadataBearerMethodsSupportedItem = Literal["header"]
 
 class ProtectedResourceMetadata(WireModel, frozen=True, extra="forbid"):
     """
-    OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization server this knowledge base trusts, served at /.well-known/oauth-protected-resource so a client — the Browser, an MCP client — learns where to send a user to sign in without configuration. A 401 from any protected route points here in its WWW-Authenticate challenge.
+    OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization server this knowledge base trusts, served at /.well-known/oauth-protected-resource so a client — a desktop app, an MCP client — learns where to send a user to sign in without configuration. A 401 from any protected route points here in its WWW-Authenticate challenge.
     """
 
     resource: Annotated[
@@ -12998,8 +12849,7 @@ class SettingsLocaleChangedEvent(WireModel, frozen=True):
 
 
 type SettingsPathParamsDocument = Annotated[
-    Literal["browser", "worker", "issuer", "vectors"],
-    Field(description="Whose document: the Browser's, the worker's, the issuer's or the vector store's."),
+    Literal["worker", "issuer", "vectors"], Field(description="Whose document: the worker's, the issuer's or the vector store's.")
 ]
 
 

@@ -217,7 +217,7 @@ let sign_in (spec : Spec.t) ~held =
         (Generate.items
            (Typing.make
               (Definitions.alone ~ids:spec.ids ~name:"SignIn" schema)
-              ~roots:[ "SignIn" ] ~identifiers:[] ~value_docs:[])
+              ~roots:[ "SignIn" ] ~identifiers:[])
            ~accessors:[] ~held);
   }
 

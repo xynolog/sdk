@@ -14,13 +14,13 @@ import (
 	"github.com/xynolog/sdk/go/api"
 )
 
-func TestADiscoveryReadIsTheMemberItsKindNames(t *testing.T) {
+func TestAKbReadVerdictIsTheMemberItsKindNames(t *testing.T) {
 	for wire, member := range map[string]any{
-		`{"kind":"absent","reason":"not-found"}`: api.DiscoveryAbsent{},
-		`{"kind":"managed","kbs":[]}`:            api.DiscoveryManaged{},
-		`{"kind":"unchanged"}`:                   api.DiscoveryUnchanged{},
+		`{"kind":"recorded"}`: api.KbReadVerdictRecorded{},
+		`{"kind":"conflict","observedDid":"did:web:example.org:kb-b","observedName":"B"}`: api.KbReadVerdictConflict{},
+		`{"kind":"no-verdict"}`: api.KbReadVerdictNoVerdict{},
 	} {
-		var read api.DiscoveryRead
+		var read api.KbReadVerdict
 		if err := json.Unmarshal([]byte(wire), &read); err != nil {
 			t.Fatalf("%s: %v", wire, err)
 		}
@@ -37,48 +37,48 @@ func TestADiscoveryReadIsTheMemberItsKindNames(t *testing.T) {
 	}
 }
 
-func TestADiscoveryStateIsAbsentOrManagedAndNeverUnchanged(t *testing.T) {
+func TestATabCheckIsGoneReadyOrUnknownAndNothingElse(t *testing.T) {
 	for wire, member := range map[string]any{
-		`{"kind":"absent","reason":"invalid","diagnostic":"no kbs"}`: api.DiscoveryAbsent{},
-		`{"kind":"managed","kbs":[]}`:                                api.DiscoveryManaged{},
+		`{"verdict":"gone"}`:             api.TabCheckGone{},
+		`{"verdict":"ready","name":"A"}`: api.TabCheckReady{},
+		`{"verdict":"unknown"}`:          api.TabCheckUnknown{},
 	} {
-		var state api.DiscoveryState
-		if err := json.Unmarshal([]byte(wire), &state); err != nil {
+		var check api.TabCheck
+		if err := json.Unmarshal([]byte(wire), &check); err != nil {
 			t.Fatalf("%s: %v", wire, err)
 		}
-		kind, err := state.Discriminator()
-		if err != nil || !strings.Contains(wire, `"kind":"`+kind+`"`) {
-			t.Errorf("%s: its kind is %q (%v)", wire, kind, err)
+		verdict, err := check.Discriminator()
+		if err != nil || !strings.Contains(wire, `"verdict":"`+verdict+`"`) {
+			t.Errorf("%s: its verdict is %q (%v)", wire, verdict, err)
 		}
-		if m, err := state.Member(); err != nil {
+		if m, err := check.Member(); err != nil {
 			t.Errorf("%s: %v", wire, err)
 		} else if reflect.TypeOf(m) != reflect.TypeOf(member) {
 			t.Errorf("%s: read as %T, where it is a %T", wire, m, member)
 		}
 	}
-	var state api.DiscoveryState
-	if err := json.Unmarshal([]byte(`{"kind":"unchanged"}`), &state); err != nil {
+	var check api.TabCheck
+	if err := json.Unmarshal([]byte(`{"verdict":"closed"}`), &check); err != nil {
 		t.Fatal(err)
 	}
-	if m, err := state.Member(); err == nil {
-		t.Errorf("an unchanged read is a state, read as %T", m)
+	if m, err := check.Member(); err == nil {
+		t.Errorf("a verdict no member states is a check, read as %T", m)
 	}
 }
 
 func TestAnEnumAdmitsItsValuesAndNoOther(t *testing.T) {
 	type enum interface{ Valid() bool }
 	for name, values := range map[string][2]enum{
-		"CacheStatus":           {api.CacheStatusPending, api.CacheStatus("stale")},
-		"ConnectionState":       {api.ConnectionStateInitial, api.ConnectionState("asleep")},
-		"ControlSender":         {api.ControlSenderClient, api.ControlSender("nobody")},
-		"DiscoveryAbsentReason": {api.DiscoveryAbsentReasonNotFound, api.DiscoveryAbsentReason("lost")},
-		"DiscoveryManagedKind":  {api.DiscoveryManagedKindManaged, api.DiscoveryManagedKind("absent")},
-		"DiscoveryUnchangedKind": {
-			api.DiscoveryUnchangedKindUnchanged, api.DiscoveryUnchangedKind("managed"),
+		"CacheStatus":     {api.CacheStatusPending, api.CacheStatus("stale")},
+		"ConnectionState": {api.ConnectionStateInitial, api.ConnectionState("asleep")},
+		"ControlSender":   {api.ControlSenderClient, api.ControlSender("nobody")},
+		"KbReadVerdictConflictKind": {
+			api.KbReadVerdictConflictKindConflict, api.KbReadVerdictConflictKind("recorded"),
 		},
-		"KbPlacement":       {api.KbPlacementLocal, api.KbPlacement("moon")},
-		"InferenceProvider": {api.InferenceProviderAnthropic, api.InferenceProvider("oracle")},
-		"System":            {api.SystemMacos, api.System("plan9")},
+		"TabCheckGoneVerdict": {api.TabCheckGoneVerdictGone, api.TabCheckGoneVerdict("ready")},
+		"KbPlacement":         {api.KbPlacementLocal, api.KbPlacement("moon")},
+		"InferenceProvider":   {api.InferenceProviderAnthropic, api.InferenceProvider("oracle")},
+		"System":              {api.SystemMacos, api.System("plan9")},
 		"LimitRefusalValueCode": {
 			api.LimitRefusalValueCodeStreams, api.LimitRefusalValueCode("patience"),
 		},
@@ -105,8 +105,12 @@ func TestAnEnumAdmitsItsValuesAndNoOther(t *testing.T) {
 }
 
 func TestAListItsSchemaRequiresIsWrittenEmptyWhereGoHoldsNil(t *testing.T) {
-	var diff api.DiscoveryDiff
-	if err := diff.State.From(api.DiscoveryManaged{}); err != nil {
+	resource, err := api.ParseResourceId("res-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	linking := api.MarkJobCreateCommand{ResourceId: resource}
+	if err := linking.Params.From(api.LinkingJobParams{}); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct {
@@ -118,8 +122,7 @@ func TestAListItsSchemaRequiresIsWrittenEmptyWhereGoHoldsNil(t *testing.T) {
 		{api.ClientOptionDefaults{}, []string{"defaults"}},
 		{api.ControlRpcCodes{}, []string{"codes"}},
 		{api.PrincipalsRoles{}, []string{"roles"}},
-		{api.DiscoveryManaged{Kind: api.DiscoveryManagedKindManaged}, []string{"kbs"}},
-		{diff, []string{"added", "updated", "removed", "duplicated"}},
+		{api.LinkingJobParams{Motivation: api.LinkingJobParamsMotivationLinking}, []string{"entityTypes"}},
 	} {
 		written, err := json.Marshal(c.value)
 		if err != nil {
@@ -137,16 +140,16 @@ func TestAListItsSchemaRequiresIsWrittenEmptyWhereGoHoldsNil(t *testing.T) {
 		}
 	}
 	var written struct {
-		State map[string]json.RawMessage `json:"state"`
+		Params map[string]json.RawMessage `json:"params"`
 	}
-	raw, err := json.Marshal(diff)
+	raw, err := json.Marshal(linking)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := json.Unmarshal(raw, &written); err != nil {
 		t.Fatal(err)
 	}
-	if string(written.State["kind"]) != `"managed"` || string(written.State["kbs"]) != "[]" {
-		t.Errorf("a diff writes its state as %s", raw)
+	if string(written.Params["motivation"]) != `"linking"` || string(written.Params["entityTypes"]) != "[]" {
+		t.Errorf("a linking job writes its params as %s", raw)
 	}
 }

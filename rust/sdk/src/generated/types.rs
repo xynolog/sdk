@@ -3110,60 +3110,6 @@ pub struct BrowseTagSchemasResult {
 schema!(BrowseTagSchemasResult);
 held!(BrowseTagSchemasResult);
 
-/// The shared Browser: one viewer for every knowledge base the machine reaches. It belongs to no knowledge base, so its document is kept in the launcher's state home, in `stack/browser.yaml`, not in a knowledge base's repository.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Browser {
-    #[serde(rename = "apiVersion")]
-    pub api_version: StackApiVersion,
-    pub kind: BrowserKind,
-    pub metadata: Metadata,
-    /// How the Browser runs.
-    pub spec: BrowserSpec,
-}
-
-impl Browser {
-    /// The `Browser` that states these and nothing else.
-    pub fn new(api_version: StackApiVersion, metadata: Metadata, spec: BrowserSpec) -> Self {
-        Self {
-            api_version,
-            kind: BrowserKind::Browser,
-            metadata,
-            spec,
-        }
-    }
-}
-
-schema!(Browser);
-held!(Browser);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum BrowserKind {
-    #[serde(rename = "Browser")]
-    Browser,
-}
-
-impl BrowserKind {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            BrowserKind::Browser => "Browser",
-        }
-    }
-}
-
-/// How the Browser runs.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct BrowserSpec {
-    pub image: Image,
-    pub resources: Resources,
-    /// The port the Browser is published on, on this machine's loopback: where a person opens it, and the origin the issuer's realm allows its sign-in from.
-    pub port: u16,
-}
-
 /// Result of publishing one event. `subscribers` is the number of observers attached to the target subject at dispatch — the GLOBAL subject for an unscoped emit, the scoped one when `scope` is set. Zero means the signal reached nobody: /bus/subscribe enforces no channel allowlist and the emit handler publishes unconditionally, so a client can emit a channel no participant subscribes to and otherwise receive a clean 202 with no way to tell. Deliberately NOT named `delivered`: this is the count at dispatch, and a subscriber may still drop the frame downstream, so the field is named after what the server can actually observe.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct BusEmitAccepted {
@@ -4535,28 +4481,6 @@ pub struct ClientConnectionStatesStatesItem {
     pub moves: Vec<ConnectionState>,
 }
 
-/// definitions/tables/client/discovery_absent.ml: why a client that read a launcher's discovery document found no launcher.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ClientDiscoveryAbsent {
-    /// The rule the table states, in prose.
-    #[serde(rename = "$comment")]
-    pub _comment: String,
-    /// Each reason, in DiscoveryAbsentReason's order, and what it means.
-    pub reasons: Vec<ClientDiscoveryAbsentReasonsItem>,
-}
-
-schema!(ClientDiscoveryAbsent);
-held!(ClientDiscoveryAbsent);
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ClientDiscoveryAbsentReasonsItem {
-    pub reason: DiscoveryAbsentReason,
-    /// What it is, in prose.
-    pub docs: String,
-}
-
 /// definitions/tables/client/option_defaults.ml: what a public option of a Xynolog client is when its caller leaves it out, where the client, not the service, decides.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -5621,7 +5545,7 @@ pub struct CodespaceRoot {
     pub codespace: String,
     /// Whether the registry (roots.json) records it.
     pub registered: bool,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did: Option<KbDid>,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
@@ -8928,7 +8852,7 @@ member!(DirectoryEntry::DirEntry(DirEntry));
 schema!(DirectoryEntry);
 held!(DirectoryEntry);
 
-/// One knowledge base the Xynolog launcher manages on this machine, as published in the discovery document (see DiscoveryDocument). Endpoints and identity only — never credentials; login remains the consumer's per-KB business.
+/// One knowledge base the Xynolog launcher manages on this machine: the address it is reached at, and which it is. Endpoints and identity only — never credentials; login remains the consumer's per-KB business.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct DiscoveredKB {
     /// Hostname the KB is reachable on from this machine (always "localhost" — local stacks bind locally and codespace KBs arrive through a local port forward)
@@ -8940,13 +8864,13 @@ pub struct DiscoveredKB {
     /// owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo: Option<String>,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     pub did: KbDid,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site_name: Option<String>,
-    /// The agent that owns this entry's lifecycle (the launcher writes "xynolog-launcher"). Consumers treat managed entries as authoritative for themselves — upsert on appearance, remove on disappearance — and never touch entries they did not write.
+    /// The agent that owns this entry's lifecycle (the launcher writes "xynolog-launcher").
     #[serde(rename = "managedBy")]
     pub managed_by: String,
 }
@@ -8974,321 +8898,6 @@ impl DiscoveredKB {
 
 schema!(DiscoveredKB);
 held!(DiscoveredKB);
-
-/// No launcher was found, and why.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct DiscoveryAbsent {
-    pub kind: DiscoveryAbsentKind,
-    /// Why.
-    pub reason: DiscoveryAbsentReason,
-    /// What was wrong, in words, when there is more to say.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub diagnostic: Option<String>,
-}
-
-impl DiscoveryAbsent {
-    /// The `DiscoveryAbsent` that states these and nothing else.
-    pub fn new(reason: DiscoveryAbsentReason) -> Self {
-        Self {
-            kind: DiscoveryAbsentKind::Absent,
-            reason,
-            diagnostic: None,
-        }
-    }
-}
-
-schema!(DiscoveryAbsent);
-held!(DiscoveryAbsent);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum DiscoveryAbsentKind {
-    #[serde(rename = "absent")]
-    Absent,
-}
-
-impl DiscoveryAbsentKind {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            DiscoveryAbsentKind::Absent => "absent",
-        }
-    }
-}
-
-/// Why a client that read a launcher's discovery document found no launcher: one of the reasons of definitions/tables/client/discovery_absent.ml, which says what each means.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum DiscoveryAbsentReason {
-    /// There is no document where it was looked for: no file, an HTTP status that is not success, or a page that is not JSON.
-    #[serde(rename = "not-found")]
-    NotFound,
-    /// There is a document, and it is not JSON.
-    #[serde(rename = "not-json")]
-    NotJson,
-    /// It is JSON, and not a discovery document: one entry that is not what the schema says makes the whole document invalid, since a partial reading would hide a running knowledge base without a trace.
-    #[serde(rename = "invalid")]
-    Invalid,
-    /// It is a discovery document of a version this client does not speak, and is not read in part.
-    #[serde(rename = "unsupported-version")]
-    UnsupportedVersion,
-    /// It could not be read at all: the file could not be opened or decoded, or the request got no answer by its deadline.
-    #[serde(rename = "unreadable")]
-    Unreadable,
-}
-
-impl DiscoveryAbsentReason {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            DiscoveryAbsentReason::NotFound => "not-found",
-            DiscoveryAbsentReason::NotJson => "not-json",
-            DiscoveryAbsentReason::Invalid => "invalid",
-            DiscoveryAbsentReason::UnsupportedVersion => "unsupported-version",
-            DiscoveryAbsentReason::Unreadable => "unreadable",
-        }
-    }
-}
-
-schema!(DiscoveryAbsentReason);
-held!(DiscoveryAbsentReason);
-
-/// How one poll's knowledge bases changed since the last state it gave.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct DiscoveryDiff {
-    /// The state the poll found.
-    pub state: DiscoveryState,
-    /// Each knowledge base the last state did not have.
-    pub added: Vec<DiscoveredKB>,
-    /// Each knowledge base the last state had at the same address, now otherwise.
-    pub updated: Vec<DiscoveredKB>,
-    /// Each knowledge base the last state had, and this one does not.
-    pub removed: Vec<DiscoveredKB>,
-    /// Each address, as host:port, that more than one of the state's knowledge bases is at. At most one of them is true: `added` and `removed` count each address once, and every one is in `state`.
-    pub duplicated: Vec<String>,
-}
-
-schema!(DiscoveryDiff);
-held!(DiscoveryDiff);
-
-/// The launcher's KB discovery document — the schema of \<stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct DiscoveryDocument {
-    /// Document schema version. Consumers MUST check it and ignore documents they do not understand.
-    pub version: DiscoveryDocumentVersion,
-    /// Every KB the launcher currently manages, local and forwarded
-    pub kbs: Vec<DiscoveredKB>,
-}
-
-impl DiscoveryDocument {
-    /// The `DiscoveryDocument` that states these and nothing else.
-    pub fn new(kbs: Vec<DiscoveredKB>) -> Self {
-        Self {
-            version: DiscoveryDocumentVersion,
-            kbs,
-        }
-    }
-}
-
-schema!(DiscoveryDocument);
-held!(DiscoveryDocument);
-
-/// Document schema version. Consumers MUST check it and ignore documents they do not understand.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct DiscoveryDocumentVersion;
-
-constant!(DiscoveryDocumentVersion, u64, 1);
-
-/// The knowledge bases a launcher manages: none is a launcher that manages nothing.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct DiscoveryManaged {
-    pub kind: DiscoveryManagedKind,
-    /// Each knowledge base, as the document lists it.
-    pub kbs: Vec<DiscoveredKB>,
-}
-
-impl DiscoveryManaged {
-    /// The `DiscoveryManaged` that states these and nothing else.
-    pub fn new(kbs: Vec<DiscoveredKB>) -> Self {
-        Self {
-            kind: DiscoveryManagedKind::Managed,
-            kbs,
-        }
-    }
-}
-
-schema!(DiscoveryManaged);
-held!(DiscoveryManaged);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum DiscoveryManagedKind {
-    #[serde(rename = "managed")]
-    Managed,
-}
-
-impl DiscoveryManagedKind {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            DiscoveryManagedKind::Managed => "managed",
-        }
-    }
-}
-
-/// What one read of a launcher's discovery document gave: a DiscoveryState's absent or managed, or that nothing changed since the last read. Told apart by `kind`, as DiscoveryState's are.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
-#[serde(untagged)]
-pub enum DiscoveryRead {
-    DiscoveryAbsent(DiscoveryAbsent),
-    DiscoveryManaged(DiscoveryManaged),
-    DiscoveryUnchanged(DiscoveryUnchanged),
-}
-
-impl DiscoveryRead {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &["kind", "reason"],
-            allowed: Some(&["kind", "reason", "diagnostic"]),
-            fixed: &[
-                ("kind", &[Literal::Text("absent")]),
-                (
-                    "reason",
-                    &[
-                        Literal::Text("not-found"),
-                        Literal::Text("not-json"),
-                        Literal::Text("invalid"),
-                        Literal::Text("unsupported-version"),
-                        Literal::Text("unreadable"),
-                    ],
-                ),
-            ],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["kind", "kbs"],
-            allowed: Some(&["kind", "kbs"]),
-            fixed: &[("kind", &[Literal::Text("managed")])],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["kind"],
-            allowed: Some(&["kind"]),
-            fixed: &[("kind", &[Literal::Text("unchanged")])],
-            values: None,
-        }],
-    ];
-}
-
-union!(
-    DiscoveryRead,
-    DiscoveryAbsent,
-    DiscoveryManaged,
-    DiscoveryUnchanged,
-);
-member!(DiscoveryRead::DiscoveryAbsent(DiscoveryAbsent));
-member!(DiscoveryRead::DiscoveryManaged(DiscoveryManaged));
-member!(DiscoveryRead::DiscoveryUnchanged(DiscoveryUnchanged));
-schema!(DiscoveryRead);
-held!(DiscoveryRead);
-
-/// What a launcher's discovery document says, told apart by `kind`: no launcher was found, or the knowledge bases one manages. A launcher that manages none is not an absent one.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
-#[serde(untagged)]
-pub enum DiscoveryState {
-    DiscoveryAbsent(DiscoveryAbsent),
-    DiscoveryManaged(DiscoveryManaged),
-}
-
-impl DiscoveryState {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &["kind", "reason"],
-            allowed: Some(&["kind", "reason", "diagnostic"]),
-            fixed: &[
-                ("kind", &[Literal::Text("absent")]),
-                (
-                    "reason",
-                    &[
-                        Literal::Text("not-found"),
-                        Literal::Text("not-json"),
-                        Literal::Text("invalid"),
-                        Literal::Text("unsupported-version"),
-                        Literal::Text("unreadable"),
-                    ],
-                ),
-            ],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["kind", "kbs"],
-            allowed: Some(&["kind", "kbs"]),
-            fixed: &[("kind", &[Literal::Text("managed")])],
-            values: None,
-        }],
-    ];
-}
-
-union!(DiscoveryState, DiscoveryAbsent, DiscoveryManaged);
-member!(DiscoveryState::DiscoveryAbsent(DiscoveryAbsent));
-member!(DiscoveryState::DiscoveryManaged(DiscoveryManaged));
-schema!(DiscoveryState);
-held!(DiscoveryState);
-
-/// Nothing changed since the last read of a launcher's discovery document.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct DiscoveryUnchanged {
-    pub kind: DiscoveryUnchangedKind,
-}
-
-impl Default for DiscoveryUnchanged {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl DiscoveryUnchanged {
-    /// The `DiscoveryUnchanged` that states what it must and nothing else.
-    pub fn new() -> Self {
-        Self {
-            kind: DiscoveryUnchangedKind::Unchanged,
-        }
-    }
-}
-
-schema!(DiscoveryUnchanged);
-held!(DiscoveryUnchanged);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum DiscoveryUnchangedKind {
-    #[serde(rename = "unchanged")]
-    Unchanged,
-}
-
-impl DiscoveryUnchangedKind {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            DiscoveryUnchangedKind::Unchanged => "unchanged",
-        }
-    }
-}
 
 /// Everything the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. The launcher writes it for the dispatcher it starts, from the knowledge base's stack documents, and the dispatcher reads it from the path its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`). Started without `--config`, or with a path that names no file, the dispatcher refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The dispatcher's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -12406,7 +12015,7 @@ held!(HostPort);
 pub struct HttpEndpoint {
     /// Discriminant: the endpoint is a gateway reached over HTTP.
     pub kind: HttpEndpointKind,
-    /// The gateway's host, as a person or a discovery document gave it.
+    /// The gateway's host, as a person or the launcher gave it.
     pub host: String,
     /// The gateway's port.
     pub port: u16,
@@ -16308,7 +15917,7 @@ pub struct KnowledgeBaseStatus {
     /// owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo: Option<String>,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did: Option<KbDid>,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
@@ -16319,7 +15928,7 @@ pub struct KnowledgeBaseStatus {
     #[serde(rename = "identityError")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub identity_error: Option<String>,
-    /// The knowledge base as the discovery document publishes it, when it does.
+    /// The knowledge base at its address on this machine. Absent when no stack of it is recorded, when it has no identity, when a codespace's is not forwarded here, and when another stack holds the address.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kb: Option<DiscoveredKB>,
     /// The runtime its record names.
@@ -17319,7 +16928,7 @@ pub struct LocalRoot {
     #[serde(rename = "lastUsed")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_used: Option<String>,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did: Option<KbDid>,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
@@ -20286,7 +19895,7 @@ pub struct ProjectConfigSite {
     pub site_name: String,
 }
 
-/// OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization server this knowledge base trusts, served at /.well-known/oauth-protected-resource so a client — the Browser, an MCP client — learns where to send a user to sign in without configuration. A 401 from any protected route points here in its WWW-Authenticate challenge.
+/// OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization server this knowledge base trusts, served at /.well-known/oauth-protected-resource so a client — a desktop app, an MCP client — learns where to send a user to sign in without configuration. A 401 from any protected route points here in its WWW-Authenticate challenge.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProtectedResourceMetadata {
@@ -23467,7 +23076,7 @@ impl ServiceEnvironmentVariablesVariablesItemReadBy {
     }
 }
 
-/// A group of services, as xynolog status reports them and --group names them: a knowledge base's record and its index, the issuer that signs its accounts in, the knowledge workers where people and agents work on it, the providers of its models, and the telemetry that watches them all.
+/// A group of services, as xynolog status reports them and --group names them: a knowledge base's record and its index, the issuer that signs its accounts in, the knowledge workers that do its jobs, the providers of its models, and the telemetry that watches them all.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -23593,8 +23202,6 @@ pub enum ServiceRole {
     Identity,
     #[serde(rename = "identity-store")]
     IdentityStore,
-    #[serde(rename = "browser")]
-    Browser,
     #[serde(rename = "worker")]
     Worker,
     #[serde(rename = "inference")]
@@ -23624,7 +23231,6 @@ impl ServiceRole {
             ServiceRole::Vectors => "vectors",
             ServiceRole::Identity => "identity",
             ServiceRole::IdentityStore => "identity-store",
-            ServiceRole::Browser => "browser",
             ServiceRole::Worker => "worker",
             ServiceRole::Inference => "inference",
             ServiceRole::Embedding => "embedding",
@@ -23857,7 +23463,7 @@ pub struct ServiceStatus {
     /// The endpoint the launcher asks its health of: an http URL, or tcp://host:port.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub probe: Option<String>,
-    /// The page a person opens: the Browser, the interfaces of Neo4j, Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one. It carries no secret: a page that asks for a password or a key asks the person.
+    /// The page a person opens: the interfaces of Neo4j, Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one. It carries no secret: a page that asks for a password or a key asks the person.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<String>,
     /// For the issuer the knowledge base signs in at, when it is the machine's: its realm there.
@@ -24802,20 +24408,18 @@ pub struct SettingsPathParams {
     /// The version of the control API the request is written to.
     #[serde(rename = "apiVersion")]
     pub api_version: ApiVersion,
-    /// Whose document: the Browser's, the worker's, the issuer's or the vector store's.
+    /// Whose document: the worker's, the issuer's or the vector store's.
     pub document: SettingsPathParamsDocument,
 }
 
 schema!(SettingsPathParams);
 held!(SettingsPathParams);
 
-/// Whose document: the Browser's, the worker's, the issuer's or the vector store's.
+/// Whose document: the worker's, the issuer's or the vector store's.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
 pub enum SettingsPathParamsDocument {
-    #[serde(rename = "browser")]
-    Browser,
     #[serde(rename = "worker")]
     Worker,
     #[serde(rename = "issuer")]
@@ -24828,7 +24432,6 @@ impl SettingsPathParamsDocument {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            SettingsPathParamsDocument::Browser => "browser",
             SettingsPathParamsDocument::Worker => "worker",
             SettingsPathParamsDocument::Issuer => "issuer",
             SettingsPathParamsDocument::Vectors => "vectors",

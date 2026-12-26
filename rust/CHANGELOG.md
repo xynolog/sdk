@@ -400,6 +400,24 @@ the coming release's, and gathers its changes as they land.
   model is given carries none, and the client does not send it again but with a
   renewed credential.
 
+### Removed
+
+- **Breaking:** the module `discovery` of `xynolog`, and that of
+  `xynolog-http-transport` (protocol#317). They read the document a launcher
+  wrote of the knowledge bases it manages, for Xynolog's web app, and both are
+  gone. The document's types leave `types` with them: `DiscoveryDocument`,
+  `DiscoveryState`, `DiscoveryRead`, `DiscoveryManaged`, `DiscoveryAbsent`,
+  `DiscoveryAbsentReason`, `DiscoveryUnchanged` and `DiscoveryDiff`; and so do
+  `timing::DISCOVERY_INTERVAL` and the loader `client_discovery_absent`. What a
+  launcher manages is its control API's to say, in a
+  `types::KnowledgeBaseStatus`.
+- **Breaking:** the service role `browser` (protocol#317):
+  `types::ServiceRole::Browser` and
+  `types::SettingsPathParamsDocument::Browser`, and its stack document's types,
+  `types::Browser` and `types::BrowserSpec`. A launcher released before this
+  still names the role in its status, so a program that reads one moves with
+  its launcher.
+
 ### Fixed
 
 - `serde_json` is 1.0.157 or later in all three crates, past RUSTSEC-2026-0649

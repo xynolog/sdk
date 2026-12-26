@@ -16,11 +16,11 @@ CONTROL_SERVICE_GROUPS: Final[ControlServiceGroups] = ControlServiceGroups.model
     "e, in ServiceGroup's order, and each role in exactly one group, in the order sta"
     "tus reads them; read in order, the roles are ServiceRole's. A knowledge base is "
     "its record and its index. The issuer signs every knowledge base's accounts in. T"
-    "he knowledge workers are where people and agents work on it. The providers serve"
-    ' its models, and the telemetry watches them all.","groups":[{"group":"record","r'
-    'oles":["gateway","archivist","dispatcher","messaging"]},{"group":"index","roles"'
-    ':["librarian","smelter","weaver","graph","vectors"]},{"group":"issuer","roles":['
-    '"identity","identity-store"]},{"group":"knowledge-workers","roles":["browser","w'
-    'orker"]},{"group":"providers","roles":["inference","embedding"]},{"group":"telem'
-    'etry","roles":["collector","traces","metrics"]}]}'
+    "he knowledge workers do its jobs. The providers serve its models, and the teleme"
+    'try watches them all.","groups":[{"group":"record","roles":["gateway","archivist'
+    '","dispatcher","messaging"]},{"group":"index","roles":["librarian","smelter","we'
+    'aver","graph","vectors"]},{"group":"issuer","roles":["identity","identity-store"'
+    ']},{"group":"knowledge-workers","roles":["worker"]},{"group":"providers","roles"'
+    ':["inference","embedding"]},{"group":"telemetry","roles":["collector","traces","'
+    'metrics"]}]}'
 )

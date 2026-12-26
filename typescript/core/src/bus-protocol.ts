@@ -11,7 +11,7 @@
  *
  * The complete EventMap for the RxJS EventBus. Every channel name and
  * its payload type is defined here — domain events, commands, reads,
- * results, SSE stream payloads, and Browser UI events. What TypeScript
+ * results, SSE stream payloads, and UI events. What TypeScript
  * narrows in a payload is bus-refinements.ts's.
  *
  * Organized by flow (verb), then by category within each flow.
@@ -452,7 +452,7 @@ export type StatedEventMap = {
   'smelt:rebuild-anchors-failed': components['schemas']['CommandError'];
 
   // ========================================================================
-  // SETTINGS (Browser-only)
+  // SETTINGS (in-process)
   // ========================================================================
 
   'settings:theme-changed': components['schemas']['SettingsThemeChangedEvent'];
@@ -777,7 +777,7 @@ export const CHANNEL_SCHEMAS = {
   'conversation:end-run-ok': null,
   'conversation:end-run-failed': 'CommandError',
 
-  // ── SETTINGS (Browser-only) ─────────────────────────────────────
+  // ── SETTINGS (in-process) ───────────────────────────────────────
   'settings:theme-changed': 'SettingsThemeChangedEvent',
   'settings:line-numbers-toggled': null, // void
   'settings:locale-changed': 'SettingsLocaleChangedEvent',

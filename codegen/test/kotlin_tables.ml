@@ -28,7 +28,7 @@ let ids = Result.get_ok (Decode.ids [])
 let types schemas =
   Typing.make
     (Fixture.definitions schemas)
-    ~roots:(List.map fst schemas) ~identifiers:[] ~value_docs:[]
+    ~roots:(List.map fst schemas) ~identifiers:[]
 
 (* ── The channels ──────────────────────────────────────────────────────── *)
 

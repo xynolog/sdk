@@ -338,7 +338,7 @@ let variant ~table name (cases : M.case list) =
 let declaration ~table : M.decl -> R.item list = function
   | Record (name, fields) -> record ~table name fields
   | Enum (name, cases) ->
-      G.enumeration (declared ~table name) (List.map snd cases) None []
+      G.enumeration (declared ~table name) (List.map snd cases) []
   | Variant (name, cases) -> variant ~table name cases
 
 let root = R.Param ("root", R.Ref (None, R.named "Path"))

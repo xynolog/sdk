@@ -1359,53 +1359,7 @@ let gateway_openapi =
    entry in a directory listing: a file, which may carry the resource it was \
    ingested as, or a subdirectory. Tell them apart by `type`, which is \
    required on both and \
-   single-valued.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/FileEntry\"},{\"$ref\":\"#/components/schemas/DirEntry\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"file\":\"#/components/schemas/FileEntry\",\"dir\":\"#/components/schemas/DirEntry\"}}},\"DiscoveredKB\":{\"title\":\"DiscoveredKB\",\"description\":\"One \
-   knowledge base the Xynolog launcher manages on this machine, as published \
-   in the discovery document (see DiscoveryDocument). Endpoints and identity \
-   only \226\128\148 never credentials; login remains the consumer's per-KB \
-   business.\",\"type\":\"object\",\"properties\":{\"host\":{\"description\":\"Hostname \
-   the KB is reachable on from this machine (always \\\"localhost\\\" \
-   \226\128\148 local stacks bind locally and codespace KBs arrive through a \
-   local port \
-   forward)\",\"type\":\"string\"},\"port\":{\"description\":\"Local TCP port \
-   of the KB's API (the gateway port for a local stack; the allocated forward \
-   port for a codespace \
-   stack)\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"placement\":{\"$ref\":\"#/components/schemas/KbPlacement\",\"description\":\"Where \
-   the stack actually runs. \\\"local\\\": containers on this machine. \
-   \\\"codespace\\\": a GitHub-hosted VM whose KB is port-forwarded \
-   here.\"},\"repo\":{\"description\":\"owner/name GitHub slug \226\128\148 \
-   present for codespace placements, where the repo is the stack's \
-   identity\",\"type\":\"string\"},\"did\":{\"$ref\":\"#/components/schemas/KbDid\",\"description\":\"The \
-   KB's did:web identifier, from its committed .xynolog/config.yaml \
-   \226\128\148 \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a KB \
-   that declares no domain has no identity to publish, and the launcher \
-   refuses to start it rather than inventing or defaulting one. NOT unique \
-   within a document: a did names the knowledge base, not a running copy of \
-   it, so a local clone and a codespace of the same repo legitimately share \
-   one and both are published. host:port is the unique field (at most one \
-   entry per address), so consumers look up by ADDRESS and use the did to \
-   VERIFY that the copy they reached is the KB they meant \226\128\148 an \
-   address alone cannot say which KB is which, and an identity alone cannot \
-   say which copy.\"},\"siteName\":{\"description\":\"Human-readable site name \
-   from the KB's .xynolog/config.yaml (site.siteName), for \
-   display\",\"type\":\"string\"},\"managedBy\":{\"description\":\"The agent \
-   that owns this entry's lifecycle (the launcher writes \
-   \\\"xynolog-launcher\\\"). Consumers treat managed entries as authoritative \
-   for themselves \226\128\148 upsert on appearance, remove on disappearance \
-   \226\128\148 and never touch entries they did not \
-   write.\",\"type\":\"string\"}},\"required\":[\"host\",\"port\",\"placement\",\"did\",\"managedBy\"]},\"DiscoveryDocument\":{\"title\":\"DiscoveryDocument\",\"description\":\"The \
-   launcher's KB discovery document \226\128\148 the schema of \
-   <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) \
-   regenerates on every stack mutation and the Browser container mounts \
-   read-only at /discovery. NOT an API endpoint: a static document fetched \
-   same-origin by browsers (via the Browser's static server). An empty kbs \
-   list is meaningful (\\\"the launcher manages nothing right now\\\") and \
-   distinct from an absent \
-   file.\",\"type\":\"object\",\"properties\":{\"version\":{\"description\":\"Document \
-   schema version. Consumers MUST check it and ignore documents they do not \
-   understand.\",\"type\":\"integer\",\"enum\":[1],\"minimum\":1,\"maximum\":9007199254740991},\"kbs\":{\"description\":\"Every \
-   KB the launcher currently manages, local and \
-   forwarded\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/DiscoveredKB\"}}},\"required\":[\"version\",\"kbs\"]},\"Engine\":{\"description\":\"An \
+   single-valued.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/FileEntry\"},{\"$ref\":\"#/components/schemas/DirEntry\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"file\":\"#/components/schemas/FileEntry\",\"dir\":\"#/components/schemas/DirEntry\"}}},\"Engine\":{\"description\":\"An \
    engine: an inference provider and a model, which software does a job or an \
    actor's step with. An engine is not a principal: the principal that used \
    one names it on each write it produced with it (`instrument`). A person who \
@@ -1893,7 +1847,7 @@ let gateway_openapi =
    (definitions/tables/session/gateway_url_cases.ml).\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
    the endpoint is a gateway reached over \
    HTTP.\",\"type\":\"string\",\"enum\":[\"http\"]},\"host\":{\"description\":\"The \
-   gateway's host, as a person or a discovery document gave \
+   gateway's host, as a person or the launcher gave \
    it.\",\"type\":\"string\"},\"port\":{\"description\":\"The gateway's \
    port.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"protocol\":{\"description\":\"What \
    the gateway is reached \
@@ -2574,10 +2528,7 @@ let gateway_openapi =
    `resource_name`.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"Its \
    did:web domain: its permanent identity, the source of the audience its \
    tokens must carry, and the authority its people and agents are named \
-   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
-   a knowledge base's stack runs: on this machine (local), or in a GitHub \
-   codespace whose knowledge base is forwarded here \
-   (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]},\"KbRead\":{\"description\":\"When \
+   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbRead\":{\"description\":\"When \
    a knowledge base last described itself, and what it said beyond its name. A \
    client shows it as current only while a session to the knowledge base is \
    live, and as of `at` \
@@ -3074,8 +3025,8 @@ let gateway_openapi =
    in.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/Profile\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false},\"ProtectedResourceMetadata\":{\"description\":\"OAuth \
    2.0 Protected Resource Metadata (RFC 9728): which authorization server this \
    knowledge base trusts, served at /.well-known/oauth-protected-resource so a \
-   client \226\128\148 the Browser, an MCP client \226\128\148 learns where to \
-   send a user to sign in without configuration. A 401 from any protected \
+   client \226\128\148 a desktop app, an MCP client \226\128\148 learns where \
+   to send a user to sign in without configuration. A 401 from any protected \
    route points here in its WWW-Authenticate \
    challenge.\",\"type\":\"object\",\"properties\":{\"resource\":{\"description\":\"This \
    knowledge base's resource identifier: its did:web identity resolved to an \
@@ -6218,53 +6169,7 @@ let service_schemas =
    entry in a directory listing: a file, which may carry the resource it was \
    ingested as, or a subdirectory. Tell them apart by `type`, which is \
    required on both and \
-   single-valued.\",\"oneOf\":[{\"$ref\":\"#/definitions/FileEntry\"},{\"$ref\":\"#/definitions/DirEntry\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"file\":\"#/definitions/FileEntry\",\"dir\":\"#/definitions/DirEntry\"}}},\"DiscoveredKB\":{\"title\":\"DiscoveredKB\",\"description\":\"One \
-   knowledge base the Xynolog launcher manages on this machine, as published \
-   in the discovery document (see DiscoveryDocument). Endpoints and identity \
-   only \226\128\148 never credentials; login remains the consumer's per-KB \
-   business.\",\"type\":\"object\",\"properties\":{\"host\":{\"description\":\"Hostname \
-   the KB is reachable on from this machine (always \\\"localhost\\\" \
-   \226\128\148 local stacks bind locally and codespace KBs arrive through a \
-   local port \
-   forward)\",\"type\":\"string\"},\"port\":{\"description\":\"Local TCP port \
-   of the KB's API (the gateway port for a local stack; the allocated forward \
-   port for a codespace \
-   stack)\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"placement\":{\"$ref\":\"#/definitions/KbPlacement\",\"description\":\"Where \
-   the stack actually runs. \\\"local\\\": containers on this machine. \
-   \\\"codespace\\\": a GitHub-hosted VM whose KB is port-forwarded \
-   here.\"},\"repo\":{\"description\":\"owner/name GitHub slug \226\128\148 \
-   present for codespace placements, where the repo is the stack's \
-   identity\",\"type\":\"string\"},\"did\":{\"$ref\":\"#/definitions/KbDid\",\"description\":\"The \
-   KB's did:web identifier, from its committed .xynolog/config.yaml \
-   \226\128\148 \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a KB \
-   that declares no domain has no identity to publish, and the launcher \
-   refuses to start it rather than inventing or defaulting one. NOT unique \
-   within a document: a did names the knowledge base, not a running copy of \
-   it, so a local clone and a codespace of the same repo legitimately share \
-   one and both are published. host:port is the unique field (at most one \
-   entry per address), so consumers look up by ADDRESS and use the did to \
-   VERIFY that the copy they reached is the KB they meant \226\128\148 an \
-   address alone cannot say which KB is which, and an identity alone cannot \
-   say which copy.\"},\"siteName\":{\"description\":\"Human-readable site name \
-   from the KB's .xynolog/config.yaml (site.siteName), for \
-   display\",\"type\":\"string\"},\"managedBy\":{\"description\":\"The agent \
-   that owns this entry's lifecycle (the launcher writes \
-   \\\"xynolog-launcher\\\"). Consumers treat managed entries as authoritative \
-   for themselves \226\128\148 upsert on appearance, remove on disappearance \
-   \226\128\148 and never touch entries they did not \
-   write.\",\"type\":\"string\"}},\"required\":[\"host\",\"port\",\"placement\",\"did\",\"managedBy\"]},\"DiscoveryDocument\":{\"title\":\"DiscoveryDocument\",\"description\":\"The \
-   launcher's KB discovery document \226\128\148 the schema of \
-   <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) \
-   regenerates on every stack mutation and the Browser container mounts \
-   read-only at /discovery. NOT an API endpoint: a static document fetched \
-   same-origin by browsers (via the Browser's static server). An empty kbs \
-   list is meaningful (\\\"the launcher manages nothing right now\\\") and \
-   distinct from an absent \
-   file.\",\"type\":\"object\",\"properties\":{\"version\":{\"description\":\"Document \
-   schema version. Consumers MUST check it and ignore documents they do not \
-   understand.\",\"type\":\"integer\",\"enum\":[1],\"minimum\":1,\"maximum\":9007199254740991},\"kbs\":{\"description\":\"Every \
-   KB the launcher currently manages, local and \
-   forwarded\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/DiscoveredKB\"}}},\"required\":[\"version\",\"kbs\"]},\"DispatcherConfig\":{\"description\":\"Everything \
+   single-valued.\",\"oneOf\":[{\"$ref\":\"#/definitions/FileEntry\"},{\"$ref\":\"#/definitions/DirEntry\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"file\":\"#/definitions/FileEntry\",\"dir\":\"#/definitions/DirEntry\"}}},\"DispatcherConfig\":{\"description\":\"Everything \
    the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. \
    The launcher writes it for the dispatcher it starts, from the knowledge \
    base's stack documents, and the dispatcher reads it from the path its \
@@ -6877,7 +6782,7 @@ let service_schemas =
    (definitions/tables/session/gateway_url_cases.ml).\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
    the endpoint is a gateway reached over \
    HTTP.\",\"type\":\"string\",\"enum\":[\"http\"]},\"host\":{\"description\":\"The \
-   gateway's host, as a person or a discovery document gave \
+   gateway's host, as a person or the launcher gave \
    it.\",\"type\":\"string\"},\"port\":{\"description\":\"The gateway's \
    port.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"protocol\":{\"description\":\"What \
    the gateway is reached \
@@ -7565,10 +7470,7 @@ let service_schemas =
    `resource_name`.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"Its \
    did:web domain: its permanent identity, the source of the audience its \
    tokens must carry, and the authority its people and agents are named \
-   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
-   a knowledge base's stack runs: on this machine (local), or in a GitHub \
-   codespace whose knowledge base is forwarded here \
-   (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]},\"KbRead\":{\"description\":\"When \
+   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbRead\":{\"description\":\"When \
    a knowledge base last described itself, and what it said beyond its name. A \
    client shows it as current only while a session to the knowledge base is \
    live, and as of `at` \
@@ -8179,8 +8081,8 @@ let service_schemas =
    in.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/Profile\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false},\"ProtectedResourceMetadata\":{\"description\":\"OAuth \
    2.0 Protected Resource Metadata (RFC 9728): which authorization server this \
    knowledge base trusts, served at /.well-known/oauth-protected-resource so a \
-   client \226\128\148 the Browser, an MCP client \226\128\148 learns where to \
-   send a user to sign in without configuration. A 401 from any protected \
+   client \226\128\148 a desktop app, an MCP client \226\128\148 learns where \
+   to send a user to sign in without configuration. A 401 from any protected \
    route points here in its WWW-Authenticate \
    challenge.\",\"type\":\"object\",\"properties\":{\"resource\":{\"description\":\"This \
    knowledge base's resource identifier: its did:web identity resolved to an \
@@ -9357,6 +9259,20 @@ let service_schemas =
 
 let control_schemas : (string * string) list =
   [
+    ( "https://xynolog.org/protocol/HttpEndpoint.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/HttpEndpoint.json\",\"description\":\"A \
+       knowledge base reached through its gateway, over HTTP. The gateway's \
+       origin is the protocol, the host in lowercase and the port; a host that \
+       is not a host's name is refused before it is put into a URL \
+       (definitions/tables/session/gateway_url_cases.ml).\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
+       the endpoint is a gateway reached over \
+       HTTP.\",\"type\":\"string\",\"enum\":[\"http\"]},\"host\":{\"description\":\"The \
+       gateway's host, as a person or the launcher gave \
+       it.\",\"type\":\"string\"},\"port\":{\"description\":\"The gateway's \
+       port.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"protocol\":{\"description\":\"What \
+       the gateway is reached \
+       over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]}"
+    );
     ( "https://xynolog.org/protocol/KbDid.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KbDid.json\",\"description\":\"A \
        knowledge base's DID: `did:web:` and its domain, whose parts `:` \
@@ -9475,6 +9391,42 @@ let control_schemas : (string * string) list =
        its knowledge base answers through the \
        forward.\",\"type\":\"boolean\"}},\"required\":[\"placement\",\"repo\",\"codespace\",\"registered\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/DiscoveredKB.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/DiscoveredKB.json\",\"title\":\"DiscoveredKB\",\"description\":\"One \
+       knowledge base the Xynolog launcher manages on this machine: the \
+       address it is reached at, and which it is. Endpoints and identity only \
+       \226\128\148 never credentials; login remains the consumer's per-KB \
+       business.\",\"type\":\"object\",\"properties\":{\"host\":{\"description\":\"Hostname \
+       the KB is reachable on from this machine (always \\\"localhost\\\" \
+       \226\128\148 local stacks bind locally and codespace KBs arrive through \
+       a local port \
+       forward)\",\"type\":\"string\"},\"port\":{\"$ref\":\"https://xynolog.org/protocol/HttpEndpoint.json#/properties/port\",\"description\":\"Local \
+       TCP port of the KB's API (the gateway port for a local stack; the \
+       allocated forward port for a codespace \
+       stack)\"},\"placement\":{\"$ref\":\"https://xynolog.org/protocol/KbPlacement.json\",\"description\":\"Where \
+       the stack actually runs. \\\"local\\\": containers on this machine. \
+       \\\"codespace\\\": a GitHub-hosted VM whose KB is port-forwarded \
+       here.\"},\"repo\":{\"description\":\"owner/name GitHub slug \
+       \226\128\148 present for codespace placements, where the repo is the \
+       stack's \
+       identity\",\"type\":\"string\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/KbDid.json\",\"description\":\"The \
+       KB's did:web identifier, from its committed .xynolog/config.yaml \
+       \226\128\148 \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a \
+       KB that declares no domain has no identity to publish, and the launcher \
+       refuses to start it rather than inventing or defaulting one. NOT unique \
+       on a machine: a did names the knowledge base, not a running copy of it, \
+       so a local clone and a codespace of the same repo legitimately share \
+       one and both are listed. host:port is the unique field (at most one \
+       entry per address), so consumers look up by ADDRESS and use the did to \
+       VERIFY that the copy they reached is the KB they meant \226\128\148 an \
+       address alone cannot say which KB is which, and an identity alone \
+       cannot say which \
+       copy.\"},\"siteName\":{\"description\":\"Human-readable site name from \
+       the KB's .xynolog/config.yaml (site.siteName), for \
+       display\",\"type\":\"string\"},\"managedBy\":{\"description\":\"The \
+       agent that owns this entry's lifecycle (the launcher writes \
+       \\\"xynolog-launcher\\\").\",\"type\":\"string\"}},\"required\":[\"host\",\"port\",\"placement\",\"did\",\"managedBy\"]}"
+    );
     ( "https://xynolog.org/protocol/ErrorData.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ErrorData.json\",\"title\":\"ErrorData\",\"description\":\"The \
        data of a control error: the launcher's code for the failure, one of \
@@ -9559,6 +9511,12 @@ let control_schemas : (string * string) list =
        sorted by sign-in \
        name.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/IdentityUser.json\"}}},\"required\":[\"users\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/KbPlacement.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KbPlacement.json\",\"title\":\"KbPlacement\",\"description\":\"Where \
+       a knowledge base's stack runs: on this machine (local), or in a GitHub \
+       codespace whose knowledge base is forwarded here \
+       (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]}"
+    );
     ( "https://xynolog.org/protocol/KnowledgeBaseStatus.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KnowledgeBaseStatus.json\",\"title\":\"KnowledgeBaseStatus\",\"description\":\"One \
        knowledge base's stack as xynolog status reads it: what it is, where it \
@@ -9576,8 +9534,10 @@ let control_schemas : (string * string) list =
        stack.\",\"type\":\"string\"},\"repo\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/repo\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/did\"},\"siteName\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/siteName\"},\"identityError\":{\"description\":\"Why \
        its identity could not be read from its clone, when it could \
        not.\",\"type\":\"string\"},\"kb\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json\",\"description\":\"The \
-       knowledge base as the discovery document publishes it, when it \
-       does.\"},\"runtime\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
+       knowledge base at its address on this machine. Absent when no stack of \
+       it is recorded, when it has no identity, when a codespace's is not \
+       forwarded here, and when another stack holds the \
+       address.\"},\"runtime\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
        runtime its record \
        names.\"},\"startsUnder\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
        runtime a start of it that names none would use: the one its record \
@@ -9879,8 +9839,8 @@ let control_schemas : (string * string) list =
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"title\":\"ServiceGroup\",\"description\":\"A \
        group of services, as xynolog status reports them and --group names \
        them: a knowledge base's record and its index, the issuer that signs \
-       its accounts in, the knowledge workers where people and agents work on \
-       it, the providers of its models, and the telemetry that watches them \
+       its accounts in, the knowledge workers that do its jobs, the providers \
+       of its models, and the telemetry that watches them \
        all.\",\"type\":\"string\",\"enum\":[\"record\",\"index\",\"issuer\",\"knowledge-workers\",\"providers\",\"telemetry\"]}"
     );
     ( "https://xynolog.org/protocol/ServiceHostParams.json",
@@ -9919,7 +9879,7 @@ let control_schemas : (string * string) list =
        definitions/tables/control/service_groups.ml states, and these are in \
        that table's order. The compiler holds the two to each other, and \
        RunService's to \
-       these.\",\"type\":\"string\",\"enum\":[\"gateway\",\"archivist\",\"dispatcher\",\"messaging\",\"librarian\",\"smelter\",\"weaver\",\"graph\",\"vectors\",\"identity\",\"identity-store\",\"browser\",\"worker\",\"inference\",\"embedding\",\"collector\",\"traces\",\"metrics\"]}"
+       these.\",\"type\":\"string\",\"enum\":[\"gateway\",\"archivist\",\"dispatcher\",\"messaging\",\"librarian\",\"smelter\",\"weaver\",\"graph\",\"vectors\",\"identity\",\"identity-store\",\"worker\",\"inference\",\"embedding\",\"collector\",\"traces\",\"metrics\"]}"
     );
     ( "https://xynolog.org/protocol/ServiceRunParams.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ServiceRunParams.json\",\"title\":\"ServiceRunParams\",\"description\":\"service.run's \
@@ -10047,10 +10007,10 @@ let control_schemas : (string * string) list =
        not.\",\"type\":\"boolean\"},\"probe\":{\"description\":\"The endpoint \
        the launcher asks its health of: an http URL, or \
        tcp://host:port.\",\"type\":\"string\"},\"page\":{\"description\":\"The \
-       page a person opens: the Browser, the interfaces of Neo4j, Qdrant, \
-       Jaeger and Prometheus, the collector's metrics readout. Present only \
-       when the service answers. The collector's OTLP receiver is never one. \
-       It carries no secret: a page that asks for a password or a key asks the \
+       page a person opens: the interfaces of Neo4j, Qdrant, Jaeger and \
+       Prometheus, the collector's metrics readout. Present only when the \
+       service answers. The collector's OTLP receiver is never one. It carries \
+       no secret: a page that asks for a password or a key asks the \
        person.\",\"type\":\"string\"},\"realm\":{\"description\":\"For the \
        issuer the knowledge base signs in at, when it is the machine's: its \
        realm there.\",\"type\":\"string\"},\"serves\":{\"description\":\"For a \
@@ -10135,9 +10095,9 @@ let control_schemas : (string * string) list =
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/SettingsPathParams.json\",\"title\":\"SettingsPathParams\",\"description\":\"settings.path's \
        params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
        version of the control API the request is written \
-       to.\"},\"document\":{\"description\":\"Whose document: the Browser's, \
-       the worker's, the issuer's or the vector \
-       store's.\",\"type\":\"string\",\"enum\":[\"browser\",\"worker\",\"issuer\",\"vectors\"]}},\"required\":[\"apiVersion\",\"document\"],\"additionalProperties\":false}"
+       to.\"},\"document\":{\"description\":\"Whose document: the worker's, \
+       the issuer's or the vector \
+       store's.\",\"type\":\"string\",\"enum\":[\"worker\",\"issuer\",\"vectors\"]}},\"required\":[\"apiVersion\",\"document\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/SettingsPathResult.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/SettingsPathResult.json\",\"title\":\"SettingsPathResult\",\"description\":\"Where \
@@ -10358,52 +10318,6 @@ let control_schemas : (string * string) list =
        finally failed since worker \
        start.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"pending\",\"running\"],\"additionalProperties\":false}},\"additionalProperties\":false}"
     );
-    ( "https://xynolog.org/protocol/DiscoveredKB.json",
-      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/DiscoveredKB.json\",\"title\":\"DiscoveredKB\",\"description\":\"One \
-       knowledge base the Xynolog launcher manages on this machine, as \
-       published in the discovery document (see DiscoveryDocument). Endpoints \
-       and identity only \226\128\148 never credentials; login remains the \
-       consumer's per-KB \
-       business.\",\"type\":\"object\",\"properties\":{\"host\":{\"description\":\"Hostname \
-       the KB is reachable on from this machine (always \\\"localhost\\\" \
-       \226\128\148 local stacks bind locally and codespace KBs arrive through \
-       a local port \
-       forward)\",\"type\":\"string\"},\"port\":{\"description\":\"Local TCP \
-       port of the KB's API (the gateway port for a local stack; the allocated \
-       forward port for a codespace \
-       stack)\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"placement\":{\"$ref\":\"https://xynolog.org/protocol/KbPlacement.json\",\"description\":\"Where \
-       the stack actually runs. \\\"local\\\": containers on this machine. \
-       \\\"codespace\\\": a GitHub-hosted VM whose KB is port-forwarded \
-       here.\"},\"repo\":{\"description\":\"owner/name GitHub slug \
-       \226\128\148 present for codespace placements, where the repo is the \
-       stack's \
-       identity\",\"type\":\"string\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/KbDid.json\",\"description\":\"The \
-       KB's did:web identifier, from its committed .xynolog/config.yaml \
-       \226\128\148 \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a \
-       KB that declares no domain has no identity to publish, and the launcher \
-       refuses to start it rather than inventing or defaulting one. NOT unique \
-       within a document: a did names the knowledge base, not a running copy \
-       of it, so a local clone and a codespace of the same repo legitimately \
-       share one and both are published. host:port is the unique field (at \
-       most one entry per address), so consumers look up by ADDRESS and use \
-       the did to VERIFY that the copy they reached is the KB they meant \
-       \226\128\148 an address alone cannot say which KB is which, and an \
-       identity alone cannot say which \
-       copy.\"},\"siteName\":{\"description\":\"Human-readable site name from \
-       the KB's .xynolog/config.yaml (site.siteName), for \
-       display\",\"type\":\"string\"},\"managedBy\":{\"description\":\"The \
-       agent that owns this entry's lifecycle (the launcher writes \
-       \\\"xynolog-launcher\\\"). Consumers treat managed entries as \
-       authoritative for themselves \226\128\148 upsert on appearance, remove \
-       on disappearance \226\128\148 and never touch entries they did not \
-       write.\",\"type\":\"string\"}},\"required\":[\"host\",\"port\",\"placement\",\"did\",\"managedBy\"]}"
-    );
-    ( "https://xynolog.org/protocol/KbPlacement.json",
-      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KbPlacement.json\",\"title\":\"KbPlacement\",\"description\":\"Where \
-       a knowledge base's stack runs: on this machine (local), or in a GitHub \
-       codespace whose knowledge base is forwarded here \
-       (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]}"
-    );
     ( "https://xynolog.org/protocol/Image.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Image.json\",\"title\":\"Image\",\"description\":\"The \
        container image a service runs, as a registry names it: \
@@ -10498,19 +10412,6 @@ let stack_schemas : (string * string) list =
        (definitions/schemas/components/schemas/kb_did.ml).\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"},\"siteName\":{\"description\":\"The \
        name people see for the knowledge \
        base.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"domain\",\"siteName\"],\"additionalProperties\":false}},\"required\":[\"project\",\"git\",\"site\"],\"additionalProperties\":false}"
-    );
-    ( "https://xynolog.org/protocol/Browser.json",
-      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Browser.json\",\"title\":\"Browser\",\"description\":\"The \
-       shared Browser: one viewer for every knowledge base the machine \
-       reaches. It belongs to no knowledge base, so its document is kept in \
-       the launcher's state home, in `stack/browser.yaml`, not in a knowledge \
-       base's \
-       repository.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/StackApiVersion.json\"},\"kind\":{\"type\":\"string\",\"const\":\"Browser\"},\"metadata\":{\"$ref\":\"https://xynolog.org/protocol/Metadata.json\"},\"spec\":{\"description\":\"How \
-       the Browser \
-       runs.\",\"type\":\"object\",\"properties\":{\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\"},\"resources\":{\"$ref\":\"https://xynolog.org/protocol/Resources.json\"},\"port\":{\"description\":\"The \
-       port the Browser is published on, on this machine's loopback: where a \
-       person opens it, and the origin the issuer's realm allows its sign-in \
-       from.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535}},\"required\":[\"image\",\"resources\",\"port\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/HostPort.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/HostPort.json\",\"title\":\"HostPort\",\"description\":\"Where \
@@ -10807,7 +10708,6 @@ let stack_schemas : (string * string) list =
 
 let stack_kind_schemas : (string * string) list =
   [
-    ("Browser", "https://xynolog.org/protocol/Browser.json");
     ("Inference", "https://xynolog.org/protocol/Inference.json");
     ("Issuer", "https://xynolog.org/protocol/Issuer.json");
     ("KnowledgeIndex", "https://xynolog.org/protocol/KnowledgeIndex.json");

@@ -9,9 +9,9 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
-data ServiceRole = ServiceRoleGateway | ServiceRoleArchivist | ServiceRoleDispatcher | ServiceRoleMessaging | ServiceRoleLibrarian | ServiceRoleSmelter | ServiceRoleWeaver | ServiceRoleGraph | ServiceRoleVectors | ServiceRoleIdentity | ServiceRoleIdentityStore | ServiceRoleBrowser | ServiceRoleWorker | ServiceRoleInference | ServiceRoleEmbedding | ServiceRoleCollector | ServiceRoleTraces | ServiceRoleMetrics deriving (Eq, Show)
+data ServiceRole = ServiceRoleGateway | ServiceRoleArchivist | ServiceRoleDispatcher | ServiceRoleMessaging | ServiceRoleLibrarian | ServiceRoleSmelter | ServiceRoleWeaver | ServiceRoleGraph | ServiceRoleVectors | ServiceRoleIdentity | ServiceRoleIdentityStore | ServiceRoleWorker | ServiceRoleInference | ServiceRoleEmbedding | ServiceRoleCollector | ServiceRoleTraces | ServiceRoleMetrics deriving (Eq, Show)
 
-instance FromJSON ServiceRole where parseJSON = checked "ServiceRole" $ \value -> if value == String "gateway" then pure ServiceRoleGateway else if value == String "archivist" then pure ServiceRoleArchivist else if value == String "dispatcher" then pure ServiceRoleDispatcher else if value == String "messaging" then pure ServiceRoleMessaging else if value == String "librarian" then pure ServiceRoleLibrarian else if value == String "smelter" then pure ServiceRoleSmelter else if value == String "weaver" then pure ServiceRoleWeaver else if value == String "graph" then pure ServiceRoleGraph else if value == String "vectors" then pure ServiceRoleVectors else if value == String "identity" then pure ServiceRoleIdentity else if value == String "identity-store" then pure ServiceRoleIdentityStore else if value == String "browser" then pure ServiceRoleBrowser else if value == String "worker" then pure ServiceRoleWorker else if value == String "inference" then pure ServiceRoleInference else if value == String "embedding" then pure ServiceRoleEmbedding else if value == String "collector" then pure ServiceRoleCollector else if value == String "traces" then pure ServiceRoleTraces else if value == String "metrics" then pure ServiceRoleMetrics else fail "unknown enumeration member"
+instance FromJSON ServiceRole where parseJSON = checked "ServiceRole" $ \value -> if value == String "gateway" then pure ServiceRoleGateway else if value == String "archivist" then pure ServiceRoleArchivist else if value == String "dispatcher" then pure ServiceRoleDispatcher else if value == String "messaging" then pure ServiceRoleMessaging else if value == String "librarian" then pure ServiceRoleLibrarian else if value == String "smelter" then pure ServiceRoleSmelter else if value == String "weaver" then pure ServiceRoleWeaver else if value == String "graph" then pure ServiceRoleGraph else if value == String "vectors" then pure ServiceRoleVectors else if value == String "identity" then pure ServiceRoleIdentity else if value == String "identity-store" then pure ServiceRoleIdentityStore else if value == String "worker" then pure ServiceRoleWorker else if value == String "inference" then pure ServiceRoleInference else if value == String "embedding" then pure ServiceRoleEmbedding else if value == String "collector" then pure ServiceRoleCollector else if value == String "traces" then pure ServiceRoleTraces else if value == String "metrics" then pure ServiceRoleMetrics else fail "unknown enumeration member"
 
 instance ToJSON ServiceRole where
   toJSON ServiceRoleGateway = String "gateway"
@@ -25,7 +25,6 @@ instance ToJSON ServiceRole where
   toJSON ServiceRoleVectors = String "vectors"
   toJSON ServiceRoleIdentity = String "identity"
   toJSON ServiceRoleIdentityStore = String "identity-store"
-  toJSON ServiceRoleBrowser = String "browser"
   toJSON ServiceRoleWorker = String "worker"
   toJSON ServiceRoleInference = String "inference"
   toJSON ServiceRoleEmbedding = String "embedding"
@@ -45,7 +44,6 @@ serviceRoleText ServiceRoleGraph = "graph"
 serviceRoleText ServiceRoleVectors = "vectors"
 serviceRoleText ServiceRoleIdentity = "identity"
 serviceRoleText ServiceRoleIdentityStore = "identity-store"
-serviceRoleText ServiceRoleBrowser = "browser"
 serviceRoleText ServiceRoleWorker = "worker"
 serviceRoleText ServiceRoleInference = "inference"
 serviceRoleText ServiceRoleEmbedding = "embedding"

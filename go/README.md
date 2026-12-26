@@ -327,28 +327,27 @@ func AsMe(ctx context.Context, kb api.KbTarget, home string) error {
   operations and content; `Issuer.HTTP` for the issuer's discovery, grants,
   renewals and revocations; and the `HTTP` of `AgentConfig`,
   `SessionFromKeptConfig`, `ResumeConfig` and `registry.HttpSessionFactory`,
-  and the client `DescribeConnection` and `discovery.HttpDiscovery` take. The
-  certificates trusted and the proxy are that client's: one whose
-  `*http.Transport` has a `TLSClientConfig` with its own `RootCAs` trusts those.
-  The examples give `http.DefaultClient`, Go's own.
+  and the client `DescribeConnection` takes. The certificates trusted and the
+  proxy are that client's: one whose `*http.Transport` has a `TLSClientConfig`
+  with its own `RootCAs` trusts those. The examples give `http.DefaultClient`,
+  Go's own.
 - **A caller sets only the timing
   [the timing table](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/timing.ml)
   lets one set**: a client's in a `ClientTiming` (`ClientConfig.Timing`, and
   `NewWire`'s), and a transport's in a `TransportTiming`
-  (`HTTPTransportConfig.Timing`, the `Timing` of `Issuer`, `AgentConfig`,
-  `SessionConfig` and `ResumeConfig`, and `discovery.HttpDiscovery`'s).
+  (`HTTPTransportConfig.Timing`, and the `Timing` of `Issuer`, `AgentConfig`,
+  `SessionConfig` and `ResumeConfig`).
   `SessionFromKeptConfig`, `registry.HttpSessionFactory` and
   `DescribeConnection` take both. The caller states each:
   `DefaultClientTiming()` and `DefaultTransportTiming()` are the table's
   values, and the SDK builds neither, so what a caller sets is what every
-  request the row bounds waits, the issuer's and a launcher's discovery
-  document's among them. A zero record states no wait at all, and is refused:
-  a maker that gives an error gives one, and `NewHTTPTransport`, `NewClient`,
-  `NewWire`, `NewServiceToken` and `discovery.HttpDiscovery` panic. A wait
-  `api.ClaimOptions` or `api.JobPollOptions` leaves nil is the table's. `state.NewHoverDwell` is given its delay, `state.NewSearchPipeline`
-  its debounce and `discovery.SubscribeDiscovery` its interval, whose values in
-  the table are `state.HoverDelay`, `state.SearchDebounce` and
-  `discovery.DiscoveryInterval`. Every other wait is the table's.
+  request the row bounds waits, the issuer's among them. A zero record states
+  no wait at all, and is refused: a maker that gives an error gives one, and
+  `NewHTTPTransport`, `NewClient`, `NewWire` and `NewServiceToken` panic. A
+  wait `api.ClaimOptions` or `api.JobPollOptions` leaves nil is the table's.
+  `state.NewHoverDwell` is given its delay and `state.NewSearchPipeline` its
+  debounce, whose values in the table are `state.HoverDelay` and
+  `state.SearchDebounce`. Every other wait is the table's.
 - **Every wait is package `time`'s, and every jitter is drawn from the
   `*rand.Rand` the application gives**. A test run in a `testing/synctest`
   bubble moves every wait, the SDK's deadlines among them: it keeps them
@@ -936,11 +935,6 @@ made again over the same storage picks up where the last one was.
   valid token is renewed by the transport that met it, and the registry does
   nothing with it.
 
-Package `discovery` reads the document a launcher publishes of the knowledge
-bases it manages: whole or not at all, a launcher that is not there told from
-one that manages nothing, and what changed since it was last read
-(`SubscribeDiscovery`). It is a registry's list of what can be signed in to.
-
 ## Testing what is built on it
 
 Package `xynologtest` gives a real client over doubles. Its namespaces, its
@@ -1345,7 +1339,6 @@ log keeps) is written as `[withheld]`.
 | `state` | The state units a client's bus moves | hand-written |
 | `annotations` | Reading an annotation, building one of a span or of a resource, and `Reconcile`; and the generated table of Unicode's Cased and Case_Ignorable properties (`unicodecase_gen.go`), which decide whether a capital sigma ends a word | hand-written; Unicode's [`DerivedCoreProperties.txt`](https://github.com/xynolog/sdk/blob/v0.8.5/codegen/ucd/DerivedCoreProperties.txt), by [`codegen/lib/unicode_case`](https://github.com/xynolog/sdk/tree/v0.8.5/codegen/lib/unicode_case) |
 | `registry` | Several knowledge bases: `XynologBrowser`, its storage and its keys, `HttpSessionFactory`, and a person's sign-in landing on the knowledge base that answered | hand-written |
-| `discovery` | The document a launcher publishes of the knowledge bases it manages, read and followed | [`protocol/definitions/schemas/discovery/discovery_document.ml`](https://github.com/xynolog/protocol/blob/main/definitions/schemas/discovery/discovery_document.ml), through `api` |
 | `xynologtest` | What a consumer's tests are built on: `NewTestClient`, a real client over `FaultyTransport`, `InMemoryContent` and `StubGateway`; `NewTestSession`; `ScriptedSessions` and `SharedStorage`, for a registry; `AssertStateUnitAxioms`; and the liveness axioms | hand-written |
 | `mediatypes` | The media types a knowledge base admits, and `ForExtension` | [`protocol/definitions/tables/media_types/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/media_types/registry.ml) |
 | `protocoldata` | Protocol's printed tree, read from the root a test names: a loader for each table (`LoadRetryCases`, `LoadArchivistLayout`, …), each as `api`'s type of the table's schema where `api` has one, else a type of its own written from the table's model, a oneOf a struct with a field for each member, of which the one a row is is set; each schema by its `$id` (`LoadSchema`); each OpenAPI document (`LoadOpenapi`, `LoadArchivistOpenapi`) and each suite of the conformance corpus (`LoadSdkSuite`, `LoadWorkerSuite`) as its JSON; and what it has (`Tables`, `SchemaIDs`). It reads Protocol when a loader is called, and a program that calls none reads nothing of Protocol's | each table's model, and the printed tree's files, by [`codegen/lib/loaders/go.ml`](https://github.com/xynolog/sdk/blob/v0.8.5/codegen/lib/loaders/go.ml) |

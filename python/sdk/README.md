@@ -233,23 +233,22 @@ async def as_me(kb: KbTarget, home: str) -> None:
   says what it found.
 - **Its timing is its caller's.** Every maker that makes a request takes the
   record that bounds it, and it is required: `HttpTransport`, `ServiceToken`,
-  `AgentToken`, `http_discovery`, `sign_in_device`, `sign_out`,
-  `begin_sign_in` and `xynolog.http.oauth`'s functions take a
-  `TransportTiming`; `XynologClient` and `Bus` a `ClientTiming`; and
-  `session_from_kept`, `HttpSessionFactory`, `describe_connection` and
-  `complete_sign_in` take both, `client_timing` and `transport_timing`, and
-  pass them to everything they make, the issuer's requests among them.
-  `ClientTiming()` and `TransportTiming()` hold the protocol's table, and
-  the package builds neither itself.
+  `AgentToken`, `sign_in_device`, `sign_out`, `begin_sign_in` and
+  `xynolog.http.oauth`'s functions take a `TransportTiming`; `XynologClient`
+  and `Bus` a `ClientTiming`; and `session_from_kept`, `HttpSessionFactory`,
+  `describe_connection` and `complete_sign_in` take both, `client_timing` and
+  `transport_timing`, and pass them to everything they make, the issuer's
+  requests among them. `ClientTiming()` and `TransportTiming()` hold the
+  protocol's table, and the package builds neither itself.
 - **Its HTTP client can be the application's.** Everything that makes a
   request over HTTP takes `http=`, an `httpx.AsyncClient` the application
   builds: `HttpTransport`, `ServiceToken`, `AgentToken`, `session_from_kept`,
-  `sign_in_device`, `sign_out`, `HttpSessionFactory`, `begin_sign_in`,
-  `complete_sign_in` and `http_discovery`. The certificates trusted and the
-  proxy gone through are then that client's, so
+  `sign_in_device`, `sign_out`, `HttpSessionFactory`, `begin_sign_in` and
+  `complete_sign_in`. The certificates trusted and the proxy gone through are
+  then that client's, so
   `httpx.AsyncClient(verify=ssl.create_default_context(cafile=path))` trusts
-  what `path` lists. The package never closes a client it is given. Given
-  none, it makes its own, which trusts `certifi`'s certificates and reads no
+  what `path` lists. The package never closes a client it is given. Given none,
+  it makes its own, which trusts `certifi`'s certificates and reads no
   environment variable: no proxy and no certificate file it was not given.
 
 ## Eight verbs
@@ -935,13 +934,6 @@ async def pick_up_where_i_was(storage: SessionStorage, sessions: SessionFactory)
   deleted, and opens one when a sign-in is stored for it; and it shows what
   is open and was last viewed.
 
-`xynolog.discovery` reads the document a launcher publishes of the knowledge
-bases it manages: whole or not at all, a launcher that is not there told from
-one that manages nothing, and what changed since it was last read
-(`subscribe_discovery`). `text_discovery` reads it from wherever the text
-comes from, and `xynolog.http.discovery.http_discovery` from a URL. It is a
-registry's list of what can be signed in to.
-
 ## Testing what is built on it
 
 `xynolog.testing` gives a real client over doubles. Its namespaces, its cache
@@ -1319,7 +1311,6 @@ resource is cloned by, `password`, `apiKey` and the rest of the
 | `xynolog.session` | `XynologSession`, and `MemorySignIn` |
 | `xynolog.http` | `HttpTransport`, and signing in: `ServiceToken`, `AgentToken`, `sign_in_device`, `session_from_kept`, `sign_out`; a gateway's origin from its endpoint, `gateway_url`. And in `xynolog.http.oauth`, the redirect sign-in (`begin_authorization`, `complete_authorization`, and `stored_session_of`, what is kept of one); in `xynolog.http.session`, a registry's sessions and sign-in over HTTP (`HttpSessionFactory`, `begin_sign_in`, `complete_sign_in`, `describe_connection`); in `xynolog.http.discovery`, a launcher's document over HTTP; in `xynolog.http.gateway_http`, the gateway's routes, the media types each sends and answers with, and the headers they name; in `xynolog.http.archivist_http`, the Archivist's routes |
 | `xynolog.registry`, `xynolog.stored`, `xynolog.storage_keys` | A registry of knowledge bases, `XynologBrowser`: the ones registered, the active one's session, what is open in each; what it keeps in its storage, and the keys it keeps each under |
-| `xynolog.discovery` | The knowledge bases a launcher manages, as it publishes them, and what changed since they were last read |
 | `xynolog.sign_in_store` | The sign-ins `xynolog login` keeps, and where each system keeps them |
 | `xynolog.identifiers`, `xynolog.types` | The kinds of id, and every request, response and event: a delegated job's (`JobEvent`) and a query's states (`CacheState`) among them |
 | `xynolog.required` | What each schema requires of a value, read as every SDK reads it: a value's first fault (`fault_of`), the value as read and decoded (`as_read`, `read_as`, and `reader_of` for what reads many), and the sizes and bounds a member's schema states (`bounds_of`) |
