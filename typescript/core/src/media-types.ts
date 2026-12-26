@@ -10,7 +10,8 @@
  *
  * - `render`      — which viewer the UI mounts ('none' → metadata + download)
  * - `anchoring`   — which annotation model applies: character-offset text
- *                   selectors vs spatial geometry (PDFs are spatial)
+ *                   selectors, spatial geometry (PDFs are spatial), or a span
+ *                   of a recording's time
  * - `textSource`  — WHERE a type's text comes from: decoded from its own bytes,
  *                   or derived by reading them ('none' → skip embedding, never
  *                   mojibake)

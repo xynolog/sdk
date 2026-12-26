@@ -192,6 +192,11 @@ describe('media-types registry', () => {
       expect(MEDIA_TYPES['text/markdown'].anchoring).toBe('text-selector');
     });
 
+    it('groups audio and video together, by a span of their time', () => {
+      expect(MEDIA_TYPES['audio/mpeg'].anchoring).toBe('media-fragment');
+      expect(MEDIA_TYPES['video/mp4'].anchoring).toBe('media-fragment');
+    });
+
     it('leaves storage-tier types unannotatable', () => {
       expect(MEDIA_TYPES['application/zip'].anchoring).toBe('none');
       expect(MEDIA_TYPES['text/csv'].anchoring).toBe('none');
@@ -199,7 +204,7 @@ describe('media-types registry', () => {
   });
 
   describe('the rows that carry annotations', () => {
-    it('are exactly the thirteen with an anchoring model', () => {
+    it('are exactly the twenty-six with an anchoring model', () => {
       expect(
         Object.entries(MEDIA_TYPES)
           .filter(([, caps]) => caps.anchoring !== 'none')
@@ -218,6 +223,19 @@ describe('media-types registry', () => {
         'image/bmp',
         'image/tiff',
         'image/x-icon',
+        'video/mp4',
+        'video/mpeg',
+        'video/webm',
+        'video/ogg',
+        'video/quicktime',
+        'video/x-msvideo',
+        'audio/mpeg',
+        'audio/wav',
+        'audio/ogg',
+        'audio/webm',
+        'audio/aac',
+        'audio/flac',
+        'audio/mp4',
       ]);
     });
   });
@@ -348,6 +366,7 @@ describe('media-types registry', () => {
       'audio/webm': '.webm',
       'audio/aac': '.aac',
       'audio/flac': '.flac',
+      'audio/mp4': '.m4a',
       'video/mp4': '.mp4',
       'video/mpeg': '.mpeg',
       'video/webm': '.webm',

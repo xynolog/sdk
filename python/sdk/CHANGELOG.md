@@ -232,6 +232,15 @@ the coming release's, and gathers its changes as they land.
   whose pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The
   SDK draws no region, so it runs none of its cases. That GIF, WebP, SVG, BMP,
   TIFF and ICO are viewed and annotated as PNG is changes nothing the SDK does.
+- Protocol 869db68 (protocol#284):
+  `protocol_data.annotations_media_fragment_cases` reads Protocol's new
+  `annotations/media-fragment-cases.json`, the spans of a recording that a
+  `FragmentSelector` names, and how one is written, as
+  `AnnotationsMediaFragmentCasesTable`. The SDK reads no span and writes none,
+  so it runs none of its cases. That audio and video have a viewer and can be
+  annotated changes nothing the SDK does.
+- Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`, which
+  `types.SupportedMediaType` gains.
 - **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive
   name no file. `MarkArchiveCommand` has no `storage_uri` and no `keep_file`,
   and `MarkUnarchiveCommand` has no `storage_uri`. `mark.archive` and

@@ -590,8 +590,8 @@ let rust (t : T.t) =
     [
       ("RenderMode", "The viewer a reader mounts for a type.", t.render);
       ( "AnchoringModel",
-        "How an annotation is anchored in a type: by character offsets, or by \
-         geometry.",
+        "How an annotation is anchored in a type: by character offsets, by \
+         geometry, or by time.",
         t.anchoring );
       ( "TextSource",
         "Where a type's text comes from: decoded from its own bytes, derived \

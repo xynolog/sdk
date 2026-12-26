@@ -260,6 +260,20 @@ the coming release's, and gathers its changes as they land.
   reads Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in
   whose pixels a region of it is counted, as `AnnotationsSvgSizeCases`. The SDK
   draws no region, so it runs none of its cases.
+- **Breaking:** Protocol 869db68 (protocol#284): audio and video can be
+  annotated, at a span of their time. In `media_types` the `render` of each of
+  their types is `RenderMode::Audio` or `RenderMode::Video` and its `anchoring`
+  `AnchoringModel::MediaFragment`, where both were `None`. A `match` that must
+  name each needs arms for the three.
+- Protocol 869db68 (protocol#284):
+  `protocol_data::annotations_media_fragment_cases` reads Protocol's new
+  `annotations/media-fragment-cases.json`, the spans of a recording that a
+  `FragmentSelector` names, and how one is written, as
+  `AnnotationsMediaFragmentCases`. The SDK reads no span and writes none, so it
+  runs none of its cases.
+- **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
+  which `types::SupportedMediaType` gains as `AudioMp4`. A match that lists
+  every one states it.
 - **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive
   name no file. `types::MarkArchiveCommand` has no `storage_uri` and no
   `keep_file`, and `types::MarkUnarchiveCommand` has no `storage_uri`.
