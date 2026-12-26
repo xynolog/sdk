@@ -3,15 +3,24 @@ package xynolog
 // Following a job from its creation to its end (protocol/contract/JOBS.md §
 // Following a job).
 //
-// A job's progress and its end reach the client that created it as passing
-// frames: a stream that is down when one is published does not carry it
-// later. So a follower that has heard nothing of its job for the client's
-// JobSilence asks for the job's status, and asks again every JobStatusPoll
-// until the job says something or its status is an end. An ask that fails is
-// asked again at the next poll when its code is one RetryRuleFollow names;
-// any other failure ends the follower with that failure, a DelegationFailure,
-// and the job is not cancelled. A follower whose context is done is
-// abandoned: it ends with neither a completion nor a failure.
+// A follower is told how its job goes, and never asks because time has
+// passed. It hears what happens to the job, its progress and its end, and the
+// job as the queue has it after each change (job:announce), which it reads as
+// it reads a status: an end is the job's end though the frame that said it
+// was lost, and a job that waits or runs is not reported. Of two copies of
+// the job, announced or asked for, the later has the higher revision, and one
+// no later than the last taken changes nothing.
+//
+// All of it comes as passing frames: a stream that is down when one is
+// published does not carry it later. So the follower asks for the job's
+// status when it may have missed something: its stream opened again after a
+// drop, a frame was refused, or the queue let go of the job. It has one ask
+// unanswered at a time, and whatever comes up meanwhile, or before the job
+// has its id, is one more. An ask that fails is made again after the client's
+// JobAskAgain when its code is one RetryRuleFollow names; any other failure
+// ends the follower with that failure, a DelegationFailure, and the job is
+// not cancelled. A follower whose context is done is abandoned: it ends with
+// neither a completion nor a failure, and asks for nothing more.
 //
 // The follower listens before it creates the job: a frame of the job can be
 // read from the stream beside the reply that names it. Frames that arrive
@@ -24,19 +33,26 @@ package xynolog
 // dispatcher concludes a job itself where no worker says how it ended, with a
 // job:conclude: a cancellation ends the follower with job.cancelled, and the
 // conclusion of a job whose worker went silent is read as the job:fail it
-// stands for. A follower given a stall deadline that hears nothing for that
-// long asks for the cancellation and ends with job.stalled.
+// stands for.
+//
+// A follower given a stall deadline asks for the cancellation of a job that
+// runs and says nothing for that long, and ends with job.stalled. The deadline
+// runs only while the job does: a copy of the job that says it runs starts it,
+// and each later one and each report of progress starts it again; a setback,
+// and a copy that says the job waits, stop it. A report starts no deadline
+// that is stopped: channels have no order between them, so it may be of an
+// attempt that is over.
 //
 // A frame of the lifecycle the follower's reading refuses, its transport
 // refusing it or its payload not being its channel's, names no job: it is
 // reported as an api.JobEventRefused, held like the job's own frames until
-// the job is named, and followed past. It is no word of the job, so it starts neither
-// the silence nor the stall deadline again.
+// the job is named, and followed past. It is no word of the job, so it does not
+// start the stall deadline again.
 //
 // A job completes as its verb's jobs do: a mark job with a
 // MarkJobCompleteCommand, a yield job with a YieldJobCompleteCommand. The
 // follower of a job is told which, and reads the completion as that one,
-// whether it heard it or learned it from the job's status. A completion that
+// whether it heard it or learned it from the job as the queue has it. A completion that
 // is another verb's is not the job's failure: it is an answer that is not the
 // protocol's, and ends the follower with a *TransportError.
 
@@ -140,17 +156,18 @@ func (d *Delegation[C]) Events(ctx context.Context) iter.Seq2[api.JobEvent[C], D
 }
 
 // follow creates a job and follows it to the completion its verb's jobs give,
-// C. delegated is the job's verb. stall is how long the job may say nothing
-// before its follower gives up on it; nil when it never does.
+// C. delegated is the job's verb. stall is how long the job may run and say
+// nothing before its follower gives up on it; nil when it never does.
 func follow[C api.JobCompleteCommandMember](l *links, create api.JobCreateCommand, delegated api.JobType, stall *time.Duration) *Delegation[C] {
 	return &Delegation[C]{links: l, follow: func(ctx context.Context, report func(api.JobEvent[C])) (C, DelegationFailure, bool) {
 		return followed[C](ctx, l, create, delegated, stall, report)
 	}}
 }
 
-// lifecycle is what is said of a job, by channel: by its worker, and by the
-// dispatcher where it concludes the job itself.
-var lifecycle = []bus.Channel{bus.JobReportProgress.Channel(), bus.JobComplete.Channel(), bus.JobFail.Channel(), bus.JobConclude.Channel()}
+// lifecycle is what is said of a job, by channel: by its worker, by the
+// dispatcher where it concludes the job itself, and by the dispatcher of the
+// job as the queue has it.
+var lifecycle = []bus.Channel{bus.JobReportProgress.Channel(), bus.JobComplete.Channel(), bus.JobFail.Channel(), bus.JobConclude.Channel(), bus.JobAnnounce.Channel()}
 
 // heard is a frame of some job's lifecycle, read as its channel's; or the
 // refusal of one, which names no job.
@@ -167,6 +184,9 @@ type heard struct {
 	// complete is a completion as it came, to be read as the delegated
 	// verb's.
 	complete json.RawMessage
+	// announced is the job as the queue has it; nil when the queue let go of
+	// it.
+	announced *api.Job
 }
 
 // hear reads what arrived as its channel's: the refusal its transport gave
@@ -216,6 +236,10 @@ func hear(one arrival) (heard, bool) {
 			break
 		}
 		said.jobID, said.jobType, said.complete = named.JobID, named.JobType, frame.Payload
+	case bus.JobAnnounce.Channel():
+		read, refusal := delivered[api.JobAnnouncement](frame)
+		said.refusal, said.announced = refusal, read.Payload.Job
+		said.jobID = read.Payload.JobId
 	default:
 		return heard{}, false
 	}
@@ -223,9 +247,9 @@ func hear(one arrival) (heard, bool) {
 }
 
 // resultMembers is each verb's result union: the spec's MarkJobResult and
-// YieldJobResult, read here for a status, which states a result of any
-// verb's. Their members share no required member, so a result is the one
-// member whose required members it carries all of; the generated As*
+// YieldJobResult, read here for a job as the queue has it, which states a
+// result of any verb's. Their members share no required member, so a result is
+// the one member whose required members it carries all of; the generated As*
 // accessors are bare decodings and cannot say.
 var resultMembers = map[api.JobType][]reflect.Type{
 	api.JobTypeMark:  {reflect.TypeFor[api.MarkJobDone](), reflect.TypeFor[api.JobDeclined]()},
@@ -249,7 +273,7 @@ func isVerbsResult(verb api.JobType, result []byte) bool {
 func learned[C any](delegated api.JobType, job api.JobComplete) (C, *TransportError) {
 	var completion C
 	unread := func(why string) (C, *TransportError) {
-		return completion, transportErrorWithoutResponse(fmt.Sprintf("The status of job %s is not a completed %s job's: %s", job.Metadata.Id, delegated, why), api.TransportErrorCodeError)
+		return completion, transportErrorWithoutResponse(fmt.Sprintf("Job %s, as the queue has it, is not a completed %s job's: %s", job.Metadata.Id, delegated, why), api.TransportErrorCodeError)
 	}
 	if job.Metadata.Type != delegated {
 		return unread(fmt.Sprintf("it is a %s job's", job.Metadata.Type))
@@ -278,7 +302,7 @@ func learned[C any](delegated api.JobType, job api.JobComplete) (C, *TransportEr
 }
 
 // cancelledJob is how the follower of the job jobID ends once it was
-// cancelled, whether it heard so or learned it from the job's status.
+// cancelled, whether it heard so or learned it from the job as the queue has it.
 func cancelledJob(jobID api.JobId) *JobError {
 	return &JobError{Code: api.JobErrorCodeCancelled, Message: "The job was cancelled", JobID: jobID}
 }
@@ -299,9 +323,29 @@ type outcome[R any] struct {
 	err   error
 }
 
+// tellReopenings signals reopened each time the stream opens from now on,
+// until ctx is done.
+func (l *links) tellReopenings(ctx context.Context, reopened chan<- struct{}) {
+	next, stop := iter.Pull(l.transport.State().Changes(ctx))
+	// The state it is in now is read before tellReopenings returns, so none that follows is taken for it.
+	next()
+	go func() {
+		defer stop()
+		for state, more := next(); more; state, more = next() {
+			// Each open given is an opening, though the state it opened from was
+			// missed: a state given again has changed since.
+			if state == api.ConnectionStateOpen {
+				select {
+				case reopened <- struct{}{}:
+				default:
+				}
+			}
+		}
+	}()
+}
+
 func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, create api.JobCreateCommand, delegated api.JobType, stall *time.Duration, report func(api.JobEvent[C])) (C, DelegationFailure, bool) {
 	var none C
-	silence, poll := l.timing.JobSilence, l.timing.JobStatusPoll
 	// One reader of the job's channels, so the job's frames are heard in the order they were published.
 	frames, leave := l.own.listenAmong(lifecycle...)
 	defer leave()
@@ -309,38 +353,67 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 	asked, stop := context.WithCancel(ctx)
 	defer stop()
 
+	reopened := make(chan struct{}, 1)
+	watch := func() { l.tellReopenings(asked, reopened) }
+	if l.transport.State().Value() == api.ConnectionStateOpen {
+		watch()
+		watch = nil
+	}
 	creating := make(chan outcome[api.JobCreatedResult], 1)
 	go func() {
-		created, err := Request(asked, l.wire, bus.JobCreate, create)
+		// A stream's first opening follows no drop. job:create waits for it, so a stream that was not open is watched
+		// from when that is sent.
+		created, err := requestAsking(asked, l.wire, bus.JobCreate, create, watch)
 		creating <- outcome[api.JobCreatedResult]{created, err}
 	}()
 	var asking chan outcome[api.JobStatusResult]
 	var jobID api.JobId
 	var held []heard
-	var askAt, stallAt time.Time
-	if stall != nil {
-		stallAt = time.Now().Add(*stall)
-	}
+	// mayHaveMissed is whether something has come up that no ask has been made for since.
+	var mayHaveMissed bool
+	// revision is that of the last copy taken of the job.
+	var revision int
+	var askAgainAt, stallAt time.Time
 	timer := time.NewTimer(0)
 	<-timer.C
 	defer timer.Stop()
 
+	// later is whether a copy of the job is later than the last taken, and takes it if so.
+	later := func(metadata api.JobMetadata) bool {
+		if metadata.Revision <= revision {
+			return false
+		}
+		revision = metadata.Revision
+		return true
+	}
+
 	for {
+		if ctx.Err() != nil {
+			return none, nil, true
+		}
 		now := time.Now()
 		if !stallAt.IsZero() && !now.Before(stallAt) {
-			// A job whose creation was never answered has no id, and there is
-			// nothing to cancel. Asked for as the client's work: the follower
-			// ends here, and the request must outlive it.
-			if !jobID.IsZero() {
-				stalled := jobID
-				l.run(func(ctx context.Context) {
-					_, _ = Request(ctx, l.wire, bus.JobCancelRequested, api.JobCancelRequest{JobId: stalled})
-				})
-			}
+			// Asked for as the client's work: the follower ends here, and the
+			// request must outlive it.
+			l.run(func(ctx context.Context) {
+				_, _ = Request(ctx, l.wire, bus.JobCancelRequested, api.JobCancelRequest{JobId: jobID})
+			})
 			return none, &JobError{Code: api.JobErrorCodeStalled, Message: fmt.Sprintf("The job stalled: nothing was heard of it within %dms", stall.Milliseconds()), JobID: jobID}, false
 		}
+		if !askAgainAt.IsZero() && !now.Before(askAgainAt) {
+			mayHaveMissed = true
+		}
+		if mayHaveMissed && asking == nil && !jobID.IsZero() {
+			mayHaveMissed, askAgainAt = false, time.Time{}
+			answers := make(chan outcome[api.JobStatusResult], 1)
+			asking = answers
+			go func() {
+				status, err := Request(asked, l.wire, bus.JobStatusRequested, api.JobStatusRequest{JobId: jobID})
+				answers <- outcome[api.JobStatusResult]{status, err}
+			}()
+		}
 		var due time.Time
-		for _, at := range []time.Time{askAt, stallAt} {
+		for _, at := range []time.Time{askAgainAt, stallAt} {
 			if !at.IsZero() && (due.IsZero() || at.Before(due)) {
 				due = at
 			}
@@ -354,7 +427,6 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 		var said []heard
 		select {
 		case <-ctx.Done():
-			return none, nil, true
 		case created := <-creating:
 			if created.err != nil {
 				failure, abandoned := requestFailed(ctx, created.err)
@@ -364,7 +436,6 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 			jobID = created.value.Response.JobId
 			// Ahead of the frames held for it: the job's id is the first thing its follower gives.
 			report(api.JobEventCreated[C]{Data: created.value.Response})
-			askAt = time.Now().Add(silence)
 			said, held = held, nil
 		case <-frames.Ready():
 			items, closed := frames.Drain()
@@ -384,6 +455,8 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 				// What came before the close is handled; the next turn ends the follower.
 				frames.Signal()
 			}
+		case <-reopened:
+			mayHaveMissed = true
 		case status := <-asking:
 			asking = nil
 			if status.err != nil {
@@ -396,56 +469,67 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 					// Asking again cannot mend it: the follower ends with its code, and the job goes on.
 					return none, failed, false
 				}
-				// One that may pass is asked again at the next poll.
+				askAgainAt = time.Now().Add(l.timing.JobAskAgain)
 				break
 			}
-			held, unread := stateOf(status.value.Response)
-			if unread != nil {
-				return none, unread, false
-			}
-			switch job := held.(type) {
-			case api.JobComplete:
-				completion, unread := learned[C](delegated, job)
-				if unread != nil {
-					return none, unread, false
-				}
-				return completion, nil, false
-			case api.JobFailed:
-				return none, &JobError{Code: api.JobErrorCodeFailed, Message: job.Error, JobID: job.Metadata.Id, FailureClass: job.FailureClass}, false
-			case api.JobCancelled:
-				return none, cancelledJob(job.Metadata.Id), false
-			}
+			// Read as it is when it is announced.
+			said = []heard{{channel: bus.JobAnnounce.Channel(), jobID: jobID, announced: &status.value.Response}}
 		case <-wake:
 		}
 
-		now = time.Now()
-		if !askAt.IsZero() && !now.Before(askAt) {
-			askAt = now.Add(poll)
-			if asking == nil && !jobID.IsZero() {
-				asking = make(chan outcome[api.JobStatusResult], 1)
-				go func(answers chan<- outcome[api.JobStatusResult], of api.JobId) {
-					status, err := Request(asked, l.wire, bus.JobStatusRequested, api.JobStatusRequest{JobId: of})
-					answers <- outcome[api.JobStatusResult]{status, err}
-				}(asking, jobID)
-			}
-		}
 		for _, one := range said {
 			if one.refusal != nil {
-				// It names no job, and is no word of this one: neither deadline starts again.
+				// It names no job, and may have been of this one.
 				report(api.JobEventRefused[C]{Data: api.JobEventRefusedData{Channel: one.refusal.Channel, Member: one.refusal.Member, Reason: one.refusal.Reason}})
+				mayHaveMissed = true
 				continue
 			}
 			if one.jobID != jobID {
 				continue
 			}
 			switch one.channel {
+			case bus.JobAnnounce.Channel():
+				if one.announced == nil {
+					// The queue let go of the job: an ask for its status fails, which ends the follower.
+					mayHaveMissed = true
+					continue
+				}
+				current, err := one.announced.Member()
+				if err != nil {
+					return none, transportErrorWithoutResponse(fmt.Sprintf("Job %s, as the queue has it, is in no state a job has: %v", jobID, err), api.TransportErrorCodeError), false
+				}
+				switch job := current.(type) {
+				case api.JobPending:
+					if later(job.Metadata) {
+						stallAt = time.Time{}
+					}
+				case api.JobRunning:
+					if later(job.Metadata) && stall != nil {
+						stallAt = time.Now().Add(*stall)
+					}
+				case api.JobComplete:
+					if later(job.Metadata) {
+						completion, unread := learned[C](delegated, job)
+						if unread != nil {
+							return none, unread, false
+						}
+						return completion, nil, false
+					}
+				case api.JobFailed:
+					if later(job.Metadata) {
+						return none, &JobError{Code: api.JobErrorCodeFailed, Message: job.Error, JobID: job.Metadata.Id, FailureClass: job.FailureClass}, false
+					}
+				case api.JobCancelled:
+					if later(job.Metadata) {
+						return none, cancelledJob(job.Metadata.Id), false
+					}
+				}
 			case bus.JobReportProgress.Channel():
 				if one.progress.Progress != nil {
 					report(api.JobEventProgress[C]{Data: *one.progress.Progress})
 				}
-				askAt = now.Add(silence)
-				if stall != nil {
-					stallAt = now.Add(*stall)
+				if !stallAt.IsZero() {
+					stallAt = time.Now().Add(*stall)
 				}
 			case bus.JobFail.Channel(), bus.JobConclude.Channel():
 				if one.cancelled {
@@ -455,18 +539,11 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 				if one.fail.WillRetry == nil || !*one.fail.WillRetry {
 					return none, &JobError{Code: api.JobErrorCodeFailed, Message: one.fail.Error, JobID: one.fail.JobId, FailureClass: one.fail.FailureClass}, false
 				}
-				// The queue re-queues the job and another attempt continues
-				// it. The dead attempt's status is not asked for: the next
-				// attempt's first frame starts the silence again. The setback
-				// was heard, so the stall deadline starts again: one left
-				// running would cancel the attempt that is coming.
-				askAt = time.Time{}
-				if stall != nil {
-					stallAt = now.Add(*stall)
-				}
+				// The queue re-queues the job and another attempt continues it: until that one runs, the job waits.
+				stallAt = time.Time{}
 				report(api.JobEventFailed[C]{Data: one.fail})
 			default:
-				// The third thing a job says: that it completed, read as the delegated verb's completion.
+				// What is left is that the job completed, read as the delegated verb's completion.
 				if one.jobType != delegated {
 					return none, transportErrorWithoutResponse(fmt.Sprintf("The job:complete of job %s is a %s job's, and the job delegated is a %s job", one.jobID, one.jobType, delegated), api.TransportErrorCodeError), false
 				}

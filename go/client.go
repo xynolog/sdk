@@ -15,8 +15,8 @@ import (
 )
 
 func init() {
-	clienttiming.JobStatusPoll = func(client any) time.Duration {
-		return client.(*Client).links.timing.JobStatusPoll
+	clienttiming.JobAskAgain = func(client any) time.Duration {
+		return client.(*Client).links.timing.JobAskAgain
 	}
 }
 

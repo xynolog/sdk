@@ -4,7 +4,7 @@ package clienttiming
 
 import "time"
 
-// JobStatusPoll is the JobStatusPoll of the timing client was given. client is
+// JobAskAgain is the JobAskAgain of the timing client was given. client is
 // a *xynolog.Client: package xynolog, which sets this as it is loaded, imports
 // this package, so this one cannot name it.
-var JobStatusPoll func(client any) time.Duration
+var JobAskAgain func(client any) time.Duration

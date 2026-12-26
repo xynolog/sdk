@@ -853,12 +853,6 @@ func (r *run) perform(step protocoldata.ClientStateUnitsStepsItem) error {
 			return err
 		}
 		r.transport.Deliver(frame)
-	case step.QueueReply != nil:
-		text, err := jsonOf(r.fixtures, step.QueueReply.Response)
-		if err != nil {
-			return err
-		}
-		r.transport.QueueReply(bus.Channel(step.QueueReply.QueueReply), text)
 	case step.Invoke != nil:
 		return r.invoke(*step.Invoke)
 	case step.Pass != nil:
