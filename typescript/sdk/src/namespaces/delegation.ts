@@ -120,12 +120,9 @@ function failureOf({
  * each report of progress arms it again; a setback, a copy that says `pending`
  * and any ending clear it. A report arms nothing that is not armed: the
  * channels have no order between them, so it may be of an attempt that is
- * over. It lives in this producer so
- * `await`, `.run()` and a state unit's drive all share it. Firing asks for
- * the job to be cancelled: a pending job is cancelled outright; a running one
- * is left to its worker. A job whose creation was never answered has no id,
- * and there is nothing to cancel. Then the stream errors with
- * `GenerationStallError`.
+ * over. It lives in this producer so `await`, `.run()` and a state unit's
+ * drive all share it. Firing asks for the job to be cancelled, and the stream
+ * errors with `GenerationStallError`.
  */
 export function delegated<C extends JobCompleteCommand>(
   transport: ITransport,
@@ -169,7 +166,7 @@ export function delegated<C extends JobCompleteCommand>(
           clearStall();
           break;
         case 'running':
-          armStall();
+          armStall(id);
           break;
         case 'complete':
           cleanup();
@@ -206,7 +203,6 @@ export function delegated<C extends JobCompleteCommand>(
 
     // Subscribe to the job lifecycle before the job exists: `JobFrames` holds
     // what arrives until the job's id is known, and delivers only this job's.
-    let activeJobId: JobId | null = null;
     const frames = new JobFrames(bus);
     const progress$ = frames.of('job:report-progress');
     const complete$ = frames.of('job:complete');
@@ -224,21 +220,15 @@ export function delegated<C extends JobCompleteCommand>(
     // recovers would go quiet while the stream itself survives.
     const terminalFail$ = fail$.pipe(filter((e) => e.willRetry !== true));
 
-    const armStall = () => {
+    const armStall = (jobId: JobId) => {
       if (stallMs === undefined) return;
       clearStall();
       stallTimer = setTimeout(() => {
-        if (done) return;
-        const stalledJobId = activeJobId;
         cleanup();
-        if (stalledJobId !== null) {
-          void wire
-            .request('job:cancel-requested', { jobId: stalledJobId })
-            .catch(() => {});
-        }
+        void wire.request('job:cancel-requested', { jobId }).catch(() => {});
         // subscriber.error runs the producer teardown, which unsubscribes
         // the lifecycle subs — no manual unsubscribe needed here.
-        subscriber.error(new GenerationStallError(stallMs, stalledJobId));
+        subscriber.error(new GenerationStallError(stallMs, jobId));
       }, stallMs);
     };
 
@@ -246,7 +236,7 @@ export function delegated<C extends JobCompleteCommand>(
       .pipe(takeUntil(merge(complete$, terminalFail$)))
       .subscribe((e) => {
         if (e.progress) subscriber.next({ kind: 'progress', data: e.progress });
-        if (stallTimer) armStall();
+        if (stallTimer) armStall(e.jobId);
       });
 
     const completeSub = complete$.subscribe((e) => {
@@ -308,7 +298,6 @@ export function delegated<C extends JobCompleteCommand>(
       .then(({ response: created }) => {
         const { jobId } = created;
         if (jobId && !done) {
-          activeJobId = jobId;
           // Before the frames held for it are let go: the job's id is the
           // first thing its follower says.
           subscriber.next({ kind: 'created', data: created });

@@ -418,7 +418,8 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the stall deadline of `yield.delegate` runs only while the job
   does (protocol#309). A generation that waits for a worker, the first time or
   to be tried again, is not given up on however long it waits, where one that
-  waited past its deadline was cancelled.
+  waited past its deadline was cancelled. So a `GenerationStallError` always has
+  the `jobId` of the job that stalled, where it could be `null`.
 - **Breaking:** the `jobStatusPollMs` of `ClientTiming` is `jobAskAgainMs`, and
   how long `createJobsStateUnit` waits to list again after a failure that may
   pass, as before (protocol#309).
