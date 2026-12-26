@@ -97,3 +97,15 @@ include!("generated/channels.rs");
 
 #[cfg(test)]
 mod corpus_payloads;
+
+#[cfg(test)]
+mod stamps_projection {
+    use super::{CHANNEL_FACTS, payload_stamps};
+
+    #[test]
+    fn the_stamps_of_each_channels_payload_are_those_of_its_facts() {
+        for (name, facts) in CHANNEL_FACTS {
+            assert_eq!(payload_stamps(name), facts.stamps, "{name}");
+        }
+    }
+}
