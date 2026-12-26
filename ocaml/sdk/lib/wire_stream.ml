@@ -103,6 +103,10 @@ let take_trace fields =
   ( `Assoc (List.filter (fun (key, _) -> key <> Bus_registry.trace_field) fields),
     trace )
 
+let untraced = function
+  | `Assoc fields -> `Assoc (List.remove_assoc Bus_registry.trace_field fields)
+  | source -> source
+
 let read_frame source =
   match Json_scan.strict ~past_double_held:true source with
   | Error message -> Error (Models.Invalid_json message)

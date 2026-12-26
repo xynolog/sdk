@@ -160,6 +160,11 @@ val failure : ('request, 'result, 'failure) operation -> 'failure channel
 val reply_names : ('request, 'result, 'failure) operation -> string list
 val failure_names : ('request, 'result, 'failure) operation -> string list
 val trace_field : string
+
+val user_field : string
+[@@ocaml.doc
+  "The member of a payload that a gateway stamps with who emitted it."]
+
 val stream_event : string
 
 val channels : packed_channel list

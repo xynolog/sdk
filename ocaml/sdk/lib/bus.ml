@@ -35,7 +35,7 @@ let heard (type a) (channel : a Bus_registry.channel) carried :
      gateway stamped on it, if it stamped one. *)
   let emitter = function
     | `Assoc members -> (
-        match List.assoc_opt "_userId" members with
+        match List.assoc_opt Bus_registry.user_field members with
         | Some (`String user) ->
             Result.to_option (Identifiers.User_id.of_string user)
         | _ -> None)

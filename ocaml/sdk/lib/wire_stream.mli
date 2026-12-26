@@ -38,6 +38,10 @@ type refusal =
       payload : Yojson.Safe.t;
     }
 
+val untraced : Yojson.Safe.t -> Yojson.Safe.t
+(** A frame's [source] without the trace it was sent under, which is the frame's
+    [trace]. *)
+
 val read : Eio.Buf_read.t -> (frame, refusal) result option
 (** Read the next bus event. A refused event is consumed, so the same reader can
     be used for the next event. Returns [None] at end of body. *)

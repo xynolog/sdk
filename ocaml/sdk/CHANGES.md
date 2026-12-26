@@ -15,6 +15,8 @@ the coming release's, and gathers its changes as they land.
   ``[ `ResourceOrigin ] Models.t``, which `Records.Resource_origin.to_model`
   makes, and its form carries it as JSON text in the field `originatedFrom`.
   One that states none sends no such field (Protocol c307272, protocol#267).
+- `Wire_stream.untraced`: a frame's `source` without the trace it was sent
+  under, which is the frame's `trace`.
 - The sdk conformance driver's `put` takes `originatedFrom`, an object, for
   Protocol's `sdk/wire/content-upload`.
 - `Client.Job.conclude`: every `job:conclude`, the dispatcher's announcement of
@@ -180,6 +182,8 @@ the coming release's, and gathers its changes as they land.
   inference engine's limits are.
 - `Bus_registry.Channels.mark_commit`, `weave_applied` and `bus_resume_gap` say
   what the bus registry says of them.
+- `Bus_registry.user_field`: the member of a payload that a gateway stamps with
+  who emitted it.
 
 ### Changed
 
@@ -475,6 +479,12 @@ the coming release's, and gathers its changes as they land.
   `may_emit` says who may.
 - `Bus_registry.bridged_channels` names the channels it did, in the order of the
   bus registry's event map.
+- **Breaking:** a payload a client receives holds a member the gateway stamps on
+  it (`_userId`, `_roles`) only where its channel's schema declares it, as every
+  other SDK's does. It held both on every channel, and one of them malformed
+  refused a payload that does not declare it. Who emitted a frame is the
+  `user_id` of its `Records.Delivered.t`, and the `source` of a
+  `Wire_stream.Frame` is the payload as it came, stamps and all.
 
 ### Removed
 

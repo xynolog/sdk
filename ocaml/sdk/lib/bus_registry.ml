@@ -94,7 +94,7 @@ let decode_received channel =
           (if enriched then "EnrichedResourceEvent" else "StoredEventResponse")
     | _ -> schema_shape channel
   in
-  Schema_codec.decode_received "_userId" shape
+  Schema_codec.decode_received channel.facts.stamps shape
 
 let name value = value.name
 let facts value = value.facts
@@ -104,6 +104,7 @@ let failure value = value.failure
 let reply_names value = value.reply_names
 let failure_names value = value.failure_names
 let trace_field = "_trace"
+let user_field = "_userId"
 let stream_event = "bus-event"
 
 module Channels = struct

@@ -127,12 +127,12 @@
     "lib/bind.ml": "cf0f7931d956bd1ea1417f57b86a9f7b714508a23d499595e0b466bac8c7ca66",
     "lib/browse.ml": "6e45c26de48038c08b4eb19622d7be43370019526ce061b4566185b3bb464965",
     "lib/browse.mli": "f6696bb09f1dc22bb489b60952994106581947f337a01a06d8c39ec1cf477dd4",
-    "lib/bus.ml": "385d5bc523ee72dc8efc6ebc73626c628fbc7ce37922b84e8fef35657a152de5",
+    "lib/bus.ml": "798db72b14331303c3a1afa2c632f9137ec7db6d2fc9463924898e9139f17ef3",
     "lib/bus_log.ml": "09a3e86a52b34d4f8fa44cdc071f11b92e76b505ae9232721ede9fb5b9c3d684",
     "lib/bus_log.mli": "8527628f428f11c13f7b2934b50ff7016328da11bb287544fcb5f7e5967afd8b",
     "lib/bus_log_line.ml": "078da5a8c5db80215221bc6f8c534d91769a07ed745075ab12cad8ad7742ce40",
-    "lib/bus_registry.ml": "5ea13145ab6d0888783e02408873467fe2762ce7219ac8e5a04e8c04e5b0fc32",
-    "lib/bus_registry.mli": "9e00fe73d97fd9e75a3e3f41db493343c5df7a5e86f6f74cc6fcdfcf2283a7a6",
+    "lib/bus_registry.ml": "e28c4a57ba750dbe9e97c943a51c1036e41cda316d209986e810ee5b412d517c",
+    "lib/bus_registry.mli": "7d991f11faa38d75b3e13acd637f481e9a018812508e29f78d638c2b5120b976",
     "lib/bus_reply_bounds.ml": "c2c3bbdc41026b0d205ee250d891c8987d25b69d68771cefba48358696151cda",
     "lib/byte_source.ml": "1a792f21eac43c9c05c48eaf95fdbf5dd06ea3721e92b397ac9bb74a9b868b37",
     "lib/byte_source.mli": "171b890130b6002954d8a743c2d8bf288b4c06fe8d4d3a932e58dff8413fdd48",
@@ -153,7 +153,7 @@
     "lib/control.ml": "654b4ba5e39280a5d41d2cce664fbd169a7ca7c6daf3d181be56b7a583a860eb",
     "lib/control_service_groups.ml": "335438eee682ba640994704e1542a4f3de753902326ec1b1c309fea9458b23c1",
     "lib/conversation.ml": "d27df97504163cf1e5c0b5cc3ebd7dd470c2cb10c94f6584d684d1cb4a2e0bb5",
-    "lib/delegation.ml": "27037dc64094f2c9e52e7ffb3da0566e24a3ee352718a41d02547f504122c31a",
+    "lib/delegation.ml": "554ce2bc014ee721171db2a73acc0a74f1a5a921d2eb7ed8c904a32d24b744d4",
     "lib/delegation.mli": "fd23fc50c11e28d86b7f38094c9decc4417c3ec060ec0a7737356956f3189c66",
     "lib/dispatcher_messages.ml": "fa2f2131232c12903c6d42bb6ee954d5e19afe515554e9a3e931e9a058503af1",
     "lib/dune": "b41e80aff0f1c85a56b66f6618bf6398891ff97cc70e1cd8c033a5ddcb05bb11",
@@ -251,7 +251,7 @@
     "lib/retry_rules.ml": "6f427d30c947fc33af5c426b6f60dda032ddd9d4038b92d647704d2c4ef9be69",
     "lib/running.ml": "d1e491aa088ca534f4668aa784ce843b98aea9c83b0dfe42c8f679dbb8c0cb03",
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
-    "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
+    "lib/schema_codec.ml": "f7af1b36d56cb01256dee7f750ea75338964b0c94d7b6ce0be921f5e2a508975",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
     "lib/schema_shapes.ml": "a2d188f372a883e83c47830a1ccd4c4608d51f466f51022c3be7e7e6350309f4",
     "lib/schema_texts.ml": "de69282ad2848c1bde3ba198d470bda2b3ffa8a0fc269a82bc5d36d1f9b6bb78",
@@ -297,7 +297,7 @@
     "lib/store_policy.ml": "c7221eaad562a96c2aeed8be431554b75fee2ef1d37e64fa186ec534ecc5b3d8",
     "lib/strict_json.ml": "564f70d90956f29d285dfe929e4c6cdfcf02eb6571944730036337c3ad0a55de",
     "lib/strict_json.mli": "a50ccda2263db02cbb7fdf002155f0ae373d33eb4153f7dbf7102f3f4fcb4a92",
-    "lib/subscription.ml": "857106ba382890b114615fad41ae867fa4812a7246bc99a59958afba537ec10b",
+    "lib/subscription.ml": "682d07eacb9c4a568f9952454e28d49d108bfd45e9064e640ef288ec82bc7c82",
     "lib/subscription.mli": "6b1115059b3541393ca1ba133e3a491f1247a9696a03f5e020a9214deded2e4c",
     "lib/subscription_intf.ml": "b97b9bd08da1488a44de98da9c2e9ab6fa7e26546e6f3f1ffa26809cb713b5e8",
     "lib/system.ml": "2f16fcfcfd61896b7cc514d518af2c79ceeeb9e1f24be300d71f05bd2ac4deb0",
@@ -319,8 +319,8 @@
     "lib/upload.mli": "f5cea79936ef97a12e2c64349af41746fe09816616e13f8709f3f72f163a838f",
     "lib/weaver_folded.ml": "9174af12d09839c66573e6f7687e70a73605a2b88f90da148d0bd9cb272838bb",
     "lib/weaver_messages.ml": "29aacf3aed9edbc9fe9ae103441cdaabc638f603e8faa626463e1816f4614d4b",
-    "lib/wire_stream.ml": "c905c05b46a2700f0783b5eacc804e9a94a3a7b25c038f8ef15842af9e5d67a9",
-    "lib/wire_stream.mli": "6847f4a50871ada14fd3ac7bbf9121e673c9732c67f36d8589caf379add97da3",
+    "lib/wire_stream.ml": "5c142c78100053d1df6c2f6def39573b4b11dd59af69c46bdbbfd7819d11dcb9",
+    "lib/wire_stream.mli": "ae38e5cf2fc898148507432cf41a9da3f9dc43aa64b038ca10c813f2d580d0e7",
     "lib/worker.ml": "1b4bb7efe0672c58eb36f0453d0d832e08143c59813f2d673fdb915a26219c46",
     "lib/worker.mli": "940b1279a23de2cbd73d61d76cfb253355df7450a331c26a71d806f3ae653a51",
     "lib/worker_answer_formats.ml": "713d5e6500ce02845631a23dd01bc07b6917ca82aa94da798c42425cc9bcdde8",
@@ -6493,6 +6493,11 @@
       "kind": "value",
       "path": "Xynolog.Bus_registry.trace_field",
       "declaration": "val trace_field : string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_registry.user_field",
+      "declaration": "val user_field : string"
     },
     {
       "kind": "value",
@@ -39973,6 +39978,11 @@
           "unit": false
         }
       ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Wire_stream.untraced",
+      "declaration": "val untraced : Yojson.Safe.t -> Yojson.Safe.t"
     },
     {
       "kind": "value",

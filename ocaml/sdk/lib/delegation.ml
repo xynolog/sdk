@@ -281,9 +281,8 @@ let start_open t ~command ?stall_ms ~completion ~on_report ~on_failure ~on_close
       | Some _, Error data ->
           on_report (Refused { data });
           ask ()
-      | Some id, Ok (`Assoc fields as payload)
-        when field "jobId" payload = text id -> (
-          let payload = `Assoc (List.remove_assoc "_roles" fields) in
+      | Some id, Ok (`Assoc _ as payload) when field "jobId" payload = text id
+        -> (
           let is signal = channel = B.name signal in
           if is B.Channels.job_report_progress then (
             (* One heard while the job waits may be of an attempt that is over:

@@ -363,7 +363,7 @@ let run mode env =
     | None -> raise (Misuse "open first")
   in
   let report_frame = function
-    | Ok (Xynolog.Wire_stream.Frame { route; payload = Ok payload; trace; _ })
+    | Ok (Xynolog.Wire_stream.Frame { route; source; payload = Ok _; trace; _ })
       when Hashtbl.mem listens route.channel ->
         output_json
           (Line.Frame
@@ -373,7 +373,9 @@ let run mode env =
                    channel = route.channel;
                    payload =
                      Xynolog.Types.Present
-                       (Yojson.Raw.from_string (B.encode payload));
+                       (Yojson.Raw.from_string
+                          (Yojson.Safe.to_string
+                             (Xynolog.Wire_stream.untraced source)));
                    correlation_id = route.correlation_id;
                    scope =
                      Option.map Xynolog.Identifiers.Resource_id.to_string

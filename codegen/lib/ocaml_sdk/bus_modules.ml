@@ -162,6 +162,10 @@ let files (spec : Spec.t) (bus : Registry.t) =
         O.val_ "reply_names" (of_operation (O.type_ "list" ~args:[ string ]));
         O.val_ "failure_names" (of_operation (O.type_ "list" ~args:[ string ]));
         O.val_ "trace_field" string;
+        O.val_
+          ~about:
+            "The member of a payload that a gateway stamps with who emitted it."
+          "user_field" string;
         O.val_ "stream_event" string;
         O.val_ ~about:"Every channel, in the order of the registry's event map."
           "channels" (list_of "packed_channel");
@@ -296,7 +300,10 @@ let files (spec : Spec.t) (bus : Registry.t) =
                     (O.call "schema_shape" [ O.ident "channel" ]);
                 ])
              (O.call "Schema_codec.decode_received"
-                [ O.string bus.user_field; O.ident "shape" ]));
+                [
+                  O.field (O.field (O.ident "channel") "facts") "stamps";
+                  O.ident "shape";
+                ]));
       ]
     @ List.map
         (fun f -> O.define f [ "value" ] (O.field (O.ident "value") f))
@@ -311,6 +318,7 @@ let files (spec : Spec.t) (bus : Registry.t) =
         ]
     @ [
         O.let_ "trace_field" (O.string reg.trace.field);
+        O.let_ "user_field" (O.string bus.user_field);
         O.let_ "stream_event" (O.string event);
       ]
   in

@@ -410,41 +410,25 @@ let decode shape source =
    recognize is left out, as a reader leaves it. *)
 let read shape value = validate Reading "" shape value
 
-(* The HTTP gateway stamps these verified identity facts after it validates
-   the channel payload: the emitter under [user_field], and its roles. Keep
-   them for consumers, beside the payload as read. *)
-let decode_received user_field shape source =
+(* A frame's payload, read as [shape]. A member a gateway stamps on it, one
+   whose name begins "_", is the payload's where it is among [stamps], those
+   the channel's payload declares. Any other is the bus's, and is left out
+   before the payload is held to its shape
+   (contract/TRANSPORT-CONTRACT.md § Identity). *)
+let decode_received stamps shape source =
   match Strict_json.parse source with
   | Error message -> Error (Invalid_json message)
-  | Ok (`Assoc fields) -> (
-      let auth key = key = user_field || key = "_roles" in
-      let identity, payload =
-        List.partition (fun (key, _) -> auth key) fields
+  | Ok value ->
+      let payload =
+        match value with
+        | `Assoc members ->
+            `Assoc
+              (List.filter
+                 (fun (name, _) ->
+                   (not (String.starts_with ~prefix:"_" name))
+                   || List.mem name stamps)
+                 members)
+        | value -> value
       in
-      let identity_shape =
-        object_
-          ~members:
-            [
-              (user_field, reference "UserId");
-              ( "_roles",
-                {
-                  any with
-                  kinds = Some [ Array ];
-                  items = Some { any with kinds = Some [ String ] };
-                } );
-            ]
-          ()
-      in
-      let result =
-        let* read = validate Reading "" shape (`Assoc payload) in
-        let* _ = validate Reading "" identity_shape (`Assoc identity) in
-        Ok read
-      in
-      match result with
-      | Ok (`Assoc read) -> Ok (`Assoc (read @ identity))
-      | Ok _ -> assert false (* an object reads as an object *)
-      | Error fault -> Error (Invalid_payload fault))
-  | Ok value -> (
-      match validate Reading "" shape value with
-      | Ok value -> Ok value
-      | Error fault -> Error (Invalid_payload fault))
+      validate Reading "" shape payload
+      |> Result.map_error (fun fault -> Invalid_payload fault)

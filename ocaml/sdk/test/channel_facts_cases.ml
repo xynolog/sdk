@@ -2,8 +2,9 @@
    Bus_registry.facts holds what the registry states of every channel, how each
    is delivered (protocol/contract/TRANSPORT-CONTRACT.md § Delivery) and the
    stamps its payload's schema declares; each set of channels names those the
-   registry does, in its event map's order; and an emit is refused on a channel
-   nobody may emit, and on no other. *)
+   registry does, in its event map's order; an emit is refused on a channel
+   nobody may emit, and on no other; and a payload received holds the stamps its
+   channel declares, and no other. *)
 
 open Xynolog
 module B = Bus_registry
@@ -205,6 +206,19 @@ let emits () =
         (Wire_stream.encode_emit channel "{}" = Error Not_emittable))
     B.channels
 
+let received () =
+  let reads channel payload expected =
+    Alcotest.(check string)
+      (B.name channel) expected
+      (B.encode (Result.get_ok (B.decode_received channel payload)))
+  in
+  reads B.Channels.job_cancel_requested
+    {|{"jobId":"job-1","_userId":"did:web:example.org:users:alice","_roles":7}|}
+    {|{"jobId":"job-1","_userId":"did:web:example.org:users:alice"}|};
+  reads B.Channels.beckon_focus
+    {|{"resourceId":"res-1","annotationId":"ann-1","_userId":7,"_roles":7}|}
+    {|{"resourceId":"res-1","annotationId":"ann-1"}|}
+
 let () =
   Alcotest.run "channel facts"
     [
@@ -217,5 +231,7 @@ let () =
             `Quick sets;
           Alcotest.test_case "an emit is refused where nobody may emit" `Quick
             emits;
+          Alcotest.test_case "a payload holds the stamps its channel declares"
+            `Quick received;
         ] );
     ]
