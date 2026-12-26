@@ -29,7 +29,7 @@ import * as ts from 'typescript';
 import { afterEach, describe, expect, it, inject } from 'vitest';
 import { isObject, isString } from '@xynolog/core';
 import { JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS } from '../worker-channels';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const builderCases = protocolData.annotationsBuilderCases(inject('protocol'));
 const clientAssertion = protocolData.sessionClientAssertionCases(

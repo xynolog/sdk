@@ -6,11 +6,11 @@
 mod protocol;
 
 use xynolog::job_filter::job_matches_filter;
-use xynolog::protocol_data::{self, JobsFilterCasesCasesItem, JobsFilterCasesJob};
 use xynolog::types::JobFilter;
+use xynolog_protocol_data::{JobsFilterCasesCasesItem, JobsFilterCasesJob};
 
 fn cases() -> Vec<JobsFilterCasesCasesItem> {
-    protocol_data::jobs_filter_cases(&protocol::root())
+    xynolog_protocol_data::jobs_filter_cases(&protocol::root())
         .expect("the table reads as its type")
         .cases
 }

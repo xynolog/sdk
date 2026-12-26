@@ -10,7 +10,7 @@ documentation = "https://docs.rs/xynolog-telemetry"
 keywords = ["xynolog", "opentelemetry", "tracing", "telemetry"]
 categories = ["development-tools::debugging", "development-tools::profiling"]
 # The crate's tests run from the repository's checkout, reading Protocol's
-# printed tree there through `xynolog::protocol_data`; the published crate
+# printed tree there through `xynolog-protocol-data`; the published crate
 # carries none of them.
 exclude = ["/tests"]
 
@@ -23,5 +23,6 @@ xynolog.workspace = true
 opentelemetry_sdk = { workspace = true, features = ["trace", "metrics", "testing"] }
 # What holds this crate's README to source that runs.
 xynolog = { workspace = true, features = ["testing"] }
+xynolog-protocol-data.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["rt", "macros"] }

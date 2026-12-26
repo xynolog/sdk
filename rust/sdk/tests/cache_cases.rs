@@ -26,10 +26,6 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
 use xynolog::namespaces::WholeKey;
 use xynolog::prelude::*;
-use xynolog::protocol_data::{
-    self, SessionCacheCases, SessionCacheCasesCasesItem, SessionCacheCasesRefusedWritesItem,
-    SessionCacheCasesWritesItem, SessionStored,
-};
 use xynolog::refresh::CacheQuery;
 use xynolog::resume::CoupledBookmarks;
 use xynolog::storage::{
@@ -40,6 +36,10 @@ use xynolog::types::{
     Annotation, AnnotationId, ClientRefreshQueriesItem, GetAnnotationsResponse, ResourceDescriptor,
     ResourceId, TagSchema,
 };
+use xynolog_protocol_data::{
+    SessionCacheCases, SessionCacheCasesCasesItem, SessionCacheCasesRefusedWritesItem,
+    SessionCacheCasesWritesItem, SessionStored,
+};
 
 /// The knowledge base the runner's persistence keeps for, and the key of the
 /// person it keeps for there.
@@ -47,11 +47,12 @@ const KB_ID: &str = "kb-cases";
 const PERSON_KEY: &str = "a-person-key";
 
 fn stored() -> SessionStored {
-    protocol_data::session_stored(&protocol::root()).expect("the table reads as its type")
+    xynolog_protocol_data::session_stored(&protocol::root()).expect("the table reads as its type")
 }
 
 fn cases() -> SessionCacheCases {
-    protocol_data::session_cache_cases(&protocol::root()).expect("the table reads as its type")
+    xynolog_protocol_data::session_cache_cases(&protocol::root())
+        .expect("the table reads as its type")
 }
 
 fn listed<'a>(of: &'a Value, member: &str) -> &'a Vec<Value> {
@@ -92,7 +93,7 @@ fn query(name: &str) -> CacheQuery {
 /// with what it is kept `per`: none for a query of the knowledge base as a
 /// whole.
 fn persisted() -> Vec<(String, Option<&'static str>)> {
-    protocol_data::client_refresh(&protocol::root())
+    xynolog_protocol_data::client_refresh(&protocol::root())
         .expect("the table reads as its type")
         .queries
         .into_iter()

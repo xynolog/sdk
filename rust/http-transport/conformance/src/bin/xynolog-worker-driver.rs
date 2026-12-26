@@ -541,7 +541,7 @@ async fn main() {
 mod tests {
     use super::*;
     use std::path::PathBuf;
-    use xynolog::protocol_data::{self, ClientTimingRecord};
+    use xynolog_protocol_data::ClientTimingRecord;
 
     /// The checkout's protocol directory, which the printed tree is laid over.
     fn root() -> PathBuf {
@@ -554,8 +554,8 @@ mod tests {
     /// other, so a row the table adds or moves fails here.
     #[test]
     fn the_driver_reads_exactly_the_timing_rows_the_table_lets_a_worker_case_override() {
-        let table =
-            protocol_data::client_timing(&root()).expect("the timing table reads as its type");
+        let table = xynolog_protocol_data::client_timing(&root())
+            .expect("the timing table reads as its type");
         let mut wrong = Vec::new();
         let mut overridable = 0;
         for row in &table.timing {

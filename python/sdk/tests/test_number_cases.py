@@ -22,18 +22,18 @@ from dataclasses import replace
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from aio import run, soon
 from checkout import PROTOCOL
 from gateway_server import GatewayServer
 from kb import NothingRuns, nothing_fetched
+from xynolog_protocol_data import JsonNumberCasesCasesItem
 
-from xynolog import protocol_data
 from xynolog.bus import Bus
 from xynolog.cache import Cache
 from xynolog.channels import BROWSE_CLICK, JOB_REPORT_PROGRESS
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import AnnotationId, JobId, ResourceId
-from xynolog.protocol_data import JsonNumberCasesCasesItem
 from xynolog.storage import MemoryStorage, StoragePersister
 from xynolog.testing import create_test_client
 from xynolog.timing import ClientTiming
@@ -53,7 +53,7 @@ from xynolog.types import (
 )
 from xynolog.watched import Variable, reached
 
-TABLE: Final = protocol_data.json_number_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.json_number_cases(PROTOCOL)
 
 QUICK: Final = TransportTiming(
     reconnect_ms=10, lazy_remove_ms=10, linger_ms=10, emit_retry=RetryBudget(attempts=2, initial_delay_ms=1, max_delay_ms=1)

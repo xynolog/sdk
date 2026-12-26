@@ -105,7 +105,7 @@ import {
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import type { XynologError } from '@xynolog/core';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const openResources = protocolData.sessionOpenResourceCases(inject('protocol'));
 // The cases of protocol/specs/src/session/open-resource-cases.json.

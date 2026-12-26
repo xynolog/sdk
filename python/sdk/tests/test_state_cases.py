@@ -14,21 +14,14 @@ from dataclasses import dataclass, fields
 from typing import Final, Protocol, TypedDict, final, get_type_hints
 
 import pytest
+import xynolog_protocol_data
 from aio import pass_time, run_still, turns
 from checkout import PROTOCOL
 from json_values import text
 from kb import job_held
 from pydantic import JsonValue, TypeAdapter
 from timing_rows import timing_row
-
-from xynolog import protocol_data
-from xynolog.channels import BRIDGED_CHANNELS
-from xynolog.client import XynologClient
-from xynolog.errors import BusRequestError, JobError, TransportError
-from xynolog.events import Events
-from xynolog.identifiers import ResourceId
-from xynolog.model import WireModel, written
-from xynolog.protocol_data import (
+from xynolog_protocol_data import (
     ClientStateUnitsAnswer,
     ClientStateUnitsAnswers,
     ClientStateUnitsAnswerSearch,
@@ -54,6 +47,13 @@ from xynolog.protocol_data import (
     ClientStateUnitsStepsItemPass,
     ClientStateUnitsTransport,
 )
+
+from xynolog.channels import BRIDGED_CHANNELS
+from xynolog.client import XynologClient
+from xynolog.errors import BusRequestError, JobError, TransportError
+from xynolog.events import Events
+from xynolog.identifiers import ResourceId
+from xynolog.model import WireModel, written
 from xynolog.session_signals import SessionSignals
 from xynolog.state import (
     BeckonStateUnit,
@@ -82,8 +82,8 @@ async def settle() -> None:
     await turns(SETTLE_TURNS)
 
 
-TABLE: Final = protocol_data.client_state_units(PROTOCOL)
-NAMES: Final = protocol_data.client_surface(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.client_state_units(PROTOCOL)
+NAMES: Final = xynolog_protocol_data.client_surface(PROTOCOL)
 FIXTURES: Final = written(TABLE.fixtures)
 
 type Client = XynologClient[Transport]

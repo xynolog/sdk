@@ -5,8 +5,8 @@ import {
   resolved,
 } from '../../../../core/src/__tests__/case-values';
 import { inject } from 'vitest';
-import * as protocolData from '@xynolog/core/protocol-data';
-import type { Json, WorkerSuiteCase } from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
+import type { Json, WorkerSuiteCase } from '@xynolog/protocol-data';
 
 /** A job a worker case has its worker hold. */
 export interface HeldInCase {

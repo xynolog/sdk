@@ -5,6 +5,9 @@
 #
 #   scripts/clean-room.sh <language> <bundle dir>
 #
+# Only the packages the bundle's manifest says are published are there: one
+# that takes a package the bundle alone carries fails here, as it would for
+# its consumers.
 # Nothing of the checkout's build is reused: no cache, no lockfile, no
 # toolchain of the repository's own. Each package resolves its dependencies
 # from their registry, newest first, as a consumer's fresh install does. The
@@ -17,21 +20,30 @@ source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/ci-image.sh"
 (($# == 2)) || { echo 'Usage: clean-room.sh <language> <bundle dir>' >&2; exit 2; }
 LANGUAGE=$1
-BUNDLE="$(cd "$2" && pwd -P)"
+PUBLISHED="$(mktemp -d)"
+trap 'rm -rf "$PUBLISHED"' EXIT
 CONSUMER="$ROOT/scripts/clean-room/$LANGUAGE"
 RUNTIME="$(detect_container_runtime)"
 
-# The version every artifact of the language carries; they agree, or the
+# Lay the language's published artifacts at their paths in the bundle, and
+# print the version every one of its artifacts carries; they agree, or the
 # bundle is refused.
-VERSION="$(python3 - "$BUNDLE/artifacts.json" "$LANGUAGE" <<'PY'
-import json, sys
-manifest, language = sys.argv[1:]
-data = json.load(open(manifest))
+VERSION="$(python3 - "$2" "$LANGUAGE" "$PUBLISHED" <<'PY'
+import json, shutil, sys
+from pathlib import Path
+bundle, language, published = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+data = json.loads((bundle / "artifacts.json").read_text())
 if language not in data["languages"]:
     sys.exit(f"clean-room.sh: the bundle holds no {language} artifacts")
-versions = {a["version"] for a in data["artifacts"] if a["path"].startswith(f"{language}/")}
+artifacts = [a for a in data["artifacts"] if a["path"].startswith(f"{language}/")]
+versions = {a["version"] for a in artifacts}
 if len(versions) != 1:
     sys.exit(f"clean-room.sh: the {language} artifacts carry versions {sorted(versions)}, not one")
+for artifact in artifacts:
+    if artifact["published"]:
+        laid = published / artifact["path"]
+        laid.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(bundle / artifact["path"], laid)
 print(versions.pop())
 PY
 )"
@@ -42,7 +54,7 @@ in_clean_room() {
   shift 3
   echo "== $LANGUAGE $VERSION on $image"
   "$RUNTIME" run --rm --memory "$memory" \
-    --volume "$BUNDLE/$LANGUAGE:/bundle:ro" --volume "$CONSUMER:/consumer:ro" \
+    --volume "$PUBLISHED/$LANGUAGE:/bundle:ro" --volume "$CONSUMER:/consumer:ro" \
     --env "VERSION=$VERSION" "$@" --workdir /tmp "$image" bash -euc "$script"
 }
 
@@ -98,7 +110,7 @@ case "$LANGUAGE" in
   csharp)
     # A console application of each framework the package targets, on the
     # .NET SDK of that framework: the newest one's is the repository's own.
-    package="$BUNDLE/csharp/Xynolog.$VERSION.nupkg"
+    package="$PUBLISHED/csharp/Xynolog.$VERSION.nupkg"
     frameworks="$(python3 -c 'import sys, zipfile; print("\n".join(sorted({n.split("/")[1] for n in zipfile.ZipFile(sys.argv[1]).namelist() if n.startswith("lib/")})))' "$package")"
     versions="$(bash "$ROOT/scripts/clean-room-runtimes.sh" csharp)"
     images="$(ci_image copy clean-room-csharp)"
@@ -155,8 +167,8 @@ case "$LANGUAGE" in
     # version, on the lowest Swift its manifest's tools version admits.
     CONSUMER="$ROOT/swift/distribution/consumer"
     DISTRIBUTION="$(mktemp -d)"
-    trap 'rm -rf "$DISTRIBUTION"' EXIT
-    unzip -q "$BUNDLE/swift/sdk-swift-$VERSION.zip" -d "$DISTRIBUTION"
+    trap 'rm -rf "$PUBLISHED" "$DISTRIBUTION"' EXIT
+    unzip -q "$PUBLISHED/swift/sdk-swift-$VERSION.zip" -d "$DISTRIBUTION"
     lowest="$(bash "$ROOT/scripts/clean-room-runtimes.sh" swift)"
     [[ "$(head -n 1 "$DISTRIBUTION/sdk-swift/Package.swift")" == "// swift-tools-version: $lowest" ]] ||
       { echo "clean-room.sh: the distribution's Package.swift does not name the tools version $lowest" >&2; exit 1; }

@@ -59,11 +59,6 @@ use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_HEALTH, GET_PROTECTED_RESOURCE_METADATA, SUBSCRIBE_TO_BUS,
 };
 use xynolog::prelude::*;
-use xynolog::protocol_data::{
-    self, ClientClockCases, ClientClockCasesCasesItem, ClientClockCasesCounted,
-    ClientClockCasesGiven, ClientClockCasesItemStepsItem, ClientClockCasesPassPass,
-    ClientClockCasesStepsItem, ClientClockCasesSubject, ClientTimingItemValue,
-};
 use xynolog::session::{XynologSession, XynologSessionConfig, kept_in, store_session};
 use xynolog::storage::InMemorySessionStorage;
 use xynolog::testing::{FaultyTransport, TestClientOptions, as_id, create_test_client};
@@ -81,13 +76,20 @@ use xynolog_http_transport::service_account::{Credential, SecretCredential, Serv
 use xynolog_http_transport::transport::{
     HttpTransport, HttpTransportConfig, TokenRefresher, TransportTiming,
 };
+use xynolog_protocol_data::{
+    ClientClockCases, ClientClockCasesCasesItem, ClientClockCasesCounted, ClientClockCasesGiven,
+    ClientClockCasesItemStepsItem, ClientClockCasesPassPass, ClientClockCasesStepsItem,
+    ClientClockCasesSubject, ClientTimingItemValue,
+};
 
 static TABLE: LazyLock<ClientClockCases> = LazyLock::new(|| {
-    protocol_data::client_clock_cases(&protocol::root()).expect("the clock table reads as its type")
+    xynolog_protocol_data::client_clock_cases(&protocol::root())
+        .expect("the clock table reads as its type")
 });
 
-static TIMING: LazyLock<protocol_data::ClientTiming> = LazyLock::new(|| {
-    protocol_data::client_timing(&protocol::root()).expect("the timing table reads as its type")
+static TIMING: LazyLock<xynolog_protocol_data::ClientTiming> = LazyLock::new(|| {
+    xynolog_protocol_data::client_timing(&protocol::root())
+        .expect("the timing table reads as its type")
 });
 
 /// How many turns of the runtime a settle lets pass: enough for what any case

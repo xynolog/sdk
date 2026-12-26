@@ -9,7 +9,6 @@ use std::time::Duration;
 use xynolog::bus::{self, Operation, operation};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::errors::{RequestFailure, TransportErrorCode};
-use xynolog::protocol_data;
 use xynolog::testing::{FaultAction, FaultyTransport};
 use xynolog::transport::{Frame, STREAM_BACKLOG, Transport};
 use xynolog::types::BusFrame;
@@ -73,8 +72,8 @@ async fn a_failure_reply_fails_under_the_code_its_own_code_becomes() {
     // The code the failure is read with, as errors/codes.json's `busRequest`
     // states it: a code CommandError lists is the member whose `wire` it is,
     // and a code none of CommandError's is read as absent.
-    let codes =
-        protocol_data::errors_codes(&protocol::root()).expect("the table reads as its type");
+    let codes = xynolog_protocol_data::errors_codes(&protocol::root())
+        .expect("the table reads as its type");
     let vocabulary = &codes.bus_request;
     let unrecognized = vocabulary.unrecognized_failure.as_str();
     let mut cases: Vec<(Option<&str>, &str, Option<&str>)> = vocabulary
@@ -301,7 +300,7 @@ async fn a_reply_buried_under_its_channels_traffic_is_still_delivered() {
 /// `busRequest`).
 #[tokio::test(start_paused = true)]
 async fn a_cancellation_resolves_as_it_was_answered_and_a_failure_with_no_code_is_rejected() {
-    let suite = protocol_data::sdk_suite(&protocol::root()).expect("the suite reads");
+    let suite = xynolog_protocol_data::sdk_suite(&protocol::root()).expect("the suite reads");
     let case = &suite
         .iter()
         .find(|case| case.name == "job-cancel-outcomes")

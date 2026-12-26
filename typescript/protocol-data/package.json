@@ -1,0 +1,54 @@
+{
+  "name": "@xynolog/protocol-data",
+  "version": "0.8.5",
+  "description": "Protocol's printed tree, read by a test: each table as its type, and each schema, OpenAPI document and conformance case as its JSON. For the tests of Xynolog's own repositories, which take it from the SDK's artifact bundle. No registry holds it.",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xynolog/sdk.git",
+    "directory": "typescript/protocol-data"
+  },
+  "homepage": "https://github.com/xynolog/sdk#readme",
+  "bugs": {
+    "url": "https://github.com/xynolog/sdk/issues"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && tsup && tsc -p tsconfig.build.json && rollup -c rollup.dts.config.mjs && rm -rf dist-types",
+    "watch": "tsup --watch",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest"
+  },
+  "author": "Xynolog Team",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.0.5",
+    "rollup": "^4.67.5",
+    "rollup-plugin-dts": "^6.4.1",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.2",
+    "vitest": "^5.1.0"
+  },
+  "dependencies": {
+    "@xynolog/core": "*"
+  }
+}

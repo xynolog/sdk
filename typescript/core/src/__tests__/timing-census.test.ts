@@ -17,6 +17,7 @@ import { REPO, stripComments, typeScriptFiles } from './repository-files';
 
 const LIBRARY_SOURCE = [
   'typescript/core/src',
+  'typescript/protocol-data/src',
   'typescript/observability/src',
   'typescript/http-transport/src',
   'typescript/sdk/src',

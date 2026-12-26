@@ -7,25 +7,26 @@ set -euo pipefail
 # warning without changing the resulting environment.
 export UV_LINK_MODE=copy
 
-# The version this build gives the package (scripts/sdk_version.py python).
+# The version this build gives the packages (scripts/sdk_version.py python).
 VERSION="${1:?usage: publish-python-local.sh <version>}"
 ROOT=/source
 SCRATCH="$(mktemp -d /tmp/xynolog-sdk-python.XXXXXX)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
 mkdir -p "$SCRATCH/python"
-cp -a "$ROOT/python/sdk" "$SCRATCH/python/sdk"
+cp -a "$ROOT/python/sdk" "$ROOT/python/protocol-data" "$ROOT/python/scripts" "$SCRATCH/python/"
 cp -a /protocol "$SCRATCH/protocol"
 mkdir -p "$SCRATCH/scripts"
-# What the checkout's pyproject.toml derives its version from, until
-# build-python-sdk.sh states this build's.
+# What each package's pyproject.toml derives its version from, until
+# build-package.sh states this build's.
 cp "$ROOT/scripts/sdk_version.py" "$SCRATCH/scripts/"
 cp "$ROOT/LICENSE" "$ROOT/version.json" "$ROOT/Makefile" "$SCRATCH/"
 
 cd "$SCRATCH"
-python/sdk/scripts/build-python-sdk.sh "$VERSION"
+python/scripts/build-package.sh python/sdk "$VERSION"
+python/scripts/build-package.sh python/protocol-data "$VERSION" python/sdk/dist/*.whl
 
 mkdir -p /artifacts
-cp -f python/sdk/dist/* /artifacts/
+cp -f python/sdk/dist/* python/protocol-data/dist/* /artifacts/
 
 printf '\nPython SDK distribution files are ready under /artifacts\n'

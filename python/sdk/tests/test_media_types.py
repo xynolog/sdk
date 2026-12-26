@@ -3,9 +3,10 @@
 from typing import Final, get_args
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
+from xynolog_protocol_data import MediaTypesCasesCloneFormatItem, MediaTypesCasesStorageFileNameItem, MediaTypesCasesTextSourceItem
 
-from xynolog import protocol_data
 from xynolog.media_types import (
     base_media_type,
     capabilities_of,
@@ -16,9 +17,8 @@ from xynolog.media_types import (
     yields_geometry_of,
 )
 from xynolog.media_types_table import MEDIA_TYPES, TextSource
-from xynolog.protocol_data import MediaTypesCasesCloneFormatItem, MediaTypesCasesStorageFileNameItem, MediaTypesCasesTextSourceItem
 
-TABLE: Final = protocol_data.media_types_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.media_types_cases(PROTOCOL)
 
 
 @pytest.mark.parametrize("row", TABLE.clone_format, ids=lambda row: row.why)

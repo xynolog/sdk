@@ -1819,6 +1819,7 @@ dependencies = [
  "uuid",
  "windows-sys 0.101.0",
  "xynolog",
+ "xynolog-protocol-data",
 ]
 
 [[package]]
@@ -1838,6 +1839,7 @@ dependencies = [
  "tokio",
  "xynolog",
  "xynolog-http-transport",
+ "xynolog-protocol-data",
 ]
 
 [[package]]
@@ -1863,7 +1865,17 @@ dependencies = [
  "uuid",
  "xynolog",
  "xynolog-http-transport",
+ "xynolog-protocol-data",
  "xynolog-telemetry",
+]
+
+[[package]]
+name = "xynolog-protocol-data"
+version = "0.8.5"
+dependencies = [
+ "serde",
+ "serde_json",
+ "xynolog",
 ]
 
 [[package]]
@@ -1875,6 +1887,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "xynolog",
+ "xynolog-protocol-data",
 ]
 
 [[package]]

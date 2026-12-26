@@ -79,26 +79,28 @@ def typescript(files: list[str]) -> list[str]:
 
 
 def python(files: list[str]) -> list[str]:
-    """PyPI's page is the README a pyproject's `readme` names."""
+    """PyPI's page is the README a published package's pyproject names as its `readme`."""
     found: list[str] = []
-    for manifest in under(files, "python", lambda name: name == "pyproject.toml"):
-        readme = toml_strings((ROOT / manifest).read_text(), "project").get("readme")
-        found.append(beside(manifest, one([readme] if readme else [], manifest)))
+    for manifest, published in sdk_version.python_packages().values():
+        if published:
+            path = manifest.relative_to(ROOT).as_posix()
+            readme = toml_strings(manifest.read_text(), "project").get("readme")
+            found.append(beside(path, one([readme] if readme else [], path)))
     return found
 
 
 def rust(files: list[str]) -> list[str]:
     """crates.io's page is a published crate's `readme`, or, as Cargo takes it unnamed, the README.md beside its manifest."""
-    crates: dict[str, str] = {}
+    pages: dict[str, str] = {}
     for manifest in under(files, "rust", lambda name: name == "Cargo.toml"):
         package = toml_strings((ROOT / manifest).read_text(), "package")
         if "name" in package:
-            crates[package["name"]] = beside(manifest, package.get("readme", "README.md"))
-    published = sdk_version.published_crates()
-    unfound = [crate for crate in published if crate not in crates]
+            pages[package["name"]] = beside(manifest, package.get("readme", "README.md"))
+    published = sdk_version.crates("published")
+    unfound = [crate for crate in published if crate not in pages]
     if unfound:
         raise SystemExit(f"readme-links.py: no tracked Cargo.toml names the published crates {unfound}")
-    return [crates[crate] for crate in published]
+    return [pages[crate] for crate in published]
 
 
 def go(files: list[str]) -> list[str]:

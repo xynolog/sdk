@@ -13,7 +13,7 @@ import {
 } from '../annotation-builders';
 import { resourceId } from '../identifiers';
 import type { Annotation, AnchoredText, TextSpan } from '../types';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.annotationsBuilderCases(inject('protocol'));
 const codes = protocolData.errorsCodes(inject('protocol'));

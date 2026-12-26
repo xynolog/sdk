@@ -1,5 +1,6 @@
-(* Python's loader writer: xynolog.protocol_data
-   (python/sdk/src/xynolog/protocol_data.py), from the catalog. A function of
+(* Python's loader writer: xynolog_protocol_data
+   (python/protocol-data/src/xynolog_protocol_data/__init__.py), the package
+   only tests read, from the catalog. A function of
    the tree's root for each table, which reads the table as its type: the one
    types.py declares of the table's schema, where it declares one, and
    otherwise the one this module declares of the table's model
@@ -7,15 +8,15 @@
    model and then its own name, the table's own [Table]. [schema], which
    reads a schema by its [$id]; a function for each OpenAPI document, which
    reads its bundle; and one for each suite of the conformance corpus, which
-   reads each of its cases by its name. Each reads through xynolog._printed,
-   which is written by hand. The module lists every table's function, every
+   reads each of its cases by its name. Each reads through its package's
+   _printed.py, which is written by hand. The module lists every table's function, every
    schema's [$id] and each suite's cases. A test names what it reads as
-   protocol_data.<function>. *)
+   xynolog_protocol_data.<function>. *)
 
 module M = Xynolog_protocol_model.Model
 module P = Python_syntax
 
-let path = "python/sdk/src/xynolog/protocol_data.py"
+let path = "python/protocol-data/src/xynolog_protocol_data/__init__.py"
 
 (* [file], a path from Protocol's root, from specs/src. *)
 let in_specs file =
@@ -167,7 +168,7 @@ let text (catalog : Catalog.t) =
   (match repeated (declared_types @ written_types) with
   | [] -> ()
   | names ->
-      Definitions.refuse "protocol_data.py would declare %s twice"
+      Definitions.refuse "xynolog_protocol_data would declare %s twice"
         (String.concat ", " names));
   let read = List.concat_map (fun (_, d) -> Python_types.names_read d) decls in
   let used n = List.mem n read in
@@ -190,11 +191,11 @@ let text (catalog : Catalog.t) =
           __FILE__;
       doc =
         Wrapped
-          "Protocol's printed tree, read into this package's types: each table \
-           as its type, each schema by its `$id` and each OpenAPI document as \
-           the JSON it is, and each suite of the conformance corpus, its cases \
-           by name. Each function reads the tree at `root`, where a test suite \
-           lays it: a program that runs reads no Protocol.";
+          "Protocol's printed tree, read into xynolog's types: each table as \
+           its type, each schema by its `$id` and each OpenAPI document as the \
+           JSON it is, and each suite of the conformance corpus, its cases by \
+           name. Each function reads the tree at `root`, where a test suite \
+           lays it.";
       imports =
         [
           [ P.From ("__future__", [ "annotations" ]) ];
@@ -214,12 +215,13 @@ let text (catalog : Catalog.t) =
                 List.filter
                   (fun n -> n = "JsonValue" || used n)
                   [ "Field"; "JsonValue" ] );
+            P.From ("xynolog.model", [ "WireModel" ]);
+            P.From ("xynolog.types", declared_types);
           ];
           [
             P.From
-              ("xynolog._printed", [ "read_cases"; "read_json"; "read_model" ]);
-            P.From ("xynolog.model", [ "WireModel" ]);
-            P.From ("xynolog.types", declared_types);
+              ( "xynolog_protocol_data._printed",
+                [ "read_cases"; "read_json"; "read_model" ] );
           ];
         ];
       body =
@@ -286,4 +288,7 @@ let files (catalog : Catalog.t) =
 
 let writer : Writer.t option =
   Some
-    { files; reference = (fun item -> "protocol_data." ^ function_name item) }
+    {
+      files;
+      reference = (fun item -> "xynolog_protocol_data." ^ function_name item);
+    }

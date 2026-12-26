@@ -6,14 +6,14 @@ One table, protocol/specs/src/session/gateway-url-cases.json, run by every SDK.
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
+from xynolog_protocol_data import SessionGatewayUrlCasesCasesItem
 
-from xynolog import protocol_data
 from xynolog.http import gateway_url
-from xynolog.protocol_data import SessionGatewayUrlCasesCasesItem
 from xynolog.types import HttpEndpoint
 
-TABLE: Final = protocol_data.session_gateway_url_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.session_gateway_url_cases(PROTOCOL)
 
 
 @pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)

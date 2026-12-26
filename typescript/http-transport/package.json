@@ -53,6 +53,7 @@
     "@opentelemetry/core": "^3.0.0",
     "@opentelemetry/sdk-trace": "^3.0.0",
     "@vitest/coverage-v8": "^5.0.5",
+    "@xynolog/protocol-data": "*",
     "fast-check": "^4.10.0",
     "rollup": "^4.67.5",
     "rollup-plugin-dts": "^6.4.1",

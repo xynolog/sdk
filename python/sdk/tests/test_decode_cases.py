@@ -15,14 +15,10 @@ reads with is `xynolog.resources.decode_representation`.
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from aio import run
 from checkout import PROTOCOL
-
-from xynolog import protocol_data
-from xynolog.errors import TransportError
-from xynolog.identifiers import ResourceId
-from xynolog.media_types import text_source_of
-from xynolog.protocol_data import (
+from xynolog_protocol_data import (
     TextDecodeCasesCasesItem,
     TextDecodeCasesRefused,
     TextDecodeCasesText,
@@ -31,6 +27,10 @@ from xynolog.protocol_data import (
     TextEncodingCasesEveryByte,
     TextEncodingCasesRefused,
 )
+
+from xynolog.errors import TransportError
+from xynolog.identifiers import ResourceId
+from xynolog.media_types import text_source_of
 from xynolog.testing import create_test_client
 from xynolog.timing import ClientTiming
 from xynolog.types import ResourceRepresentation
@@ -38,8 +38,8 @@ from xynolog.types import ResourceRepresentation
 RESOURCE: Final = ResourceId("res-1")
 EVERY_BYTE: Final = bytes(range(256))
 
-TABLE: Final = protocol_data.text_decode_cases(PROTOCOL)
-ENCODINGS: Final = protocol_data.text_encoding_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.text_decode_cases(PROTOCOL)
+ENCODINGS: Final = xynolog_protocol_data.text_encoding_cases(PROTOCOL)
 LABELS: Final = [(stated, label) for stated in ENCODINGS.cases for label in stated.labels]
 
 

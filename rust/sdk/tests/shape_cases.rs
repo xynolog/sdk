@@ -8,15 +8,16 @@ mod protocol;
 
 use serde_json::Value;
 use xynolog::errors::CODE_VOCABULARIES;
-use xynolog::protocol_data::{
-    self, ClientShapeCases, ClientShapeCasesCasesItem, ClientShapeCasesFrameRefusalReason,
-    ClientShapeCasesShapeAccepted, ClientShapeCasesShapeRefused,
-};
 use xynolog::testing::schema_fault;
 use xynolog::types::{Fault, FrameRefusalReason};
+use xynolog_protocol_data::{
+    ClientShapeCases, ClientShapeCasesCasesItem, ClientShapeCasesFrameRefusalReason,
+    ClientShapeCasesShapeAccepted, ClientShapeCasesShapeRefused,
+};
 
 fn table() -> ClientShapeCases {
-    protocol_data::client_shape_cases(&protocol::root()).expect("the table reads as its type")
+    xynolog_protocol_data::client_shape_cases(&protocol::root())
+        .expect("the table reads as its type")
 }
 
 /// A reason a value is refused, as the table names it.
@@ -73,7 +74,7 @@ fn shape_cases() {
 /// What the schema `schema` states is a code (`x-xynolog-codes`): each
 /// vocabulary it names, by its member, empty for the value itself.
 fn coded_members(schema: &str) -> Vec<(String, Vec<String>)> {
-    let stated = protocol_data::schema(
+    let stated = xynolog_protocol_data::schema(
         &protocol::root(),
         &format!("https://xynolog.org/protocol/{schema}.json"),
     )

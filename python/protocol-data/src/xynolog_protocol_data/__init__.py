@@ -2,10 +2,9 @@
 # Regenerate: make generate (codegen/lib/loaders/python.ml)
 # ruff: noqa: E501, I001, RUF002, RUF022, RUF100
 
-"""Protocol's printed tree, read into this package's types: each table as its type, each schema by
-its `$id` and each OpenAPI document as the JSON it is, and each suite of the conformance corpus,
-its cases by name. Each function reads the tree at `root`, where a test suite lays it: a program
-that runs reads no Protocol.
+"""Protocol's printed tree, read into xynolog's types: each table as its type, each schema by its
+`$id` and each OpenAPI document as the JSON it is, and each suite of the conformance corpus, its
+cases by name. Each function reads the tree at `root`, where a test suite lays it.
 """
 
 from __future__ import annotations
@@ -16,8 +15,6 @@ from types import MappingProxyType
 from typing import Annotated, Final, Literal
 
 from pydantic import Field, JsonValue
-
-from xynolog._printed import read_cases, read_json, read_model
 from xynolog.model import WireModel
 from xynolog.types import (
     ArchivistDefaultEntityTypes,
@@ -68,6 +65,8 @@ from xynolog.types import (
     WorkerGenerationChoices,
     WorkerMessages,
 )
+
+from xynolog_protocol_data._printed import read_cases, read_json, read_model
 
 __all__ = [
     "AnnotationsBuilderCasesCasesItem",

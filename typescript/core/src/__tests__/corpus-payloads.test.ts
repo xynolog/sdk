@@ -41,8 +41,8 @@ import { said } from '../fault-said';
 import { faultOf, readOfShape } from '../required';
 import type { ConformanceStepBackendTurnedAway, components } from '../types';
 import { BOUND, bindLet, isObject, known, shown } from './case-values';
-import * as protocolData from '../protocol-data';
-import type { Json } from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
+import type { Json } from '@xynolog/protocol-data';
 
 const root = inject('protocol');
 const cases = [

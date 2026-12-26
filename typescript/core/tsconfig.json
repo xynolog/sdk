@@ -2,7 +2,15 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "./dist",
-    "rootDir": "./src",
+    // Its tests read Protocol's printed tree through @xynolog/protocol-data's
+    // source, outside this package, over this package's source: that package
+    // depends on this one, so its build comes after. This package's build
+    // emits from ./src alone (tsconfig.build.json).
+    "rootDir": "..",
+    "paths": {
+      "@xynolog/core": ["./src/index.ts"],
+      "@xynolog/protocol-data": ["../protocol-data/src/index.ts"]
+    },
     "declaration": true,
     "declarationMap": true,
     "composite": false,

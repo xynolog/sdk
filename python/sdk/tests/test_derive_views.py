@@ -7,15 +7,15 @@ states that `KnowledgeGraphViews` lacks fails the case.
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
+from xynolog_protocol_data import LibrarianDeriveViewsCasesCasesItem
 
-from xynolog import protocol_data
 from xynolog.identifiers import AnnotationId, ResourceId
 from xynolog.knowledge_graph_views import derive_views
-from xynolog.protocol_data import LibrarianDeriveViewsCasesCasesItem
 from xynolog.types import KnowledgeGraph
 
-TABLE: Final = protocol_data.librarian_derive_views_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.librarian_derive_views_cases(PROTOCOL)
 
 
 def test_the_runner_found_the_table_s_cases_read_with_a_focal_annotation_and_without() -> None:

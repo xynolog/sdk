@@ -16,13 +16,14 @@ use std::error::Error;
 use std::path::PathBuf;
 use std::sync::Arc;
 use xynolog::errors::{SignInError, SignInErrorCode};
-use xynolog::protocol_data::{self, SignInStoreCases, SignInStoreCasesSystem};
 use xynolog::session::{SignInKept, person_key};
 use xynolog::sign_in_store::{FILE_NAME, LOCK_NAME, SignInStore, state_dir};
 use xynolog::types::{AccessToken, StoredSession, System};
+use xynolog_protocol_data::{SignInStoreCases, SignInStoreCasesSystem};
 
 fn table() -> SignInStoreCases {
-    protocol_data::sign_in_store_cases(&protocol::root()).expect("the table reads as its type")
+    xynolog_protocol_data::sign_in_store_cases(&protocol::root())
+        .expect("the table reads as its type")
 }
 
 // ── Where it is ─────────────────────────────────────────────────────────

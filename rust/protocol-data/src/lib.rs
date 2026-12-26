@@ -1,4 +1,4 @@
-//! Protocol's printed tree, read into this crate's types (generated/protocol_data.rs,
+//! Protocol's printed tree, read into `xynolog`'s types (generated/protocol_data.rs,
 //! which codegen/lib/loaders/rust.ml writes): each table as its type, each
 //! schema by its `$id` and each OpenAPI document as JSON, and each suite of
 //! the conformance corpus as its cases, each by name, as JSON.
@@ -6,19 +6,19 @@
 //! Each loader takes the tree's root, a Protocol checkout the printed tree is
 //! laid over, and reads its file there when it is called: a test reads
 //! Protocol so, and building against the crate reads none of it. A table's
-//! type is the one `types` declares where it declares one; else it is
+//! type is the one `xynolog::types` declares where it declares one; else it is
 //! generated here from the table's model, beside its loader. Every table is
 //! listed by its loader (`TABLES`), every schema by its `$id`
 //! (`schema_ids`), and every case of a suite is in what its loader reads.
 
 #![allow(clippy::enum_variant_names, clippy::large_enum_variant)]
 
-use crate::types;
-use crate::types::{Kind, Literal, Signature};
-use crate::{constant, union};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use xynolog::types;
+use xynolog::types::{Kind, Literal, Signature};
+use xynolog::{constant, union};
 
 /// Why an item of the printed tree was not read.
 #[derive(Debug)]

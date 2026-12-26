@@ -18,16 +18,16 @@ from contextlib import asynccontextmanager
 from typing import Final, final, override
 
 import pytest
+import xynolog_protocol_data
 from aio import hurried, run, soon, turns
 from checkout import PROTOCOL
 from json_values import JsonObject
 from pydantic import JsonValue
 from tokens import expired, token
+from xynolog_protocol_data import SessionOpenResourceCasesCasesItem
 
-from xynolog import protocol_data
 from xynolog.errors import TransportError, UnknownKbError
 from xynolog.identifiers import KbDid, ResourceId
-from xynolog.protocol_data import SessionOpenResourceCasesCasesItem
 from xynolog.registry import (
     SessionFactory,
     SessionFactoryOptions,
@@ -1599,7 +1599,7 @@ def test_with_no_session_there_is_nothing_to_ask() -> None:
     run(scenario())
 
 
-OPEN_RESOURCES: Final = protocol_data.session_open_resource_cases(PROTOCOL)
+OPEN_RESOURCES: Final = xynolog_protocol_data.session_open_resource_cases(PROTOCOL)
 """What a session's arrival does with the resources open in its knowledge base, case by case."""
 
 

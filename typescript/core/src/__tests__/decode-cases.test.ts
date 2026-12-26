@@ -18,7 +18,7 @@ import { TransportError } from '../errors';
 import { textSourceOf } from '../media-types';
 import { decodeRepresentation } from '../resource-utils';
 import { decodeWithCharset } from '../text-encoding';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const decode = protocolData.textDecodeCases(inject('protocol'));
 const encodings = protocolData.textEncodingCases(inject('protocol'));

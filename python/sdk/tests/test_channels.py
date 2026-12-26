@@ -4,16 +4,17 @@ import re
 from typing import Annotated, Final, Literal, get_args
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
 from json_values import objects, text
 from pydantic import Field, JsonValue, ValidationError
+from xynolog_protocol_data import BusRegistryEmpty, BusRegistryEnvelope, BusRegistrySchema, BusRegistryStoredEvent, BusRegistryVoid
 
 import xynolog.types
-from xynolog import channels, operations, protocol_data
+from xynolog import channels, operations
 from xynolog.channel import Channel, Operation, RecordedChannel, ScopedChannel
 from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
 from xynolog.model import Empty, WireModel
-from xynolog.protocol_data import BusRegistryEmpty, BusRegistryEnvelope, BusRegistrySchema, BusRegistryStoredEvent, BusRegistryVoid
 from xynolog.types import (
     AnnotationRemovedPayload,
     ChannelName,
@@ -38,7 +39,7 @@ from xynolog.types import (
     YieldJobQueuedEvent,
 )
 
-REGISTRY: Final = protocol_data.bus_registry(PROTOCOL)
+REGISTRY: Final = xynolog_protocol_data.bus_registry(PROTOCOL)
 STATED: Final = REGISTRY.channels
 BY_NAME: Final = channels.CHANNELS
 
@@ -159,8 +160,8 @@ def test_a_channel_of_the_record_refuses_a_stored_event_of_another_type_and_a_pa
 
 def component(name: str) -> JsonValue:
     """The schema named `name`, read by its `$id`."""
-    (schema_id,) = [schema_id for schema_id in protocol_data.SCHEMA_IDS if schema_id.endswith(f"/{name}.json")]
-    return protocol_data.schema(PROTOCOL, schema_id)
+    (schema_id,) = [schema_id for schema_id in xynolog_protocol_data.SCHEMA_IDS if schema_id.endswith(f"/{name}.json")]
+    return xynolog_protocol_data.schema(PROTOCOL, schema_id)
 
 
 def test_a_channel_whose_schema_is_one_of_several_carries_each_of_them() -> None:

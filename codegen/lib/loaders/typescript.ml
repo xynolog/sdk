@@ -1,4 +1,4 @@
-(* TypeScript's loader writer: @xynolog/core/protocol-data, which a test
+(* TypeScript's loader writer: @xynolog/protocol-data, which a test
    imports as protocolData and reads each item through as
    protocolData.<loader>, handed the printed tree's root. Registered here, and
    nowhere else, it makes coverage_census.exe refuse each hand-written read
@@ -9,7 +9,7 @@
    (Catalog.typed): a carried table's [tables['X']], a rooted one's
    [components['schemas']['X']]. Any other's type is written here from the
    table's model, each of its declarations named for the table. The SDK reads
-   a value into its type through Required's shapes (src/required.ts): a
+   a value into its type through Required's shapes (core's src/required.ts): a
    rooted table by the shape REQUIRED_SCHEMAS holds, any other by one written
    here from its model, so a file of the tree that does not read as its
    table's model throws at its loader. A schema, an OpenAPI document and a
@@ -19,7 +19,7 @@ module M = Xynolog_protocol_model.Model
 module T = Typescript_syntax
 
 let module_ = "protocolData"
-let path = "typescript/core/src/protocol-data.ts"
+let path = "typescript/protocol-data/src/protocol-data.ts"
 
 (* [annotations_builder_cases] as [annotationsBuilderCases]. *)
 let camel name = String.uncapitalize_ascii (Text.pascal name)
@@ -458,8 +458,9 @@ let text (catalog : Catalog.t) =
                 [ "printed"; "printedJson"; "printedSuite" ]
                 "./printed-tree";
               T.import ~type_only:true [ json; "SuiteCase" ] "./printed-tree";
-              T.import ~type_only:true [ "Shape" ] "./required";
-              T.import ~type_only:true [ "components"; "tables" ] "./types";
+              T.import ~type_only:true
+                [ "Shape"; "components"; "tables" ]
+                "@xynolog/core";
             ];
           T.Export
             {

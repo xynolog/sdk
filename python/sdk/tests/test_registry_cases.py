@@ -12,17 +12,12 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from aio import run, settle, soon, turns
 from checkout import PROTOCOL
 from pydantic import JsonValue, TypeAdapter
 from tokens import token
-
-from xynolog import protocol_data
-from xynolog._endpoints import same_place
-from xynolog.errors import UnknownKbError
-from xynolog.identifiers import KbDid
-from xynolog.model import written
-from xynolog.protocol_data import (
+from xynolog_protocol_data import (
     SessionRegistryCasesActivationsItem,
     SessionRegistryCasesCasesItem,
     SessionRegistryCasesForgetsItem,
@@ -31,6 +26,11 @@ from xynolog.protocol_data import (
     SessionRegistryCasesViewedWrittenElsewhereItem,
     SessionRegistryCasesWrittenElsewhereItem,
 )
+
+from xynolog._endpoints import same_place
+from xynolog.errors import UnknownKbError
+from xynolog.identifiers import KbDid
+from xynolog.model import written
 from xynolog.registry import XynologBrowser, XynologBrowserConfig, save_knowledge_bases, sort_open_resources, store_session
 from xynolog.storage import MemoryStorage
 from xynolog.storage_keys import session_key
@@ -40,7 +40,7 @@ from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import AccessToken, HttpEndpoint, KbEndpoint, KnowledgeBase, OpenResource, StoredSession, UserResponse
 from xynolog.watched import reached
 
-TABLE: Final = protocol_data.session_registry_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.session_registry_cases(PROTOCOL)
 ENDPOINT: TypeAdapter[KbEndpoint] = TypeAdapter(KbEndpoint)
 
 

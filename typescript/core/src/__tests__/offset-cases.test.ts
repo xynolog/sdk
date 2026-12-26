@@ -9,7 +9,7 @@
 
 import { describe, it, expect, inject } from 'vitest';
 import { occurrencesOf, textOffsets } from '../text-offsets';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.textOffsetCases(inject('protocol'));
 

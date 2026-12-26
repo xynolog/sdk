@@ -1,7 +1,7 @@
 import { describe, it, expect, inject } from 'vitest';
 import { jobMatchesFilter } from '../job-filter';
 import type { components } from '../types';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.jobsFilterCases(inject('protocol'));
 

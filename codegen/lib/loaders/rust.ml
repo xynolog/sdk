@@ -1,6 +1,7 @@
-(* Rust's loader writer: the module xynolog::protocol_data
-   (rust/sdk/src/protocol_data.rs, which includes what this writes), which a
-   test reads Protocol's printed tree through, as protocol_data::<loader>.
+(* Rust's loader writer: the crate xynolog-protocol-data
+   (rust/protocol-data/src/lib.rs, which includes what this writes), which a
+   test reads Protocol's printed tree through, as
+   xynolog_protocol_data::<loader>.
    Registered here, and nowhere else, it makes coverage_census.exe refuse
    each hand-written read of the printed tree under rust/, and hold the tests
    Case_coverage names for Rust to reading through it.
@@ -22,7 +23,7 @@ module R = Rust_syntax
 module G = Rust_types.Generate
 
 let module_ = "protocol_data"
-let path = "rust/sdk/src/generated/protocol_data.rs"
+let path = "rust/protocol-data/src/generated/protocol_data.rs"
 
 (* A document's loader: its file under specs/src, without its extension,
    each [/] an [_]. *)

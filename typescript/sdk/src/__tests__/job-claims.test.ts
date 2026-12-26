@@ -85,7 +85,7 @@ import {
   resourceContextFor,
 } from './fixtures/gathered-context';
 import { heldInCases } from './fixtures/worker-cases';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const surface = protocolData.clientSurface(inject('protocol'));
 const retryCases = protocolData.jobsRetryCases(inject('protocol'));

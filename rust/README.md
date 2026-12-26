@@ -14,5 +14,6 @@ These are how a Rust program uses Xynolog. What the Rust services share, and eac
 
 - One Cargo workspace, rooted here: [`Cargo.toml`](./Cargo.toml) names these crates, beside [`Cargo.lock`](./Cargo.lock), cargo-deny's [`deny.toml`](./deny.toml) and the [`rust-toolchain.toml`](./rust-toolchain.toml) every Rust build takes its compiler from. Run `cargo` here; its build output is `target/`.
 - `make test-rust` runs the crates' tests under `cargo llvm-cov`, and CI uploads its report to Codecov under the flag `rust`, and each crate's badge reads the component of its directory, `rust-<directory>`. The doctests run apart and unmeasured: `cargo llvm-cov` measures them on nightly Rust alone.
+- `xynolog-protocol-data`, in [`protocol-data`](./protocol-data/src/lib.rs), reads what Protocol prints, for these crates' tests and those of Xynolog's other repositories. It is in the SDK's artifact bundle, and crates.io does not hold it.
 
 The other languages, and which SDK a program installs, are in [packages/](../README.md).

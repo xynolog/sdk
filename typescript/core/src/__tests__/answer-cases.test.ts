@@ -17,7 +17,7 @@ import type { EventMap } from '../bus-protocol';
 import type { ConnectionState, Envelope } from '../types';
 import { DEFAULT_CLIENT_TIMING } from '../client-timing';
 import { TransportError } from '../errors';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.busAnswerCases(inject('protocol'));
 

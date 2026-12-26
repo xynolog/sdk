@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, inject } from 'vitest';
 import { kbDid, kbResource } from '../did-utils';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.kbIdentityCases(inject('protocol'));
 

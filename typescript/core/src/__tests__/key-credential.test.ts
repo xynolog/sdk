@@ -17,7 +17,7 @@ import { ServiceToken, type KeyCredential } from '../service-account';
 import { SignInError } from '../sign-in-error';
 import { isObject } from '../type-guards';
 import { DEFAULT_TRANSPORT_TIMING } from '../client-timing';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.sessionClientAssertionCases(inject('protocol'));
 

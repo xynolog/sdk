@@ -7,11 +7,11 @@ mod protocol;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use std::time::{Duration, UNIX_EPOCH};
-use xynolog::protocol_data::{self, SessionCases, SessionCasesClaims};
 use xynolog::session::{refresh_delay, token_expiry};
+use xynolog_protocol_data::{SessionCases, SessionCasesClaims};
 
 fn table() -> SessionCases {
-    protocol_data::session_cases(&protocol::root()).expect("the table reads as its type")
+    xynolog_protocol_data::session_cases(&protocol::root()).expect("the table reads as its type")
 }
 
 /// A JWT carrying `claims`. Unsigned: nothing here verifies one.

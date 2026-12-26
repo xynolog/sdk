@@ -48,18 +48,19 @@ let items =
   @ List.map (fun d -> Catalog.Document d) catalog.documents
   @ List.map (fun s -> Catalog.Suite s) catalog.suites
 
-let prefix = "protocol_data."
+let prefix = "xynolog_protocol_data."
 
 let function_of item =
   let reference = writer.reference item in
   if String.starts_with ~prefix reference then
     String.sub reference (String.length prefix)
       (String.length reference - String.length prefix)
-  else Alcotest.failf "%s is not in protocol_data" reference
+  else Alcotest.failf "%s is not in xynolog_protocol_data" reference
 
 let one_module () =
   Alcotest.(check string)
-    "its path" "python/sdk/src/xynolog/protocol_data.py" module_.path
+    "its path" "python/protocol-data/src/xynolog_protocol_data/__init__.py"
+    module_.path
 
 let each_reference_names_a_function () =
   Alcotest.check strings "references to no function of the module" []
@@ -145,7 +146,7 @@ let a_type_declared_twice_is_refused () =
       | Ok _ -> Alcotest.fail "a table's types declared twice were written"
       | Error errors ->
           Alcotest.check strings "the module refused"
-            [ "python/sdk/src/xynolog/protocol_data.py" ]
+            [ "python/protocol-data/src/xynolog_protocol_data/__init__.py" ]
             (List.map (fun (e : Decode.error) -> e.file) errors))
 
 let () =
@@ -153,7 +154,7 @@ let () =
     [
       ( "module",
         [
-          case "one module, in the published package" one_module;
+          case "one module, in the package only tests read" one_module;
           case "each item's reference names a function of it"
             each_reference_names_a_function;
           case "each table is read as types.py's type of it, else its own"

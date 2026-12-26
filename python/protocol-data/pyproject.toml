@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "xynolog-protocol-data"
+dynamic = ["version"]
+description = "Protocol's printed tree, read into xynolog's types, for the tests of Xynolog's own repositories"
+readme = "README.md"
+requires-python = ">=3.12"
+# As python/sdk's: a build copies the repository's LICENSE beside this file.
+license = "Apache-2.0"
+# It is only in the SDK's artifact bundle: PyPI refuses a distribution of this
+# classifier.
+classifiers = ["Private :: Do Not Upload", "Typing :: Typed"]
+dependencies = [
+    "pydantic>=2.12,<3",
+    # A build states its own version of it (python/scripts/build-package.sh).
+    "xynolog",
+]
+
+[project.urls]
+Repository = "https://github.com/xynolog/sdk"
+
+# The checkout's version is the release's, derived as python/sdk's is.
+[tool.hatch.version]
+source = "code"
+path = "../../scripts/sdk_version.py"
+expression = 'released(config(), "python")'
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/xynolog_protocol_data"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/xynolog_protocol_data", "README.md"]

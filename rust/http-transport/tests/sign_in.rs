@@ -48,10 +48,6 @@ use xynolog::gateway_http::{
 };
 use xynolog::identity::agent_did;
 use xynolog::prelude::*;
-use xynolog::protocol_data::{
-    self, SessionCasesEnds, SessionCasesGatewayItem, SessionCasesIssuerItem, SessionCasesStored,
-    SessionClientAssertionCases, SessionClientAssertionCasesGrantType,
-};
 use xynolog::refresh::CacheQuery;
 use xynolog::retry::REFRESH;
 use xynolog::roles::{AGENT_KIND, KIND_CLAIM, is_agent};
@@ -95,6 +91,10 @@ use xynolog_http_transport::session::{
     session_from_kept, sign_in_device, sign_out,
 };
 use xynolog_http_transport::transport::{HttpTransportConfig, TokenRefresher, TransportTiming};
+use xynolog_protocol_data::{
+    SessionCasesEnds, SessionCasesGatewayItem, SessionCasesIssuerItem, SessionCasesStored,
+    SessionClientAssertionCases, SessionClientAssertionCasesGrantType,
+};
 
 // ── The stand-in ────────────────────────────────────────────────────────
 
@@ -3472,7 +3472,7 @@ fn a_retry_rule_reads_why_an_agent_is_not_signed_in_as_who_signs_it_in_does() {
 // table states is tests/client_assertion_cases.rs's.
 
 fn assertion_table() -> SessionClientAssertionCases {
-    protocol_data::session_client_assertion_cases(&protocol::root())
+    xynolog_protocol_data::session_client_assertion_cases(&protocol::root())
         .expect("the table reads as its type")
 }
 
@@ -4202,8 +4202,8 @@ async fn a_read_closed_unanswered_every_time_on_a_pooled_connection_reaches_the_
 #[tokio::test(start_paused = true)]
 async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_and_issuer_are_asked()
  {
-    let table =
-        protocol_data::session_cases(&protocol::root()).expect("the table reads as its type");
+    let table = xynolog_protocol_data::session_cases(&protocol::root())
+        .expect("the table reads as its type");
     let rows = &table.startup;
     assert!(!rows.is_empty(), "the table has no startup row");
     // The `n`th answer of a script whose last answer repeats.

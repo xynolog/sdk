@@ -20,7 +20,6 @@ use xynolog::errors::{
     SessionError, SessionErrorCode, SessionSaid, TransportError, TransportErrorCode, XynologError,
 };
 use xynolog::prelude::*;
-use xynolog::protocol_data;
 use xynolog::session::{SessionFactory, SessionFactoryOptions, SessionSignals, store_session};
 use xynolog::state_unit::StateUnit;
 use xynolog::storage::InMemorySessionStorage;
@@ -1119,7 +1118,7 @@ async fn a_file_added_for_any_role_is_a_representation_for_that_role() {
             content_type: "image/png".to_owned(),
         },
     );
-    let stated = protocol_data::schema(
+    let stated = xynolog_protocol_data::schema(
         &protocol::root(),
         "https://xynolog.org/protocol/AddedRepresentationRole.json",
     )

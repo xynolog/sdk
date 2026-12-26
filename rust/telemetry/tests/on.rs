@@ -11,7 +11,6 @@ use opentelemetry::trace::{SpanId, SpanKind, TraceContextExt};
 use opentelemetry_sdk::metrics::data::{AggregatedMetrics, MetricData};
 use opentelemetry_sdk::metrics::{InMemoryMetricExporter, SdkMeterProvider};
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
-use xynolog::protocol_data;
 use xynolog::telemetry::bus_recv;
 use xynolog::testing::examples::assert_readme_shows;
 use xynolog::trace::{active_trace, continued, continuing};
@@ -43,7 +42,7 @@ const SCOPE: &str = "res-1";
 mod protocol;
 
 fn table() -> SdkTelemetryTelemetry {
-    protocol_data::sdk_telemetry_telemetry(&protocol::root())
+    xynolog_protocol_data::sdk_telemetry_telemetry(&protocol::root())
         .expect("the SDK telemetry table reads as its type")
 }
 

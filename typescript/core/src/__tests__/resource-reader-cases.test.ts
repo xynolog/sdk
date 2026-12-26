@@ -18,7 +18,7 @@ import {
   getResourceEntityTypes,
 } from '../resource-utils';
 import type { ResourceDescriptor } from '../types';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.resourcesReaderCases(inject('protocol'));
 

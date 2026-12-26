@@ -9,13 +9,11 @@ import asyncio
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from aio import run
 from checkout import PROTOCOL
 from pydantic import TypeAdapter
-
-from xynolog import protocol_data
-from xynolog.errors import TransportError, XynologError
-from xynolog.protocol_data import (
+from xynolog_protocol_data import (
     RetryCasesBoot,
     RetryCasesFollow,
     RetryCasesJob,
@@ -24,10 +22,12 @@ from xynolog.protocol_data import (
     RetryCasesRulesItem,
     RetryCasesTransport,
 )
+
+from xynolog.errors import TransportError, XynologError
 from xynolog.retry import BOOT, RETRY_RULES, RetryFacts, equal_jitter, retry_after_ms, retry_with_backoff
 from xynolog.types import RequestFailureCode, RetryBudget
 
-TABLE: Final = protocol_data.retry_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.retry_cases(PROTOCOL)
 CODE: TypeAdapter[RequestFailureCode] = TypeAdapter(RequestFailureCode)
 
 

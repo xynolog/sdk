@@ -7,6 +7,7 @@ from operator import methodcaller
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from aio import run, soon, turns
 from checkout import PROTOCOL
 from json_values import JsonObject, objects, text
@@ -14,7 +15,7 @@ from kb import recorded, refusing, silent
 from pydantic import JsonValue
 from test_corpus_payloads import BOUND, resolved
 
-from xynolog import protocol_data, telemetry
+from xynolog import telemetry
 from xynolog.bus import Bus, decoded, heard, reply_channels_for, request
 from xynolog.channels import (
     BECKON_FOCUS,
@@ -67,7 +68,7 @@ from xynolog.types import (
 )
 
 RESOURCE, ANNOTATION = ResourceId("res-1"), AnnotationId("ann-1")
-SDK_SUITE: Final = protocol_data.sdk_suite(PROTOCOL)
+SDK_SUITE: Final = xynolog_protocol_data.sdk_suite(PROTOCOL)
 
 
 def steps(case: str) -> list[JsonObject]:

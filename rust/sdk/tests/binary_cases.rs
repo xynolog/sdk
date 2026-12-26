@@ -8,7 +8,6 @@ mod protocol;
 
 use serde_json::{Value, json};
 use xynolog::json_number::to_string;
-use xynolog::protocol_data;
 use xynolog::read_as;
 use xynolog::types::{Binary, Fault, FrameRefusalReason, ResourceRepresentation};
 
@@ -22,8 +21,8 @@ fn bytes_of(hexadecimal: &str) -> Vec<u8> {
 
 #[test]
 fn binary_cases() {
-    let table =
-        protocol_data::json_binary_cases(&protocol::root()).expect("the table reads as its type");
+    let table = xynolog_protocol_data::json_binary_cases(&protocol::root())
+        .expect("the table reads as its type");
     assert!(!table.cases.is_empty(), "binary-cases.json states no case");
     for case in &table.cases {
         let (why, text) = (&case.why, &case.text);

@@ -10,7 +10,7 @@ documentation = "https://docs.rs/xynolog"
 keywords = ["xynolog", "knowledge-base", "annotation", "agents", "sdk"]
 categories = ["api-bindings", "asynchronous"]
 # The crate's tests run from the repository's checkout, reading Protocol's
-# printed tree there through `xynolog::protocol_data`; the published crate
+# printed tree there through `xynolog-protocol-data`; the published crate
 # carries none of them.
 exclude = ["/tests"]
 
@@ -61,6 +61,7 @@ windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Securit
 base64.workspace = true
 # The claims tests install a tracer whose exporter shows the one span a job's reply arrives in, the transport's, and none the SDK begins for the job.
 opentelemetry_sdk = { workspace = true, features = ["trace", "testing"] }
+xynolog-protocol-data.workspace = true
 # This crate's own tests use its testing surface, and read text in every charset a reader decodes.
 xynolog = { path = ".", features = ["testing", "charsets"] }
 # The multi-threaded runtime is for the tests that hold a unit to the order it hears things in.

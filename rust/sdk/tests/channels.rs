@@ -15,8 +15,8 @@ use xynolog::channels::{
     ChannelKind, ChannelShape, PERSISTED_EVENT_TYPES, RESOURCE_SCOPED_CHANNELS, RecordStream,
     RecordStreamKind, facts,
 };
-use xynolog::protocol_data::{self, BusRegistryChannelsItem};
 use xynolog::schema_texts::SERVICE_SCHEMAS;
+use xynolog_protocol_data::BusRegistryChannelsItem;
 
 /// A channel's facts in the registry's words. Each pattern names every field
 /// it is of, so this compiles only once a fact the record gains is held to
@@ -114,7 +114,7 @@ fn declared_stamps(definitions: &Value, schema: &Value) -> BTreeSet<String> {
 
 /// What the registry states of `item`, by its channel's name.
 fn stated<'a>(
-    registry: &protocol_data::BusRegistry,
+    registry: &xynolog_protocol_data::BusRegistry,
     definitions: &Value,
     item: &'a BusRegistryChannelsItem,
 ) -> (&'a str, Value) {
@@ -204,7 +204,8 @@ fn stated<'a>(
 
 #[test]
 fn each_channels_facts_are_the_registrys_in_the_order_of_its_event_map() {
-    let registry = protocol_data::bus_registry(&protocol::root()).expect("the bus registry");
+    let registry =
+        xynolog_protocol_data::bus_registry(&protocol::root()).expect("the bus registry");
     let schemas: Value = serde_json::from_str(SERVICE_SCHEMAS).expect("the component schemas");
     let names: Vec<&str> = CHANNEL_FACTS.iter().map(|(name, _)| *name).collect();
     assert_eq!(names, registry.channel_order.event_map);
@@ -225,7 +226,8 @@ fn each_channels_facts_are_the_registrys_in_the_order_of_its_event_map() {
 
 #[test]
 fn each_set_of_channels_is_the_registrys_in_the_order_of_its_event_map() {
-    let registry = protocol_data::bus_registry(&protocol::root()).expect("the bus registry");
+    let registry =
+        xynolog_protocol_data::bus_registry(&protocol::root()).expect("the bus registry");
     let replies = registry
         .operations
         .iter()

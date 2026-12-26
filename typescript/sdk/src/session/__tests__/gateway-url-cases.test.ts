@@ -6,7 +6,7 @@
 import { describe, it, expect, inject } from 'vitest';
 import type { HttpEndpoint } from '@xynolog/core';
 import { kbGatewayUrl } from '../storage';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.sessionGatewayUrlCases(inject('protocol'));
 

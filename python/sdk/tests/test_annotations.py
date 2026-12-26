@@ -4,10 +4,11 @@ from collections.abc import Callable
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
 from pydantic import JsonValue
+from xynolog_protocol_data import AnnotationsReaderCasesCasesItem
 
-from xynolog import protocol_data
 from xynolog.annotations import (
     annotation_exact_text,
     body_source,
@@ -29,10 +30,9 @@ from xynolog.annotations import (
     text_quote_selector,
 )
 from xynolog.model import WireModel, written
-from xynolog.protocol_data import AnnotationsReaderCasesCasesItem
 from xynolog.types import Annotation, AnnotationSelector
 
-TABLE: Final = protocol_data.annotations_reader_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.annotations_reader_cases(PROTOCOL)
 
 
 def _as_written(selector: AnnotationSelector | WireModel | None) -> JsonValue:

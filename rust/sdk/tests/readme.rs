@@ -16,7 +16,6 @@ use xynolog::claims::{HeldJob, HeldMarkJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANN
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
 use xynolog::prelude::*;
-use xynolog::protocol_data::{self, AnnotationsBuilderCasesCasesItem};
 use xynolog::session::{
     SessionFactory, SessionFactoryOptions, XynologBrowser, XynologBrowserConfig, XynologSession,
     save_knowledge_bases,
@@ -43,6 +42,7 @@ use xynolog::types::{
     MarkJobCompleteCommand, MarkJobDone, Motivation, PendingAnnotation, QuotedText, ResourceId,
     TextSpan, YieldJobResult,
 };
+use xynolog_protocol_data::AnnotationsBuilderCasesCasesItem;
 
 // ── The examples ────────────────────────────────────────────────────────
 
@@ -630,7 +630,7 @@ async fn the_daemon_is_given_each_completion_until_the_client_closes() {
 async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_commits_them() {
     // The first case of the table the builders are held by: its text, and
     // the highlight built of the words it marks.
-    let table = protocol_data::annotations_builder_cases(&protocol::root())
+    let table = xynolog_protocol_data::annotations_builder_cases(&protocol::root())
         .expect("the table reads as its type");
     let AnnotationsBuilderCasesCasesItem::TextBuilt(case) = &table.cases[0] else {
         panic!("the table's first case is a text's annotation, built");

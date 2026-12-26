@@ -34,7 +34,7 @@ import {
   type components,
 } from '../index';
 import * as identifiers from '../identifiers';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.identifiersKinds(inject('protocol'));
 

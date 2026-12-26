@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Publish all @xynolog/* packages to a registry, or pack them as local tarballs.
+# Publish the @xynolog/* packages that version.json marks `publish` to a
+# registry, or pack every package it lists as a local tarball: one it does not
+# mark is only in the SDK's artifact bundle.
 #
 # Usage:
 #   ./typescript/scripts/publish.sh [options]
@@ -123,14 +125,13 @@ publish_pkg() {
   fi
 }
 
-# Every publishable package in version.json, from its own directory, in the
-# order version.json lists them.
+# Each package from its own directory, in the order version.json lists them.
 PUBLISH_LIST=$(node -e "
   const v = JSON.parse(require('fs').readFileSync('version.json', 'utf-8'));
   for (const pkg of Object.values(v.packages)) {
-    if (pkg.publish) console.log(pkg.dir);
+    if (pkg.publish || process.argv[1] !== '') console.log(pkg.dir);
   }
-")
+" "$PACK_DIR")
 
 while IFS= read -r dir; do
   publish_pkg "$dir"

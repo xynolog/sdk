@@ -40,7 +40,7 @@ import { CHANNEL_ATTRS } from '../bus-classification';
 import { BRIDGED_CHANNELS } from '../bridging';
 import { BUS_OPERATIONS } from '../bus-operations';
 import { PERSISTED_EVENT_TYPES } from '../persisted-events';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 /**
  * `BRIDGED_CHANNELS` is DERIVED from `BUS_OPERATIONS` (every op's

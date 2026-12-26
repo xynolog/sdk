@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 import pytest
+import xynolog_protocol_data
 from aio import hurried, run, soon, turns, until
 from checkout import PACKAGE, PROTOCOL, ROOT
 from cryptography.hazmat.primitives import serialization
@@ -38,8 +39,8 @@ from readme import (
     the_client,
 )
 from tokens import token
+from xynolog_protocol_data import AnnotationsIdCasesDerived
 
-from xynolog import protocol_data
 from xynolog.annotations import QuotedText, target_selector
 from xynolog.bus import reply_channels_for
 from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS
@@ -47,7 +48,6 @@ from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, ConversationId, KbDid, ResourceId, RunId, TurnId
 from xynolog.identity import agent_did
 from xynolog.operations import JOB_CLAIM
-from xynolog.protocol_data import AnnotationsIdCasesDerived
 from xynolog.registry import save_knowledge_bases, store_session
 from xynolog.sign_in_store import FILE_NAME, SignInStore, state_dir, this_system
 from xynolog.state import BeckonStateUnit
@@ -443,7 +443,7 @@ def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_each_job
 ) -> None:
     printed = printing(capsys)
     # The resource's first line is the span of the first case of the id table: the id it states is the highlight's.
-    stated = protocol_data.annotations_id_cases(PROTOCOL).cases[0]
+    stated = xynolog_protocol_data.annotations_id_cases(PROTOCOL).cases[0]
     assert isinstance(stated, AnnotationsIdCasesDerived)
     assert (stated.resource_id, stated.motivation, stated.anchor) == ("res-1", "highlighting", "0:12:Ada Lovelace")
     assert "body" not in stated.model_fields_set
@@ -554,7 +554,7 @@ def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_each_job
             }
             # It signs in by its key: the grant carries the client assertion's fields, and no secret.
             (granted,) = gateway.of("POST", TOKEN)
-            form = protocol_data.session_client_assertion_cases(PROTOCOL).form
+            form = xynolog_protocol_data.session_client_assertion_cases(PROTOCOL).form
             assert sorted(parse_qs(granted.body.decode(), strict_parsing=True)) == sorted(form)
             # It works as its account, on a stream that names what claiming and committing read and nothing else.
             (named,) = gateway.of("GET", ME)

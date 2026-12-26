@@ -1,0 +1,21 @@
+[package]
+name = "xynolog-protocol-data"
+version.workspace = true
+edition = "2024"
+license = "Apache-2.0"
+repository.workspace = true
+rust-version.workspace = true
+description = "Protocol's printed tree, read into xynolog's types, for the tests of what is built on the Rust SDK."
+# An SDK bundle carries it, for its consumers' tests; crates.io does not.
+publish = false
+exclude = ["/tests"]
+
+# xynolog compiles this source into its own unit tests, whose types are not
+# those of the xynolog this crate names, and runs the ones here there.
+[lib]
+test = false
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+xynolog.workspace = true

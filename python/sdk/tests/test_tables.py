@@ -7,15 +7,16 @@ here from a knowledge base's id, a person's did and a query's name.
 from pathlib import PurePosixPath
 from typing import Final
 
+import xynolog_protocol_data
 from checkout import PROTOCOL
 from pydantic import BaseModel
 
-from xynolog import protocol_data, storage_keys, stored
+from xynolog import storage_keys, stored
 from xynolog import types as wire
 from xynolog.namespaces import live
 
-REFRESH: Final = protocol_data.client_refresh(PROTOCOL)
-STORED: Final = protocol_data.session_stored(PROTOCOL)
+REFRESH: Final = xynolog_protocol_data.client_refresh(PROTOCOL)
+STORED: Final = xynolog_protocol_data.session_stored(PROTOCOL)
 
 
 def held_type(reference: str) -> object:

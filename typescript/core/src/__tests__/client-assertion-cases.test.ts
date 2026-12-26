@@ -14,7 +14,7 @@ import {
   assertionHeader,
   thumbprint,
 } from '../client-assertion';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.sessionClientAssertionCases(inject('protocol'));
 

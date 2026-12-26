@@ -22,7 +22,6 @@ use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{BusRequestError, BusRequestErrorCode, XynologError};
 use xynolog::prelude::*;
-use xynolog::protocol_data;
 use xynolog::retry::{FOLLOW, RetryFacts};
 use xynolog::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
 use xynolog::timing::ERRORS_KEPT_FOR_FIRST_READER_COUNT;
@@ -2364,7 +2363,7 @@ fn resolved(names: &Map<String, Value>, value: &Value) -> Value {
 
 /// The case of the worker suite named `name`, as JSON.
 fn worker_case(name: &str) -> Value {
-    protocol_data::worker_suite(&protocol::root())
+    xynolog_protocol_data::worker_suite(&protocol::root())
         .expect("the suite reads")
         .into_iter()
         .find(|case| case.name == name)

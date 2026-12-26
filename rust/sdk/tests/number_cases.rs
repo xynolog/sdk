@@ -23,7 +23,6 @@ use xynolog::client::ClientTiming;
 use xynolog::errors::{TransportErrorCode, XynologError};
 use xynolog::json_number::to_string;
 use xynolog::prelude::*;
-use xynolog::protocol_data;
 use xynolog::testing::{TestClientOptions, as_id, create_test_client};
 use xynolog::types::{
     AnchorRect, BrowseClickEvent, Instrument, InstrumentSettingsValue, JobProgress, Representation,
@@ -48,7 +47,7 @@ fn every_case_written_back_as<T: Held + DeserializeOwned + serde::Serialize>(
     after: &str,
 ) -> Vec<String> {
     let holding = |number: &str| format!("{before}{number}{after}");
-    let cases = protocol_data::json_number_cases(&protocol::root())
+    let cases = xynolog_protocol_data::json_number_cases(&protocol::root())
         .expect("the table reads as its type")
         .cases;
     assert!(!cases.is_empty(), "the table states no case");

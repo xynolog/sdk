@@ -48,7 +48,7 @@ let one_module () =
   match writer.files catalog with
   | Ok files ->
       Alcotest.check strings "the loader module"
-        [ "typescript/core/src/protocol-data.ts" ]
+        [ "typescript/protocol-data/src/protocol-data.ts" ]
         (List.map (fun (file : Output.file) -> file.path) files)
   | Error _ -> Alcotest.fail "the pinned catalog is refused"
 

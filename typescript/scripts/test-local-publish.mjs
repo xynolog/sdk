@@ -23,18 +23,16 @@ function fixture() {
   cpSync(join(root, 'typescript/scripts'), join(source, 'typescript/scripts'), { recursive: true });
   for (const entry of Object.values(version.packages)) {
     put(`${entry.dir}/package.json`, readFileSync(join(root, entry.dir, 'package.json'), 'utf8'));
-    if (entry.publish && !entry.stage) {
-      /** @type {{ main?: string, types?: string, exports?: unknown, bin?: unknown, files: string[] }} */
-      const manifest = JSON.parse(readFileSync(join(root, entry.dir, 'package.json'), 'utf8'));
-      /** @type {(value: unknown) => string[]} */
-      const strings = (value) => typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(strings) : [];
-      for (const path of [manifest.main, manifest.types, ...strings(manifest.exports), ...strings(manifest.bin)].flatMap((path) => path ? [path] : [])) {
-        put(`${entry.dir}/${path.replaceAll('*', 'fixture')}`, 'built artifact');
-      }
-      for (const path of manifest.files.filter((path) => !path.startsWith('!'))) {
-        const input = path.includes('*') ? path.replaceAll('*', 'fixture') : path;
-        put(`${entry.dir}/${input}${input.includes('.') ? '' : '/fixture.txt'}`, 'packaged asset');
-      }
+    /** @type {{ main?: string, types?: string, exports?: unknown, bin?: unknown, files: string[] }} */
+    const manifest = JSON.parse(readFileSync(join(root, entry.dir, 'package.json'), 'utf8'));
+    /** @type {(value: unknown) => string[]} */
+    const strings = (value) => typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(strings) : [];
+    for (const path of [manifest.main, manifest.types, ...strings(manifest.exports), ...strings(manifest.bin)].flatMap((path) => path ? [path] : [])) {
+      put(`${entry.dir}/${path.replaceAll('*', 'fixture')}`, 'built artifact');
+    }
+    for (const path of manifest.files.filter((path) => !path.startsWith('!'))) {
+      const input = path.includes('*') ? path.replaceAll('*', 'fixture') : path;
+      put(`${entry.dir}/${input}${input.includes('.') ? '' : '/fixture.txt'}`, 'packaged asset');
     }
   }
   /** @param {string[]} args */
@@ -53,8 +51,8 @@ test('publication stamping is confined to the complete isolated npm input set', 
     const stamp = spawnSync(process.execPath, [join(f.stage, 'typescript/scripts/stamp-versions.mjs'), '0.8.0-dev.20261116000000.gfixture'], { encoding: 'utf8' });
     assert.equal(stamp.status, 0, stamp.stderr);
     paths.forEach((path, index) => assert.deepEqual(readFileSync(join(f.source, path)), before[index], path));
-    for (const entry of Object.values(f.version.packages).filter((entry) => entry.publish)) {
-      assert.equal(existsSync(join(f.stage, entry.dir, 'package.json')), true);
+    for (const entry of Object.values(f.version.packages)) {
+      assert.equal(existsSync(join(f.stage, entry.dir, 'dist/index.js')), true, entry.dir);
     }
   } finally { rmSync(f.directory, { recursive: true, force: true }); }
 });

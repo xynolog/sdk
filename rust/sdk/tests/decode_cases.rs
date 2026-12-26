@@ -23,9 +23,9 @@ use xynolog::client::ClientTiming;
 use xynolog::errors::{TransportErrorCode, XynologError};
 use xynolog::media_types::{TextSource, text_source_of};
 use xynolog::prelude::*;
-use xynolog::protocol_data::{self, TextDecodeCasesCasesItem, TextEncodingCasesCasesItem};
 use xynolog::testing::{InMemoryContent, TestClientOptions, as_id, create_test_client};
 use xynolog::types::{Binary, ResourceRepresentation};
+use xynolog_protocol_data::{TextDecodeCasesCasesItem, TextEncodingCasesCasesItem};
 
 /// Bytes written in hexadecimal, two digits to a byte.
 fn bytes_of(hexadecimal: &str) -> Vec<u8> {
@@ -95,8 +95,8 @@ fn none(faults: &[String]) {
 
 #[tokio::test(start_paused = true)]
 async fn a_resources_bytes_are_the_text_each_case_states() {
-    let table =
-        protocol_data::text_decode_cases(&protocol::root()).expect("the table reads as its type");
+    let table = xynolog_protocol_data::text_decode_cases(&protocol::root())
+        .expect("the table reads as its type");
     let cases = table.cases;
     assert!(cases.len() >= 90, "the table has {} cases", cases.len());
     let (mut texts, mut charsets, mut media_types) = (0, 0, 0);
@@ -131,8 +131,8 @@ async fn a_resources_bytes_are_the_text_each_case_states() {
 
 #[tokio::test(start_paused = true)]
 async fn every_label_of_the_standard_names_its_encoding_and_every_byte_is_its_character() {
-    let table =
-        protocol_data::text_encoding_cases(&protocol::root()).expect("the table reads as its type");
+    let table = xynolog_protocol_data::text_encoding_cases(&protocol::root())
+        .expect("the table reads as its type");
     let every_byte: Vec<u8> = (0..=255).collect();
     let (mut single_byte, mut probed, mut refusals) = (0, 0, 0);
     let mut faults = Vec::new();

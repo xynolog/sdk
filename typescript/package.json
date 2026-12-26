@@ -3,6 +3,7 @@
   "private": true,
   "workspaces": [
     "./core",
+    "./protocol-data",
     "./http-transport",
     "./observability",
     "./sdk",
@@ -12,7 +13,7 @@
     "esbuild@0.28.2": true
   },
   "scripts": {
-    "build:packages": "npm run build --workspace=@xynolog/core && npm run build --workspace=@xynolog/observability && npm run build --workspace=@xynolog/http-transport && npm run build --workspace=@xynolog/sdk && npm run build --workspace=@xynolog/react-ui",
+    "build:packages": "npm run build --workspace=@xynolog/core && npm run build --workspace=@xynolog/protocol-data && npm run build --workspace=@xynolog/observability && npm run build --workspace=@xynolog/http-transport && npm run build --workspace=@xynolog/sdk && npm run build --workspace=@xynolog/react-ui",
     "format:check": "prettier --check --ignore-path ../.gitignore \"**/*.{ts,tsx,mts,cts}\"",
     "lint": "eslint ."
   },

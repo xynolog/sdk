@@ -9,11 +9,12 @@ use xynolog::media_types::{
     MEDIA_TYPES, PLAIN_TEXT, base_media_type, capabilities_of, clone_format, derives_text_of,
     storage_file_name, text_source_of, yields_geometry_of,
 };
-use xynolog::protocol_data::{self, MediaTypesCases};
 use xynolog::types::SupportedMediaType;
+use xynolog_protocol_data::MediaTypesCases;
 
 fn cases() -> MediaTypesCases {
-    protocol_data::media_types_cases(&protocol::root()).expect("the cases read as their type")
+    xynolog_protocol_data::media_types_cases(&protocol::root())
+        .expect("the cases read as their type")
 }
 
 #[test]
@@ -68,7 +69,7 @@ fn every_row_is_a_type_the_api_admits_and_every_such_type_has_a_row() {
             panic!("{} has a row and the API does not admit it", row.media_type)
         });
     }
-    let admitted = protocol_data::schema(
+    let admitted = xynolog_protocol_data::schema(
         &protocol::root(),
         "https://xynolog.org/protocol/SupportedMediaType.json",
     )

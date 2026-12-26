@@ -31,7 +31,7 @@ import { XynologSession, type OpenedSession } from '../xynolog-session';
 import { MemorySignIn, type SignInKept } from '../sign-in-kept';
 import { SignInStore, stateDir, type SignInFiles } from '../sign-in-store';
 import type { StoredSession } from '@xynolog/core';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.signInStoreCases(inject('protocol'));
 const ownerOnly = protocolData.signInStoreOwnerOnly(inject('protocol'));

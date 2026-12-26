@@ -5,8 +5,8 @@
 
 mod protocol;
 
-use xynolog::protocol_data::text_offset_cases;
 use xynolog::text_offsets::Offsets;
+use xynolog_protocol_data::text_offset_cases;
 
 /// A count the table states, as the count it is.
 fn count(stated: i64) -> usize {

@@ -8,7 +8,7 @@ declare module 'vitest' {
   export interface ProvidedContext {
     /**
      * The root of Protocol's printed tree, which a test hands each loader of
-     * `@xynolog/core/protocol-data`.
+     * `@xynolog/protocol-data`.
      */
     protocol: string;
   }

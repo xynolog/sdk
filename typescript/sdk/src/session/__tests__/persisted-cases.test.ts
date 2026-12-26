@@ -64,7 +64,7 @@ import {
   type FakeGateway,
 } from './fake-gateway';
 import { SharedStorage, freshJwt, testSession } from './test-storage-helpers';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.sessionPersistedCases(inject('protocol'));
 const stored = protocolData.sessionStored(inject('protocol'));

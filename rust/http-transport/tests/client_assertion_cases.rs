@@ -11,14 +11,14 @@ mod protocol;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use xynolog::protocol_data::{
-    self, SessionClientAssertionCases, SessionClientAssertionCasesClaims,
+use xynolog_http_transport::client_assertion::{claims, header, thumbprint};
+use xynolog_protocol_data::{
+    SessionClientAssertionCases, SessionClientAssertionCasesClaims,
     SessionClientAssertionCasesHeader, SessionClientAssertionCasesJwk,
 };
-use xynolog_http_transport::client_assertion::{claims, header, thumbprint};
 
 fn table() -> SessionClientAssertionCases {
-    let table = protocol_data::session_client_assertion_cases(&protocol::root())
+    let table = xynolog_protocol_data::session_client_assertion_cases(&protocol::root())
         .expect("the table reads as its type");
     assert!(
         !table.thumbprints.is_empty(),

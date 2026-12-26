@@ -1017,13 +1017,13 @@ mod tests {
         GatherFailed, Request,
     };
     use xynolog::event_bus::EventBus;
-    use xynolog::protocol_data::{
-        self, BusFrameCasesCasesItem, BusFrameCasesDelivered, BusFrameCasesFrameRefusalReason,
+    use xynolog::transport::Lagged;
+    use xynolog::types::Fault;
+    use xynolog_protocol_data::{
+        BusFrameCasesCasesItem, BusFrameCasesDelivered, BusFrameCasesFrameRefusalReason,
         BusFrameCasesFrameRefused, BusFrameCasesLineRefused, BusFrameCasesLineRefusedPayload,
         BusFrameCasesPayload, BusFrameCasesRequest, BusFrameCasesTold,
     };
-    use xynolog::transport::Lagged;
-    use xynolog::types::Fault;
 
     #[test]
     fn the_ids_remembered_are_the_last_ones_delivered() {
@@ -1198,7 +1198,7 @@ mod tests {
     /// delivered, so the stream is seen to go on.
     #[tokio::test]
     async fn each_line_of_the_table_is_delivered_or_refused_as_it_states() {
-        let table = protocol_data::bus_frame_cases(&crate::protocol::root())
+        let table = xynolog_protocol_data::bus_frame_cases(&crate::protocol::root())
             .expect("the table reads as its type");
         assert!(!table.cases.is_empty(), "the table was not read");
         let after = json!({ "channel": READ, "payload": { "resourceId": "after" } });

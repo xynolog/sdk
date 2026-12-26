@@ -7,7 +7,6 @@ mod protocol;
 
 use serde_json::Value;
 use xynolog::annotations::reconcile;
-use xynolog::protocol_data;
 use xynolog::types::{QuotedText, ReconciledSpan};
 
 /// What a case says the model quoted.
@@ -30,7 +29,7 @@ fn written(found: &ReconciledSpan) -> Value {
 
 #[test]
 fn every_quote_of_the_table_is_found_where_the_table_says_or_not_at_all() {
-    let table = protocol_data::annotations_reconcile_cases(&protocol::root())
+    let table = xynolog_protocol_data::annotations_reconcile_cases(&protocol::root())
         .expect("the table reads as its type");
     assert!(!table.cases.is_empty());
     for case in &table.cases {

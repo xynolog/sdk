@@ -7,13 +7,13 @@ mod protocol;
 
 use serde_json::{Map, Value};
 use xynolog::identity;
-use xynolog::protocol_data::{
-    self, PrincipalsKindCasesKind, SessionStoredCacheKeyPrefixExample, SessionStoredExample,
-};
 use xynolog::refresh::CacheQuery;
 use xynolog::session::{cache_key, last_event_id_key, person_key, session_key};
 use xynolog::testing::as_id;
 use xynolog::types::{AccessToken, ClientRefreshQueriesItem, OpenResource, StoredSession};
+use xynolog_protocol_data::{
+    PrincipalsKindCasesKind, SessionStoredCacheKeyPrefixExample, SessionStoredExample,
+};
 
 /// The schema the table's `stated` names by its `$id` at `member`: `schema`,
 /// the one of that `$id`.
@@ -27,7 +27,7 @@ fn referred<'a>(stated: &Value, member: &str, schema: &'a Value) -> &'a Value {
 
 #[test]
 fn kb_identity_cases() {
-    let cases = protocol_data::kb_identity_cases(&protocol::root())
+    let cases = xynolog_protocol_data::kb_identity_cases(&protocol::root())
         .expect("the table reads as its type")
         .cases;
     let mut checked = 0;
@@ -54,8 +54,8 @@ fn kb_identity_cases() {
 
 #[test]
 fn principal_cases() {
-    let cases =
-        protocol_data::principals_cases(&protocol::root()).expect("the table reads as its type");
+    let cases = xynolog_protocol_data::principals_cases(&protocol::root())
+        .expect("the table reads as its type");
     assert!(
         !cases.people.is_empty() && !cases.agents.is_empty(),
         "the table needs people and agents"
@@ -98,7 +98,7 @@ fn kind(named: PrincipalsKindCasesKind) -> identity::Kind {
 
 #[test]
 fn kind_cases() {
-    let cases = protocol_data::principals_kind_cases(&protocol::root())
+    let cases = xynolog_protocol_data::principals_kind_cases(&protocol::root())
         .expect("the table reads as its type")
         .cases;
     assert!(!cases.is_empty(), "the table has no case");
@@ -116,14 +116,14 @@ fn kind_cases() {
 #[test]
 fn what_a_registry_keeps_is_the_tables() {
     let root = protocol::root();
-    let stored = protocol_data::session_stored(&root).expect("the table reads as its type");
+    let stored = xynolog_protocol_data::session_stored(&root).expect("the table reads as its type");
     assert_eq!(
         session_key("kb-a"),
         format!("{}kb-a", stored.session_key_prefix.prefix),
         "a knowledge base's session key"
     );
     let stored_session =
-        protocol_data::schema(&root, "https://xynolog.org/protocol/StoredSession.json")
+        xynolog_protocol_data::schema(&root, "https://xynolog.org/protocol/StoredSession.json")
             .expect("the schema reads");
     let schema = referred(&stored.stored_session, "storedSession", &stored_session);
     let members: Vec<String> = schema["properties"]
@@ -186,8 +186,9 @@ fn query_named(name: &str) -> CacheQuery {
 #[test]
 fn what_is_kept_of_a_person_is_kept_under_the_tables_keys() {
     let root = protocol::root();
-    let stored = protocol_data::session_stored(&root).expect("the table reads as its type");
-    let refresh = protocol_data::client_refresh(&root).expect("the table reads as its type");
+    let stored = xynolog_protocol_data::session_stored(&root).expect("the table reads as its type");
+    let refresh =
+        xynolog_protocol_data::client_refresh(&root).expect("the table reads as its type");
 
     let places = &stored.last_event_id_key_prefix;
     assert_eq!(
@@ -256,9 +257,9 @@ fn written_members(resource: &OpenResource) -> Vec<String> {
 #[test]
 fn an_open_resource_is_kept_as_the_table_states() {
     let root = protocol::root();
-    let stored = protocol_data::session_stored(&root).expect("the table reads as its type");
+    let stored = xynolog_protocol_data::session_stored(&root).expect("the table reads as its type");
     let open_resource =
-        protocol_data::schema(&root, "https://xynolog.org/protocol/OpenResource.json")
+        xynolog_protocol_data::schema(&root, "https://xynolog.org/protocol/OpenResource.json")
             .expect("the schema reads");
     let schema = referred(&stored.open_resource, "openResource", &open_resource);
     let mut members: Vec<String> = schema["properties"]

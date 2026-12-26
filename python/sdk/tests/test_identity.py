@@ -9,15 +9,15 @@ configuration is the launcher's and the gateway's.
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
+from xynolog_protocol_data import KbIdentityCasesCasesItem, PrincipalsCasesPeopleItem
 
-from xynolog import protocol_data
 from xynolog.identifiers import UserId
 from xynolog.identity import agent_did, kb_did, kb_resource, person_did
-from xynolog.protocol_data import KbIdentityCasesCasesItem, PrincipalsCasesPeopleItem
 
-PRINCIPALS: Final = protocol_data.principals_cases(PROTOCOL)
-KNOWLEDGE_BASES: Final = [case for case in protocol_data.kb_identity_cases(PROTOCOL).cases if case.domain is not None]
+PRINCIPALS: Final = xynolog_protocol_data.principals_cases(PROTOCOL)
+KNOWLEDGE_BASES: Final = [case for case in xynolog_protocol_data.kb_identity_cases(PROTOCOL).cases if case.domain is not None]
 
 
 @pytest.mark.parametrize("case", PRINCIPALS.people, ids=lambda case: case.why)

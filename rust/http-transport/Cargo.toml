@@ -59,5 +59,6 @@ rustls = { workspace = true, features = ["aws_lc_rs", "std"] }
 xynolog = { workspace = true, features = ["testing"] }
 # This crate's own tests sign people in.
 xynolog-http-transport = { path = ".", features = ["sign-in"] }
+xynolog-protocol-data.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net"] }
 tokio-stream = { workspace = true, features = ["sync"] }
