@@ -106,7 +106,7 @@ private fun heardIn(carried: Carried): Heard<Any> {
         is Heard.Delivered -> when (read.frame.payload) {
             is CancelledJobConclusion -> read
             // A `job:fail` that states more, which reading it as one leaves behind.
-            is FailedJobConclusion -> heard(Channels.JOB_FAIL.payload, Channels.JOB_FAIL.stamps, carried)
+            is FailedJobConclusion -> heard(Channels.JOB_FAIL.payload, carried)
         }
     }
 }
