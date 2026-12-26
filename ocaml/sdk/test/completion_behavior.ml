@@ -450,8 +450,8 @@ let testing () =
         ~key:(fun () ->
           incr serial;
           string_of_int !serial)
-        ~call:(Testing.call transport) ~global:Bus_registry.bridged_channels
-        ~on_event:ignore ()
+        ~gateway:Unread_gateway.address ~call:(Testing.call transport)
+        ~global:Bus_registry.bridged_channels ~on_event:ignore ()
     in
     let outcome, resolve = Promise.create () in
     let request () =
@@ -624,6 +624,7 @@ let real_delivery () =
       ~key:(fun () ->
         incr serial;
         string_of_int !serial)
+      ~gateway:Unread_gateway.address
       ~call:(Testing.call ~content transport)
       ~global:Bus_registry.bridged_channels ~on_event ()
   in
@@ -816,6 +817,7 @@ let kept_client ~sw ~clock ~persistence ~content ~global =
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
       ~client_id:"test"
       ~key:(fun () -> "key")
+      ~gateway:Unread_gateway.address
       ~call:(Testing.call ~content transport)
       ~persistence
       ~global:(Bus_registry.bridged_channels @ global)
@@ -1552,7 +1554,7 @@ let relayed_emit () =
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
       ~client_id:"test"
       ~key:(fun () -> "key")
-      ~call:(Testing.call transport)
+      ~gateway:Unread_gateway.address ~call:(Testing.call transport)
       ~global:[ Bus_registry.Channel Bus_registry.Channels.beckon_focus ]
       ~on_event ()
   in

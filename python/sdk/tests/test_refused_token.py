@@ -240,11 +240,11 @@ def test_a_request_that_may_have_an_effect_is_made_again_too_for_it_was_refused_
 
     async def scenario() -> None:
         async with GatewayServer() as gateway:
-            gateway.answers["/api/tokens/media"] = {"token": "a-media-token"}
+            gateway.answers["/api/tokens/media"] = {"token": "a-media-token", "expiresInSeconds": 90}
             gateway.scripted[("POST", "/api/tokens/media")] = [REFUSED]
             transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=(), timing=TransportTiming())
             try:
-                assert (await soon(transport.get_media_token(ResourceId("res-1")))).token == "a-media-token"
+                assert (await soon(transport.get_media_url(ResourceId("res-1"), "c-1"))).expires_in_seconds == 90
                 asked = gateway.of("POST", "/api/tokens/media")
                 assert [request.headers.get("authorization") for request in asked] == ["Bearer stale", "Bearer fresh"]
                 assert asked[0].body == asked[1].body

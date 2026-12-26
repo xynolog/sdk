@@ -14,7 +14,7 @@ import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.HealthResponse
-import xynolog.types.MediaTokenResponse
+import xynolog.types.MediaUrl
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
@@ -117,10 +117,11 @@ public interface GatewayOperations {
     /** `getCurrentUser`, for Java. */
     public fun getCurrentUserFuture(): CompletableFuture<UserResponse>
 
-    public suspend fun getMediaToken(resourceId: ResourceId): MediaTokenResponse
+    /** An address that opens, by itself, the one file of a resource that has `checksum`. Each call asks the gateway for a new one. */
+    public suspend fun getMediaUrl(resourceId: ResourceId, checksum: String): MediaUrl
 
-    /** `getMediaToken`, for Java. */
-    public fun getMediaTokenFuture(resourceId: ResourceId): CompletableFuture<MediaTokenResponse>
+    /** `getMediaUrl`, for Java. */
+    public fun getMediaUrlFuture(resourceId: ResourceId, checksum: String): CompletableFuture<MediaUrl>
 
     public suspend fun getProtectedResourceMetadata(): ProtectedResourceMetadata
 

@@ -500,6 +500,11 @@ it lists none, and `ResourceReaders.PrimaryMediaType` its media type.
 `Browse.ResourceRepresentationAsync` and `Browse.ResourceRepresentationStreamAsync` also take a `checksum`,
 the `Checksum` of another of its representations as its description lists it, and give that one's bytes.
 
+An image, a media player or a download link is given an address and nothing else, so it sends no credential.
+`Auth.MediaUrlAsync` takes a resource and the `Checksum` of one of its representations, and gives a `MediaUrl` for it:
+its `Url` opens that one file for `ExpiresInSeconds`, counted from the call, to whoever has it. A player that reads for
+longer is given a new one before the old one ends.
+
 `Yield.Resource` starts an upload immediately. Its bytes are a `ByteSource` of either kind:
 `ByteSource.Held`, a `FileInfo` the SDK opens and reads, whose length is the file's size when the
 upload begins, one length for every sending of it; or `ByteSource.Produced`, a function that opens

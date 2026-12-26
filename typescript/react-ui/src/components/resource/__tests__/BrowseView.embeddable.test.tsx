@@ -50,6 +50,7 @@ describe('BrowseView — embeddable (session prop, no providers)', () => {
         translationManager={englishTranslationManager}
         content="Embeddable browse content."
         mimeType="text/plain"
+        checksum="c0ffee"
         resourceUri={resourceId('res-1')}
         annotations={emptyAnnotations}
         annotateMode={false}
@@ -65,6 +66,7 @@ describe('BrowseView — embeddable (session prop, no providers)', () => {
       <BrowseView
         content="x"
         mimeType="text/plain"
+        checksum="c0ffee"
         resourceUri={resourceId('res-1')}
         annotations={emptyAnnotations}
         annotateMode={false}

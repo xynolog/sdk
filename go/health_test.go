@@ -1,13 +1,17 @@
 package xynolog
 
 // The gateway's own operations: its liveness, where a success status is alive
-// and the body is detail; and a transport held only for them opens no stream.
+// and the body is detail; an address that opens one file; and a transport held
+// only for them opens no stream.
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -100,28 +104,61 @@ func TestATransportThatCarriesNothingOpensNoStream(t *testing.T) {
 	}
 }
 
-// A media URL is read with no bearer: the route names the resource, and the
-// query carries the token a media token request gave.
-func TestAMediaURLIsReadWithItsTokenAndNoBearer(t *testing.T) {
-	var asked *http.Request
+// An address that opens one file is made of the token the gateway mints for
+// that file, and is good for as long as the gateway says. It is read with no
+// bearer, and one asked for again is made of a new token.
+func TestAMediaUrlOpensOneFileWithTheTokenMintedForItAndNoBearer(t *testing.T) {
+	type request struct {
+		line, bearer string
+		body         any
+	}
+	const checksum = "a &/%b"
+	var asked []request
+	tokens := []string{"a&b=c+d", "another"}
 	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		asked = r
-		w.Header().Set("Content-Type", "text/plain")
-		_, _ = w.Write([]byte("the bytes"))
+		made := request{line: r.Method + " " + r.RequestURI, bearer: r.Header.Get("Authorization")}
+		if r.Method == http.MethodGet {
+			asked = append(asked, made)
+			_, _ = w.Write([]byte("the bytes"))
+			return
+		}
+		if err := json.NewDecoder(r.Body).Decode(&made.body); err != nil {
+			t.Error(err)
+		}
+		asked = append(asked, made)
+		writeJSON(w, http.StatusOK, map[string]any{"token": tokens[len(asked)-1], "expiresInSeconds": 90})
 	}))
 	defer gateway.Close()
-	transport := NewHTTPTransport(HTTPTransportConfig{BaseURL: gateway.URL + "/", Token: NewVariable("the bearer"), HTTP: &http.Client{}, Timing: quickTiming()})
+	transport := NewHTTPTransport(HTTPTransportConfig{BaseURL: gateway.URL + "/", Token: NewVariable("a-bearer"), HTTP: &http.Client{}, Timing: quickTiming()})
 	defer transport.Close()
 	resource, err := api.ParseResourceId("r-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	response, err := http.Get(transport.MediaURL(resource, api.MediaTokenResponse{Token: "a&b"}))
+
+	const file = "/api/resources/r-1?checksum=a+%26%2F%25b&token="
+	var given []api.MediaUrl
+	for range tokens {
+		address, err := transport.GetMediaUrl(context.Background(), resource, checksum)
+		if err != nil {
+			t.Fatal(err)
+		}
+		given = append(given, address)
+	}
+	if want := []api.MediaUrl{
+		{Url: gateway.URL + file + "a%26b%3Dc%2Bd", ExpiresInSeconds: 90},
+		{Url: gateway.URL + file + "another", ExpiresInSeconds: 90},
+	}; !slices.Equal(given, want) {
+		t.Fatalf("gave %+v, want %+v", given, want)
+	}
+
+	response, err := http.Get(given[0].Url)
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = response.Body.Close()
-	if asked.URL.Path != "/api/resources/r-1" || asked.URL.Query().Get("token") != "a&b" || asked.Header.Get("Authorization") != "" {
-		t.Errorf("asked %s %q with Authorization %q", asked.URL.Path, asked.URL.RawQuery, asked.Header.Get("Authorization"))
+	mint := request{line: "POST /api/tokens/media", bearer: "Bearer a-bearer", body: map[string]any{"resourceId": "r-1", "checksum": checksum}}
+	if want := []request{mint, mint, {line: "GET " + file + "a%26b%3Dc%2Bd"}}; !reflect.DeepEqual(asked, want) {
+		t.Errorf("asked %+v, want %+v", asked, want)
 	}
 }

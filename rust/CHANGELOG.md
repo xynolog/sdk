@@ -159,6 +159,13 @@ the coming release's, and gathers its changes as they land.
   `seed_conversation_run` stored them.
 - The sdk conformance drivers take `put-message`, `put-given-text`,
   `conversation` and `conversation-run`, and observe the three queries.
+- `gateway_http::representation_target_with_media_token`: the path and query of
+  an address that opens one file of a resource, and
+  `gateway_http::QUERY_MEDIA_TOKEN`, the query parameter its token goes in
+  (protocol#314).
+- `types::GatewayMediaTokenClaims` has the `checksum` of the file a media token
+  opens, a `types::GatewayMediaTokenClaimsChecksum`, and `service_texts` gains a
+  function for it, `gateway_media_token_claims_checksum` (protocol#314).
 
 ### Changed
 
@@ -397,6 +404,26 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential.
+- **Breaking:** the client makes the address a player is given, and it opens one
+  file (protocol#314). `auth.media_url(resource_id, checksum)` takes the place
+  of `auth.media_token(resource_id)`, and `get_media_url` that of
+  `get_media_token` in `transport::GatewayOperations`, so what implements
+  `prelude::AuthNamespace` or `GatewayOperations` states the new one. It gives a
+  `types::MediaUrl`, whose `url` opens the file of the resource that has that
+  checksum, for an image, a media player or a download link, which are given an
+  address and nothing else. The address is good for its `expires_in_seconds`,
+  counted from when it was asked for. A media token opened every file of its
+  resource, and the caller wrote the address it went in. A struct literal of a
+  `types::MediaTokenRequest` or a `types::GatewayMediaTokenClaims` states its
+  `checksum`, and one of a `types::MediaTokenResponse` its `expires_in_seconds`.
+  It needs a gateway of the same Protocol: the answer of an earlier one is
+  refused.
+- **Breaking:** `testing::StubGateway::media_url` scripts the `MediaUrl` that
+  `get_media_url` answers, in place of `media_token`, and `calls` records the
+  resource and the checksum each was asked for, as `get_media_url res-1 9f86`.
+- The sdk conformance driver takes `media-url` in place of `media-token`, for
+  Protocol's `sdk/wire/media-url`, and `ConformanceStepBackendBackend` gains
+  `AddressOpened` (protocol#314).
 - `mark.delegate` and `yield_.delegate` are told how their job goes, and ask for
   its status on no timer (protocol#309). They read `job:announce` beside the
   frames a worker sends, so a job's end is learned though the frame that said it

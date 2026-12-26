@@ -7,7 +7,7 @@ from typing import Final, final
 
 from xynolog.identifiers import ResourceId
 from xynolog.transport import GatewayOperations
-from xynolog.types import MediaTokenResponse, ProtectedResourceMetadata, UserResponse
+from xynolog.types import MediaUrl, ProtectedResourceMetadata, UserResponse
 
 __all__ = ["AuthNamespace"]
 
@@ -23,9 +23,12 @@ class AuthNamespace:
         """The signed-in principal."""
         return await self._gateway.get_current_user()
 
-    async def media_token(self, resource_id: ResourceId) -> MediaTokenResponse:
-        """A token that lets a browser fetch one resource's bytes."""
-        return await self._gateway.get_media_token(resource_id)
+    async def media_url(self, resource_id: ResourceId, checksum: str) -> MediaUrl:
+        """An address that opens one file of a resource by itself, the one that has `checksum`.
+
+        For what is given an address and nothing else: an image, a media player, a download link.
+        """
+        return await self._gateway.get_media_url(resource_id, checksum)
 
     async def protected_resource_metadata(self) -> ProtectedResourceMetadata:
         """Which issuer the knowledge base trusts: where to send someone to sign in."""

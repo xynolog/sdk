@@ -155,6 +155,9 @@ the coming release's, and gathers its changes as they land.
   alone, or none of them (protocol#303).
 - The sdk conformance drivers take `put-message`, `put-given-text`,
   `conversation` and `conversation-run`, and observe the three queries.
+- `GatewayMediaTokenClaims` has the `Checksum` of the file a media token opens,
+  a new enum, `GatewayMediaTokenClaimsChecksum`, and `ServiceTexts` gains a
+  function for it, also `GatewayMediaTokenClaimsChecksum` (protocol#314).
 
 ### Changed
 
@@ -353,6 +356,22 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other. A text a
   model is given carries none, and the client does not send it again but with a
   renewed credential (protocol#303).
+- **Breaking:** the client makes the address a player is given, and it opens one
+  file (protocol#314). `Auth.MediaUrlAsync(resourceId, checksum)` takes the
+  place of `Auth.MediaTokenAsync(resourceId)`, and
+  `HttpTransport.GetMediaUrlAsync` that of `HttpTransport.GetMediaTokenAsync`.
+  `IAuthNamespace` has the new one, which a class of a caller's own that
+  implements it must have too. It gives a `MediaUrl`, whose `Url` opens the file
+  of the resource that has that checksum, for an image, a media player or a
+  download link, which are given an address and nothing else. The address is
+  good for its `ExpiresInSeconds`, counted from when it was asked for. A media
+  token opened every file of its resource, and the caller wrote the address it
+  went in. `MediaTokenRequest` requires a `Checksum`, and `MediaTokenResponse`
+  an `ExpiresInSeconds`. It needs a gateway of the same Protocol: the answer of
+  an earlier one is refused.
+- The sdk conformance driver takes `media-url` in place of `media-token`, for
+  Protocol's `sdk/wire/media-url`, and `ConformanceStepBackendBackend` gains
+  `AddressOpened` (protocol#314).
 - `Mark.Delegate` and `Yield.Delegate` are told how their job goes, and ask for
   its status on no timer (protocol#309). They read `job:announce` beside the
   frames a worker sends, so a job's end is learned though the frame that said it

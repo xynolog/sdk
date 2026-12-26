@@ -392,7 +392,8 @@ let run mode env =
       raise (Misuse "close the client before reopening");
     stopping := false;
     persist := field "persist" input = `Bool true;
-    let base = Uri.of_string (string "baseUrl" input) in
+    let gateway = string "baseUrl" input in
+    let base = Uri.of_string gateway in
     if Uri.scheme base <> Some "http" then
       raise (Misuse "the wire driver expects the harness HTTP proxy");
     let net = Eio.Stdenv.net env in
@@ -469,7 +470,8 @@ let run mode env =
             Xynolog.Client.connect ~client_timing:timing.client
               ~transport_timing:timing.transport ?telemetry
               ?persistence:(if !persist then Some kept_for else None)
-              ~sw ~clock ~session ~client_id ~key ~call ~global ~on_event ()
+              ~sw ~clock ~session ~client_id ~key ~gateway ~call ~global
+              ~on_event ()
           in
           let _release =
             Xynolog.Client.errors facade
@@ -486,7 +488,7 @@ let run mode env =
       | Wire ->
           let http =
             H.make ?telemetry ~clock ~session ~timing:timing.transport ~key
-              ~on_error ~call ()
+              ~on_error ~gateway ~call ()
           in
           let connect =
             S.authenticated
@@ -1096,11 +1098,12 @@ let run mode env =
     | "current-user" -> ok (received (H.current_user (get_client ()).http))
     | "protected-resource-metadata" ->
         ok (received (H.protected_resource_metadata (get_client ()).http))
-    | "media-token" ->
+    | "media-url" ->
         ok
-          (received
-             (H.media_token (get_client ()).http
-                (resource_of_name (string "resource" input))))
+          (Xynolog.Records.Media_url.to_json
+             (H.media_url (get_client ()).http
+                (resource_of_name (string "resource" input))
+                ~checksum:(string "checksum" input)))
     | "graph" ->
         ok
           (received

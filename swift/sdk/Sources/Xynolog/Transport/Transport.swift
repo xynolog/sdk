@@ -32,7 +32,9 @@ public protocol Transport: Sendable {
 }
 public protocol GatewayOperations: Sendable {
   func getCurrentUser() async throws -> UserResponse
-  func getMediaToken(_ resource: ResourceId) async throws -> MediaTokenResponse
+  /// An address that opens, by itself, the one file of `resource` that has `checksum`. Each call
+  /// asks the gateway for a new one.
+  func getMediaUrl(_ resource: ResourceId, checksum: String) async throws -> MediaUrl
   func getProtectedResourceMetadata() async throws -> ProtectedResourceMetadata
   func healthCheck() async throws -> HealthResponse
   func getStatus() async throws -> StatusResponse

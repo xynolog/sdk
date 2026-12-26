@@ -63,7 +63,7 @@ describe('SvgDrawingCanvas — the size its picture is given', () => {
     expect(sizeGiven()).toEqual(['225', '150']);
   });
 
-  it('stays while the URL a renewed token makes is loading', () => {
+  it('stays while the address it is renewed to is loading', () => {
     const { rerender } = render(canvas('diagram', '/diagram?token=one'));
     loaded('/diagram?token=one', 225, 150);
 

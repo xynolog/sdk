@@ -71,7 +71,10 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicReference
 
 /** Where the route reads a resource: its `{id}`, the id as it is, which the rule an id is held to keeps a segment. */
-private fun GatewayRoute.pathOf(resourceId: ResourceId): String = path.replace("{id}", resourceId.value)
+internal fun GatewayRoute.pathOf(resourceId: ResourceId): String = path.replace("{id}", resourceId.value)
+
+/** Where the route reads the file of a resource that has `checksum`. */
+internal fun GatewayRoute.pathOf(resourceId: ResourceId, checksum: String): String = "${pathOf(resourceId)}?$QUERY_CHECKSUM=${encodeUriComponent(checksum)}"
 
 /** Where the route is of a conversation: its `{conversationId}`, as it is. */
 private fun GatewayRoute.pathOf(conversationId: ConversationId): String = path.replace("{conversationId}", conversationId.value)
@@ -320,10 +323,8 @@ private class Form(text: JsonObject, private val files: List<FilePart>, private 
 }
 
 /** Where a resource's bytes are read: its display's, or, given `checksum`, those of its representation that has it. */
-private fun bytesPathOf(resourceId: ResourceId, checksum: String?): String {
-    val path = GET_RESOURCE_REPRESENTATION.pathOf(resourceId)
-    return if (checksum == null) path else "$path?$QUERY_CHECKSUM=${encodeUriComponent(checksum)}"
-}
+private fun bytesPathOf(resourceId: ResourceId, checksum: String?): String =
+    if (checksum == null) GET_RESOURCE_REPRESENTATION.pathOf(resourceId) else GET_RESOURCE_REPRESENTATION.pathOf(resourceId, checksum)
 
 /** What a read asks, as its bus log line shows it: the resource, the checksum of the representation asked for by it, and which of the resource's parts when not its bytes whole. */
 private fun asked(resourceId: ResourceId, checksum: String?, part: String?): JsonObject = JsonObject(

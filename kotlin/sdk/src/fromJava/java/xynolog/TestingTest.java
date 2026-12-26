@@ -46,6 +46,7 @@ import xynolog.transport.Frame;
 import xynolog.transport.PendingReply;
 import xynolog.transport.ResourceHold;
 import xynolog.types.Binary;
+import xynolog.types.MediaUrl;
 import xynolog.types.ResourceRepresentation;
 
 /**
@@ -158,8 +159,11 @@ final class TestingTest {
         assertEquals(8, content.getCalls().size());
 
         StubGateway gateway = new StubGateway();
-        assertThrows(ExecutionException.class, () -> gateway.getMediaTokenFuture(resource).get(10, SECONDS));
-        assertEquals(List.of("getMediaToken res-1"), gateway.getCalls());
+        assertThrows(ExecutionException.class, () -> gateway.getMediaUrlFuture(resource, "9f86d081").get(10, SECONDS));
+        MediaUrl address = MediaUrl.builder("http://kb.test/the-picture", 90).build();
+        gateway.mediaUrl(address);
+        assertEquals(address, gateway.getMediaUrlFuture(resource, "60303ae2").get(10, SECONDS));
+        assertEquals(List.of("getMediaUrl res-1 9f86d081", "getMediaUrl res-1 60303ae2"), gateway.getCalls());
 
         FaultyTransport transport = new FaultyTransport(ChannelsKt.getBRIDGED_CHANNELS());
         transport.emitFuture("beckon:sparkle", object("annotationId", "ann-1"), resource, null).get(10, SECONDS);

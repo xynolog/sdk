@@ -1,7 +1,7 @@
 /**
  * useResourceContent is bring-your-own-client.
  *
- * The hook follows the useResourceLoader/useMediaToken convention:
+ * The hook follows the useResourceLoader/useMediaUrl convention:
  * client-first (`null` → idle), NO providers required, and errors are
  * RETURNED, never toasted — the host decides chrome. Real decodeWithCharset
  * over encoded bytes (no core mocks).
@@ -96,7 +96,7 @@ describe('useResourceContent — bring-your-own-client, no providers', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('enabled=false fetches nothing (the binary/media-token path)', () => {
+  it('enabled=false fetches nothing (a view that loads by address)', () => {
     const { result } = renderHook(() =>
       useResourceContent(client, RID, resource, false),
     );
@@ -257,7 +257,7 @@ describe('useResourceContent — every render answers for its own inputs', () =>
   // The other side of "an outcome answers for the inputs it was fetched for":
   // when the SAME inputs come back, the text already fetched for them is still
   // the answer. It is served at once and refreshed behind, rather than blanked
-  // for a round trip — text does not expire the way a media token does.
+  // for a round trip — text does not end the way an address does.
   it('re-enabling for the same inputs serves the fetched content at once, and refetches', async () => {
     mockResourceRepresentation.mockResolvedValueOnce({
       data: utf8('first'),

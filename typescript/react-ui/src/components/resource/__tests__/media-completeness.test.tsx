@@ -66,7 +66,9 @@ function makeResource(
     created: '2024-01-01T00:00:00Z',
     entityTypes: [],
     archived: false,
-    representations: [{ mediaType, byteSize: 10, rel: 'display' }],
+    representations: [
+      { mediaType, byteSize: 10, rel: 'display', checksum: 'c0ffee' },
+    ],
     content,
   };
 }

@@ -10,6 +10,7 @@
  * event a browser would.
  */
 import { resourceId } from '@xynolog/core';
+import type { IGatewayOperations } from '@xynolog/core';
 import type { XynologSession } from '@xynolog/sdk';
 import { createTestSession, stubGateway } from '@xynolog/sdk/testing';
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -18,6 +19,7 @@ import '@testing-library/jest-dom';
 import type { AnnotationUIState } from '../../../types/annotation-props';
 import { AnnotateView } from '../AnnotateView';
 import { BrowseView } from '../BrowseView';
+import { ResourceViewer } from '../ResourceViewer';
 import {
   englishTranslationManager,
   renderInEnglish,
@@ -25,9 +27,13 @@ import {
 import { testTiming } from '../../../__tests__/test-timing';
 
 const RESOURCE = resourceId('res-1');
-/** The picture's URL, and the one its renewed token makes. */
-const FIRST = 'http://gateway.test/api/resources/res-1?token=one';
-const RENEWED = 'http://gateway.test/api/resources/res-1?token=two';
+const CHECKSUM = 'c0ffee';
+const address = (token: string) =>
+  `http://gateway.test/api/resources/res-1?checksum=${CHECKSUM}&token=${token}`;
+/** The picture's address, the one it is renewed to, and the one its download is given. */
+const FIRST = address('one');
+const RENEWED = address('two');
+const DOWNLOAD = address('download');
 
 const NO_ANNOTATIONS = {
   highlights: [],
@@ -49,14 +55,15 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-/** A session whose gateway mints the media token `tok-1`. */
-function testSession(): XynologSession {
+/** A session whose gateway gives each file the address `DOWNLOAD`. */
+function testSession(
+  getMediaUrl = vi
+    .fn<IGatewayOperations['getMediaUrl']>()
+    .mockResolvedValue({ url: DOWNLOAD, expiresInSeconds: 3600 }),
+): XynologSession {
   const { session, client } = createTestSession({
     ...testTiming,
-    gateway: {
-      ...stubGateway(),
-      getMediaToken: vi.fn().mockResolvedValue({ token: 'tok-1' }),
-    },
+    gateway: { ...stubGateway(), getMediaUrl },
   });
   cleanups.push(() => client.dispose());
   return session;
@@ -78,6 +85,7 @@ const VIEWS = [
         translationManager={englishTranslationManager}
         content={content}
         mimeType="image/tiff"
+        checksum={CHECKSUM}
         resourceUri={RESOURCE}
         annotations={NO_ANNOTATIONS}
         annotateMode={false}
@@ -94,6 +102,7 @@ const VIEWS = [
         translationManager={englishTranslationManager}
         content={content}
         mimeType="image/tiff"
+        checksum={CHECKSUM}
         resourceUri={RESOURCE}
         annotations={NO_ANNOTATIONS}
         uiState={UI_STATE}
@@ -122,17 +131,14 @@ describe.each(VIEWS)(
       expect(screen.getByText(says)).toBeInTheDocument();
       expect(
         await screen.findByRole('link', { name: 'Download File' }),
-      ).toHaveAttribute(
-        'href',
-        `${session.client.baseUrl}/api/resources/res-1?token=tok-1`,
-      );
+      ).toHaveAttribute('href', DOWNLOAD);
       expect(picture()).not.toBeInTheDocument();
       expect(toolbar()).not.toBeInTheDocument();
     });
 
-    // A refused token fails a load as surely as a type the browser does not
-    // decode, and nothing says which it was. So the next URL is tried.
-    it('is tried again when its token is renewed', () => {
+    // An address that has ended fails a load as surely as a type the browser
+    // does not decode, and nothing says which it was. So the next is tried.
+    it('is tried again when its address is renewed', () => {
       const session = testSession();
       const { rerender } = renderInEnglish(view({ content: FIRST, session }));
       fireEvent.error(picture()!);
@@ -174,5 +180,40 @@ describe.each(VIEWS)(
         await screen.findByRole('link', { name: 'Download File' }),
       ).toBeInTheDocument();
     });
+  },
+);
+
+// The viewer reads the checksum from its resource's display, whichever view it mounts.
+it.each([false, true])(
+  'the viewer offers the download of the display, with annotating on: %s',
+  async (annotateMode) => {
+    const getMediaUrl = vi
+      .fn<IGatewayOperations['getMediaUrl']>()
+      .mockResolvedValue({ url: DOWNLOAD, expiresInSeconds: 3600 });
+    renderInEnglish(
+      <ResourceViewer
+        translationManager={englishTranslationManager}
+        resource={{
+          '@context': 'https://www.w3.org/ns/activitystreams',
+          '@id': RESOURCE,
+          name: 'A picture',
+          archived: false,
+          representations: [
+            { mediaType: 'image/tiff', rel: 'source', checksum: 'decaf' },
+            { mediaType: 'image/tiff', rel: 'display', checksum: CHECKSUM },
+          ],
+          content: FIRST,
+        }}
+        annotations={NO_ANNOTATIONS}
+        session={testSession(getMediaUrl)}
+        annotateMode={annotateMode}
+      />,
+    );
+    fireEvent.error(picture()!);
+
+    expect(
+      await screen.findByRole('link', { name: 'Download File' }),
+    ).toHaveAttribute('href', DOWNLOAD);
+    expect(getMediaUrl.mock.calls).toEqual([[RESOURCE, CHECKSUM]]);
   },
 );

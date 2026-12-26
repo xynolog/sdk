@@ -309,6 +309,15 @@ release that fails is reported on `Transport.errors` and never changes the
 upload's outcome. A stream retained
 beyond its callback refuses further reads.
 
+An `<img>`, a media player, a PDF viewer or a download link is given an address
+and nothing else. `Auth.mediaUrl auth resource checksum` asks the gateway for a
+media token and gives a `MediaUrl`: `mediaUrlUrl`, an address under the client's
+base URL that opens the one file of the resource with that
+`representationChecksum`, and `mediaUrlExpiresInSeconds`, how long it is good
+for, counted from when it was asked for. Whoever holds the address can read the
+file until then. Each call asks for a new address and none is kept, so a program
+gives its player another before the last one ends.
+
 ## Eight verbs
 
 The Haskell client implements the

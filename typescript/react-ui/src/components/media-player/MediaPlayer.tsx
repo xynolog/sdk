@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import './MediaPlayer.css';
 
 interface MediaPlayerProps {
-  /** The recording's URL, made anew each time its media token is renewed. */
+  /** The recording's address, another each time it is renewed. */
   src: string;
   /** Says that the browser does not play the recording, or was not given it. */
   onLoadError: () => void;

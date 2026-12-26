@@ -3,7 +3,8 @@
    a GatewayRoute named for its operationId, with its method and path; the
    media types each sends and answers with, stated only where it has a body;
    each header it is asked with and each it answers with; each query
-   parameter; the members of each upload, by the name each is sent under; and the client secret form, its fixed
+   parameter, a credential's by its security scheme; the members of each
+   upload, by the name each is sent under; and the client secret form, its fixed
    members as they are and the others the account's. And the Archivist's
    operations as ArchivistRoutes, beside which is how long a caller waits for
    the Archivist ([Archivist_routes.waits]), a constant of whole seconds
@@ -292,9 +293,16 @@ let file (spec : Spec.t) (m : Model.t) =
                  headers "GatewayResponseHeader"
                    ~doc:"Each header the gateway's operations answer with."
                    m.answered;
-                 headers "GatewayQueryParameter"
-                   ~doc:"Each query parameter the gateway's operations take."
-                   m.queried;
+                 namespace "GatewayQueryParameter"
+                   ~doc:
+                     "Each query parameter the gateway's operations take, a \
+                      credential's by its security scheme."
+                   (List.map
+                      (fun (called, name) ->
+                        constant
+                          (uncapitalized (Text.pascal called))
+                          (S.String name))
+                      (Model.query_parameters m));
                ]
               @ List.map upload_fields m.uploads
               @ [ client_secret_form m; given_text_format m ]);

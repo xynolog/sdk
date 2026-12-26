@@ -325,7 +325,8 @@ let controlled () =
               ~transport_timing:Client_timing.transport_defaults ~sw ~clock
               ~session ~client_id:"clock-test"
               ~key:(fun () -> "clock-key")
-              ~call ~global:[] ~on_event:ignore ()
+              ~gateway:Unread_gateway.address ~call ~global:[] ~on_event:ignore
+              ()
           in
           (cleanup := fun () -> Client.close client);
           let bus = Client.subscription client in
@@ -422,7 +423,8 @@ let controlled () =
               ~key:(fun () ->
                 incr serial;
                 "clock-" ^ string_of_int !serial)
-              ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+              ~gateway:Unread_gateway.address ~call
+              ~global:Bus_registry.bridged_channels ~on_event:ignore ()
           in
           (cleanup := fun () -> Client.close client);
           let resource =
@@ -490,7 +492,8 @@ let controlled () =
               ~transport_timing:Client_timing.transport_defaults ~sw ~clock
               ~session ~client_id:"clock-test"
               ~key:(fun () -> "clock-request")
-              ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+              ~gateway:Unread_gateway.address ~call
+              ~global:Bus_registry.bridged_channels ~on_event:ignore ()
           in
           (cleanup :=
              fun () ->
@@ -532,7 +535,7 @@ let controlled () =
             Http_wire.make ~timing:Client_timing.transport_defaults ~clock
               ~session
               ~key:(fun () -> "clock-test")
-              ~on_error:ignore ~call ()
+              ~on_error:ignore ~gateway:Unread_gateway.address ~call ()
           in
           Fiber.fork_daemon ~sw (fun () ->
               (try
@@ -623,7 +626,7 @@ let controlled () =
                    ~clock
                    ~service:(smelter_account ~clock grant)
                    ~key:(fun () -> "agent-key")
-                   ~call ()
+                   ~gateway:Unread_gateway.address ~call ()
                with
               | Ok agent ->
                   Agent.close agent;
@@ -662,7 +665,7 @@ let controlled () =
               Agent.sign_in ~timing:Client_timing.transport_defaults ~sw ~clock
                 ~service
                 ~key:(fun () -> "agent-key")
-                ~call ()
+                ~gateway:Unread_gateway.address ~call ()
             with
             | Ok agent -> agent
             | Error _ -> Alcotest.fail "the agent did not sign in"
@@ -1311,7 +1314,8 @@ let session_unit startup () =
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock
       ~session:credentials ~client_id:"test"
       ~key:(fun () -> "test")
-      ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+      ~gateway:Unread_gateway.address ~call
+      ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
   let module S = State_units.Session in
   let unit =
@@ -1382,6 +1386,7 @@ let claims_over ~sw ~clock ?timeout_ms ?commit_timeout_ms ?commit_again_ms
       ~key:(fun () ->
         incr serial;
         "claims-" ^ string_of_int !serial)
+      ~gateway:Unread_gateway.address
       ~call:(fun ~sw ~meth ~path ~query ~headers ~body ->
         let body = Eio.Buf_read.(take_all (of_flow ~max_size:max_int body)) in
         let channel =
@@ -1547,7 +1552,8 @@ let followed ?(delegate = mark_delegated) ?(early = []) ~status check =
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
       ~client_id:"follow-test"
       ~key:(fun () -> "follow-key")
-      ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+      ~gateway:Unread_gateway.address ~call
+      ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
   let failure = ref None and reports = ref [] in
   let _release =
@@ -1833,7 +1839,7 @@ let query_refused () =
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
       ~client_id:"query"
       ~key:(fun () -> "query-1")
-      ~call:(Testing.call testing)
+      ~gateway:Unread_gateway.address ~call:(Testing.call testing)
       ~global:
         Bus_registry.
           [
@@ -3494,7 +3500,7 @@ let asking operation ~reply ask =
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
       ~client_id:"asking"
       ~key:(fun () -> "asking-1")
-      ~call:(Testing.call testing)
+      ~gateway:Unread_gateway.address ~call:(Testing.call testing)
       ~global:(Bus.reply_channels_for operation)
       ~on_event:ignore ()
   in
@@ -3674,7 +3680,7 @@ let wire_request_case file () =
       ~key:(fun () ->
         incr serial;
         "cases-" ^ string_of_int !serial)
-      ~call:(Testing.call testing)
+      ~gateway:Unread_gateway.address ~call:(Testing.call testing)
       ~global:
         (List.concat_map
            (fun (name, _, _, _) ->
@@ -3777,7 +3783,8 @@ let received_traceless () =
         ~transport_timing:Client_timing.transport_defaults ~telemetry ~sw ~clock
         ~session ~client_id:"received"
         ~key:(fun () -> "received-1")
-        ~call:(Testing.call testing) ~global:Bus_registry.bridged_channels
+        ~gateway:Unread_gateway.address ~call:(Testing.call testing)
+        ~global:Bus_registry.bridged_channels
         ~on_event:(function
           | Ok (Wire_stream.Frame { route; trace; _ })
             when route.channel = channel ->
@@ -3928,6 +3935,7 @@ let scripted_session ~sw ~clock ~handed ?persistence
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock
       ~session:credentials ~client_id:"kb-a"
       ~key:(fun () -> "key")
+      ~gateway:Unread_gateway.address
       ~call:(Testing.call ~content transport)
       ?persistence ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
@@ -4561,6 +4569,7 @@ let client_errors_kept () =
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
       ~client_id:"client-a"
       ~key:(fun () -> "key")
+      ~gateway:Unread_gateway.address
       ~call:(Testing.call ~content transport)
       ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
@@ -4712,8 +4721,8 @@ let describe_refused () =
         ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
         ~client_id:"kb-a"
         ~key:(fun () -> "key")
-        ~call:(Testing.call transport) ~global:Bus_registry.bridged_channels
-        ~on_event:ignore ()
+        ~gateway:Unread_gateway.address ~call:(Testing.call transport)
+        ~global:Bus_registry.bridged_channels ~on_event:ignore ()
     in
     Fun.protect
       ~finally:(fun () ->

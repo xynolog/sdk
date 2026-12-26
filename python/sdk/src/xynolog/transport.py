@@ -37,7 +37,7 @@ from xynolog.types import (
     GetAnnotationsResponse,
     GetResourceResponse,
     HealthResponse,
-    MediaTokenResponse,
+    MediaUrl,
     ProducedBytes,
     ProtectedResourceMetadata,
     PutBinaryRequest,
@@ -494,8 +494,8 @@ class GatewayOperations(Protocol):
         """Who the gateway says this token is."""
         ...
 
-    async def get_media_token(self, resource_id: ResourceId) -> MediaTokenResponse:
-        """A token that lets a browser fetch one resource's bytes."""
+    async def get_media_url(self, resource_id: ResourceId, checksum: str) -> MediaUrl:
+        """An address that opens one file of a resource by itself, the one that has `checksum`, and how long it is good for."""
         ...
 
     async def get_protected_resource_metadata(self) -> ProtectedResourceMetadata:

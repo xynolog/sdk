@@ -270,7 +270,7 @@ the coming release's, and gathers its changes as they land.
 - `@xynolog/react-ui` plays audio and video in the browser's own player, by its
   new `AudioBrowseRenderer` and `VideoBrowseRenderer`. One the browser does not
   play still gets its type and its download. The player goes on from its place,
-  at its speed, when its media token is renewed. Nothing there marks a span yet:
+  at its speed, when its address is renewed. Nothing there marks a span yet:
   `defaultAnnotateRenderers` has no entry for either, and a host's
   `annotateRenderers` may give one.
 - `ResourceViewer` opens for reading what it has nothing to annotate with,
@@ -408,6 +408,46 @@ the coming release's, and gathers its changes as they land.
   `TransportError` coded `conflict`, its `details` a `status` of 409, as they
   do at a gateway, and nothing of that upload is stored. A test that uploads
   twice gives each upload a `storageUri` of its own.
+- **Breaking:** what is given an address and nothing else, such as an image, a
+  player or a download link, is given one that opens one file (protocol#314).
+  `auth.mediaUrl(resourceId, checksum)` takes the place of
+  `auth.mediaToken(resourceId)`, and `getMediaUrl` that of `getMediaToken` in
+  `IGatewayOperations`, so a class of yours that implements it must have it.
+  Each gives a `MediaUrl`. Its `url` is the whole address, where a caller
+  joined the token to a path itself. Its `expiresInSeconds` is how long the
+  address opens the file, counted from when it was asked for. The `checksum` is
+  the one the file's `Representation` states. The gateway must be of the same
+  Protocol: a `MediaTokenRequest` and a `GatewayMediaTokenClaims` now require a
+  `checksum`, and a `MediaTokenResponse` an `expiresInSeconds`, so an earlier
+  gateway's answer is refused. `service-texts` gains `gatewayMediaTokenClaimsChecksum`. The sdk
+  conformance driver's `media-url` takes the place of its `media-token`, for
+  Protocol's `sdk/wire/media-url`, and `ConformanceStepBackendBackend` gains
+  `'address-opened'`.
+- **Breaking:** `useMediaToken` and `mediaUrl` are gone from
+  `@xynolog/react-ui`, and `useMediaUrl(client, id, checksum)` takes the place
+  of the two (protocol#314). The type `UseMediaUrlResult` takes the place of
+  `UseMediaTokenResult`. A caller passes the hook the `checksum` of the
+  representation it shows, which for the display is
+  `getPrimaryRepresentation(resource)?.checksum`, and gets `{ url, loading }`:
+  `url` is the address to give an `<img>` or a player, as it is. Without a
+  checksum nothing is asked, and there is no `url`. The address is renewed in
+  time, one good for an hour after 55 minutes, and an ask that failed is made
+  again ten seconds later.
+- **Breaking:** `DownloadFileLink`, `BrowseView` and `AnnotateView` of
+  `@xynolog/react-ui` have a `checksum` prop, which a program that mounts one
+  must give (protocol#314): the `checksum` of the file the download link
+  offers, or `undefined`, and then the link stays disabled. `ResourceViewer`
+  and `ResourceViewerPage` read it from the resource.
+- The content that `ResourceViewer`, `BrowseView` and `AnnotateView` of
+  `@xynolog/react-ui` are given may be `undefined`: what could not be had, such
+  as that of a picture with no address. They then show the type and its
+  download, as for a type with no viewer. A text with nothing in it is `''`, and
+  is shown. `ResourceViewerPage` gives its viewer `undefined` for a file with no
+  address and for a text that could not be read, where it gave `''`. A program
+  that mounts one of the three itself does the same: a PDF being annotated whose
+  address is `''` now says that it failed to load, where nothing was shown. It
+  mounts it once the content has come or could not be had, since `undefined` is
+  not shown as loading.
 - `mark.delegate` and `yield.delegate` are told how their job goes, and ask for
   its status on no timer (protocol#309). They read `job:announce` beside the
   frames a worker sends, so a job's end is learned though the frame that said it

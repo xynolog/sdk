@@ -37,9 +37,8 @@ import type {
 import { useObservable } from '@xynolog/react-ui';
 import { JobCancelledError } from '@xynolog/sdk';
 import { useResourceContent } from '../../../hooks/useResourceContent';
-import { useMediaToken } from '../../../hooks/useMediaToken';
+import { useMediaUrl } from '../../../hooks/useMediaUrl';
 import { useEngines } from '../../../hooks/useEngines';
-import { mediaUrl } from '../../../lib/media-url';
 import { useToast } from '../../../components/Toast';
 import { useOutcomeToasts } from '../../../hooks/useOutcomeToasts';
 import { useGenerationArrival } from '../../../hooks/useGenerationArrival';
@@ -230,10 +229,11 @@ export function ResourceViewerPage({
     useResourceAnnotations();
 
   // The view the viewer mounts decides what the page loads: decoded text for a
-  // text view, a media-token URL for every other view, and nothing for a
+  // text view, the file's address for every other view, and nothing for a
   // type with no preview — that fallback reads no content, and its download
-  // link mints its own token. A registry miss has no preview either, and nor
-  // has a resource with no display: BrowseView and AnnotateView read it alike.
+  // link asks for its own address. A registry miss has no preview either, and
+  // nor has a resource with no display: BrowseView and AnnotateView read it
+  // alike.
   const resourceMediaType = getPrimaryMediaType(resource);
 
   // Toolbar prefs: the POLICY layer. The page owns the Browser's global-toolbar
@@ -259,32 +259,36 @@ export function ResourceViewerPage({
     if (contentError) showError('Failed to load resource representation');
   }, [contentError, showError]);
 
-  // A null client mints nothing: only a view that loads by URL needs a token.
-  const { token: mediaToken, loading: mediaTokenLoading } = useMediaToken(
+  // A null client asks for nothing: only a view that loads by address needs one.
+  const { url: mediaUrl, loading: mediaUrlLoading } = useMediaUrl(
     contentSource === 'media-url' ? (xynolog ?? null) : null,
     rUri,
+    getPrimaryRepresentation(resource)?.checksum,
   );
 
-  const tokenUrl = mediaUrl(xynolog, rUri, mediaToken);
-
   // Each source says what the view reads, whether it is still arriving, and
-  // whether the view has it. Loaded is a fact of the source — the text landed,
-  // the URL exists, there is nothing to load — never inferred from a non-empty
-  // string, which answers "never" for a zero-byte document and for a view that
-  // reads no content.
+  // whether the view has it. What could not be had is handed on as
+  // `undefined`, which the view has a fallback for. Loaded is a fact of the
+  // source: the text landed, the URL exists, or there is nothing to load. It is
+  // never inferred from a non-empty string, which answers "never" for a
+  // zero-byte document and for a view that reads no content.
   const loadedBy: Record<
     ContentSource,
-    { content: string; contentLoading: boolean; contentLoaded: boolean }
+    {
+      content: string | undefined;
+      contentLoading: boolean;
+      contentLoaded: boolean;
+    }
   > = {
     text: {
-      content: textContent ?? '',
+      content: textContent,
       contentLoading: textLoading,
       contentLoaded: textContent !== undefined,
     },
     'media-url': {
-      content: tokenUrl ?? '',
-      contentLoading: mediaTokenLoading,
-      contentLoaded: tokenUrl !== undefined,
+      content: mediaUrl,
+      contentLoading: mediaUrlLoading,
+      contentLoaded: mediaUrl !== undefined,
     },
     none: { content: '', contentLoading: false, contentLoaded: true },
   };

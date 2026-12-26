@@ -624,11 +624,15 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 None => panic!("a client with a gateway has auth"),
             }
         }),
-        ("auth", "mediaToken") => {
+        ("auth", "mediaUrl") => {
             let resource_id = args.text("resourceId");
+            let checksum = args.text("checksum");
             go!(async move {
                 match &client.auth {
-                    Some(auth) => auth.media_token(&as_id(&resource_id)).await.map(|_| ()),
+                    Some(auth) => auth
+                        .media_url(&as_id(&resource_id), &checksum)
+                        .await
+                        .map(|_| ()),
                     None => panic!("a client with a gateway has auth"),
                 }
             })
@@ -796,19 +800,17 @@ fn content_call(call: &ContentCall) -> (&'static str, Value) {
 
 /// The gateway double's record of a call, as the table names and states it.
 fn gateway_call(call: &str) -> (&'static str, Value) {
-    let (operation, of) = match call.split_once(' ') {
-        Some((operation, resource_id)) => (operation, json!({ "resourceId": resource_id })),
-        None => (call, json!({})),
-    };
-    let named = match operation {
-        "get_current_user" => "getCurrentUser",
-        "get_media_token" => "getMediaToken",
-        "get_protected_resource_metadata" => "getProtectedResourceMetadata",
-        "health_check" => "healthCheck",
-        "get_status" => "getStatus",
-        other => panic!("the gateway double recorded {other}, which the table does not name"),
-    };
-    (named, of)
+    match call.split(' ').collect::<Vec<_>>()[..] {
+        ["get_current_user"] => ("getCurrentUser", json!({})),
+        ["get_media_url", resource_id, checksum] => (
+            "getMediaUrl",
+            json!({ "resourceId": resource_id, "checksum": checksum }),
+        ),
+        ["get_protected_resource_metadata"] => ("getProtectedResourceMetadata", json!({})),
+        ["health_check"] => ("healthCheck", json!({})),
+        ["get_status"] => ("getStatus", json!({})),
+        _ => panic!("the gateway double recorded {call}, which the table does not name"),
+    }
 }
 
 /// What a row goes through names: a channel, or a call.

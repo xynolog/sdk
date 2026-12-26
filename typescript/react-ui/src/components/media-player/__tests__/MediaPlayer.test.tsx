@@ -1,6 +1,6 @@
 /**
- * A player across a change of its address, which is made anew each time its
- * token is renewed.
+ * A player across a change of its address, which is another each time it is
+ * renewed.
  *
  * jsdom plays nothing, so `engine` stands in for the browser, with what HTML's
  * media element load algorithm does when an element is given an address: it
@@ -12,8 +12,10 @@ import { fireEvent, render } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { AudioPlayer, VideoPlayer } from '../MediaPlayer';
 
-const FIRST = 'http://gateway.test/api/resources/res-1?token=one';
-const RENEWED = 'http://gateway.test/api/resources/res-1?token=two';
+const FIRST =
+  'http://gateway.test/api/resources/res-1?checksum=c0ffee&token=one';
+const RENEWED =
+  'http://gateway.test/api/resources/res-1?checksum=c0ffee&token=two';
 
 const player = () =>
   document.querySelector<HTMLMediaElement>('.xynolog-media-player')!;

@@ -526,8 +526,8 @@ var calls = map[string]call{
 		_ = c.Conversation.EndRun(ctx, a.cid("conversationId"), a.runID("runId"), api.RunEnd(a.text("outcome")), optional[string](a, "reason"), a.instrument())
 	},
 	"auth.me": func(ctx context.Context, c *xynolog.Client, a args) { _, _ = c.Auth.Me(ctx) },
-	"auth.mediaToken": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _ = c.Auth.MediaToken(ctx, a.rid("resourceId"))
+	"auth.mediaUrl": func(ctx context.Context, c *xynolog.Client, a args) {
+		_, _ = c.Auth.MediaUrl(ctx, a.rid("resourceId"), a.text("checksum"))
 	},
 	"auth.protectedResourceMetadata": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Auth.ProtectedResourceMetadata(ctx)
@@ -801,6 +801,7 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 		given := map[string]any{}
 		if !made.Resource.IsZero() {
 			given["resourceId"] = made.Resource.String()
+			given["checksum"] = made.Checksum
 		}
 		if made.Operation != named {
 			t.Fatalf("%s: called %s of the gateway, the row says %s", why, made.Operation, named)

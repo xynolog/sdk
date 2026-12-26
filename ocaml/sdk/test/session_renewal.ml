@@ -518,7 +518,8 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
       ~transport_timing:Xynolog.Client_timing.transport_defaults ~sw ~clock
       ~session:credentials ~client_id:"test"
       ~key:(fun () -> "test")
-      ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+      ~gateway:Unread_gateway.address ~call
+      ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
   let module S = State_units.Session in
   let told = ref None in
@@ -625,7 +626,7 @@ let who_am_i_sent_once_more () =
     let http =
       Http_wire.make ~timing ~clock ~session
         ~key:(fun () -> "key")
-        ~on_error:ignore
+        ~on_error:ignore ~gateway:Unread_gateway.address
         ~call:(fun ~sw:_ ~meth ~path ~query:_ ~headers:_ ~body:_ ->
           Alcotest.(check (pair string string))
             "who the token is" ("GET", "/api/users/me") (meth, path);

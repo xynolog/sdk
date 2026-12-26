@@ -199,15 +199,62 @@ describe('HttpTransport — HTTP wire shape', () => {
       );
     });
 
-    test('getMediaToken posts resourceId to /api/tokens/media', async () => {
-      vi.mocked(mockKy.post).mockReturnValue({
-        text: vi.fn().mockResolvedValue(JSON.stringify({ token: 'media-tok' })),
-      } as never);
-      await transport.getMediaToken(testResourceId);
-      expect(mockKy.post).toHaveBeenCalledWith(
-        `${testBaseUrl}/api/tokens/media`,
-        expect.objectContaining({ json: { resourceId: testResourceId } }),
+    /** The gateway's answers, one for each time it is asked for a media token. */
+    const mints = (...answers: { token: string; expiresInSeconds: number }[]) =>
+      answers.forEach((answer) =>
+        vi.mocked(mockKy.post).mockReturnValueOnce({
+          text: vi.fn().mockResolvedValue(JSON.stringify(answer)),
+        } as never),
       );
+
+    test('getMediaUrl posts the resource and the checksum to /api/tokens/media', async () => {
+      mints({ token: 'media-tok', expiresInSeconds: 90 });
+
+      await transport.getMediaUrl(testResourceId, 'c0ffee');
+
+      expect(vi.mocked(mockKy.post).mock.calls).toEqual([
+        [
+          `${testBaseUrl}/api/tokens/media`,
+          {
+            json: { resourceId: testResourceId, checksum: 'c0ffee' },
+            headers: {},
+          },
+        ],
+      ]);
+    });
+
+    test('getMediaUrl gives the address of the one file under the base URL, and how long the gateway says it is good for', async () => {
+      mints({ token: 'a&b=c+d', expiresInSeconds: 90 });
+
+      // Neither an id nor a checksum: a caller with no type checker hands over any text.
+      const made = await transport.getMediaUrl(
+        'what? 100% #1/x' as never,
+        'sha256:a&b=c d',
+      );
+
+      expect(made).toEqual({
+        url: `${testBaseUrl}/api/resources/what%3F%20100%25%20%231%2Fx?checksum=sha256%3Aa%26b%3Dc%20d&token=a%26b%3Dc%2Bd`,
+        expiresInSeconds: 90,
+      });
+    });
+
+    test('getMediaUrl asks the gateway each time, and gives each answer its own address', async () => {
+      mints(
+        { token: 'first', expiresInSeconds: 90 },
+        { token: 'second', expiresInSeconds: 45 },
+      );
+
+      const made = [
+        await transport.getMediaUrl(testResourceId, 'c0ffee'),
+        await transport.getMediaUrl(testResourceId, 'c0ffee'),
+      ];
+
+      const address = `${testBaseUrl}/api/resources/${testResourceId}?checksum=c0ffee`;
+      expect(made).toEqual([
+        { url: `${address}&token=first`, expiresInSeconds: 90 },
+        { url: `${address}&token=second`, expiresInSeconds: 45 },
+      ]);
+      expect(mockKy.post).toHaveBeenCalledTimes(2);
     });
   });
 

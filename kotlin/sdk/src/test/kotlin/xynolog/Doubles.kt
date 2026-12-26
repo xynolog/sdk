@@ -50,7 +50,7 @@ import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.HealthResponse
 import xynolog.types.Instrument
-import xynolog.types.MediaTokenResponse
+import xynolog.types.MediaUrl
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
@@ -147,9 +147,9 @@ internal class Recording :
 
     override fun getCurrentUserFuture(): CompletableFuture<UserResponse> = unasked()
 
-    override suspend fun getMediaToken(resourceId: ResourceId): MediaTokenResponse = asked("gateway", "getMediaToken", resource(resourceId))
+    override suspend fun getMediaUrl(resourceId: ResourceId, checksum: String): MediaUrl = asked("gateway", "getMediaUrl", bytes(resourceId, checksum))
 
-    override fun getMediaTokenFuture(resourceId: ResourceId): CompletableFuture<MediaTokenResponse> = unasked()
+    override fun getMediaUrlFuture(resourceId: ResourceId, checksum: String): CompletableFuture<MediaUrl> = unasked()
 
     override suspend fun getProtectedResourceMetadata(): ProtectedResourceMetadata = asked("gateway", "getProtectedResourceMetadata")
 
@@ -227,7 +227,7 @@ internal class Recording :
 
     private fun madeWith(instrument: List<Instrument>) = "instrument" to wireJson.encodeToJsonElement(ListSerializer(Instrument.serializer()), instrument)
 
-    /** What a read of a resource's bytes asks for: `checksum` too, where it is given one. */
+    /** What a read of a resource's bytes, or an address of them, asks for: `checksum` too, where it is given one. */
     private fun bytes(resourceId: ResourceId, checksum: String?) = JsonObject(resource(resourceId) + listOfNotNull(checksum?.let { "checksum" to JsonPrimitive(it) }))
 
     override suspend fun getBinary(resourceId: ResourceId, checksum: String?): ResourceRepresentation = serves ?: asked("content", "getBinary", bytes(resourceId, checksum))

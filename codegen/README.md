@@ -340,7 +340,8 @@ per language it writes:
   `media-types`, `stored`, `testing`, `required` and
   `unicode-case` groups each write the Haskell SDK's module of their own
   table, and the `gateway-http` group its secret proof, the client secret
-  form of `session/ClientSecretForm.json`.
+  form of `session/ClientSecretForm.json`, the media type of each text a
+  model is given, and the gateway's query parameters.
 - `csharp-sdk`: the C# SDK's models of the component schemas, of the
   schemas it reads beside them and of the records Protocol states in its
   tables (`Table_records`), each with its converter

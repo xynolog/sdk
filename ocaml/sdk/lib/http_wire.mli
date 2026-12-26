@@ -13,6 +13,10 @@ type failure = {
 
 exception Failed of failure
 
+val unreadable : ?status:int -> ?fault:Fault.t -> string -> failure
+(** The failure of a reply, answered with [status], that does not read as what
+    is named, and its first [fault]. *)
+
 val make :
   timing:Client_timing.transport ->
   ?telemetry:Telemetry.t ->
@@ -20,6 +24,7 @@ val make :
   session:Session.t ->
   key:(unit -> string) ->
   on_error:(failure -> unit) ->
+  gateway:string ->
   call:
     (sw:Eio.Switch.t ->
     meth:string ->
@@ -30,6 +35,11 @@ val make :
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->
   unit ->
   t
+(** [gateway] is the gateway's address, an absolute URL, which [call] sends to.
+    A slash at its end is dropped. Each request, and each address {!media_url}
+    gives, is under it: the [path] that [call] is given is the whole path of the
+    request's URL, that of [gateway] and then the operation's, percent-encoded.
+*)
 
 val subscribe :
   t ->
@@ -77,7 +87,16 @@ val health : t -> string
 val status : t -> string
 val current_user : t -> string
 val protected_resource_metadata : t -> string
-val media_token : t -> Identifiers.Resource_id.t -> string
+
+val media_url :
+  t -> Identifiers.Resource_id.t -> checksum:string -> Records.Media_url.t
+(** An address, under the gateway's own, that opens the resource's file whose
+    [checksum] this is for whoever is given it and nothing else, and how long it
+    is good for, as the gateway says it (contract/TRANSPORT-HTTP.md § An address
+    that opens one file). Each asks the gateway for a token of its own. An
+    answer that does not read as its schema fails it as [Error], with the
+    answer's status, saying its first fault. *)
+
 val graph : t -> Identifiers.Resource_id.t -> string
 val annotations : t -> Identifiers.Resource_id.t -> string
 val anchored_text : t -> Identifiers.Resource_id.t -> string

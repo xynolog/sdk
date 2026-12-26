@@ -1,73 +1,50 @@
-# Media Tokens
+# Media tokens
 
-Binary resources (images, PDFs, and any other non-text content) cannot be fetched with an `Authorization` header by browser-native elements (`<img src>`, PDF.js URL loading). Media tokens solve this without buffering entire files into the JS heap — the alternative would be `IContentTransport.getBinary` plus an `objectURL`, which forfeits progressive rendering, HTTP cache participation, and pays a main-thread decode cost on every load.
+An `<img>`, a media player, PDF.js and a download link are given an address and nothing else, so none of them can send an `Authorization` header. The address carries the credential itself: a media token, which opens one file of one resource and nothing more. [TRANSPORT-HTTP § An address that opens one file](https://github.com/xynolog/protocol/blob/main/contract/TRANSPORT-HTTP.md#an-address-that-opens-one-file) states the rules.
 
-**Media tokens preserve authentication; they don't bypass it.** Getting one requires a valid session (the `POST /api/tokens/media` call itself is authenticated). The resulting token is a *narrowed* credential — bound to one resource, time-bounded to 5 minutes — that the browser can carry on a URL where it can't carry an `Authorization` header. The split is *display vs programmatic*, not *text vs binary*: non-browser consumers (CLI, daemon, MCP server) reach binary content through `IContentTransport.getBinary` with normal `Authorization` headers, and uploads of any content type flow through `client.yield.resource(...)` and `client.yield.representation(...)` / `IContentTransport.putBinary` and `putRepresentation` with normal auth. Media tokens are read-path-only, browser-only.
-
-## What is a media token
-
-A media token is a short-lived JWT with:
-
-| Claim | Value |
-|---|---|
-| `purpose` | `'media'` |
-| `sub` | `resourceId` (scoped to exactly one resource) |
-| `iat`, `exp` | issuance, and 5 minutes after it |
-
-Signed with the first key of the gateway's `JWT_SECRET` ring, which signs nothing else: every bearer token, a person's or an agent's, is the issuer's. No gateway state — validation is pure crypto.
-
-The token is appended as a query parameter: `?token=<media-token>`. The gateway validates it on `GET /api/resources/{id}` and accepts it there in place of a Bearer token (for elements that can't send a header).
-
-### Threat model
-
-Query-string credentials end up in proxy logs, browser history, and `Referer` headers — putting a full-session access token there would be dangerous (a leak grants the attacker everything the person can do until it expires). A media token is acceptable in those places because its blast radius is tiny: 5 minutes × one specific resource. The `sub: resourceId` claim is the load-bearing safety property — a leaked token is cryptographically useless against any other resource, even one the same user could access with their session token.
-
-## Client API
+## The address
 
 ```typescript
-const { token } = await client.auth.mediaToken(resourceId);
-const url = `${client.baseUrl}/api/resources/${resourceId}?token=${token}`;
-// Pass url to <img src>, pdfjsLib.getDocument({ url }), etc.
+import { getPrimaryRepresentation } from '@xynolog/core';
+
+const checksum = getPrimaryRepresentation(resource)?.checksum;
+if (client.auth && checksum !== undefined) {
+  const { url, expiresInSeconds } = await client.auth.mediaUrl(resource['@id'], checksum);
+  // Give url to an <img>, a player, pdfjsLib.getDocument({ url }) or an <a download>.
+}
 ```
 
-`auth.mediaToken` calls `POST /api/tokens/media` with the resource ID and returns `{ token: string }`. `client.auth` is there on any client built over `HttpTransport`. The URL has to be absolute and has to carry `?token=`: a relative one resolves against the page's origin, not the gateway's.
+`checksum` is that of the representation to open: a resource can hold several files, and the address opens the one. The gateway does not look whether the resource has it: the address of a file it has not, or has no more, is a 404. `client.auth` is there on any client built with gateway operations, as one over `HttpTransport` is.
 
-## React hook
+`HttpTransport.getMediaUrl` is what makes it. It asks `POST /api/tokens/media` with the bearer token, naming the resource and the checksum, and answers with a `MediaUrl`:
 
-`useMediaToken` from `@xynolog/react-ui` is a `useState`/`useEffect` hook that refreshes on a 4-minute interval:
+- **`url`** is `<base URL>/api/resources/{id}?checksum=<checksum>&token=<token>`, whole and encoded. Give it as it is.
+- **`expiresInSeconds`** is how long it is good for, as the gateway says it. Count it from when the address was asked for.
+
+Every call asks the gateway again, and nothing is kept between calls.
+
+## While it is good
+
+A read begun before the address ends is answered whole, and the next is a 401, which not every player reports. So a program that shows a file for longer gives its player a new address in time. `renewalDelayMs` from `@xynolog/core` says how long to wait first.
+
+Whoever holds the address can read the file until it ends. Signing out does not end it. It can stand in a proxy's log or a browser's history, which is why it is no access token: it opens no other file, and lasts no longer than the gateway said.
+
+## In React
+
+`useMediaUrl` from `@xynolog/react-ui` asks for the address, and renews it for as long as the component is mounted:
 
 ```typescript
-import { useMediaToken } from '@xynolog/react-ui';
+import { useMediaUrl } from '@xynolog/react-ui';
 
-// Takes the XynologClient explicitly; pass null to skip fetching.
-const { token, loading } = useMediaToken(client, resourceId);
+const { url, loading } = useMediaUrl(client, resourceId, checksum);
 ```
 
-- The hook fetches a token on mount and then refreshes it every 4 minutes via `setInterval` — ahead of the 5-minute expiry. The 1-minute margin absorbs clock skew and request latency so a fetch in flight when the token rolls over still completes against a valid token.
-- One hook holds the token of one resource.
-- `token` is `undefined` while the first fetch is in flight, and when it failed.
+- `url` is `undefined` until the first answer, and `loading` says that it is on its way. With no client, a client with no `auth`, or no checksum, nothing is asked and `loading` is `false`.
+- An address good for an hour is renewed after 55 minutes. A renewal that fails keeps the address there was, and is tried again ten seconds later. So is a first ask that fails.
+- Each renewal gives another `url`, so what shows the file is given a new address while it shows it.
 
-`ResourceViewerPage` in `@xynolog/react-ui` calls this hook for any resource whose media type renders as `'image'` or `'pdf'` (the `render` mode `capabilitiesOf` from `@xynolog/core` reports), and its download link calls it for every resource. Callers of `ResourceViewerPage` do not manage media tokens.
+`ResourceViewerPage` calls it for what it shows by address: pictures, PDFs, audio and video. The download link calls it for a file with no viewer, or one that could not be shown. Text is read with the bearer token, by `useResourceContent`.
 
-## Data flow for binary resources
+## What needs no address
 
-```
-ResourceViewerPage
-  → useMediaToken(client, resourceId)
-      → POST /api/tokens/media  (Bearer auth, once per 4 min)
-      → { token }
-  → resourceUrl = `${baseUrl}/api/resources/${id}?token=${token}`
-  → passes resourceUrl to viewer component
-  → <img src={resourceUrl}> or pdfjsLib.getDocument({ url: resourceUrl })
-      → browser/PDF.js fetches directly, streams, no ArrayBuffer in JS
-```
-
-Text resources (`text/plain`, `text/markdown`) are fetched through `useResourceContent`, which uses the authenticated representation endpoint and decodes the response to a string. They do not use media tokens.
-
-## Why not observable stores
-
-Media tokens are intentionally not in the browse namespace's Observable caches. They are short-lived, non-domain state — there is no EventBus event for token expiry, and storing them reactively would add complexity with no benefit. An interval-based refresh in the hook is the right fit.
-
-## OpenAPI spec
-
-`POST /api/tokens/media` is specified in `protocol/specs/src/paths/create-media-token.json`. The request schema is `MediaTokenRequest` (`{ resourceId: string }`) and the response is `MediaTokenResponse` (`{ token: string }`).
+A program that can send a header reads bytes with the bearer token: `client.browse.resourceRepresentation`, and `IContentTransport.getBinary` beneath it. Uploads do too.

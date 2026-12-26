@@ -73,6 +73,7 @@ const withReference = { ...emptyAnnotations, references: [referenceOnWorld()] };
 
 const baseProps = {
   mimeType: 'text/plain',
+  checksum: 'c0ffee',
   resourceUri: resourceId('res-1'),
   annotateMode: false,
 };

@@ -333,7 +333,7 @@ final class NamespacesTest {
         assertEquals("healthCheck", called(client.getSystem().healthCheckFuture()));
         assertEquals("getStatus", called(client.getSystem().statusFuture()));
         assertEquals("getCurrentUser", called(client.getAuth().meFuture()));
-        assertEquals("getMediaToken res-1", called(client.getAuth().mediaTokenFuture(RESOURCE)));
+        assertEquals("getMediaUrl res-1 9f86d081", called(client.getAuth().mediaUrlFuture(RESOURCE, "9f86d081")));
         assertEquals("getProtectedResourceMetadata", called(client.getAuth().protectedResourceMetadataFuture()));
     }
 

@@ -61,6 +61,7 @@ function mount(
       translationManager={englishTranslationManager}
       content={content}
       mimeType={mimeType}
+      checksum="c0ffee"
       resourceUri={RESOURCE}
       annotations={{ ...NO_ANNOTATIONS, highlights }}
       annotateMode={false}

@@ -1231,6 +1231,15 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
 - **What is read is what was stored**, byte for byte, with its media type. A
   time or a URI in an answer is the text the gateway sent, and a field it sent
   as null is `None`.
+- **An address that opens one file** is for what is given an address and
+  nothing else, such as an image, a media player or a download link: it can
+  send no token of its own. The transport's `get_media_url`, which
+  `client.auth.media_url` calls, takes a resource and the `checksum` of one of
+  its files, and gives a `MediaUrl`: the `url`, and how many seconds it is good
+  for, as the gateway says, counted from when it was asked for
+  (`expires_in_seconds`). Each call asks the gateway for a new one, and a
+  program that shows a file for longer asks again before then. Whoever holds
+  the address can read the file until it ends.
 - **A streamed read** is a `ResourceRepresentationStream`: its media type,
   and its `stream`, a `ByteStream`, the bytes as they arrive, read once. Its
   holder closes it, as `async with aclosing(streamed.stream)` does however the

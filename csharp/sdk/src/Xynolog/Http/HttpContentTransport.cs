@@ -396,11 +396,16 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
 
     /// <summary>Where a resource's bytes are read: its display's, or those of the representation that has
     /// <paramref name="checksum"/>.</summary>
-    private static string BytesPath(ResourceId resource, string? checksum)
-    {
-        var path = PathOf(GatewayRoute.GetResourceRepresentation, resource);
-        return checksum is null ? path : path + "?" + GatewayQueryParameter.Checksum + "=" + Uri.EscapeDataString(checksum);
-    }
+    private static string BytesPath(ResourceId resource, string? checksum) =>
+        checksum is null ? PathOf(GatewayRoute.GetResourceRepresentation, resource) : BytesPath(GatewayRoute.GetResourceRepresentation, resource, checksum);
+
+    private static string BytesPath(GatewayRoute route, ResourceId resource, string checksum) =>
+        PathOf(route, resource) + "?" + GatewayQueryParameter.Checksum + "=" + Uri.EscapeDataString(checksum);
+
+    /// <summary>Where an address reads the bytes of the representation that has <paramref name="checksum"/>, opened by
+    /// <paramref name="token"/>, a media token for it.</summary>
+    internal static string MediaPath(ResourceId resource, string checksum, string token) =>
+        BytesPath(GatewayRoute.GetResourceRepresentationWithMediaToken, resource, checksum) + "&" + GatewayQueryParameter.MediaToken + "=" + Uri.EscapeDataString(token);
 
     /// <summary>What every sending of an upload reads of one of its files: how it opens the bytes, and the one length the
     /// upload states of them. A held file is opened as the upload begins, and states the size of that opening, which the

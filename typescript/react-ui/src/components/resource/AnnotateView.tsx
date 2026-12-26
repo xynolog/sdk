@@ -1,7 +1,13 @@
 'use client';
 
-import type { EventMap, ResourceId } from '@xynolog/core';
-import { useRef, useEffect, useCallback, useMemo } from 'react';
+import type { EventMap, RenderMode, ResourceId } from '@xynolog/core';
+import {
+  useRef,
+  useEffect,
+  useCallback,
+  useMemo,
+  type ComponentType,
+} from 'react';
 import { textOffsets } from '@xynolog/core';
 import { ANNOTATORS } from '../../lib/annotation-registry';
 import { documentPositions } from '../../lib/codemirror-logic';
@@ -12,6 +18,7 @@ import {
 } from '../../lib/text-selection-handler';
 import {
   annotateRendererOf,
+  type AnnotateMediaRendererProps,
   type AnnotateMediaRenderers,
 } from './annotate-renderers';
 import { DownloadFileLink } from './DownloadFileLink';
@@ -40,9 +47,12 @@ import type {
 export type { ClickAction, ShapeType };
 
 interface Props {
-  content: string;
+  /** The decoded text, or the file's address; `undefined` when it could not be had, and then the view shows the type and its download. A text with nothing in it is `''`. */
+  content: string | undefined;
   /** The media type of the resource's display; `undefined` when it has none, and then there is nothing to annotate. */
   mimeType: string | undefined;
+  /** The checksum of the resource's display, the file its download link offers; `undefined` when it states none, and then the link stays disabled. */
+  checksum: string | undefined;
   /** The '@id' of the shown resource — stamped as `source` on mark:requested (multi-viewer routing). */
   resourceUri: ResourceId;
   annotations: AnnotationsCollection;
@@ -82,15 +92,86 @@ export function AnnotateView(props: Props & TranslationSource) {
 }
 
 /**
- * View component for annotating resources with text selection and drawing
+ * Whether there is something to annotate, and what shows it.
+ *
+ * A mode with no renderer, in neither the defaults nor the override, gets no
+ * annotating surface. That is every type with no preview and every registry
+ * miss (both read as 'none'), and the browse side answers them the same way,
+ * with its own no-preview fallback. Annotating a type nothing here can render
+ * is not harmless, so the fallback deliberately has no toolbar. Content that
+ * cannot be shown gets the fallback too, and so does a resource with no
+ * display, of which there is nothing to download.
+ */
+function AnnotateViewBody(props: Props) {
+  const { content, mimeType, checksum, resourceUri, session, renderers } =
+    props;
+  const { shown, onLoadError } = useLoadError(content);
+
+  const render = renderModeOf(mimeType);
+  const Renderer = annotateRendererOf(render, renderers);
+
+  if (mimeType === undefined || !Renderer || shown === undefined) {
+    return (
+      <div
+        className="xynolog-annotate-view xynolog-annotate-view--unsupported"
+        data-mime-type="unsupported"
+      >
+        <div className="xynolog-annotate-view__empty">
+          <p className="xynolog-annotate-view__empty-message">
+            {mimeType === undefined
+              ? 'Annotation not supported: the resource has no display'
+              : `Annotation not supported for ${mimeType}`}
+          </p>
+          {mimeType !== undefined && (
+            <DownloadFileLink
+              resourceUri={resourceUri}
+              checksum={checksum}
+              session={session}
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <AnnotateViewContent
+      {...props}
+      content={shown}
+      mimeType={mimeType}
+      render={render}
+      Renderer={Renderer}
+      onLoadError={onLoadError}
+    />
+  );
+}
+
+interface ContentProps extends Props {
+  content: string;
+  mimeType: string;
+  render: RenderMode;
+  Renderer: ComponentType<AnnotateMediaRendererProps>;
+  onLoadError: () => void;
+}
+
+/**
+ * View component for annotating resources with text selection and drawing.
+ *
+ * One shell for every render mode; the registry supplies the content. A
+ * `switch` per mode would repeat this wrapper, the toolbar block and the
+ * content div in each branch, so any toolbar prop change would have to be made
+ * in every one and stay correct only by vigilance.
  *
  * @emits mark:requested - User requested to create annotation
  * @subscribes beckon:hover - Annotation hovered
  * @subscribes beckon:focus - Scroll to and highlight the annotation, or to the top when it names none, unless `resourceId` names a different resource
  */
-function AnnotateViewBody({
+function AnnotateViewContent({
   content,
   mimeType,
+  render,
+  Renderer,
+  onLoadError,
   zoom = 1,
   resourceUri,
   annotations,
@@ -106,13 +187,9 @@ function AnnotateViewBody({
   sparkleAnnotationIds,
   onModeChange,
   showToolbar = true,
-  renderers,
-}: Props) {
+}: ContentProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-
-  const render = renderModeOf(mimeType);
-  const { failed, onLoadError } = useLoadError(content);
 
   // The content's conversions, made once for a content: an offset counts its
   // code points, and a selection is found at a position in the editor's
@@ -296,41 +373,6 @@ function AnnotateViewBody({
       container.removeEventListener('mousedown', handleMouseDown);
     };
   }, [selectedMotivation, content, offsets, positions, resourceUri, session]);
-
-  // One shell for every render mode; the registry supplies the content.
-  // A `switch` per mode would repeat this wrapper, the toolbar block and the
-  // content div in each branch, so any toolbar prop change would have to be
-  // made in every one and stay correct only by vigilance.
-  const Renderer = annotateRendererOf(render, renderers);
-
-  // A mode with no renderer, in neither the defaults nor the override,
-  // gets no annotating surface. That is every type with no preview and every
-  // registry miss — both read as 'none' above — and the browse side answers
-  // them the same way, with its own no-preview fallback. Annotating a type
-  // nothing here can render is not harmless, so the toolbar is deliberately
-  // absent in this branch. Nor does content its renderer could not show get
-  // one, nor a resource with no display, and of that there is nothing to
-  // download.
-  if (mimeType === undefined || !Renderer || failed) {
-    return (
-      <div
-        ref={containerRef}
-        className="xynolog-annotate-view xynolog-annotate-view--unsupported"
-        data-mime-type="unsupported"
-      >
-        <div className="xynolog-annotate-view__empty">
-          <p className="xynolog-annotate-view__empty-message">
-            {mimeType === undefined
-              ? 'Annotation not supported: the resource has no display'
-              : `Annotation not supported for ${mimeType}`}
-          </p>
-          {mimeType !== undefined && (
-            <DownloadFileLink resourceUri={resourceUri} session={session} />
-          )}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div

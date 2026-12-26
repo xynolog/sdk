@@ -14,7 +14,7 @@ export interface UseEnginesResult {
  * context and output ceilings.
  *
  * Takes the client explicitly rather than reaching for `useXynolog()`, matching
- * `useMediaToken(client)`: a bring-your-own-session host can use it with a bare
+ * `useMediaUrl`: a bring-your-own-session host can use it with a bare
  * session, and the batteries-included page passes `session.client`.
  *
  * SUBSCRIBES rather than fetching once. `browse.engines()` is a `CacheObservable`

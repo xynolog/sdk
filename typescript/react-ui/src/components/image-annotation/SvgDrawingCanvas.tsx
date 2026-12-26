@@ -97,7 +97,7 @@ export function SvgDrawingCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   // The image's own size: what it is shown at, and what a shape is counted in.
-  // It is kept with the resource it was read for. A renewed token makes another
+  // It is kept with the resource it was read for. A renewed address is another
   // URL of the same image, and another resource has an image of another size.
   const [imageSize, setImageSize] = useState<{
     resourceUri: ResourceId;

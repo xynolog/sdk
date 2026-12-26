@@ -404,6 +404,45 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential.
+- **Breaking:** the address an image, a media player or a download link is given
+  opens one file of a resource (protocol#314). `Client.Auth.media_url` takes the
+  place of `Client.Auth.media_token`, which gave a token to make an address of:
+  it takes the resource and the checksum of the file, and gives a
+  `Records.Media_url.t`, whose `url` is the whole address. It opens that file
+  for as long as `expires_in_seconds` says, counted from when it was asked for,
+  and each call asks for a new one. `Http_wire.media_url` takes the place of
+  `Http_wire.media_token` and gives the same record, where that gave the
+  answer's text. It needs a gateway of the same Protocol: an answer that does
+  not say how long its token is good for fails the call as `Error`, with the
+  answer's status, saying that it has no `expiresInSeconds`.
+- **Breaking:** `Client.connect`, `Http_wire.make` and `Agent.sign_in` take a
+  `~gateway`: the gateway's address, an absolute URL, which their `~call` sends
+  to. Each request, and each address `Client.Auth.media_url` gives, is under it:
+  the `~path` that `~call` is given is the whole path of the request's URL, the
+  gateway's own and then the operation's, where it was the operation's alone. An
+  adapter that sends to `Uri.with_path gateway path`, as the README's does,
+  stays as it is, and now reaches a gateway whose address has a path. One that
+  puts the gateway's path before `path` itself no longer does.
+  `Registry.http_session_factory` takes what it took, and gives each client the
+  address of its knowledge base's gateway. `Testing.call` answers as a gateway
+  whose address has no path.
+- **Breaking:** a record literal of a `Records.Media_token_request.t` or a
+  `Service_tables.Gateway_media_token.claims` states its `checksum`, and one of
+  a `Records.Media_token_response.t` its `expires_in_seconds` (protocol#314). A
+  module of your own of `Namespace_types.Auth` has a `media_url` where it had a
+  `media_token`.
+- The sdk conformance driver takes `media-url`, with a `resource` and a
+  `checksum`, in place of `media-token`, for Protocol's `sdk/wire/media-url`
+  (protocol#314). `Records.Conformance_step_backend.Backend.t` gains
+  `Address_opened`, and `Service_texts` a function for the checksum a media
+  token states, `gateway_media_token_claims_checksum`.
+- A reply that is not its schema's fails saying its first fault in the words
+  every SDK says one in, as `Refusals.said` gives them: that it has no `turns`,
+  where it said that its member turns is refused, and that it is malformed when
+  it is no JSON. The answer to an upload still says only that it names no
+  resource, or no representation. `Request_outcome.unreadable` takes that
+  `?fault`, and `Http_wire.unreadable` makes the same failure as the
+  transport's.
 - `Client.Mark.delegate` and `Client.Yield.delegate` are told how their job
   goes, and ask for its status on no timer (protocol#309). They read
   `job:announce` beside the frames a worker sends, so a job's end is learned

@@ -30,13 +30,13 @@ use xynolog::testing::{
     TestSessionOptions, create_test_client, create_test_session,
 };
 use xynolog::timing::{ERRORS_KEPT_FOR_FIRST_READER_COUNT, TransportTiming};
-use xynolog::transport::{ContentTransport, Events, Failures, Transport};
+use xynolog::transport::{ContentTransport, Events, Failures, GatewayOperations, Transport};
 use xynolog::types::ConnectionState;
 use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession};
 use xynolog::types::{
     AddedRepresentationRole, AnchoredTextAnswer, ByteSource, Conversation, ConversationRunDetail,
     GivenTextKind, HttpEndpoint, HttpEndpointProtocol, Instrument, KbEndpoint, KbTarget,
-    KnowledgeBase, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
+    KnowledgeBase, MediaUrl, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
     PutRepresentationRequest, Representation, RepresentationRel, ResourceId, UploadProgress,
     UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, UserResponse,
     byte_source_of,
@@ -79,6 +79,30 @@ async fn a_test_client_given_nothing_refuses_every_request_by_name() {
         .await
         .expect_err("nothing was stored");
     assert!(message(unread).contains("res-1"));
+}
+
+#[tokio::test]
+async fn a_stub_gateway_gives_the_address_it_was_told_and_records_which_file_each_call_is_for() {
+    let gateway = StubGateway::new();
+    let refused = gateway
+        .get_media_url(&as_id("res-1"), "9f86")
+        .await
+        .expect_err("nothing was scripted");
+    assert_eq!(refused.message, "StubGateway: not scripted: get_media_url");
+
+    let address = MediaUrl {
+        url: "https://kb.example/api/resources/res-1?checksum=d081&token=t".to_owned(),
+        expires_in_seconds: 90,
+    };
+    gateway.media_url(address.clone());
+    assert_eq!(
+        gateway.get_media_url(&as_id("res-1"), "d081").await,
+        Ok(address)
+    );
+    assert_eq!(
+        gateway.calls(),
+        ["get_media_url res-1 9f86", "get_media_url res-1 d081"]
+    );
 }
 
 #[tokio::test(start_paused = true)]

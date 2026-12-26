@@ -190,12 +190,18 @@ extension HttpTransport {
       ProtectedResourceMetadata.self, method: GatewayRoute.getProtectedResourceMetadata.method,
       path: GatewayRoute.getProtectedResourceMetadata.path, authenticated: false)
   }
-  public func getMediaToken(_ resource: ResourceId) async throws -> MediaTokenResponse {
-    try await answer(
+  public func getMediaUrl(_ resource: ResourceId, checksum: String) async throws -> MediaUrl {
+    let minted = try await answer(
       MediaTokenResponse.self, method: GatewayRoute.createMediaToken.method,
       path: GatewayRoute.createMediaToken.path,
-      body: wireJSON(MediaTokenRequest(resourceId: resource)),
+      body: wireJSON(MediaTokenRequest(resourceId: resource, checksum: checksum)),
       contentType: GatewayMedia.createMediaTokenSends)
+    let path = GatewayRoute.getResourceRepresentationWithMediaToken.path(
+      for: resource, checksum: checksum)
+    let token = encodeUriComponent(minted.token)
+    return MediaUrl(
+      url: "\(baseUrl)\(path)&\(GatewayQueryParameter.mediaToken)=\(token)",
+      expiresInSeconds: minted.expiresInSeconds)
   }
 
   public func emit(

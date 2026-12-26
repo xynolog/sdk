@@ -12,6 +12,7 @@ module Xynolog.Internal.Http
     spawn,
     json,
     jsonOnce,
+    mediaUrl,
     Resend (..),
     exchange,
     PathId (..),
@@ -55,7 +56,7 @@ import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
-import Data.Text.Encoding (decodeUtf8With, encodeUtf8)
+import Data.Text.Encoding (decodeUtf8, decodeUtf8With, encodeUtf8)
 import Data.Text.Encoding.Error (lenientDecode)
 import Data.UUID.Types (UUID)
 import Data.UUID.Types qualified as UUID
@@ -69,6 +70,7 @@ import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
 import Xynolog.Internal.Generated.FaultSaid (said)
+import Xynolog.Internal.Generated.GatewayQueryParameter (queryChecksum, queryMediaToken)
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.RetryPolicy (repeatableMethod)
@@ -253,10 +255,14 @@ filledPath written ids = case Text.breakOn "{" written of
       OfTurn identity -> ("turnId", turnIdValue identity)
       OfRun identity -> ("runId", runIdValue identity)
 
+-- | A route's path, filled by the ids given.
+pathOf :: HttpRoute requestBodyType answer -> [PathId] -> IO Text
+pathOf route ids = either (\unfilled -> throwIO (HttpFailure (TransportError Code.TransportBadRequest unfilled Nothing Nothing) False)) pure (filledPath (routePath route) ids)
+
 -- | A request carrying @trace@, the headers of the trace it is sent in.
 request :: Http -> HttpRoute requestBodyType answer -> [PathId] -> Query -> Maybe Text -> RequestHeaders -> RequestBody -> IO Request
 request http route ids query token trace body = do
-  rendered <- either (\unfilled -> throwIO (HttpFailure (TransportError Code.TransportBadRequest unfilled Nothing Nothing) False)) pure (filledPath (routePath route) ids)
+  rendered <- pathOf route ids
   pure
     (template http)
       { method = routeMethod route,
@@ -477,6 +483,18 @@ jsonOnce http route token = report http $ do
       if statusCode (responseStatus response) == routeStatus route
         then Bytes.concat <$> brConsume (responseBody response) >>= readAnswer route
         else refusal http response >>= throwIO
+
+-- | An address under the base URL that opens one file of a resource, made of a
+-- media token asked for that file
+-- (contract/TRANSPORT-HTTP.md § An address that opens one file).
+mediaUrl :: Http -> ResourceId -> Text -> IO MediaUrl
+mediaUrl http resource checksum = report http $ do
+  trace <- Telemetry.outgoingHeaders
+  let asked = MediaTokenRequest {mediaTokenRequestResourceId = resource, mediaTokenRequestChecksum = checksum}
+  minted <- exchange http CreateMediaToken [] [] (jsonBody CreateMediaToken asked) Nothing Nothing AsTheRuleSays trace [] (readJson CreateMediaToken)
+  opened <- pathOf GetResourceRepresentationWithMediaToken [OfResource resource]
+  let query = renderQuery True [(queryChecksum, Just (encodeUtf8 checksum)), (queryMediaToken, Just (encodeUtf8 (mediaTokenResponseToken minted)))]
+  pure MediaUrl {mediaUrlUrl = Transport.baseUrl (transport http) <> opened <> decodeUtf8 query, mediaUrlExpiresInSeconds = mediaTokenResponseExpiresInSeconds minted}
 
 readAnswer :: (FromJSON answer) => HttpRoute request answer -> Bytes.ByteString -> IO answer
 readAnswer route bytes = do

@@ -143,9 +143,9 @@ async def refused_by(origin: str, asking: Callable[[HttpTransport], Awaitable[ob
         await transport.close()
 
 
-async def media_token(gateway: GatewayServer, said: Answer, held: str = "t") -> TransportError:
+async def media_url(gateway: GatewayServer, said: Answer, held: str = "t") -> TransportError:
     gateway.scripted[("POST", MEDIA)] = [said]
-    return await refused_by(gateway.origin, lambda transport: transport.get_media_token(RESOURCE), held)
+    return await refused_by(gateway.origin, lambda transport: transport.get_media_url(RESOURCE, "c-1"), held)
 
 
 async def resource_bytes(gateway: GatewayServer, said: Answer) -> TransportError:
@@ -186,8 +186,8 @@ SITES: Final[dict[str, tuple[Site, Saying, tuple[str, ...]]]] = {
         EVERY,
     ),
     "an agent's naming": (agent_naming, lambda gateway: unsaid(f"{gateway.origin}{ME} got no answer"), EVERY),
-    "a gateway operation not answered": (media_token, lambda _: unsaid(f"POST {MEDIA} got no answer"), NEVER_BEGUN),
-    "a gateway operation's answer": (media_token, lambda _: unsaid(f"POST {MEDIA} ended before its answer did"), CUT_OFF),
+    "a gateway operation not answered": (media_url, lambda _: unsaid(f"POST {MEDIA} got no answer"), NEVER_BEGUN),
+    "a gateway operation's answer": (media_url, lambda _: unsaid(f"POST {MEDIA} ended before its answer did"), CUT_OFF),
     "a resource's bytes": (resource_bytes, lambda _: unsaid(f"GET {BYTES} ended before its bytes did"), CUT_OFF),
     "a resource's bytes as they come": (resource_stream, lambda _: unsaid(f"GET {BYTES} ended before its bytes did"), CUT_OFF),
     "an emit": (emit, lambda _: unsaid("/bus/emit got no answer"), EVERY),
@@ -227,7 +227,7 @@ def test_a_request_whose_token_is_no_header_value_is_said_in_none_of_the_tokens_
     async def scenario() -> None:
         async with GatewayServer() as gateway:
             trusting(gateway)
-            operation = await media_token(gateway, Answer(), ILL_FORMED)
+            operation = await media_url(gateway, Answer(), ILL_FORMED)
             emitted = await emit(gateway, Answer(), ILL_FORMED)
             # An agent granted such a token by its issuer asks the gateway who it is with it.
             gateway.answers[TOKEN] = {"access_token": ILL_FORMED}
@@ -252,9 +252,9 @@ def test_a_request_whose_token_is_no_header_value_is_said_in_none_of_the_tokens_
 @pytest.mark.parametrize(
     ("answer", "fault"),
     [
-        (says({"tokn": CARRIED}), "it has no `token`"),
-        (says({"token": [CARRIED]}), "its `token` is malformed"),
-        (says([{"token": CARRIED}]), "it is malformed"),
+        (says({"tokn": CARRIED, "expiresInSeconds": 90}), "it has no `token`"),
+        (says({"token": [CARRIED], "expiresInSeconds": 90}), "its `token` is malformed"),
+        (says([{"token": CARRIED, "expiresInSeconds": 90}]), "it is malformed"),
         (Answer(body=f"token={CARRIED}".encode()), "it is malformed"),
     ],
     ids=["no token", "a token that is none", "not an object", "not JSON"],
@@ -264,7 +264,7 @@ def test_an_answer_that_is_not_its_declared_body_is_refused_for_its_first_fault_
 ) -> None:
     async def scenario() -> None:
         async with GatewayServer() as gateway:
-            refused = await media_token(gateway, answer)
+            refused = await media_url(gateway, answer)
             # A media token is a credential whether or not its answer is the one declared: no part of it is said.
             assert parts_of(CARRIED, printed(refused)) == []
             assert refused.message == f"POST {MEDIA} answered what is not its declared body: {fault}"
@@ -299,7 +299,7 @@ def test_a_gateway_that_cannot_be_reached_is_said_as_the_http_library_says_it() 
         async with GatewayServer() as gateway:
             origin = gateway.origin
         # Nothing listens there now.
-        unreached = await refused_by(origin, lambda transport: transport.get_media_token(RESOURCE))
+        unreached = await refused_by(origin, lambda transport: transport.get_media_url(RESOURCE, "c-1"))
         # The kind of error, and the library's own words for it: what whoever runs the process needs.
         assert re.fullmatch(rf"POST {MEDIA} got no answer: ConnectError\('.+'\)", unreached.message)
         assert (unreached.code, unreached.status) == ("unavailable", None)

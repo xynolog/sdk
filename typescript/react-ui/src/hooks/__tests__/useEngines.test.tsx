@@ -1,7 +1,7 @@
 /**
  * The engines subscription behind the CollaborationPanel's engine rows.
  *
- * Sibling to `useMediaToken`: takes the client explicitly so a
+ * Sibling to `useMediaUrl`: takes the client explicitly so a
  * bring-your-own-session host can read the engines from a bare session.
  *
  * The contract worth pinning is what happens when things are NOT fine. The

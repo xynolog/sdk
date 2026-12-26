@@ -619,9 +619,9 @@ public final class xynolog/http/HttpTransport : xynolog/transport/GatewayOperati
 	public fun getBaseUrl ()Ljava/lang/String;
 	public fun getCurrentUser (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getCurrentUserFuture ()Ljava/util/concurrent/CompletableFuture;
-	public fun getMediaToken-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getMediaTokenFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun getMediaTokenFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getMediaUrl-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getMediaUrlFuture (Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getMediaUrlFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun getProtectedResourceMetadata (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getProtectedResourceMetadataFuture ()Ljava/util/concurrent/CompletableFuture;
 	public fun getState ()Lxynolog/transport/Watched;
@@ -831,8 +831,8 @@ public final class xynolog/mediatypes/MediaTypes {
 public abstract interface class xynolog/namespaces/AuthNamespace {
 	public abstract fun me (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun meFuture ()Ljava/util/concurrent/CompletableFuture;
-	public abstract fun mediaToken-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun mediaTokenFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun mediaUrl-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun mediaUrlFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun protectedResourceMetadata (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun protectedResourceMetadataFuture ()Ljava/util/concurrent/CompletableFuture;
 }
@@ -840,9 +840,9 @@ public abstract interface class xynolog/namespaces/AuthNamespace {
 public final class xynolog/namespaces/AuthNamespaceImpl : xynolog/namespaces/AuthNamespace {
 	public fun me (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun meFuture ()Ljava/util/concurrent/CompletableFuture;
-	public fun mediaToken-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun mediaTokenFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun mediaTokenFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun mediaUrl-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun mediaUrlFuture (Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun mediaUrlFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun protectedResourceMetadata (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun protectedResourceMetadataFuture ()Ljava/util/concurrent/CompletableFuture;
 }
@@ -2030,9 +2030,9 @@ public final class xynolog/testing/StubGateway : xynolog/transport/GatewayOperat
 	public final fun getCalls ()Ljava/util/List;
 	public fun getCurrentUser (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getCurrentUserFuture ()Ljava/util/concurrent/CompletableFuture;
-	public fun getMediaToken-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getMediaTokenFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun getMediaTokenFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getMediaUrl-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getMediaUrlFuture (Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getMediaUrlFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun getProtectedResourceMetadata (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getProtectedResourceMetadataFuture ()Ljava/util/concurrent/CompletableFuture;
 	public fun getStatus (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -2040,7 +2040,7 @@ public final class xynolog/testing/StubGateway : xynolog/transport/GatewayOperat
 	public final fun health (Lxynolog/types/HealthResponse;)V
 	public fun healthCheck (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun healthCheckFuture ()Ljava/util/concurrent/CompletableFuture;
-	public final fun mediaToken (Lxynolog/types/MediaTokenResponse;)V
+	public final fun mediaUrl (Lxynolog/types/MediaUrl;)V
 	public final fun protectedResourceMetadata (Lxynolog/types/ProtectedResourceMetadata;)V
 	public final fun status (Lxynolog/types/StatusResponse;)V
 }
@@ -2162,8 +2162,8 @@ public abstract interface class xynolog/transport/FrameSink {
 public abstract interface class xynolog/transport/GatewayOperations {
 	public abstract fun getCurrentUser (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getCurrentUserFuture ()Ljava/util/concurrent/CompletableFuture;
-	public abstract fun getMediaToken-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getMediaTokenFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun getMediaUrl-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getMediaUrlFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun getProtectedResourceMetadata (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getProtectedResourceMetadataFuture ()Ljava/util/concurrent/CompletableFuture;
 	public abstract fun getStatus (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
