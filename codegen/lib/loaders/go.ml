@@ -1,14 +1,14 @@
-(* Go's loader writer: package protocoldata of the Go module
-   (go/protocoldata), which a test of this repository's or of a product's
-   imports to read Protocol's printed tree, laid at the root it names. For
+(* Go's loader writer: the module go/protocoldata, which no registry takes
+   and which a test of this repository's or of a product's imports to read
+   Protocol's printed tree, laid at the root it names. For
    each table, a function that reads it as its type: package api's, where
    Roots gives the table one ([Catalog.typed]), else one of this package's,
    written from the table's model ([Go_types.Models]). For each schema, by its $id, each OpenAPI document,
    bundled, and each suite of the corpus, the JSON as it is. Beside them the
    lists of what it has: every table, with its loader, and every schema's
-   $id. Each reads through internal/protocoltable, which reads a file of the
-   tree strictly and fails loudly where the tree is not laid as the model
-   says. *)
+   $id. Each reads through the package's own load (printed.go), which reads a
+   file of the tree strictly and fails loudly where the tree is not laid as
+   the model says. *)
 
 module G = Go_syntax
 module Models = Go_types.Models
@@ -18,7 +18,6 @@ let directory = "go/" ^ package
 let tables_path = directory ^ "/tables_gen.go"
 let loaders_path = directory ^ "/loaders_gen.go"
 let api = "github.com/xynolog/sdk/go/api"
-let protocoltable = "github.com/xynolog/sdk/go/internal/protocoltable"
 
 (* The name of [table]'s type, and of its loader: the one Roots gives the
    type package api has of it, else its schema's. *)
@@ -52,11 +51,9 @@ let header from_ =
    ^ " — DO NOT EDIT.\n\nRegenerate: make generate (" ^ Banner.writer __FILE__
    ^ ")")
 
-(* protocoltable.Load of [path] as a [t], from root. *)
+(* load of [path] as a [t], from root. *)
 let load t path =
-  G.Call
-    ( G.Instance (G.Name "protocoltable.Load", [ t ]),
-      [ G.Name "root"; G.Quoted path ] )
+  G.Call (G.Instance (G.Name "load", [ t ]), [ G.Name "root"; G.Quoted path ])
 
 let root = [ ("root", G.Named "string") ]
 
@@ -115,8 +112,7 @@ let tables_list (catalog : Catalog.t) =
                       [
                         G.keyed "Name" (G.Quoted (owner table));
                         G.keyed "Load"
-                          (G.call "protocoltable.Untyped"
-                             [ G.Name (loader (Table table)) ]);
+                          (G.call "untyped" [ G.Name (loader (Table table)) ]);
                       ]))
                catalog.tables)));
   ]
@@ -154,7 +150,7 @@ let schemas (catalog : Catalog.t) =
            G.Return
              [
                G.Call
-                 ( G.Instance (G.Name "protocoltable.LoadNamed", [ json ]),
+                 ( G.Instance (G.Name "loadNamed", [ json ]),
                    [ G.Name "root"; G.Name "schemaFiles"; G.Name "id" ] );
              ];
          ]);
@@ -278,11 +274,6 @@ let files (catalog : Catalog.t) =
                        (fun (t : Catalog.table) -> Models.holds_json t.model)
                        modelled)
                     "encoding/json";
-                  used
-                    (List.exists
-                       (fun (t : Catalog.table) -> Models.has_variant t.model)
-                       modelled)
-                    protocoltable;
                 ]
                 |> List.filter (( <> ) []);
               decls = types;
@@ -295,7 +286,7 @@ let files (catalog : Catalog.t) =
             {
               header = header "the catalog of Protocol's printed tree";
               package;
-              imports = [ [ "encoding/json" ]; [ api; protocoltable ] ];
+              imports = [ [ "encoding/json" ]; [ api ] ];
               decls = loaders;
             };
       };
