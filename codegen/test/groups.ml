@@ -907,19 +907,51 @@ let every_derived () =
   | Ok bus -> bus
   | Error errors -> Alcotest.fail (String.concat "\n" errors)
 
+(* Each value a channel of the pinned registry has on an axis is in the axis's
+   list (Bus.Fact_words), which a writer declares a language's values from: the
+   list can miss one that the axis has words for, and the compiler does not
+   say so. *)
+let each_value_is_listed (bus : Bus.Registry.t) =
+  let module B = Bus.Registry in
+  let module W = Bus.Fact_words in
+  let listed what (axis : _ W.axis) value =
+    List.iter
+      (fun (c : B.channel) ->
+        Option.iter
+          (fun value ->
+            if not (List.mem value axis.values) then
+              Alcotest.failf "%s: %s: %s is not listed" c.name what
+                (axis.in_words value).wire)
+          (value c))
+      bus.channels
+  in
+  listed "stream" W.stream_kind (fun c ->
+      Option.map
+        (fun (event : B.stored_event) -> event.stream.kind)
+        (B.recorded_event c));
+  listed "kind" W.kind (fun c -> c.kind);
+  listed "audience" W.audience (fun c -> c.audience);
+  listed "effect" W.effect_ (fun c -> c.effect_);
+  listed "delivery" W.delivery (fun c -> c.delivery)
+
+let pinned () =
+  match
+    Result.bind Pinned.protocol (fun { Protocol.spec; _ } ->
+        Bus.Registry.of_spec spec)
+  with
+  | Ok bus -> bus
+  | Error errors ->
+      Alcotest.fail
+        (String.concat "\n" (List.map Decode.error_to_string errors))
+
 let census =
   [
     case "the record carries every member of the registry's model" (fun () ->
         Census.registry (every_derived ()));
     case "the record carries every member of the pinned registry" (fun () ->
-        match
-          Result.bind Pinned.protocol (fun { Protocol.spec; _ } ->
-              Bus.Registry.of_spec spec)
-        with
-        | Ok bus -> Census.registry bus
-        | Error errors ->
-            Alcotest.fail
-              (String.concat "\n" (List.map Decode.error_to_string errors)));
+        Census.registry (pinned ()));
+    case "every value a channel has is in its axis's list" (fun () ->
+        each_value_is_listed (pinned ()));
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list (pair string (option string))))

@@ -5,6 +5,7 @@
    (protocol/specs/src/service-telemetry/log-lines.json). *)
 
 module Registry = Registry
+module Fact_words = Fact_words
 module Typescript = Typescript
 module Go = Go
 module Python = Python

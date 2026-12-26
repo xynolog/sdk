@@ -178,12 +178,12 @@ pub const PERSISTED_EVENT_TYPES: &[&str] = &[
 pub const TRACE_FIELD: &str = "_trace";
 /// The member a gateway stamps a payload's emitter under: no part of what was asked.
 pub const USER_FIELD: &str = "_userId";
-/// What a channel's payload is. A component is a schema of Protocol's, whose type `crate::types` has under the same name.
+/// What a channel's payload is. A component is a schema of Protocol's. `crate::types` has its type under the same name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelShape {
     /// A component.
     Schema { component: &'static str },
-    /// An object whose `response` is a component (`Response`).
+    /// An object whose `response` is a component. Its type is `Response`.
     Envelope { component: &'static str },
     /// A stored event: the channel carries an event of the record.
     StoredEvent {
@@ -283,7 +283,7 @@ pub struct ChannelFacts {
     pub kind: Option<ChannelKind>,
     /// Absent on an operation's channel, and on one that never crosses the wire. Absent does not mean one receiver: workers hear `job:cancel-requested`, as the service that answers it does.
     pub audience: Option<ChannelAudience>,
-    /// Absent on every channel but a request and a command, so on `job:complete` for one. Absent is not `Reads`.
+    /// Absent on every channel but a request and a command, so on `job:complete` for one. Absent does not mean it only reads.
     pub effect: Option<ChannelEffect>,
     /// Whether it never crosses the wire.
     pub in_process: bool,
@@ -293,7 +293,7 @@ pub struct ChannelFacts {
     pub instrument: bool,
     /// Absent exactly when the channel never crosses the wire.
     pub delivery: Option<ChannelDelivery>,
-    /// The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's, and is left out of what a reader is given.
+    /// The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's. It is left out of what a reader is given.
     pub stamps: &'static [&'static str],
 }
 

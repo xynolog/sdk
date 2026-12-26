@@ -232,116 +232,35 @@ let option f = function
   | Some v -> R.Call (R.p "Some", [ f v ])
   | None -> R.p "None"
 
-(* A fact that is one of a few words, as the Rust enum of them: [variant]
-   gives each word's variant and what the variant says. *)
-type 'word words = {
-  type_ : string;
-  about : string;
-  words : 'word list;
-  variant : 'word -> string * string;
-}
+(* A fact that is one of a few values, as the Rust enum of them. *)
+type 'value words = { type_ : string; axis : 'value Fact_words.axis }
+
+let variant { axis; _ } value =
+  let { Fact_words.wire; meaning } = axis.in_words value in
+  (Text.pascal wire, meaning)
 
 let words_enum w =
-  enum ~doc:w.about w.type_
+  enum ~doc:w.axis.about w.type_
     (List.map
-       (fun word ->
-         let name, doc = w.variant word in
-         R.variant ~doc:[ doc ] name)
-       w.words)
+       (fun value ->
+         let name, meaning = variant w value in
+         R.variant ~doc:[ meaning ] name)
+       w.axis.values)
 
-let word w value = R.p (w.type_ ^ "::" ^ fst (w.variant value))
-
-let stream_kind =
-  {
-    type_ = "RecordStreamKind";
-    about = "What a stream of the record is of.";
-    words = [ Reg.Resource; Vocabulary; Principal; Conversation ];
-    variant =
-      (function
-      | Reg.Resource -> ("Resource", "One resource: its own stream.")
-      | Vocabulary -> ("Vocabulary", "The knowledge base's vocabulary.")
-      | Principal -> ("Principal", "One principal: its own stream.")
-      | Conversation -> ("Conversation", "One conversation: its own stream."));
-  }
-
-let kind =
-  {
-    type_ = "ChannelKind";
-    about = "What a channel that crosses the wire outside any operation is for.";
-    words = [ Registry.Command; Event ];
-    variant =
-      (function
-      | Registry.Command ->
-          ("Command", "A directive to the one handler that owns it. No reply.")
-      | Event -> ("Event", "A fact, announced after it happened. No reply."));
-  }
-
-let audience =
-  {
-    type_ = "ChannelAudience";
-    about =
-      "Who receives a channel that crosses the wire outside any operation.";
-    words = [ Registry.Everyone; Scoped; Declared ];
-    variant =
-      (function
-      | Registry.Everyone -> ("Everyone", "Every full client.")
-      | Scoped -> ("Scoped", "The clients that hold its resource's scope.")
-      | Declared ->
-          ( "Declared",
-            "Only a client that names it: a worker, a service or the gateway."
-          ));
-  }
-
-let effect_ =
-  {
-    type_ = "ChannelEffect";
-    about = "What emitting a channel does to the knowledge base.";
-    words = [ Registry.Writes; Reads ];
-    variant =
-      (function
-      | Registry.Writes -> ("Writes", "It changes it.")
-      | Reads -> ("Reads", "It only asks it something."));
-  }
-
-let delivery =
-  {
-    type_ = "ChannelDelivery";
-    about =
-      "What a subscriber is promised about a frame on a channel when its \
-       stream drops (protocol/contract/TRANSPORT-CONTRACT.md § Delivery).";
-    words = [ Registry.Positioned; Correlated; Passing ];
-    variant =
-      (function
-      | Registry.Positioned ->
-          ( "Positioned",
-            "An event of the record, to a subscriber that holds its resource's \
-             scope: what it missed is sent again. The event is published with \
-             no scope too, and nothing replays that copy." )
-      | Correlated ->
-          ( "Correlated",
-            "The reply to a request, routed to the client that asked, and sent \
-             again while it is retained." )
-      | Passing -> ("Passing", "Every other frame. Nothing replays it."));
-  }
+let word w value = R.p (w.type_ ^ "::" ^ fst (variant w value))
+let stream_kind = { type_ = "RecordStreamKind"; axis = Fact_words.stream_kind }
+let kind = { type_ = "ChannelKind"; axis = Fact_words.kind }
+let audience = { type_ = "ChannelAudience"; axis = Fact_words.audience }
+let effect_ = { type_ = "ChannelEffect"; axis = Fact_words.effect_ }
+let delivery = { type_ = "ChannelDelivery"; axis = Fact_words.delivery }
 
 let may_emit_enum =
-  enum
-    ~doc:
-      "Who may emit a channel through the gateway's `POST /bus/emit` \
-       (protocol/contract/RBAC.md § Who may emit a channel)."
-    "MayEmit"
+  let open Fact_words.Emitters in
+  enum ~doc:about "MayEmit"
     [
-      R.variant ~doc:[ "Any principal." ] "Anyone";
-      R.variant
-        ~doc:[ "A principal whose token carries this role." ]
-        ~body:(R.Tuple_fields [ R.static_str ]) "Role";
-      R.variant
-        ~doc:
-          [
-            "No principal: the channel never leaves a process, or the gateway \
-             publishes it itself.";
-          ]
-        "Nobody";
+      R.variant ~doc:[ anyone ] "Anyone";
+      R.variant ~doc:[ role ] ~body:(R.Tuple_fields [ R.static_str ]) "Role";
+      R.variant ~doc:[ nobody ] "Nobody";
     ]
 
 let may_emit = function
@@ -351,39 +270,33 @@ let may_emit = function
 
 let shape_enum =
   let field = R.field ~vis:Private in
+  let open Fact_words.Shape in
   enum
-    ~doc:
-      "What a channel's payload is. A component is a schema of Protocol's, \
-       whose type `crate::types` has under the same name."
+    ~doc:(about ^ " `crate::types` has its type under the same name.")
     "ChannelShape"
     [
-      R.variant ~doc:[ "A component." ]
+      R.variant ~doc:[ schema ]
         ~body:(R.Fields [ field "component" R.static_str ])
         "Schema";
       R.variant
-        ~doc:[ "An object whose `response` is a component (`Response`)." ]
+        ~doc:[ envelope ^ " Its type is `Response`." ]
         ~body:(R.Fields [ field "component" R.static_str ])
         "Envelope";
-      R.variant
-        ~doc:[ "A stored event: the channel carries an event of the record." ]
+      R.variant ~doc:[ stored_event ]
         ~body:
           (R.Fields
              [
                field
-                 ~doc:[ "The component of the event's own payload." ]
+                 ~doc:[ Fact_words.Stored_event.payload ]
                  "payload" R.static_str;
                field
-                 ~doc:
-                   [
-                     "Whether it is delivered with the annotation it changed, \
-                      as it then stands.";
-                   ]
+                 ~doc:[ Fact_words.Stored_event.enriched ]
                  "enriched" (R.named "bool");
                field "stream" (R.named "RecordStream");
              ])
         "StoredEvent";
-      R.variant ~doc:[ "Nothing." ] "Void";
-      R.variant ~doc:[ "An empty object." ] "Empty";
+      R.variant ~doc:[ void ] "Void";
+      R.variant ~doc:[ empty ] "Empty";
     ]
 
 (* The writer's half of the census that codegen/test/groups.ml holds the
@@ -465,114 +378,46 @@ end
 
 let maybe type_ = R.named ~args:[ type_ ] "Option"
 
-let stream_struct =
+let record_struct ~doc name fields =
   R.Struct_def
     {
-      doc = [ "The stream of the record that an event is in." ];
+      doc = [ doc ];
       attrs = [ copy ];
       vis = Pub;
-      name = "RecordStream";
+      name;
       generics = [];
       body =
         R.Fields
-          [
-            R.field ~doc:[ "What it is of." ] "kind" (R.named stream_kind.type_);
-            R.field
-              ~doc:
-                [
-                  "The member of the stored event that says which one, as a \
-                   JSON Pointer; absent where the record has one stream of the \
-                   kind.";
-                ]
-              "named_by" (maybe R.static_str);
-          ];
+          (List.map
+             (fun (name, type_, doc) -> R.field ~doc:[ doc ] name type_)
+             fields);
     }
 
+let stream_struct =
+  let open Fact_words.Stream in
+  record_struct ~doc:about "RecordStream"
+    [
+      ("kind", R.named stream_kind.type_, kind);
+      ("named_by", maybe R.static_str, named_by);
+    ]
+
 let facts_struct =
-  R.Struct_def
-    {
-      doc =
-        [
-          "The facts of a channel: what Protocol's bus registry states of it, \
-           how it is delivered, and the stamps its payload declares.";
-        ];
-      attrs = [ copy ];
-      vis = Pub;
-      name = "ChannelFacts";
-      generics = [];
-      body =
-        R.Fields
-          [
-            R.field ~doc:[ "What its payload is." ] "shape"
-              (R.named "ChannelShape");
-            R.field
-              ~doc:
-                [
-                  "The component the gateway validates a payload emitted on it \
-                   against; absent where it validates none.";
-                ]
-              "validate" (maybe R.static_str);
-            R.field
-              ~doc:
-                [
-                  "Absent on an operation's channel, and on one that never \
-                   crosses the wire.";
-                ]
-              "kind"
-              (maybe (R.named kind.type_));
-            R.field
-              ~doc:
-                [
-                  "Absent on an operation's channel, and on one that never \
-                   crosses the wire. Absent does not mean one receiver: \
-                   workers hear `job:cancel-requested`, as the service that \
-                   answers it does.";
-                ]
-              "audience"
-              (maybe (R.named audience.type_));
-            R.field
-              ~doc:
-                [
-                  "Absent on every channel but a request and a command, so on \
-                   `job:complete` for one. Absent is not `Reads`.";
-                ]
-              "effect"
-              (maybe (R.named effect_.type_));
-            R.field
-              ~doc:[ "Whether it never crosses the wire." ]
-              "in_process" (R.named "bool");
-            R.field
-              ~doc:
-                [
-                  "Who may emit it through the gateway, as the registry's \
-                   `mayEmit` decides. The gateway refuses an emit from anyone \
-                   else, before it reads the payload. Whether one request is \
-                   granted is the answering service's, which may still refuse \
-                   it.";
-                ]
-              "may_emit" (R.named "MayEmit");
-            R.field
-              ~doc:
-                [
-                  "Whether what is emitted on it may say what it was done \
-                   with, in its `instrument`.";
-                ]
-              "instrument" (R.named "bool");
-            R.field
-              ~doc:[ "Absent exactly when the channel never crosses the wire." ]
-              "delivery"
-              (maybe (R.named delivery.type_));
-            R.field
-              ~doc:
-                [
-                  "The stamps a gateway puts on a payload (`_userId`, \
-                   `_roles`) that its payload's schema declares. Any other is \
-                   the bus's, not the payload's, and is left out of what a \
-                   reader is given.";
-                ]
-              "stamps" static_strs;
-          ];
-    }
+  let module W = Fact_words.Channel in
+  record_struct ~doc:W.about "ChannelFacts"
+    [
+      ("shape", R.named "ChannelShape", W.shape);
+      ("validate", maybe R.static_str, W.validate);
+      ("kind", maybe (R.named kind.type_), W.kind);
+      ("audience", maybe (R.named audience.type_), W.audience);
+      ("effect", maybe (R.named effect_.type_), W.effect_);
+      ("in_process", R.named "bool", W.in_process);
+      ("may_emit", R.named "MayEmit", W.may_emit);
+      ("instrument", R.named "bool", W.instrument);
+      ("delivery", maybe (R.named delivery.type_), W.delivery);
+      ( "stamps",
+        static_strs,
+        W.stamps ^ " It is left out of what a reader is given." );
+    ]
 
 let facts (bus : Registry.t) =
   [
