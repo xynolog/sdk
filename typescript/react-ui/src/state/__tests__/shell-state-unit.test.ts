@@ -124,7 +124,7 @@ describe('createShellStateUnit', () => {
     });
 
     // The schema types motivation as Motivation, but panel:open is not
-    // wire-validated (CHANNEL_SCHEMAS: null) — simulate a runtime-loose
+    // validated on the wire, which it never crosses — simulate a runtime-loose
     // payload; the 'highlight' fallback is the pinned defense for it.
     browser.emit('panel:open', {
       panel: 'annotations',

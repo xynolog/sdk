@@ -27,7 +27,7 @@
 
 import * as fc from 'fast-check';
 import type { Observable, Subscription } from 'rxjs';
-import { BRIDGED_CHANNELS } from './bridging';
+import { BRIDGED_CHANNELS } from './bridged-channels';
 import { FaultyTransport } from './faulty-transport';
 import {
   DELAY_MS,

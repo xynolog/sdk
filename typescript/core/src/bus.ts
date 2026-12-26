@@ -27,11 +27,11 @@
 import { Observable, firstValueFrom, merge, race } from 'rxjs';
 import { defaultIfEmpty, filter, map, take } from 'rxjs/operators';
 import {
-  CHANNEL_PAYLOADS,
-  CHANNEL_STAMPS,
-  USER_FIELD,
-  type EventMap,
-} from './bus-protocol';
+  CHANNEL_FACTS,
+  STORED_EVENT_COMPONENTS,
+  type ChannelFacts,
+} from './bus-classification';
+import { USER_FIELD, type EventMap } from './bus-protocol';
 import type { Frame } from './event-bus';
 import type {
   Delivered,
@@ -175,19 +175,29 @@ export class Refused {
 export type Heard<T> = Delivered<T> | Refused;
 
 /**
- * What a payload on `channel` must carry: the payload of the schema its
- * registry entry names (`CHANNEL_PAYLOADS`), or a `response` that is one.
+ * What a payload on `channel` must be: a value of the component schema its
+ * facts name (`CHANNEL_FACTS`), a `response` that is one, or an event of the
+ * record in its stored form.
  */
 function payloadShape(channel: keyof EventMap): Shape {
-  const declared = CHANNEL_PAYLOADS[channel];
-  if ('payload' in declared) return { ref: declared.payload };
-  if ('response' in declared)
-    return {
-      kinds: ['object'],
-      required: ['response'],
-      members: { response: { ref: declared.response } },
-    };
-  return {};
+  const { shape }: ChannelFacts = CHANNEL_FACTS[channel];
+  switch (shape.kind) {
+    case 'schema':
+      return { ref: shape.component };
+    case 'envelope':
+      return {
+        kinds: ['object'],
+        required: ['response'],
+        members: { response: { ref: shape.component } },
+      };
+    case 'storedEvent':
+      return {
+        ref: STORED_EVENT_COMPONENTS[shape.enriched ? 'enriched' : 'stored'],
+      };
+    case 'void':
+    case 'empty':
+      return {};
+  }
 }
 
 /** What is said of a payload on `channel` that has `fault`, in every SDK's words. */
@@ -201,7 +211,7 @@ const notTheFrames = ({ refusal }: Refused): string =>
 /**
  * `payload` as `channel` types it, or the first fault it has as that
  * channel's, named from the payload. A stamp the gateway put on it that the
- * channel's payload type does not declare (`CHANNEL_STAMPS`) is the bus's,
+ * channel does not declare (its facts' `stamps`) is the bus's,
  * not the payload's, and is left out before the payload is held to its shape.
  * So is a member the table reads as absent: a failure's code that is none of
  * CommandError's recognized codes, which is read as a failure that states none;
@@ -212,7 +222,7 @@ function readAs<K extends keyof EventMap>(
   channel: K,
   payload: unknown,
 ): { readonly payload: EventMap[K] } | { readonly fault: Fault } {
-  const stamps: readonly string[] = CHANNEL_STAMPS[channel];
+  const { stamps }: ChannelFacts = CHANNEL_FACTS[channel];
   const declared =
     typeof payload === 'object' && payload !== null && !Array.isArray(payload)
       ? Object.fromEntries(
@@ -414,18 +424,17 @@ export class Bus {
    * `BUS_OPERATIONS`); the matching `result`/`failure` reply channels are
    * looked up from the registry, so a caller cannot pass a mismatched or
    * unbridged reply pair — the unbridged-reply bug class is
-   * unrepresentable. Every registry reply derives into `BRIDGED_CHANNELS`
-   * (see bridged-channels.ts), so a transport on the default channel set
-   * subscribes to it (an unbridged reply pair gives no compile/runtime
-   * signal).
+   * unrepresentable. Each reply in the registry is a `BridgedChannel`, so a
+   * transport given `BRIDGED_CHANNELS` (bridged-channels.ts) is subscribed to
+   * it. A request over one that is not is refused as `bus.unsubscribed`,
+   * before anything is sent.
    *
    * The payload is the operation's request channel's, and the return type is
    * INFERRED from the registry (`BusResult<Op>`, the result channel's payload)
    * — callers never annotate it. A result reply is a frame whose envelope
    * carries the request's `correlationId`; the request matches on the
    * envelope and resolves to the frame's payload, as its channel reads it.
-   * A result or a failure that lacks a member its schema requires
-   * (`CHANNEL_PAYLOADS`) rejects, as a `TransportError` coded `error` naming
+   * A result or a failure that lacks a member its schema requires rejects, as a `TransportError` coded `error` naming
    * the member; a failure's code that is none CommandError recognizes is
    * read as absent, and a failure read with no code is `bus.rejected`, in the
    * failure's words. So does a reply its transport refused that carries the

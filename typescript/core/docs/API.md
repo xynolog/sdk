@@ -64,7 +64,7 @@ A resource is named by its `ResourceId` wherever it is named: an annotation targ
 
 ## Event Sourcing Types
 
-The persisted event catalog — every event type written to the JSONL event log, discriminated on `type` and namespaced by concern (`yield:*` resource lifecycle, `mark:*` annotations and tags, `frame:*` schema registration, `person:*` display names, `job:*` job lifecycle):
+The persisted event catalog — every event type written to the JSONL event log, discriminated on `type`:
 
 ```typescript
 import type {
@@ -86,7 +86,7 @@ function handle(event: PersistedEvent) {
 ```
 
 `PERSISTED_EVENT_TYPES` is the runtime list of every persisted event type, generated with the catalog from the bus registry's `storedEvent` channels.
-`PERSISTED_EVENT_PAYLOADS` names, for each of them, the component schema of the payload it carries (`PERSISTED_EVENT_PAYLOADS['mark:added']` is `'AnnotationAddedPayload'`).
+`CHANNEL_FACTS` gives, as the `payload` of its channel's `shape`, the component schema of the payload each carries (`CHANNEL_FACTS['mark:added'].shape.payload` is `'AnnotationAddedPayload'`).
 
 ## EventBus
 
@@ -98,7 +98,7 @@ import type { EventMap, EventName } from '@xynolog/core';
 ```
 
 - **`EventBus` / `ScopedEventBus`** — framework-agnostic pub/sub over the unified `EventMap`
-- **`CHANNEL_SCHEMAS`** — maps each channel to its OpenAPI payload schema
+- **`CHANNEL_FACTS`** — what the bus registry says of each channel, by its name: what its payload is, the schema an emit on it is validated against, who may emit it, who hears it, and how it is delivered
 - **`busLog`** — cross-wire bus observability
 - **`setActiveTraceProvider`** — what answers the trace work runs in, as a W3C `TraceCarrier`; `@xynolog/observability` registers it when it loads, and `FaultyTransport`'s frames read it
 - **`sendingTrace`** — the trace a message given a held job's trace is sent in (WORKER-CONTRACT T1): the active span when it is of that trace, and the job's trace otherwise; every transport, `FaultyTransport` too, sends in it

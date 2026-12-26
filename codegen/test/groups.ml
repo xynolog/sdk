@@ -1106,6 +1106,34 @@ let census =
           "    /// <summary>Of the channel itself. One thing. Another. Of the \
            channel's schema.</summary>"
           (before "" lines));
+    case "TypeScript's map of the channels says of each what the registry does"
+      (fun () ->
+        let text =
+          match Bus.Typescript.files (every_derived ()) with
+          | { Output.text; _ } :: _ -> text
+          | [] -> Alcotest.fail "TypeScript writes no file of the bus"
+        in
+        let rec before above = function
+          | line :: _ when String.starts_with ~prefix:"  'demo:recorded':" line
+            ->
+              List.rev above
+          | ("  /**" as line) :: rest -> before [ line ] rest
+          | line :: rest -> before (line :: above) rest
+          | [] -> Alcotest.fail "no channel is demo:recorded"
+        in
+        Alcotest.(check (list string))
+          "its doc"
+          [
+            "  /**";
+            "   * Of the channel itself.";
+            "   *";
+            "   * - One thing.";
+            "   * - Another.";
+            "   *";
+            "   * Of the channel's schema.";
+            "   */";
+          ]
+          (before [] (String.split_on_char '\n' text)));
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list (pair string (option string))))
