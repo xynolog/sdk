@@ -84,6 +84,13 @@ final class CaseExecutor: TaskExecutor {
   }
 }
 
+/// Runs `test` on a thread of its own, so that its executor's settle sees everything it made ready.
+func onOneThread(_ test: (CaseExecutor) async throws -> Void) async throws {
+  let executor = CaseExecutor()
+  defer { executor.stop() }
+  try await executor.run { try await test(executor) }
+}
+
 private func currentThreadID() -> UInt {
   #if canImport(Darwin)
     UInt(bitPattern: pthread_self())
