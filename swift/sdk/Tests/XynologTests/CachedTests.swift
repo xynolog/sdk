@@ -189,69 +189,74 @@ private func entityTypesReply(_ types: [String]) throws -> [String: JSONValue] {
 }
 
 @Test func scopedEventsRefreshOnlyTheirResourceAndScopesEndWithObservation() async throws {
-  let transport = ProbeTransport(channels: bridgedChannels)
-  surfaceReplies(transport, cloneAnswer: nil)
-  let client = try await XynologClient(transport: transport, timing: ClientTiming())
-  defer { client.dispose() }
+  try await onOneThread { executor in
+    let transport = ProbeTransport(channels: bridgedChannels)
+    surfaceReplies(transport, cloneAnswer: nil)
+    let client = try await XynologClient(transport: transport, timing: ClientTiming())
+    defer { client.dispose() }
 
-  try await withinTestDeadline {
-    let first = try ResourceId("first")
-    let second = try ResourceId("second")
-    let firstQuery = client.browse.events(first)
-    let secondQuery = client.browse.events(second)
-    _ = client.browse.events(try ResourceId("cold"))
-    #expect(client.browse.events(first) === firstQuery)
-    #expect(transport.holds == 0)
+    try await withinTestDeadline {
+      let first = try ResourceId("first")
+      let second = try ResourceId("second")
+      let firstQuery = client.browse.events(first)
+      let secondQuery = client.browse.events(second)
+      _ = client.browse.events(try ResourceId("cold"))
+      #expect(client.browse.events(first) === firstQuery)
+      #expect(transport.holds == 0)
 
-    var firstReader = firstQuery.makeAsyncIterator()
-    var secondReader = secondQuery.makeAsyncIterator()
-    guard case .pending? = await firstReader.next(), case .ready? = await firstReader.next(),
-      case .pending? = await secondReader.next(), case .ready? = await secondReader.next()
-    else {
-      Issue.record("Each scoped query should load independently")
-      return
-    }
-    #expect(transport.holds == 2)
-    for await state in firstQuery {
-      guard case .ready = state else {
-        Issue.record("The second reader should reuse the ready value")
+      var firstReader = firstQuery.makeAsyncIterator()
+      var secondReader = secondQuery.makeAsyncIterator()
+      guard case .pending? = await firstReader.next(), case .ready? = await firstReader.next(),
+        case .pending? = await secondReader.next(), case .ready? = await secondReader.next()
+      else {
+        Issue.record("Each scoped query should load independently")
+        return
+      }
+      #expect(transport.holds == 2)
+      for await state in firstQuery {
+        guard case .ready = state else {
+          Issue.record("The second reader should reuse the ready value")
+          break
+        }
+        #expect(transport.holds == 3)
         break
       }
-      #expect(transport.holds == 3)
-      break
-    }
-    #expect(transport.holds == 2)
+      #expect(transport.holds == 2)
 
-    let gap = BusResumeGap(scope: first, lastSeenId: "p-first-1", reason: .retentionExceeded)
-    transport.deliver(
-      .frame(ReceivedFrame(channel: Channels.busResumeGap.name, payload: try wirePayload(gap))))
-    guard case .ready? = await firstReader.next() else {
-      Issue.record("A replay gap should refresh the affected query")
-      return
+      let gap = BusResumeGap(scope: first, lastSeenId: "p-first-1", reason: .retentionExceeded)
+      transport.deliver(
+        .frame(ReceivedFrame(channel: Channels.busResumeGap.name, payload: try wirePayload(gap))))
+      guard case .ready? = await firstReader.next() else {
+        Issue.record("A replay gap should refresh the affected query")
+        return
+      }
+      let channel = Channels.markBodyUpdated.name
+      let edit = try EnrichedResourceEvent(
+        id: "e-edit", type: channel,
+        timestamp: "2026-11-03T00:00:00Z",
+        userId: UserId("did:web:kb.test:users:person"),
+        resourceId: second, version: 1,
+        payload: wirePayload(
+          AnnotationBodyUpdatedPayload(annotationId: AnnotationId("edited"), operations: [])),
+        metadata: EventMetadata(sequenceNumber: 2))
+      transport.deliver(
+        .frame(ReceivedFrame(channel: channel, payload: try wirePayload(edit), scope: second)))
+      guard case .ready? = await secondReader.next() else {
+        Issue.record("An annotation edit should refresh the history of its resource")
+        return
+      }
+      #expect(
+        transport.calls.map { $0.payload["resourceId"] } == [
+          .string(first.value), .string(second.value), .string(first.value), .string(second.value),
+        ])
+      client.dispose()
+      #expect(await firstReader.next() == nil)
+      #expect(await secondReader.next() == nil)
+      // The client's closing and a reader's end both release the reader's hold, so a reader can end
+      // while the closing is still releasing it.
+      await executor.settle()
+      #expect(transport.holds == 0)
     }
-    let channel = Channels.markBodyUpdated.name
-    let edit = try EnrichedResourceEvent(
-      id: "e-edit", type: channel,
-      timestamp: "2026-11-03T00:00:00Z",
-      userId: UserId("did:web:kb.test:users:person"),
-      resourceId: second, version: 1,
-      payload: wirePayload(
-        AnnotationBodyUpdatedPayload(annotationId: AnnotationId("edited"), operations: [])),
-      metadata: EventMetadata(sequenceNumber: 2))
-    transport.deliver(
-      .frame(ReceivedFrame(channel: channel, payload: try wirePayload(edit), scope: second)))
-    guard case .ready? = await secondReader.next() else {
-      Issue.record("An annotation edit should refresh the history of its resource")
-      return
-    }
-    #expect(
-      transport.calls.map { $0.payload["resourceId"] } == [
-        .string(first.value), .string(second.value), .string(first.value), .string(second.value),
-      ])
-    client.dispose()
-    #expect(await firstReader.next() == nil)
-    #expect(await secondReader.next() == nil)
-    #expect(transport.holds == 0)
   }
 }
 

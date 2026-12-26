@@ -33,18 +33,24 @@ private func joKey() throws -> String {
   personKey(try UserId("did:web:kb.example.org:users:jo%40example.org"))
 }
 
-/// Advance `clock` until the text stored under `key` is `written`.
-private func saved(
-  _ storage: MemorySessionStorage, _ key: String, on clock: TestClock,
-  _ written: @escaping @Sendable (String) -> Bool
-) async throws {
+/// Advance `clock` until something is stored under `key`.
+private func saved(_ storage: MemorySessionStorage, _ key: String, on clock: TestClock) async throws
+{
   try await withinTestDeadline {
-    while true {
-      if let text = storage.get(key), written(text) { return }
+    while storage.get(key) == nil {
       clock.advance(by: .milliseconds(Timings.saveDebounceMs))
       await Task.yield()
     }
   }
+}
+
+/// Lets each save owed come due, and run to its end: a document is written before the places kept
+/// beside it. `clock` moves by what a save waits and no more, once nothing is left to run, so
+/// nothing that waits longer falls due with it.
+private func saveDue(on clock: TestClock, _ executor: CaseExecutor) async {
+  await executor.settle()
+  clock.advance(by: .milliseconds(Timings.saveDebounceMs))
+  await executor.settle()
 }
 
 @Test func aStreamPlaceIsWrittenOnlyWithTheCachesAndOnlyWhileTheyAreSettled() throws {
@@ -86,33 +92,37 @@ private func saved(
 }
 
 @Test func aPlaceIsWrittenOnlyBesideAKeptDocumentWhileNothingIsUnsettled() async throws {
-  let storage = MemorySessionStorage()
-  let jo = try joKey()
-  let placesKey = lastEventIdKey("kb", jo)
-  let documentKey = cacheKey("kb", jo, .resource)
-  let resource = try ResourceId("res-1")
-  let clock = TestClock()
-  let keeping = KeptQueries(
-    CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: clock)
-  defer { keeping.close() }
-  #expect(keeping.attach(jo) == placed([:]))
+  try await onOneThread { executor in
+    let storage = MemorySessionStorage()
+    let jo = try joKey()
+    let placesKey = lastEventIdKey("kb", jo)
+    let documentKey = cacheKey("kb", jo, .resource)
+    let resource = try ResourceId("res-1")
+    let clock = TestClock()
+    let keeping = KeptQueries(
+      CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: clock)
+    defer { keeping.close() }
+    #expect(keeping.attach(jo) == placed([:]))
 
-  keeping.heard("e-res-1-6", in: resource)
-  keeping.heard("p-res-1-7", in: resource)
-  #expect(storage.get(placesKey) == nil, "A place heard is no reason to write")
-  try keeping.store(.resource, resource, keptDescriptor("one"))
-  try await saved(storage, documentKey, on: clock) { $0.contains(#""one""#) }
-  #expect(storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-7"]))
-  #expect(try storedJSON(storage.get(placesKey)) == .object(["res-1": .string("p-res-1-7")]))
+    keeping.heard("e-res-1-6", in: resource)
+    keeping.heard("p-res-1-7", in: resource)
+    #expect(storage.get(placesKey) == nil, "A place heard is no reason to write")
+    try keeping.store(.resource, resource, keptDescriptor("one"))
+    await saveDue(on: clock, executor)
+    #expect(storage.get(documentKey)?.contains(#""one""#) == true)
+    #expect(storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-7"]))
+    #expect(try storedJSON(storage.get(placesKey)) == .object(["res-1": .string("p-res-1-7")]))
 
-  keeping.underway.begin()
-  keeping.heard("p-res-1-8", in: resource)
-  try keeping.store(.resource, resource, keptDescriptor("two"))
-  try await saved(storage, documentKey, on: clock) { $0.contains(#""two""#) }
-  #expect(
-    storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-7"]),
-    "A fetch under way holds the place back")
-  keeping.underway.end()
+    keeping.underway.begin()
+    keeping.heard("p-res-1-8", in: resource)
+    try keeping.store(.resource, resource, keptDescriptor("two"))
+    await saveDue(on: clock, executor)
+    #expect(storage.get(documentKey)?.contains(#""two""#) == true)
+    #expect(
+      storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-7"]),
+      "A fetch under way holds the place back")
+    keeping.underway.end()
+  }
 }
 
 @Test func disposalReadsThePlacesGateOnceBeforeAnythingIsDisposed() async throws {
@@ -178,25 +188,28 @@ private func saved(
 }
 
 @Test func aDisposalThatOwesNoSaveWritesNoPlaces() async throws {
-  let storage = MemorySessionStorage()
-  let jo = try joKey()
-  let placesKey = lastEventIdKey("kb", jo)
-  let documentKey = cacheKey("kb", jo, .resource)
-  let resource = try ResourceId("res-1")
-  let clock = TestClock()
-  let keeping = KeptQueries(
-    CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: clock)
-  #expect(keeping.attach(jo) == placed([:]))
-  keeping.heard("p-res-1-6", in: resource)
-  try keeping.store(.resource, resource, keptDescriptor("one"))
-  try await saved(storage, documentKey, on: clock) { $0.contains(#""one""#) }
-  #expect(storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-6"]))
-  keeping.heard("p-res-1-7", in: resource)
-  keeping.close()
-  #expect(storage.get(documentKey)?.contains(#""one""#) == true)
-  #expect(
-    storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-6"]),
-    "A place is written only in the same call as a write of a kept cache")
+  try await onOneThread { executor in
+    let storage = MemorySessionStorage()
+    let jo = try joKey()
+    let placesKey = lastEventIdKey("kb", jo)
+    let documentKey = cacheKey("kb", jo, .resource)
+    let resource = try ResourceId("res-1")
+    let clock = TestClock()
+    let keeping = KeptQueries(
+      CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: clock)
+    #expect(keeping.attach(jo) == placed([:]))
+    keeping.heard("p-res-1-6", in: resource)
+    try keeping.store(.resource, resource, keptDescriptor("one"))
+    await saveDue(on: clock, executor)
+    #expect(storage.get(documentKey)?.contains(#""one""#) == true)
+    #expect(storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-6"]))
+    keeping.heard("p-res-1-7", in: resource)
+    keeping.close()
+    #expect(storage.get(documentKey)?.contains(#""one""#) == true)
+    #expect(
+      storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-6"]),
+      "A place is written only in the same call as a write of a kept cache")
+  }
 }
 
 @Test func keepingThatStartsOverAKeyWhoseFetchFailedLeavesWhatWasKept() async throws {
@@ -435,110 +448,90 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
 // pump applies each frame before it notes the frame's id, and has no queue between the transport
 // and the refresher in which a frame could wait with its id noted.
 @Test func aPlaceIsNotedOnceTheRefresherHasTakenItsEventAndItsFetchHoldsItBack() async throws {
-  let storage = MemorySessionStorage()
-  let jo = try joKey()
-  let placesKey = lastEventIdKey("kb", jo)
-  let clock = TestClock()
-  let held = try ResourceId("res-1")
-  let unheld = try ResourceId("res-2")
-  let asked = Mutex(0)
-  let (refetched, reached) = AsyncStream<Void>.makeStream()
-  let (answered, answer) = AsyncStream<Void>.makeStream()
-  let firstAnswer = try keptDescriptor("res-1")
-  let refetchAnswer = try decoded(
-    ResourceDescriptor.self,
-    .object([
-      "@context": .string("https://schema.org/"), "@id": .string("res-1"),
-      "name": .string("archived"), "representations": .array([]),
-    ]))
-  let probe = ProbeTransport(channels: bridgedChannels + ["test:drained"])
-  probe.handle { operation, _ in
-    guard operation == Operations.browseResourceRequested.request.name else {
-      throw ShapeFailure.shape("Unscripted request: \(operation)")
-    }
-    // The first ask is answered at once; one asked again waits until the test answers it.
-    let count = asked.withLock { count in
-      count += 1
-      return count
-    }
-    guard count > 1 else {
+  try await onOneThread { executor in
+    let storage = MemorySessionStorage()
+    let jo = try joKey()
+    let placesKey = lastEventIdKey("kb", jo)
+    let clock = TestClock()
+    let held = try ResourceId("res-1")
+    let unheld = try ResourceId("res-2")
+    let asked = Mutex(0)
+    let (refetched, reached) = AsyncStream<Void>.makeStream()
+    let (answered, answer) = AsyncStream<Void>.makeStream()
+    let firstAnswer = try keptDescriptor("res-1")
+    let refetchAnswer = try decoded(
+      ResourceDescriptor.self,
+      .object([
+        "@context": .string("https://schema.org/"), "@id": .string("res-1"),
+        "name": .string("archived"), "representations": .array([]),
+      ]))
+    let probe = ProbeTransport(channels: bridgedChannels + ["test:drained"])
+    probe.handle { operation, _ in
+      guard operation == Operations.browseResourceRequested.request.name else {
+        throw ShapeFailure.shape("Unscripted request: \(operation)")
+      }
+      // The first ask is answered at once; one asked again waits until the test answers it.
+      let count = asked.withLock { count in
+        count += 1
+        return count
+      }
+      guard count > 1 else {
+        return try wirePayload(
+          BrowseResourceResult(
+            response: BrowseResourceResultResponse(resource: firstAnswer, lastSequence: 1)))
+      }
+      reached.yield()
+      for await _ in answered { break }
       return try wirePayload(
         BrowseResourceResult(
-          response: BrowseResourceResultResponse(resource: firstAnswer, lastSequence: 1)))
+          response: BrowseResourceResultResponse(resource: refetchAnswer, lastSequence: 2)))
     }
-    reached.yield()
-    for await _ in answered { break }
-    return try wirePayload(
-      BrowseResourceResult(
-        response: BrowseResourceResultResponse(resource: refetchAnswer, lastSequence: 2)))
-  }
-  let client = try await XynologClient(
-    transport: probe, timing: ClientTiming(),
-    persistence: CachePersistence(storage: storage, kbId: "kb", personKey: jo),
-    clock: clock)
-  defer {
-    answer.finish()
-    client.dispose()
-  }
-  _ = try await client.live.resources.fetch(held)
-  // The stream holds both resources' scopes, as a gateway sends a resource's events only then; only
-  // res-1 has a value in the cache.
-  let scopes = [await probe.subscribeToResource(held), await probe.subscribeToResource(unheld)]
-  defer { for scope in scopes { scope.dispose() } }
-
-  // A place noted while nothing is unsettled is written with the next save.
-  probe.deliver(.frame(try archived(unheld, id: "p-res-2-1")))
-  try await drained(probe, client)
-  try await saved(storage, cacheKey("kb", jo, .resource), on: clock) { _ in true }
-  #expect(storedPlaces(storage.get(placesKey)) == placed([unheld: "p-res-2-1"]))
-
-  // The refresher has taken this event: the refetch it started is in flight, and its id noted.
-  probe.deliver(.frame(try archived(held, id: "p-res-1-7")))
-  try await withinTestDeadline {
-    for await _ in refetched { return }
-    throw ShapeFailure.shape("The refresher did not ask again")
-  }
-  try await drained(probe, client)
-  try await client.live.entityTypes.replace(.ready(value: ["Person"]))
-  try await saved(storage, cacheKey("kb", jo, .entityTypes), on: clock) { _ in true }
-  #expect(
-    storedPlaces(storage.get(placesKey)) == placed([unheld: "p-res-2-1"]),
-    "A fetch in flight holds back the place of the event that started it")
-
-  // Answered, and seen through a read that waits on the refetch: the save its value owes, fired
-  // once, writes the place, the refetch having settled.
-  let joined = SpawnWatch()
-  let read = spawn {
-    try await Spawning.$executor.withValue(joined) {
-      try await client.live.resources.fetch(held)
+    let client = try await XynologClient(
+      transport: probe, timing: ClientTiming(),
+      persistence: CachePersistence(storage: storage, kbId: "kb", personKey: jo),
+      clock: clock)
+    defer {
+      answer.finish()
+      client.dispose()
     }
-  }
-  try await withinTestDeadline {
-    for await _ in joined.spawned { return }
-    throw ShapeFailure.shape("The read spawned nothing")
-  }
-  answer.yield()
-  #expect(try await read.value.name == "archived")
-  clock.advance(by: .milliseconds(Timings.saveDebounceMs))
-  try await withinTestDeadline {
-    while storedPlaces(storage.get(placesKey)).value[held] == nil { await Task.yield() }
-  }
-  #expect(storedPlaces(storage.get(placesKey)) == placed([unheld: "p-res-2-1", held: "p-res-1-7"]))
-  #expect(storage.get(cacheKey("kb", jo, .resource))?.contains("archived") == true)
-}
+    _ = try await client.live.resources.fetch(held)
+    // The stream holds both resources' scopes, as a gateway sends a resource's events only then; only
+    // res-1 has a value in the cache.
+    let scopes = [await probe.subscribeToResource(held), await probe.subscribeToResource(unheld)]
+    defer { for scope in scopes { scope.dispose() } }
 
-/// Runs each job it is given on the global executor, and says it was given one. Bound as the
-/// executor the SDK spawns on for a read, its first job is the read's first task: in a read of a
-/// query, the wait on the fetch it joined or began.
-private final class SpawnWatch: TaskExecutor {
-  let spawned: AsyncStream<Void>
-  private let given: AsyncStream<Void>.Continuation
+    // A place noted while nothing is unsettled is written with the next save.
+    probe.deliver(.frame(try archived(unheld, id: "p-res-2-1")))
+    try await drained(probe, client)
+    await saveDue(on: clock, executor)
+    #expect(storage.get(cacheKey("kb", jo, .resource)) != nil)
+    #expect(storedPlaces(storage.get(placesKey)) == placed([unheld: "p-res-2-1"]))
 
-  init() { (spawned, given) = AsyncStream<Void>.makeStream() }
+    // The refresher has taken this event: the refetch it started is in flight, and its id noted.
+    probe.deliver(.frame(try archived(held, id: "p-res-1-7")))
+    try await withinTestDeadline {
+      for await _ in refetched { return }
+      throw ShapeFailure.shape("The refresher did not ask again")
+    }
+    try await drained(probe, client)
+    try await client.live.entityTypes.replace(.ready(value: ["Person"]))
+    await saveDue(on: clock, executor)
+    #expect(storage.get(cacheKey("kb", jo, .entityTypes)) != nil)
+    #expect(
+      storedPlaces(storage.get(placesKey)) == placed([unheld: "p-res-2-1"]),
+      "A fetch in flight holds back the place of the event that started it")
 
-  func enqueue(_ job: consuming ExecutorJob) {
-    given.yield()
-    globalConcurrentExecutor.enqueue(job)
+    // Answered, and seen through a read that waits on the refetch: the save its value owes, fired
+    // once, writes the place, the refetch having settled.
+    let read = spawn { try await client.live.resources.fetch(held) }
+    await executor.settle()
+    answer.yield()
+    #expect(try await read.value.name == "archived")
+    clock.advance(by: .milliseconds(Timings.saveDebounceMs))
+    await executor.settle()
+    #expect(
+      storedPlaces(storage.get(placesKey)) == placed([unheld: "p-res-2-1", held: "p-res-1-7"]))
+    #expect(storage.get(cacheKey("kb", jo, .resource))?.contains("archived") == true)
   }
 }
 
@@ -639,7 +632,7 @@ private struct AskedOnce {
     }
     // Read through the cache, so after the step that settled the newest fetch.
     #expect(await asked.cache.get("k") == 5)
-    try await saved(asked.storage, keptKey, on: asked.clock) { _ in true }
+    try await saved(asked.storage, keptKey, on: asked.clock)
     #expect(asked.stored == 5)
     #expect(!asked.persister.pending)
 
@@ -671,7 +664,7 @@ private struct AskedOnce {
       throw ShapeFailure.shape("The key's next state was not the newest fetch's answer")
     }
     #expect(await asked.cache.get("k") == 5)
-    try await saved(asked.storage, keptKey, on: asked.clock) { _ in true }
+    try await saved(asked.storage, keptKey, on: asked.clock)
     #expect(asked.stored == 5)
     #expect(!asked.persister.pending)
   }
@@ -715,7 +708,7 @@ private struct AskedOnce {
     #expect((gone as? BusRequestError)?.reason == .busNotFound)
     #expect(
       asked.persister.underway.settled, "The fetch the removal let go of is in flight no more")
-    try await saved(asked.storage, keptKey, on: asked.clock) { _ in true }
+    try await saved(asked.storage, keptKey, on: asked.clock)
     let written = asked.storage.get(keptKey)
     #expect(asked.stored == nil)
 
@@ -742,7 +735,7 @@ private struct AskedOnce {
       throw ShapeFailure.shape("The set was not the key's value")
     }
     #expect(asked.persister.underway.settled, "The fetch the set let go of is in flight no more")
-    try await saved(asked.storage, keptKey, on: asked.clock) { _ in true }
+    try await saved(asked.storage, keptKey, on: asked.clock)
     #expect(asked.stored == 7)
 
     asked.asks.answer(0, 3)
@@ -793,7 +786,7 @@ private struct AskedOnce {
     guard case .ready(value: 6)? = await asked.observer.next() else {
       throw ShapeFailure.shape("The key's first value was not its fetch's answer patched")
     }
-    try await saved(asked.storage, keptKey, on: asked.clock) { _ in true }
+    try await saved(asked.storage, keptKey, on: asked.clock)
     #expect(asked.stored == 6)
   }
 }
