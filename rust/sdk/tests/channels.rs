@@ -158,6 +158,7 @@ fn stated<'a>(
             ("declared", &registry.audience.declared),
         ],
     );
+    let recorded = matches!(item, BusRegistryChannelsItem::StoredEvent(_));
     let in_process = registry.in_process.channels.contains(channel);
     let replies = registry
         .operations
@@ -183,11 +184,14 @@ fn stated<'a>(
         ),
         "inProcess": in_process,
         "instrument": registry.instrument.takes.contains(channel),
-        "delivery": match (in_process, replies, audience) {
-            (true, _, _) => None,
-            (_, true, _) => Some("correlated"),
-            (_, _, Some("scoped")) => Some("positioned"),
-            _ => Some("passing"),
+        "delivery": if in_process {
+            None
+        } else if replies {
+            Some("correlated")
+        } else if audience == Some("scoped") && recorded {
+            Some("positioned")
+        } else {
+            Some("passing")
         },
         "stamps": read_as.map_or_else(BTreeSet::new, |component| {
             let schema = &definitions[component];
