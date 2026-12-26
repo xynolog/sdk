@@ -186,10 +186,13 @@ type emit_error =
   | Invalid_payload of Bus_registry.decode_error
   | Invalid_envelope of Models.decode_error
 
-let encode_envelope ?scope ?client_id ?correlation_id channel source =
-  match Bus_registry.decode channel source with
-  | Error fault -> Error (Invalid_payload fault)
-  | Ok payload -> (
+let encode_emit ?scope ?client_id ?correlation_id channel source =
+  match
+    ((Bus_registry.facts channel).may_emit, Bus_registry.decode channel source)
+  with
+  | Nobody, _ -> Error Not_emittable
+  | (Anyone | Role _), Error fault -> Error (Invalid_payload fault)
+  | (Anyone | Role _), Ok payload -> (
       match
         Records.Bus_emit_request.to_model
           {
@@ -206,10 +209,6 @@ let encode_envelope ?scope ?client_id ?correlation_id channel source =
                (Record_reader.json_numbers Record_reader.json_number
                   (Models.json model)))
       | Error fault -> Error (Invalid_envelope fault))
-
-let encode_emit ?scope ?client_id ?correlation_id channel source =
-  if not (Bus_registry.emittable channel) then Error Not_emittable
-  else encode_envelope ?scope ?client_id ?correlation_id channel source
 
 type refused = Refused of Records.Frame_refusal.t | Not_a_frame of Fault.t
 

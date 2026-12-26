@@ -17,13 +17,7 @@ let reply_channels_for operation =
     Bus_registry.Channel (Bus_registry.failure operation);
   ]
 
-let persisted_event_types =
-  List.filter_map
-    (fun (Bus_registry.Channel channel) ->
-      match Bus_registry.payload channel with
-      | Bus_registry.Recorded _ -> Some (Bus_registry.name channel)
-      | _ -> None)
-    Bus_registry.channels
+let persisted_event_types = Bus_registry.persisted_event_types
 
 (* What a typed read of [channel] gives for [carried], one thing its
    transport carried: a frame, its payload as [channel] types it, or the
@@ -118,9 +112,11 @@ let answer (type request reply failure) client
       unit =
    fun ?trace ?correlation_id channel payload ->
     ignore
-      (Http_wire.reply (Client_core.http client)
+      (Http_wire.emit (Client_core.http client)
          ~client_id:(Client_core.client_id client)
-         ?correlation_id ?trace channel
+         ?correlation_id
+         ?trace:(Option.map (fun given -> Http_wire.Continuing given) trace)
+         channel
          (Bus_registry.encode payload))
   in
   let failure = Bus_registry.failure operation in

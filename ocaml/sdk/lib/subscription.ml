@@ -272,8 +272,8 @@ let first_delivery t event =
 let note_position t = function
   | Ok (Wire_stream.Frame { id = Some id; route; channel; payload = Ok _; _ })
     -> (
-      match (Bus_registry.delivery channel, route.scope) with
-      | Some Bus_registry.Positioned, Some scope -> advance_position t scope id
+      match ((Bus_registry.facts channel).delivery, route.scope) with
+      | Some Positioned, Some scope -> advance_position t scope id
       | _ -> ())
   | _ -> ()
 

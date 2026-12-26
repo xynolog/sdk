@@ -507,25 +507,11 @@ let derive ~ids ~component ~user_field (reg : R.t) =
             }
       | _, problems -> Error problems)
 
-(* The records in the order channelOrder.schemas lists the channels, for an
-   SDK that lists apart what the gateway validates each channel's payload
-   against. *)
-let in_schemas_order (bus : t) =
-  List.map bus.channel bus.registry.channel_order.schemas
-
 (* The stored event [c] carries, where [c] is a channel of the record. *)
 let recorded_event (c : channel) =
   match c.shape with
   | Stored_event event -> Some event
   | Schema _ | Envelope _ | Void | Empty -> None
-
-(* The channels of the record, in channelOrder.eventMap's order, each named
-   for the event it carries: every event the event log holds. *)
-let recorded (bus : t) =
-  List.filter_map
-    (fun (c : channel) ->
-      Option.map (fun event -> (c.name, event)) (recorded_event c))
-    bus.channels
 
 (* The sets of channels an SDK names, each by what a channel's record holds:
    [broadcast], what is sent to everyone; [bridged], those a full client hears

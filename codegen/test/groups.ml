@@ -650,9 +650,9 @@ module Census = struct
     let {
       R.comment = _ (* The table's note on itself. *);
       channel_order = { event_map; schemas = _ };
-      (* schemas orders the listing of each channel's validate, a fact of
-         every channel together, not of one: a writer lists the records in
-         it. *)
+      (* The order of a list of each channel's validate. No SDK has one: the
+         validate is a field of the channel's record, and the records are in
+         event_map's order. *)
       channels;
       operations;
       docs =
@@ -662,7 +662,9 @@ module Census = struct
           channel_schemas = _;
           emittable_channel = _;
         };
-      (* Prose of the types each SDK derives of every channel. *)
+      (* Prose of what a language names for every channel together:
+         TypeScript's list of the enriched events prints its own, and no SDK
+         names what the other three are of. *)
       in_process = { doc = _; channels = in_process };
       kind = { doc = _; command; event };
       audience = { doc = _; everyone; scoped; declared };
@@ -1166,6 +1168,17 @@ let census =
             "Of the channel's schema.";
           ]
           (Haskell_sdk.Channel_facts.about
+             ((every_derived ()).channel "demo:recorded")));
+    case "OCaml's value of a channel says what the registry says of it"
+      (fun () ->
+        Alcotest.(check (option string))
+          "its doc"
+          (Some
+             "Of the channel itself.\n\n\
+              One thing.\n\n\
+              Another.\n\n\
+              Of the channel's schema.")
+          (Ocaml_sdk.Channel_facts.about
              ((every_derived ()).channel "demo:recorded")));
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in

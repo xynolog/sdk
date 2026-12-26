@@ -1032,14 +1032,9 @@ let run mode env =
         done_
     | "subscribe-resource" ->
         let name = string "resource" input in
-        let channels =
-          List.filter
-            (fun (B.Channel ch) -> B.audience ch = Some B.Scoped)
-            B.channels
-        in
         let release =
           S.hold_scope (get_client ()).subscription
-            { resource = resource_of_name name; channels }
+            { resource = resource_of_name name; channels = B.scoped_channels }
         in
         Hashtbl.replace holds name
           (release :: Option.value (Hashtbl.find_opt holds name) ~default:[]);

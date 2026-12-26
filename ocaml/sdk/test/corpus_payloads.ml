@@ -193,16 +193,16 @@ let channel name =
   List.find_opt (fun (B.Channel channel) -> B.name channel = name) B.channels
 
 let recorded_event (B.Channel channel) =
-  match B.payload channel with
-  | B.Recorded _ -> true
-  | B.Component _ | B.Envelope _ | B.Empty | B.Void -> false
+  match (B.facts channel).shape with
+  | Stored_event _ -> true
+  | Schema _ | Envelope _ | Empty | Void -> false
 
 (* [payload] as [channel] reads it and writes it back, or why it is not
    read. *)
 let read_back (B.Channel channel) payload =
   let json = Yojson.Safe.to_string payload in
-  match B.payload channel with
-  | B.Recorded { payload = schema; _ } -> (
+  match (B.facts channel).shape with
+  | Stored_event { payload = schema; _ } -> (
       match Xynolog.Models.of_name schema with
       | None -> Error ("the registry names " ^ schema ^ ", which is no schema")
       | Some (Descriptor descriptor) -> (
@@ -211,7 +211,7 @@ let read_back (B.Channel channel) payload =
           with
           | Ok read -> Ok (Yojson.Safe.from_string (Xynolog.Models.encode read))
           | Error fault -> Error (Xynolog.Refusals.said fault)))
-  | B.Component _ | B.Envelope _ | B.Empty | B.Void -> (
+  | Schema _ | Envelope _ | Empty | Void -> (
       match B.decode_received channel json with
       | Ok read ->
           Ok (Yojson.Safe.from_string (Yojson.Raw.to_string (B.json read)))
