@@ -38,7 +38,7 @@ let files ~root (protocol : Protocol.t) =
     | exception Definitions.Refused message ->
         Error [ { Decode.file = "protocol/specs/src"; pointer = ""; message } ]
   in
-  let* enums = Enums.derive spec typing table in
+  let* enums = Enums.derive spec table in
   let* selector = Selector.derive spec in
   let* records = Records.derive spec typing table in
   let* held_job = Held_job_members.file spec records in

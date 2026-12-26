@@ -13,7 +13,7 @@ let case name test = Alcotest.test_case name `Quick test
 let spec ?(identifiers = []) schemas =
   Typing.make
     (Fixture.definitions schemas)
-    ~roots:(List.map fst schemas) ~identifiers ~value_docs:[]
+    ~roots:(List.map fst schemas) ~identifiers
 
 let generated ?identifiers schemas =
   let g = T.generate (spec ?identifiers schemas) in

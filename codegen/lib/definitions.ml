@@ -257,22 +257,6 @@ let records spec =
   | Ok records -> records
   | Error message -> refuse "%s" message
 
-(* What each value of an enumeration means, by the enumeration's name, where
-   a table of Protocol's states it beside the enumeration's schema:
-   client/discovery-absent.json of DiscoveryAbsentReason's, which Protocol's
-   reader holds to state each value once, in its order. *)
-let value_docs (spec : Spec.t) =
-  let module Absent = Tables.Client_discovery_absent in
-  [
-    ( "DiscoveryAbsentReason",
-      List.map
-        (fun (row : Absent.reasons_item) ->
-          ( Schema.String_literal
-              (Absent.discovery_absent_reason_value row.reason),
-            row.docs ))
-        spec.tables.client_discovery_absent.reasons );
-  ]
-
 (* What a client roots of its own: each client type, and each record a
    table states ([Table_records]). *)
 let client_roots (spec : Spec.t) =

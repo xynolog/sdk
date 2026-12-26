@@ -28,8 +28,8 @@ export class Beckon implements BeckonNamespace {
 
   /**
    * Open a resource on every OTHER participant's screen (wire:
-   * `browse:resource-open` — the launcher's tour channel). The local
-   * counterpart is `browse.openResource()`: this viewer's own panels.
+   * `browse:resource-open`). The local counterpart is
+   * `browse.openResource()`: this viewer's own panels.
    */
   openResource(resourceId: ResourceId): Promise<number | undefined> {
     return this.wire.emit('browse:resource-open', { resourceId });

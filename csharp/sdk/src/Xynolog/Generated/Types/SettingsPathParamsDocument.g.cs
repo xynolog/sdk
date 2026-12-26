@@ -7,7 +7,6 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireEnum]
 public enum SettingsPathParamsDocument
 {
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("browser")] Browser,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("worker")] Worker,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("issuer")] Issuer,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("vectors")] Vectors,

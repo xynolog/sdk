@@ -215,10 +215,9 @@ let words values =
   in
   if List.length words = List.length values then Some words else None
 
-(* An enumeration, each constructor with what it means where a table says
-   ([docs]), ordered and read and written as a map's keys where it is a map's
-   [key]. *)
-let enumeration ~held name values ~docs ~key =
+(* An enumeration, ordered and read and written as a map's keys where it is a
+   map's [key]. *)
+let enumeration ~held name values ~key =
   let members =
     List.map
       (fun (v : Schema.literal) -> (constructor name v, literal_value v))
@@ -285,14 +284,7 @@ let enumeration ~held name values ~docs ~key =
       ([
          H.data name
            ~deriving:(if key then [ "Eq"; "Ord"; "Show" ] else [ "Eq"; "Show" ])
-           (List.mapi
-              (fun i c ->
-                H.constructor c
-                  ~about:
-                    (Option.fold ~none:[]
-                       ~some:(fun docs -> [ List.nth docs i ])
-                       docs))
-              constructors);
+           (List.map (fun c -> H.constructor c) constructors);
          instance_from ~held name (Lambda ("value", chain));
          to_json
            (List.map
@@ -837,12 +829,12 @@ and declare state name original ~parameters (form : T.form) =
       | Alias (Nullable _) ->
           Error
             (name ^ ": nullable named schemas need an explicit representation")
-      | Enum { values; docs; _ }
+      | Enum { values; _ }
         when Result.fold ~ok:Deviations.haskell_enumeration
                ~error:(fun _ -> false)
                (normalize state original) ->
           state.enumerations <- (name, values) :: state.enumerations;
-          enumeration ~held:state.held name values ~docs
+          enumeration ~held:state.held name values
             ~key:(Names.mem name state.keys)
       | Union u -> union state name original u
       (* Deviations: an object that names no member and says nothing of
@@ -860,8 +852,6 @@ and declare state name original ~parameters (form : T.form) =
             holding state name held
           else object_ state name original [] (Of value) ~params:[] ~open_:true
       | Map _ -> Error (name ^ ": a map that holds no value of another type")
-      | Enum { docs = Some _; _ } ->
-          Error (name ^ ": a newtype, whose values a table says the meaning of")
       | Enum { base; _ } -> (
           match base with
           | Some s -> newtype state name (scalar_of s)
@@ -1383,7 +1373,7 @@ let imports body dependencies =
    schema of its file's base name ([Definitions.referenced]), and each place
    within a file of [sources] that is [referred]
    ([Schema_names.referred_places]) named once, where its file states it. *)
-let typing ~ids ~sources ~referred ~identifiers ~value_docs definitions =
+let typing ~ids ~sources ~referred ~identifiers definitions =
   let by_name = Hashtbl.create 512 in
   List.iter
     (fun (name, s) -> Hashtbl.replace by_name name (Normalize.shape_only s))
@@ -1425,7 +1415,7 @@ let typing ~ids ~sources ~referred ~identifiers ~value_docs definitions =
           (fun name ->
             view ~at:(Some (name ^ ".json")) (Hashtbl.find by_name name));
       }
-      ~roots:(List.map fst definitions) ~identifiers ~value_docs
+      ~roots:(List.map fst definitions) ~identifiers
   with
   | typing -> Ok typing
   | exception T.D.Refused message -> Error message
@@ -1461,11 +1451,8 @@ let distinct_constructors decls =
     (Ok ())
     (List.concat_map constructors decls)
 
-let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs ~held
-    definitions =
-  let* typing =
-    typing ~ids ~sources ~referred ~identifiers ~value_docs definitions
-  in
+let generate ~banner ~ids ~sources ~referred ~identifiers ~held definitions =
+  let* typing = typing ~ids ~sources ~referred ~identifiers definitions in
   let state =
     {
       definitions = Named.of_list definitions;

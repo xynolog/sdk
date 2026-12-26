@@ -18,7 +18,7 @@ export default defineConfig({
     provide: { protocol },
     // The layout every package in this repo uses: a package with a different
     // layout overrides it, and one with this layout says nothing.
-    // `.tsx` is not optional here: react-ui and the browser have `.test.tsx`
+    // `.tsx` is not optional here: react-ui has `.test.tsx`
     // suites, and a `.ts`-only glob silently runs none of them. One glob,
     // because `src/**` already reaches into `__tests__` directories at any
     // depth.

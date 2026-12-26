@@ -1,7 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
-module ClockCases (clockCasesFor, clockCensus, Scenario (..), cacheClockCases, httpClockCases, discoveryClockCases, clientClockCases, jobPollClockCases) where
+module ClockCases (clockCasesFor, clockCensus, Scenario (..), cacheClockCases, httpClockCases, clientClockCases, jobPollClockCases) where
 
 import Control.Concurrent.Async (async, cancel, poll)
 import Control.Concurrent.STM
@@ -30,7 +30,6 @@ import Xynolog.Cache qualified as Cache
 import Xynolog.Channels qualified as Channel
 import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
-import Xynolog.Discovery qualified as Discovery
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..))
 import Xynolog.Gateway qualified as Gateway
@@ -42,7 +41,6 @@ import Xynolog.ProtocolData (ClientClockCasesSubject (..))
 import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Retry qualified as Retry
 import Xynolog.StateValue qualified as State
-import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
@@ -265,23 +263,6 @@ httpClockCases protocol = do
             (readIORef release >>= id)
               `finally` (mapM_ cancel owned `finally` (cancel watcher `finally` Http.dispose http))
       pure (Scenario action count finish)
-
-discoveryClockCases :: FilePath -> DiscoveredKB -> IO [ClientClockCasesSubject]
-discoveryClockCases protocol kb = do
-  table <- ProtocolData.clientClockCases protocol
-  clockCasesFor table [ClientClockCasesSubjectDiscovery] $ \clock _ -> do
-    readCount <- newTVarIO 0
-    let transport = Discovery.DiscoveryTransport $ atomically $ do
-          count <- readTVar readCount
-          writeTVar readCount (count + 1)
-          pure
-            ( if count == 0
-                then DiscoveryReadDiscoveryManaged (DiscoveryManaged DiscoveryManagedKindManaged [kb])
-                else DiscoveryReadDiscoveryUnchanged (DiscoveryUnchanged DiscoveryUnchangedKindUnchanged)
-            )
-        options = Discovery.DiscoveryOptions (Time.now clock) (Time.waitUntil clock) Timing.discoveryIntervalMs
-    worker <- async (Stream.effects (Discovery.subscribeDiscovery options transport))
-    pure (Scenario (pure ()) (readTVarIO readCount) (cancel worker))
 
 cacheClockCases :: FilePath -> IO [ClientClockCasesSubject]
 cacheClockCases protocol = do

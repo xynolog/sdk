@@ -187,8 +187,7 @@ per language it writes:
   from a status. `Error_codes.Go`, `Error_codes.Python` and
   `Error_codes.Typescript` write each vocabulary, the bus code a wire code
   becomes and the transport code a status becomes. `Error_codes.Haskell`
-  writes every vocabulary, the control plane's with them, and discovery's
-  absent reasons as one more.
+  writes every vocabulary, the control plane's with them.
 - `timing`: the durations, retry budgets and counts a client waits and
   retries by, from `client/timing.json`, for the Go, Python, TypeScript,
   Rust, Kotlin, OCaml and Haskell SDKs; the `csharp-sdk` and `swift-sdk`

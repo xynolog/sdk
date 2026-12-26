@@ -1,7 +1,6 @@
-(* The C# SDK's group: its models (Models), the client types among them, and
-   why no launcher was found (Types/DiscoveryAbsentReason.g.cs), the code
-   each of the wire's own failure codes becomes (FailureCodes.g.cs), every failure
-   vocabulary's codes (ErrorCodes.g.cs), the timing a client keeps
+(* The C# SDK's group: its models (Models), the client types among them, the
+   code each of the wire's own failure codes becomes (FailureCodes.g.cs), every
+   failure vocabulary's codes (ErrorCodes.g.cs), the timing a client keeps
    (Timings.g.cs), the services' tables and the archivist's routes
    (ServiceTables.g.cs), the launcher's control API (ControlMethods.g.cs),
    and the tables
@@ -79,8 +78,7 @@ let schema_of (spec : Spec.t) path =
         ]
 
 (* The schemas the models are made from: every root ([Roots]), the gateway's
-   components and the discovery document's among them, the sign-in store's
-   entry, the client types it generates ([Definitions.client_types]), each service table's own schema
+   components among them, the sign-in store's entry, the client types it generates ([Definitions.client_types]), each service table's own schema
    ([Services]), and the records Protocol states in its tables ([Table_records]);
    each with the file, or the place in a file, it is read from. *)
 let roots (spec : Spec.t) =
@@ -158,7 +156,6 @@ let tables =
     ("ClientAssertion", "session/client-assertion-cases.json");
     ("Principals", "principals/cases.json");
     ("Encodings", "text/encoding-cases.json");
-    ("Discovery", "discovery/DiscoveryDocument.json");
   ]
 
 let protocol_tables (protocol : Protocol.t) =
@@ -721,11 +718,10 @@ let models (spec : Spec.t) =
              }
              ~roots:(List.map fst made)
              ~identifiers:
-               (List.map (fun (k : Identifiers.Table.kind) -> k.name) kinds)
-             ~value_docs:(Definitions.value_docs spec),
+               (List.map (fun (k : Identifiers.Table.kind) -> k.name) kinds),
            Typing.make
              (Definitions.alone ~ids:spec.ids ~name:"SignIn" sign_in)
-             ~roots:[ "SignIn" ] ~identifiers:[] ~value_docs:[] )
+             ~roots:[ "SignIn" ] ~identifiers:[] )
        with
        | typing, payloads, signed_in ->
            Models.make ~ids:spec.ids

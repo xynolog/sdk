@@ -410,6 +410,30 @@ the coming release's, and gathers its changes as they land.
   do at a gateway, and nothing of that upload is stored. A test that uploads
   twice gives each upload a `storageUri` of its own.
 
+### Removed
+
+- **Breaking:** `@xynolog/sdk`'s `parseDiscoveryDocument`, `httpDiscovery`,
+  `textDiscovery`, `subscribeDiscovery` and `DiscoveryTransport`, and
+  `@xynolog/react-ui`'s `useKBDiscovery` over them (protocol#317). They read
+  the document a launcher wrote of the knowledge bases it manages, for
+  Xynolog's web app, and both are gone. The document's types leave
+  `@xynolog/core` with them: `DiscoveryDocument`, `DiscoveryState`,
+  `DiscoveryRead`, `DiscoveryManaged`, `DiscoveryAbsent`,
+  `DiscoveryAbsentReason`, `DiscoveryUnchanged` and `DiscoveryDiff`; and so do
+  `DISCOVERY_URL_PATH` and `DISCOVERY_INTERVAL_MS`. What a launcher manages is
+  its control API's to say, in a `KnowledgeBaseStatus`.
+- **Breaking:** the service role `browser` (protocol#317), of `ServiceRole` and
+  of a `SettingsPathParams`' `document`, and its stack document's types,
+  `Browser` and `BrowserSpec`. A launcher released before this still names the
+  role in its status, so a program that reads one moves with its launcher.
+- **Breaking:** the styles of 16 classes that `@xynolog/react-ui` renders
+  nowhere, kept for Xynolog's web app: `xynolog-panel-divider`, `-footer`,
+  `-hint`, `-item`, `-item--clickable`, `-item--selected`, `-label`, `-text`
+  and `-text-secondary`; `xynolog-panel__login-form--pulsing`;
+  `xynolog-session-box`; `xynolog-signout-button`; `xynolog-toolbar-panels` and
+  `xynolog-toolbar-panels__content`; and `xynolog-user-panel` and
+  `xynolog-user-panel__title`, with `styles/panels/user-panel.css`.
+
 ### Fixed
 
 - A shape drawn on a picture is counted in that picture's own size. Where

@@ -195,7 +195,7 @@ Every request these make, of the gateway and of the issuer, is sent with the `fe
 given, or with the runtime's own when they are given none. `signInDevice`, `fromKept`,
 `fromHttp`, `startAgentSession` and `XynologBrowser` take it in their options as `fetch`
 (`startAgentSession` for the gateway: the issuer is asked with the one its `ServiceToken` was
-made with); `ServiceToken`, `signOut` and `httpDiscovery` take it as their last argument, and
+made with); `ServiceToken` and `signOut` take it as their last argument, and
 `createHttpSessionFactory` in its options as `fetch`. The certificates a request trusts, and the proxy it goes through, are that fetch's:
 the SDK reads no setting of its own for either. In Node, a gateway whose certificate another
 authority signed is reached with undici's `fetch` sent through an `Agent` that trusts that
@@ -205,11 +205,11 @@ says which requests that covers.
 
 Every request these make waits the timing its caller gives them. A client's `ClientTiming`
 bounds what it asks over the bus, and a transport's `TransportTiming` bounds each request it
-sends over HTTP: of the gateway, of the issuer, and of the launcher. Both are required wherever
+sends over HTTP: of the gateway and of the issuer. Both are required wherever
 something makes a request: `XynologClient`, `HttpTransport`, `XynologSession.fromKept` and
 `fromHttp`, `XynologClient.fromHttp`, `createHttpSessionFactory`, `XynologBrowser` and
-`getBrowser` take both, and `signInDevice`, `startAgentSession`, `ServiceToken`, `signOut`,
-`renewKept` and `httpDiscovery` take the transport's. `DEFAULT_CLIENT_TIMING` and
+`getBrowser` take both, and `signInDevice`, `startAgentSession`, `ServiceToken`, `signOut`
+and `renewKept` take the transport's. `DEFAULT_CLIENT_TIMING` and
 `DEFAULT_TRANSPORT_TIMING`, from `@xynolog/core`, hold the values
 [`timing.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/timing.ml)
 gives; a caller that changes one spreads the record and names it:
@@ -468,12 +468,6 @@ is what a worker promises the dispatcher.
   `…Match…`, `…Yield…`, `…Beckon…`) wrapping each long-running flow with `loading$`/`error$`/
   progress observables, and `createJobsStateUnit`, every job of a knowledge base or of one
   of its resources as one `state$`, whoever asked for it; UI-shape-agnostic ([docs' `builder/STATE-UNITS.md`](https://github.com/xynolog/docs/blob/main/builder/STATE-UNITS.md)).
-- **KB discovery** — the consumer side of the launcher's published KB view:
-  `httpDiscovery` (polls the Browser origin's `DISCOVERY_URL_PATH` with ETag/304),
-  `textDiscovery` (bring-your-own IO — the sdk never imports `fs`), and
-  `subscribeDiscovery` (a polling diff stream with a typed absent-vs-managed state).
-  Descriptors only; auth stays per-KB. Types (`DiscoveredKB`, `DiscoveryDocument`) come
-  from `@xynolog/core`'s generated schema.
 - **Helpers & types** — the cache primitive behind live queries
   ([`protocol/contract/CACHE-SEMANTICS.md`](https://github.com/xynolog/protocol/blob/main/contract/CACHE-SEMANTICS.md)),
   `createSearchPipeline`, branded ids, and the unified error hierarchy (`XynologError`,

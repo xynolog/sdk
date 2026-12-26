@@ -340,28 +340,6 @@ public final class xynolog/control/ControlNotification {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class xynolog/discovery/DiscoveryKt {
-	public static final field DISCOVERY_INTERVAL J
-	public static final fun parseDiscoveryDocument (Ljava/lang/String;)Lxynolog/types/DiscoveryState;
-	public static final fun subscribeDiscovery (Lxynolog/discovery/DiscoveryTransport;)Lxynolog/transport/Events;
-	public static final fun subscribeDiscovery (Lxynolog/discovery/DiscoveryTransport;J)Lxynolog/transport/Events;
-	public static synthetic fun subscribeDiscovery$default (Lxynolog/discovery/DiscoveryTransport;JILjava/lang/Object;)Lxynolog/transport/Events;
-	public static final fun textDiscovery (Lkotlin/jvm/functions/Function0;)Lxynolog/discovery/DiscoveryTransport;
-}
-
-public abstract interface class xynolog/discovery/DiscoveryTransport {
-	public abstract fun read (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun readFuture ()Ljava/util/concurrent/CompletableFuture;
-}
-
-public final class xynolog/discovery/DiscoveryTransport$DefaultImpls {
-	public static fun readFuture (Lxynolog/discovery/DiscoveryTransport;)Ljava/util/concurrent/CompletableFuture;
-}
-
-public final class xynolog/discovery/DiscoveryUrlPathKt {
-	public static final field DISCOVERY_URL_PATH Ljava/lang/String;
-}
-
 public final class xynolog/errors/BusRequestError : xynolog/errors/XynologError, xynolog/errors/DelegationFailure {
 	public fun <init> (Lxynolog/errors/BusRequestErrorCode;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)V
 	public synthetic fun <init> (Lxynolog/errors/BusRequestErrorCode;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -544,13 +522,6 @@ public final class xynolog/http/ConnectKt {
 public abstract interface class xynolog/http/Credential {
 	public abstract fun getClientId ()Ljava/lang/String;
 	public abstract fun getIssuer ()Ljava/lang/String;
-}
-
-public final class xynolog/http/DiscoveryKt {
-	public static final fun httpDiscovery (Ljava/lang/String;Lxynolog/TransportTiming;)Lxynolog/discovery/DiscoveryTransport;
-	public static final fun httpDiscovery (Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)Lxynolog/discovery/DiscoveryTransport;
-	public static final fun httpDiscovery (Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)Lxynolog/discovery/DiscoveryTransport;
-	public static synthetic fun httpDiscovery$default (Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;ILjava/lang/Object;)Lxynolog/discovery/DiscoveryTransport;
 }
 
 public final class xynolog/http/EndpointKt {

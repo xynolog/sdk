@@ -332,7 +332,7 @@ export function isValidHostname(host: string): boolean {
  * (protocol/specs/src/session/gateway-url-cases.json). A host that is not a host's
  * name is refused, so a name a person typed is never put into a URL unread.
  * HTTP-shaped helper — lives next to the KB list machinery because the
- * frontend Panel needs it for the auth round-trip when adding a KB. Code that
+ * panel that adds a KB needs it for the auth round-trip. Code that
  * holds a uniform `KnowledgeBase` should not call this; it should hand the KB
  * to a transport factory and let the factory inspect `endpoint.kind`.
  */

@@ -16,14 +16,14 @@
  *   - `refresh(holding)` — invoked on 401 / proactive re-auth, and given
  *     the token it renews: the one the session holds, or the one it gave up
  *     last when it holds none. Returns the
- *     new access token, or null on failure. The frontend passes a
+ *     new access token, or null on failure. An app passes a
  *     closure that runs the refresh grant at the issuer; a service
  *     passes one that asks its issuer for a new grant to its account.
  *
  *   - `validate(token)` — optional. If provided, the session asks it
  *     who a token is: at startup, of the stored token, to populate
  *     `user$`; and of a token renewed because the gateway refused the
- *     one before. Frontend passes the gateway's answer; a service may
+ *     one before. An app passes the gateway's answer; a service may
  *     omit this.
  *
  *   - `onAuthFailed(reason)` — optional. Invoked when the session is
@@ -145,7 +145,7 @@ export interface XynologSessionConfig {
    */
   validate?: (token: AccessToken) => Promise<UserResponse | null>;
   /**
-   * Invoked once when the session ends, with why. Frontend consumers wire
+   * Invoked once when the session ends, with why. An app wires
    * this to a UI signal that surfaces the session-ended modal.
    */
   onAuthFailed?: (reason: SessionEndReason) => void;

@@ -52,7 +52,6 @@ export * from './hooks/useEngines';
 export * from './hooks/useSessionEventSubscriptions';
 export * from './hooks/useToolbarPrefs';
 export * from './hooks/usePendingCreation';
-export * from './hooks/useKBDiscovery';
 
 // Session (the React layer — provider + hook + browser storage adapter).
 // All session classes (`XynologSession`, `XynologBrowser`, `SessionSignals`,
@@ -137,9 +136,6 @@ export * from './components/resource/panels/StatisticsPanel';
 export * from './components/resource/panels/TagEntry';
 export * from './components/resource/panels/TaggingPanel';
 export * from './components/resource/panels/UnifiedAnnotationsPanel';
-
-// Components - Toolbar
-// (ToolbarPanels is app-specific, located in frontend)
 
 // Components - Viewers
 export * from './components/viewers';
@@ -230,7 +226,7 @@ export { createJobsStateUnit, type JobsStateUnit } from '@xynolog/sdk';
 // worker-process machinery, not re-exported here.
 
 // Page-shaped state machines live here in `@xynolog/react-ui` because they
-// model the Xynolog web frontend's specific page taxonomy and shell. They
+// model this package's own pages and shell. They
 // are framework-neutral (pure RxJS, no React inside) but not portable to a
 // non-web UI shape.
 export {

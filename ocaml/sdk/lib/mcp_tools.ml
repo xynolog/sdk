@@ -3566,12 +3566,12 @@ let tools : tool list =
       name = "beckon_attention";
       title = "Draw a person's attention";
       description =
-        "Draw the attention of whoever is watching the knowledge base in a \
-         Browser to a resource, or to one annotation on it. A beckon at an \
-         annotation scrolls to it, and a Browser showing another resource \
-         ignores it. A beckon at a resource alone brings that resource \
-         forward, opened if it is not open, at its top. Answers how many \
-         Browsers it reached, when the gateway counted them.";
+        "Draw the attention of whoever is watching the knowledge base to a \
+         resource, or to one annotation on it. A beckon at an annotation \
+         scrolls to it, and a viewer showing another resource ignores it. A \
+         beckon at a resource alone brings that resource forward, opened if it \
+         is not open, at its top. Answers how many clients it reached, when \
+         the gateway counted them.";
       calls = [ "beckon.attention" ];
       read_only = false;
       destructive = false;
@@ -3601,7 +3601,7 @@ let tools : tool list =
       output =
         Some
           "{\"type\":\"object\",\"properties\":{\"reached\":{\"description\":\"How \
-           many Browsers the beckon reached; absent when the gateway kept no \
+           many clients the beckon reached; absent when the gateway kept no \
            count.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"additionalProperties\":false}";
     };
   ]

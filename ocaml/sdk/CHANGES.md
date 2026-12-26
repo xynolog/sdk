@@ -410,6 +410,22 @@ the coming release's, and gathers its changes as they land.
   model is given carries none, and the client does not send it again but with a
   renewed credential.
 
+### Removed
+
+- **Breaking:** `Discovery` (protocol#317). It read the document a launcher
+  wrote of the knowledge bases it manages, for Xynolog's web app, and both are
+  gone. The document's types leave `Records` with it: `Discovery_document`,
+  `Discovery_state`, `Discovery_read`, `Discovery_managed`, `Discovery_absent`,
+  `Discovery_unchanged` and `Discovery_diff`; and so do
+  `Enums.Discovery_absent_reason`, `Client_timing.discovery_interval_ms` and
+  `Protocol_data.client_discovery_absent`. What a launcher manages is its
+  control API's to say, in a `Records.Knowledge_base_status`.
+- **Breaking:** the service role `browser` (protocol#317), of
+  `Enums.Service_role` and of a `Records.Settings_path_params`' `document`, and
+  its stack document's types, `Records.Browser` and `Records.Browser_spec`. A
+  launcher released before this still names the role in its status, so a
+  program that reads one moves with its launcher.
+
 ### Fixed
 
 - `Client.Yield.resource` and `Client.Yield.create_from_token` give the new

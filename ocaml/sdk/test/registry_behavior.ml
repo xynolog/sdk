@@ -1,7 +1,6 @@
 open Eio.Std
 open Xynolog
 module R = Registry
-module D = Discovery
 module J = Yojson.Safe.Util
 
 let field name = function
@@ -86,91 +85,6 @@ let gateway_urls () =
         (Host_name.gateway_url (decode Models.http_endpoint row.endpoint)))
     session_gateway_url_cases.cases
 
-let discovery () =
-  let parse = D.parse_discovery_document in
-  let absent reason =
-    Records.Discovery_state.Absent
-      { Records.Discovery_absent.reason; diagnostic = None }
-  in
-  assert (
-    parse {|{"version":1,"kbs":[]}|}
-    = Records.Discovery_state.Managed { kbs = [] });
-  assert (
-    parse {|{"version":2,"kbs":[]}|}
-    = absent Enums.Discovery_absent_reason.Unsupported_version);
-  assert (parse "html" = absent Enums.Discovery_absent_reason.Not_json);
-  assert (
-    parse {|{"version":1,"kbs":[{}]}|}
-    = absent Enums.Discovery_absent_reason.Invalid);
-  let entry port name =
-    Printf.sprintf
-      {|{"host":"localhost","port":%d,"did":"did:web:kb.example","managedBy":"xynolog-launcher","placement":"local","siteName":"%s"}|}
-      port name
-  in
-  let document entries =
-    parse ("{\"version\":1,\"kbs\":[" ^ String.concat "," entries ^ "]}")
-  in
-  let a = entry 4010 "Local" and b = entry 4011 "Forward" in
-  assert (D.discovery_diff (Some (document [ a; b ])) (document [ b; a ]) = None);
-  let changed =
-    Option.get
-      (D.discovery_diff
-         (Some (document [ a; b ]))
-         (document [ entry 4010 "New"; a ]))
-  in
-  assert (List.length changed.updated = 2);
-  assert (List.length changed.removed = 1);
-  assert (changed.duplicated = [ "localhost:4010" ]);
-  assert (
-    D.text_discovery (fun () -> None) ()
-    = Records.Discovery_read.Absent
-        { reason = Enums.Discovery_absent_reason.Not_found; diagnostic = None })
-
-(* A launcher's document the fetch does not serve within the caller's request
-   timeout is unreadable, and the read after it asks with no tag. *)
-let unanswered_discovery () =
-  Eio_mock.Backend.run @@ fun () ->
-  Switch.run @@ fun sw ->
-  let mono = Eio_mock.Clock.Mono.make () in
-  let clock =
-    Clock.make ~monotonic:mono ~wall:(Eio_mock.Clock.make ())
-      ~jitter:(Random.State.make [| 1 |])
-  in
-  let timing =
-    {
-      Client_timing.transport_defaults with
-      Client_timing.http_request_timeout_ms = 1234;
-    }
-  in
-  let tags = ref [] in
-  let read =
-    D.http_discovery ~clock ~timing (fun ~etag ->
-        tags := etag :: !tags;
-        match etag with
-        | None -> (200, Some "first", {|{"version":1,"kbs":[]}|})
-        | Some _ -> Fiber.await_cancel ())
-  in
-  ignore (read ());
-  let at milliseconds =
-    Mtime.of_uint64_ns (Int64.of_int (milliseconds * 1_000_000))
-  in
-  let unread = Fiber.fork_promise ~sw read in
-  Eio_mock.Clock.Mono.set_time mono (at 1233);
-  Fiber.yield ();
-  Alcotest.(check bool)
-    "unread before the caller's timeout" false
-    (Promise.is_resolved unread);
-  Eio_mock.Clock.Mono.set_time mono (at 1234);
-  assert (
-    Promise.await_exn unread
-    = Records.Discovery_read.Absent
-        { reason = Enums.Discovery_absent_reason.Unreadable; diagnostic = None });
-  ignore (read ());
-  Alcotest.(check (list (option string)))
-    "tags asked with"
-    [ None; Some "first"; None ]
-    (List.rev !tags)
-
 (* A token issued now, by [clock]'s wall clock, that lives [lifetime] seconds,
    told from every other by [n]. Unsigned: nothing here verifies one. *)
 let unsigned_token ~clock ~lifetime n =
@@ -213,7 +127,7 @@ let smelter_account ~clock grant =
     ~jti:(fun () -> "agent-key")
     ()
 
-(* Discovery and deviceGrant rows from client/clock-cases.json. *)
+(* The rows of client/clock-cases.json this suite runs. *)
 let controlled () =
   (* A timing of client/timing.json, by its name, or by its name and the
      member of its value, as "name.member" names it. *)
@@ -253,16 +167,6 @@ let controlled () =
       let act = ref ignore in
       let cleanup = ref ignore in
       (match row.subject with
-      | Clock_cases.Discovery ->
-          let _release =
-            D.subscribe_discovery ~sw ~clock
-              (fun () ->
-                incr count;
-                if !count = 1 then Records.Discovery_read.Managed { kbs = [] }
-                else Unchanged)
-              ~on_change:ignore
-          in
-          ()
       | Clock_cases.Save_debounce ->
           let cache =
             State_units.Cache.make ~timing:Client_timing.client_defaults ~sw
@@ -4843,7 +4747,7 @@ let describe_refused () =
        [ ("code", `String "peer-unavailable"); ("message", `String "starting") ])
 
 let () =
-  Alcotest.run "OCaml registry and discovery"
+  Alcotest.run "OCaml registry"
     [
       ( "registry",
         [
@@ -4873,13 +4777,7 @@ let () =
           Alcotest.test_case "a session told not to validate asks nobody" `Quick
             (session_unit `Unasked);
         ] );
-      ( "discovery",
-        [
-          Alcotest.test_case "document and diff" `Quick discovery;
-          Alcotest.test_case "a fetch unanswered within the request timeout"
-            `Quick unanswered_discovery;
-          Alcotest.test_case "shared clock" `Quick controlled;
-        ] );
+      ("clock", [ Alcotest.test_case "shared cases" `Quick controlled ]);
       ( "following a job",
         [
           Alcotest.test_case "an ask the bus found no peer for is asked again"

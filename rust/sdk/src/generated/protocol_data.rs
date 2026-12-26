@@ -2127,8 +2127,6 @@ pub enum ClientClockCasesSubject {
     DegradedStream,
     #[serde(rename = "deviceGrant")]
     DeviceGrant,
-    #[serde(rename = "discovery")]
-    Discovery,
     #[serde(rename = "handoffLinger")]
     HandoffLinger,
     #[serde(rename = "heldJobStall")]
@@ -2179,7 +2177,6 @@ impl ClientClockCasesSubject {
         match self {
             ClientClockCasesSubject::DegradedStream => "degradedStream",
             ClientClockCasesSubject::DeviceGrant => "deviceGrant",
-            ClientClockCasesSubject::Discovery => "discovery",
             ClientClockCasesSubject::HandoffLinger => "handoffLinger",
             ClientClockCasesSubject::HeldJobStall => "heldJobStall",
             ClientClockCasesSubject::InvalidationWindow => "invalidationWindow",
@@ -2390,11 +2387,6 @@ pub fn client_clock_cases(root: &Path) -> Result<ClientClockCases, Error> {
 /// `specs/src/client/connection-states.json`, read as `types::ClientConnectionStates`.
 pub fn client_connection_states(root: &Path) -> Result<types::ClientConnectionStates, Error> {
     read(root, "specs/src/client/connection-states.json")
-}
-
-/// `specs/src/client/discovery-absent.json`, read as `types::ClientDiscoveryAbsent`.
-pub fn client_discovery_absent(root: &Path) -> Result<types::ClientDiscoveryAbsent, Error> {
-    read(root, "specs/src/client/discovery-absent.json")
 }
 
 /// `specs/src/client/option-defaults.json`, read as `types::ClientOptionDefaults`.
@@ -12220,8 +12212,6 @@ pub fn smelter_reconcile_cases(root: &Path) -> Result<SmelterReconcileCases, Err
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
 pub enum StackCasesSchema {
-    #[serde(rename = "Browser")]
-    Browser,
     #[serde(rename = "Inference")]
     Inference,
     #[serde(rename = "Issuer")]
@@ -12242,7 +12232,6 @@ impl StackCasesSchema {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            StackCasesSchema::Browser => "Browser",
             StackCasesSchema::Inference => "Inference",
             StackCasesSchema::Issuer => "Issuer",
             StackCasesSchema::KnowledgeIndex => "KnowledgeIndex",
@@ -16207,10 +16196,6 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/client/ClientConnectionStates.json",
     ),
     (
-        "https://xynolog.org/protocol/ClientDiscoveryAbsent.json",
-        "specs/src/client/ClientDiscoveryAbsent.json",
-    ),
-    (
         "https://xynolog.org/protocol/ClientFaultWords.json",
         "specs/src/client/ClientFaultWords.json",
     ),
@@ -16321,34 +16306,6 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/DeviceCode.json",
         "specs/src/client/types/DeviceCode.json",
-    ),
-    (
-        "https://xynolog.org/protocol/DiscoveryAbsent.json",
-        "specs/src/client/types/DiscoveryAbsent.json",
-    ),
-    (
-        "https://xynolog.org/protocol/DiscoveryAbsentReason.json",
-        "specs/src/client/types/DiscoveryAbsentReason.json",
-    ),
-    (
-        "https://xynolog.org/protocol/DiscoveryDiff.json",
-        "specs/src/client/types/DiscoveryDiff.json",
-    ),
-    (
-        "https://xynolog.org/protocol/DiscoveryManaged.json",
-        "specs/src/client/types/DiscoveryManaged.json",
-    ),
-    (
-        "https://xynolog.org/protocol/DiscoveryRead.json",
-        "specs/src/client/types/DiscoveryRead.json",
-    ),
-    (
-        "https://xynolog.org/protocol/DiscoveryState.json",
-        "specs/src/client/types/DiscoveryState.json",
-    ),
-    (
-        "https://xynolog.org/protocol/DiscoveryUnchanged.json",
-        "specs/src/client/types/DiscoveryUnchanged.json",
     ),
     (
         "https://xynolog.org/protocol/EngineWithLimits.json",
@@ -18099,6 +18056,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/control/ControlServiceGroups.json",
     ),
     (
+        "https://xynolog.org/protocol/DiscoveredKB.json",
+        "specs/src/control/DiscoveredKB.json",
+    ),
+    (
         "https://xynolog.org/protocol/ErrorData.json",
         "specs/src/control/ErrorData.json",
     ),
@@ -18125,6 +18086,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/IdentityUsersListResult.json",
         "specs/src/control/IdentityUsersListResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/KbPlacement.json",
+        "specs/src/control/KbPlacement.json",
     ),
     (
         "https://xynolog.org/protocol/KnowledgeBaseStatus.json",
@@ -18349,18 +18314,6 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/WorkloadStatus.json",
         "specs/src/control/WorkloadStatus.json",
-    ),
-    (
-        "https://xynolog.org/protocol/DiscoveredKB.json",
-        "specs/src/discovery/DiscoveredKB.json",
-    ),
-    (
-        "https://xynolog.org/protocol/DiscoveryDocument.json",
-        "specs/src/discovery/DiscoveryDocument.json",
-    ),
-    (
-        "https://xynolog.org/protocol/KbPlacement.json",
-        "specs/src/discovery/KbPlacement.json",
     ),
     (
         "https://xynolog.org/protocol/DispatcherConfig.json",
@@ -18749,10 +18702,6 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/SmelterReconcileSummary.json",
         "specs/src/smelter/SmelterReconcileSummary.json",
-    ),
-    (
-        "https://xynolog.org/protocol/Browser.json",
-        "specs/src/stack/Browser.json",
     ),
     (
         "https://xynolog.org/protocol/HostPort.json",
@@ -19405,7 +19354,6 @@ pub const TABLES: &[&str] = &[
     "bus_reply_bounds",
     "client_clock_cases",
     "client_connection_states",
-    "client_discovery_absent",
     "client_option_defaults",
     "client_refresh",
     "client_registry",
@@ -19536,7 +19484,6 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "bus_reply_bounds" => Some(bus_reply_bounds(root).map(drop)),
         "client_clock_cases" => Some(client_clock_cases(root).map(drop)),
         "client_connection_states" => Some(client_connection_states(root).map(drop)),
-        "client_discovery_absent" => Some(client_discovery_absent(root).map(drop)),
         "client_option_defaults" => Some(client_option_defaults(root).map(drop)),
         "client_refresh" => Some(client_refresh(root).map(drop)),
         "client_registry" => Some(client_registry(root).map(drop)),

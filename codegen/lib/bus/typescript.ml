@@ -114,8 +114,7 @@ let protocol (bus : Registry.t) =
                    name and";
                   "its payload type is defined here — domain events, commands, \
                    reads,";
-                  "results, SSE stream payloads, and Browser UI events. What \
-                   TypeScript";
+                  "results, SSE stream payloads, and UI events. What TypeScript";
                   "narrows in a payload is bus-refinements.ts's.";
                   "";
                   "Organized by flow (verb), then by category within each flow.";

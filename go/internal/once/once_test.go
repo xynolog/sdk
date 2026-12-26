@@ -16,7 +16,6 @@ import (
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
-	"github.com/xynolog/sdk/go/discovery"
 	"github.com/xynolog/sdk/go/internal/once"
 )
 
@@ -158,44 +157,4 @@ func TestAnIssuersDocumentItNeverAnswersReachesItOnce(t *testing.T) {
 	if sent := server.sent(configuration); sent != 1 {
 		t.Errorf("the issuer received %d, want 1", sent)
 	}
-}
-
-// A launcher's discovery document is read once, over a connection a first
-// answer left open, and found where a 307 moved it.
-func TestADiscoveryDocumentItsLauncherNeverAnswersReachesItOnce(t *testing.T) {
-	server := newHangingUp(t, discovery.DiscoveryURLPath, noDocument)
-	read, err := discovery.HttpDiscovery(server.URL+discovery.DiscoveryURLPath, warmed(t, server), xynolog.DefaultTransportTiming()).Read(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if member, _ := read.Member(); !isAbsent(member) {
-		t.Errorf("a launcher that never answers read as %#v", member)
-	}
-	server.sentOverWarmed(t, discovery.DiscoveryURLPath)
-	if sent := server.sent(discovery.DiscoveryURLPath); sent != 1 {
-		t.Errorf("the launcher received %d, want 1", sent)
-	}
-}
-
-func TestADiscoveryDocumentIsReadWhereA307MovedIt(t *testing.T) {
-	server := newHangingUp(t, discovery.DiscoveryURLPath, func(string) any {
-		return map[string]any{"version": 1, "kbs": []any{}}
-	})
-	read, err := discovery.HttpDiscovery(server.URL+"/moved", warmed(t, server), xynolog.DefaultTransportTiming()).Read(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if member, _ := read.Member(); !isManaged(member) || server.sent("/document") != 1 {
-		t.Errorf("a document a 307 moved read as %#v, its target asked %d times", member, server.sent("/document"))
-	}
-}
-
-func isAbsent(member any) bool {
-	_, absent := member.(api.DiscoveryAbsent)
-	return absent
-}
-
-func isManaged(member any) bool {
-	_, managed := member.(api.DiscoveryManaged)
-	return managed
 }

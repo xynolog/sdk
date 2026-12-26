@@ -252,13 +252,13 @@ the real gateway on both planes as well. The live-query driver executes all
 parity cases and table-derived refresh cases.
 All shared state-unit cases execute, with separate cache and session suites.
 All shared clock subjects run in-process at the protocol timings, including
-HTTP waits, scope handoffs, cache saves, discovery, session renewal, device
-polling, delegation, invalidation windows and held-job stalls. Every shared
-session startup/refusal case also runs, including recovery after an unanswered
-renewal. Issuer tests use byte-level HTTP connections for discovery, PKCE,
-one-shot callbacks, atomic grant rotation and revocation.
-`make test-codegen`'s coverage census holds every case table to a Haskell
-test that names it, or to the reason Haskell runs none.
+HTTP waits, scope handoffs, cache saves, session renewal, device polling,
+delegation, invalidation windows and held-job stalls. Every shared session
+startup/refusal case also runs, including recovery after an unanswered renewal.
+Issuer tests use byte-level HTTP connections for discovery, PKCE, one-shot
+callbacks, atomic grant rotation and revocation. `make test-codegen`'s coverage
+census holds every case table to a Haskell test that names it, or to the reason
+Haskell runs none.
 
 Runtime tests also cover atomic publication of raw replies before request
 continuations, channel/correlation matching, tracking cleanup on cancellation,

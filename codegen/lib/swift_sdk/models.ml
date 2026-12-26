@@ -401,9 +401,9 @@ and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
   | T.Union _, None when not wire ->
       refuse "%s: a union that is never JSON, which is generic in Swift" n
   | T.Union u, None -> [ union t ~modifiers n u ]
-  | T.Enum { base; values; docs }, None ->
+  | T.Enum { base; values }, None ->
       [
-        enumeration ~modifiers n values docs
+        enumeration ~modifiers n values
           ~text:(match base with Some (T.Text _) -> true | _ -> false)
           ~key:(List.mem n t.keys);
       ]
@@ -729,18 +729,13 @@ and object_ t ~modifiers ~parameters ~wire n (members : T.member list) ~rest
 
 (* An enumeration of [values]: of text when [text], else of one integer or
    boolean. *)
-and enumeration ~modifiers n values docs ~text ~key =
+and enumeration ~modifiers n values ~text ~key =
   if values = [] then refuse "%s: empty enumeration" n;
   if text then
     let seen = Hashtbl.create 16 in
-    let doc i =
-      match docs with
-      | Some docs -> Text.wrapped ~lead:"  /// " ~width:100 (List.nth docs i)
-      | None -> []
-    in
     let cases =
-      List.mapi
-        (fun i value ->
+      List.map
+        (fun value ->
           let text =
             match value with
             | Schema.String_literal text -> text
@@ -751,8 +746,7 @@ and enumeration ~modifiers n values docs ~text ~key =
           if Hashtbl.mem seen label then
             refuse "%s: duplicate Swift enum case %s" n label;
           Hashtbl.replace seen label ();
-          decl ~doc:(doc i) []
-            (S.Case { name = label; value = S.Raw (S.String text) }))
+          decl [] (S.Case { name = label; value = S.Raw (S.String text) }))
         values
     in
     decl modifiers

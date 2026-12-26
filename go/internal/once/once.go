@@ -1,7 +1,7 @@
 // Package once keeps net/http from sending a request again by itself. The
 // SDK decides every resend, so a request reaches its server only as often as
-// the SDK sends it: to the gateway (TRANSPORT-CONTRACT § Failures), to an
-// issuer, and to a launcher's discovery document alike.
+// the SDK sends it: to the gateway (TRANSPORT-CONTRACT § Failures) and to an
+// issuer alike.
 //
 // net/http sends a request again when a connection it reused closes before
 // any answer, if the request is a GET, HEAD, OPTIONS or TRACE or carries an

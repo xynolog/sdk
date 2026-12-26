@@ -23,14 +23,14 @@ public data class KnowledgeBaseStatus(
     public val root: String? = null,
     /** owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity */
     public val repo: String? = null,
-    /** The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy. */
+    /** The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy. */
     @get:JvmExposeBoxed
     public val did: KbDid? = null,
     /** Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display */
     public val siteName: String? = null,
     /** Why its identity could not be read from its clone, when it could not. */
     public val identityError: String? = null,
-    /** The knowledge base as the discovery document publishes it, when it does. */
+    /** The knowledge base at its address on this machine. Absent when no stack of it is recorded, when it has no identity, when a codespace's is not forwarded here, and when another stack holds the address. */
     public val kb: DiscoveredKB? = null,
     /** The runtime its record names. */
     public val runtime: Runtime? = null,

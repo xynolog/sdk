@@ -437,78 +437,6 @@ module Device_code = struct
         ]
 end
 
-module Discovery_absent = struct
-  type t = {
-    reason : Enums.Discovery_absent_reason.t;
-    diagnostic : string option;
-  }
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = required (fixed "absent") "kind" members in
-        let* reason =
-          required
-            (enum Enums.Discovery_absent_reason.of_string)
-            "reason" members
-        in
-        let* diagnostic = optional string "diagnostic" members in
-        Ok { reason; diagnostic }
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun value ->
-      write
-        [
-          ("kind", Some (json_string "absent"));
-          ( "reason",
-            Some
-              ((json_enum Enums.Discovery_absent_reason.to_string) value.reason)
-          );
-          ("diagnostic", Option.map json_string value.diagnostic);
-        ]
-end
-
-module Discovery_managed = struct
-  type t = { kbs : [ `DiscoveredKB ] Models.t list }
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = required (fixed "managed") "kind" members in
-        let* kbs = required (list (model Models.discovered_kb)) "kbs" members in
-        Ok { kbs }
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun value ->
-      write
-        [
-          ("kind", Some (json_string "managed"));
-          ("kbs", Some ((json_list json_model) value.kbs));
-        ]
-end
-
-module Discovery_unchanged = struct
-  type t = unit
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = required (fixed "unchanged") "kind" members in
-        Ok ()
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun () -> write [ ("kind", Some (json_string "unchanged")) ]
-end
-
 module Engine_with_limits = struct
   type t = {
     engine : [ `Engine ] Models.t;
@@ -1855,68 +1783,6 @@ module Delivered = struct
         ]
 end
 
-module Discovery_read = struct
-  type t =
-    | Absent of Discovery_absent.t
-    | Managed of Discovery_managed.t
-    | Unchanged
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members -> (
-        let* tag = required string "kind" members in
-        match tag with
-        | "absent" ->
-            Result.map
-              (fun value -> Absent value)
-              (Discovery_absent.of_json (`Assoc members))
-        | "managed" ->
-            Result.map
-              (fun value -> Managed value)
-              (Discovery_managed.of_json (`Assoc members))
-        | "unchanged" ->
-            Result.map
-              (fun () -> Unchanged)
-              (Discovery_unchanged.of_json (`Assoc members))
-        | _ -> malformed "kind")
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    function
-    | Absent value -> Discovery_absent.to_json value
-    | Managed value -> Discovery_managed.to_json value
-    | Unchanged -> Discovery_unchanged.to_json ()
-end
-
-module Discovery_state = struct
-  type t = Absent of Discovery_absent.t | Managed of Discovery_managed.t
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members -> (
-        let* tag = required string "kind" members in
-        match tag with
-        | "absent" ->
-            Result.map
-              (fun value -> Absent value)
-              (Discovery_absent.of_json (`Assoc members))
-        | "managed" ->
-            Result.map
-              (fun value -> Managed value)
-              (Discovery_managed.of_json (`Assoc members))
-        | _ -> malformed "kind")
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    function
-    | Absent value -> Discovery_absent.to_json value
-    | Managed value -> Discovery_managed.to_json value
-end
-
 module Engines_with_limits = struct
   type t = Engines_with_limits of Engine_with_limits.t list
 
@@ -2125,48 +1991,6 @@ module Signed_in = struct
             Option.map (json_id Identifiers.Kb_did.to_string) value.expected_did
           );
           ("expectedName", Option.map json_string value.expected_name);
-        ]
-end
-
-module Discovery_diff = struct
-  type t = {
-    state : Discovery_state.t;
-    added : [ `DiscoveredKB ] Models.t list;
-    updated : [ `DiscoveredKB ] Models.t list;
-    removed : [ `DiscoveredKB ] Models.t list;
-    duplicated : string list;
-  }
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* state =
-          required (record Discovery_state.of_json) "state" members
-        in
-        let* added =
-          required (list (model Models.discovered_kb)) "added" members
-        in
-        let* updated =
-          required (list (model Models.discovered_kb)) "updated" members
-        in
-        let* removed =
-          required (list (model Models.discovered_kb)) "removed" members
-        in
-        let* duplicated = required (list string) "duplicated" members in
-        Ok { state; added; updated; removed; duplicated }
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun value ->
-      write
-        [
-          ("state", Some (Discovery_state.to_json value.state));
-          ("added", Some ((json_list json_model) value.added));
-          ("updated", Some ((json_list json_model) value.updated));
-          ("removed", Some ((json_list json_model) value.removed));
-          ("duplicated", Some ((json_list json_string) value.duplicated));
         ]
 end
 
@@ -3035,50 +2859,6 @@ module Dir_entry = struct
 
   let to_model value =
     Models.decode Models.dir_entry (Yojson.Raw.to_string (to_json value))
-end
-
-module Discovered_kb = struct
-  type t = {
-    host : string;
-    port : int;
-    placement : Enums.Kb_placement.t;
-    repo : string option;
-    did : string;
-    site_name : string option;
-    managed_by : string;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      host = required reader string "host";
-      port = required reader int "port";
-      placement =
-        required reader (enum Enums.Kb_placement.of_string) "placement";
-      repo = maybe reader string "repo";
-      did = required reader string "did";
-      site_name = maybe reader string "siteName";
-      managed_by = required reader string "managedBy";
-    }
-
-  let of_model (model : [ `DiscoveredKB ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("host", Some (json_string value.host));
-        ("port", Some (json_int value.port));
-        ( "placement",
-          Some ((json_enum Enums.Kb_placement.to_string) value.placement) );
-        ("repo", Option.map json_string value.repo);
-        ("did", Some (json_string value.did));
-        ("siteName", Option.map json_string value.site_name);
-        ("managedBy", Some (json_string value.managed_by));
-      ]
-
-  let to_model value =
-    Models.decode Models.discovered_kb (Yojson.Raw.to_string (to_json value))
 end
 
 module Entity_tag_changed_payload = struct
@@ -7419,6 +7199,50 @@ module Codespace_root = struct
     Models.decode Models.codespace_root (Yojson.Raw.to_string (to_json value))
 end
 
+module Discovered_kb = struct
+  type t = {
+    host : string;
+    port : int;
+    placement : Enums.Kb_placement.t;
+    repo : string option;
+    did : string;
+    site_name : string option;
+    managed_by : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      host = required reader string "host";
+      port = required reader int "port";
+      placement =
+        required reader (enum Enums.Kb_placement.of_string) "placement";
+      repo = maybe reader string "repo";
+      did = required reader string "did";
+      site_name = maybe reader string "siteName";
+      managed_by = required reader string "managedBy";
+    }
+
+  let of_model (model : [ `DiscoveredKB ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("host", Some (json_string value.host));
+        ("port", Some (json_int value.port));
+        ( "placement",
+          Some ((json_enum Enums.Kb_placement.to_string) value.placement) );
+        ("repo", Option.map json_string value.repo);
+        ("did", Some (json_string value.did));
+        ("siteName", Option.map json_string value.site_name);
+        ("managedBy", Some (json_string value.managed_by));
+      ]
+
+  let to_model value =
+    Models.decode Models.discovered_kb (Yojson.Raw.to_string (to_json value))
+end
+
 module Field_fault = struct
   type t = { field : string; message : string }
 
@@ -8176,16 +8000,14 @@ end
 
 module Settings_path_params = struct
   module Document = struct
-    type t = Browser | Worker | Issuer | Vectors
+    type t = Worker | Issuer | Vectors
 
     let to_string = function
-      | Browser -> "browser"
       | Worker -> "worker"
       | Issuer -> "issuer"
       | Vectors -> "vectors"
 
     let of_string = function
-      | "browser" -> Some Browser
       | "worker" -> Some Worker
       | "issuer" -> Some Issuer
       | "vectors" -> Some Vectors
@@ -9648,28 +9470,6 @@ module Client_connection_states_states_item = struct
           Some
             ((json_list (json_enum Enums.Connection_state.to_string))
                value.moves) );
-      ]
-end
-
-module Client_discovery_absent_reasons_item = struct
-  type t = { reason : Enums.Discovery_absent_reason.t; docs : string }
-
-  let project fields =
-    let reader = start fields in
-    {
-      reason =
-        required reader (enum Enums.Discovery_absent_reason.of_string) "reason";
-      docs = required reader string "docs";
-    }
-
-  let to_json (value : t) =
-    write
-      [
-        ( "reason",
-          Some
-            ((json_enum Enums.Discovery_absent_reason.to_string) value.reason)
-        );
-        ("docs", Some (json_string value.docs));
       ]
 end
 
@@ -12154,31 +11954,6 @@ module Contextual_summary_response = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Discovery_document = struct
-  type t = { version : int; kbs : Discovered_kb.t list }
-
-  let project fields =
-    let reader = start fields in
-    {
-      version = required reader int "version";
-      kbs = required reader (list (record Discovered_kb.project)) "kbs";
-    }
-
-  let of_model (model : [ `DiscoveryDocument ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("version", Some (json_int value.version));
-        ("kbs", Some ((json_list Discovered_kb.to_json) value.kbs));
-      ]
-
-  let to_model value =
-    Models.decode Models.discovery_document
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Extracted_text = struct
   module Kind = struct
     type t = Extracted
@@ -13115,40 +12890,6 @@ module Client_connection_states = struct
 
   let to_model value =
     Models.decode Models.client_connection_states
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Client_discovery_absent = struct
-  type t = {
-    field_comment : string;
-    reasons : Client_discovery_absent_reasons_item.t list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_comment = required reader string "$comment";
-      reasons =
-        required reader
-          (list (record Client_discovery_absent_reasons_item.project))
-          "reasons";
-    }
-
-  let of_model (model : [ `ClientDiscoveryAbsent ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("$comment", Some (json_string value.field_comment));
-        ( "reasons",
-          Some
-            ((json_list Client_discovery_absent_reasons_item.to_json)
-               value.reasons) );
-      ]
-
-  let to_model value =
-    Models.decode Models.client_discovery_absent
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -20348,26 +20089,6 @@ module Smelter_health_index = struct
       ]
 end
 
-module Browser_spec = struct
-  type t = { image : Image.t; resources : Resources.t; port : int }
-
-  let project fields =
-    let reader = start fields in
-    {
-      image = required reader (tabled Image.of_json) "image";
-      resources = required reader (record Resources.project) "resources";
-      port = required reader int "port";
-    }
-
-  let to_json (value : t) =
-    write
-      [
-        ("image", Some ((json_tabled Image.to_json) value.image));
-        ("resources", Some (Resources.to_json value.resources));
-        ("port", Some (json_int value.port));
-      ]
-end
-
 module Issuer_spec_database = struct
   type t = {
     type_ : string;
@@ -22194,49 +21915,6 @@ module Smelter_health = struct
 
   let to_model value =
     Models.decode Models.smelter_health (Yojson.Raw.to_string (to_json value))
-end
-
-module Browser = struct
-  module Kind = struct
-    type t = Browser
-
-    let to_string = function Browser -> "Browser"
-    let of_string = function "Browser" -> Some Browser | _ -> None
-  end
-
-  type t = {
-    api_version : Enums.Stack_api_version.t;
-    kind : Kind.t;
-    metadata : Metadata.t;
-    spec : Browser_spec.t;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      api_version =
-        required reader (enum Enums.Stack_api_version.of_string) "apiVersion";
-      kind = required reader (enum Kind.of_string) "kind";
-      metadata = required reader (record Metadata.project) "metadata";
-      spec = required reader (record Browser_spec.project) "spec";
-    }
-
-  let of_model (model : [ `Browser ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ( "apiVersion",
-          Some ((json_enum Enums.Stack_api_version.to_string) value.api_version)
-        );
-        ("kind", Some ((json_enum Kind.to_string) value.kind));
-        ("metadata", Some (Metadata.to_json value.metadata));
-        ("spec", Some (Browser_spec.to_json value.spec));
-      ]
-
-  let to_model value =
-    Models.decode Models.browser (Yojson.Raw.to_string (to_json value))
 end
 
 module Vector_store = struct

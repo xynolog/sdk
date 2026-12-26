@@ -8,10 +8,10 @@ live queries and durable caches, typed delegation, uploads, claims, held jobs an
 durable worker commits. Device, redirect, kept-grant and service-account sign-in
 share real sessions with token renewal and late-refusal handling.
 
-The SDK also provides the knowledge-base registry, all eleven state units, launcher
-and HTTP discovery, annotation readers/builders, principal identity helpers and
-consumer testing tools. The shared live, wire and worker conformance suites run
-against its public API.
+The SDK also provides the knowledge-base registry, all eleven state units,
+annotation readers/builders, principal identity helpers and consumer testing
+tools. The shared live, wire and worker conformance suites run against its
+public API.
 
 [Install](#install) · [A first program](#a-first-program) ·
 [Signing in](#signing-in) · [Connect](#connect) ·
@@ -768,34 +768,6 @@ lifetimes and observations.
 use. `Xynolog.Gateway.gatewayUrl` validates a typed `HttpEndpoint` and returns
 its origin, with the host in lowercase and an explicit port. Invalid host
 names are refused before they become part of a URL.
-
-`Xynolog.Discovery` reads a launcher's entire document and distinguishes an
-absent launcher from one managing no knowledge bases. Its types and absent
-reasons are derived from the protocol. Use `textDiscovery` over an application
-reader, for example a launcher file:
-
-```haskell
-module Main (main) where
-
-import qualified Data.Text.IO as Text
-import Xynolog.Discovery (readDiscovery, textDiscovery)
-
-main :: IO ()
-main = do
-  found <- readDiscovery
-    (textDiscovery (Text.readFile "/path/to/launcher-state/discovery/kbs.json"))
-  print found
-```
-
-This program also needs `text` in its `build-depends`. `discoveryDiff` compares
-entries by address, keeps separate copies with the same DID, and reports
-duplicate address claims. `subscribeDiscovery` polls with the monotonic time,
-interruptible absolute wait, and interval supplied through `DiscoveryOptions`.
-Stopping consumption leaves no polling task running.
-
-`Xynolog.Http.Discovery.httpDiscovery` reads discovery over HTTP with the
-caller's pool and controlled clock. Reading a discovery document does not
-sign in to any of its knowledge bases.
 
 `Xynolog.Registry.newXynologBrowser` manages registered knowledge bases,
 selection, sign-in, per-KB tabs and the last viewed resource. Give it a

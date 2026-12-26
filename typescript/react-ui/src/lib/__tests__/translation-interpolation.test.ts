@@ -1,6 +1,6 @@
 /**
  * Tests for the interpolation every translation manager shares: react-ui's
- * built-in managers and the Browser's i18next-backed one.
+ * built-in managers, and one an app builds over its own i18n library.
  *
  * The two syntaxes a translation can carry:
  *

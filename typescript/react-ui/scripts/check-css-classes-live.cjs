@@ -57,22 +57,6 @@ const MARKUP_ROOTS = ['typescript/react-ui/src'];
 // render a class.
 const ALLOWLIST = new Map([
   ['xynolog-sr-only', 'accessibility utility applied by hosts'],
-  ['xynolog-panel-divider', 'rendered by the Browser, in images'],
-  ['xynolog-panel-footer', 'rendered by the Browser, in images'],
-  ['xynolog-panel-hint', 'rendered by the Browser, in images'],
-  ['xynolog-panel-item', 'rendered by the Browser, in images'],
-  ['xynolog-panel-item--clickable', 'rendered by the Browser, in images'],
-  ['xynolog-panel-item--selected', 'rendered by the Browser, in images'],
-  ['xynolog-panel-label', 'rendered by the Browser, in images'],
-  ['xynolog-panel-text', 'rendered by the Browser, in images'],
-  ['xynolog-panel-text-secondary', 'rendered by the Browser, in images'],
-  ['xynolog-panel__login-form--pulsing', 'rendered by the Browser, in images'],
-  ['xynolog-session-box', 'rendered by the Browser, in images'],
-  ['xynolog-signout-button', 'rendered by the Browser, in images'],
-  ['xynolog-toolbar-panels', 'rendered by the Browser, in images'],
-  ['xynolog-toolbar-panels__content', 'rendered by the Browser, in images'],
-  ['xynolog-user-panel', 'rendered by the Browser, in images'],
-  ['xynolog-user-panel__title', 'rendered by the Browser, in images'],
 ]);
 
 /**

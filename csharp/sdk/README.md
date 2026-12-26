@@ -164,11 +164,11 @@ caller-owned. The two records are the client's and the transport's rows of
 protocol/specs/src/client/timing.json; `new ClientTiming()` and `new TransportTiming()` hold
 the table's values, and `with` changes a row. Every maker that makes a request takes the
 record its rows bound, and none has a default: the issuer, sign-in, service and agent
-tokens, `Gateway.GetCurrentUserAsync`, `LauncherDiscovery.HttpDiscovery`, a session and
-its factory each keep the records they are given, so a row a caller sets bounds every
-request Protocol says it bounds. A `Bus` is made with a `ClientTiming`: a request given no
-deadline waits its `busRequestTimeoutMs`. `HttpTransport.RequestAsync` takes its deadline.
-Use a [kept session](#using-a-kept-sign-in) if the client needs to renew credentials.
+tokens, `Gateway.GetCurrentUserAsync`, a session and its factory each keep the records
+they are given, so a row a caller sets bounds every request Protocol says it bounds. A
+`Bus` is made with a `ClientTiming`: a request given no deadline waits its
+`busRequestTimeoutMs`. `HttpTransport.RequestAsync` takes its deadline. Use a
+[kept session](#using-a-kept-sign-in) if the client needs to renew credentials.
 
 `Gateway.Origin(endpoint)` validates the host and preserves the explicit port.
 `Gateway.IsValidHostname(host)` is that validation: whether a host is one a knowledge
@@ -539,9 +539,6 @@ a sign-in is stored for though its entry is gone, so no credential stays stored 
 entry. Any other id fails with `UnknownKbError`, as `SetActiveKbAsync` does, and changes nothing.
 
 Use [browser redirect sign-in](#signing-in-with-a-browser-redirect) to add a signed-in knowledge base.
-
-`LauncherDiscovery` reads the launcher's discovery document through HTTP
-or a caller-provided text reader and streams changes by address.
 
 ## Annotations
 

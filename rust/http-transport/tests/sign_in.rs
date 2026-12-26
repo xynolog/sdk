@@ -1,8 +1,7 @@
 //! Signing a person in, and their sessions over a gateway: the issuer's
 //! grants, a stored session's renewal, a session built over HTTP, a
-//! registry's sign-in landing on the knowledge base that answered, the
-//! launcher's discovery document over HTTP, and the loopback redirect. And
-//! an agent's sign-in, as its account.
+//! registry's sign-in landing on the knowledge base that answered, and the
+//! loopback redirect. And an agent's sign-in, as its account.
 //!
 //! One stand-in serves as the gateway and as the issuer it trusts. A test
 //! says what each answers and reads what each was asked.
@@ -37,7 +36,6 @@ use xynolog::annotations::{annotation_of_span, reconcile};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::{HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
 use xynolog::client::{ClientOptions, ClientTiming};
-use xynolog::discovery::{DISCOVERY_URL_PATH, DiscoveryTransport};
 use xynolog::errors::{
     BusRequestErrorCode, IdentityUnverifiable, IdentityUnverifiableReason, SessionError,
     SessionErrorCode, SessionSaid, SignInError, SignInErrorCode,
@@ -72,16 +70,13 @@ use xynolog::types::CacheState;
 use xynolog::types::{AccessToken, ClaimOptions, SessionEndReason, StoredSession};
 use xynolog::types::{
     Annotation, BeginAuthorizationOptions, DeviceCode, FailureClass, HttpEndpoint,
-    HttpEndpointProtocol, Instrument, JobCompleteCommand, JobProgress, KbEndpoint, KbTarget,
-    KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter, MarkJobFilterParams, Motivation,
-    PendingAuthorization, PutBinaryRequest, QuotedText, TextSpan, byte_source_of,
+    HttpEndpointProtocol, Instrument, JobCompleteCommand, JobFailure, JobProgress, KbEndpoint,
+    KbTarget, KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter, MarkJobFilterParams,
+    Motivation, PendingAuthorization, PutBinaryRequest, QuotedText, TextSpan, byte_source_of,
 };
-use xynolog::types::{DiscoveryAbsentReason, JobFailure};
-use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
 use xynolog_http_transport::agent::{AgentSignInError, AgentToken};
 use xynolog_http_transport::client::client;
 use xynolog_http_transport::client_assertion::{JWT_BEARER, LIFETIME_SECONDS, thumbprint};
-use xynolog_http_transport::discovery::http_discovery;
 use xynolog_http_transport::loopback::LoopbackRedirect;
 use xynolog_http_transport::oauth::{
     PENDING_AUTHORIZATION_KEY, begin_authorization, code_challenge, complete_authorization,
@@ -159,9 +154,6 @@ struct Staged {
     subscriptions: Mutex<Vec<Value>>,
     subscribed_with: Mutex<Vec<String>>,
     streams: Mutex<Vec<mpsc::UnboundedSender<Bytes>>>,
-    /// The discovery document: its status, content type, body and tag.
-    discovery: Mutex<(u16, String, String, Option<String>)>,
-    discovery_reads: Mutex<usize>,
 }
 
 fn form(body: &str) -> HashMap<String, String> {
@@ -438,30 +430,6 @@ async fn upload(State(staged): State<Arc<Staged>>) -> Response {
     json_answer(201, json!({ "resourceId": "res-new" }))
 }
 
-async fn discovery(State(staged): State<Arc<Staged>>, headers: HeaderMap) -> Response {
-    *staged.discovery_reads.lock().unwrap() += 1;
-    staged.held("document").await;
-    let (status, content_type, body, etag) = staged.discovery.lock().unwrap().clone();
-    let known = headers
-        .get(header::IF_NONE_MATCH)
-        .and_then(|value| value.to_str().ok());
-    if etag.is_some() && known == etag.as_deref() {
-        return StatusCode::NOT_MODIFIED.into_response();
-    }
-    let mut response = (
-        StatusCode::from_u16(status).expect("a status"),
-        [(header::CONTENT_TYPE, content_type)],
-        body,
-    )
-        .into_response();
-    if let Some(etag) = etag {
-        response
-            .headers_mut()
-            .insert(header::ETAG, etag.parse().expect("a tag"));
-    }
-    response
-}
-
 struct World {
     origin: String,
     port: u16,
@@ -621,8 +589,6 @@ impl World {
             subscriptions: Mutex::default(),
             subscribed_with: Mutex::default(),
             streams: Mutex::default(),
-            discovery: Mutex::new((404, "text/plain".to_owned(), String::new(), None)),
-            discovery_reads: Mutex::default(),
         });
         let app = Router::new()
             .route(GET_PROTECTED_RESOURCE_METADATA.path, get(resource_metadata))
@@ -638,7 +604,6 @@ impl World {
             .route("/realms/xynolog/token", post(token))
             .route("/realms/xynolog/device", post(device))
             .route("/realms/xynolog/revoke", post(revoke))
-            .route(DISCOVERY_URL_PATH, get(discovery))
             .with_state(staged.clone());
         let server = tokio::spawn(async move {
             let _ = match served {
@@ -3091,118 +3056,6 @@ async fn a_registrys_session_resumes_its_stream_from_the_place_its_storage_kept(
     browser.close().await.expect("closed");
 }
 
-// ── The launcher's document over HTTP ───────────────────────────────────
-
-fn serving(world: &World, status: u16, content_type: &str, body: &str, etag: Option<&str>) {
-    *world.staged.discovery.lock().unwrap() = (
-        status,
-        content_type.to_owned(),
-        body.to_owned(),
-        etag.map(str::to_owned),
-    );
-}
-
-fn absent_for(read: &DiscoveryRead) -> Option<DiscoveryAbsentReason> {
-    match read {
-        DiscoveryRead::DiscoveryAbsent(absent) => Some(absent.reason),
-        _ => None,
-    }
-}
-
-#[tokio::test]
-async fn a_document_that_has_not_changed_is_not_read_again() {
-    let world = World::start().await;
-    let document = json!({ "version": 1, "kbs": [{
-        "host": "localhost", "port": 4000, "placement": "local",
-        "managedBy": "xynolog-launcher", "did": DID_A,
-    }] })
-    .to_string();
-    serving(&world, 200, "application/json", &document, Some("\"v1\""));
-    let discovery = http_discovery(
-        &format!("{}{DISCOVERY_URL_PATH}", world.origin),
-        world.http.clone(),
-        &TransportTiming::default(),
-    );
-
-    match discovery.read().await {
-        DiscoveryRead::DiscoveryManaged(managed) => assert_eq!(managed.kbs.len(), 1),
-        other => panic!("a managed state was expected, not {other:?}"),
-    }
-    assert_eq!(
-        discovery.read().await,
-        DiscoveryRead::DiscoveryUnchanged(DiscoveryUnchanged::new())
-    );
-
-    // A new document has a new tag, and is read.
-    serving(
-        &world,
-        200,
-        "application/json; charset=utf-8",
-        &json!({ "version": 1, "kbs": [] }).to_string(),
-        Some("\"v2\""),
-    );
-    assert_eq!(
-        discovery.read().await,
-        DiscoveryRead::DiscoveryManaged(DiscoveryManaged::new(vec![]))
-    );
-    assert_eq!(*world.staged.discovery_reads.lock().unwrap(), 3);
-}
-
-#[tokio::test]
-async fn what_is_not_a_document_at_the_address_is_absent() {
-    let world = World::start().await;
-    let discovery = http_discovery(
-        &format!("{}{DISCOVERY_URL_PATH}", world.origin),
-        world.http.clone(),
-        &TransportTiming::default(),
-    );
-
-    // A server that answers every path with its own page.
-    serving(
-        &world,
-        200,
-        "text/html",
-        "<!doctype html>",
-        Some("\"page\""),
-    );
-    assert_eq!(
-        absent_for(&discovery.read().await),
-        Some(DiscoveryAbsentReason::NotFound)
-    );
-    // Its tag was not kept: it is not believed the next time.
-    assert_eq!(
-        absent_for(&discovery.read().await),
-        Some(DiscoveryAbsentReason::NotFound)
-    );
-
-    serving(&world, 404, "text/plain", "", None);
-    assert_eq!(
-        absent_for(&discovery.read().await),
-        Some(DiscoveryAbsentReason::NotFound)
-    );
-
-    serving(&world, 200, "application/json", "{", Some("\"bad\""));
-    assert_eq!(
-        absent_for(&discovery.read().await),
-        Some(DiscoveryAbsentReason::NotJson)
-    );
-    serving(&world, 200, "application/json", "{", Some("\"bad\""));
-    assert_eq!(
-        absent_for(&discovery.read().await),
-        Some(DiscoveryAbsentReason::NotJson)
-    );
-
-    let nowhere = http_discovery(
-        &format!("http://127.0.0.1:9{DISCOVERY_URL_PATH}"),
-        world.http.clone(),
-        &TransportTiming::default(),
-    );
-    assert_eq!(
-        absent_for(&nowhere.read().await),
-        Some(DiscoveryAbsentReason::Unreadable)
-    );
-}
-
 // ── The loopback redirect ───────────────────────────────────────────────
 
 #[tokio::test]
@@ -4616,30 +4469,6 @@ async fn a_service_whose_sign_in_is_never_answered_fails_at_the_callers_deadline
             .contains("got no answer within 7500ms"),
         "{discovery}"
     );
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_launchers_document_that_is_never_served_is_unreadable_at_the_callers_deadline() {
-    let world = World::on_a_still_clock().await;
-    let timing = slow_issuer();
-    let deadline = timing.http_request_timeout;
-    world.never_answers("document");
-    let reader = http_discovery(
-        &format!("{}{DISCOVERY_URL_PATH}", world.origin),
-        world.http.clone(),
-        &timing,
-    );
-
-    let read = world.held_for(reader.read(), deadline).await;
-
-    assert_eq!(absent_for(&read), Some(DiscoveryAbsentReason::Unreadable));
-    match read {
-        DiscoveryRead::DiscoveryAbsent(absent) => assert_eq!(
-            absent.diagnostic.as_deref(),
-            Some("the document was not served within 7500ms")
-        ),
-        other => panic!("{other:?}"),
-    }
 }
 
 // ── The README's examples ───────────────────────────────────────────────

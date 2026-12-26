@@ -212,13 +212,7 @@ and form_of ~names (form : Typing.form)
             T_generic ("Partial", [ record ])
           else record
       | Map { key = None; value } -> object_of ~names [] (Of value)
-      | Enum { values; docs = Some docs; _ } ->
-          T_cases
-            (List.map2
-               (fun value docs ->
-                 T.case ~about:[ Doc_prose [ Text.Words docs ] ] (literal value))
-               values docs)
-      | Enum { values; docs = None; _ } -> union (List.map literal values)
+      | Enum { values; _ } -> union (List.map literal values)
       | Alias ty -> type_of ~names ty
       | Union { branches; _ } ->
           union

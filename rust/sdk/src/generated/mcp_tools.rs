@@ -272,13 +272,13 @@ pub const TOOLS: &[Tool] = &[
     Tool {
         name: "beckon_attention",
         title: "Draw a person's attention",
-        description: "Draw the attention of whoever is watching the knowledge base in a Browser to a resource, or to one annotation on it. A beckon at an annotation scrolls to it, and a Browser showing another resource ignores it. A beckon at a resource alone brings that resource forward, opened if it is not open, at its top. Answers how many Browsers it reached, when the gateway counted them.",
+        description: "Draw the attention of whoever is watching the knowledge base to a resource, or to one annotation on it. A beckon at an annotation scrolls to it, and a viewer showing another resource ignores it. A beckon at a resource alone brings that resource forward, opened if it is not open, at its top. Answers how many clients it reached, when the gateway counted them.",
         calls: &["beckon.attention"],
         read_only: false,
         destructive: false,
         input: "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The knowledge base the call is for, by the key knowledge_bases gives it: `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out when exactly one knowledge base is signed in.\",\"type\":\"string\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The resource this focus applies to, always named. With an annotation it is a guard: a viewer showing a different resource ignores the event. With none it is the resource the focus brings forward.\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationId\":{\"description\":\"An annotation's id: a name, never the annotation's URI. 1 to 128 of the letters `A`\u{2013}`Z` and `a`\u{2013}`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceId\":{\"description\":\"A resource's id: a name, never the resource's URI or a path. 1 to 128 of the letters `A`\u{2013}`Z` and `a`\u{2013}`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}",
         output: Some(
-            "{\"type\":\"object\",\"properties\":{\"reached\":{\"description\":\"How many Browsers the beckon reached; absent when the gateway kept no count.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"additionalProperties\":false}",
+            "{\"type\":\"object\",\"properties\":{\"reached\":{\"description\":\"How many clients the beckon reached; absent when the gateway kept no count.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"additionalProperties\":false}",
         ),
     },
 ];

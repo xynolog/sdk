@@ -1,4 +1,4 @@
-// Code generated from the component schemas of protocol/specs/src/openapi.json, the client types of protocol/specs/src/client/types and protocol/specs/src/client/discovery-absent.json — DO NOT EDIT.
+// Code generated from the component schemas of protocol/specs/src/openapi.json and the client types of protocol/specs/src/client/types — DO NOT EDIT.
 //
 // Regenerate: make generate (codegen/lib/go_types/go_types.ml)
 
@@ -2172,44 +2172,6 @@ type BrowseTagSchemasResult struct {
 	Response GetTagSchemasResponse `json:"response"`
 }
 
-// Browser The shared Browser: one viewer for every knowledge base the machine
-// reaches. It belongs to no knowledge base, so its document is kept in the
-// launcher's state home, in `stack/browser.yaml`, not in a knowledge base's
-// repository.
-type Browser struct {
-	ApiVersion StackApiVersion `json:"apiVersion"`
-	Kind       BrowserKind     `json:"kind"`
-	Metadata   Metadata        `json:"metadata"`
-	// Spec How the Browser runs.
-	Spec BrowserSpec `json:"spec"`
-}
-
-type BrowserKind string
-
-// The values of BrowserKind.
-const (
-	BrowserKindBrowser BrowserKind = "Browser"
-)
-
-// Valid is whether e is one of BrowserKind's values.
-func (e BrowserKind) Valid() bool {
-	switch e {
-	case BrowserKindBrowser:
-		return true
-	}
-	return false
-}
-
-// BrowserSpec How the Browser runs.
-type BrowserSpec struct {
-	Image     Image     `json:"image"`
-	Resources Resources `json:"resources"`
-	// Port The port the Browser is published on, on this machine's loopback:
-	// where a person opens it, and the origin the issuer's realm allows its
-	// sign-in from.
-	Port int `json:"port"`
-}
-
 // BusEmitAccepted Result of publishing one event. `subscribers` is the number
 // of observers attached to the target subject at dispatch — the GLOBAL
 // subject for an unscoped emit, the scoped one when `scope` is set. Zero
@@ -2958,29 +2920,6 @@ func (v ClientConnectionStatesStatesItem) MarshalJSON() ([]byte, error) {
 	type written ClientConnectionStatesStatesItem
 	v.Moves = listOf(v.Moves)
 	return json.Marshal(written(v))
-}
-
-// ClientDiscoveryAbsent definitions/tables/client/discovery_absent.ml: why a
-// client that read a launcher's discovery document found no launcher.
-type ClientDiscoveryAbsent struct {
-	// Comment The rule the table states, in prose.
-	Comment string `json:"$comment"`
-	// Reasons Each reason, in DiscoveryAbsentReason's order, and what it means.
-	Reasons []ClientDiscoveryAbsentReasonsItem `json:"reasons"`
-}
-
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v ClientDiscoveryAbsent) MarshalJSON() ([]byte, error) {
-	type written ClientDiscoveryAbsent
-	v.Reasons = listOf(v.Reasons)
-	return json.Marshal(written(v))
-}
-
-type ClientDiscoveryAbsentReasonsItem struct {
-	Reason DiscoveryAbsentReason `json:"reason"`
-	// Docs What it is, in prose.
-	Docs string `json:"docs"`
 }
 
 // ClientOptionDefaults definitions/tables/client/option_defaults.ml: what a
@@ -3829,13 +3768,13 @@ type CodespaceRoot struct {
 	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
 	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
 	// domain has no identity to publish, and the launcher refuses to start it
-	// rather than inventing or defaulting one. NOT unique within a document: a
-	// did names the knowledge base, not a running copy of it, so a local clone
-	// and a codespace of the same repo legitimately share one and both are
-	// published. host:port is the unique field (at most one entry per address),
-	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
-	// they reached is the KB they meant — an address alone cannot say which KB
-	// is which, and an identity alone cannot say which copy.
+	// rather than inventing or defaulting one. NOT unique on a machine: a did
+	// names the knowledge base, not a running copy of it, so a local clone and a
+	// codespace of the same repo legitimately share one and both are listed.
+	// host:port is the unique field (at most one entry per address), so
+	// consumers look up by ADDRESS and use the did to VERIFY that the copy they
+	// reached is the KB they meant — an address alone cannot say which KB is
+	// which, and an identity alone cannot say which copy.
 	Did *KbDid `json:"did,omitempty"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
@@ -5958,9 +5897,9 @@ var directoryEntryMembers = []unionMember{
 }
 
 // DiscoveredKB One knowledge base the Xynolog launcher manages on this
-// machine, as published in the discovery document (see DiscoveryDocument).
-// Endpoints and identity only — never credentials; login remains the
-// consumer's per-KB business.
+// machine: the address it is reached at, and which it is. Endpoints and
+// identity only — never credentials; login remains the consumer's per-KB
+// business.
 type DiscoveredKB struct {
 	// Host Hostname the KB is reachable on from this machine (always "localhost"
 	// — local stacks bind locally and codespace KBs arrive through a local port
@@ -5978,273 +5917,20 @@ type DiscoveredKB struct {
 	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
 	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
 	// domain has no identity to publish, and the launcher refuses to start it
-	// rather than inventing or defaulting one. NOT unique within a document: a
-	// did names the knowledge base, not a running copy of it, so a local clone
-	// and a codespace of the same repo legitimately share one and both are
-	// published. host:port is the unique field (at most one entry per address),
-	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
-	// they reached is the KB they meant — an address alone cannot say which KB
-	// is which, and an identity alone cannot say which copy.
+	// rather than inventing or defaulting one. NOT unique on a machine: a did
+	// names the knowledge base, not a running copy of it, so a local clone and a
+	// codespace of the same repo legitimately share one and both are listed.
+	// host:port is the unique field (at most one entry per address), so
+	// consumers look up by ADDRESS and use the did to VERIFY that the copy they
+	// reached is the KB they meant — an address alone cannot say which KB is
+	// which, and an identity alone cannot say which copy.
 	Did KbDid `json:"did"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
 	// ManagedBy The agent that owns this entry's lifecycle (the launcher writes
-	// "xynolog-launcher"). Consumers treat managed entries as authoritative for
-	// themselves — upsert on appearance, remove on disappearance — and never
-	// touch entries they did not write.
+	// "xynolog-launcher").
 	ManagedBy string `json:"managedBy"`
-}
-
-// DiscoveryAbsent No launcher was found, and why.
-type DiscoveryAbsent struct {
-	Kind DiscoveryAbsentKind `json:"kind"`
-	// Reason Why.
-	Reason DiscoveryAbsentReason `json:"reason"`
-	// Diagnostic What was wrong, in words, when there is more to say.
-	Diagnostic *string `json:"diagnostic,omitempty"`
-}
-
-func (DiscoveryAbsent) memberOfDiscoveryState() {}
-func (DiscoveryAbsent) memberOfDiscoveryRead()  {}
-func (DiscoveryAbsent) told() (string, string)  { return "kind", "absent" }
-
-type DiscoveryAbsentKind string
-
-// The values of DiscoveryAbsentKind.
-const (
-	DiscoveryAbsentKindAbsent DiscoveryAbsentKind = "absent"
-)
-
-// Valid is whether e is one of DiscoveryAbsentKind's values.
-func (e DiscoveryAbsentKind) Valid() bool {
-	switch e {
-	case DiscoveryAbsentKindAbsent:
-		return true
-	}
-	return false
-}
-
-// DiscoveryAbsentReason Why a client that read a launcher's discovery
-// document found no launcher: one of the reasons of
-// definitions/tables/client/discovery_absent.ml, which says what each means.
-type DiscoveryAbsentReason string
-
-// The values of DiscoveryAbsentReason.
-const (
-	// DiscoveryAbsentReasonNotFound: There is no document where it was looked
-	// for: no file, an HTTP status that is not success, or a page that is not
-	// JSON.
-	DiscoveryAbsentReasonNotFound DiscoveryAbsentReason = "not-found"
-	// DiscoveryAbsentReasonNotJson: There is a document, and it is not JSON.
-	DiscoveryAbsentReasonNotJson DiscoveryAbsentReason = "not-json"
-	// DiscoveryAbsentReasonInvalid: It is JSON, and not a discovery document:
-	// one entry that is not what the schema says makes the whole document
-	// invalid, since a partial reading would hide a running knowledge base
-	// without a trace.
-	DiscoveryAbsentReasonInvalid DiscoveryAbsentReason = "invalid"
-	// DiscoveryAbsentReasonUnsupportedVersion: It is a discovery document of a
-	// version this client does not speak, and is not read in part.
-	DiscoveryAbsentReasonUnsupportedVersion DiscoveryAbsentReason = "unsupported-version"
-	// DiscoveryAbsentReasonUnreadable: It could not be read at all: the file
-	// could not be opened or decoded, or the request got no answer by its
-	// deadline.
-	DiscoveryAbsentReasonUnreadable DiscoveryAbsentReason = "unreadable"
-)
-
-// Valid is whether e is one of DiscoveryAbsentReason's values.
-func (e DiscoveryAbsentReason) Valid() bool {
-	switch e {
-	case DiscoveryAbsentReasonNotFound, DiscoveryAbsentReasonNotJson, DiscoveryAbsentReasonInvalid, DiscoveryAbsentReasonUnsupportedVersion, DiscoveryAbsentReasonUnreadable:
-		return true
-	}
-	return false
-}
-
-// DiscoveryDiff How one poll's knowledge bases changed since the last state
-// it gave.
-type DiscoveryDiff struct {
-	// State The state the poll found.
-	State DiscoveryState `json:"state"`
-	// Added Each knowledge base the last state did not have.
-	Added []DiscoveredKB `json:"added"`
-	// Updated Each knowledge base the last state had at the same address, now
-	// otherwise.
-	Updated []DiscoveredKB `json:"updated"`
-	// Removed Each knowledge base the last state had, and this one does not.
-	Removed []DiscoveredKB `json:"removed"`
-	// Duplicated Each address, as host:port, that more than one of the state's
-	// knowledge bases is at. At most one of them is true: `added` and `removed`
-	// count each address once, and every one is in `state`.
-	Duplicated []string `json:"duplicated"`
-}
-
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v DiscoveryDiff) MarshalJSON() ([]byte, error) {
-	type written DiscoveryDiff
-	v.Added = listOf(v.Added)
-	v.Updated = listOf(v.Updated)
-	v.Removed = listOf(v.Removed)
-	v.Duplicated = listOf(v.Duplicated)
-	return json.Marshal(written(v))
-}
-
-// DiscoveryDocument The launcher's KB discovery document — the schema of
-// <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
-// regenerates on every stack mutation and the Browser container mounts
-// read-only at /discovery. NOT an API endpoint: a static document fetched
-// same-origin by browsers (via the Browser's static server). An empty kbs
-// list is meaningful ("the launcher manages nothing right now") and distinct
-// from an absent file.
-type DiscoveryDocument struct {
-	// Version Document schema version. Consumers MUST check it and ignore
-	// documents they do not understand.
-	Version DiscoveryDocumentVersion `json:"version"`
-	// Kbs Every KB the launcher currently manages, local and forwarded
-	Kbs []DiscoveredKB `json:"kbs"`
-}
-
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v DiscoveryDocument) MarshalJSON() ([]byte, error) {
-	type written DiscoveryDocument
-	v.Kbs = listOf(v.Kbs)
-	return json.Marshal(written(v))
-}
-
-// DiscoveryDocumentVersion Document schema version. Consumers MUST check it
-// and ignore documents they do not understand.
-type DiscoveryDocumentVersion int
-
-// The values of DiscoveryDocumentVersion.
-const (
-	DiscoveryDocumentVersion1 DiscoveryDocumentVersion = 1
-)
-
-// Valid is whether e is one of DiscoveryDocumentVersion's values.
-func (e DiscoveryDocumentVersion) Valid() bool {
-	switch e {
-	case DiscoveryDocumentVersion1:
-		return true
-	}
-	return false
-}
-
-// DiscoveryManaged The knowledge bases a launcher manages: none is a launcher
-// that manages nothing.
-type DiscoveryManaged struct {
-	Kind DiscoveryManagedKind `json:"kind"`
-	// Kbs Each knowledge base, as the document lists it.
-	Kbs []DiscoveredKB `json:"kbs"`
-}
-
-func (DiscoveryManaged) memberOfDiscoveryState() {}
-func (DiscoveryManaged) memberOfDiscoveryRead()  {}
-func (DiscoveryManaged) told() (string, string)  { return "kind", "managed" }
-
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v DiscoveryManaged) MarshalJSON() ([]byte, error) {
-	type written DiscoveryManaged
-	v.Kbs = listOf(v.Kbs)
-	return json.Marshal(written(v))
-}
-
-type DiscoveryManagedKind string
-
-// The values of DiscoveryManagedKind.
-const (
-	DiscoveryManagedKindManaged DiscoveryManagedKind = "managed"
-)
-
-// Valid is whether e is one of DiscoveryManagedKind's values.
-func (e DiscoveryManagedKind) Valid() bool {
-	switch e {
-	case DiscoveryManagedKindManaged:
-		return true
-	}
-	return false
-}
-
-// DiscoveryRead What one read of a launcher's discovery document gave: a
-// DiscoveryState's absent or managed, or that nothing changed since the last
-// read. Told apart by `kind`, as DiscoveryState's are.
-type DiscoveryRead struct {
-	union[DiscoveryReadMember]
-}
-
-// DiscoveryReadMember is a member of DiscoveryRead: DiscoveryAbsent,
-// DiscoveryManaged, DiscoveryUnchanged.
-type DiscoveryReadMember interface {
-	memberOfDiscoveryRead()
-}
-
-// Discriminator is the `kind` this value states.
-func (u DiscoveryRead) Discriminator() (string, error) { return u.stated("kind") }
-
-// Member is the member this value is: the one whose schema admits it.
-func (u DiscoveryRead) Member() (any, error) { return u.member("DiscoveryRead", discoveryReadMembers) }
-
-// discoveryReadMembers is what each member of DiscoveryRead admits, and how a
-// value of it is read.
-var discoveryReadMembers = []unionMember{
-	{"DiscoveryAbsent", readAs[DiscoveryAbsent], []signature{{kind: objectKind, required: []string{"kind", "reason"}, allowed: []string{"kind", "reason", "diagnostic"}, fixed: []fixedValues{{"kind", []any{"absent"}}, {"reason", []any{"not-found", "not-json", "invalid", "unsupported-version", "unreadable"}}}}}},
-	{"DiscoveryManaged", readAs[DiscoveryManaged], []signature{{kind: objectKind, required: []string{"kind", "kbs"}, allowed: []string{"kind", "kbs"}, fixed: []fixedValues{{"kind", []any{"managed"}}}}}},
-	{"DiscoveryUnchanged", readAs[DiscoveryUnchanged], []signature{{kind: objectKind, required: []string{"kind"}, allowed: []string{"kind"}, fixed: []fixedValues{{"kind", []any{"unchanged"}}}}}},
-}
-
-// DiscoveryState What a launcher's discovery document says, told apart by
-// `kind`: no launcher was found, or the knowledge bases one manages. A
-// launcher that manages none is not an absent one.
-type DiscoveryState struct {
-	union[DiscoveryStateMember]
-}
-
-// DiscoveryStateMember is a member of DiscoveryState: DiscoveryAbsent,
-// DiscoveryManaged.
-type DiscoveryStateMember interface {
-	memberOfDiscoveryState()
-}
-
-// Discriminator is the `kind` this value states.
-func (u DiscoveryState) Discriminator() (string, error) { return u.stated("kind") }
-
-// Member is the member this value is: the one whose schema admits it.
-func (u DiscoveryState) Member() (any, error) {
-	return u.member("DiscoveryState", discoveryStateMembers)
-}
-
-// discoveryStateMembers is what each member of DiscoveryState admits, and how
-// a value of it is read.
-var discoveryStateMembers = []unionMember{
-	{"DiscoveryAbsent", readAs[DiscoveryAbsent], []signature{{kind: objectKind, required: []string{"kind", "reason"}, allowed: []string{"kind", "reason", "diagnostic"}, fixed: []fixedValues{{"kind", []any{"absent"}}, {"reason", []any{"not-found", "not-json", "invalid", "unsupported-version", "unreadable"}}}}}},
-	{"DiscoveryManaged", readAs[DiscoveryManaged], []signature{{kind: objectKind, required: []string{"kind", "kbs"}, allowed: []string{"kind", "kbs"}, fixed: []fixedValues{{"kind", []any{"managed"}}}}}},
-}
-
-// DiscoveryUnchanged Nothing changed since the last read of a launcher's
-// discovery document.
-type DiscoveryUnchanged struct {
-	Kind DiscoveryUnchangedKind `json:"kind"`
-}
-
-func (DiscoveryUnchanged) memberOfDiscoveryRead() {}
-func (DiscoveryUnchanged) told() (string, string) { return "kind", "unchanged" }
-
-type DiscoveryUnchangedKind string
-
-// The values of DiscoveryUnchangedKind.
-const (
-	DiscoveryUnchangedKindUnchanged DiscoveryUnchangedKind = "unchanged"
-)
-
-// Valid is whether e is one of DiscoveryUnchangedKind's values.
-func (e DiscoveryUnchangedKind) Valid() bool {
-	switch e {
-	case DiscoveryUnchangedKindUnchanged:
-		return true
-	}
-	return false
 }
 
 // DispatcherConfig Everything the dispatcher reads at boot: nothing in it is
@@ -8794,7 +8480,7 @@ type HostPort struct {
 type HttpEndpoint struct {
 	// Kind Discriminant: the endpoint is a gateway reached over HTTP.
 	Kind HttpEndpointKind `json:"kind"`
-	// Host The gateway's host, as a person or a discovery document gave it.
+	// Host The gateway's host, as a person or the launcher gave it.
 	Host string `json:"host"`
 	// Port The gateway's port.
 	Port int `json:"port"`
@@ -11403,13 +11089,13 @@ type KnowledgeBaseStatus struct {
 	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
 	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
 	// domain has no identity to publish, and the launcher refuses to start it
-	// rather than inventing or defaulting one. NOT unique within a document: a
-	// did names the knowledge base, not a running copy of it, so a local clone
-	// and a codespace of the same repo legitimately share one and both are
-	// published. host:port is the unique field (at most one entry per address),
-	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
-	// they reached is the KB they meant — an address alone cannot say which KB
-	// is which, and an identity alone cannot say which copy.
+	// rather than inventing or defaulting one. NOT unique on a machine: a did
+	// names the knowledge base, not a running copy of it, so a local clone and a
+	// codespace of the same repo legitimately share one and both are listed.
+	// host:port is the unique field (at most one entry per address), so
+	// consumers look up by ADDRESS and use the did to VERIFY that the copy they
+	// reached is the KB they meant — an address alone cannot say which KB is
+	// which, and an identity alone cannot say which copy.
 	Did *KbDid `json:"did,omitempty"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
@@ -11417,8 +11103,9 @@ type KnowledgeBaseStatus struct {
 	// IdentityError Why its identity could not be read from its clone, when it
 	// could not.
 	IdentityError *string `json:"identityError,omitempty"`
-	// Kb The knowledge base as the discovery document publishes it, when it
-	// does.
+	// Kb The knowledge base at its address on this machine. Absent when no stack
+	// of it is recorded, when it has no identity, when a codespace's is not
+	// forwarded here, and when another stack holds the address.
 	Kb *DiscoveredKB `json:"kb,omitempty"`
 	// Runtime The runtime its record names.
 	Runtime *Runtime `json:"runtime,omitempty"`
@@ -12256,13 +11943,13 @@ type LocalRoot struct {
 	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
 	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
 	// domain has no identity to publish, and the launcher refuses to start it
-	// rather than inventing or defaulting one. NOT unique within a document: a
-	// did names the knowledge base, not a running copy of it, so a local clone
-	// and a codespace of the same repo legitimately share one and both are
-	// published. host:port is the unique field (at most one entry per address),
-	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
-	// they reached is the KB they meant — an address alone cannot say which KB
-	// is which, and an identity alone cannot say which copy.
+	// rather than inventing or defaulting one. NOT unique on a machine: a did
+	// names the knowledge base, not a running copy of it, so a local clone and a
+	// codespace of the same repo legitimately share one and both are listed.
+	// host:port is the unique field (at most one entry per address), so
+	// consumers look up by ADDRESS and use the did to VERIFY that the copy they
+	// reached is the KB they meant — an address alone cannot say which KB is
+	// which, and an identity alone cannot say which copy.
 	Did *KbDid `json:"did,omitempty"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
@@ -14305,7 +13992,7 @@ type ProjectConfigSite struct {
 
 // ProtectedResourceMetadata OAuth 2.0 Protected Resource Metadata (RFC 9728):
 // which authorization server this knowledge base trusts, served at
-// /.well-known/oauth-protected-resource so a client — the Browser, an MCP
+// /.well-known/oauth-protected-resource so a client — a desktop app, an MCP
 // client — learns where to send a user to sign in without configuration. A
 // 401 from any protected route points here in its WWW-Authenticate challenge.
 type ProtectedResourceMetadata struct {
@@ -16561,9 +16248,8 @@ func (e ServiceEnvironmentVariablesVariablesItemReadBy) Valid() bool {
 
 // ServiceGroup A group of services, as xynolog status reports them and
 // --group names them: a knowledge base's record and its index, the issuer
-// that signs its accounts in, the knowledge workers where people and agents
-// work on it, the providers of its models, and the telemetry that watches
-// them all.
+// that signs its accounts in, the knowledge workers that do its jobs, the
+// providers of its models, and the telemetry that watches them all.
 type ServiceGroup string
 
 // The values of ServiceGroup.
@@ -16644,7 +16330,6 @@ const (
 	ServiceRoleVectors       ServiceRole = "vectors"
 	ServiceRoleIdentity      ServiceRole = "identity"
 	ServiceRoleIdentityStore ServiceRole = "identity-store"
-	ServiceRoleBrowser       ServiceRole = "browser"
 	ServiceRoleWorker        ServiceRole = "worker"
 	ServiceRoleInference     ServiceRole = "inference"
 	ServiceRoleEmbedding     ServiceRole = "embedding"
@@ -16656,7 +16341,7 @@ const (
 // Valid is whether e is one of ServiceRole's values.
 func (e ServiceRole) Valid() bool {
 	switch e {
-	case ServiceRoleGateway, ServiceRoleArchivist, ServiceRoleDispatcher, ServiceRoleMessaging, ServiceRoleLibrarian, ServiceRoleSmelter, ServiceRoleWeaver, ServiceRoleGraph, ServiceRoleVectors, ServiceRoleIdentity, ServiceRoleIdentityStore, ServiceRoleBrowser, ServiceRoleWorker, ServiceRoleInference, ServiceRoleEmbedding, ServiceRoleCollector, ServiceRoleTraces, ServiceRoleMetrics:
+	case ServiceRoleGateway, ServiceRoleArchivist, ServiceRoleDispatcher, ServiceRoleMessaging, ServiceRoleLibrarian, ServiceRoleSmelter, ServiceRoleWeaver, ServiceRoleGraph, ServiceRoleVectors, ServiceRoleIdentity, ServiceRoleIdentityStore, ServiceRoleWorker, ServiceRoleInference, ServiceRoleEmbedding, ServiceRoleCollector, ServiceRoleTraces, ServiceRoleMetrics:
 		return true
 	}
 	return false
@@ -16825,11 +16510,10 @@ type ServiceStatus struct {
 	// Probe The endpoint the launcher asks its health of: an http URL, or
 	// tcp://host:port.
 	Probe *string `json:"probe,omitempty"`
-	// Page The page a person opens: the Browser, the interfaces of Neo4j,
-	// Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present
-	// only when the service answers. The collector's OTLP receiver is never one.
-	// It carries no secret: a page that asks for a password or a key asks the
-	// person.
+	// Page The page a person opens: the interfaces of Neo4j, Qdrant, Jaeger and
+	// Prometheus, the collector's metrics readout. Present only when the service
+	// answers. The collector's OTLP receiver is never one. It carries no secret:
+	// a page that asks for a password or a key asks the person.
 	Page *string `json:"page,omitempty"`
 	// Realm For the issuer the knowledge base signs in at, when it is the
 	// machine's: its realm there.
@@ -17577,18 +17261,16 @@ type SettingsLocaleChangedEvent struct {
 type SettingsPathParams struct {
 	// ApiVersion The version of the control API the request is written to.
 	ApiVersion ApiVersion `json:"apiVersion"`
-	// Document Whose document: the Browser's, the worker's, the issuer's or the
-	// vector store's.
+	// Document Whose document: the worker's, the issuer's or the vector store's.
 	Document SettingsPathParamsDocument `json:"document"`
 }
 
-// SettingsPathParamsDocument Whose document: the Browser's, the worker's, the
-// issuer's or the vector store's.
+// SettingsPathParamsDocument Whose document: the worker's, the issuer's or
+// the vector store's.
 type SettingsPathParamsDocument string
 
 // The values of SettingsPathParamsDocument.
 const (
-	SettingsPathParamsDocumentBrowser SettingsPathParamsDocument = "browser"
 	SettingsPathParamsDocumentWorker  SettingsPathParamsDocument = "worker"
 	SettingsPathParamsDocumentIssuer  SettingsPathParamsDocument = "issuer"
 	SettingsPathParamsDocumentVectors SettingsPathParamsDocument = "vectors"
@@ -17597,7 +17279,7 @@ const (
 // Valid is whether e is one of SettingsPathParamsDocument's values.
 func (e SettingsPathParamsDocument) Valid() bool {
 	switch e {
-	case SettingsPathParamsDocumentBrowser, SettingsPathParamsDocumentWorker, SettingsPathParamsDocumentIssuer, SettingsPathParamsDocumentVectors:
+	case SettingsPathParamsDocumentWorker, SettingsPathParamsDocumentIssuer, SettingsPathParamsDocumentVectors:
 		return true
 	}
 	return false

@@ -3610,66 +3610,6 @@ extension BrowseTagSchemasResult: Held {
   public static var heldShape: Shape { Shape(ref: "BrowseTagSchemasResult") }
 }
 
-public struct Browser: Codable, Sendable, Hashable {
-  public var apiVersion: StackApiVersion
-  public let kind: BrowserKind
-  public var metadata: Metadata
-  public var spec: BrowserSpec
-  public init(apiVersion: StackApiVersion, metadata: Metadata, spec: BrowserSpec) {
-    self.apiVersion = apiVersion
-    self.kind = .browser
-    self.metadata = metadata
-    self.spec = spec
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["apiVersion", "kind", "metadata", "spec"], in: "Browser")
-    self.apiVersion = try c.value("apiVersion")
-    self.kind = try c.value("kind")
-    self.metadata = try c.value("metadata")
-    self.spec = try c.value("spec")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.apiVersion, as: "apiVersion")
-    try c.encode(self.kind, as: "kind")
-    try c.encode(self.metadata, as: "metadata")
-    try c.encode(self.spec, as: "spec")
-  }
-}
-
-extension Browser: Held {
-  public static var heldShape: Shape { Shape(ref: "Browser") }
-}
-
-public enum BrowserKind: String, Codable, Sendable, CaseIterable {
-  case browser = "Browser"
-}
-
-public struct BrowserSpec: Codable, Sendable, Hashable {
-  public var image: Image
-  public var resources: Resources
-  public var port: Int
-  public init(image: Image, resources: Resources, port: Int) {
-    self.image = image
-    self.resources = resources
-    self.port = port
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["image", "resources", "port"], in: "BrowserSpec")
-    self.image = try c.value("image")
-    self.resources = try c.value("resources")
-    self.port = try c.value("port")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.image, as: "image")
-    try c.encode(self.resources, as: "resources")
-    try c.encode(self.port, as: "port")
-  }
-}
-
 public struct BusEmitAccepted: Codable, Sendable, Hashable {
   public var subscribers: Int?
   public init(subscribers: Int? = nil) {
@@ -4549,50 +4489,6 @@ public struct ClientConnectionStatesStatesItem: Codable, Sendable, Hashable {
     try c.encode(self.state, as: "state")
     try c.encode(self.meaning, as: "meaning")
     try c.encode(self.moves, as: "moves")
-  }
-}
-
-public struct ClientDiscoveryAbsent: Codable, Sendable, Hashable {
-  public var comment: String
-  public var reasons: [ClientDiscoveryAbsentReasonsItem]
-  public init(comment: String, reasons: [ClientDiscoveryAbsentReasonsItem]) {
-    self.comment = comment
-    self.reasons = reasons
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["$comment", "reasons"], in: "ClientDiscoveryAbsent")
-    self.comment = try c.value("$comment")
-    self.reasons = try c.value("reasons")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.comment, as: "$comment")
-    try c.encode(self.reasons, as: "reasons")
-  }
-}
-
-extension ClientDiscoveryAbsent: Held {
-  public static var heldShape: Shape { Shape(ref: "ClientDiscoveryAbsent") }
-}
-
-public struct ClientDiscoveryAbsentReasonsItem: Codable, Sendable, Hashable {
-  public var reason: DiscoveryAbsentReason
-  public var docs: String
-  public init(reason: DiscoveryAbsentReason, docs: String) {
-    self.reason = reason
-    self.docs = docs
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["reason", "docs"], in: "ClientDiscoveryAbsentReasonsItem")
-    self.reason = try c.value("reason")
-    self.docs = try c.value("docs")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.reason, as: "reason")
-    try c.encode(self.docs, as: "docs")
   }
 }
 
@@ -9367,296 +9263,6 @@ public struct DiscoveredKB: Codable, Sendable, Hashable {
 
 extension DiscoveredKB: Held {
   public static var heldShape: Shape { Shape(ref: "DiscoveredKB") }
-}
-
-public struct DiscoveryAbsent: Codable, Sendable, Hashable {
-  public let kind: DiscoveryAbsentKind
-  public var reason: DiscoveryAbsentReason
-  public var diagnostic: String?
-  public init(reason: DiscoveryAbsentReason, diagnostic: String? = nil) {
-    self.kind = .absent
-    self.reason = reason
-    self.diagnostic = diagnostic
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["kind", "reason", "diagnostic"], in: "DiscoveryAbsent")
-    self.kind = try c.value("kind")
-    self.reason = try c.value("reason")
-    self.diagnostic = try c.ifPresent("diagnostic")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.kind, as: "kind")
-    try c.encode(self.reason, as: "reason")
-    try c.encodeIfPresent(self.diagnostic, as: "diagnostic")
-  }
-}
-
-extension DiscoveryAbsent: Held {
-  public static var heldShape: Shape { Shape(ref: "DiscoveryAbsent") }
-}
-
-public enum DiscoveryAbsentKind: String, Codable, Sendable, CaseIterable {
-  case absent = "absent"
-}
-
-public enum DiscoveryAbsentReason: String, Codable, Sendable, CaseIterable {
-  /// There is no document where it was looked for: no file, an HTTP status that is not success, or
-  /// a page that is not JSON.
-  case notFound = "not-found"
-  /// There is a document, and it is not JSON.
-  case notJson = "not-json"
-  /// It is JSON, and not a discovery document: one entry that is not what the schema says makes the
-  /// whole document invalid, since a partial reading would hide a running knowledge base without a
-  /// trace.
-  case invalid = "invalid"
-  /// It is a discovery document of a version this client does not speak, and is not read in part.
-  case unsupportedVersion = "unsupported-version"
-  /// It could not be read at all: the file could not be opened or decoded, or the request got no
-  /// answer by its deadline.
-  case unreadable = "unreadable"
-}
-
-extension DiscoveryAbsentReason: Held {
-  public static var heldShape: Shape { Shape(ref: "DiscoveryAbsentReason") }
-}
-
-public struct DiscoveryDiff: Codable, Sendable, Hashable {
-  public var state: DiscoveryState
-  public var added: [DiscoveredKB]
-  public var updated: [DiscoveredKB]
-  public var removed: [DiscoveredKB]
-  public var duplicated: [String]
-  public init(
-    state: DiscoveryState, added: [DiscoveredKB], updated: [DiscoveredKB], removed: [DiscoveredKB],
-    duplicated: [String]
-  ) {
-    self.state = state
-    self.added = added
-    self.updated = updated
-    self.removed = removed
-    self.duplicated = duplicated
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(
-      ["state", "added", "updated", "removed", "duplicated"], in: "DiscoveryDiff")
-    self.state = try c.value("state")
-    self.added = try c.value("added")
-    self.updated = try c.value("updated")
-    self.removed = try c.value("removed")
-    self.duplicated = try c.value("duplicated")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.state, as: "state")
-    try c.encode(self.added, as: "added")
-    try c.encode(self.updated, as: "updated")
-    try c.encode(self.removed, as: "removed")
-    try c.encode(self.duplicated, as: "duplicated")
-  }
-}
-
-extension DiscoveryDiff: Held {
-  public static var heldShape: Shape { Shape(ref: "DiscoveryDiff") }
-}
-
-public struct DiscoveryDocument: Codable, Sendable, Hashable {
-  public let version: DiscoveryDocumentVersion
-  public var kbs: [DiscoveredKB]
-  public init(kbs: [DiscoveredKB]) {
-    self.version = .value
-    self.kbs = kbs
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    self.version = try c.value("version")
-    self.kbs = try c.value("kbs")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.version, as: "version")
-    try c.encode(self.kbs, as: "kbs")
-  }
-}
-
-extension DiscoveryDocument: Held {
-  public static var heldShape: Shape { Shape(ref: "DiscoveryDocument") }
-}
-
-public enum DiscoveryDocumentVersion: Codable, Sendable, Hashable {
-  case value
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.singleValueContainer()
-    guard try c.decode(Int.self) == 1 else {
-      throw DecodingError.dataCorruptedError(in: c, debugDescription: "DiscoveryDocumentVersion")
-    }
-    self = .value
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.singleValueContainer()
-    try c.encode(1)
-  }
-}
-
-public struct DiscoveryManaged: Codable, Sendable, Hashable {
-  public let kind: DiscoveryManagedKind
-  public var kbs: [DiscoveredKB]
-  public init(kbs: [DiscoveredKB]) {
-    self.kind = .managed
-    self.kbs = kbs
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["kind", "kbs"], in: "DiscoveryManaged")
-    self.kind = try c.value("kind")
-    self.kbs = try c.value("kbs")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.kind, as: "kind")
-    try c.encode(self.kbs, as: "kbs")
-  }
-}
-
-extension DiscoveryManaged: Held {
-  public static var heldShape: Shape { Shape(ref: "DiscoveryManaged") }
-}
-
-public enum DiscoveryManagedKind: String, Codable, Sendable, CaseIterable {
-  case managed = "managed"
-}
-
-public indirect enum DiscoveryRead: Codable, Sendable, Hashable {
-  case discoveryAbsent(DiscoveryAbsent)
-  case discoveryManaged(DiscoveryManaged)
-  case discoveryUnchanged(DiscoveryUnchanged)
-  static let members: [[UnionSignature]] = [
-    [
-      UnionSignature(
-        kind: .object, required: ["kind", "reason"], allowed: ["kind", "reason", "diagnostic"],
-        fixed: [
-          .init(property: "kind", values: [.text("absent")]),
-          .init(
-            property: "reason",
-            values: [
-              .text("not-found"), .text("not-json"), .text("invalid"), .text("unsupported-version"),
-              .text("unreadable"),
-            ]),
-        ], values: nil)
-    ],
-    [
-      UnionSignature(
-        kind: .object, required: ["kind", "kbs"], allowed: ["kind", "kbs"],
-        fixed: [.init(property: "kind", values: [.text("managed")])], values: nil)
-    ],
-    [
-      UnionSignature(
-        kind: .object, required: ["kind"], allowed: ["kind"],
-        fixed: [.init(property: "kind", values: [.text("unchanged")])], values: nil)
-    ],
-  ]
-  public init(from decoder: any Decoder) throws {
-    self = try UnionSignature.decode(
-      from: decoder, union: "DiscoveryRead", members: Self.members,
-      variants: [
-        (
-          "discoveryAbsent", { decoder in try Self.discoveryAbsent(DiscoveryAbsent(from: decoder)) }
-        ),
-        (
-          "discoveryManaged",
-          { decoder in try Self.discoveryManaged(DiscoveryManaged(from: decoder)) }
-        ),
-        (
-          "discoveryUnchanged",
-          { decoder in try Self.discoveryUnchanged(DiscoveryUnchanged(from: decoder)) }
-        ),
-      ])
-  }
-  public func encode(to encoder: any Encoder) throws {
-    switch self {
-    case .discoveryAbsent(let value): try value.encode(to: encoder)
-    case .discoveryManaged(let value): try value.encode(to: encoder)
-    case .discoveryUnchanged(let value): try value.encode(to: encoder)
-    }
-  }
-}
-
-extension DiscoveryRead: Held {
-  public static var heldShape: Shape { Shape(ref: "DiscoveryRead") }
-}
-
-public indirect enum DiscoveryState: Codable, Sendable, Hashable {
-  case discoveryAbsent(DiscoveryAbsent)
-  case discoveryManaged(DiscoveryManaged)
-  static let members: [[UnionSignature]] = [
-    [
-      UnionSignature(
-        kind: .object, required: ["kind", "reason"], allowed: ["kind", "reason", "diagnostic"],
-        fixed: [
-          .init(property: "kind", values: [.text("absent")]),
-          .init(
-            property: "reason",
-            values: [
-              .text("not-found"), .text("not-json"), .text("invalid"), .text("unsupported-version"),
-              .text("unreadable"),
-            ]),
-        ], values: nil)
-    ],
-    [
-      UnionSignature(
-        kind: .object, required: ["kind", "kbs"], allowed: ["kind", "kbs"],
-        fixed: [.init(property: "kind", values: [.text("managed")])], values: nil)
-    ],
-  ]
-  public init(from decoder: any Decoder) throws {
-    self = try UnionSignature.decode(
-      from: decoder, union: "DiscoveryState", members: Self.members,
-      variants: [
-        (
-          "discoveryAbsent", { decoder in try Self.discoveryAbsent(DiscoveryAbsent(from: decoder)) }
-        ),
-        (
-          "discoveryManaged",
-          { decoder in try Self.discoveryManaged(DiscoveryManaged(from: decoder)) }
-        ),
-      ])
-  }
-  public func encode(to encoder: any Encoder) throws {
-    switch self {
-    case .discoveryAbsent(let value): try value.encode(to: encoder)
-    case .discoveryManaged(let value): try value.encode(to: encoder)
-    }
-  }
-}
-
-extension DiscoveryState: Held {
-  public static var heldShape: Shape { Shape(ref: "DiscoveryState") }
-}
-
-public struct DiscoveryUnchanged: Codable, Sendable, Hashable {
-  public let kind: DiscoveryUnchangedKind
-  public init() {
-    self.kind = .unchanged
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["kind"], in: "DiscoveryUnchanged")
-    self.kind = try c.value("kind")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.kind, as: "kind")
-  }
-}
-
-extension DiscoveryUnchanged: Held {
-  public static var heldShape: Shape { Shape(ref: "DiscoveryUnchanged") }
-}
-
-public enum DiscoveryUnchangedKind: String, Codable, Sendable, CaseIterable {
-  case unchanged = "unchanged"
 }
 
 public struct DispatcherConfig: Codable, Sendable, Hashable {
@@ -25029,7 +24635,6 @@ public enum ServiceRole: String, Codable, Sendable, CaseIterable {
   case vectors = "vectors"
   case identity = "identity"
   case identityStore = "identity-store"
-  case browser = "browser"
   case worker = "worker"
   case inference = "inference"
   case embedding = "embedding"
@@ -26253,7 +25858,6 @@ extension SettingsPathParams: Held {
 }
 
 public enum SettingsPathParamsDocument: String, Codable, Sendable, CaseIterable {
-  case browser = "browser"
   case worker = "worker"
   case issuer = "issuer"
   case vectors = "vectors"
@@ -31694,7 +31298,6 @@ public enum Timings {
   public static let anchoredTextReaskMs: Int = 5000
   public static let hoverDelayMs: Int = 150
   public static let searchDebounceMs: Int = 250
-  public static let discoveryIntervalMs: Int = 5000
   public static let checksAtOnceCount: Int = 4
   public static let inferenceLimitsTimeoutMs: Int = 1500
   public static let inferenceSchemaTimeoutMs: Int = 1500
@@ -31723,7 +31326,7 @@ public struct ClientTiming: Sendable {
 public struct TransportTiming: Sendable {
   /// The retry budget of ONE emit. Per request, never per boot pass: re-running a whole catch-up pass to recover from one refusal re-sends hundreds of emits that already succeeded. Small on purpose: an emit a caller awaits must fail while the caller still cares, and the patience for a gateway that is down belongs to the pass above it.
   public var emitRetry: RetryBudget
-  /// The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description or of its anchored text, a request to the issuer (its discovery, a grant, a revocation), and a read of a launcher's discovery document. Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. A read of anchored text may be held by the Archivist while the Smelter reads the content, and the gateway waits for the Archivist as the Archivist's document states (definitions/archivist/openapi.ml): this deadline is longer than its `connectSeconds` and `readSeconds` together, and the hold is shorter than `readSeconds`, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold.
+  /// The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description or of its anchored text, and a request to the issuer (its discovery, a grant, a revocation). Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. A read of anchored text may be held by the Archivist while the Smelter reads the content, and the gateway waits for the Archivist as the Archivist's document states (definitions/archivist/openapi.ml): this deadline is longer than its `connectSeconds` and `readSeconds` together, and the hold is shorter than `readSeconds`, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold.
   public var httpRequestTimeoutMs: Int
   /// How long a client waits for the gateway to answer the request that opens its stream (POST /bus/subscribe): for the answer's status and headers. Unanswered here, the open has failed, and the stream is opened again on the backoff (`reconnectMs`), as after any open that failed. Without it, a gateway that accepts the connection and says nothing is waited on for as long as the process lives, and the stream is never opened again. The gateway answers an open as promptly as one of its own operations, so this is as long as `httpRequestTimeoutMs`. Only the answer is bounded here. An answer that refuses the open has its body read within `httpRequestTimeoutMs`, as any refusal's is: one not read by then is the refusal with none of the gateway's words. An open stream that carries nothing for a while has not failed, since a knowledge base where nothing happens has nothing to send.
   public var streamOpenTimeoutMs: Int
@@ -35013,20 +34616,6 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["BrowseTagSchemasResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "GetTagSchemasResponse")])
-  shapes["Browser"] = Shape(
-    kinds: [.object], required: ["apiVersion", "kind", "metadata", "spec"],
-    members: [
-      "apiVersion": Shape(ref: "StackApiVersion"),
-      "kind": Shape(kinds: [.string], enumeration: [.string("Browser")]),
-      "metadata": Shape(ref: "Metadata"),
-      "spec": Shape(
-        kinds: [.object], required: ["image", "resources", "port"],
-        members: [
-          "image": Shape(ref: "Image"),
-          "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
-          "resources": Shape(ref: "Resources"),
-        ], closed: ["image", "port", "resources"]),
-    ], closed: ["apiVersion", "kind", "metadata", "spec"])
   shapes["BusEmitAccepted"] = Shape(
     kinds: [.object],
     members: ["subscribers": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0)])
@@ -35260,29 +34849,6 @@ internal let requiredSchemas: [String: Shape] = {
             "state": Shape(ref: "ConnectionState"),
           ], closed: ["meaning", "moves", "state"])),
     ], closed: ["$comment", "states"])
-  shapes["ClientDiscoveryAbsent"] = Shape(
-    kinds: [.object], required: ["$comment", "reasons"],
-    members: [
-      "$comment": Shape(
-        kinds: [.string],
-        pattern: [
-          .step(Step(of: [0...1_114_111], min: 0, max: nil)),
-          .step(
-            Step(
-              of: [
-                0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
-                8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
-              ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
-        ]),
-      "reasons": Shape(
-        kinds: [.array], minItems: 1,
-        items: Shape(
-          kinds: [.object], required: ["reason", "docs"],
-          members: [
-            "docs": Shape(kinds: [.string], minLength: 1),
-            "reason": Shape(ref: "DiscoveryAbsentReason"),
-          ], closed: ["docs", "reason"])),
-    ], closed: ["$comment", "reasons"])
   shapes["ClientOptionDefaults"] = Shape(
     kinds: [.object], required: ["$comment", "defaults"],
     members: [
@@ -36865,56 +36431,6 @@ internal let requiredSchemas: [String: Shape] = {
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
       "repo": Shape(kinds: [.string]), "siteName": Shape(kinds: [.string]),
     ])
-  shapes["DiscoveryAbsent"] = Shape(
-    kinds: [.object], required: ["kind", "reason"],
-    members: [
-      "diagnostic": Shape(kinds: [.string], minLength: 1),
-      "kind": Shape(kinds: [.string], enumeration: [.string("absent")]),
-      "reason": Shape(ref: "DiscoveryAbsentReason"),
-    ], closed: ["diagnostic", "kind", "reason"])
-  shapes["DiscoveryAbsentReason"] = Shape(
-    kinds: [.string],
-    enumeration: [
-      .string("not-found"), .string("not-json"), .string("invalid"), .string("unsupported-version"),
-      .string("unreadable"),
-    ])
-  shapes["DiscoveryDiff"] = Shape(
-    kinds: [.object], required: ["state", "added", "updated", "removed", "duplicated"],
-    members: [
-      "added": Shape(kinds: [.array], items: Shape(ref: "DiscoveredKB")),
-      "duplicated": Shape(kinds: [.array], items: Shape(kinds: [.string], minLength: 1)),
-      "removed": Shape(kinds: [.array], items: Shape(ref: "DiscoveredKB")),
-      "state": Shape(ref: "DiscoveryState"),
-      "updated": Shape(kinds: [.array], items: Shape(ref: "DiscoveredKB")),
-    ], closed: ["added", "duplicated", "removed", "state", "updated"])
-  shapes["DiscoveryDocument"] = Shape(
-    kinds: [.object], required: ["version", "kbs"],
-    members: [
-      "kbs": Shape(kinds: [.array], items: Shape(ref: "DiscoveredKB")),
-      "version": Shape(
-        kinds: [.integer], enumeration: [.number(1.0)], minimum: 1.0, maximum: 9007199254740991.0),
-    ])
-  shapes["DiscoveryManaged"] = Shape(
-    kinds: [.object], required: ["kind", "kbs"],
-    members: [
-      "kbs": Shape(kinds: [.array], items: Shape(ref: "DiscoveredKB")),
-      "kind": Shape(kinds: [.string], enumeration: [.string("managed")]),
-    ], closed: ["kbs", "kind"])
-  shapes["DiscoveryRead"] = Shape(
-    kinds: [.object],
-    oneOf: [
-      Shape(ref: "DiscoveryAbsent"), Shape(ref: "DiscoveryManaged"),
-      Shape(ref: "DiscoveryUnchanged"),
-    ],
-    discriminator: Discriminator(
-      property: "kind", mapping: ["absent": 0, "managed": 1, "unchanged": 2]))
-  shapes["DiscoveryState"] = Shape(
-    kinds: [.object], oneOf: [Shape(ref: "DiscoveryAbsent"), Shape(ref: "DiscoveryManaged")],
-    discriminator: Discriminator(property: "kind", mapping: ["absent": 0, "managed": 1]))
-  shapes["DiscoveryUnchanged"] = Shape(
-    kinds: [.object], required: ["kind"],
-    members: ["kind": Shape(kinds: [.string], enumeration: [.string("unchanged")])],
-    closed: ["kind"])
   shapes["DispatcherConfig"] = Shape(
     kinds: [.object],
     required: ["kb", "gatewayUrl", "identity", "queue", "port", "timing", "logLevel", "logFormat"],
@@ -41578,9 +41094,9 @@ internal let requiredSchemas: [String: Shape] = {
     enumeration: [
       .string("gateway"), .string("archivist"), .string("dispatcher"), .string("messaging"),
       .string("librarian"), .string("smelter"), .string("weaver"), .string("graph"),
-      .string("vectors"), .string("identity"), .string("identity-store"), .string("browser"),
-      .string("worker"), .string("inference"), .string("embedding"), .string("collector"),
-      .string("traces"), .string("metrics"),
+      .string("vectors"), .string("identity"), .string("identity-store"), .string("worker"),
+      .string("inference"), .string("embedding"), .string("collector"), .string("traces"),
+      .string("metrics"),
     ])
   shapes["ServiceRunParams"] = Shape(
     kinds: [.object],
@@ -41777,8 +41293,7 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "apiVersion": Shape(ref: "ApiVersion"),
       "document": Shape(
-        kinds: [.string],
-        enumeration: [.string("browser"), .string("worker"), .string("issuer"), .string("vectors")]),
+        kinds: [.string], enumeration: [.string("worker"), .string("issuer"), .string("vectors")]),
     ], closed: ["apiVersion", "document"])
   shapes["SettingsPathResult"] = Shape(
     kinds: [.object], required: ["path"], members: ["path": Shape(kinds: [.string])],

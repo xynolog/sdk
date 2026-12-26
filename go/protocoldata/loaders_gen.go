@@ -41,7 +41,6 @@ var Tables = []Table{
 	{Name: "BusReplyBounds", Load: protocoltable.Untyped(LoadBusReplyBounds)},
 	{Name: "ClientClockCases", Load: protocoltable.Untyped(LoadClientClockCases)},
 	{Name: "ClientConnectionStates", Load: protocoltable.Untyped(LoadClientConnectionStates)},
-	{Name: "ClientDiscoveryAbsent", Load: protocoltable.Untyped(LoadClientDiscoveryAbsent)},
 	{Name: "ClientOptionDefaults", Load: protocoltable.Untyped(LoadClientOptionDefaults)},
 	{Name: "ClientRefresh", Load: protocoltable.Untyped(LoadClientRefresh)},
 	{Name: "ClientRegistry", Load: protocoltable.Untyped(LoadClientRegistry)},
@@ -265,12 +264,6 @@ func LoadClientClockCases(root string) ClientClockCases {
 // the tree laid at root.
 func LoadClientConnectionStates(root string) api.ClientConnectionStates {
 	return protocoltable.Load[api.ClientConnectionStates](root, "specs/src/client/connection-states.json")
-}
-
-// LoadClientDiscoveryAbsent is specs/src/client/discovery-absent.json of the
-// tree laid at root.
-func LoadClientDiscoveryAbsent(root string) api.ClientDiscoveryAbsent {
-	return protocoltable.Load[api.ClientDiscoveryAbsent](root, "specs/src/client/discovery-absent.json")
 }
 
 // LoadClientOptionDefaults is specs/src/client/option-defaults.json of the
@@ -893,7 +886,6 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/BusReplyBounds.json",
 	"https://xynolog.org/protocol/ClientClockCases.json",
 	"https://xynolog.org/protocol/ClientConnectionStates.json",
-	"https://xynolog.org/protocol/ClientDiscoveryAbsent.json",
 	"https://xynolog.org/protocol/ClientFaultWords.json",
 	"https://xynolog.org/protocol/ClientOptionDefaults.json",
 	"https://xynolog.org/protocol/ClientRefresh.json",
@@ -922,13 +914,6 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/DelegationFailureCode.json",
 	"https://xynolog.org/protocol/Delivered.json",
 	"https://xynolog.org/protocol/DeviceCode.json",
-	"https://xynolog.org/protocol/DiscoveryAbsent.json",
-	"https://xynolog.org/protocol/DiscoveryAbsentReason.json",
-	"https://xynolog.org/protocol/DiscoveryDiff.json",
-	"https://xynolog.org/protocol/DiscoveryManaged.json",
-	"https://xynolog.org/protocol/DiscoveryRead.json",
-	"https://xynolog.org/protocol/DiscoveryState.json",
-	"https://xynolog.org/protocol/DiscoveryUnchanged.json",
 	"https://xynolog.org/protocol/EngineWithLimits.json",
 	"https://xynolog.org/protocol/EnginesWithLimits.json",
 	"https://xynolog.org/protocol/Envelope.json",
@@ -1366,6 +1351,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/ControlRpcCodes.json",
 	"https://xynolog.org/protocol/ControlSender.json",
 	"https://xynolog.org/protocol/ControlServiceGroups.json",
+	"https://xynolog.org/protocol/DiscoveredKB.json",
 	"https://xynolog.org/protocol/ErrorData.json",
 	"https://xynolog.org/protocol/FieldFault.json",
 	"https://xynolog.org/protocol/IdentityUser.json",
@@ -1373,6 +1359,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/IdentityUseraddResult.json",
 	"https://xynolog.org/protocol/IdentityUsersListParams.json",
 	"https://xynolog.org/protocol/IdentityUsersListResult.json",
+	"https://xynolog.org/protocol/KbPlacement.json",
 	"https://xynolog.org/protocol/KnowledgeBaseStatus.json",
 	"https://xynolog.org/protocol/LocalRoot.json",
 	"https://xynolog.org/protocol/LocalTarget.json",
@@ -1429,9 +1416,6 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/Target.json",
 	"https://xynolog.org/protocol/UserAction.json",
 	"https://xynolog.org/protocol/WorkloadStatus.json",
-	"https://xynolog.org/protocol/DiscoveredKB.json",
-	"https://xynolog.org/protocol/DiscoveryDocument.json",
-	"https://xynolog.org/protocol/KbPlacement.json",
 	"https://xynolog.org/protocol/DispatcherConfig.json",
 	"https://xynolog.org/protocol/DispatcherHealth.json",
 	"https://xynolog.org/protocol/DispatcherMessages.json",
@@ -1529,7 +1513,6 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/SmelterMessages.json",
 	"https://xynolog.org/protocol/SmelterReconcileCases.json",
 	"https://xynolog.org/protocol/SmelterReconcileSummary.json",
-	"https://xynolog.org/protocol/Browser.json",
 	"https://xynolog.org/protocol/HostPort.json",
 	"https://xynolog.org/protocol/Image.json",
 	"https://xynolog.org/protocol/Inference.json",
@@ -1617,7 +1600,6 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/BusReplyBounds.json":                    "specs/src/bus/BusReplyBounds.json",
 	"https://xynolog.org/protocol/ClientClockCases.json":                  "specs/src/client/ClientClockCases.json",
 	"https://xynolog.org/protocol/ClientConnectionStates.json":            "specs/src/client/ClientConnectionStates.json",
-	"https://xynolog.org/protocol/ClientDiscoveryAbsent.json":             "specs/src/client/ClientDiscoveryAbsent.json",
 	"https://xynolog.org/protocol/ClientFaultWords.json":                  "specs/src/client/ClientFaultWords.json",
 	"https://xynolog.org/protocol/ClientOptionDefaults.json":              "specs/src/client/ClientOptionDefaults.json",
 	"https://xynolog.org/protocol/ClientRefresh.json":                     "specs/src/client/ClientRefresh.json",
@@ -1646,13 +1628,6 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/DelegationFailureCode.json":             "specs/src/client/types/DelegationFailureCode.json",
 	"https://xynolog.org/protocol/Delivered.json":                         "specs/src/client/types/Delivered.json",
 	"https://xynolog.org/protocol/DeviceCode.json":                        "specs/src/client/types/DeviceCode.json",
-	"https://xynolog.org/protocol/DiscoveryAbsent.json":                   "specs/src/client/types/DiscoveryAbsent.json",
-	"https://xynolog.org/protocol/DiscoveryAbsentReason.json":             "specs/src/client/types/DiscoveryAbsentReason.json",
-	"https://xynolog.org/protocol/DiscoveryDiff.json":                     "specs/src/client/types/DiscoveryDiff.json",
-	"https://xynolog.org/protocol/DiscoveryManaged.json":                  "specs/src/client/types/DiscoveryManaged.json",
-	"https://xynolog.org/protocol/DiscoveryRead.json":                     "specs/src/client/types/DiscoveryRead.json",
-	"https://xynolog.org/protocol/DiscoveryState.json":                    "specs/src/client/types/DiscoveryState.json",
-	"https://xynolog.org/protocol/DiscoveryUnchanged.json":                "specs/src/client/types/DiscoveryUnchanged.json",
 	"https://xynolog.org/protocol/EngineWithLimits.json":                  "specs/src/client/types/EngineWithLimits.json",
 	"https://xynolog.org/protocol/EnginesWithLimits.json":                 "specs/src/client/types/EnginesWithLimits.json",
 	"https://xynolog.org/protocol/Envelope.json":                          "specs/src/client/types/Envelope.json",
@@ -2090,6 +2065,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/ControlRpcCodes.json":                   "specs/src/control/ControlRpcCodes.json",
 	"https://xynolog.org/protocol/ControlSender.json":                     "specs/src/control/ControlSender.json",
 	"https://xynolog.org/protocol/ControlServiceGroups.json":              "specs/src/control/ControlServiceGroups.json",
+	"https://xynolog.org/protocol/DiscoveredKB.json":                      "specs/src/control/DiscoveredKB.json",
 	"https://xynolog.org/protocol/ErrorData.json":                         "specs/src/control/ErrorData.json",
 	"https://xynolog.org/protocol/FieldFault.json":                        "specs/src/control/FieldFault.json",
 	"https://xynolog.org/protocol/IdentityUser.json":                      "specs/src/control/IdentityUser.json",
@@ -2097,6 +2073,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/IdentityUseraddResult.json":             "specs/src/control/IdentityUseraddResult.json",
 	"https://xynolog.org/protocol/IdentityUsersListParams.json":           "specs/src/control/IdentityUsersListParams.json",
 	"https://xynolog.org/protocol/IdentityUsersListResult.json":           "specs/src/control/IdentityUsersListResult.json",
+	"https://xynolog.org/protocol/KbPlacement.json":                       "specs/src/control/KbPlacement.json",
 	"https://xynolog.org/protocol/KnowledgeBaseStatus.json":               "specs/src/control/KnowledgeBaseStatus.json",
 	"https://xynolog.org/protocol/LocalRoot.json":                         "specs/src/control/LocalRoot.json",
 	"https://xynolog.org/protocol/LocalTarget.json":                       "specs/src/control/LocalTarget.json",
@@ -2153,9 +2130,6 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/Target.json":                            "specs/src/control/Target.json",
 	"https://xynolog.org/protocol/UserAction.json":                        "specs/src/control/UserAction.json",
 	"https://xynolog.org/protocol/WorkloadStatus.json":                    "specs/src/control/WorkloadStatus.json",
-	"https://xynolog.org/protocol/DiscoveredKB.json":                      "specs/src/discovery/DiscoveredKB.json",
-	"https://xynolog.org/protocol/DiscoveryDocument.json":                 "specs/src/discovery/DiscoveryDocument.json",
-	"https://xynolog.org/protocol/KbPlacement.json":                       "specs/src/discovery/KbPlacement.json",
 	"https://xynolog.org/protocol/DispatcherConfig.json":                  "specs/src/dispatcher/DispatcherConfig.json",
 	"https://xynolog.org/protocol/DispatcherHealth.json":                  "specs/src/dispatcher/DispatcherHealth.json",
 	"https://xynolog.org/protocol/DispatcherMessages.json":                "specs/src/dispatcher/DispatcherMessages.json",
@@ -2253,7 +2227,6 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/SmelterMessages.json":                   "specs/src/smelter/SmelterMessages.json",
 	"https://xynolog.org/protocol/SmelterReconcileCases.json":             "specs/src/smelter/SmelterReconcileCases.json",
 	"https://xynolog.org/protocol/SmelterReconcileSummary.json":           "specs/src/smelter/SmelterReconcileSummary.json",
-	"https://xynolog.org/protocol/Browser.json":                           "specs/src/stack/Browser.json",
 	"https://xynolog.org/protocol/HostPort.json":                          "specs/src/stack/HostPort.json",
 	"https://xynolog.org/protocol/Image.json":                             "specs/src/stack/Image.json",
 	"https://xynolog.org/protocol/Inference.json":                         "specs/src/stack/Inference.json",

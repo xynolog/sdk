@@ -203,8 +203,7 @@ into any stack a host happens to use, and it is enforced, not merely intended:
 fail on a utility class or a non-`xynolog-` selector.
 
 The rule binds the library, not its hosts. An app is free to use whatever it
-likes — `images/browser` uses Tailwind — and consumes this package by whichever
-route fits:
+likes, Tailwind included, and consumes this package by whichever route fits:
 
 | Host stack | Consume via |
 |---|---|
@@ -242,16 +241,11 @@ See [SESSION.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/SESS
 
 ### Page state machines
 
-`@xynolog/react-ui` houses the framework-neutral state machinery for the Xynolog Browser's specific pages and shell. These are RxJS-based factories (no React inside; pure observables and async functions) but they're shaped around the Browser's page taxonomy, so they belong with the components that render them rather than in `@xynolog/sdk`:
+`@xynolog/react-ui` houses the framework-neutral state machinery of its own pages and shell. These are RxJS-based factories (no React inside; pure observables and async functions) but they're shaped around those pages, so they belong with the components that render them rather than in `@xynolog/sdk`:
 
 - **Shell** — `createShellStateUnit` (toolbar panel state with `'knowledge-base' | 'common' | 'resource'` taxonomy)
 - **Pages** — `createComposePageStateUnit`, `createResourceViewerPageStateUnit`, `createResourceLoaderStateUnit`
 - **Discovery + moderation** — `createDiscoverStateUnit`, `createEntityTagsStateUnit`
-
-Adjacent to the state units: `useKBDiscovery` binds the sdk's
-launcher-KB discovery subscription (`subscribeDiscovery`) to React state,
-reading with the `DiscoveryTransport` or the `TransportTiming` it is given —
-see [SESSION.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/SESSION.md#usekbdiscovery--launcher-published-kbs).
 
 Each lives in `src/features/<feature>/state/` (or `src/state/` for cross-feature ones) next to the components that consume it. The `useStateUnit` hook wires them into React lifecycles.
 
@@ -359,10 +353,6 @@ function App({ children }: { children: React.ReactNode }) {
 }
 ```
 
-The Xynolog Browser (`images/browser`, Vite + React Router) is the full reference: its
-`images/browser/src/app/providers.tsx` mounts the whole provider stack, with a translation
-manager built over react-i18next.
-
 ## License
 
 [License information to be added]
@@ -372,6 +362,5 @@ manager built over react-i18next.
 - [@xynolog/sdk](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/sdk) - `XynologBrowser`, `XynologClient`, the read-through cache, and the state machinery. Its [**Developer Guide**](https://github.com/xynolog/docs/blob/main/builder/DEVELOPER-GUIDE.md) covers end-to-end use, including embedding this package's `ResourceViewer`.
 - [@xynolog/core](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/core) - Shared API types (`components`) generated from the OpenAPI spec
 - [@xynolog/http-transport](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/http-transport) - HTTP transport (`HttpTransport`, `HttpContentTransport`, `APIError`)
-- [xynolog-browser](https://github.com/xynolog/images/tree/main/browser) - Reference implementation (Vite + React Router)
 
 Working on the SDK itself? See [CONTRIBUTING.md](https://github.com/xynolog/sdk/blob/main/CONTRIBUTING.md).

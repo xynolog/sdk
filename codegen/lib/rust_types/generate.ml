@@ -404,22 +404,21 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
   | _ when parameters <> [] ->
       refuse "%s: a generic schema other than a struct of members" name
   | T.Union u -> union_declaration st name u doc
-  | T.Enum { base = Some (T.Text _); values; docs } ->
+  | T.Enum { base = Some (T.Text _); values } ->
       enumeration name
         (List.map
            (function
              | Schema.String_literal v -> v
              | _ -> refuse "%s: an enum value is not a string" name)
            values)
-        docs doc
+        doc
   | T.Enum
       {
         base = Some (T.Integer { minimum; maximum });
         values = [ Schema.Int_literal n ];
-        _;
       } ->
       constant name (integer ~minimum ~maximum) (R.Int n) doc
-  | T.Enum { base = Some T.Boolean; values = [ Schema.Bool_literal b ]; _ } ->
+  | T.Enum { base = Some T.Boolean; values = [ Schema.Bool_literal b ] } ->
       constant name "bool" (R.Bool b) doc
   | T.Enum _ ->
       refuse
@@ -619,7 +618,7 @@ and constant name kind value doc =
     R.Macro_item ("constant", [ R.p name; R.p kind; value ]);
   ]
 
-and enumeration name values docs doc =
+and enumeration name values doc =
   let variants = List.map (fun v -> (v, Naming.variant v)) values in
   List.iteri
     (fun i (_, variant) ->
@@ -655,13 +654,9 @@ and enumeration name values docs doc =
           name;
           generics = [];
           variants =
-            List.mapi
-              (fun i (value, variant) ->
+            List.map
+              (fun (value, variant) ->
                 R.variant
-                  ~doc:
-                    (match docs with
-                    | Some docs -> doc_of (Some (List.nth docs i))
-                    | None -> [])
                   ~attrs:[ serde [ R.Name_value ("rename", R.Str value) ] ]
                   variant)
               variants;

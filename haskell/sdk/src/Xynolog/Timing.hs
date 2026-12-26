@@ -1,6 +1,6 @@
 -- Generated from protocol/specs/src/client/timing.json; do not edit.
 -- Regenerate: make generate (codegen/lib/timing/haskell.ml)
-module Xynolog.Timing (emitTimeoutMs, requestRetryPauseMs, maxReconnectMs, degradedThresholdMs, reconnectDebounceMs, refreshRetry, refreshBeforeExpMs, minRefreshDelayMs, devicePollMs, deviceSlowDownMs, devicePollFloorMs, saveDebounceMs, maxStoredBytesCount, errorsKeptForFirstReaderCount, jobPollMs, jobPollTimeoutMs, generationStallFloorMs, generationStallPerTokenMs, generationStallAssumedTokensCount, delegateSilenceMs, jobClaimTimeoutMs, heldJobStallMs, heldJobStallCheckMs, markCommitTimeoutMs, markCommitAgainMs, generatedTextAsksCount, pdfCompileTimeoutMs, inferenceTimeoutMs, inferenceHeartbeatMs, anchoredTextReaskMs, hoverDelayMs, searchDebounceMs, discoveryIntervalMs, checksAtOnceCount, inferenceLimitsTimeoutMs, inferenceSchemaTimeoutMs) where
+module Xynolog.Timing (emitTimeoutMs, requestRetryPauseMs, maxReconnectMs, degradedThresholdMs, reconnectDebounceMs, refreshRetry, refreshBeforeExpMs, minRefreshDelayMs, devicePollMs, deviceSlowDownMs, devicePollFloorMs, saveDebounceMs, maxStoredBytesCount, errorsKeptForFirstReaderCount, jobPollMs, jobPollTimeoutMs, generationStallFloorMs, generationStallPerTokenMs, generationStallAssumedTokensCount, delegateSilenceMs, jobClaimTimeoutMs, heldJobStallMs, heldJobStallCheckMs, markCommitTimeoutMs, markCommitAgainMs, generatedTextAsksCount, pdfCompileTimeoutMs, inferenceTimeoutMs, inferenceHeartbeatMs, anchoredTextReaskMs, hoverDelayMs, searchDebounceMs, checksAtOnceCount, inferenceLimitsTimeoutMs, inferenceSchemaTimeoutMs) where
 
 import Xynolog.Types (RetryBudget (..))
 
@@ -99,9 +99,6 @@ hoverDelayMs = 150
 
 searchDebounceMs :: Integer
 searchDebounceMs = 250
-
-discoveryIntervalMs :: Integer
-discoveryIntervalMs = 5000
 
 checksAtOnceCount :: Integer
 checksAtOnceCount = 4

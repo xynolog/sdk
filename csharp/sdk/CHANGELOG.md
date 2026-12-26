@@ -355,6 +355,22 @@ the coming release's, and gathers its changes as they land.
   model is given carries none, and the client does not send it again but with a
   renewed credential (protocol#303).
 
+### Removed
+
+- **Breaking:** the namespace `Xynolog.Discovery`, its `LauncherDiscovery` and
+  `DiscoveryTransport` (protocol#317). They read the document a launcher wrote
+  of the knowledge bases it manages, for Xynolog's web app, and both are gone.
+  The document's types leave `Xynolog.Types` with them: `DiscoveryDocument`,
+  `DiscoveryState`, `DiscoveryRead`, `DiscoveryManaged`, `DiscoveryAbsent`,
+  `DiscoveryAbsentReason`, `DiscoveryUnchanged` and `DiscoveryDiff`; and so
+  does the loader `ProtocolData.ClientDiscoveryAbsent`. What a launcher manages
+  is its control API's to say, in a `KnowledgeBaseStatus`.
+- **Breaking:** the service role `browser` (protocol#317):
+  `ServiceRole.Browser` and `SettingsPathParamsDocument.Browser`, and its stack
+  document's types, `Browser` and `BrowserSpec`. A launcher released before
+  this still names the role in its status, so a program that reads one moves
+  with its launcher.
+
 ## 0.8.4
 
 ### Added

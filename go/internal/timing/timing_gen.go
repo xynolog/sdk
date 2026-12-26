@@ -247,13 +247,6 @@ const HoverDelay = 150 * time.Millisecond
 // letter by letter.
 const SearchDebounce = 250 * time.Millisecond
 
-// DiscoveryInterval is discoveryIntervalMs: How often a launcher's discovery
-// document is read again, unless a caller says otherwise. A launcher rewrites
-// it on every change to its stack, so a list of the knowledge bases it
-// manages is a few seconds behind at worst, and the document is not read
-// without pause.
-const DiscoveryInterval = 5000 * time.Millisecond
-
 // ChecksAtOnceCount is checksAtOnceCount: How many of the resources open in a
 // knowledge base a registry checks against it at once when its session comes
 // up. A connection that has just opened is not handed every check together.

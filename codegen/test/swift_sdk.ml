@@ -17,7 +17,7 @@ let refusal ?(identifiers = []) ?(name = "Fixture") schema =
     let definitions = D.alone ~ids ~name (Fixture.written name schema) in
     let models =
       M.create
-        [ Typing.make definitions ~roots:[ name ] ~identifiers ~value_docs:[] ]
+        [ Typing.make definitions ~roots:[ name ] ~identifiers ]
         ~schema:definitions.schema ~held:[]
     in
     M.generate models;
@@ -33,10 +33,7 @@ let written schema =
   in
   let models =
     M.create
-      [
-        Typing.make definitions ~roots:[ "Fixture" ] ~identifiers:[]
-          ~value_docs:[];
-      ]
+      [ Typing.make definitions ~roots:[ "Fixture" ] ~identifiers:[] ]
       ~schema:definitions.schema ~held:[ "Fixture" ]
   in
   M.generate models;

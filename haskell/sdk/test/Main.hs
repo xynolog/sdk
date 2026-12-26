@@ -11,7 +11,7 @@ import BusLogCases (busLogCases)
 import CacheCases (cacheCases)
 import CacheDocumentCases (cacheDocumentCases)
 import ClientAssertionCases (clientAssertionCases)
-import ClockCases (cacheClockCases, clientClockCases, clockCensus, discoveryClockCases, httpClockCases, jobPollClockCases)
+import ClockCases (cacheClockCases, clientClockCases, clockCensus, httpClockCases, jobPollClockCases)
 import Control.Monad (forM, forM_, unless)
 import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', parseJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -30,14 +30,12 @@ import Data.Text qualified as T
 import Data.Vector qualified as V
 import DelegationCases (delegationCases, followerClockCases)
 import DeriveViewsCases (deriveViewsCases)
-import Discovery (discoveryCases)
 import FlowCases (flowCases)
 import FrameCases (frameCases)
 import GHC.IO.Encoding (setFileSystemEncoding)
 import GatewayCases (gatewayCases)
 import HeldCases (heldCases, heldClockCases)
 import HttpCases (httpCases)
-import HttpDiscoveryCases (httpDiscoveryCases)
 import IdentityCases (identityCases)
 import IssuerCases (accountTokenClockCases, agentClockCases, deviceClockCases, issuerCases, serviceTokenCases)
 import JobsCases (jobsCases)
@@ -434,7 +432,7 @@ timingRecordCases timing held table = do
 
 -- | Each error vocabulary refuses a code it does not hold; each timing record
 -- holds the table's rows it is the home of, each overridable, and refuses a
--- malformed override; and the discovery reason refuses one it does not hold.
+-- malformed override.
 factCases :: FilePath -> IO ()
 factCases protocol = do
   errors <- toJSON <$> ProtocolData.errorsCodes protocol
@@ -457,10 +455,7 @@ factCases protocol = do
     ]
     $ \invalid ->
       require "malformed timing override was accepted" (isLeft (Settings.withOverrides Settings.protocolTransportTiming invalid))
-  require
-    "unknown discovery reason was accepted"
-    (isLeft (roundTrip "DiscoveryAbsentReason" (String "__unknown_test_reason")))
-  putStrLn "PASS every error vocabulary and the discovery reason refuse what they do not hold, and each timing record holds its rows"
+  putStrLn "PASS every error vocabulary refuses what it does not hold, and each timing record holds its rows"
 
 -- | A row of the retry table, as its rule's decision is asked it.
 data Decision = Decision
@@ -649,15 +644,6 @@ runCases root = do
       >>= either (ioError . userError) pure . parseEither parseJSON
   workerCases protocol metadata
   gatewayCases protocol
-  kb <-
-    either (ioError . userError) pure (sampleNamed "DiscoveredKB")
-      >>= either (ioError . userError) pure . parseEither parseJSON
-  document <-
-    either (ioError . userError) pure (sampleNamed "DiscoveryDocument")
-      >>= either (ioError . userError) pure . parseEither parseJSON
-  discoveryCases kb document
-  httpDiscoveryCases document
-  discoveryClock <- discoveryClockCases protocol kb
   command <-
     either (ioError . userError) pure (sampleNamed "FrameAddEntityTypeCommand")
       >>= either (ioError . userError) pure . parseEither parseJSON
@@ -704,7 +690,7 @@ runCases root = do
   refreshCases protocol fixtures
   heldCases protocol corpusBound [(stated, code) | (Just stated, code, _) <- failureRows] fixtures
   heldClock <- heldClockCases protocol fixtures
-  clockCensus protocol (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, accountTokenClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])
+  clockCensus protocol (concat [saveClock, httpClock, deviceClock, agentClock, accountTokenClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])
   httpCases root protocol fixtures
   corpusCases protocol
   numbersWrittenBack protocol

@@ -29,7 +29,6 @@
   .xynolog-button[data-size],
   .xynolog-panel-button,
   .xynolog-toolbar-button,
-  .xynolog-signout-button,
   .xynolog-resource-button {
     transition: none !important;
     animation: none !important;
