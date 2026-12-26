@@ -371,7 +371,7 @@ case "${1:-}" in
         bash ../scripts/cabal-update.sh
         bash run.sh /tmp/sdk
         mv coverage.lcov /coverage/haskell.lcov
-        find /haskell-build -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
+        find /haskell-build -mindepth 1 -exec chmod a+rX {} +' --memory "$(sh "$ROOT/haskell/scripts/container-memory.sh")" \
         --volume "$cabal_home:/cabal" --env CABAL_DIR=/cabal --volume "$BUILD:/haskell-build" \
         --volume "$COVERAGE:/coverage"
       coverage_reports haskell lcov haskell/sdk

@@ -17,10 +17,14 @@ from typing import TypedDict
 
 # The languages whose loaders have left their SDK packages. Each SDK's move adds its language, and the last of them
 # deletes this, so that every language is held.
-HELD: frozenset[str] = frozenset()
+HELD: frozenset[str] = frozenset({"csharp", "haskell", "kotlin", "ocaml", "swift"})
 
 # A loader's file or directory, as each language spells its name.
 LOADER = re.compile(r"protocol[-_]?data", re.IGNORECASE)
+
+# A .NET assembly, which holds every type of its library in one file, each type's name as UTF-8.
+ASSEMBLY = ".dll"
+NAMED_IN_ASSEMBLY = re.compile(LOADER.pattern.encode(), re.IGNORECASE)
 
 
 class Tree(TypedDict):
@@ -57,14 +61,19 @@ def loader(member: str) -> bool:
     return any(LOADER.search(part) for part in PurePosixPath(member).parts)
 
 
-def members(path: Path) -> list[str]:
-    """The members of an artifact that is a zip or a tar archive; an artifact that is neither has none."""
+def loaders(path: Path) -> list[str]:
+    """The loaders an artifact carries that is a zip or a tar archive: its members that are one, and the names of one in
+    a zip's assemblies. An artifact that is neither carries none."""
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as archive:
-            return archive.namelist()
+            found = [member for member in archive.namelist() if loader(member)]
+            for member in archive.namelist():
+                if PurePosixPath(member).suffix == ASSEMBLY:
+                    found += [f"{name.decode()} in {member}" for name in NAMED_IN_ASSEMBLY.findall(archive.read(member))]
+            return found
     if tarfile.is_tarfile(path):
         with tarfile.open(path) as archive:
-            return archive.getnames()
+            return [member for member in archive.getnames() if loader(member)]
     return []
 
 
@@ -127,9 +136,9 @@ def verify(arguments: list[str], held: frozenset[str]) -> None:
         if actual != artifact["sha256"]:
             sys.exit(f"SDK artifact checksum mismatch: {path}")
         if artifact["published"] and relative.parts[0] in held:
-            for member in members(path):
-                if loader(member):
-                    sys.exit(f"{artifact['path']} carries a loader ({member}); no published artifact carries one")
+            carried_loaders = loaders(path)
+            if carried_loaders:
+                sys.exit(f"{artifact['path']} carries a loader ({carried_loaders[0]}); no published artifact carries one")
     print(f"Verified SDK artifact bundle {manifest['sdk']['commit']} / {manifest['protocol']['commit']}")
 
 

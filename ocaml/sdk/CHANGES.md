@@ -48,8 +48,7 @@ the coming release's, and gathers its changes as they land.
   names, as a generation's citation states it (protocol#271).
 - `Service_tables.Worker_generation_choices.table`: the tasks and the structures
   a generation can be asked for, each with the label a client offers it by
-  (protocol#272). `Protocol_data.worker_generation_choices` reads the table from
-  Protocol's tree.
+  (protocol#272).
 - A resource holds several files, each a representation whose `rel` says what it
   is for (protocol#277). An upload brings further ones with it, as
   `Records.Put_binary_request.t`'s `representations`, a list of
@@ -107,8 +106,6 @@ the coming release's, and gathers its changes as they land.
   `upload-held` take an `instrument`, and so does each of their
   `representations`. The worker conformance driver's `start`, `commit`,
   `complete` and `fail` take one.
-- The bus registry states which commands may say what they were done with
-  (protocol#279): `Protocol_data.Bus_registry` gains `instrument`.
 - `Identifiers.Principal_did` (protocol#296): the DID of a person or of an
   agent, a kind of id of its own.
 - `Models.archivist_stream_name` (protocol#296): what a log of a knowledge
@@ -164,13 +161,17 @@ the coming release's, and gathers its changes as they land.
   by, `Service_tables.Archivist_layout.t` where their files go, and
   `Service_texts` a function for each text the services say of them
   (protocol#303).
-  `Protocol_data.archivist_conversation_file_cases` reads the cases of the
-  resources it makes for them.
 - The sdk conformance driver takes `put-message`, `put-given-text`,
   `conversation` and `conversation-run`, and observes the three queries.
 
 ### Changed
 
+- **Breaking:** `Xynolog.Protocol_data` is gone from the library: only this
+  repository's tests read Protocol's printed tree, through a loader of their
+  own. `Xynolog.Service_tables`, `Xynolog.Retry_rules` and
+  `Xynolog.Control_service_groups` still carry the tables the SDK keeps to.
+- The release's archive leaves out `test/`, `probes/` and `conformance/`,
+  which run only in this repository's checkout, where that tree is.
 - **Breaking:** a representation's `rel` says only what it is for
   (protocol#277). `Records.Representation.Rel.t` is `Display`, `Source`,
   `Thumbnail`, `Preview`, `Optimized`, `Anchored_text` or `Other`: `Original`
@@ -269,19 +270,6 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `Media_types.storage_file_name` answers a `string option`: none
   for a media type the registry has no row for, where it answered a name with no
   extension.
-- Protocol 9068158 (protocol#282): `Protocol_data.annotations_svg_size_cases`
-  reads Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in
-  whose pixels a region of it is counted, as a
-  `Protocol_data.Annotations_svg_size_cases.t`. The SDK draws no region, so it
-  runs none of its cases. That GIF, WebP, SVG, BMP, TIFF and ICO are viewed and
-  annotated as PNG is changes nothing the SDK does.
-- Protocol 869db68 (protocol#284):
-  `Protocol_data.annotations_media_fragment_cases` reads Protocol's new
-  `annotations/media-fragment-cases.json`, the spans of a recording that a
-  `FragmentSelector` names, and how one is written, as a
-  `Protocol_data.Annotations_media_fragment_cases.t`. The SDK reads no span and
-  writes none, so it runs none of its cases. That audio and video have a viewer
-  and can be annotated changes nothing the SDK does.
 - **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
   which `Enums.Supported_media_type.t` gains as `Audio_mp4`. A match that names
   every constructor names it too.

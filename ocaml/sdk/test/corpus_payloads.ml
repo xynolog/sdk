@@ -29,12 +29,12 @@ let corpus =
   List.concat_map
     (fun (suite, cases) ->
       List.map
-        (fun ({ name; json } : Xynolog.Protocol_data.corpus_case) ->
+        (fun ({ name; json } : Protocol_data.corpus_case) ->
           (suite ^ " " ^ name, json))
         cases)
     [
-      ("sdk", Xynolog.Protocol_data.sdk_suite Protocol_root.root);
-      ("worker", Xynolog.Protocol_data.worker_suite Protocol_root.root);
+      ("sdk", Protocol_data.sdk_suite Protocol_root.root);
+      ("worker", Protocol_data.worker_suite Protocol_root.root);
     ]
 
 (* The values the suite binds before every case begins. *)

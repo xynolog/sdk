@@ -5,7 +5,6 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Xynolog.Http;
 using Xynolog.Identifiers;
-using Xynolog.Protocol;
 using Xynolog.Types;
 using Xunit;
 

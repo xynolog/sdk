@@ -78,7 +78,6 @@ module Identity = Identity
 module Media_types = Media_types
 module Service_tables = Service_tables
 module Control_service_groups = Control_service_groups
-module Protocol_data = Protocol_data
 module Service_texts = Service_texts
 module Schema_texts = Schema_texts
 module Mcp_tools = Mcp_tools

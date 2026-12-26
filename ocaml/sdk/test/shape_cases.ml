@@ -1,10 +1,9 @@
 (* Shared cases from client/shape-cases.json: each case's value held to the
    schema it names, found by that name (Models.of_name), from the value
    itself, its first fault the one the case states, or none. *)
-module T = Xynolog.Protocol_data.Client_shape_cases
+module T = Protocol_data.Client_shape_cases
 
-let client_shape_cases =
-  Xynolog.Protocol_data.client_shape_cases Protocol_root.root
+let client_shape_cases = Protocol_data.client_shape_cases Protocol_root.root
 
 module M = Xynolog.Models
 
@@ -98,10 +97,10 @@ let why : T.cases_item -> string = function
 let coded =
   [
     ( "RequestFailureCode",
-      Xynolog.Protocol_data.schema Protocol_root.root
+      Protocol_data.schema Protocol_root.root
         "https://xynolog.org/protocol/RequestFailureCode.json" );
     ( "ErrorData",
-      Xynolog.Protocol_data.schema Protocol_root.root
+      Protocol_data.schema Protocol_root.root
         "https://xynolog.org/protocol/ErrorData.json" );
   ]
 

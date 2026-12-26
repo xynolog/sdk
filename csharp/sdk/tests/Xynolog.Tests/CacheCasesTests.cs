@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.Time.Testing;
 using Xynolog.Identifiers;
-using Xynolog.Protocol;
 using Xynolog.Registry;
 using Xynolog.Storage;
 using Xynolog.Types;

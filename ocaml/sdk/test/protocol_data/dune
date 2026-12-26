@@ -1,0 +1,18 @@
+; The loader of Protocol's printed tree, for the SDK's own tests: a library of
+; no package, in a directory the SDK's archive leaves out
+; (scripts/publish-other-local.sh). It reads a table through the SDK's private
+; readers.
+(copy_files# ../../lib/record_reader.ml)
+
+(copy_files# ../../lib/table_codec.ml)
+
+(library
+ (name protocol_data)
+ (modules protocol_data printed_tree record_reader table_codec)
+ (flags (:standard -open Xynolog))
+ (libraries xynolog yojson base64 zarith))
+
+(test
+ (name reads)
+ (modules reads)
+ (libraries protocol_data protocol_root xynolog yojson alcotest))

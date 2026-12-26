@@ -3,7 +3,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Xynolog.Analyzers;
-using Xynolog.Protocol;
 using Xunit;
 
 namespace Xynolog.Tests;

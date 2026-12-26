@@ -1,14 +1,13 @@
 (* Kotlin's loader writer: the object xynolog.protocoldata.ProtocolData of
-   the Kotlin SDK's package, which a test of this repository's or of a
-   product's calls to read Protocol's printed tree, laid at the root it
-   names. For each table, a function that reads it as its type: the one
+   the Kotlin SDK's tests, which no package holds, and which a test calls to
+   read Protocol's printed tree, laid at the root it names. For each table, a function that reads it as its type: the one
    xynolog.types has of it, where Roots gives the table one
    ([Catalog.typed]) or the SDK carries it ([Service_tables.client_tables]);
    else the table's own, written from its model beside the object
    ([Models]), a file each. For each schema, by its $id, each OpenAPI
    document, bundled, and each suite of the corpus, the JSON as it is.
    Beside them the lists of what it has: every table, with how it reads, and
-   every schema's $id. Each reads through the SDK's own reader of a printed
+   every schema's $id. Each reads through the tests' own reader of a printed
    file (xynolog/protocoldata/Printed.kt), which reads strictly and fails
    loudly where the tree is not laid as the model says. *)
 
@@ -21,7 +20,7 @@ let package = Models.package
 let object_ = "ProtocolData"
 
 let path name =
-  "kotlin/sdk/src/generated/kotlin/"
+  "kotlin/sdk/src/test/kotlin/"
   ^ String.map (function '.' -> '/' | c -> c) package
   ^ "/" ^ name ^ ".kt"
 

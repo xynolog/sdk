@@ -63,9 +63,9 @@ type observation =
       body : string;
     }
 
-module Surface = Xynolog.Protocol_data.Client_surface
+module Surface = Protocol_data.Client_surface
 
-let client_surface = Xynolog.Protocol_data.client_surface Protocol_root.root
+let client_surface = Protocol_data.client_surface Protocol_root.root
 let resolved = resolve (Surface.fixtures_json client_surface.fixtures)
 
 (* Where a call is seen: on a channel of the bus, or as the HTTP request of

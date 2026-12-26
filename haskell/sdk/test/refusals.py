@@ -83,7 +83,6 @@ _LOG = "a bus-log line the SDK wrote"
 _SHAPES = "the required-shape table the generator wrote into the SDK"
 # Each source that reads JSON text other than through Xynolog.Internal.ReadJson, how many times, and why. Nothing else may.
 JSON_READERS: dict[str, tuple[int, str]] = {
-    "internal/Xynolog/Internal/PrintedTree.hs": (1, "Protocol's printed tree, each of whose files Xynolog.ProtocolData reads as its type"),
     "internal/Xynolog/Internal/ReadJson.hs": (3, "the reader, and its scan's reading of a member's name"),
     "internal/Xynolog/Internal/Required.hs": (1, _SHAPES),
     "test/BusLogCases.hs": (1, _LOG),
@@ -95,6 +94,7 @@ JSON_READERS: dict[str, tuple[int, str]] = {
     "test/Main.hs": (2, "the required shapes and values the test writes as text, for the walker to read"),
     "test/OpenResourceCases.hs": (1, _STORED),
     "test/PersistenceCases.hs": (1, _STORED),
+    "test/PrintedTree.hs": (1, "Protocol's printed tree, each of whose files Xynolog.ProtocolData reads as its type"),
     "test/SignInStoreCases.hs": (1, _STORED),
     "test/SurfaceCases.hs": (1, "the SDK's public-API inventory"),
     "test/TableSamples.hs": (1, _SHAPES),

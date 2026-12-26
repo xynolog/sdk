@@ -6,7 +6,6 @@ using System.Text;
 using System.Text.Json;
 using Xynolog.Http;
 using Xynolog.Errors;
-using Xynolog.Protocol;
 using Xynolog.Session;
 using Xynolog.Types;
 using Xunit;

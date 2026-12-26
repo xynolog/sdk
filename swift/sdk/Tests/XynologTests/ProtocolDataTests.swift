@@ -12,7 +12,7 @@ import Testing
   #expect(ProtocolData.tables.count == Set(ProtocolData.tables.map(\.file)).count)
   for table in ProtocolData.tables {
     let read = try table.load(Checkout.tree)
-    let stated: JSONValue = try readTable(Checkout.tree, table.file)
+    let stated: JSONValue = try readPrinted(Checkout.tree, table.file)
     #expect(try encoded(read) == stated, "\(table.file)")
   }
 }

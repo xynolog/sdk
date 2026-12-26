@@ -19,43 +19,42 @@ let check label expected actual =
     (Yojson.Safe.to_string (normalized expected))
     (Yojson.Safe.to_string (normalized actual))
 
-module Frames = Xynolog.Protocol_data.Bus_frame_cases
+module Frames = Protocol_data.Bus_frame_cases
 
-let bus_frame_cases = Xynolog.Protocol_data.bus_frame_cases Protocol_root.root
+let bus_frame_cases = Protocol_data.bus_frame_cases Protocol_root.root
 
-module Readers = Xynolog.Protocol_data.Annotations_reader_cases
+module Readers = Protocol_data.Annotations_reader_cases
 
 let annotations_reader_cases =
-  Xynolog.Protocol_data.annotations_reader_cases Protocol_root.root
+  Protocol_data.annotations_reader_cases Protocol_root.root
 
-module Resource_cases = Xynolog.Protocol_data.Resources_reader_cases
+module Resource_cases = Protocol_data.Resources_reader_cases
 
 let resources_reader_cases =
-  Xynolog.Protocol_data.resources_reader_cases Protocol_root.root
+  Protocol_data.resources_reader_cases Protocol_root.root
 
-module Builders = Xynolog.Protocol_data.Annotations_builder_cases
+module Builders = Protocol_data.Annotations_builder_cases
 
 let annotations_builder_cases =
-  Xynolog.Protocol_data.annotations_builder_cases Protocol_root.root
+  Protocol_data.annotations_builder_cases Protocol_root.root
 
-module Ids = Xynolog.Protocol_data.Annotations_id_cases
+module Ids = Protocol_data.Annotations_id_cases
 
-let annotations_id_cases =
-  Xynolog.Protocol_data.annotations_id_cases Protocol_root.root
+let annotations_id_cases = Protocol_data.annotations_id_cases Protocol_root.root
 
-module Reconcile = Xynolog.Protocol_data.Annotations_reconcile_cases
+module Reconcile = Protocol_data.Annotations_reconcile_cases
 
 let annotations_reconcile_cases =
-  Xynolog.Protocol_data.annotations_reconcile_cases Protocol_root.root
+  Protocol_data.annotations_reconcile_cases Protocol_root.root
 
-module Locate = Xynolog.Protocol_data.Annotations_pdf_locate_cases
+module Locate = Protocol_data.Annotations_pdf_locate_cases
 
 let annotations_pdf_locate_cases =
-  Xynolog.Protocol_data.annotations_pdf_locate_cases Protocol_root.root
+  Protocol_data.annotations_pdf_locate_cases Protocol_root.root
 
-module Job_retry = Xynolog.Protocol_data.Jobs_retry_cases
+module Job_retry = Protocol_data.Jobs_retry_cases
 
-let jobs_retry_cases = Xynolog.Protocol_data.jobs_retry_cases Protocol_root.root
+let jobs_retry_cases = Protocol_data.jobs_retry_cases Protocol_root.root
 
 let request_routing ~request ~member source =
   let open Eio.Std in

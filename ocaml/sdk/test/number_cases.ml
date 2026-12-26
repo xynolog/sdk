@@ -11,10 +11,9 @@
    it in. So is a number past every finite float, as 1e400, whose nearest
    float is infinite (protocol#155); a frame on the stream that holds one is
    refused, as bus/frame-cases.json states. *)
-module T = Xynolog.Protocol_data.Json_number_cases
+module T = Protocol_data.Json_number_cases
 
-let json_number_cases =
-  Xynolog.Protocol_data.json_number_cases Protocol_root.root
+let json_number_cases = Protocol_data.json_number_cases Protocol_root.root
 
 module Models = Xynolog.Models
 module Anchor_rect = Xynolog.Records.Anchor_rect

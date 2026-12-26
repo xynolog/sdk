@@ -4,7 +4,7 @@ import Foundation
 
 /// A JSON text's value with each number as its text states it, which a JSONValue does not keep: it
 /// holds the double nearest a number, so `9007199254740993` reads as `9007199254740992`. A table
-/// read so through its loader (`readTable`) gives a runner each whole number at its exact value.
+/// read so through its loader (`readPrinted`) gives a runner each whole number at its exact value.
 indirect enum StatedJSON: Decodable, Equatable {
   case null
   case bool(Bool)

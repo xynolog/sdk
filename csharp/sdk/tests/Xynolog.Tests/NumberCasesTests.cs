@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Xynolog.Http;
 using Xynolog.Identifiers;
-using Xynolog.Protocol;
 using Xynolog.Types;
 using Xunit;
 
