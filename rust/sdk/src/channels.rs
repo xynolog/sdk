@@ -1,6 +1,9 @@
 //! The bus's channels as a client meets them, generated from the registry
 //! (protocol/specs/src/bus/registry.json).
 //!
+//! - The facts of each channel, by its name (`CHANNEL_FACTS`): what its
+//!   payload is and is validated against, its kind, audience and effect, who
+//!   may emit it, how it is delivered, and the stamps its payload declares.
 //! - Which channels a client hears globally, and which a resource's scope
 //!   carries. The two are disjoint: a channel in both would reach a client
 //!   twice, under two ids.
@@ -29,10 +32,6 @@ use serde::{Deserialize, Serialize};
 pub trait Channel: 'static {
     /// The channel's name on the wire.
     const NAME: &'static str;
-    /// The stamps a gateway puts on a payload (`_userId`, `_roles`) that this
-    /// channel's payload type declares, and so reads. Any other is the bus's,
-    /// not the payload's, and is left out of what is decoded.
-    const STAMPS: &'static [&'static str];
     /// The type of its payload.
     type Payload: Serialize + DeserializeOwned + Send + 'static;
 }
@@ -95,17 +94,14 @@ pub struct Empty {}
 
 include!("generated/channels.rs");
 
+/// The facts of the channel named `channel`.
+pub(crate) fn facts(channel: &str) -> &'static ChannelFacts {
+    CHANNEL_FACTS
+        .iter()
+        .find(|(name, _)| *name == channel)
+        .map(|(_, facts)| facts)
+        .unwrap_or_else(|| panic!("{channel} is no channel of the registry"))
+}
+
 #[cfg(test)]
 mod corpus_payloads;
-
-#[cfg(test)]
-mod stamps_projection {
-    use super::{CHANNEL_FACTS, payload_stamps};
-
-    #[test]
-    fn the_stamps_of_each_channels_payload_are_those_of_its_facts() {
-        for (name, facts) in CHANNEL_FACTS {
-            assert_eq!(payload_stamps(name), facts.stamps, "{name}");
-        }
-    }
-}

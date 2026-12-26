@@ -1,17 +1,18 @@
 //! What the SDK says of each channel against
-//! protocol/specs/src/bus/registry.json: `CHANNEL_FACTS` holds, in the order
-//! of the registry's event map, what the registry states of every channel,
-//! how each is delivered and the stamps its payload's schema declares; and
-//! `PERSISTED_EVENT_TYPES` is every channel the registry states carries a
-//! stored event, in the registry's order.
+//! protocol/specs/src/bus/registry.json, in the order of the registry's event
+//! map: `CHANNEL_FACTS` holds what the registry states of every channel, how
+//! each is delivered and the stamps its payload's schema declares;
+//! `BRIDGED_CHANNELS` is every operation's replies and the channels everyone
+//! hears, `RESOURCE_SCOPED_CHANNELS` those a resource's scope carries, and
+//! `PERSISTED_EVENT_TYPES` those that carry a stored event.
 
 mod protocol;
 
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use xynolog::channels::{
-    CHANNEL_FACTS, ChannelAudience, ChannelDelivery, ChannelEffect, ChannelFacts, ChannelKind,
-    ChannelShape, PERSISTED_EVENT_TYPES, RecordStream,
+    BRIDGED_CHANNELS, CHANNEL_FACTS, ChannelAudience, ChannelDelivery, ChannelEffect, ChannelFacts,
+    ChannelKind, ChannelShape, PERSISTED_EVENT_TYPES, RESOURCE_SCOPED_CHANNELS, RecordStream,
 };
 use xynolog::protocol_data::{self, BusRegistryChannelsItem};
 use xynolog::schema_texts::SERVICE_SCHEMAS;
@@ -205,25 +206,52 @@ fn each_channels_facts_are_the_registrys_in_the_order_of_its_event_map() {
             .unwrap_or_else(|| panic!("{channel} has no facts"));
         assert_eq!(carried(of_the_sdk), facts, "{channel}");
     }
+    assert!(
+        CHANNEL_FACTS
+            .iter()
+            .any(|(_, facts)| facts.stamps.contains(&registry.stamps.emitter.as_str())),
+        "no channel's payload declares who emitted it: no schema was read"
+    );
 }
 
 #[test]
-fn the_events_of_the_record_are_the_registrys_in_its_order() {
+fn each_set_of_channels_is_the_registrys_in_the_order_of_its_event_map() {
     let registry = protocol_data::bus_registry(&protocol::root()).expect("the bus registry");
-    let of_the_record: Vec<&str> = registry
+    let replies = registry
+        .operations
+        .iter()
+        .flat_map(|operation| [&operation.result, &operation.failure]);
+    let bridged: Vec<&String> = replies.chain(&registry.audience.everyone).collect();
+    let scoped: Vec<&String> = registry.audience.scoped.iter().collect();
+    let of_the_record: Vec<&String> = registry
         .channels
         .iter()
         .filter_map(|channel| match channel {
-            BusRegistryChannelsItem::StoredEvent(stored) => Some(stored.channel.as_str()),
+            BusRegistryChannelsItem::StoredEvent(stored) => Some(&stored.channel),
             BusRegistryChannelsItem::Schema(_)
             | BusRegistryChannelsItem::Envelope(_)
             | BusRegistryChannelsItem::Void(_)
             | BusRegistryChannelsItem::Empty(_) => None,
         })
         .collect();
-    assert!(
-        !of_the_record.is_empty(),
-        "the registry names no event of the record: this reads nothing"
-    );
-    assert_eq!(PERSISTED_EVENT_TYPES, of_the_record.as_slice());
+    for (what, set, stated) in [
+        ("BRIDGED_CHANNELS", BRIDGED_CHANNELS, bridged),
+        ("RESOURCE_SCOPED_CHANNELS", RESOURCE_SCOPED_CHANNELS, scoped),
+        (
+            "PERSISTED_EVENT_TYPES",
+            PERSISTED_EVENT_TYPES,
+            of_the_record,
+        ),
+    ] {
+        assert!(!stated.is_empty(), "{what}: the registry names no channel");
+        let in_order: Vec<&str> = registry
+            .channel_order
+            .event_map
+            .iter()
+            .filter(|channel| stated.contains(channel))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(in_order.len(), stated.len(), "{what}: a channel twice");
+        assert_eq!(set, in_order.as_slice(), "{what}");
+    }
 }

@@ -1,10 +1,10 @@
 (* The bus as the Rust SDK reads it: the operations and what their replies
    state (rust/sdk/src/bus.rs), and the channels (rust/sdk/src/channels.rs):
    which a client hears globally, which a resource's scope carries and which
-   carry the events of the record, the trace's field, a type per channel
-   naming its payload's, each operation's request tied to its replies, and
-   what each channel's payload must be; and every channel's reader of what it
-   carries, for the corpus walk. *)
+   carry the events of the record, the trace's field, the facts of each
+   channel, a type per channel naming its payload's, each operation's request
+   tied to its replies, and what each channel's payload must be; and every
+   channel's reader of what it carries, for the corpus walk. *)
 
 module R = Rust_syntax
 module Reg = Tables.Bus_registry
@@ -151,14 +151,6 @@ let channel_items (c : Registry.channel) =
                 name = "NAME";
                 ty = R.static_str;
                 value = Some (R.Str c.name);
-              };
-            R.I_const
-              {
-                doc = [];
-                vis = Private;
-                name = "STAMPS";
-                ty = static_strs;
-                value = Some (strings c.stamps);
               };
             R.I_type ("Payload", payload);
           ];
@@ -566,128 +558,15 @@ let facts (bus : Registry.t) =
       (R.Ref_of (R.Array (List.map Facts.row bus.channels)));
   ]
 
-(* Each channel's attributes, each of its record: where it sits relative to
-   the hub, emitted toward it (the channels with an effect: the requests and
-   the commands), never on the wire, or delivered from it (every other);
-   whether the record keeps it, its shape; whether emitting it changes the
-   knowledge base, its effect; how it is delivered; and who may emit it
-   through the gateway, as Protocol's May_emit decides. *)
-let attributes (bus : Registry.t) =
-  let direction (c : Registry.channel) =
-    match (c.effect_, c.in_process) with
-    | Some _, _ -> "Outbound"
-    | None, true -> "InProcess"
-    | None, false -> "Inbound"
-  in
-  [
-    enum ~doc:"Where a channel sits relative to the hub." "ChannelDirection"
-      [
-        R.variant
-          ~doc:[ "Emitted toward it: an operation's request, or a command." ]
-          "Outbound";
-        R.variant
-          ~doc:[ "Delivered from it: a reply, or an event of an audience." ]
-          "Inbound";
-        R.variant ~doc:[ "Never on the wire." ] "InProcess";
-      ];
-    R.Blank;
-    R.Struct_def
-      {
-        doc = [ "A channel's attributes." ];
-        attrs = [ copy ];
-        vis = Pub;
-        name = "ChannelAttributes";
-        generics = [];
-        body =
-          R.Fields
-            [
-              R.field
-                ~doc:[ "The event log keeps it: it is an event of the record." ]
-                "recorded" (R.named "bool");
-              R.field "direction" (R.named "ChannelDirection");
-              R.field
-                ~doc:
-                  [
-                    "Whether emitting it changes the knowledge base, or only \
-                     asks it something; absent on a channel nobody emits.";
-                  ]
-                "writes"
-                (R.named ~args:[ R.named "bool" ] "Option");
-              R.field
-                ~doc:
-                  [ "Absent exactly when the channel never crosses the wire." ]
-                "delivery"
-                (R.named ~args:[ R.named "ChannelDelivery" ] "Option");
-              R.field
-                ~doc:
-                  [
-                    "Who may emit it through the gateway, as the registry's \
-                     `mayEmit` decides.";
-                  ]
-                "may_emit" (R.named "MayEmit");
-            ];
-      };
-    R.Blank;
-    constant
-      ~doc:[ "Each channel's attributes, by its name." ]
-      "CHANNEL_ATTRIBUTES"
-      (R.Ref
-         (None, R.Slice (R.Tuple_of [ R.str_ty; R.named "ChannelAttributes" ])))
-      (R.Ref_of
-         (R.Array
-            (List.map
-               (fun (c : Registry.channel) ->
-                 R.Tuple
-                   [
-                     R.Str c.name;
-                     R.Struct
-                       ( [ "ChannelAttributes" ],
-                         [
-                           ( "recorded",
-                             R.Bool (Option.is_some (Registry.recorded_event c))
-                           );
-                           ( "direction",
-                             R.p ("ChannelDirection::" ^ direction c) );
-                           ( "writes",
-                             option
-                               (fun effect_ ->
-                                 R.Bool (effect_ = Registry.Writes))
-                               c.effect_ );
-                           ("delivery", option (word delivery) c.delivery);
-                           ("may_emit", may_emit c.may_emit);
-                         ],
-                         None );
-                   ])
-               bus.channels)));
-    R.Blank;
-    constant
-      ~doc:
-        [
-          "Each channel, by its name, and the component schema the gateway \
-           validates a payload emitted on it against: none where it validates \
-           none.";
-        ]
-      "CHANNEL_SCHEMAS"
-      (R.Ref
-         ( None,
-           R.Slice
-             (R.Tuple_of [ R.str_ty; R.named ~args:[ R.str_ty ] "Option" ]) ))
-      (R.Ref_of
-         (R.Array
-            (List.map
-               (fun (c : Registry.channel) ->
-                 R.Tuple [ R.Str c.name; option (fun s -> R.Str s) c.validate ])
-               (Registry.in_schemas_order bus))));
-  ]
+(* The names of the channels whose record [holds], in the table's order. *)
+let named (bus : Registry.t) holds =
+  strings
+    (List.filter_map
+       (fun (c : Registry.channel) -> if holds c then Some c.name else None)
+       bus.channels)
 
 let channels (bus : Registry.t) =
   let reg = bus.registry in
-  let bridged =
-    List.concat_map
-      (fun (o : Reg.operations_item) -> [ o.result; o.failure ])
-      reg.operations
-    @ reg.audience.everyone
-  in
   let markers =
     List.map
       (fun (c : Registry.channel) -> (marker c.name, c.name))
@@ -695,35 +574,21 @@ let channels (bus : Registry.t) =
   in
   let refusals =
     List.filter_map
-      (fun ch ->
-        if List.mem ch bridged then
-          Some
-            {
-              Decode.file = Registry.file;
-              pointer = "/audience/scoped";
-              message =
-                ch
-                ^ " is delivered both globally and per scope: a client would \
-                   be given it twice";
-            }
-        else None)
-      reg.audience.scoped
-    @ List.filter_map
-        (fun (marker, ch) ->
-          match
-            List.find_opt (fun (m, other) -> m = marker && other <> ch) markers
-          with
-          | Some (_, other) ->
-              Some
-                {
-                  Decode.file = Registry.file;
-                  pointer = "/channels";
-                  message =
-                    Printf.sprintf "%s and %s would both be the Rust type %s" ch
-                      other marker;
-                }
-          | None -> None)
-        markers
+      (fun (marker, ch) ->
+        match
+          List.find_opt (fun (m, other) -> m = marker && other <> ch) markers
+        with
+        | Some (_, other) ->
+            Some
+              {
+                Decode.file = Registry.file;
+                pointer = "/channels";
+                message =
+                  Printf.sprintf "%s and %s would both be the Rust type %s" ch
+                    other marker;
+              }
+        | None -> None)
+      markers
   in
   if refusals <> [] then Error refusals
   else
@@ -744,7 +609,9 @@ let channels (bus : Registry.t) =
                       gives its transport: every operation's result and \
                       failure, and the events sent to every client.";
                    ]
-                 "BRIDGED_CHANNELS" str_slice (strings bridged);
+                 "BRIDGED_CHANNELS" str_slice
+                 (named bus (fun c ->
+                      c.delivery = Some Correlated || c.audience = Some Everyone));
                constant
                  ~doc:
                    [
@@ -752,7 +619,7 @@ let channels (bus : Registry.t) =
                       resource adds to a client's stream.";
                    ]
                  "RESOURCE_SCOPED_CHANNELS" str_slice
-                 (strings reg.audience.scoped);
+                 (named bus (fun c -> c.audience = Some Scoped));
                constant
                  ~doc:
                    [
@@ -763,13 +630,14 @@ let channels (bus : Registry.t) =
                       a passing frame).";
                    ]
                  "PERSISTED_EVENT_TYPES" str_slice
-                 (strings (List.map fst (Registry.recorded bus)));
+                 (named bus (fun c ->
+                      Option.is_some (Registry.recorded_event c)));
                constant ~doc:[ reg.trace.meaning ] "TRACE_FIELD" R.str_ty
                  (R.Str reg.trace.field);
                constant ~doc:[ User_stamp.about ] "USER_FIELD" R.str_ty
                  (R.Str bus.user_field);
              ]
-            @ facts bus @ [ R.Blank ] @ attributes bus
+            @ facts bus
             @ List.concat_map channel_items bus.channels
             @ List.map
                 (fun (o : Reg.operations_item) ->
@@ -806,27 +674,6 @@ let channels (bus : Registry.t) =
                               by_name (fun c ->
                                   let _, shape = carried c in
                                   R.Ref_of shape) ));
-                     ]);
-                R.Fn
-                  (R.fn_
-                     ~doc:
-                       [
-                         "The stamps each channel's payload type declares \
-                          (`Channel::STAMPS`), by\n\
-                          the channel's name.";
-                       ]
-                     ~vis:Pub_crate "payload_stamps"
-                     ~params:[ R.Param ("channel", R.str_ty) ]
-                     ~ret:static_strs
-                     [
-                       R.Tail
-                         (R.Match
-                            ( R.p "channel",
-                              by_name (fun c ->
-                                  R.Qualified
-                                    ( R.named (marker c.name),
-                                      R.named "Channel",
-                                      [ "STAMPS" ] )) ));
                      ]);
               ]);
       }

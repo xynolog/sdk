@@ -44,9 +44,7 @@
 //! as its channel's, and `answer` hands it to a handler and sends what the
 //! handler gives on the operation's result or failure channel.
 
-use crate::channels::{
-    Channel, Request, Scoped, USER_FIELD, Unscoped, payload_shape, payload_stamps,
-};
+use crate::channels::{Channel, Request, Scoped, USER_FIELD, Unscoped, facts, payload_shape};
 use crate::errors::{
     BusRequestError, BusRequestErrorCode, RequestFailure, TransportError, TransportErrorCode,
 };
@@ -313,7 +311,7 @@ impl std::error::Error for StreamError {}
 /// absent: a failure's code none of CommandError's names. A payload with a
 /// fault as the channel's is refused, for the fault.
 pub(crate) fn held_to(channel: &str, mut payload: Map<String, Value>) -> Result<Value, Fault> {
-    let stamps = payload_stamps(channel);
+    let stamps = facts(channel).stamps;
     payload.retain(|key, _| !key.starts_with('_') || stamps.contains(&key.as_str()));
     let mut payload = Value::Object(payload);
     match fault_of(payload_shape(channel), &mut payload) {

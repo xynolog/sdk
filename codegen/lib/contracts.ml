@@ -1033,15 +1033,6 @@ let archivist_operations t (spec : Spec.t) =
 
 let pascal = String.capitalize_ascii
 
-(* The text of those of [paths] the checkout has: an SDK that splits some
-   namespaces between modules, a public and an internal one, does not split
-   every namespace. *)
-let present t paths =
-  String.concat ""
-    (List.map
-       (fun path -> "\n" ^ t.checkout path)
-       (List.filter (fun p -> Sys.file_exists (Filename.concat t.root p)) paths))
-
 (* The identifier a member line declares: the last one before the first of
    [stops], on a line that opens with [keyword] once its indent is gone. A
    call or a local on a line of its own is no member, and a call later on a
