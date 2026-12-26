@@ -6,7 +6,7 @@
    member out or it may be null, but JSON, which holds both itself. An
    enumeration is package api's ([Generate.enumeration]). A variant is a
    struct of a pointer per member, of which the one a value is is set, read
-   by protocoltable.OneOf as Protocol's decoder reads a oneOf. A constant is
+   by the package's oneOf as Protocol's decoder reads a oneOf. A constant is
    held as the value it is. The types are only read, so none has a method
    that writes it. *)
 
@@ -108,25 +108,25 @@ let words names =
       layout = G.Inline;
     }
 
-(* What protocoltable.OneOf reads [case] as, [field] the variant's field it
+(* What oneOf (printed.go) reads [case] as, [field] the variant's field it
    is read into: an object, by the members it requires, states and fixes; a
    value of another kind, one member for each kind it is, and, of a member
    that is one value, that value. *)
 let members (case : M.case) field =
-  let into = G.keyed "Into" (G.Unary (G.Address, G.Name ("v." ^ field))) in
+  let into = G.keyed "into" (G.Unary (G.Address, G.Name ("v." ^ field))) in
   let member elements = G.element (G.inline elements) in
   match case.dispatch with
   | Object { required; stated; fixed } ->
       [
         member
-          ([ G.keyed "Kind" (G.Name "protocoltable.Object") ]
+          ([ G.keyed "kind" (G.Name "kindObject") ]
           @ (if required = [] then []
-             else [ G.keyed "Required" (words required) ])
-          @ (if stated = [] then [] else [ G.keyed "Stated" (words stated) ])
+             else [ G.keyed "required" (words required) ])
+          @ (if stated = [] then [] else [ G.keyed "stated" (words stated) ])
           @ (if fixed = [] then []
              else
                [
-                 G.keyed "Fixed"
+                 G.keyed "fixed"
                    (G.Literal
                       {
                         of_ = Some (G.Map (G.Named "string", G.Named "string"));
@@ -145,11 +145,11 @@ let members (case : M.case) field =
       List.map
         (fun kind ->
           member
-            ([ G.keyed "Kind" (G.Name ("protocoltable." ^ kind)) ]
+            ([ G.keyed "kind" (G.Name ("kind" ^ kind)) ]
             @ (match case.payload with
               | Constant value ->
                   [
-                    G.keyed "Constant" (G.Quoted (Yojson.Safe.to_string value));
+                    G.keyed "constant" (G.Quoted (Yojson.Safe.to_string value));
                   ]
               | _ -> [])
             @ [ into ]))
@@ -197,10 +197,10 @@ let variant ~owner decl (cases : M.case list) =
          [
            G.Return
              [
-               G.call "protocoltable.OneOf"
+               G.call "oneOf"
                  [
                    G.Name "raw";
-                   G.lines ~of_:(G.Slice (G.Named "protocoltable.Member"))
+                   G.lines ~of_:(G.Slice (G.Named "member"))
                      (List.concat_map (fun (f, _, c) -> members c f) fields);
                  ];
              ];
@@ -231,10 +231,4 @@ let holds_json (model : M.model) =
       | Enum _ -> false
       | Variant (_, cases) ->
           List.exists (fun (c : M.case) -> has c.payload) cases)
-    model.decls
-
-(* Whether [model] declares a variant, which protocoltable reads. *)
-let has_variant (model : M.model) =
-  List.exists
-    (function M.Variant _ -> true | Record _ | Enum _ -> false)
     model.decls

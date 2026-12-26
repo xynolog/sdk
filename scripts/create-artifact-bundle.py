@@ -93,9 +93,14 @@ def files(language: str) -> list[Built]:
         names = ["xynolog", "xynolog-telemetry", "xynolog-http-transport"]
         return [Built(STATE / "rust/packages" / f"{name}-{version}.crate", "cargo", name, True) for name in names]
     if language == "go":
-        root = STATE / "go-proxy/github.com/xynolog/sdk/go/@v"
         return [
-            Built(root / ("list" if suffix == "list" else f"v{version}.{suffix}"), "go-module-proxy", "github.com/xynolog/sdk/go", True)
+            Built(
+                STATE / "go-proxy" / module / "@v" / ("list" if suffix == "list" else f"v{version}.{suffix}"),
+                "go-module-proxy",
+                module,
+                published,
+            )
+            for module, published in (("github.com/xynolog/sdk/go", True), ("github.com/xynolog/sdk/go/protocoldata", False))
             for suffix in ("zip", "mod", "info", "list")
         ]
     if language == "csharp":

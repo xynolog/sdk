@@ -93,8 +93,6 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance driver's `put` and `upload` commands take an
   `instrument`, and so does each of their `representations`. The worker
   conformance driver's `start`, `commit`, `complete` and `fail` take one.
-- The bus registry states which commands may say what they were done with
-  (protocol#279): `protocoldata.BusRegistry` gains `Instrument`.
 - `api.PrincipalDid` (protocol#296): the DID of a person or of an agent, a kind
   of id of its own, which `api.ParsePrincipalDid` makes.
 - `api.ArchivistStreamName` (protocol#296): what a log of a knowledge base's
@@ -151,6 +149,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the package `protocoldata` is gone from the module: only tests
+  read Protocol's printed tree. The tests of Xynolog's own repositories read it
+  through a module of its own, `github.com/xynolog/sdk/go/protocoldata`, which
+  has no releases. No package of the SDK imports it, and a program that uses
+  the SDK compiles none of it. The types of the tables the SDK carries stay.
 - **Breaking:** Protocol c307272 (protocol#267): the `OriginatedFrom` of an
   `api.ResourceDescriptor` and of an `api.ScoredResource` is an
   `*api.ResourceOrigin`, where it was a `*string` that no released service
@@ -218,19 +221,6 @@ the coming release's, and gathers its changes as they land.
   The batch is sent again, once.
 - `Complete`, `Fail`, `Cancel` and `Claims.Close` end a commit that waits for
   the record, which fails as `bus.closed`, where it went on waiting.
-- Protocol 9068158 (protocol#282): `protocoldata.LoadAnnotationsSvgSizeCases`
-  reads Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in
-  whose pixels a region of it is counted, as
-  `protocoldata.AnnotationsSvgSizeCases`. The SDK draws no region, so it runs
-  none of its cases. That GIF, WebP, SVG, BMP, TIFF and ICO are viewed and
-  annotated as PNG is changes nothing the SDK does.
-- Protocol 869db68 (protocol#284):
-  `protocoldata.LoadAnnotationsMediaFragmentCases` reads Protocol's new
-  `annotations/media-fragment-cases.json`, the spans of a recording that a
-  `FragmentSelector` names, and how one is written, as
-  `protocoldata.AnnotationsMediaFragmentCases`. The SDK reads no span and writes
-  none, so it runs none of its cases. That audio and video have a viewer and can
-  be annotated changes nothing the SDK does.
 - Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`, which
   `api.SupportedMediaType` gains as `api.SupportedMediaTypeAudioMp4`.
 - **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive

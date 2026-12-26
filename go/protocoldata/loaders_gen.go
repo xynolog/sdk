@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 
 	"github.com/xynolog/sdk/go/api"
-	"github.com/xynolog/sdk/go/internal/protocoltable"
 )
 
 // Table is a table of Protocol's: its type's name, and its loader, which
@@ -20,838 +19,838 @@ type Table struct {
 
 // Tables is every table of Protocol's, in its model's order.
 var Tables = []Table{
-	{Name: "AnnotationsBuilderCases", Load: protocoltable.Untyped(LoadAnnotationsBuilderCases)},
-	{Name: "AnnotationsIdCases", Load: protocoltable.Untyped(LoadAnnotationsIdCases)},
-	{Name: "AnnotationsMediaFragmentCases", Load: protocoltable.Untyped(LoadAnnotationsMediaFragmentCases)},
-	{Name: "AnnotationsPdfLocateCases", Load: protocoltable.Untyped(LoadAnnotationsPdfLocateCases)},
-	{Name: "AnnotationsReaderCases", Load: protocoltable.Untyped(LoadAnnotationsReaderCases)},
-	{Name: "AnnotationsReconcileCases", Load: protocoltable.Untyped(LoadAnnotationsReconcileCases)},
-	{Name: "AnnotationsRegionCases", Load: protocoltable.Untyped(LoadAnnotationsRegionCases)},
-	{Name: "AnnotationsSvgSizeCases", Load: protocoltable.Untyped(LoadAnnotationsSvgSizeCases)},
-	{Name: "ArchivistConversationFileCases", Load: protocoltable.Untyped(LoadArchivistConversationFileCases)},
-	{Name: "ArchivistDefaultEntityTypes", Load: protocoltable.Untyped(LoadArchivistDefaultEntityTypes)},
-	{Name: "ArchivistLayout", Load: protocoltable.Untyped(LoadArchivistLayout)},
-	{Name: "ArchivistMessages", Load: protocoltable.Untyped(LoadArchivistMessages)},
-	{Name: "ArchivistShardCases", Load: protocoltable.Untyped(LoadArchivistShardCases)},
-	{Name: "BusAnswerCases", Load: protocoltable.Untyped(LoadBusAnswerCases)},
-	{Name: "BusEventIdCases", Load: protocoltable.Untyped(LoadBusEventIdCases)},
-	{Name: "BusFrameCases", Load: protocoltable.Untyped(LoadBusFrameCases)},
-	{Name: "BusLogCases", Load: protocoltable.Untyped(LoadBusLogCases)},
-	{Name: "BusRegistry", Load: protocoltable.Untyped(LoadBusRegistry)},
-	{Name: "BusReplyBounds", Load: protocoltable.Untyped(LoadBusReplyBounds)},
-	{Name: "ClientClockCases", Load: protocoltable.Untyped(LoadClientClockCases)},
-	{Name: "ClientConnectionStates", Load: protocoltable.Untyped(LoadClientConnectionStates)},
-	{Name: "ClientDiscoveryAbsent", Load: protocoltable.Untyped(LoadClientDiscoveryAbsent)},
-	{Name: "ClientOptionDefaults", Load: protocoltable.Untyped(LoadClientOptionDefaults)},
-	{Name: "ClientRefresh", Load: protocoltable.Untyped(LoadClientRefresh)},
-	{Name: "ClientRegistry", Load: protocoltable.Untyped(LoadClientRegistry)},
-	{Name: "ClientShapeCases", Load: protocoltable.Untyped(LoadClientShapeCases)},
-	{Name: "ClientStateUnits", Load: protocoltable.Untyped(LoadClientStateUnits)},
-	{Name: "ClientSurface", Load: protocoltable.Untyped(LoadClientSurface)},
-	{Name: "ClientTesting", Load: protocoltable.Untyped(LoadClientTesting)},
-	{Name: "ClientTiming", Load: protocoltable.Untyped(LoadClientTiming)},
-	{Name: "ControlCli", Load: protocoltable.Untyped(LoadControlCli)},
-	{Name: "ControlMethods", Load: protocoltable.Untyped(LoadControlMethods)},
-	{Name: "ControlRequestCases", Load: protocoltable.Untyped(LoadControlRequestCases)},
-	{Name: "ControlRpcCodes", Load: protocoltable.Untyped(LoadControlRpcCodes)},
-	{Name: "ControlServiceGroups", Load: protocoltable.Untyped(LoadControlServiceGroups)},
-	{Name: "DispatcherMessages", Load: protocoltable.Untyped(LoadDispatcherMessages)},
-	{Name: "EmbeddingRequests", Load: protocoltable.Untyped(LoadEmbeddingRequests)},
-	{Name: "ErrorsCodes", Load: protocoltable.Untyped(LoadErrorsCodes)},
-	{Name: "FollowerFollowCases", Load: protocoltable.Untyped(LoadFollowerFollowCases)},
-	{Name: "GatewayMediaToken", Load: protocoltable.Untyped(LoadGatewayMediaToken)},
-	{Name: "GatewayMessages", Load: protocoltable.Untyped(LoadGatewayMessages)},
-	{Name: "GatewayResponseHeaders", Load: protocoltable.Untyped(LoadGatewayResponseHeaders)},
-	{Name: "GraphCodecCases", Load: protocoltable.Untyped(LoadGraphCodecCases)},
-	{Name: "GraphDatabaseCases", Load: protocoltable.Untyped(LoadGraphDatabaseCases)},
-	{Name: "GraphSchema", Load: protocoltable.Untyped(LoadGraphSchema)},
-	{Name: "GraphStoreCases", Load: protocoltable.Untyped(LoadGraphStoreCases)},
-	{Name: "IdentifiersKinds", Load: protocoltable.Untyped(LoadIdentifiersKinds)},
-	{Name: "IdentifiersLinkCases", Load: protocoltable.Untyped(LoadIdentifiersLinkCases)},
-	{Name: "InferenceDriverCases", Load: protocoltable.Untyped(LoadInferenceDriverCases)},
-	{Name: "InferenceProviderKeys", Load: protocoltable.Untyped(LoadInferenceProviderKeys)},
-	{Name: "JobsBudgets", Load: protocoltable.Untyped(LoadJobsBudgets)},
-	{Name: "JobsFilterCases", Load: protocoltable.Untyped(LoadJobsFilterCases)},
-	{Name: "JobsRetryCases", Load: protocoltable.Untyped(LoadJobsRetryCases)},
-	{Name: "JobsStorage", Load: protocoltable.Untyped(LoadJobsStorage)},
-	{Name: "JsonBinaryCases", Load: protocoltable.Untyped(LoadJsonBinaryCases)},
-	{Name: "JsonNumberCases", Load: protocoltable.Untyped(LoadJsonNumberCases)},
-	{Name: "KbIdentityCases", Load: protocoltable.Untyped(LoadKbIdentityCases)},
-	{Name: "LibrarianAnswerFormats", Load: protocoltable.Untyped(LoadLibrarianAnswerFormats)},
-	{Name: "LibrarianDeriveViewsCases", Load: protocoltable.Untyped(LoadLibrarianDeriveViewsCases)},
-	{Name: "LibrarianFollowed", Load: protocoltable.Untyped(LoadLibrarianFollowed)},
-	{Name: "LibrarianKnowledgeGraphCases", Load: protocoltable.Untyped(LoadLibrarianKnowledgeGraphCases)},
-	{Name: "LibrarianMessages", Load: protocoltable.Untyped(LoadLibrarianMessages)},
-	{Name: "LibrarianPlaces", Load: protocoltable.Untyped(LoadLibrarianPlaces)},
-	{Name: "LibrarianPromptCases", Load: protocoltable.Untyped(LoadLibrarianPromptCases)},
-	{Name: "LibrarianReplyCases", Load: protocoltable.Untyped(LoadLibrarianReplyCases)},
-	{Name: "LibrarianScoreCases", Load: protocoltable.Untyped(LoadLibrarianScoreCases)},
-	{Name: "LibrarianSearchCases", Load: protocoltable.Untyped(LoadLibrarianSearchCases)},
-	{Name: "LibrarianWindowCases", Load: protocoltable.Untyped(LoadLibrarianWindowCases)},
-	{Name: "LocalesRegistry", Load: protocoltable.Untyped(LoadLocalesRegistry)},
-	{Name: "McpTools", Load: protocoltable.Untyped(LoadMcpTools)},
-	{Name: "MediaTypesCases", Load: protocoltable.Untyped(LoadMediaTypesCases)},
-	{Name: "MediaTypesRegistry", Load: protocoltable.Untyped(LoadMediaTypesRegistry)},
-	{Name: "PrincipalsCases", Load: protocoltable.Untyped(LoadPrincipalsCases)},
-	{Name: "PrincipalsKindCases", Load: protocoltable.Untyped(LoadPrincipalsKindCases)},
-	{Name: "PrincipalsNamingCases", Load: protocoltable.Untyped(LoadPrincipalsNamingCases)},
-	{Name: "PrincipalsRoles", Load: protocoltable.Untyped(LoadPrincipalsRoles)},
-	{Name: "ResourcesReaderCases", Load: protocoltable.Untyped(LoadResourcesReaderCases)},
-	{Name: "RetryCases", Load: protocoltable.Untyped(LoadRetryCases)},
-	{Name: "RetryRules", Load: protocoltable.Untyped(LoadRetryRules)},
-	{Name: "SdkTelemetryTelemetry", Load: protocoltable.Untyped(LoadSdkTelemetryTelemetry)},
-	{Name: "ServiceEnvironmentBootRefusals", Load: protocoltable.Untyped(LoadServiceEnvironmentBootRefusals)},
-	{Name: "ServiceEnvironmentVariables", Load: protocoltable.Untyped(LoadServiceEnvironmentVariables)},
-	{Name: "ServiceTelemetryLogLines", Load: protocoltable.Untyped(LoadServiceTelemetryLogLines)},
-	{Name: "ServiceTelemetryMessages", Load: protocoltable.Untyped(LoadServiceTelemetryMessages)},
-	{Name: "ServiceTelemetryTelemetry", Load: protocoltable.Untyped(LoadServiceTelemetryTelemetry)},
-	{Name: "SessionCacheCases", Load: protocoltable.Untyped(LoadSessionCacheCases)},
-	{Name: "SessionCases", Load: protocoltable.Untyped(LoadSessionCases)},
-	{Name: "SessionClientAssertionCases", Load: protocoltable.Untyped(LoadSessionClientAssertionCases)},
-	{Name: "SessionGatewayUrlCases", Load: protocoltable.Untyped(LoadSessionGatewayUrlCases)},
-	{Name: "SessionOauth", Load: protocoltable.Untyped(LoadSessionOauth)},
-	{Name: "SessionOpenResourceCases", Load: protocoltable.Untyped(LoadSessionOpenResourceCases)},
-	{Name: "SessionPersistedCases", Load: protocoltable.Untyped(LoadSessionPersistedCases)},
-	{Name: "SessionRegistryCases", Load: protocoltable.Untyped(LoadSessionRegistryCases)},
-	{Name: "SessionRegistryErrorsCases", Load: protocoltable.Untyped(LoadSessionRegistryErrorsCases)},
-	{Name: "SessionStored", Load: protocoltable.Untyped(LoadSessionStored)},
-	{Name: "SignInStoreCases", Load: protocoltable.Untyped(LoadSignInStoreCases)},
-	{Name: "SignInStoreNames", Load: protocoltable.Untyped(LoadSignInStoreNames)},
-	{Name: "SignInStoreOwnerOnly", Load: protocoltable.Untyped(LoadSignInStoreOwnerOnly)},
-	{Name: "SmelterApplied", Load: protocoltable.Untyped(LoadSmelterApplied)},
-	{Name: "SmelterExtractionCases", Load: protocoltable.Untyped(LoadSmelterExtractionCases)},
-	{Name: "SmelterMessages", Load: protocoltable.Untyped(LoadSmelterMessages)},
-	{Name: "SmelterReconcileCases", Load: protocoltable.Untyped(LoadSmelterReconcileCases)},
-	{Name: "StackCases", Load: protocoltable.Untyped(LoadStackCases)},
-	{Name: "TextChunkCases", Load: protocoltable.Untyped(LoadTextChunkCases)},
-	{Name: "TextDecodeCases", Load: protocoltable.Untyped(LoadTextDecodeCases)},
-	{Name: "TextEncodingCases", Load: protocoltable.Untyped(LoadTextEncodingCases)},
-	{Name: "TextOffsetCases", Load: protocoltable.Untyped(LoadTextOffsetCases)},
-	{Name: "VectorsPayloadCases", Load: protocoltable.Untyped(LoadVectorsPayloadCases)},
-	{Name: "VectorsStoreCases", Load: protocoltable.Untyped(LoadVectorsStoreCases)},
-	{Name: "VectorsTokenCases", Load: protocoltable.Untyped(LoadVectorsTokenCases)},
-	{Name: "WeaverFoldCases", Load: protocoltable.Untyped(LoadWeaverFoldCases)},
-	{Name: "WeaverFolded", Load: protocoltable.Untyped(LoadWeaverFolded)},
-	{Name: "WeaverMessages", Load: protocoltable.Untyped(LoadWeaverMessages)},
-	{Name: "WorkerAnswerFormats", Load: protocoltable.Untyped(LoadWorkerAnswerFormats)},
-	{Name: "WorkerChunkPlanCases", Load: protocoltable.Untyped(LoadWorkerChunkPlanCases)},
-	{Name: "WorkerCitationCases", Load: protocoltable.Untyped(LoadWorkerCitationCases)},
-	{Name: "WorkerFailureClassCases", Load: protocoltable.Untyped(LoadWorkerFailureClassCases)},
-	{Name: "WorkerGenerationChoices", Load: protocoltable.Untyped(LoadWorkerGenerationChoices)},
-	{Name: "WorkerMessages", Load: protocoltable.Untyped(LoadWorkerMessages)},
-	{Name: "WorkerParserCases", Load: protocoltable.Untyped(LoadWorkerParserCases)},
-	{Name: "WorkerPromptCases", Load: protocoltable.Untyped(LoadWorkerPromptCases)},
+	{Name: "AnnotationsBuilderCases", Load: untyped(LoadAnnotationsBuilderCases)},
+	{Name: "AnnotationsIdCases", Load: untyped(LoadAnnotationsIdCases)},
+	{Name: "AnnotationsMediaFragmentCases", Load: untyped(LoadAnnotationsMediaFragmentCases)},
+	{Name: "AnnotationsPdfLocateCases", Load: untyped(LoadAnnotationsPdfLocateCases)},
+	{Name: "AnnotationsReaderCases", Load: untyped(LoadAnnotationsReaderCases)},
+	{Name: "AnnotationsReconcileCases", Load: untyped(LoadAnnotationsReconcileCases)},
+	{Name: "AnnotationsRegionCases", Load: untyped(LoadAnnotationsRegionCases)},
+	{Name: "AnnotationsSvgSizeCases", Load: untyped(LoadAnnotationsSvgSizeCases)},
+	{Name: "ArchivistConversationFileCases", Load: untyped(LoadArchivistConversationFileCases)},
+	{Name: "ArchivistDefaultEntityTypes", Load: untyped(LoadArchivistDefaultEntityTypes)},
+	{Name: "ArchivistLayout", Load: untyped(LoadArchivistLayout)},
+	{Name: "ArchivistMessages", Load: untyped(LoadArchivistMessages)},
+	{Name: "ArchivistShardCases", Load: untyped(LoadArchivistShardCases)},
+	{Name: "BusAnswerCases", Load: untyped(LoadBusAnswerCases)},
+	{Name: "BusEventIdCases", Load: untyped(LoadBusEventIdCases)},
+	{Name: "BusFrameCases", Load: untyped(LoadBusFrameCases)},
+	{Name: "BusLogCases", Load: untyped(LoadBusLogCases)},
+	{Name: "BusRegistry", Load: untyped(LoadBusRegistry)},
+	{Name: "BusReplyBounds", Load: untyped(LoadBusReplyBounds)},
+	{Name: "ClientClockCases", Load: untyped(LoadClientClockCases)},
+	{Name: "ClientConnectionStates", Load: untyped(LoadClientConnectionStates)},
+	{Name: "ClientDiscoveryAbsent", Load: untyped(LoadClientDiscoveryAbsent)},
+	{Name: "ClientOptionDefaults", Load: untyped(LoadClientOptionDefaults)},
+	{Name: "ClientRefresh", Load: untyped(LoadClientRefresh)},
+	{Name: "ClientRegistry", Load: untyped(LoadClientRegistry)},
+	{Name: "ClientShapeCases", Load: untyped(LoadClientShapeCases)},
+	{Name: "ClientStateUnits", Load: untyped(LoadClientStateUnits)},
+	{Name: "ClientSurface", Load: untyped(LoadClientSurface)},
+	{Name: "ClientTesting", Load: untyped(LoadClientTesting)},
+	{Name: "ClientTiming", Load: untyped(LoadClientTiming)},
+	{Name: "ControlCli", Load: untyped(LoadControlCli)},
+	{Name: "ControlMethods", Load: untyped(LoadControlMethods)},
+	{Name: "ControlRequestCases", Load: untyped(LoadControlRequestCases)},
+	{Name: "ControlRpcCodes", Load: untyped(LoadControlRpcCodes)},
+	{Name: "ControlServiceGroups", Load: untyped(LoadControlServiceGroups)},
+	{Name: "DispatcherMessages", Load: untyped(LoadDispatcherMessages)},
+	{Name: "EmbeddingRequests", Load: untyped(LoadEmbeddingRequests)},
+	{Name: "ErrorsCodes", Load: untyped(LoadErrorsCodes)},
+	{Name: "FollowerFollowCases", Load: untyped(LoadFollowerFollowCases)},
+	{Name: "GatewayMediaToken", Load: untyped(LoadGatewayMediaToken)},
+	{Name: "GatewayMessages", Load: untyped(LoadGatewayMessages)},
+	{Name: "GatewayResponseHeaders", Load: untyped(LoadGatewayResponseHeaders)},
+	{Name: "GraphCodecCases", Load: untyped(LoadGraphCodecCases)},
+	{Name: "GraphDatabaseCases", Load: untyped(LoadGraphDatabaseCases)},
+	{Name: "GraphSchema", Load: untyped(LoadGraphSchema)},
+	{Name: "GraphStoreCases", Load: untyped(LoadGraphStoreCases)},
+	{Name: "IdentifiersKinds", Load: untyped(LoadIdentifiersKinds)},
+	{Name: "IdentifiersLinkCases", Load: untyped(LoadIdentifiersLinkCases)},
+	{Name: "InferenceDriverCases", Load: untyped(LoadInferenceDriverCases)},
+	{Name: "InferenceProviderKeys", Load: untyped(LoadInferenceProviderKeys)},
+	{Name: "JobsBudgets", Load: untyped(LoadJobsBudgets)},
+	{Name: "JobsFilterCases", Load: untyped(LoadJobsFilterCases)},
+	{Name: "JobsRetryCases", Load: untyped(LoadJobsRetryCases)},
+	{Name: "JobsStorage", Load: untyped(LoadJobsStorage)},
+	{Name: "JsonBinaryCases", Load: untyped(LoadJsonBinaryCases)},
+	{Name: "JsonNumberCases", Load: untyped(LoadJsonNumberCases)},
+	{Name: "KbIdentityCases", Load: untyped(LoadKbIdentityCases)},
+	{Name: "LibrarianAnswerFormats", Load: untyped(LoadLibrarianAnswerFormats)},
+	{Name: "LibrarianDeriveViewsCases", Load: untyped(LoadLibrarianDeriveViewsCases)},
+	{Name: "LibrarianFollowed", Load: untyped(LoadLibrarianFollowed)},
+	{Name: "LibrarianKnowledgeGraphCases", Load: untyped(LoadLibrarianKnowledgeGraphCases)},
+	{Name: "LibrarianMessages", Load: untyped(LoadLibrarianMessages)},
+	{Name: "LibrarianPlaces", Load: untyped(LoadLibrarianPlaces)},
+	{Name: "LibrarianPromptCases", Load: untyped(LoadLibrarianPromptCases)},
+	{Name: "LibrarianReplyCases", Load: untyped(LoadLibrarianReplyCases)},
+	{Name: "LibrarianScoreCases", Load: untyped(LoadLibrarianScoreCases)},
+	{Name: "LibrarianSearchCases", Load: untyped(LoadLibrarianSearchCases)},
+	{Name: "LibrarianWindowCases", Load: untyped(LoadLibrarianWindowCases)},
+	{Name: "LocalesRegistry", Load: untyped(LoadLocalesRegistry)},
+	{Name: "McpTools", Load: untyped(LoadMcpTools)},
+	{Name: "MediaTypesCases", Load: untyped(LoadMediaTypesCases)},
+	{Name: "MediaTypesRegistry", Load: untyped(LoadMediaTypesRegistry)},
+	{Name: "PrincipalsCases", Load: untyped(LoadPrincipalsCases)},
+	{Name: "PrincipalsKindCases", Load: untyped(LoadPrincipalsKindCases)},
+	{Name: "PrincipalsNamingCases", Load: untyped(LoadPrincipalsNamingCases)},
+	{Name: "PrincipalsRoles", Load: untyped(LoadPrincipalsRoles)},
+	{Name: "ResourcesReaderCases", Load: untyped(LoadResourcesReaderCases)},
+	{Name: "RetryCases", Load: untyped(LoadRetryCases)},
+	{Name: "RetryRules", Load: untyped(LoadRetryRules)},
+	{Name: "SdkTelemetryTelemetry", Load: untyped(LoadSdkTelemetryTelemetry)},
+	{Name: "ServiceEnvironmentBootRefusals", Load: untyped(LoadServiceEnvironmentBootRefusals)},
+	{Name: "ServiceEnvironmentVariables", Load: untyped(LoadServiceEnvironmentVariables)},
+	{Name: "ServiceTelemetryLogLines", Load: untyped(LoadServiceTelemetryLogLines)},
+	{Name: "ServiceTelemetryMessages", Load: untyped(LoadServiceTelemetryMessages)},
+	{Name: "ServiceTelemetryTelemetry", Load: untyped(LoadServiceTelemetryTelemetry)},
+	{Name: "SessionCacheCases", Load: untyped(LoadSessionCacheCases)},
+	{Name: "SessionCases", Load: untyped(LoadSessionCases)},
+	{Name: "SessionClientAssertionCases", Load: untyped(LoadSessionClientAssertionCases)},
+	{Name: "SessionGatewayUrlCases", Load: untyped(LoadSessionGatewayUrlCases)},
+	{Name: "SessionOauth", Load: untyped(LoadSessionOauth)},
+	{Name: "SessionOpenResourceCases", Load: untyped(LoadSessionOpenResourceCases)},
+	{Name: "SessionPersistedCases", Load: untyped(LoadSessionPersistedCases)},
+	{Name: "SessionRegistryCases", Load: untyped(LoadSessionRegistryCases)},
+	{Name: "SessionRegistryErrorsCases", Load: untyped(LoadSessionRegistryErrorsCases)},
+	{Name: "SessionStored", Load: untyped(LoadSessionStored)},
+	{Name: "SignInStoreCases", Load: untyped(LoadSignInStoreCases)},
+	{Name: "SignInStoreNames", Load: untyped(LoadSignInStoreNames)},
+	{Name: "SignInStoreOwnerOnly", Load: untyped(LoadSignInStoreOwnerOnly)},
+	{Name: "SmelterApplied", Load: untyped(LoadSmelterApplied)},
+	{Name: "SmelterExtractionCases", Load: untyped(LoadSmelterExtractionCases)},
+	{Name: "SmelterMessages", Load: untyped(LoadSmelterMessages)},
+	{Name: "SmelterReconcileCases", Load: untyped(LoadSmelterReconcileCases)},
+	{Name: "StackCases", Load: untyped(LoadStackCases)},
+	{Name: "TextChunkCases", Load: untyped(LoadTextChunkCases)},
+	{Name: "TextDecodeCases", Load: untyped(LoadTextDecodeCases)},
+	{Name: "TextEncodingCases", Load: untyped(LoadTextEncodingCases)},
+	{Name: "TextOffsetCases", Load: untyped(LoadTextOffsetCases)},
+	{Name: "VectorsPayloadCases", Load: untyped(LoadVectorsPayloadCases)},
+	{Name: "VectorsStoreCases", Load: untyped(LoadVectorsStoreCases)},
+	{Name: "VectorsTokenCases", Load: untyped(LoadVectorsTokenCases)},
+	{Name: "WeaverFoldCases", Load: untyped(LoadWeaverFoldCases)},
+	{Name: "WeaverFolded", Load: untyped(LoadWeaverFolded)},
+	{Name: "WeaverMessages", Load: untyped(LoadWeaverMessages)},
+	{Name: "WorkerAnswerFormats", Load: untyped(LoadWorkerAnswerFormats)},
+	{Name: "WorkerChunkPlanCases", Load: untyped(LoadWorkerChunkPlanCases)},
+	{Name: "WorkerCitationCases", Load: untyped(LoadWorkerCitationCases)},
+	{Name: "WorkerFailureClassCases", Load: untyped(LoadWorkerFailureClassCases)},
+	{Name: "WorkerGenerationChoices", Load: untyped(LoadWorkerGenerationChoices)},
+	{Name: "WorkerMessages", Load: untyped(LoadWorkerMessages)},
+	{Name: "WorkerParserCases", Load: untyped(LoadWorkerParserCases)},
+	{Name: "WorkerPromptCases", Load: untyped(LoadWorkerPromptCases)},
 }
 
 // LoadAnnotationsBuilderCases is specs/src/annotations/builder-cases.json of
 // the tree laid at root.
 func LoadAnnotationsBuilderCases(root string) AnnotationsBuilderCases {
-	return protocoltable.Load[AnnotationsBuilderCases](root, "specs/src/annotations/builder-cases.json")
+	return load[AnnotationsBuilderCases](root, "specs/src/annotations/builder-cases.json")
 }
 
 // LoadAnnotationsIdCases is specs/src/annotations/id-cases.json of the tree
 // laid at root.
 func LoadAnnotationsIdCases(root string) AnnotationsIdCases {
-	return protocoltable.Load[AnnotationsIdCases](root, "specs/src/annotations/id-cases.json")
+	return load[AnnotationsIdCases](root, "specs/src/annotations/id-cases.json")
 }
 
 // LoadAnnotationsMediaFragmentCases is
 // specs/src/annotations/media-fragment-cases.json of the tree laid at root.
 func LoadAnnotationsMediaFragmentCases(root string) AnnotationsMediaFragmentCases {
-	return protocoltable.Load[AnnotationsMediaFragmentCases](root, "specs/src/annotations/media-fragment-cases.json")
+	return load[AnnotationsMediaFragmentCases](root, "specs/src/annotations/media-fragment-cases.json")
 }
 
 // LoadAnnotationsPdfLocateCases is
 // specs/src/annotations/pdf-locate-cases.json of the tree laid at root.
 func LoadAnnotationsPdfLocateCases(root string) AnnotationsPdfLocateCases {
-	return protocoltable.Load[AnnotationsPdfLocateCases](root, "specs/src/annotations/pdf-locate-cases.json")
+	return load[AnnotationsPdfLocateCases](root, "specs/src/annotations/pdf-locate-cases.json")
 }
 
 // LoadAnnotationsReaderCases is specs/src/annotations/reader-cases.json of
 // the tree laid at root.
 func LoadAnnotationsReaderCases(root string) AnnotationsReaderCases {
-	return protocoltable.Load[AnnotationsReaderCases](root, "specs/src/annotations/reader-cases.json")
+	return load[AnnotationsReaderCases](root, "specs/src/annotations/reader-cases.json")
 }
 
 // LoadAnnotationsReconcileCases is specs/src/annotations/reconcile-cases.json
 // of the tree laid at root.
 func LoadAnnotationsReconcileCases(root string) AnnotationsReconcileCases {
-	return protocoltable.Load[AnnotationsReconcileCases](root, "specs/src/annotations/reconcile-cases.json")
+	return load[AnnotationsReconcileCases](root, "specs/src/annotations/reconcile-cases.json")
 }
 
 // LoadAnnotationsRegionCases is specs/src/annotations/region-cases.json of
 // the tree laid at root.
 func LoadAnnotationsRegionCases(root string) AnnotationsRegionCases {
-	return protocoltable.Load[AnnotationsRegionCases](root, "specs/src/annotations/region-cases.json")
+	return load[AnnotationsRegionCases](root, "specs/src/annotations/region-cases.json")
 }
 
 // LoadAnnotationsSvgSizeCases is specs/src/annotations/svg-size-cases.json of
 // the tree laid at root.
 func LoadAnnotationsSvgSizeCases(root string) AnnotationsSvgSizeCases {
-	return protocoltable.Load[AnnotationsSvgSizeCases](root, "specs/src/annotations/svg-size-cases.json")
+	return load[AnnotationsSvgSizeCases](root, "specs/src/annotations/svg-size-cases.json")
 }
 
 // LoadArchivistConversationFileCases is
 // specs/src/archivist/conversation-file-cases.json of the tree laid at root.
 func LoadArchivistConversationFileCases(root string) ArchivistConversationFileCases {
-	return protocoltable.Load[ArchivistConversationFileCases](root, "specs/src/archivist/conversation-file-cases.json")
+	return load[ArchivistConversationFileCases](root, "specs/src/archivist/conversation-file-cases.json")
 }
 
 // LoadArchivistDefaultEntityTypes is
 // specs/src/archivist/default-entity-types.json of the tree laid at root.
 func LoadArchivistDefaultEntityTypes(root string) api.ArchivistDefaultEntityTypes {
-	return protocoltable.Load[api.ArchivistDefaultEntityTypes](root, "specs/src/archivist/default-entity-types.json")
+	return load[api.ArchivistDefaultEntityTypes](root, "specs/src/archivist/default-entity-types.json")
 }
 
 // LoadArchivistLayout is specs/src/archivist/layout.json of the tree laid at
 // root.
 func LoadArchivistLayout(root string) api.ArchivistLayout {
-	return protocoltable.Load[api.ArchivistLayout](root, "specs/src/archivist/layout.json")
+	return load[api.ArchivistLayout](root, "specs/src/archivist/layout.json")
 }
 
 // LoadArchivistMessages is specs/src/archivist/messages.json of the tree laid
 // at root.
 func LoadArchivistMessages(root string) api.ArchivistMessages {
-	return protocoltable.Load[api.ArchivistMessages](root, "specs/src/archivist/messages.json")
+	return load[api.ArchivistMessages](root, "specs/src/archivist/messages.json")
 }
 
 // LoadArchivistShardCases is specs/src/archivist/shard-cases.json of the tree
 // laid at root.
 func LoadArchivistShardCases(root string) ArchivistShardCases {
-	return protocoltable.Load[ArchivistShardCases](root, "specs/src/archivist/shard-cases.json")
+	return load[ArchivistShardCases](root, "specs/src/archivist/shard-cases.json")
 }
 
 // LoadBusAnswerCases is specs/src/bus/answer-cases.json of the tree laid at
 // root.
 func LoadBusAnswerCases(root string) BusAnswerCases {
-	return protocoltable.Load[BusAnswerCases](root, "specs/src/bus/answer-cases.json")
+	return load[BusAnswerCases](root, "specs/src/bus/answer-cases.json")
 }
 
 // LoadBusEventIdCases is specs/src/bus/event-id-cases.json of the tree laid
 // at root.
 func LoadBusEventIdCases(root string) BusEventIdCases {
-	return protocoltable.Load[BusEventIdCases](root, "specs/src/bus/event-id-cases.json")
+	return load[BusEventIdCases](root, "specs/src/bus/event-id-cases.json")
 }
 
 // LoadBusFrameCases is specs/src/bus/frame-cases.json of the tree laid at
 // root.
 func LoadBusFrameCases(root string) BusFrameCases {
-	return protocoltable.Load[BusFrameCases](root, "specs/src/bus/frame-cases.json")
+	return load[BusFrameCases](root, "specs/src/bus/frame-cases.json")
 }
 
 // LoadBusLogCases is specs/src/bus/log-cases.json of the tree laid at root.
 func LoadBusLogCases(root string) BusLogCases {
-	return protocoltable.Load[BusLogCases](root, "specs/src/bus/log-cases.json")
+	return load[BusLogCases](root, "specs/src/bus/log-cases.json")
 }
 
 // LoadBusRegistry is specs/src/bus/registry.json of the tree laid at root.
 func LoadBusRegistry(root string) BusRegistry {
-	return protocoltable.Load[BusRegistry](root, "specs/src/bus/registry.json")
+	return load[BusRegistry](root, "specs/src/bus/registry.json")
 }
 
 // LoadBusReplyBounds is specs/src/bus/reply-bounds.json of the tree laid at
 // root.
 func LoadBusReplyBounds(root string) api.BusReplyBounds {
-	return protocoltable.Load[api.BusReplyBounds](root, "specs/src/bus/reply-bounds.json")
+	return load[api.BusReplyBounds](root, "specs/src/bus/reply-bounds.json")
 }
 
 // LoadClientClockCases is specs/src/client/clock-cases.json of the tree laid
 // at root.
 func LoadClientClockCases(root string) ClientClockCases {
-	return protocoltable.Load[ClientClockCases](root, "specs/src/client/clock-cases.json")
+	return load[ClientClockCases](root, "specs/src/client/clock-cases.json")
 }
 
 // LoadClientConnectionStates is specs/src/client/connection-states.json of
 // the tree laid at root.
 func LoadClientConnectionStates(root string) api.ClientConnectionStates {
-	return protocoltable.Load[api.ClientConnectionStates](root, "specs/src/client/connection-states.json")
+	return load[api.ClientConnectionStates](root, "specs/src/client/connection-states.json")
 }
 
 // LoadClientDiscoveryAbsent is specs/src/client/discovery-absent.json of the
 // tree laid at root.
 func LoadClientDiscoveryAbsent(root string) api.ClientDiscoveryAbsent {
-	return protocoltable.Load[api.ClientDiscoveryAbsent](root, "specs/src/client/discovery-absent.json")
+	return load[api.ClientDiscoveryAbsent](root, "specs/src/client/discovery-absent.json")
 }
 
 // LoadClientOptionDefaults is specs/src/client/option-defaults.json of the
 // tree laid at root.
 func LoadClientOptionDefaults(root string) api.ClientOptionDefaults {
-	return protocoltable.Load[api.ClientOptionDefaults](root, "specs/src/client/option-defaults.json")
+	return load[api.ClientOptionDefaults](root, "specs/src/client/option-defaults.json")
 }
 
 // LoadClientRefresh is specs/src/client/refresh.json of the tree laid at
 // root.
 func LoadClientRefresh(root string) api.ClientRefresh {
-	return protocoltable.Load[api.ClientRefresh](root, "specs/src/client/refresh.json")
+	return load[api.ClientRefresh](root, "specs/src/client/refresh.json")
 }
 
 // LoadClientRegistry is specs/src/client/registry.json of the tree laid at
 // root.
 func LoadClientRegistry(root string) ClientRegistry {
-	return protocoltable.Load[ClientRegistry](root, "specs/src/client/registry.json")
+	return load[ClientRegistry](root, "specs/src/client/registry.json")
 }
 
 // LoadClientShapeCases is specs/src/client/shape-cases.json of the tree laid
 // at root.
 func LoadClientShapeCases(root string) ClientShapeCases {
-	return protocoltable.Load[ClientShapeCases](root, "specs/src/client/shape-cases.json")
+	return load[ClientShapeCases](root, "specs/src/client/shape-cases.json")
 }
 
 // LoadClientStateUnits is specs/src/client/state-units.json of the tree laid
 // at root.
 func LoadClientStateUnits(root string) ClientStateUnits {
-	return protocoltable.Load[ClientStateUnits](root, "specs/src/client/state-units.json")
+	return load[ClientStateUnits](root, "specs/src/client/state-units.json")
 }
 
 // LoadClientSurface is specs/src/client/surface.json of the tree laid at
 // root.
 func LoadClientSurface(root string) ClientSurface {
-	return protocoltable.Load[ClientSurface](root, "specs/src/client/surface.json")
+	return load[ClientSurface](root, "specs/src/client/surface.json")
 }
 
 // LoadClientTesting is specs/src/client/testing.json of the tree laid at
 // root.
 func LoadClientTesting(root string) api.ClientTesting {
-	return protocoltable.Load[api.ClientTesting](root, "specs/src/client/testing.json")
+	return load[api.ClientTesting](root, "specs/src/client/testing.json")
 }
 
 // LoadClientTiming is specs/src/client/timing.json of the tree laid at root.
 func LoadClientTiming(root string) ClientTiming {
-	return protocoltable.Load[ClientTiming](root, "specs/src/client/timing.json")
+	return load[ClientTiming](root, "specs/src/client/timing.json")
 }
 
 // LoadControlCli is specs/src/control/cli.json of the tree laid at root.
 func LoadControlCli(root string) api.ControlCli {
-	return protocoltable.Load[api.ControlCli](root, "specs/src/control/cli.json")
+	return load[api.ControlCli](root, "specs/src/control/cli.json")
 }
 
 // LoadControlMethods is specs/src/control/methods.json of the tree laid at
 // root.
 func LoadControlMethods(root string) ControlMethods {
-	return protocoltable.Load[ControlMethods](root, "specs/src/control/methods.json")
+	return load[ControlMethods](root, "specs/src/control/methods.json")
 }
 
 // LoadControlRequestCases is specs/src/control/request-cases.json of the tree
 // laid at root.
 func LoadControlRequestCases(root string) ControlRequestCases {
-	return protocoltable.Load[ControlRequestCases](root, "specs/src/control/request-cases.json")
+	return load[ControlRequestCases](root, "specs/src/control/request-cases.json")
 }
 
 // LoadControlRpcCodes is specs/src/control/rpc-codes.json of the tree laid at
 // root.
 func LoadControlRpcCodes(root string) api.ControlRpcCodes {
-	return protocoltable.Load[api.ControlRpcCodes](root, "specs/src/control/rpc-codes.json")
+	return load[api.ControlRpcCodes](root, "specs/src/control/rpc-codes.json")
 }
 
 // LoadControlServiceGroups is specs/src/control/service-groups.json of the
 // tree laid at root.
 func LoadControlServiceGroups(root string) api.ControlServiceGroups {
-	return protocoltable.Load[api.ControlServiceGroups](root, "specs/src/control/service-groups.json")
+	return load[api.ControlServiceGroups](root, "specs/src/control/service-groups.json")
 }
 
 // LoadDispatcherMessages is specs/src/dispatcher/messages.json of the tree
 // laid at root.
 func LoadDispatcherMessages(root string) api.DispatcherMessages {
-	return protocoltable.Load[api.DispatcherMessages](root, "specs/src/dispatcher/messages.json")
+	return load[api.DispatcherMessages](root, "specs/src/dispatcher/messages.json")
 }
 
 // LoadEmbeddingRequests is specs/src/embedding/requests.json of the tree laid
 // at root.
 func LoadEmbeddingRequests(root string) api.EmbeddingRequests {
-	return protocoltable.Load[api.EmbeddingRequests](root, "specs/src/embedding/requests.json")
+	return load[api.EmbeddingRequests](root, "specs/src/embedding/requests.json")
 }
 
 // LoadErrorsCodes is specs/src/errors/codes.json of the tree laid at root.
 func LoadErrorsCodes(root string) api.ErrorsCodes {
-	return protocoltable.Load[api.ErrorsCodes](root, "specs/src/errors/codes.json")
+	return load[api.ErrorsCodes](root, "specs/src/errors/codes.json")
 }
 
 // LoadFollowerFollowCases is specs/src/follower/follow-cases.json of the tree
 // laid at root.
 func LoadFollowerFollowCases(root string) FollowerFollowCases {
-	return protocoltable.Load[FollowerFollowCases](root, "specs/src/follower/follow-cases.json")
+	return load[FollowerFollowCases](root, "specs/src/follower/follow-cases.json")
 }
 
 // LoadGatewayMediaToken is specs/src/gateway/media-token.json of the tree
 // laid at root.
 func LoadGatewayMediaToken(root string) api.GatewayMediaToken {
-	return protocoltable.Load[api.GatewayMediaToken](root, "specs/src/gateway/media-token.json")
+	return load[api.GatewayMediaToken](root, "specs/src/gateway/media-token.json")
 }
 
 // LoadGatewayMessages is specs/src/gateway/messages.json of the tree laid at
 // root.
 func LoadGatewayMessages(root string) api.GatewayMessages {
-	return protocoltable.Load[api.GatewayMessages](root, "specs/src/gateway/messages.json")
+	return load[api.GatewayMessages](root, "specs/src/gateway/messages.json")
 }
 
 // LoadGatewayResponseHeaders is specs/src/gateway/response-headers.json of
 // the tree laid at root.
 func LoadGatewayResponseHeaders(root string) api.GatewayResponseHeaders {
-	return protocoltable.Load[api.GatewayResponseHeaders](root, "specs/src/gateway/response-headers.json")
+	return load[api.GatewayResponseHeaders](root, "specs/src/gateway/response-headers.json")
 }
 
 // LoadGraphCodecCases is specs/src/graph/codec-cases.json of the tree laid at
 // root.
 func LoadGraphCodecCases(root string) GraphCodecCases {
-	return protocoltable.Load[GraphCodecCases](root, "specs/src/graph/codec-cases.json")
+	return load[GraphCodecCases](root, "specs/src/graph/codec-cases.json")
 }
 
 // LoadGraphDatabaseCases is specs/src/graph/database-cases.json of the tree
 // laid at root.
 func LoadGraphDatabaseCases(root string) GraphDatabaseCases {
-	return protocoltable.Load[GraphDatabaseCases](root, "specs/src/graph/database-cases.json")
+	return load[GraphDatabaseCases](root, "specs/src/graph/database-cases.json")
 }
 
 // LoadGraphSchema is specs/src/graph/schema.json of the tree laid at root.
 func LoadGraphSchema(root string) api.GraphSchema {
-	return protocoltable.Load[api.GraphSchema](root, "specs/src/graph/schema.json")
+	return load[api.GraphSchema](root, "specs/src/graph/schema.json")
 }
 
 // LoadGraphStoreCases is specs/src/graph/store-cases.json of the tree laid at
 // root.
 func LoadGraphStoreCases(root string) GraphStoreCases {
-	return protocoltable.Load[GraphStoreCases](root, "specs/src/graph/store-cases.json")
+	return load[GraphStoreCases](root, "specs/src/graph/store-cases.json")
 }
 
 // LoadIdentifiersKinds is specs/src/identifiers/kinds.json of the tree laid
 // at root.
 func LoadIdentifiersKinds(root string) api.IdentifiersKinds {
-	return protocoltable.Load[api.IdentifiersKinds](root, "specs/src/identifiers/kinds.json")
+	return load[api.IdentifiersKinds](root, "specs/src/identifiers/kinds.json")
 }
 
 // LoadIdentifiersLinkCases is specs/src/identifiers/link-cases.json of the
 // tree laid at root.
 func LoadIdentifiersLinkCases(root string) IdentifiersLinkCases {
-	return protocoltable.Load[IdentifiersLinkCases](root, "specs/src/identifiers/link-cases.json")
+	return load[IdentifiersLinkCases](root, "specs/src/identifiers/link-cases.json")
 }
 
 // LoadInferenceDriverCases is specs/src/inference/driver-cases.json of the
 // tree laid at root.
 func LoadInferenceDriverCases(root string) InferenceDriverCases {
-	return protocoltable.Load[InferenceDriverCases](root, "specs/src/inference/driver-cases.json")
+	return load[InferenceDriverCases](root, "specs/src/inference/driver-cases.json")
 }
 
 // LoadInferenceProviderKeys is specs/src/inference/provider-keys.json of the
 // tree laid at root.
 func LoadInferenceProviderKeys(root string) api.InferenceProviderKeys {
-	return protocoltable.Load[api.InferenceProviderKeys](root, "specs/src/inference/provider-keys.json")
+	return load[api.InferenceProviderKeys](root, "specs/src/inference/provider-keys.json")
 }
 
 // LoadJobsBudgets is specs/src/jobs/budgets.json of the tree laid at root.
 func LoadJobsBudgets(root string) api.JobsBudgets {
-	return protocoltable.Load[api.JobsBudgets](root, "specs/src/jobs/budgets.json")
+	return load[api.JobsBudgets](root, "specs/src/jobs/budgets.json")
 }
 
 // LoadJobsFilterCases is specs/src/jobs/filter-cases.json of the tree laid at
 // root.
 func LoadJobsFilterCases(root string) JobsFilterCases {
-	return protocoltable.Load[JobsFilterCases](root, "specs/src/jobs/filter-cases.json")
+	return load[JobsFilterCases](root, "specs/src/jobs/filter-cases.json")
 }
 
 // LoadJobsRetryCases is specs/src/jobs/retry-cases.json of the tree laid at
 // root.
 func LoadJobsRetryCases(root string) JobsRetryCases {
-	return protocoltable.Load[JobsRetryCases](root, "specs/src/jobs/retry-cases.json")
+	return load[JobsRetryCases](root, "specs/src/jobs/retry-cases.json")
 }
 
 // LoadJobsStorage is specs/src/jobs/storage.json of the tree laid at root.
 func LoadJobsStorage(root string) api.JobsStorage {
-	return protocoltable.Load[api.JobsStorage](root, "specs/src/jobs/storage.json")
+	return load[api.JobsStorage](root, "specs/src/jobs/storage.json")
 }
 
 // LoadJsonBinaryCases is specs/src/json/binary-cases.json of the tree laid at
 // root.
 func LoadJsonBinaryCases(root string) JsonBinaryCases {
-	return protocoltable.Load[JsonBinaryCases](root, "specs/src/json/binary-cases.json")
+	return load[JsonBinaryCases](root, "specs/src/json/binary-cases.json")
 }
 
 // LoadJsonNumberCases is specs/src/json/number-cases.json of the tree laid at
 // root.
 func LoadJsonNumberCases(root string) JsonNumberCases {
-	return protocoltable.Load[JsonNumberCases](root, "specs/src/json/number-cases.json")
+	return load[JsonNumberCases](root, "specs/src/json/number-cases.json")
 }
 
 // LoadKbIdentityCases is specs/src/kb-identity/cases.json of the tree laid at
 // root.
 func LoadKbIdentityCases(root string) KbIdentityCases {
-	return protocoltable.Load[KbIdentityCases](root, "specs/src/kb-identity/cases.json")
+	return load[KbIdentityCases](root, "specs/src/kb-identity/cases.json")
 }
 
 // LoadLibrarianAnswerFormats is specs/src/librarian/answer-formats.json of
 // the tree laid at root.
 func LoadLibrarianAnswerFormats(root string) api.LibrarianAnswerFormats {
-	return protocoltable.Load[api.LibrarianAnswerFormats](root, "specs/src/librarian/answer-formats.json")
+	return load[api.LibrarianAnswerFormats](root, "specs/src/librarian/answer-formats.json")
 }
 
 // LoadLibrarianDeriveViewsCases is
 // specs/src/librarian/derive-views-cases.json of the tree laid at root.
 func LoadLibrarianDeriveViewsCases(root string) LibrarianDeriveViewsCases {
-	return protocoltable.Load[LibrarianDeriveViewsCases](root, "specs/src/librarian/derive-views-cases.json")
+	return load[LibrarianDeriveViewsCases](root, "specs/src/librarian/derive-views-cases.json")
 }
 
 // LoadLibrarianFollowed is specs/src/librarian/followed.json of the tree laid
 // at root.
 func LoadLibrarianFollowed(root string) api.LibrarianFollowed {
-	return protocoltable.Load[api.LibrarianFollowed](root, "specs/src/librarian/followed.json")
+	return load[api.LibrarianFollowed](root, "specs/src/librarian/followed.json")
 }
 
 // LoadLibrarianKnowledgeGraphCases is
 // specs/src/librarian/knowledge-graph-cases.json of the tree laid at root.
 func LoadLibrarianKnowledgeGraphCases(root string) LibrarianKnowledgeGraphCases {
-	return protocoltable.Load[LibrarianKnowledgeGraphCases](root, "specs/src/librarian/knowledge-graph-cases.json")
+	return load[LibrarianKnowledgeGraphCases](root, "specs/src/librarian/knowledge-graph-cases.json")
 }
 
 // LoadLibrarianMessages is specs/src/librarian/messages.json of the tree laid
 // at root.
 func LoadLibrarianMessages(root string) api.LibrarianMessages {
-	return protocoltable.Load[api.LibrarianMessages](root, "specs/src/librarian/messages.json")
+	return load[api.LibrarianMessages](root, "specs/src/librarian/messages.json")
 }
 
 // LoadLibrarianPlaces is specs/src/librarian/places.json of the tree laid at
 // root.
 func LoadLibrarianPlaces(root string) api.LibrarianPlaces {
-	return protocoltable.Load[api.LibrarianPlaces](root, "specs/src/librarian/places.json")
+	return load[api.LibrarianPlaces](root, "specs/src/librarian/places.json")
 }
 
 // LoadLibrarianPromptCases is specs/src/librarian/prompt-cases.json of the
 // tree laid at root.
 func LoadLibrarianPromptCases(root string) LibrarianPromptCases {
-	return protocoltable.Load[LibrarianPromptCases](root, "specs/src/librarian/prompt-cases.json")
+	return load[LibrarianPromptCases](root, "specs/src/librarian/prompt-cases.json")
 }
 
 // LoadLibrarianReplyCases is specs/src/librarian/reply-cases.json of the tree
 // laid at root.
 func LoadLibrarianReplyCases(root string) LibrarianReplyCases {
-	return protocoltable.Load[LibrarianReplyCases](root, "specs/src/librarian/reply-cases.json")
+	return load[LibrarianReplyCases](root, "specs/src/librarian/reply-cases.json")
 }
 
 // LoadLibrarianScoreCases is specs/src/librarian/score-cases.json of the tree
 // laid at root.
 func LoadLibrarianScoreCases(root string) LibrarianScoreCases {
-	return protocoltable.Load[LibrarianScoreCases](root, "specs/src/librarian/score-cases.json")
+	return load[LibrarianScoreCases](root, "specs/src/librarian/score-cases.json")
 }
 
 // LoadLibrarianSearchCases is specs/src/librarian/search-cases.json of the
 // tree laid at root.
 func LoadLibrarianSearchCases(root string) LibrarianSearchCases {
-	return protocoltable.Load[LibrarianSearchCases](root, "specs/src/librarian/search-cases.json")
+	return load[LibrarianSearchCases](root, "specs/src/librarian/search-cases.json")
 }
 
 // LoadLibrarianWindowCases is specs/src/librarian/window-cases.json of the
 // tree laid at root.
 func LoadLibrarianWindowCases(root string) LibrarianWindowCases {
-	return protocoltable.Load[LibrarianWindowCases](root, "specs/src/librarian/window-cases.json")
+	return load[LibrarianWindowCases](root, "specs/src/librarian/window-cases.json")
 }
 
 // LoadLocalesRegistry is specs/src/locales/registry.json of the tree laid at
 // root.
 func LoadLocalesRegistry(root string) LocalesRegistry {
-	return protocoltable.Load[LocalesRegistry](root, "specs/src/locales/registry.json")
+	return load[LocalesRegistry](root, "specs/src/locales/registry.json")
 }
 
 // LoadMcpTools is specs/src/mcp/tools.json of the tree laid at root.
 func LoadMcpTools(root string) api.McpTools {
-	return protocoltable.Load[api.McpTools](root, "specs/src/mcp/tools.json")
+	return load[api.McpTools](root, "specs/src/mcp/tools.json")
 }
 
 // LoadMediaTypesCases is specs/src/media-types/cases.json of the tree laid at
 // root.
 func LoadMediaTypesCases(root string) MediaTypesCases {
-	return protocoltable.Load[MediaTypesCases](root, "specs/src/media-types/cases.json")
+	return load[MediaTypesCases](root, "specs/src/media-types/cases.json")
 }
 
 // LoadMediaTypesRegistry is specs/src/media-types/registry.json of the tree
 // laid at root.
 func LoadMediaTypesRegistry(root string) api.MediaTypesRegistry {
-	return protocoltable.Load[api.MediaTypesRegistry](root, "specs/src/media-types/registry.json")
+	return load[api.MediaTypesRegistry](root, "specs/src/media-types/registry.json")
 }
 
 // LoadPrincipalsCases is specs/src/principals/cases.json of the tree laid at
 // root.
 func LoadPrincipalsCases(root string) PrincipalsCases {
-	return protocoltable.Load[PrincipalsCases](root, "specs/src/principals/cases.json")
+	return load[PrincipalsCases](root, "specs/src/principals/cases.json")
 }
 
 // LoadPrincipalsKindCases is specs/src/principals/kind-cases.json of the tree
 // laid at root.
 func LoadPrincipalsKindCases(root string) PrincipalsKindCases {
-	return protocoltable.Load[PrincipalsKindCases](root, "specs/src/principals/kind-cases.json")
+	return load[PrincipalsKindCases](root, "specs/src/principals/kind-cases.json")
 }
 
 // LoadPrincipalsNamingCases is specs/src/principals/naming-cases.json of the
 // tree laid at root.
 func LoadPrincipalsNamingCases(root string) PrincipalsNamingCases {
-	return protocoltable.Load[PrincipalsNamingCases](root, "specs/src/principals/naming-cases.json")
+	return load[PrincipalsNamingCases](root, "specs/src/principals/naming-cases.json")
 }
 
 // LoadPrincipalsRoles is specs/src/principals/roles.json of the tree laid at
 // root.
 func LoadPrincipalsRoles(root string) api.PrincipalsRoles {
-	return protocoltable.Load[api.PrincipalsRoles](root, "specs/src/principals/roles.json")
+	return load[api.PrincipalsRoles](root, "specs/src/principals/roles.json")
 }
 
 // LoadResourcesReaderCases is specs/src/resources/reader-cases.json of the
 // tree laid at root.
 func LoadResourcesReaderCases(root string) ResourcesReaderCases {
-	return protocoltable.Load[ResourcesReaderCases](root, "specs/src/resources/reader-cases.json")
+	return load[ResourcesReaderCases](root, "specs/src/resources/reader-cases.json")
 }
 
 // LoadRetryCases is specs/src/retry/cases.json of the tree laid at root.
 func LoadRetryCases(root string) RetryCases {
-	return protocoltable.Load[RetryCases](root, "specs/src/retry/cases.json")
+	return load[RetryCases](root, "specs/src/retry/cases.json")
 }
 
 // LoadRetryRules is specs/src/retry/rules.json of the tree laid at root.
 func LoadRetryRules(root string) api.RetryRules {
-	return protocoltable.Load[api.RetryRules](root, "specs/src/retry/rules.json")
+	return load[api.RetryRules](root, "specs/src/retry/rules.json")
 }
 
 // LoadSdkTelemetryTelemetry is specs/src/sdk-telemetry/telemetry.json of the
 // tree laid at root.
 func LoadSdkTelemetryTelemetry(root string) api.SdkTelemetryTelemetry {
-	return protocoltable.Load[api.SdkTelemetryTelemetry](root, "specs/src/sdk-telemetry/telemetry.json")
+	return load[api.SdkTelemetryTelemetry](root, "specs/src/sdk-telemetry/telemetry.json")
 }
 
 // LoadServiceEnvironmentBootRefusals is
 // specs/src/service-environment/boot-refusals.json of the tree laid at root.
 func LoadServiceEnvironmentBootRefusals(root string) api.ServiceEnvironmentBootRefusals {
-	return protocoltable.Load[api.ServiceEnvironmentBootRefusals](root, "specs/src/service-environment/boot-refusals.json")
+	return load[api.ServiceEnvironmentBootRefusals](root, "specs/src/service-environment/boot-refusals.json")
 }
 
 // LoadServiceEnvironmentVariables is
 // specs/src/service-environment/variables.json of the tree laid at root.
 func LoadServiceEnvironmentVariables(root string) api.ServiceEnvironmentVariables {
-	return protocoltable.Load[api.ServiceEnvironmentVariables](root, "specs/src/service-environment/variables.json")
+	return load[api.ServiceEnvironmentVariables](root, "specs/src/service-environment/variables.json")
 }
 
 // LoadServiceTelemetryLogLines is specs/src/service-telemetry/log-lines.json
 // of the tree laid at root.
 func LoadServiceTelemetryLogLines(root string) api.ServiceTelemetryLogLines {
-	return protocoltable.Load[api.ServiceTelemetryLogLines](root, "specs/src/service-telemetry/log-lines.json")
+	return load[api.ServiceTelemetryLogLines](root, "specs/src/service-telemetry/log-lines.json")
 }
 
 // LoadServiceTelemetryMessages is specs/src/service-telemetry/messages.json
 // of the tree laid at root.
 func LoadServiceTelemetryMessages(root string) api.ServiceTelemetryMessages {
-	return protocoltable.Load[api.ServiceTelemetryMessages](root, "specs/src/service-telemetry/messages.json")
+	return load[api.ServiceTelemetryMessages](root, "specs/src/service-telemetry/messages.json")
 }
 
 // LoadServiceTelemetryTelemetry is specs/src/service-telemetry/telemetry.json
 // of the tree laid at root.
 func LoadServiceTelemetryTelemetry(root string) api.ServiceTelemetryTelemetry {
-	return protocoltable.Load[api.ServiceTelemetryTelemetry](root, "specs/src/service-telemetry/telemetry.json")
+	return load[api.ServiceTelemetryTelemetry](root, "specs/src/service-telemetry/telemetry.json")
 }
 
 // LoadSessionCacheCases is specs/src/session/cache-cases.json of the tree
 // laid at root.
 func LoadSessionCacheCases(root string) SessionCacheCases {
-	return protocoltable.Load[SessionCacheCases](root, "specs/src/session/cache-cases.json")
+	return load[SessionCacheCases](root, "specs/src/session/cache-cases.json")
 }
 
 // LoadSessionCases is specs/src/session/cases.json of the tree laid at root.
 func LoadSessionCases(root string) SessionCases {
-	return protocoltable.Load[SessionCases](root, "specs/src/session/cases.json")
+	return load[SessionCases](root, "specs/src/session/cases.json")
 }
 
 // LoadSessionClientAssertionCases is
 // specs/src/session/client-assertion-cases.json of the tree laid at root.
 func LoadSessionClientAssertionCases(root string) SessionClientAssertionCases {
-	return protocoltable.Load[SessionClientAssertionCases](root, "specs/src/session/client-assertion-cases.json")
+	return load[SessionClientAssertionCases](root, "specs/src/session/client-assertion-cases.json")
 }
 
 // LoadSessionGatewayUrlCases is specs/src/session/gateway-url-cases.json of
 // the tree laid at root.
 func LoadSessionGatewayUrlCases(root string) SessionGatewayUrlCases {
-	return protocoltable.Load[SessionGatewayUrlCases](root, "specs/src/session/gateway-url-cases.json")
+	return load[SessionGatewayUrlCases](root, "specs/src/session/gateway-url-cases.json")
 }
 
 // LoadSessionOauth is specs/src/session/oauth.json of the tree laid at root.
 func LoadSessionOauth(root string) api.SessionOauth {
-	return protocoltable.Load[api.SessionOauth](root, "specs/src/session/oauth.json")
+	return load[api.SessionOauth](root, "specs/src/session/oauth.json")
 }
 
 // LoadSessionOpenResourceCases is specs/src/session/open-resource-cases.json
 // of the tree laid at root.
 func LoadSessionOpenResourceCases(root string) SessionOpenResourceCases {
-	return protocoltable.Load[SessionOpenResourceCases](root, "specs/src/session/open-resource-cases.json")
+	return load[SessionOpenResourceCases](root, "specs/src/session/open-resource-cases.json")
 }
 
 // LoadSessionPersistedCases is specs/src/session/persisted-cases.json of the
 // tree laid at root.
 func LoadSessionPersistedCases(root string) SessionPersistedCases {
-	return protocoltable.Load[SessionPersistedCases](root, "specs/src/session/persisted-cases.json")
+	return load[SessionPersistedCases](root, "specs/src/session/persisted-cases.json")
 }
 
 // LoadSessionRegistryCases is specs/src/session/registry-cases.json of the
 // tree laid at root.
 func LoadSessionRegistryCases(root string) SessionRegistryCases {
-	return protocoltable.Load[SessionRegistryCases](root, "specs/src/session/registry-cases.json")
+	return load[SessionRegistryCases](root, "specs/src/session/registry-cases.json")
 }
 
 // LoadSessionRegistryErrorsCases is
 // specs/src/session/registry-errors-cases.json of the tree laid at root.
 func LoadSessionRegistryErrorsCases(root string) SessionRegistryErrorsCases {
-	return protocoltable.Load[SessionRegistryErrorsCases](root, "specs/src/session/registry-errors-cases.json")
+	return load[SessionRegistryErrorsCases](root, "specs/src/session/registry-errors-cases.json")
 }
 
 // LoadSessionStored is specs/src/session/stored.json of the tree laid at
 // root.
 func LoadSessionStored(root string) SessionStored {
-	return protocoltable.Load[SessionStored](root, "specs/src/session/stored.json")
+	return load[SessionStored](root, "specs/src/session/stored.json")
 }
 
 // LoadSignInStoreCases is specs/src/sign-in-store/cases.json of the tree laid
 // at root.
 func LoadSignInStoreCases(root string) SignInStoreCases {
-	return protocoltable.Load[SignInStoreCases](root, "specs/src/sign-in-store/cases.json")
+	return load[SignInStoreCases](root, "specs/src/sign-in-store/cases.json")
 }
 
 // LoadSignInStoreNames is specs/src/sign-in-store/names.json of the tree laid
 // at root.
 func LoadSignInStoreNames(root string) api.SignInStoreNames {
-	return protocoltable.Load[api.SignInStoreNames](root, "specs/src/sign-in-store/names.json")
+	return load[api.SignInStoreNames](root, "specs/src/sign-in-store/names.json")
 }
 
 // LoadSignInStoreOwnerOnly is specs/src/sign-in-store/owner-only.json of the
 // tree laid at root.
 func LoadSignInStoreOwnerOnly(root string) api.SignInStoreOwnerOnly {
-	return protocoltable.Load[api.SignInStoreOwnerOnly](root, "specs/src/sign-in-store/owner-only.json")
+	return load[api.SignInStoreOwnerOnly](root, "specs/src/sign-in-store/owner-only.json")
 }
 
 // LoadSmelterApplied is specs/src/smelter/applied.json of the tree laid at
 // root.
 func LoadSmelterApplied(root string) api.SmelterApplied {
-	return protocoltable.Load[api.SmelterApplied](root, "specs/src/smelter/applied.json")
+	return load[api.SmelterApplied](root, "specs/src/smelter/applied.json")
 }
 
 // LoadSmelterExtractionCases is specs/src/smelter/extraction-cases.json of
 // the tree laid at root.
 func LoadSmelterExtractionCases(root string) SmelterExtractionCases {
-	return protocoltable.Load[SmelterExtractionCases](root, "specs/src/smelter/extraction-cases.json")
+	return load[SmelterExtractionCases](root, "specs/src/smelter/extraction-cases.json")
 }
 
 // LoadSmelterMessages is specs/src/smelter/messages.json of the tree laid at
 // root.
 func LoadSmelterMessages(root string) api.SmelterMessages {
-	return protocoltable.Load[api.SmelterMessages](root, "specs/src/smelter/messages.json")
+	return load[api.SmelterMessages](root, "specs/src/smelter/messages.json")
 }
 
 // LoadSmelterReconcileCases is specs/src/smelter/reconcile-cases.json of the
 // tree laid at root.
 func LoadSmelterReconcileCases(root string) SmelterReconcileCases {
-	return protocoltable.Load[SmelterReconcileCases](root, "specs/src/smelter/reconcile-cases.json")
+	return load[SmelterReconcileCases](root, "specs/src/smelter/reconcile-cases.json")
 }
 
 // LoadStackCases is specs/src/stack/cases.json of the tree laid at root.
 func LoadStackCases(root string) StackCases {
-	return protocoltable.Load[StackCases](root, "specs/src/stack/cases.json")
+	return load[StackCases](root, "specs/src/stack/cases.json")
 }
 
 // LoadTextChunkCases is specs/src/text/chunk-cases.json of the tree laid at
 // root.
 func LoadTextChunkCases(root string) TextChunkCases {
-	return protocoltable.Load[TextChunkCases](root, "specs/src/text/chunk-cases.json")
+	return load[TextChunkCases](root, "specs/src/text/chunk-cases.json")
 }
 
 // LoadTextDecodeCases is specs/src/text/decode-cases.json of the tree laid at
 // root.
 func LoadTextDecodeCases(root string) TextDecodeCases {
-	return protocoltable.Load[TextDecodeCases](root, "specs/src/text/decode-cases.json")
+	return load[TextDecodeCases](root, "specs/src/text/decode-cases.json")
 }
 
 // LoadTextEncodingCases is specs/src/text/encoding-cases.json of the tree
 // laid at root.
 func LoadTextEncodingCases(root string) TextEncodingCases {
-	return protocoltable.Load[TextEncodingCases](root, "specs/src/text/encoding-cases.json")
+	return load[TextEncodingCases](root, "specs/src/text/encoding-cases.json")
 }
 
 // LoadTextOffsetCases is specs/src/text/offset-cases.json of the tree laid at
 // root.
 func LoadTextOffsetCases(root string) TextOffsetCases {
-	return protocoltable.Load[TextOffsetCases](root, "specs/src/text/offset-cases.json")
+	return load[TextOffsetCases](root, "specs/src/text/offset-cases.json")
 }
 
 // LoadVectorsPayloadCases is specs/src/vectors/payload-cases.json of the tree
 // laid at root.
 func LoadVectorsPayloadCases(root string) VectorsPayloadCases {
-	return protocoltable.Load[VectorsPayloadCases](root, "specs/src/vectors/payload-cases.json")
+	return load[VectorsPayloadCases](root, "specs/src/vectors/payload-cases.json")
 }
 
 // LoadVectorsStoreCases is specs/src/vectors/store-cases.json of the tree
 // laid at root.
 func LoadVectorsStoreCases(root string) VectorsStoreCases {
-	return protocoltable.Load[VectorsStoreCases](root, "specs/src/vectors/store-cases.json")
+	return load[VectorsStoreCases](root, "specs/src/vectors/store-cases.json")
 }
 
 // LoadVectorsTokenCases is specs/src/vectors/token-cases.json of the tree
 // laid at root.
 func LoadVectorsTokenCases(root string) VectorsTokenCases {
-	return protocoltable.Load[VectorsTokenCases](root, "specs/src/vectors/token-cases.json")
+	return load[VectorsTokenCases](root, "specs/src/vectors/token-cases.json")
 }
 
 // LoadWeaverFoldCases is specs/src/weaver/fold-cases.json of the tree laid at
 // root.
 func LoadWeaverFoldCases(root string) WeaverFoldCases {
-	return protocoltable.Load[WeaverFoldCases](root, "specs/src/weaver/fold-cases.json")
+	return load[WeaverFoldCases](root, "specs/src/weaver/fold-cases.json")
 }
 
 // LoadWeaverFolded is specs/src/weaver/folded.json of the tree laid at root.
 func LoadWeaverFolded(root string) api.WeaverFolded {
-	return protocoltable.Load[api.WeaverFolded](root, "specs/src/weaver/folded.json")
+	return load[api.WeaverFolded](root, "specs/src/weaver/folded.json")
 }
 
 // LoadWeaverMessages is specs/src/weaver/messages.json of the tree laid at
 // root.
 func LoadWeaverMessages(root string) api.WeaverMessages {
-	return protocoltable.Load[api.WeaverMessages](root, "specs/src/weaver/messages.json")
+	return load[api.WeaverMessages](root, "specs/src/weaver/messages.json")
 }
 
 // LoadWorkerAnswerFormats is specs/src/worker/answer-formats.json of the tree
 // laid at root.
 func LoadWorkerAnswerFormats(root string) api.WorkerAnswerFormats {
-	return protocoltable.Load[api.WorkerAnswerFormats](root, "specs/src/worker/answer-formats.json")
+	return load[api.WorkerAnswerFormats](root, "specs/src/worker/answer-formats.json")
 }
 
 // LoadWorkerChunkPlanCases is specs/src/worker/chunk-plan-cases.json of the
 // tree laid at root.
 func LoadWorkerChunkPlanCases(root string) WorkerChunkPlanCases {
-	return protocoltable.Load[WorkerChunkPlanCases](root, "specs/src/worker/chunk-plan-cases.json")
+	return load[WorkerChunkPlanCases](root, "specs/src/worker/chunk-plan-cases.json")
 }
 
 // LoadWorkerCitationCases is specs/src/worker/citation-cases.json of the tree
 // laid at root.
 func LoadWorkerCitationCases(root string) WorkerCitationCases {
-	return protocoltable.Load[WorkerCitationCases](root, "specs/src/worker/citation-cases.json")
+	return load[WorkerCitationCases](root, "specs/src/worker/citation-cases.json")
 }
 
 // LoadWorkerFailureClassCases is specs/src/worker/failure-class-cases.json of
 // the tree laid at root.
 func LoadWorkerFailureClassCases(root string) WorkerFailureClassCases {
-	return protocoltable.Load[WorkerFailureClassCases](root, "specs/src/worker/failure-class-cases.json")
+	return load[WorkerFailureClassCases](root, "specs/src/worker/failure-class-cases.json")
 }
 
 // LoadWorkerGenerationChoices is specs/src/worker/generation-choices.json of
 // the tree laid at root.
 func LoadWorkerGenerationChoices(root string) api.WorkerGenerationChoices {
-	return protocoltable.Load[api.WorkerGenerationChoices](root, "specs/src/worker/generation-choices.json")
+	return load[api.WorkerGenerationChoices](root, "specs/src/worker/generation-choices.json")
 }
 
 // LoadWorkerMessages is specs/src/worker/messages.json of the tree laid at
 // root.
 func LoadWorkerMessages(root string) api.WorkerMessages {
-	return protocoltable.Load[api.WorkerMessages](root, "specs/src/worker/messages.json")
+	return load[api.WorkerMessages](root, "specs/src/worker/messages.json")
 }
 
 // LoadWorkerParserCases is specs/src/worker/parser-cases.json of the tree
 // laid at root.
 func LoadWorkerParserCases(root string) WorkerParserCases {
-	return protocoltable.Load[WorkerParserCases](root, "specs/src/worker/parser-cases.json")
+	return load[WorkerParserCases](root, "specs/src/worker/parser-cases.json")
 }
 
 // LoadWorkerPromptCases is specs/src/worker/prompt-cases.json of the tree
 // laid at root.
 func LoadWorkerPromptCases(root string) WorkerPromptCases {
-	return protocoltable.Load[WorkerPromptCases](root, "specs/src/worker/prompt-cases.json")
+	return load[WorkerPromptCases](root, "specs/src/worker/prompt-cases.json")
 }
 
 // SchemaIDs is every schema's $id, in its files' order.
@@ -2305,20 +2304,20 @@ var schemaFiles = map[string]string{
 // LoadSchema is the schema whose $id is id, of the tree laid at root, as its
 // JSON. Protocol states no schema of any other $id than SchemaIDs names.
 func LoadSchema(root string, id string) json.RawMessage {
-	return protocoltable.LoadNamed[json.RawMessage](root, schemaFiles, id)
+	return loadNamed[json.RawMessage](root, schemaFiles, id)
 }
 
 // LoadOpenapi is the OpenAPI document specs/src/openapi.json, bundled as one
 // file, specs/openapi.json, of the tree laid at root, as its JSON.
 func LoadOpenapi(root string) json.RawMessage {
-	return protocoltable.Load[json.RawMessage](root, "specs/openapi.json")
+	return load[json.RawMessage](root, "specs/openapi.json")
 }
 
 // LoadArchivistOpenapi is the OpenAPI document
 // specs/src/archivist/openapi.json, bundled as one file,
 // specs/archivist.openapi.json, of the tree laid at root, as its JSON.
 func LoadArchivistOpenapi(root string) json.RawMessage {
-	return protocoltable.Load[json.RawMessage](root, "specs/archivist.openapi.json")
+	return load[json.RawMessage](root, "specs/archivist.openapi.json")
 }
 
 // CorpusCase is a case of a suite of the conformance corpus: its name, and
@@ -2332,107 +2331,107 @@ type CorpusCase struct {
 // root: its layers' in their order, each layer's by name.
 func LoadSdkSuite(root string) []CorpusCase {
 	return []CorpusCase{
-		{Name: "attach-gate", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/attach-gate.json")},
-		{Name: "chunked-stream", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/chunked-stream.json")},
-		{Name: "content-add-representation", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/content-add-representation.json")},
-		{Name: "content-read", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/content-read.json")},
-		{Name: "content-upload", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/content-upload.json")},
-		{Name: "content-upload-representations", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/content-upload-representations.json")},
-		{Name: "conversation-read", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/conversation-read.json")},
-		{Name: "dedup-window", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/dedup-window.json")},
-		{Name: "emit-answer-lost", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-answer-lost.json")},
-		{Name: "emit-budget-renewed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-budget-renewed.json")},
-		{Name: "emit-budget-spent", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-budget-spent.json")},
-		{Name: "emit-counted", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-counted.json")},
-		{Name: "emit-credential-limit-renewed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-credential-limit-renewed.json")},
-		{Name: "emit-credential-refused-twice", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-credential-refused-twice.json")},
-		{Name: "emit-credential-renewed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-credential-renewed.json")},
-		{Name: "emit-keyed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-keyed.json")},
-		{Name: "emit-rate-limited", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-rate-limited.json")},
-		{Name: "emit-refused", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-refused.json")},
-		{Name: "emit-trace-dropped", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-trace-dropped.json")},
-		{Name: "emit-uncounted", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/emit-uncounted.json")},
-		{Name: "failure-codes", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/failure-codes.json")},
-		{Name: "frame-trace", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/frame-trace.json")},
-		{Name: "frame-trace-dropped", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/frame-trace-dropped.json")},
-		{Name: "gateway-operations", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/gateway-operations.json")},
-		{Name: "given-text-upload", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/given-text-upload.json")},
-		{Name: "job-cancel-outcomes", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/job-cancel-outcomes.json")},
-		{Name: "job-create", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/job-create.json")},
-		{Name: "message-upload", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/message-upload.json")},
-		{Name: "message-upload-answer-lost", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/message-upload-answer-lost.json")},
-		{Name: "number-written", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/number-written.json")},
-		{Name: "outage", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/outage.json")},
-		{Name: "overlap-dedup", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/overlap-dedup.json")},
-		{Name: "passing-across-drop", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/passing-across-drop.json")},
-		{Name: "passing-across-handoff", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/passing-across-handoff.json")},
-		{Name: "pending-replies", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/pending-replies.json")},
-		{Name: "read-unanswered", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/read-unanswered.json")},
-		{Name: "representation-answer-lost", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/representation-answer-lost.json")},
-		{Name: "representation-refused", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/representation-refused.json")},
-		{Name: "request-abandoned", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-abandoned.json")},
-		{Name: "request-abandoned-waiting", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-abandoned-waiting.json")},
-		{Name: "request-closed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-closed.json")},
-		{Name: "request-credential-limit-refused-twice", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-credential-limit-refused-twice.json")},
-		{Name: "request-credential-renewed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-credential-renewed.json")},
-		{Name: "request-reply", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-reply.json")},
-		{Name: "request-timeout", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-timeout.json")},
-		{Name: "request-unanswerable", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-unanswerable.json")},
-		{Name: "request-unsubscribed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-unsubscribed.json")},
-		{Name: "resumption", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/resumption.json")},
-		{Name: "stream-credential-limit-renewed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/stream-credential-limit-renewed.json")},
-		{Name: "stream-credential-renewed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/stream-credential-renewed.json")},
-		{Name: "stream-rate-limited", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/stream-rate-limited.json")},
-		{Name: "subscribe-matrix", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/subscribe-matrix.json")},
-		{Name: "telemetry", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/telemetry.json")},
-		{Name: "unauthenticated", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/unauthenticated.json")},
-		{Name: "unreachable", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/unreachable.json")},
-		{Name: "upload-answer-lost", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/upload-answer-lost.json")},
-		{Name: "upload-cancelled", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/upload-cancelled.json")},
-		{Name: "upload-credential-renewed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/upload-credential-renewed.json")},
-		{Name: "upload-held-resized", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/upload-held-resized.json")},
-		{Name: "upload-keyed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/upload-keyed.json")},
-		{Name: "upload-progress", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/upload-progress.json")},
-		{Name: "upload-representations-progress", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/upload-representations-progress.json")},
-		{Name: "upload-unanswered", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/upload-unanswered.json")},
-		{Name: "upload-unsized-progress", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/upload-unsized-progress.json")},
-		{Name: "upload-unsized-unanswered", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/upload-unsized-unanswered.json")},
-		{Name: "body-updated-appends", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/body-updated-appends.json")},
-		{Name: "closed-read", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/closed-read.json")},
-		{Name: "closed-while-fetching", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/closed-while-fetching.json")},
-		{Name: "coalescing", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/coalescing.json")},
-		{Name: "concurrent-observations", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/concurrent-observations.json")},
-		{Name: "disposal", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/disposal.json")},
-		{Name: "failed-is-a-state", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/failed-is-a-state.json")},
-		{Name: "first-observation", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/first-observation.json")},
-		{Name: "first-open", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/first-open.json")},
-		{Name: "fresh", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/fresh.json")},
-		{Name: "generation-retried", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/generation-retried.json")},
-		{Name: "invalidate-empty-key", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/invalidate-empty-key.json")},
-		{Name: "invalidate-while-fetching", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/invalidate-while-fetching.json")},
-		{Name: "invalidation", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/invalidation.json")},
-		{Name: "job-across-drop", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/job-across-drop.json")},
-		{Name: "job-cancelled", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/job-cancelled.json")},
-		{Name: "job-cancelled-unheard", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/job-cancelled-unheard.json")},
-		{Name: "job-created", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/job-created.json")},
-		{Name: "job-failed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/job-failed.json")},
-		{Name: "job-failed-unheard", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/job-failed-unheard.json")},
-		{Name: "job-refused-completion", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/job-refused-completion.json")},
-		{Name: "job-refused-progress", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/job-refused-progress.json")},
-		{Name: "job-stalled", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/job-stalled.json")},
-		{Name: "job-swept", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/job-swept.json")},
-		{Name: "keys-are-independent", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/keys-are-independent.json")},
-		{Name: "missed-while-down", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/missed-while-down.json")},
-		{Name: "patch-while-fetching", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/patch-while-fetching.json")},
-		{Name: "reconnect", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/reconnect.json")},
-		{Name: "refresh-failure-keeps-value", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/refresh-failure-keeps-value.json")},
-		{Name: "rehydration", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/rehydration.json")},
-		{Name: "removed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/removed.json")},
-		{Name: "retry-once", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/retry-once.json")},
-		{Name: "scope-by-observation", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/scope-by-observation.json")},
-		{Name: "second-observation", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/second-observation.json")},
-		{Name: "vocabulary-added", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/vocabulary-added.json")},
-		{Name: "write-while-fetching", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/live/write-while-fetching.json")},
+		{Name: "attach-gate", JSON: load[json.RawMessage](root, "conformance/sdk/wire/attach-gate.json")},
+		{Name: "chunked-stream", JSON: load[json.RawMessage](root, "conformance/sdk/wire/chunked-stream.json")},
+		{Name: "content-add-representation", JSON: load[json.RawMessage](root, "conformance/sdk/wire/content-add-representation.json")},
+		{Name: "content-read", JSON: load[json.RawMessage](root, "conformance/sdk/wire/content-read.json")},
+		{Name: "content-upload", JSON: load[json.RawMessage](root, "conformance/sdk/wire/content-upload.json")},
+		{Name: "content-upload-representations", JSON: load[json.RawMessage](root, "conformance/sdk/wire/content-upload-representations.json")},
+		{Name: "conversation-read", JSON: load[json.RawMessage](root, "conformance/sdk/wire/conversation-read.json")},
+		{Name: "dedup-window", JSON: load[json.RawMessage](root, "conformance/sdk/wire/dedup-window.json")},
+		{Name: "emit-answer-lost", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-answer-lost.json")},
+		{Name: "emit-budget-renewed", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-budget-renewed.json")},
+		{Name: "emit-budget-spent", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-budget-spent.json")},
+		{Name: "emit-counted", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-counted.json")},
+		{Name: "emit-credential-limit-renewed", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-credential-limit-renewed.json")},
+		{Name: "emit-credential-refused-twice", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-credential-refused-twice.json")},
+		{Name: "emit-credential-renewed", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-credential-renewed.json")},
+		{Name: "emit-keyed", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-keyed.json")},
+		{Name: "emit-rate-limited", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-rate-limited.json")},
+		{Name: "emit-refused", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-refused.json")},
+		{Name: "emit-trace-dropped", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-trace-dropped.json")},
+		{Name: "emit-uncounted", JSON: load[json.RawMessage](root, "conformance/sdk/wire/emit-uncounted.json")},
+		{Name: "failure-codes", JSON: load[json.RawMessage](root, "conformance/sdk/wire/failure-codes.json")},
+		{Name: "frame-trace", JSON: load[json.RawMessage](root, "conformance/sdk/wire/frame-trace.json")},
+		{Name: "frame-trace-dropped", JSON: load[json.RawMessage](root, "conformance/sdk/wire/frame-trace-dropped.json")},
+		{Name: "gateway-operations", JSON: load[json.RawMessage](root, "conformance/sdk/wire/gateway-operations.json")},
+		{Name: "given-text-upload", JSON: load[json.RawMessage](root, "conformance/sdk/wire/given-text-upload.json")},
+		{Name: "job-cancel-outcomes", JSON: load[json.RawMessage](root, "conformance/sdk/wire/job-cancel-outcomes.json")},
+		{Name: "job-create", JSON: load[json.RawMessage](root, "conformance/sdk/wire/job-create.json")},
+		{Name: "message-upload", JSON: load[json.RawMessage](root, "conformance/sdk/wire/message-upload.json")},
+		{Name: "message-upload-answer-lost", JSON: load[json.RawMessage](root, "conformance/sdk/wire/message-upload-answer-lost.json")},
+		{Name: "number-written", JSON: load[json.RawMessage](root, "conformance/sdk/wire/number-written.json")},
+		{Name: "outage", JSON: load[json.RawMessage](root, "conformance/sdk/wire/outage.json")},
+		{Name: "overlap-dedup", JSON: load[json.RawMessage](root, "conformance/sdk/wire/overlap-dedup.json")},
+		{Name: "passing-across-drop", JSON: load[json.RawMessage](root, "conformance/sdk/wire/passing-across-drop.json")},
+		{Name: "passing-across-handoff", JSON: load[json.RawMessage](root, "conformance/sdk/wire/passing-across-handoff.json")},
+		{Name: "pending-replies", JSON: load[json.RawMessage](root, "conformance/sdk/wire/pending-replies.json")},
+		{Name: "read-unanswered", JSON: load[json.RawMessage](root, "conformance/sdk/wire/read-unanswered.json")},
+		{Name: "representation-answer-lost", JSON: load[json.RawMessage](root, "conformance/sdk/wire/representation-answer-lost.json")},
+		{Name: "representation-refused", JSON: load[json.RawMessage](root, "conformance/sdk/wire/representation-refused.json")},
+		{Name: "request-abandoned", JSON: load[json.RawMessage](root, "conformance/sdk/wire/request-abandoned.json")},
+		{Name: "request-abandoned-waiting", JSON: load[json.RawMessage](root, "conformance/sdk/wire/request-abandoned-waiting.json")},
+		{Name: "request-closed", JSON: load[json.RawMessage](root, "conformance/sdk/wire/request-closed.json")},
+		{Name: "request-credential-limit-refused-twice", JSON: load[json.RawMessage](root, "conformance/sdk/wire/request-credential-limit-refused-twice.json")},
+		{Name: "request-credential-renewed", JSON: load[json.RawMessage](root, "conformance/sdk/wire/request-credential-renewed.json")},
+		{Name: "request-reply", JSON: load[json.RawMessage](root, "conformance/sdk/wire/request-reply.json")},
+		{Name: "request-timeout", JSON: load[json.RawMessage](root, "conformance/sdk/wire/request-timeout.json")},
+		{Name: "request-unanswerable", JSON: load[json.RawMessage](root, "conformance/sdk/wire/request-unanswerable.json")},
+		{Name: "request-unsubscribed", JSON: load[json.RawMessage](root, "conformance/sdk/wire/request-unsubscribed.json")},
+		{Name: "resumption", JSON: load[json.RawMessage](root, "conformance/sdk/wire/resumption.json")},
+		{Name: "stream-credential-limit-renewed", JSON: load[json.RawMessage](root, "conformance/sdk/wire/stream-credential-limit-renewed.json")},
+		{Name: "stream-credential-renewed", JSON: load[json.RawMessage](root, "conformance/sdk/wire/stream-credential-renewed.json")},
+		{Name: "stream-rate-limited", JSON: load[json.RawMessage](root, "conformance/sdk/wire/stream-rate-limited.json")},
+		{Name: "subscribe-matrix", JSON: load[json.RawMessage](root, "conformance/sdk/wire/subscribe-matrix.json")},
+		{Name: "telemetry", JSON: load[json.RawMessage](root, "conformance/sdk/wire/telemetry.json")},
+		{Name: "unauthenticated", JSON: load[json.RawMessage](root, "conformance/sdk/wire/unauthenticated.json")},
+		{Name: "unreachable", JSON: load[json.RawMessage](root, "conformance/sdk/wire/unreachable.json")},
+		{Name: "upload-answer-lost", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-answer-lost.json")},
+		{Name: "upload-cancelled", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-cancelled.json")},
+		{Name: "upload-credential-renewed", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-credential-renewed.json")},
+		{Name: "upload-held-resized", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-held-resized.json")},
+		{Name: "upload-keyed", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-keyed.json")},
+		{Name: "upload-progress", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-progress.json")},
+		{Name: "upload-representations-progress", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-representations-progress.json")},
+		{Name: "upload-unanswered", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-unanswered.json")},
+		{Name: "upload-unsized-progress", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-unsized-progress.json")},
+		{Name: "upload-unsized-unanswered", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-unsized-unanswered.json")},
+		{Name: "body-updated-appends", JSON: load[json.RawMessage](root, "conformance/sdk/live/body-updated-appends.json")},
+		{Name: "closed-read", JSON: load[json.RawMessage](root, "conformance/sdk/live/closed-read.json")},
+		{Name: "closed-while-fetching", JSON: load[json.RawMessage](root, "conformance/sdk/live/closed-while-fetching.json")},
+		{Name: "coalescing", JSON: load[json.RawMessage](root, "conformance/sdk/live/coalescing.json")},
+		{Name: "concurrent-observations", JSON: load[json.RawMessage](root, "conformance/sdk/live/concurrent-observations.json")},
+		{Name: "disposal", JSON: load[json.RawMessage](root, "conformance/sdk/live/disposal.json")},
+		{Name: "failed-is-a-state", JSON: load[json.RawMessage](root, "conformance/sdk/live/failed-is-a-state.json")},
+		{Name: "first-observation", JSON: load[json.RawMessage](root, "conformance/sdk/live/first-observation.json")},
+		{Name: "first-open", JSON: load[json.RawMessage](root, "conformance/sdk/live/first-open.json")},
+		{Name: "fresh", JSON: load[json.RawMessage](root, "conformance/sdk/live/fresh.json")},
+		{Name: "generation-retried", JSON: load[json.RawMessage](root, "conformance/sdk/live/generation-retried.json")},
+		{Name: "invalidate-empty-key", JSON: load[json.RawMessage](root, "conformance/sdk/live/invalidate-empty-key.json")},
+		{Name: "invalidate-while-fetching", JSON: load[json.RawMessage](root, "conformance/sdk/live/invalidate-while-fetching.json")},
+		{Name: "invalidation", JSON: load[json.RawMessage](root, "conformance/sdk/live/invalidation.json")},
+		{Name: "job-across-drop", JSON: load[json.RawMessage](root, "conformance/sdk/live/job-across-drop.json")},
+		{Name: "job-cancelled", JSON: load[json.RawMessage](root, "conformance/sdk/live/job-cancelled.json")},
+		{Name: "job-cancelled-unheard", JSON: load[json.RawMessage](root, "conformance/sdk/live/job-cancelled-unheard.json")},
+		{Name: "job-created", JSON: load[json.RawMessage](root, "conformance/sdk/live/job-created.json")},
+		{Name: "job-failed", JSON: load[json.RawMessage](root, "conformance/sdk/live/job-failed.json")},
+		{Name: "job-failed-unheard", JSON: load[json.RawMessage](root, "conformance/sdk/live/job-failed-unheard.json")},
+		{Name: "job-refused-completion", JSON: load[json.RawMessage](root, "conformance/sdk/live/job-refused-completion.json")},
+		{Name: "job-refused-progress", JSON: load[json.RawMessage](root, "conformance/sdk/live/job-refused-progress.json")},
+		{Name: "job-stalled", JSON: load[json.RawMessage](root, "conformance/sdk/live/job-stalled.json")},
+		{Name: "job-swept", JSON: load[json.RawMessage](root, "conformance/sdk/live/job-swept.json")},
+		{Name: "keys-are-independent", JSON: load[json.RawMessage](root, "conformance/sdk/live/keys-are-independent.json")},
+		{Name: "missed-while-down", JSON: load[json.RawMessage](root, "conformance/sdk/live/missed-while-down.json")},
+		{Name: "patch-while-fetching", JSON: load[json.RawMessage](root, "conformance/sdk/live/patch-while-fetching.json")},
+		{Name: "reconnect", JSON: load[json.RawMessage](root, "conformance/sdk/live/reconnect.json")},
+		{Name: "refresh-failure-keeps-value", JSON: load[json.RawMessage](root, "conformance/sdk/live/refresh-failure-keeps-value.json")},
+		{Name: "rehydration", JSON: load[json.RawMessage](root, "conformance/sdk/live/rehydration.json")},
+		{Name: "removed", JSON: load[json.RawMessage](root, "conformance/sdk/live/removed.json")},
+		{Name: "retry-once", JSON: load[json.RawMessage](root, "conformance/sdk/live/retry-once.json")},
+		{Name: "scope-by-observation", JSON: load[json.RawMessage](root, "conformance/sdk/live/scope-by-observation.json")},
+		{Name: "second-observation", JSON: load[json.RawMessage](root, "conformance/sdk/live/second-observation.json")},
+		{Name: "vocabulary-added", JSON: load[json.RawMessage](root, "conformance/sdk/live/vocabulary-added.json")},
+		{Name: "write-while-fetching", JSON: load[json.RawMessage](root, "conformance/sdk/live/write-while-fetching.json")},
 	}
 }
 
@@ -2440,46 +2439,46 @@ func LoadSdkSuite(root string) []CorpusCase {
 // laid at root: its layers' in their order, each layer's by name.
 func LoadWorkerSuite(root string) []CorpusCase {
 	return []CorpusCase{
-		{Name: "anchored-job", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/anchored-job.json")},
-		{Name: "announcement-while-held", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/announcement-while-held.json")},
-		{Name: "cancel", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/cancel.json")},
-		{Name: "checkpoint-read", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/checkpoint-read.json")},
-		{Name: "claim-on-announcement", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/claim-on-announcement.json")},
-		{Name: "claim-on-refused-announcement", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/claim-on-refused-announcement.json")},
-		{Name: "claim-on-reopen", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/claim-on-reopen.json")},
-		{Name: "claim-on-start", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/claim-on-start.json")},
-		{Name: "claim-timeout", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/claim-timeout.json")},
-		{Name: "commit-ack-lost", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-ack-lost.json")},
-		{Name: "commit-ack-unreadable", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-ack-unreadable.json")},
-		{Name: "commit-ack-unreadable-twice", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-ack-unreadable-twice.json")},
-		{Name: "commit-acknowledged", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-acknowledged.json")},
-		{Name: "commit-cancel-requested", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-cancel-requested.json")},
-		{Name: "commit-empty", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-empty.json")},
-		{Name: "commit-forbidden", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-forbidden.json")},
-		{Name: "commit-gateway-unavailable", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-gateway-unavailable.json")},
-		{Name: "commit-given-up", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-given-up.json")},
-		{Name: "commit-never-acknowledged", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-never-acknowledged.json")},
-		{Name: "commit-peer-unavailable", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-peer-unavailable.json")},
-		{Name: "commit-refused", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-refused.json")},
-		{Name: "commit-refused-at-last", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-refused-at-last.json")},
-		{Name: "commit-stopped", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-stopped.json")},
-		{Name: "commit-time-spent", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-time-spent.json")},
-		{Name: "fail-final", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/fail-final.json")},
-		{Name: "fail-will-retry", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/fail-will-retry.json")},
-		{Name: "handover", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/handover.json")},
-		{Name: "job-trace", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/job-trace.json")},
-		{Name: "job-trace-dropped", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/job-trace-dropped.json")},
-		{Name: "job-trace-elsewhere", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/job-trace-elsewhere.json")},
-		{Name: "job-trace-traceless", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/job-trace-traceless.json")},
-		{Name: "job-trace-untraced", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/job-trace-untraced.json")},
-		{Name: "lifecycle", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/lifecycle.json")},
-		{Name: "malformed-params", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/malformed-params.json")},
-		{Name: "malformed-reply", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/malformed-reply.json")},
-		{Name: "none-pending", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/none-pending.json")},
-		{Name: "one-claim-in-flight", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/one-claim-in-flight.json")},
-		{Name: "refusal", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/refusal.json")},
-		{Name: "stall", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/stall.json")},
-		{Name: "stop-while-held", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/stop-while-held.json")},
-		{Name: "vitals", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/vitals.json")},
+		{Name: "anchored-job", JSON: load[json.RawMessage](root, "conformance/worker/cases/anchored-job.json")},
+		{Name: "announcement-while-held", JSON: load[json.RawMessage](root, "conformance/worker/cases/announcement-while-held.json")},
+		{Name: "cancel", JSON: load[json.RawMessage](root, "conformance/worker/cases/cancel.json")},
+		{Name: "checkpoint-read", JSON: load[json.RawMessage](root, "conformance/worker/cases/checkpoint-read.json")},
+		{Name: "claim-on-announcement", JSON: load[json.RawMessage](root, "conformance/worker/cases/claim-on-announcement.json")},
+		{Name: "claim-on-refused-announcement", JSON: load[json.RawMessage](root, "conformance/worker/cases/claim-on-refused-announcement.json")},
+		{Name: "claim-on-reopen", JSON: load[json.RawMessage](root, "conformance/worker/cases/claim-on-reopen.json")},
+		{Name: "claim-on-start", JSON: load[json.RawMessage](root, "conformance/worker/cases/claim-on-start.json")},
+		{Name: "claim-timeout", JSON: load[json.RawMessage](root, "conformance/worker/cases/claim-timeout.json")},
+		{Name: "commit-ack-lost", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-ack-lost.json")},
+		{Name: "commit-ack-unreadable", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-ack-unreadable.json")},
+		{Name: "commit-ack-unreadable-twice", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-ack-unreadable-twice.json")},
+		{Name: "commit-acknowledged", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-acknowledged.json")},
+		{Name: "commit-cancel-requested", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-cancel-requested.json")},
+		{Name: "commit-empty", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-empty.json")},
+		{Name: "commit-forbidden", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-forbidden.json")},
+		{Name: "commit-gateway-unavailable", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-gateway-unavailable.json")},
+		{Name: "commit-given-up", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-given-up.json")},
+		{Name: "commit-never-acknowledged", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-never-acknowledged.json")},
+		{Name: "commit-peer-unavailable", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-peer-unavailable.json")},
+		{Name: "commit-refused", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-refused.json")},
+		{Name: "commit-refused-at-last", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-refused-at-last.json")},
+		{Name: "commit-stopped", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-stopped.json")},
+		{Name: "commit-time-spent", JSON: load[json.RawMessage](root, "conformance/worker/cases/commit-time-spent.json")},
+		{Name: "fail-final", JSON: load[json.RawMessage](root, "conformance/worker/cases/fail-final.json")},
+		{Name: "fail-will-retry", JSON: load[json.RawMessage](root, "conformance/worker/cases/fail-will-retry.json")},
+		{Name: "handover", JSON: load[json.RawMessage](root, "conformance/worker/cases/handover.json")},
+		{Name: "job-trace", JSON: load[json.RawMessage](root, "conformance/worker/cases/job-trace.json")},
+		{Name: "job-trace-dropped", JSON: load[json.RawMessage](root, "conformance/worker/cases/job-trace-dropped.json")},
+		{Name: "job-trace-elsewhere", JSON: load[json.RawMessage](root, "conformance/worker/cases/job-trace-elsewhere.json")},
+		{Name: "job-trace-traceless", JSON: load[json.RawMessage](root, "conformance/worker/cases/job-trace-traceless.json")},
+		{Name: "job-trace-untraced", JSON: load[json.RawMessage](root, "conformance/worker/cases/job-trace-untraced.json")},
+		{Name: "lifecycle", JSON: load[json.RawMessage](root, "conformance/worker/cases/lifecycle.json")},
+		{Name: "malformed-params", JSON: load[json.RawMessage](root, "conformance/worker/cases/malformed-params.json")},
+		{Name: "malformed-reply", JSON: load[json.RawMessage](root, "conformance/worker/cases/malformed-reply.json")},
+		{Name: "none-pending", JSON: load[json.RawMessage](root, "conformance/worker/cases/none-pending.json")},
+		{Name: "one-claim-in-flight", JSON: load[json.RawMessage](root, "conformance/worker/cases/one-claim-in-flight.json")},
+		{Name: "refusal", JSON: load[json.RawMessage](root, "conformance/worker/cases/refusal.json")},
+		{Name: "stall", JSON: load[json.RawMessage](root, "conformance/worker/cases/stall.json")},
+		{Name: "stop-while-held", JSON: load[json.RawMessage](root, "conformance/worker/cases/stop-while-held.json")},
+		{Name: "vitals", JSON: load[json.RawMessage](root, "conformance/worker/cases/vitals.json")},
 	}
 }
