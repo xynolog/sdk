@@ -17,6 +17,8 @@ public data class ArchivistLayout(
     public val comment: String,
     /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. */
     public val streams: ArchivistLayoutStreams,
+    /** Where the file of a resource is, when the Archivist chooses its place and no sender names one. */
+    public val chosenFiles: ArchivistLayoutChosenFiles,
     /** The files of a stream. */
     public val eventFile: ArchivistLayoutEventFile,
     /** The schema a stored event, one line of an event file, is. */
@@ -36,6 +38,7 @@ public data class ArchivistLayout(
     public class Builder internal constructor(
         private val comment: String,
         private val streams: ArchivistLayoutStreams,
+        private val chosenFiles: ArchivistLayoutChosenFiles,
         private val eventFile: ArchivistLayoutEventFile,
         private val storedEvent: JsonElement,
         private val view: ArchivistLayoutView,
@@ -44,12 +47,12 @@ public data class ArchivistLayout(
         private val anchoredTextEntry: ArchivistLayoutAnchoredTextEntry,
         private val anchoredTextStamp: ArchivistLayoutAnchoredTextStamp,
     ) {
-        public fun build(): ArchivistLayout = ArchivistLayout(comment = comment, streams = streams, eventFile = eventFile, storedEvent = storedEvent, view = view, projections = projections, storageUriIndex = storageUriIndex, anchoredTextEntry = anchoredTextEntry, anchoredTextStamp = anchoredTextStamp)
+        public fun build(): ArchivistLayout = ArchivistLayout(comment = comment, streams = streams, chosenFiles = chosenFiles, eventFile = eventFile, storedEvent = storedEvent, view = view, projections = projections, storageUriIndex = storageUriIndex, anchoredTextEntry = anchoredTextEntry, anchoredTextStamp = anchoredTextStamp)
     }
 
     public companion object {
         /** A builder of a `ArchivistLayout` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(comment: String, streams: ArchivistLayoutStreams, eventFile: ArchivistLayoutEventFile, storedEvent: JsonElement, view: ArchivistLayoutView, projections: ArchivistLayoutProjections, storageUriIndex: ArchivistLayoutStorageUriIndex, anchoredTextEntry: ArchivistLayoutAnchoredTextEntry, anchoredTextStamp: ArchivistLayoutAnchoredTextStamp): Builder = Builder(comment, streams, eventFile, storedEvent, view, projections, storageUriIndex, anchoredTextEntry, anchoredTextStamp)
+        public fun builder(comment: String, streams: ArchivistLayoutStreams, chosenFiles: ArchivistLayoutChosenFiles, eventFile: ArchivistLayoutEventFile, storedEvent: JsonElement, view: ArchivistLayoutView, projections: ArchivistLayoutProjections, storageUriIndex: ArchivistLayoutStorageUriIndex, anchoredTextEntry: ArchivistLayoutAnchoredTextEntry, anchoredTextStamp: ArchivistLayoutAnchoredTextStamp): Builder = Builder(comment, streams, chosenFiles, eventFile, storedEvent, view, projections, storageUriIndex, anchoredTextEntry, anchoredTextStamp)
     }
 }

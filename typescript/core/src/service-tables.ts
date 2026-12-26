@@ -26,7 +26,7 @@ export const ARCHIVIST_DEFAULT_ENTITY_TYPES: tables['ArchivistDefaultEntityTypes
 /** protocol/specs/src/archivist/layout.json, as `ArchivistLayout` types it. */
 export const ARCHIVIST_LAYOUT: tables['ArchivistLayout'] = {
   $comment:
-    "Where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it: each file's tree, `root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir` (the anchored-text store), and its path in that tree. A path's `{resourceId}` is the resource's id, `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase hex, `{contentChecksum}` a content checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the DID, the entry's `uri`, or the checksum), as definitions/tables/archivist/shard_cases.ml states the arithmetic. `streams` is each kind of stream: its `name`, whose `{resourceId}` is the resource's id and whose `{principalDid}` is the principal's DID, as it is spelled, and its directory, at `path`. A stream is a directory of event files, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each of `projections`, what the vocabulary's stream and the principals' add up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty. An anchored-text entry is compact JSON, as `anchoredTextEntry.schema` names it. The stamp its entries are taken under is the file `anchoredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by a newline.",
+    "Where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it: each file's tree, `root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir` (the anchored-text store), and its path in that tree. A path's `{resourceId}` is the resource's id, `{conversationId}` the conversation's, `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase hex, `{contentChecksum}` a content checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the conversation's, the DID, the entry's `uri`, or the checksum), as definitions/tables/archivist/shard_cases.ml states the arithmetic. `streams` is each kind of stream: its `name`, whose `{resourceId}` is the resource's id, whose `{principalDid}` is the principal's DID, as it is spelled, and whose `{conversationId}` is the conversation's id, and its directory, at `path`. A stream is the event files of its directory, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A conversation's directory also holds its messages' files, and no other stream's holds anything else. `chosenFiles` is where the file of a resource is when the Archivist chooses its place: a `message`'s, filed by its conversation's id, and a `givenText`'s, which is not sharded. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each of `projections`, what the vocabulary's stream and the principals' add up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty. An anchored-text entry is compact JSON, as `anchoredTextEntry.schema` names it. The stamp its entries are taken under is the file `anchoredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by a newline.",
   streams: {
     resource: {
       name: 'resources/{resourceId}',
@@ -42,6 +42,21 @@ export const ARCHIVIST_LAYOUT: tables['ArchivistLayout'] = {
       name: 'principals/{principalDid}',
       tree: 'root',
       path: '.xynolog/principals/{shard}/{didHash}',
+    },
+    conversation: {
+      name: 'conversations/{conversationId}',
+      tree: 'root',
+      path: '.xynolog/conversations/{shard}/{conversationId}',
+    },
+  },
+  chosenFiles: {
+    message: {
+      tree: 'root',
+      path: '.xynolog/conversations/{shard}/{conversationId}/{resourceId}',
+    },
+    givenText: {
+      tree: 'root',
+      path: '.xynolog/conversations/given/{contentChecksum}',
     },
   },
   eventFile: {
@@ -357,6 +372,108 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       situation: 'A token whose resource is no longer held.',
       message: 'Source resource not found',
     },
+    {
+      name: 'conversation-not-found',
+      operations: [
+        'mark:name-conversation',
+        'conversation:start-run',
+        'conversation:call-tools',
+        'conversation:return-tool',
+        'conversation:end-run',
+      ],
+      code: 'not-found',
+      situation: 'A conversation that has no turn: only a turn begins one.',
+      message: 'Conversation not found',
+    },
+    {
+      name: 'run-not-found',
+      operations: [
+        'yield:add-turn',
+        'conversation:call-tools',
+        'conversation:return-tool',
+        'conversation:end-run',
+      ],
+      code: 'not-found',
+      situation: 'A run the conversation does not have: `{runId}` is the run.',
+      message: 'Run {runId} is not in the conversation',
+    },
+    {
+      name: 'turn-not-found',
+      operations: ['yield:add-turn', 'conversation:start-run'],
+      code: 'not-found',
+      situation:
+        'A turn to come after, to answer or to show from that the conversation does not have: `{turnId}` is the turn. A conversation that has no turn yet has none to come after.',
+      message: 'Turn {turnId} is not in the conversation',
+    },
+    {
+      name: 'message-not-found',
+      operations: ['yield:add-turn'],
+      code: 'not-found',
+      situation: 'A turn whose message is a resource with no view.',
+      message: 'Resource not found',
+    },
+    {
+      name: 'id-taken',
+      operations: [
+        'yield:add-turn',
+        'conversation:start-run',
+        'conversation:call-tools',
+        'conversation:return-tool',
+      ],
+      situation:
+        "An id the conversation has for something else, or for what another principal sent: `{kind}` is `turn`, `run` or `call`, and `{id}` the id. For `conversation:return-tool` it is a call that has another result. For `conversation:call-tools` it is the first call, in the command's order, whose id its run has, where the command is not the very one recorded; or whose id the command has twice.",
+      message: 'Another {kind} is recorded under this id: {id}',
+    },
+    {
+      name: 'run-over',
+      operations: [
+        'yield:add-turn',
+        'conversation:call-tools',
+        'conversation:return-tool',
+        'conversation:end-run',
+      ],
+      situation:
+        'A run that is over, by its turn or by its end, and whose ending is not this command: `{runId}` is the run.',
+      message: 'Run {runId} is over',
+    },
+    {
+      name: 'answer-elsewhere',
+      operations: ['yield:add-turn'],
+      situation:
+        'A turn made by a run that does not come after the turn the run answers, next or further on: `{turnId}` is the turn the run answers, and `{runId}` the run.',
+      message:
+        'The turn does not come after turn {turnId}, which run {runId} answers',
+    },
+    {
+      name: 'shown-elsewhere',
+      operations: ['conversation:start-run'],
+      situation:
+        'A turn to show from that is not the turn the run answers, nor on the way back from it: `{turnId}` is the turn to show from, and `{answersTurnId}` the one the run answers.',
+      message: 'Turn {turnId} is not on the way back from turn {answersTurnId}',
+    },
+    {
+      name: 'not-a-given-text',
+      operations: ['conversation:start-run'],
+      situation:
+        'A text the model is given by a resource that is not there, or was made as neither instructions nor tool definitions: `{resourceId}` is the resource.',
+      message: 'Resource {resourceId} holds no text given to a model',
+    },
+    {
+      name: 'call-not-found',
+      operations: ['conversation:return-tool'],
+      code: 'not-found',
+      situation:
+        'A result of a call the run did not make: `{callId}` is the call, and `{runId}` the run.',
+      message: 'Run {runId} made no call {callId}',
+    },
+    {
+      name: 'content-fixed',
+      operations: ['yield:update'],
+      situation:
+        'New content for a resource made for a conversation: `{resourceId}` is the resource, and `{madeAs}` what it was made as.',
+      message:
+        'The content of resource {resourceId} does not change: it was made as {madeAs}',
+    },
   ],
   unauthorized: {
     status: HttpStatus(401),
@@ -422,6 +539,24 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'principal-events-read-failed',
       method: 'GET',
       route: '/events/principals/{principalDid}',
+      status: HttpStatus(500),
+      situation: 'A read of the stream that failed.',
+      error: 'event read failed',
+    },
+    {
+      name: 'conversation-events-bad-request',
+      method: 'GET',
+      route: '/events/conversations/{conversationId}',
+      status: HttpStatus(400),
+      situation:
+        'A `fromSequence` that is not an integer of at least 1 in decimal digits, or an id that is not one.',
+      error:
+        'conversationId path segment and integer fromSequence >= 1 are required',
+    },
+    {
+      name: 'conversation-events-read-failed',
+      method: 'GET',
+      route: '/events/conversations/{conversationId}',
       status: HttpStatus(500),
       situation: 'A read of the stream that failed.',
       error: 'event read failed',
@@ -618,6 +753,144 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       situation:
         'Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored.',
       error: '{refusal}',
+    },
+    {
+      name: 'message-unattributed',
+      method: 'PUT',
+      route: '/conversations/{conversationId}/turns/{turnId}',
+      status: HttpStatus(400),
+      situation: 'A message without `Xynolog-Principal`.',
+      error:
+        'Xynolog-Principal is required: the record attributes every resource to someone',
+    },
+    {
+      name: 'message-not-an-id',
+      method: 'PUT',
+      route: '/conversations/{conversationId}/turns/{turnId}',
+      status: HttpStatus(400),
+      situation:
+        "An id of the path that is not one: `{name}` is the path's parameter, `conversationId` or `turnId`.",
+      error: '{name} is not an id',
+    },
+    {
+      name: 'message-not-multipart',
+      method: 'PUT',
+      route: '/conversations/{conversationId}/turns/{turnId}',
+      status: HttpStatus(400),
+      situation: 'A body that is not `multipart/form-data`.',
+      error: 'The body is not multipart/form-data',
+    },
+    {
+      name: 'message-unsupported-media',
+      method: 'PUT',
+      route: '/conversations/{conversationId}/turns/{turnId}',
+      status: HttpStatus(400),
+      situation:
+        'A `format` whose media type is not one Xynolog knows: `{type}` is the media type.',
+      error: 'Unsupported media type: {type}',
+    },
+    {
+      name: 'message-misplaced',
+      method: 'PUT',
+      route: '/conversations/{conversationId}/turns/{turnId}',
+      status: HttpStatus(409),
+      situation:
+        'A turn the conversation cannot take: `{refusal}` is as `refusals` states it for `yield:add-turn`, where that is `turn-not-found`, `run-not-found`, `run-over` or `answer-elsewhere`.',
+      error: '{refusal}',
+    },
+    {
+      name: 'message-another',
+      method: 'PUT',
+      route: '/conversations/{conversationId}/turns/{turnId}',
+      status: HttpStatus(422),
+      situation:
+        'A turn the conversation has, sent by another principal, with other fields or with other bytes: `{turnId}` is the turn. What was sent with the same two ids and recorded without its turn is held to the same.',
+      error: 'Another turn is recorded under this id: {turnId}',
+    },
+    {
+      name: 'message-refused',
+      method: 'PUT',
+      route: '/conversations/{conversationId}/turns/{turnId}',
+      status: HttpStatus(500),
+      situation:
+        'Bytes that could not be stored, or a record that is refused: `{refusal}` says why.',
+      error: '{refusal}',
+    },
+    {
+      name: 'given-unattributed',
+      method: 'POST',
+      route: '/given-texts',
+      status: HttpStatus(400),
+      situation: 'A text without `Xynolog-Principal`.',
+      error:
+        'Xynolog-Principal is required: the record attributes every resource to someone',
+    },
+    {
+      name: 'given-not-multipart',
+      method: 'POST',
+      route: '/given-texts',
+      status: HttpStatus(400),
+      situation: 'A body that is not `multipart/form-data`.',
+      error: 'The body is not multipart/form-data',
+    },
+    {
+      name: 'given-no-text',
+      method: 'POST',
+      route: '/given-texts',
+      status: HttpStatus(400),
+      situation: 'A text that is empty or not UTF-8.',
+      error: 'The text is empty, or is not UTF-8',
+    },
+    {
+      name: 'given-not-json',
+      method: 'POST',
+      route: '/given-texts',
+      status: HttpStatus(400),
+      situation: 'Tool definitions that are not JSON.',
+      error: 'The tool definitions are not JSON',
+    },
+    {
+      name: 'given-made-otherwise',
+      method: 'POST',
+      route: '/given-texts',
+      status: HttpStatus(422),
+      situation:
+        'A text the record holds as the other kind: `{madeAs}` is what it was made as.',
+      error: 'This text is recorded as another kind: {madeAs}',
+    },
+    {
+      name: 'given-refused',
+      method: 'POST',
+      route: '/given-texts',
+      status: HttpStatus(500),
+      situation:
+        'A text that could not be stored, or a record that is refused: `{refusal}` says why.',
+      error: '{refusal}',
+    },
+    {
+      name: 'conversation-read-not-found',
+      method: 'GET',
+      route: '/conversations/{conversationId}',
+      status: HttpStatus(404),
+      situation: 'A conversation that has no turn, or an id that is not one.',
+      error: 'Conversation not found',
+    },
+    {
+      name: 'run-read-no-conversation',
+      method: 'GET',
+      route: '/conversations/{conversationId}/runs/{runId}',
+      status: HttpStatus(404),
+      situation: 'A conversation that has no turn, or an id that is not one.',
+      error: 'Conversation not found',
+    },
+    {
+      name: 'run-read-not-found',
+      method: 'GET',
+      route: '/conversations/{conversationId}/runs/{runId}',
+      status: HttpStatus(404),
+      situation:
+        'A run the conversation does not have, or an id that is not one.',
+      error: 'Run not found',
     },
     {
       name: 'upload-place-invalid',
@@ -908,6 +1181,13 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
         'The Idempotency-Key must be {minLength} to {maxLength} characters',
     },
     {
+      name: 'not-an-id',
+      status: HttpStatus(400),
+      situation:
+        "An upload to a conversation or a turn whose id in the path is not one: `{name}` is the path's parameter, `conversationId` or `turnId`. The Archivist is not asked.",
+      error: '{name} is not an id',
+    },
+    {
       name: 'unknown-channel',
       status: HttpStatus(400),
       situation:
@@ -968,6 +1248,20 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
       situation:
         'A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of.',
       error: 'Resource not found',
+    },
+    {
+      name: 'conversation-not-found',
+      status: HttpStatus(404),
+      situation:
+        'A conversation the knowledge base does not hold: a `{conversationId}` that is no ConversationId, or one the Archivist answers it does not hold.',
+      error: 'Conversation not found',
+    },
+    {
+      name: 'run-not-found',
+      status: HttpStatus(404),
+      situation:
+        'A run a conversation the knowledge base holds does not have: a `{runId}` that is no RunId, or one the Archivist answers the conversation does not have.',
+      error: 'Run not found',
     },
     {
       name: 'representation-not-found',
@@ -1130,7 +1424,7 @@ export const GATEWAY_RESPONSE_HEADERS: tables['GatewayResponseHeaders'] = {
 /** protocol/specs/src/graph/schema.json, as `GraphSchema` types it. */
 export const GRAPH_SCHEMA: tables['GraphSchema'] = {
   $comment:
-    "The shape of the graph every store keeps (WEAVER.md § What the graph holds), as a reader of a store finds it: each kind of node by its label, the property it is one of its kind by (`key`) and the properties a reader finds one by (`lookups`); each kind of relationship by its type, the kind of node it goes from and the kind it goes to; and the stub. What a node holds is its codec row, the `properties` and `json` of definitions/tables/graph/codec_cases.ml's part that `row` names; a node without a row holds its key alone. How a store spells a node, a list or a property is its own dialect, as definitions/tables/graph/codec_cases.ml says of a row. A link's target the graph has not been given yet is a stub: a node holding its key and the marker, `true`, and nothing else. It is not a resource the graph holds: no read answers it, lists it, counts it or follows it. Storing the resource fills it in, and the marker goes. A store makes what else it likes of its own, such as a second label or an index; no reader reads it.",
+    "The shape of the graph every store keeps (WEAVER.md § What the graph holds), as a reader of a store finds it: each kind of node by its label, the property it is one of its kind by (`key`) and the properties a reader finds one by (`lookups`); each kind of relationship by its type, the kind of node it goes from and the kind it goes to; and the stub. What a node holds is its codec row, the `properties` and `json` of definitions/tables/graph/codec_cases.ml's part that `row` names; a node without a row holds its key alone. How a store spells a node, a list or a property is its own dialect, as definitions/tables/graph/codec_cases.ml says of a row. What a link, a turn or a conversation goes to and the graph has not been given yet is a stub: a node holding its key and the marker, `true`, and nothing else. It is not a resource the graph holds: no read answers it, lists it, counts it or follows it. Storing the resource fills it in, and the marker goes. A store makes what else it likes of its own, such as a second label or an index; no reader reads it.",
   nodes: {
     resource: {
       label: 'Resource',
@@ -1148,6 +1442,18 @@ export const GRAPH_SCHEMA: tables['GraphSchema'] = {
       label: 'EntityType',
       key: 'name',
       lookups: [],
+    },
+    conversation: {
+      label: 'Conversation',
+      row: 'conversationStored',
+      key: 'id',
+      lookups: [],
+    },
+    turn: {
+      label: 'Turn',
+      row: 'turnStored',
+      key: 'id',
+      lookups: ['conversationId'],
     },
   },
   relationships: {
@@ -1168,6 +1474,30 @@ export const GRAPH_SCHEMA: tables['GraphSchema'] = {
       from: 'annotation',
       to: 'entityType',
       says: "One of the annotation's entity tags, the entity type of that name. An annotation has one to each of its tags.",
+    },
+    partOf: {
+      type: 'PART_OF',
+      from: 'turn',
+      to: 'conversation',
+      says: "The conversation the turn is in, the one its row's `conversationId` names. A turn has one.",
+    },
+    comesAfter: {
+      type: 'COMES_AFTER',
+      from: 'turn',
+      to: 'turn',
+      says: 'The turn, of the same conversation, that the turn comes after. A turn has one, or none where it begins its conversation. Two turns that come after one are two branches.',
+    },
+    hasMessage: {
+      type: 'HAS_MESSAGE',
+      from: 'turn',
+      to: 'resource',
+      says: "The resource that is the turn's message, held or a stub. A turn has one.",
+    },
+    wasGiven: {
+      type: 'WAS_GIVEN',
+      from: 'conversation',
+      to: 'resource',
+      says: 'A text a model was given in the conversation, held or a stub. A conversation has one to each text, however many of its runs were given it.',
     },
   },
   stub: {
@@ -1616,6 +1946,18 @@ export const LIBRARIAN_MESSAGES: tables['LibrarianMessages'] = {
         resourceId: '{resourceId}',
       },
       carries: [],
+    },
+    {
+      name: 'conversations-untitled',
+      level: 'warn',
+      situation:
+        "What a page's conversations are called could not be read from the Archivist, so that their entries state no title (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource they refer to. `error` says why.",
+      message:
+        "Conversation titles unread: a page's conversations are answered without",
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: ['error'],
     },
   ],
 };
@@ -2153,6 +2495,19 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         kind: 'client',
         when: 'traffic',
         meaning: "A resource's anchored text asked of the Archivist.",
+        attributes: [
+          {
+            key: 'peer.service',
+            values: ['archivist'],
+          },
+        ],
+      },
+      {
+        name: 'archivist.conversations.get',
+        services: ['gateway'],
+        kind: 'client',
+        when: 'traffic',
+        meaning: 'A conversation, or a run of one, asked of the Archivist.',
         attributes: [
           {
             key: 'peer.service',
@@ -2985,7 +3340,7 @@ export const SMELTER_MESSAGES: tables['SmelterMessages'] = {
 export const WEAVER_FOLDED: tables['WeaverFolded'] = {
   $comment:
     "The events of the record a Weaver's fold applies (WEAVER.md § The fold). Applying an event is changing the graph as WEAVER.md § The fold says that event changes it, and as definitions/tables/weaver/fold_cases.ml states it. `follows` is the logs it follows, by what they are of, and `events` each event the fold applies, a recorded event of definitions/tables/bus/registry.ml (a `storedEvent` channel) in a log of a kind it follows. Every other event of a log it follows is taken as nothing: it changes nothing in the graph, and its cursor passes it.",
-  follows: ['resource'],
+  follows: ['resource', 'conversation'],
   events: [
     'yield:created',
     'mark:archived',
@@ -2995,13 +3350,15 @@ export const WEAVER_FOLDED: tables['WeaverFolded'] = {
     'mark:body-updated',
     'mark:entity-tag-added',
     'mark:entity-tag-removed',
+    'yield:turn-added',
+    'conversation:run-started',
   ],
 };
 
 /** protocol/specs/src/weaver/messages.json, as `WeaverMessages` types it. */
 export const WEAVER_MESSAGES: tables['WeaverMessages'] = {
   $comment:
-    "The words of the Weaver's refusals to start and of the messages it logs that a reader of its output relies on (WEAVER.md), word for word. `boot` is each refusal to start whose words are stated, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `weaver` and its `{schema}` `WeaverConfig`. A refusal to start with no row here is the implementation's to word. `logged` is each message of its own it logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A field's `{name}` is filled as the row's `situation` says, and nothing else in it varies. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's. Reconcile's divergence has a row for each `reason` it gives, and a resource that differs in several ways is logged once, with one of them.",
+    "The words of the Weaver's refusals to start and of the messages it logs that a reader of its output relies on (WEAVER.md), word for word. `boot` is each refusal to start whose words are stated, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `weaver` and its `{schema}` `WeaverConfig`. A refusal to start with no row here is the implementation's to word. `logged` is each message of its own it logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A field's `{name}` is filled as the row's `situation` says, and nothing else in it varies. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's. Reconcile's divergence has a row for each `reason` it gives, and a resource or a conversation that differs in several ways is logged once, with one of them.",
   boot: [
     {
       name: 'unnamed',
@@ -3117,6 +3474,42 @@ export const WEAVER_MESSAGES: tables['WeaverMessages'] = {
       fields: {
         resourceId: '{resourceId}',
         reason: 'annotation-content-mismatch',
+      },
+      carries: [],
+    },
+    {
+      name: 'divergent-missing-conversation',
+      level: 'warn',
+      situation:
+        'A conversation of the knowledge base that the graph does not have (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is the conversation.',
+      message: 'Reconcile divergence: healing from the record',
+      fields: {
+        conversationId: '{conversationId}',
+        reason: 'missing-conversation',
+      },
+      carries: [],
+    },
+    {
+      name: 'divergent-conversation-turns-mismatch',
+      level: 'warn',
+      situation:
+        'A conversation of the knowledge base of which the graph and the record do not hold the same turns, each after the same one and with the same message (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is the conversation.',
+      message: 'Reconcile divergence: healing from the record',
+      fields: {
+        conversationId: '{conversationId}',
+        reason: 'conversation-turns-mismatch',
+      },
+      carries: [],
+    },
+    {
+      name: 'divergent-conversation-given-mismatch',
+      level: 'warn',
+      situation:
+        'A conversation of the knowledge base in which the graph and the record do not say a model was given the same texts (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is the conversation.',
+      message: 'Reconcile divergence: healing from the record',
+      fields: {
+        conversationId: '{conversationId}',
+        reason: 'conversation-given-mismatch',
       },
       carries: [],
     },
@@ -4453,6 +4846,11 @@ export const BUS_REPLY_BOUNDS: tables['BusReplyBounds'] = {
       'response.resources': {
         grows:
           'with the knowledge base: a page whose `limit` states no maximum',
+      },
+    },
+    'browse:conversations-requested': {
+      'response.conversations': {
+        by: 'limit',
       },
     },
     'browse:annotation-history-requested': {

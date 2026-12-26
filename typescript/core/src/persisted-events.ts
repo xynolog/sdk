@@ -25,6 +25,7 @@ export const PERSISTED_EVENT_PAYLOADS = {
   'yield:moved': 'ResourceMovedPayload',
   'yield:representation-added': 'RepresentationAddedPayload',
   'yield:representation-removed': 'RepresentationRemovedPayload',
+  'yield:turn-added': 'TurnAddedPayload',
   'mark:added': 'AnnotationAddedPayload',
   'mark:removed': 'AnnotationRemovedPayload',
   'mark:body-updated': 'AnnotationBodyUpdatedPayload',
@@ -32,6 +33,7 @@ export const PERSISTED_EVENT_PAYLOADS = {
   'mark:entity-tag-removed': 'EntityTagChangedPayload',
   'mark:archived': 'ResourceArchivedPayload',
   'mark:unarchived': 'ResourceUnarchivedPayload',
+  'mark:conversation-named': 'ConversationNamedPayload',
   'frame:entity-type-added': 'EntityTypeAddedPayload',
   'frame:tag-schema-added': 'TagSchemaAddedPayload',
   'principal:profiled': 'PrincipalProfiledPayload',
@@ -40,6 +42,10 @@ export const PERSISTED_EVENT_PAYLOADS = {
   'job:completed': 'JobCompletedPayload',
   'job:failed': 'JobFailedPayload',
   'job:cancelled': 'JobCancelledPayload',
+  'conversation:run-started': 'RunStartedPayload',
+  'conversation:tools-called': 'ToolsCalledPayload',
+  'conversation:tool-returned': 'ToolReturnedPayload',
+  'conversation:run-ended': 'RunEndedPayload',
 } as const satisfies Record<string, keyof components['schemas']>;
 
 /** Each persisted event type and the payload it carries. */
@@ -51,7 +57,15 @@ type PersistedEventCatalog = {
 
 /** The persisted event types in no resource's stream, which have no resourceId. */
 type EventTypeOfNoResource =
-  'frame:entity-type-added' | 'frame:tag-schema-added' | 'principal:profiled';
+  | 'yield:turn-added'
+  | 'mark:conversation-named'
+  | 'frame:entity-type-added'
+  | 'frame:tag-schema-added'
+  | 'principal:profiled'
+  | 'conversation:run-started'
+  | 'conversation:tools-called'
+  | 'conversation:tool-returned'
+  | 'conversation:run-ended';
 
 /** Extract the concrete persisted event type for a given type string. */
 export type EventOfType<K extends keyof PersistedEventCatalog> =
@@ -78,6 +92,7 @@ export const PERSISTED_EVENT_TYPES = [
   'yield:moved',
   'yield:representation-added',
   'yield:representation-removed',
+  'yield:turn-added',
   'mark:added',
   'mark:removed',
   'mark:body-updated',
@@ -85,6 +100,7 @@ export const PERSISTED_EVENT_TYPES = [
   'mark:entity-tag-removed',
   'mark:archived',
   'mark:unarchived',
+  'mark:conversation-named',
   'frame:entity-type-added',
   'frame:tag-schema-added',
   'principal:profiled',
@@ -93,6 +109,10 @@ export const PERSISTED_EVENT_TYPES = [
   'job:completed',
   'job:failed',
   'job:cancelled',
+  'conversation:run-started',
+  'conversation:tools-called',
+  'conversation:tool-returned',
+  'conversation:run-ended',
 ] as const satisfies readonly PersistedEventType[];
 
 /** Input type for appendEvent — PersistedEvent without id/timestamp (assigned at persistence time). */

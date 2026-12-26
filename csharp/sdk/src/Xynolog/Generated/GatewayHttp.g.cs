@@ -3,24 +3,28 @@
 // Regenerate: make generate (codegen/lib/gateway_http/csharp.ml)
 namespace Xynolog.Http;
 
-internal sealed record GatewayRoute(global::System.Net.Http.HttpMethod Method, string Path)
+internal sealed record GatewayRoute(global::System.Net.Http.HttpMethod Method, string Path, bool Keyed)
 {
-    internal static readonly GatewayRoute GetHealth = new(global::System.Net.Http.HttpMethod.Get, "/api/health");
-    internal static readonly GatewayRoute GetHealthAtRoot = new(global::System.Net.Http.HttpMethod.Get, "/");
-    internal static readonly GatewayRoute GetOpenApiDocument = new(global::System.Net.Http.HttpMethod.Get, "/api/openapi.json");
-    internal static readonly GatewayRoute GetProtectedResourceMetadata = new(global::System.Net.Http.HttpMethod.Get, "/.well-known/oauth-protected-resource");
-    internal static readonly GatewayRoute CreateMediaToken = new(global::System.Net.Http.HttpMethod.Post, "/api/tokens/media");
-    internal static readonly GatewayRoute GetCurrentUser = new(global::System.Net.Http.HttpMethod.Get, "/api/users/me");
-    internal static readonly GatewayRoute GetStatus = new(global::System.Net.Http.HttpMethod.Get, "/api/status");
-    internal static readonly GatewayRoute SubscribeToBus = new(global::System.Net.Http.HttpMethod.Post, "/bus/subscribe");
-    internal static readonly GatewayRoute EmitOnBus = new(global::System.Net.Http.HttpMethod.Post, "/bus/emit");
-    internal static readonly GatewayRoute UploadResource = new(global::System.Net.Http.HttpMethod.Post, "/resources");
-    internal static readonly GatewayRoute GetResourceRepresentation = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}");
-    internal static readonly GatewayRoute UploadRepresentation = new(global::System.Net.Http.HttpMethod.Post, "/resources/{id}/representations");
-    internal static readonly GatewayRoute GetResourceJsonLd = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/jsonld");
-    internal static readonly GatewayRoute GetResourceAnnotations = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/annotations");
-    internal static readonly GatewayRoute GetResourceAnchoredText = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/anchored-text");
-    internal static readonly GatewayRoute GetResourceRepresentationWithMediaToken = new(global::System.Net.Http.HttpMethod.Get, "/api/resources/{id}");
+    internal static readonly GatewayRoute GetHealth = new(global::System.Net.Http.HttpMethod.Get, "/api/health", false);
+    internal static readonly GatewayRoute GetHealthAtRoot = new(global::System.Net.Http.HttpMethod.Get, "/", false);
+    internal static readonly GatewayRoute GetOpenApiDocument = new(global::System.Net.Http.HttpMethod.Get, "/api/openapi.json", false);
+    internal static readonly GatewayRoute GetProtectedResourceMetadata = new(global::System.Net.Http.HttpMethod.Get, "/.well-known/oauth-protected-resource", false);
+    internal static readonly GatewayRoute CreateMediaToken = new(global::System.Net.Http.HttpMethod.Post, "/api/tokens/media", false);
+    internal static readonly GatewayRoute GetCurrentUser = new(global::System.Net.Http.HttpMethod.Get, "/api/users/me", false);
+    internal static readonly GatewayRoute GetStatus = new(global::System.Net.Http.HttpMethod.Get, "/api/status", false);
+    internal static readonly GatewayRoute SubscribeToBus = new(global::System.Net.Http.HttpMethod.Post, "/bus/subscribe", false);
+    internal static readonly GatewayRoute EmitOnBus = new(global::System.Net.Http.HttpMethod.Post, "/bus/emit", true);
+    internal static readonly GatewayRoute UploadResource = new(global::System.Net.Http.HttpMethod.Post, "/resources", true);
+    internal static readonly GatewayRoute GetResourceRepresentation = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}", false);
+    internal static readonly GatewayRoute UploadRepresentation = new(global::System.Net.Http.HttpMethod.Post, "/resources/{id}/representations", true);
+    internal static readonly GatewayRoute GetResourceJsonLd = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/jsonld", false);
+    internal static readonly GatewayRoute GetResourceAnnotations = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/annotations", false);
+    internal static readonly GatewayRoute GetResourceAnchoredText = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/anchored-text", false);
+    internal static readonly GatewayRoute GetResourceRepresentationWithMediaToken = new(global::System.Net.Http.HttpMethod.Get, "/api/resources/{id}", false);
+    internal static readonly GatewayRoute GetConversation = new(global::System.Net.Http.HttpMethod.Get, "/conversations/{conversationId}", false);
+    internal static readonly GatewayRoute UploadMessage = new(global::System.Net.Http.HttpMethod.Put, "/conversations/{conversationId}/turns/{turnId}", false);
+    internal static readonly GatewayRoute GetConversationRun = new(global::System.Net.Http.HttpMethod.Get, "/conversations/{conversationId}/runs/{runId}", false);
+    internal static readonly GatewayRoute UploadGivenText = new(global::System.Net.Http.HttpMethod.Post, "/given-texts", false);
 }
 
 internal static class GatewayMedia
@@ -46,6 +50,12 @@ internal static class GatewayMedia
     internal const string GetResourceAnnotationsAnswers = "application/json";
     internal const string GetResourceAnchoredTextAnswers = "application/json";
     internal const string GetResourceRepresentationWithMediaTokenAnswers = "*/*";
+    internal const string GetConversationAnswers = "application/json";
+    internal const string UploadMessageSends = "multipart/form-data";
+    internal const string UploadMessageAnswers = "application/json";
+    internal const string GetConversationRunAnswers = "application/json";
+    internal const string UploadGivenTextSends = "multipart/form-data";
+    internal const string UploadGivenTextAnswers = "application/json";
 }
 
 internal static class GatewayRequestHeader
@@ -104,6 +114,22 @@ internal static class RepresentationUploadField
     internal const string File = "file";
 }
 
+internal static class MessageUploadField
+{
+    internal const string Name = "name";
+    internal const string File = "file";
+    internal const string Format = "format";
+    internal const string PriorTurnId = "priorTurnId";
+    internal const string RunId = "runId";
+    internal const string Instrument = "instrument";
+}
+
+internal static class GivenTextUploadField
+{
+    internal const string MadeAs = "madeAs";
+    internal const string File = "file";
+}
+
 internal static class BusFrameMember
 {
     internal const string Channel = "channel";
@@ -119,5 +145,14 @@ internal static class GatewayForms
         ["grant_type"] = global::Xynolog.Serialization.WireEnumConverter<global::Xynolog.Types.ClientSecretFormGrantType>.Wire(global::Xynolog.Types.ClientSecretFormGrantType.ClientCredentials),
         ["client_id"] = clientId,
         ["client_secret"] = clientSecret,
+    };
+}
+
+internal static class GivenTextFormat
+{
+    internal static string Of(global::Xynolog.Types.GivenTextKind madeAs) => madeAs switch
+    {
+        global::Xynolog.Types.GivenTextKind.Instructions => "text/plain",
+        global::Xynolog.Types.GivenTextKind.ToolDefinitions => "application/json",
     };
 }

@@ -6,7 +6,8 @@ Use the SDK to read and write a Xynolog knowledge base, follow delegated jobs,
 or run a worker.
 
 [Install](#install) · [A first program](#a-first-program) · [Signing in](#signing-in) ·
-[Delegation](#delegation) · [Live queries](#live-queries) · [Running a worker](#running-a-worker)
+[Conversations](#conversations) · [Delegation](#delegation) ·
+[Live queries](#live-queries) · [Running a worker](#running-a-worker)
 
 ## Install
 
@@ -180,18 +181,87 @@ request, without opening a stream, retrying the request, or renewing the token.
 The client's eight verb namespaces are
 `Yield`, `Mark`, `Bind`, and `Frame` for writes, `Browse`, `Match`, and `Gather` for
 reads, and `Beckon` for attention. The PascalCase property `Yield` can be used directly
-in C# because the contextual keyword is spelled `yield`.
+in C# because the contextual keyword is spelled `yield`. Beside the eight are `Job`,
+`Conversation`, `Auth` and `System`.
 
 Frame mutations await their replies. A batch of entity types sends each mutation
 after the preceding one settles.
 
-The calls of `Frame`, `Mark` and `Bind` that record something take an optional
-`instrument`, before their cancellation token: what it was done with, such as a model, a
-text extractor, an application or a pen, each an `Instrument` with a `Name`, and maybe a
-`Provider`, a `Version` and `Settings`. It is your own word, which the knowledge base
-records beside who acted, and never checks. Each call says its own, and none is kept for
-the next. Who acted is never sent: the knowledge base names them, a person or software
-alike, from the account that made the call.
+The calls of `Frame`, `Mark`, `Bind` and `Conversation` that record something, and
+`Yield.TurnAsync`, take an optional `instrument`, before their cancellation token: what
+it was done with, such as a model, a text extractor, an application or a pen, each an
+`Instrument` with a `Name`, and maybe a `Provider`, a `Version` and `Settings`. It is your
+own word, which the knowledge base records beside who acted, and never checks. Each call
+says its own, and none is kept for the next. Who acted is never sent: the knowledge base
+names them, a person or software alike, from the account that made the call.
+
+## Conversations
+
+A conversation is turns, each a message and the turn it comes after, so two turns after
+one are two branches. A message is a resource, which people and software annotate and
+refer to as any other. The caller makes the ids: a conversation begins with its first
+turn, and a message sent again under one turn's id is that turn. `ask` here is your own
+call to a model, given its instructions and the question.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Xynolog;
+using Xynolog.Identifiers;
+using Xynolog.Types;
+
+public static class RecordConversation
+{
+    public static async Task RunAsync(XynologClient client, ConversationId conversation, TurnId asked, RunId run, TurnId answered,
+        string question, Func<string, string, CancellationToken, Task<string>> ask, CancellationToken cancellation = default)
+    {
+        // A conversation begins with its first turn.
+        await client.Yield.Message(conversation, asked, new PutMessageRequest
+        {
+            Name = "Where does it begin?",
+            File = BytesOf(question),
+            Format = "text/markdown",
+        }, cancellation);
+
+        // What a model is given is recorded before the model is asked.
+        const string instructions = "Answer in one sentence.";
+        var given = await client.Yield.GivenText(new PutGivenTextRequest
+        {
+            MadeAs = GivenTextKind.Instructions,
+            File = BytesOf(instructions),
+        }, cancellation);
+        IReadOnlyList<Instrument> model = [new Instrument { Name = "gemma3:27b" }];
+        await client.Conversation.StartRunAsync(conversation, run, answersTurnId: asked, shownFromTurnId: asked,
+            givenResourceIds: [given.ResourceId], instrument: model, cancellation: cancellation);
+
+        // Its answer is a turn after the question, and ends the run.
+        var answer = await ask(instructions, question, cancellation);
+        await client.Yield.Message(conversation, answered, new PutMessageRequest
+        {
+            Name = "In the hills",
+            File = BytesOf(answer),
+            Format = "text/markdown",
+            PriorTurnId = asked,
+            RunId = run,
+            Instrument = model,
+        }, cancellation);
+    }
+
+    private static ByteSource BytesOf(string text) => ByteSources.ByteSourceOf(Encoding.UTF8.GetBytes(text));
+}
+```
+
+A run is one time a model is asked. `Conversation.StartRunAsync` records what it is given
+and shown before it is asked, `Conversation.CallToolsAsync` each tool it calls before that
+is run, and `Conversation.ReturnToolAsync` what came of the call. The turn that has its
+answer ends the run, and `Conversation.EndRunAsync` ends one that has none.
+`Yield.TurnAsync` makes a resource the knowledge base has a turn, and
+`Mark.NameConversationAsync` names a conversation. `Browse.Conversations`,
+`Browse.Conversation` and `Browse.ConversationRun` are live queries as the others are. No
+event says that a run called a tool, so a run is read again when it ends.
 
 ## Delegation
 
@@ -566,7 +636,8 @@ id names fails at once with a `TransportError` saying "a frame on `<channel>` is
 channel's: " and the fault. Any other line the stream carries that is not a frame is told to
 `Errors()` as a `TransportError` with no status, saying "the stream carried what is not a
 frame: " and its first fault. The stream goes on after either. `HttpContentTransport` uploads multipart
-content and reads resource bytes, descriptions, annotations, and anchored text.
+content and reads resource bytes, descriptions, annotations, and anchored text, and
+conversations and their runs.
 
 The transport accepts a caller-owned `HttpClient`. Its own HTTP handler uses no proxy.
 Deadlines and backoffs use the public `TimeProvider` and `Random` constructor arguments;
@@ -581,14 +652,17 @@ its observers and requests and leaves a caller-owned HTTP client usable. Errors 
 
 HTTP response retries follow the shared boot, transport, and refresh rules.
 The transport rule calls a request repeatable when its method cannot cause a second
-effect, or when it carries an `Idempotency-Key`, as an upload does.
+effect, as a message's `PUT` to its turn cannot, or when it carries an `Idempotency-Key`,
+as a resource's upload does. The upload of a text a model is given is neither: it is sent
+again only with a renewed credential.
 A repeatable request that got no answer is sent once more after `requestRetryPauseMs`;
 one the caller cancelled, or whose deadline passed, is not.
 The transport honors a whole-seconds `Retry-After` header. The separate job
 retry rule belongs to the worker.
 
-Every emit and every upload carries an `Idempotency-Key` the transport makes once,
-and sends unchanged on each of its attempts, including the one after a renewed credential.
+Every emit, and every upload of a resource or of a file added to one, carries an
+`Idempotency-Key` the transport makes once, and sends unchanged on each of its attempts,
+including the one after a renewed credential.
 
 `Retry.RetryWithBackoffAsync` does work again until it succeeds, fails in a way its
 `retryable` refuses, or the attempts of its `RetryBudget { Attempts, InitialDelayMs, MaxDelayMs }`

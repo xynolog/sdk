@@ -33,6 +33,7 @@ public enum FollowerFollowCasesBusRegistryKind
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("resource")] Resource,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("vocabulary")] Vocabulary,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("principal")] Principal,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("conversation")] Conversation,
 }
 
 [global::Xynolog.Serialization.WireEnum]

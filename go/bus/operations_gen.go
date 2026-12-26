@@ -25,6 +25,7 @@ var (
 	BrowseProfilesRequested          = Operation[api.BrowseProfilesRequest, api.BrowseProfilesResult, api.CommandError]{"browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed"}
 	BrowseKbRequested                = Operation[api.BrowseKbRequest, api.BrowseKbResult, api.CommandError]{"browse:kb-requested", "browse:kb-result", "browse:kb-failed"}
 	BrowseDirectoryRequested         = Operation[api.BrowseDirectoryRequest, api.BrowseDirectoryResult, api.BrowseDirectoryFailed]{"browse:directory-requested", "browse:directory-result", "browse:directory-failed"}
+	BrowseConversationsRequested     = Operation[api.BrowseConversationsRequest, api.BrowseConversationsResult, api.CommandError]{"browse:conversations-requested", "browse:conversations-result", "browse:conversations-failed"}
 	FrameAddEntityType               = Operation[api.FrameAddEntityTypeCommand, api.FrameAddOk, api.CommandError]{"frame:add-entity-type", "frame:entity-type-add-ok", "frame:entity-type-add-failed"}
 	FrameAddTagSchema                = Operation[api.FrameAddTagSchemaCommand, api.FrameAddOk, api.CommandError]{"frame:add-tag-schema", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed"}
 	GatherRequested                  = Operation[api.GatherAnnotationRequest, api.GatherAnnotationComplete, api.GatherFailed]{"gather:requested", "gather:complete", "gather:failed"}
@@ -38,12 +39,17 @@ var (
 	JobLimitsRequested               = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"job:limits-requested", "job:limits-result", "job:limits-failed"}
 	JobCancelRequested               = Operation[api.JobCancelRequest, Response[api.JobCancelResult], api.CommandError]{"job:cancel-requested", "job:cancel-ok", "job:cancel-failed"}
 	JobClaim                         = Operation[api.JobClaimCommand, api.JobClaimedResult, api.CommandError]{"job:claim", "job:claimed", "job:claim-failed"}
+	ConversationStartRun             = Operation[api.ConversationStartRunCommand, Empty, api.CommandError]{"conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed"}
+	ConversationCallTools            = Operation[api.ConversationCallToolsCommand, Empty, api.CommandError]{"conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed"}
+	ConversationReturnTool           = Operation[api.ConversationReturnToolCommand, Empty, api.CommandError]{"conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed"}
+	ConversationEndRun               = Operation[api.ConversationEndRunCommand, Empty, api.CommandError]{"conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed"}
 	MarkCreateRequest                = Operation[api.MarkCreateRequest, api.MarkCreateOk, api.CommandError]{"mark:create-request", "mark:create-ok", "mark:create-failed"}
 	MarkCommit                       = Operation[api.MarkCommitCommand, api.MarkCommitOk, api.CommandError]{"mark:commit", "mark:commit-ok", "mark:commit-failed"}
 	MarkDelete                       = Operation[api.MarkDeleteCommand, api.MarkDeleteOk, api.CommandError]{"mark:delete", "mark:delete-ok", "mark:delete-failed"}
 	MarkArchive                      = Operation[api.MarkArchiveCommand, Empty, api.CommandError]{"mark:archive", "mark:archive-ok", "mark:archive-failed"}
 	MarkUnarchive                    = Operation[api.MarkUnarchiveCommand, Empty, api.CommandError]{"mark:unarchive", "mark:unarchive-ok", "mark:unarchive-failed"}
 	MarkUpdateEntityTypes            = Operation[api.MarkUpdateEntityTypesCommand, Empty, api.CommandError]{"mark:update-entity-types", "mark:update-entity-types-ok", "mark:update-entity-types-failed"}
+	MarkNameConversation             = Operation[api.MarkNameConversationCommand, Empty, api.CommandError]{"mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed"}
 	MatchSearchRequested             = Operation[api.MatchSearchRequest, api.MatchSearchResult, api.MatchSearchFailed]{"match:search-requested", "match:search-results", "match:search-failed"}
 	MatchResourcesRequested          = Operation[api.MatchResourcesRequest, api.MatchResourcesResult, api.CommandError]{"match:resources-requested", "match:resources-result", "match:resources-failed"}
 	MatchLimitsRequested             = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"match:limits-requested", "match:limits-result", "match:limits-failed"}
@@ -55,6 +61,7 @@ var (
 	YieldCloneCreate                 = Operation[api.YieldCloneCreateCommand, api.YieldCloneCreated, api.CommandError]{"yield:clone-create", "yield:clone-created", "yield:clone-create-failed"}
 	YieldCloneResourceRequested      = Operation[api.YieldCloneResourceRequest, Response[api.GetResourceByTokenResponse], api.CommandError]{"yield:clone-resource-requested", "yield:clone-resource-result", "yield:clone-resource-failed"}
 	YieldCloneTokenRequested         = Operation[api.YieldCloneTokenRequest, Response[api.CloneResourceWithTokenResponse], api.CommandError]{"yield:clone-token-requested", "yield:clone-token-generated", "yield:clone-token-failed"}
+	YieldAddTurn                     = Operation[api.YieldAddTurnCommand, Empty, api.CommandError]{"yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed"}
 )
 
 // LimitsOperations is the operations that report the limits of the models a
@@ -67,7 +74,7 @@ var LimitsOperations = []Operation[api.InferenceLimitsRequest, api.InferenceLimi
 }
 
 // Operations is each operation's replies, by the name of its request
-// channel: for a request named at run time. 42 operations.
+// channel: for a request named at run time. 49 operations.
 var Operations = map[Channel]Replies{
 	"bind:update-body":                    {Result: "bind:body-updated", Failure: "bind:body-update-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"browse:resource-requested":           {Result: "browse:resource-result", Failure: "browse:resource-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
@@ -81,6 +88,7 @@ var Operations = map[Channel]Replies{
 	"browse:profiles-requested":           {Result: "browse:profiles-result", Failure: "browse:profiles-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"browse:kb-requested":                 {Result: "browse:kb-result", Failure: "browse:kb-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"browse:directory-requested":          {Result: "browse:directory-result", Failure: "browse:directory-failed", FailurePayload: reflect.TypeFor[api.BrowseDirectoryFailed](), FailureNames: []string{"path"}},
+	"browse:conversations-requested":      {Result: "browse:conversations-result", Failure: "browse:conversations-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"frame:add-entity-type":               {Result: "frame:entity-type-add-ok", Failure: "frame:entity-type-add-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"frame:add-tag-schema":                {Result: "frame:tag-schema-add-ok", Failure: "frame:tag-schema-add-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"gather:requested":                    {Result: "gather:complete", Failure: "gather:failed", FailurePayload: reflect.TypeFor[api.GatherFailed](), ReplyNames: []string{"annotationId"}, FailureNames: []string{"annotationId"}},
@@ -94,12 +102,17 @@ var Operations = map[Channel]Replies{
 	"job:limits-requested":                {Result: "job:limits-result", Failure: "job:limits-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:cancel-requested":                {Result: "job:cancel-ok", Failure: "job:cancel-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:claim":                           {Result: "job:claimed", Failure: "job:claim-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"conversation:start-run":              {Result: "conversation:start-run-ok", Failure: "conversation:start-run-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"conversation:call-tools":             {Result: "conversation:call-tools-ok", Failure: "conversation:call-tools-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"conversation:return-tool":            {Result: "conversation:return-tool-ok", Failure: "conversation:return-tool-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"conversation:end-run":                {Result: "conversation:end-run-ok", Failure: "conversation:end-run-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"mark:create-request":                 {Result: "mark:create-ok", Failure: "mark:create-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"mark:commit":                         {Result: "mark:commit-ok", Failure: "mark:commit-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"mark:delete":                         {Result: "mark:delete-ok", Failure: "mark:delete-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"mark:archive":                        {Result: "mark:archive-ok", Failure: "mark:archive-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"mark:unarchive":                      {Result: "mark:unarchive-ok", Failure: "mark:unarchive-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"mark:update-entity-types":            {Result: "mark:update-entity-types-ok", Failure: "mark:update-entity-types-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"mark:name-conversation":              {Result: "mark:name-conversation-ok", Failure: "mark:name-conversation-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"match:search-requested":              {Result: "match:search-results", Failure: "match:search-failed", FailurePayload: reflect.TypeFor[api.MatchSearchFailed](), ReplyNames: []string{"referenceId"}, FailureNames: []string{"referenceId"}},
 	"match:resources-requested":           {Result: "match:resources-result", Failure: "match:resources-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"match:limits-requested":              {Result: "match:limits-result", Failure: "match:limits-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
@@ -111,4 +124,5 @@ var Operations = map[Channel]Replies{
 	"yield:clone-create":                  {Result: "yield:clone-created", Failure: "yield:clone-create-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"yield:clone-resource-requested":      {Result: "yield:clone-resource-result", Failure: "yield:clone-resource-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"yield:clone-token-requested":         {Result: "yield:clone-token-generated", Failure: "yield:clone-token-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"yield:add-turn":                      {Result: "yield:add-turn-ok", Failure: "yield:add-turn-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 }

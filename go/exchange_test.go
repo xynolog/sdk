@@ -62,16 +62,23 @@ func TestARefusalWhoseBodyNeverEndsIsReportedAtTheRequestDeadline(t *testing.T) 
 	}
 }
 
-// uploadGateway answers the uploads it is sent, of a resource or of one more
-// file of res-1, with its answers, in turn, and keeps each one's path,
-// headers, body and stated length (-1 for none). An upload past its answers is
+// addsARepresentation is what an upload of one more file of res-1 asks.
+const addsARepresentation = "POST /resources/res-1/representations"
+
+// uploads is what each upload asks: of a resource, of one more file of res-1,
+// of a message as the turn t-1 of c-1, and of a text a model is given.
+var uploads = []string{"POST /resources", addsARepresentation, "PUT /conversations/c-1/turns/t-1", "POST /given-texts"}
+
+// uploadGateway answers the uploads it is sent, each one of uploads, with its
+// answers, in turn, and keeps what each one asked, its headers, body and
+// stated length (-1 for none). An upload past its answers is
 // one too many. One whose body did not arrive whole is counted as broken, and
 // answered nothing.
 type uploadGateway struct {
 	*httptest.Server
 	mu      sync.Mutex
 	answers []func(http.ResponseWriter, *http.Request)
-	paths   []string
+	asked   []string
 	headers []http.Header
 	bodies  [][]byte
 	lengths []int64
@@ -81,8 +88,9 @@ type uploadGateway struct {
 func newUploadGateway(t *testing.T, answers ...func(http.ResponseWriter, *http.Request)) *uploadGateway {
 	g := &uploadGateway{answers: answers}
 	g.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || (r.RequestURI != "/resources" && r.RequestURI != "/resources/res-1/representations") {
-			t.Errorf("%s %s is not an upload", r.Method, r.RequestURI)
+		asked := r.Method + " " + r.RequestURI
+		if !slices.Contains(uploads, asked) {
+			t.Errorf("%s is not an upload", asked)
 			http.NotFound(w, r)
 			return
 		}
@@ -93,7 +101,7 @@ func newUploadGateway(t *testing.T, answers ...func(http.ResponseWriter, *http.R
 			g.mu.Unlock()
 			return
 		}
-		g.paths = append(g.paths, r.RequestURI)
+		g.asked = append(g.asked, asked)
 		g.headers = append(g.headers, r.Header)
 		g.bodies = append(g.bodies, body)
 		g.lengths = append(g.lengths, r.ContentLength)
@@ -216,11 +224,11 @@ func refuse(status int) func(http.ResponseWriter, *http.Request) {
 	}
 }
 
-// create answers an upload with the resource it made, or the representation
-// it added to one.
+// create answers an upload with the resource it is, or the representation it
+// added to one.
 func create(w http.ResponseWriter, r *http.Request) {
 	answer := `{"resourceId":"res-1"}`
-	if r.URL.Path != "/resources" {
+	if r.Method+" "+r.RequestURI == addsARepresentation {
 		answer = `{"representation":` + anAddedRepresentation + `}`
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -291,22 +299,47 @@ func reported[T any](t *testing.T, upload *xynolog.Upload[T]) []any {
 	return reports
 }
 
-// eachUpload is each upload the SDK makes, of file: a resource's, and that of
-// one more file of res-1. One path sends both, so what holds of one is held of
-// the other. send is what the upload reported, and its failure.
+// aMessage is an answer a run of a model made, its bytes given by file.
+func aMessage(t *testing.T, file api.ByteSource) api.PutMessageRequest {
+	t.Helper()
+	return api.PutMessageRequest{Name: "In the hills", File: file, Format: "text/markdown", RunId: new(runIdOf(t, "run-1"))}
+}
+
+func turnIdOf(t *testing.T, text string) api.TurnId {
+	t.Helper()
+	id, err := api.ParseTurnId(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// eachUpload is each upload the SDK makes, of file: a resource's, that of one
+// more file of res-1, a message's, and a given text's. One path sends them
+// all, so what holds of one is held of the others. keyed is whether it carries
+// an Idempotency-Key, and repeated whether it is sent again when the client
+// cannot tell that it arrived. send is what the upload reported, and its
+// failure.
 var eachUpload = []struct {
-	name string
-	send func(ctx context.Context, t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error)
+	name            string
+	keyed, repeated bool
+	send            func(ctx context.Context, t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error)
 }{
-	{"a resource", func(ctx context.Context, t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
+	{"a resource", true, true, func(ctx context.Context, t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
 		request := anUpload()
 		request.File = file
 		return settled(t, content.PutBinary(ctx, request))
 	}},
-	{"a representation", func(ctx context.Context, t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
+	{"a representation", true, true, func(ctx context.Context, t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
 		return settled(t, content.PutRepresentation(ctx, resourceOf(t, "res-1"), api.PutRepresentationRequest{
 			File: file, Format: "application/vnd.apple.drawing", Rel: api.AddedRepresentationRoleSource, StorageUri: "file://uploads/sketch.drawing",
 		}))
+	}},
+	{"a message", false, true, func(ctx context.Context, t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
+		return settled(t, content.PutMessage(ctx, conversationIdOf(t, "c-1"), turnIdOf(t, "t-1"), aMessage(t, file)))
+	}},
+	{"a given text", false, false, func(ctx context.Context, t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
+		return settled(t, content.PutGivenText(ctx, api.PutGivenTextRequest{MadeAs: api.GivenTextKindInstructions, File: file}))
 	}},
 }
 
@@ -425,26 +458,33 @@ func TestARefusedUploadReportsNoResourceMade(t *testing.T) {
 	}
 }
 
-// sentTwiceWithOneKey fails t unless the gateway was sent the upload twice,
-// with one Idempotency-Key and one body.
-func sentTwiceWithOneKey(t *testing.T, gateway *uploadGateway) {
+// sentTwice fails t unless the gateway was sent the upload twice, asking one
+// thing with one body, and with one Idempotency-Key when it is keyed, or none
+// when it is not.
+func sentTwice(t *testing.T, gateway *uploadGateway, keyed bool) {
 	t.Helper()
 	keys, bodies := gateway.sent()
-	if len(keys) != 2 || keys[0] == "" || keys[1] != keys[0] {
-		t.Fatalf("the attempts carried the Idempotency-Keys %q, want one key on two attempts", keys)
+	if len(keys) != 2 || (keys[0] != "") != keyed || keys[1] != keys[0] {
+		t.Fatalf("the attempts carried the Idempotency-Keys %q, want two attempts, with one key: %v", keys, keyed)
+	}
+	if gateway.asked[1] != gateway.asked[0] {
+		t.Errorf("the attempts asked %q", gateway.asked)
 	}
 	if !bytes.Equal(bodies[1], bodies[0]) {
 		t.Errorf("the attempts' bodies differ:\n%s\n%s", bodies[0], bodies[1])
 	}
 }
 
-// A keyed upload answered 503, or whose connection closed before any answer,
-// is sent once more, with the same key, bytes and fields, its source opened
-// again, and resolves with what that attempt is answered. Nothing is reported
-// on the failure stream, and what the upload reports of its bytes goes only
-// forward.
+// A repeated upload answered 503, or whose connection closed before any
+// answer, is sent once more, with the same key, or none, and the same bytes
+// and fields, its source opened again, and resolves with what that attempt is
+// answered. Nothing is reported on the failure stream, and what the upload
+// reports of its bytes goes only forward.
 func TestAnUploadUnansweredOrAnsweredUnavailableIsSentOnceMore(t *testing.T) {
 	for _, upload := range eachUpload {
+		if !upload.repeated {
+			continue
+		}
 		for _, first := range []struct {
 			name   string
 			answer func(http.ResponseWriter, *http.Request)
@@ -459,7 +499,7 @@ func TestAnUploadUnansweredOrAnsweredUnavailableIsSentOnceMore(t *testing.T) {
 					t.Fatalf("the upload sent once more failed: %v", err)
 				}
 				countsForward(t, reports, len(file), new(len(file)))
-				sentTwiceWithOneKey(t, gateway)
+				sentTwice(t, gateway, upload.keyed)
 				counted.releasedAll(t, 2)
 				if said := failures(); len(said) != 0 {
 					t.Errorf("the failure stream said %v of an upload that was made", said)
@@ -496,7 +536,7 @@ func listening(t *testing.T, url string, refresher xynolog.TokenRefresher) (*xyn
 }
 
 // An upload whose credential is refused is sent again once, with the key it
-// was first sent with and the renewed token, its source opened again, and
+// was first sent with, or none, and the renewed token, its source opened again, and
 // what it reports of its bytes goes only forward. One refused again with the
 // renewed token fails, reported once.
 func TestAnUploadWhoseCredentialIsRefusedIsSentAgainWithTheRenewedOne(t *testing.T) {
@@ -511,7 +551,7 @@ func TestAnUploadWhoseCredentialIsRefusedIsSentAgainWithTheRenewedOne(t *testing
 				t.Fatalf("the upload sent with a renewed credential failed: %v", err)
 			}
 			countsForward(t, reports, len(file), new(len(file)))
-			sentTwiceWithOneKey(t, gateway)
+			sentTwice(t, gateway, upload.keyed)
 			if tokens := gateway.stating("Authorization"); !slices.Equal(tokens, []string{"Bearer a-token", "Bearer renewed"}) {
 				t.Errorf("the attempts carried %q, want the token, then the renewed one", tokens)
 			}
@@ -528,8 +568,77 @@ func TestAnUploadWhoseCredentialIsRefusedIsSentAgainWithTheRenewedOne(t *testing
 			if !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeUnauthorized {
 				t.Errorf("the upload failed with %v, want the code %q", err, api.TransportErrorCodeUnauthorized)
 			}
-			sentTwiceWithOneKey(t, gateway)
+			sentTwice(t, gateway, upload.keyed)
 			if said := failures(); len(said) != 1 || said[0] != refused {
+				t.Errorf("the failure stream said %v, want the upload's own failure, once", said)
+			}
+		})
+	}
+}
+
+// A message's path names it, so it carries no key and is sent again all the
+// same: after a status that promises recovery, and with a renewed credential,
+// the same fields and bytes to the same turn, its source opened for each.
+func TestAMessageCarriesNoKeyAndIsSentAgainToItsTurn(t *testing.T) {
+	gateway := newUploadGateway(t, refuse(http.StatusServiceUnavailable), refuse(http.StatusUnauthorized), create)
+	content, failures := listening(t, gateway.URL, renewing{"renewed"})
+	answer := []byte("It begins in the hills.")
+	var counted countedSource
+	upload := content.PutMessage(context.Background(), conversationIdOf(t, "c-1"), turnIdOf(t, "t-1"), aMessage(t, counted.source(answer, true)))
+	reports := reported(t, upload)
+	made, err := waitFor(t, upload)
+	if err != nil {
+		t.Fatalf("the message sent a third time failed: %v", err)
+	}
+	if made.ResourceId.String() != "res-1" {
+		t.Errorf("the message is %q", made.ResourceId)
+	}
+	countsForward(t, reports, len(answer), new(len(answer)))
+	keys, bodies := gateway.sent()
+	if want := []string{"", "", ""}; !slices.Equal(keys, want) {
+		t.Fatalf("the message was sent with the Idempotency-Keys %q, want three sendings with none", keys)
+	}
+	if to := "PUT /conversations/c-1/turns/t-1"; !slices.Equal(gateway.asked, []string{to, to, to}) {
+		t.Errorf("the message was sent as %q", gateway.asked)
+	}
+	if !bytes.Contains(bodies[0], answer) || !bytes.Equal(bodies[1], bodies[0]) || !bytes.Equal(bodies[2], bodies[0]) {
+		t.Errorf("the message was sent as\n%s\n%s\n%s", bodies[0], bodies[1], bodies[2])
+	}
+	if tokens := gateway.stating("Authorization"); !slices.Equal(tokens, []string{"Bearer a-token", "Bearer a-token", "Bearer renewed"}) {
+		t.Errorf("the message was sent with %q", tokens)
+	}
+	counted.releasedAll(t, 3)
+	if said := failures(); len(said) != 0 {
+		t.Errorf("the failure stream said %v of a message that was made", said)
+	}
+}
+
+// A text a model is given is neither keyed nor put, so the client does not
+// send it again when it cannot tell whether it arrived. A refused credential
+// says it did not (TestAnUploadWhoseCredentialIsRefusedIsSentAgainWithTheRenewedOne).
+func TestAGivenTextIsNotSentAgainWhenItMayHaveArrived(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		answer func(http.ResponseWriter, *http.Request)
+		status int
+	}{{"answered 503", refuse(http.StatusServiceUnavailable), http.StatusServiceUnavailable}, {"unanswered", hangUp(t), 0}} {
+		t.Run(c.name, func(t *testing.T) {
+			gateway := newUploadGateway(t, c.answer)
+			content, failures := listening(t, gateway.URL, nil)
+			var counted countedSource
+			_, err := waitFor(t, content.PutGivenText(context.Background(), api.PutGivenTextRequest{MadeAs: api.GivenTextKindInstructions, File: counted.source([]byte("Answer in one sentence."), true)}))
+			var failed *xynolog.TransportError
+			if !errors.As(err, &failed) || failed.Code != api.TransportErrorCodeUnavailable {
+				t.Fatalf("the given text failed with %v, want the code %q", err, api.TransportErrorCodeUnavailable)
+			}
+			if status, answered := failed.Status(); status != c.status || answered != (c.status != 0) {
+				t.Errorf("the failure's status is %d (%v), want %d", status, answered, c.status)
+			}
+			if keys, _ := gateway.sent(); !slices.Equal(keys, []string{""}) {
+				t.Errorf("the given text was sent with the Idempotency-Keys %q, want one sending with none", keys)
+			}
+			counted.releasedAll(t, 1)
+			if said := failures(); len(said) != 1 || said[0] != failed {
 				t.Errorf("the failure stream said %v, want the upload's own failure, once", said)
 			}
 		})
@@ -601,7 +710,7 @@ func TestAnUploadIsSentOnceMoreAtMost(t *testing.T) {
 	if !errors.As(err, &unanswered) || unanswered.Code != api.TransportErrorCodeUnavailable {
 		t.Errorf("the upload failed with %v, want it unavailable", err)
 	}
-	sentTwiceWithOneKey(t, gateway)
+	sentTwice(t, gateway, true)
 }
 
 // An upload whose source states no length is sent with none, and says nothing
@@ -657,7 +766,7 @@ func TestAnUploadWhoseSourceStatesNoLengthOpensItAgainToBeSentOnceMore(t *testin
 	if created.ResourceId.String() != "res-1" {
 		t.Errorf("the upload created %q", created.ResourceId)
 	}
-	sentTwiceWithOneKey(t, gateway)
+	sentTwice(t, gateway, true)
 	if _, bodies := gateway.sent(); !bytes.Contains(bodies[1], content) {
 		t.Error("the upload sent once more does not carry every byte of its source")
 	}
@@ -1018,7 +1127,7 @@ func TestAHeldFileIsSentWholeWithItsSizeAndReadAgainWhenSentOnceMore(t *testing.
 	if _, err := waitFor(t, upload); err != nil {
 		t.Fatalf("the held file's upload failed: %v", err)
 	}
-	sentTwiceWithOneKey(t, gateway)
+	sentTwice(t, gateway, true)
 	_, bodies := gateway.sent()
 	for i, body := range bodies {
 		if !bytes.Contains(body, content) {
@@ -1373,7 +1482,8 @@ func TestAnUploadCancelledWhileItsConnectionIsStalledReleasesItsOpening(t *testi
 // Idempotency-Key and can make its body again. The SDK's own resends are the
 // only ones (TRANSPORT-CONTRACT § Failures). Over a connection a first answer
 // left open, a read the gateway never answers reaches it twice, an emit as
-// many times as its budget allows, and an upload twice.
+// many times as its budget allows, an upload or a message twice, and a given
+// text once.
 func TestARequestTheGatewayNeverAnswersReachesItOnlyAsOftenAsTheSDKSendsIt(t *testing.T) {
 	timing := xynolog.DefaultTransportTiming()
 	timing.EmitRetry = api.RetryBudget{Attempts: 2, InitialDelayMs: 1, MaxDelayMs: 1}
@@ -1399,6 +1509,14 @@ func TestARequestTheGatewayNeverAnswersReachesItOnlyAsOftenAsTheSDKSendsIt(t *te
 			_, err := xynolog.NewHTTPContentTransport(transport).PutBinary(ctx, anUpload()).Wait(ctx)
 			return err
 		}, 2},
+		{"a message", "PUT /conversations/c-1/turns/t-1", func(ctx context.Context, transport *xynolog.HTTPTransport) error {
+			_, err := xynolog.NewHTTPContentTransport(transport).PutMessage(ctx, conversationIdOf(t, "c-1"), turnIdOf(t, "t-1"), aMessage(t, api.ByteSourceOf([]byte("It begins in the hills.")))).Wait(ctx)
+			return err
+		}, 2},
+		{"a given text", "POST /given-texts", func(ctx context.Context, transport *xynolog.HTTPTransport) error {
+			_, err := xynolog.NewHTTPContentTransport(transport).PutGivenText(ctx, api.PutGivenTextRequest{MadeAs: api.GivenTextKindInstructions, File: api.ByteSourceOf([]byte("Answer in one sentence."))}).Wait(ctx)
+			return err
+		}, 1},
 	} {
 		t.Run(row.why, func(t *testing.T) {
 			var mu sync.Mutex

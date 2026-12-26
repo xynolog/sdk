@@ -22,7 +22,10 @@ import okio.BufferedSink
 import xynolog.bus.BusLog
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
 import xynolog.identity.encodeUriComponent
 import xynolog.telemetry.Telemetry
 import xynolog.telemetry.callersTrace
@@ -34,12 +37,18 @@ import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.Binary
 import xynolog.types.ByteSource
+import xynolog.types.Conversation
+import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
+import xynolog.types.GivenTextUpload
 import xynolog.types.Instrument
+import xynolog.types.MessageUpload
 import xynolog.types.Opening
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.RepresentationFields
 import xynolog.types.ResourceOrigin
@@ -64,6 +73,15 @@ import java.util.concurrent.atomic.AtomicReference
 /** Where the route reads a resource: its `{id}`, the id as it is, which the rule an id is held to keeps a segment. */
 private fun GatewayRoute.pathOf(resourceId: ResourceId): String = path.replace("{id}", resourceId.value)
 
+/** Where the route is of a conversation: its `{conversationId}`, as it is. */
+private fun GatewayRoute.pathOf(conversationId: ConversationId): String = path.replace("{conversationId}", conversationId.value)
+
+/** Where the route is of a turn: its conversation's `{conversationId}` and its own `{turnId}`, as they are. */
+private fun GatewayRoute.pathOf(conversationId: ConversationId, turnId: TurnId): String = pathOf(conversationId).replace("{turnId}", turnId.value)
+
+/** Where the route is of a run: its conversation's `{conversationId}` and its own `{runId}`, as they are. */
+private fun GatewayRoute.pathOf(conversationId: ConversationId, runId: RunId): String = pathOf(conversationId).replace("{runId}", runId.value)
+
 /** `text` as a part's header states it: what would end the value, or the line, written as `%XX`. */
 private fun quoted(text: String): String = text.replace("\"", "%22").replace("\r", "%0D").replace("\n", "%0A")
 
@@ -79,6 +97,9 @@ private fun partOf(name: String, request: PutRepresentationRequest): FilePart =
 
 /** What a file was made with, as the field that states it holds it. */
 private fun textOf(instrument: List<Instrument>): String = wireText(ListSerializer(Instrument.serializer()), instrument)
+
+/** The fields of `form`, one of the spec's: each member it states but `file`, whose bytes are sent as a part of their own. */
+private fun <T> fieldsBeside(file: String, serializer: KSerializer<T>, form: T): JsonObject = JsonObject(wireJson.encodeToJsonElement(serializer, form).jsonObject - file)
 
 /** What an upload states of a file it adds to a resource. */
 private fun fieldsOf(request: PutRepresentationRequest): RepresentationFields = RepresentationFields(
@@ -113,7 +134,7 @@ private fun formOf(request: PutBinaryRequest, unreleased: (Throwable) -> Unit): 
         archiveOriginal = request.archiveOriginal?.toString(),
     )
     return Form(
-        JsonObject(wireJson.encodeToJsonElement(ResourceUpload.serializer(), form).jsonObject - ResourceUploadField.File.wire),
+        fieldsBeside(ResourceUploadField.File.wire, ResourceUpload.serializer(), form),
         listOf(FilePart(ResourceUploadField.File.wire, request.name, request.format, request.file)) + further.map { partOf(ResourceUploadField.Representation.wire, it) },
         unreleased,
     )
@@ -124,6 +145,31 @@ private fun formOf(request: PutRepresentationRequest, unreleased: (Throwable) ->
     Form(
         wireJson.encodeToJsonElement(RepresentationFields.serializer(), fieldsOf(request)).jsonObject,
         listOf(partOf(RepresentationUploadField.File.wire, request)),
+        unreleased,
+    )
+
+/** The form of [UPLOAD_MESSAGE]: what is stated of the turn, and the message as the part [MessageUploadField.File], under its name. */
+private fun formOf(request: PutMessageRequest, unreleased: (Throwable) -> Unit): Form {
+    val form = MessageUpload(
+        name = request.name,
+        file = Binary(ByteArray(0)),
+        format = request.format,
+        priorTurnId = request.priorTurnId,
+        runId = request.runId,
+        instrument = request.instrument?.let(::textOf),
+    )
+    return Form(
+        fieldsBeside(MessageUploadField.File.wire, MessageUpload.serializer(), form),
+        listOf(FilePart(MessageUploadField.File.wire, request.name, request.format, request.file)),
+        unreleased,
+    )
+}
+
+/** The form of [UPLOAD_GIVEN_TEXT]: which text it is, and the text as the part [GivenTextUploadField.File]. The upload gives the text no name, so its filename is which text it is. */
+private fun formOf(request: PutGivenTextRequest, unreleased: (Throwable) -> Unit): Form =
+    Form(
+        fieldsBeside(GivenTextUploadField.File.wire, GivenTextUpload.serializer(), GivenTextUpload(madeAs = request.madeAs, file = Binary(ByteArray(0)))),
+        listOf(FilePart(GivenTextUploadField.File.wire, request.madeAs.value, givenTextFormat(request.madeAs), request.file)),
         unreleased,
     )
 
@@ -288,6 +334,14 @@ private fun asked(resourceId: ResourceId, checksum: String?, part: String?): Jso
     },
 )
 
+/** What a read of a conversation asks, as its bus log line shows it: the conversation, and which run over it when it is a run that is read. */
+private fun asked(conversationId: ConversationId, runId: RunId?): JsonObject = JsonObject(
+    buildMap {
+        put("conversationId", JsonPrimitive(conversationId.value))
+        runId?.let { put("runId", JsonPrimitive(it.value)) }
+    },
+)
+
 /** Content over the gateway an `HttpTransport` speaks to: its work runs on the transport's context. */
 public class HttpContentTransport(private val transport: HttpTransport) : ContentTransport {
     private val exchange = transport.exchange
@@ -319,6 +373,30 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
         mapOf("resourceId" to resourceId.value, "format" to request.format, "rel" to request.rel.value, "storageUri" to request.storageUri),
     ) { resourceId }
 
+    @JvmExposeBoxed
+    override fun putMessage(conversationId: ConversationId, turnId: TurnId, request: PutMessageRequest): Upload<CreateResourceResponse> = upload(
+        UPLOAD_MESSAGE,
+        UPLOAD_MESSAGE.pathOf(conversationId, turnId),
+        UPLOAD_MESSAGE_SENDS,
+        CreateResourceResponse.serializer(),
+        formOf(request, ::unreleased),
+        request.format,
+        mapOf("conversationId" to conversationId.value, "turnId" to turnId.value, "name" to request.name, "format" to request.format),
+    ) { it.resourceId }
+
+    override fun putGivenText(request: PutGivenTextRequest): Upload<CreateResourceResponse> {
+        val format = givenTextFormat(request.madeAs)
+        return upload(
+            UPLOAD_GIVEN_TEXT,
+            UPLOAD_GIVEN_TEXT.path,
+            UPLOAD_GIVEN_TEXT_SENDS,
+            CreateResourceResponse.serializer(),
+            formOf(request, ::unreleased),
+            format,
+            mapOf("madeAs" to request.madeAs.value, "format" to format),
+        ) { it.resourceId }
+    }
+
     /**
      * Send `form` to `path`, as every upload is sent. `format` is the media
      * type its span states, `described` what its bus log line shows of it
@@ -334,8 +412,8 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
         described: Map<String, String>,
         resourceOf: (T) -> ResourceId,
     ): Upload<T> {
-        // The upload's own name, the same on every attempt at it.
-        val key = UUID.randomUUID().toString()
+        // The upload's own name, the same on every attempt at it, where its route takes one.
+        val key = if (route.keyed) mapOf(REQUEST_HEADER_IDEMPOTENCY_KEY to UUID.randomUUID().toString()) else emptyMap()
         val progress = Channel<UploadProgress>(Channel.UNLIMITED)
         var said = -1L
         val report = { sent: Long, of: Long? ->
@@ -364,7 +442,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
                         answers,
                         route.method,
                         path,
-                        headers = mapOf("Content-Type" to "$sends; boundary=${form.boundary}", REQUEST_HEADER_IDEMPOTENCY_KEY to key),
+                        headers = mapOf("Content-Type" to "$sends; boundary=${form.boundary}") + key,
                         body = { form.body(report) },
                         atLength = true,
                     )
@@ -461,6 +539,23 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
 
     @JvmExposeBoxed
     override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = scope.futureOf { getAnchoredText(resourceId) }
+
+    override suspend fun getConversation(conversationId: ConversationId): Conversation {
+        BusLog.line(ServiceTelemetryLogLinesBusOpsItem.GET, "content", asked(conversationId, null), null, null, Telemetry.active())
+        return exchange.answer(Conversation.serializer(), GET_CONVERSATION.method, GET_CONVERSATION.pathOf(conversationId))
+    }
+
+    @JvmExposeBoxed
+    override fun getConversationFuture(conversationId: ConversationId): CompletableFuture<Conversation> = scope.futureOf { getConversation(conversationId) }
+
+    override suspend fun getConversationRun(conversationId: ConversationId, runId: RunId): ConversationRunDetail {
+        BusLog.line(ServiceTelemetryLogLinesBusOpsItem.GET, "content", asked(conversationId, runId), null, null, Telemetry.active())
+        return exchange.answer(ConversationRunDetail.serializer(), GET_CONVERSATION_RUN.method, GET_CONVERSATION_RUN.pathOf(conversationId, runId))
+    }
+
+    @JvmExposeBoxed
+    override fun getConversationRunFuture(conversationId: ConversationId, runId: RunId): CompletableFuture<ConversationRunDetail> =
+        scope.futureOf { getConversationRun(conversationId, runId) }
 
     override fun close(): Unit = scope.cancel()
 }

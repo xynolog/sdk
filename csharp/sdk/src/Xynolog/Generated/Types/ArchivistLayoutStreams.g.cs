@@ -10,4 +10,5 @@ public sealed record ArchivistLayoutStreams
     [global::Xynolog.Serialization.Wire("resource")] public required global::Xynolog.Types.ArchivistLayoutStreamsResource Resource { get; init; }
     [global::Xynolog.Serialization.Wire("vocabulary")] public required global::Xynolog.Types.ArchivistLayoutStreamsVocabulary Vocabulary { get; init; }
     [global::Xynolog.Serialization.Wire("principal")] public required global::Xynolog.Types.ArchivistLayoutStreamsPrincipal Principal { get; init; }
+    [global::Xynolog.Serialization.Wire("conversation")] public required global::Xynolog.Types.ArchivistLayoutStreamsConversation Conversation { get; init; }
 }

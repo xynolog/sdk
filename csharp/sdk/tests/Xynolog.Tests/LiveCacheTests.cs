@@ -29,6 +29,9 @@ public sealed partial class TransportTests
     [InlineData("browse", "tagSchemas")]
     [InlineData("browse", "engines")]
     [InlineData("browse", "events")]
+    [InlineData("browse", "conversations")]
+    [InlineData("browse", "conversation")]
+    [InlineData("browse", "conversationRun")]
     [InlineData("gather", "referencedBy")]
     [InlineData("match", "resources")]
     public async Task LiveQueriesFollowTheirSurfaceCases(string space, string method)
@@ -64,6 +67,24 @@ public sealed partial class TransportTests
             Assert.False(server.Emits.Reader.TryPeek(out _));
             var value = await cached.FreshAsync(deadline.Token);
             await ExpectRequestAsync(server, row, example, deadline.Token);
+            return value;
+        }
+
+        // A query read as content is: over no bus, and once for all who observe it.
+        async Task<T> VerifyReadAsync<T>(Func<Cached<T>> query, string path, string answer)
+        {
+            var reads = 0;
+            server.Other = (request, _) =>
+            {
+                Assert.Equal((HttpMethod.Get, path), (request.Method, request.RequestUri?.AbsolutePath));
+                reads++;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(answer) });
+            };
+            var cached = query();
+            Assert.Same(cached, query());
+            Assert.Equal(0, reads);
+            var value = await cached.FreshAsync(deadline.Token);
+            Assert.Equal(1, reads);
             return value;
         }
 
@@ -127,6 +148,26 @@ public sealed partial class TransportTests
                     Assert.Empty(await VerifyAsync(() => client.Browse.Events(args.GetProperty("resourceId").Deserialize<ResourceId>()),
                         BusOperations.BrowseEventsRequested.Result.Name, new { response = new GetEventsResponse { Events = [], ResourceId = resource, Total = 0 } }, example));
                     break;
+                case ("browse", "conversations"):
+                    var talks = await VerifyAsync(() => args.TryGetProperty("filters", out var asked)
+                            ? client.Browse.Conversations(Required<BrowseConversationsRequest>(asked))
+                            : client.Browse.Conversations(),
+                        BusOperations.BrowseConversationsRequested.Result.Name,
+                        new { response = new ListConversationsResponse { Conversations = [], Total = 0, Offset = 0, Limit = 50 } }, example);
+                    Assert.Empty(talks.Conversations);
+                    break;
+                case ("browse", "conversation"):
+                    var talk = args.GetProperty("conversationId").Deserialize<ConversationId>();
+                    Assert.Equal("Where the river begins", (await VerifyReadAsync(() => client.Browse.Conversation(talk),
+                        "/conversations/" + Text(example.Sends, "conversationId"),
+                        ConversationAnswer)).Title);
+                    break;
+                case ("browse", "conversationRun"):
+                    var (inTalk, run) = (args.GetProperty("conversationId").Deserialize<ConversationId>(), args.GetProperty("runId").Deserialize<RunId>());
+                    Assert.Equal(run, (await VerifyReadAsync(() => client.Browse.ConversationRun(inTalk, run),
+                        "/conversations/" + Text(example.Sends, "conversationId") + "/runs/" + Text(example.Sends, "runId"),
+                        ConversationRunAnswer)).Run.RunId);
+                    break;
                 case ("gather", "referencedBy"):
                     var referring = await VerifyAsync(() => client.Gather.ReferencedBy(args.GetProperty("resourceId").Deserialize<ResourceId>(),
                             args.TryGetProperty("filters", out var paged) ? Required<ReferencedByFilters>(paged) : null),
@@ -153,7 +194,7 @@ public sealed partial class TransportTests
     public void TheRefreshTableStatesOnlyWhatTheLiveCacheReads()
     {
         string[] rowMembers = ["on", "stream", "when", "reach", "names", "carries", "refetches", "writes", "removes", "docs"];
-        string[] namedSlots = ["resource", "annotation"];
+        string[] namedSlots = ["resource", "annotation", "conversation", "run"];
         Assert.Subset(rowMembers.ToHashSet(StringComparer.Ordinal),
             WireMembers<ClientRefreshRefreshItemOn>().Concat(WireMembers<ClientRefreshRefreshItemStream>()).ToHashSet(StringComparer.Ordinal));
         Assert.Subset(namedSlots.ToHashSet(StringComparer.Ordinal), WireMembers<ClientRefreshRefreshItemOnNames>().ToHashSet(StringComparer.Ordinal));
@@ -181,6 +222,9 @@ public sealed partial class TransportTests
             ["annotation"] = nameof(LiveQueries.Annotation),
             ["events"] = nameof(LiveQueries.Events),
             ["referencedBy"] = nameof(LiveQueries.ReferencedBy),
+            ["conversations"] = nameof(LiveQueries.Conversations),
+            ["conversation"] = nameof(LiveQueries.Conversation),
+            ["conversationRun"] = nameof(LiveQueries.ConversationRun),
             ["resources"] = nameof(LiveQueries.Resources),
             ["matchedResources"] = nameof(LiveQueries.MatchedResources),
             ["entityTypes"] = nameof(LiveQueries.EntityTypes),

@@ -1,6 +1,6 @@
 package xynolog
 
-// A client of one knowledge base: its eleven namespaces over a transport, the
+// A client of one knowledge base: its twelve namespaces over a transport, the
 // bytes that never ride the bus, and the gateway's own answers.
 
 import (
@@ -64,8 +64,8 @@ type Client struct {
 	Frame FrameNamespace
 	// Browse is reads, and this viewer's own signals.
 	Browse BrowseNamespace
-	// Mark is annotations, a resource's own metadata, and the annotating of
-	// a resource delegated as a job.
+	// Mark is annotations, a resource's own metadata, the name of a
+	// conversation, and the annotating of a resource delegated as a job.
 	Mark MarkNamespace
 	// Bind is linking a reference to what it refers to.
 	Bind BindNamespace
@@ -75,13 +75,15 @@ type Client struct {
 	// Match is searching: for what a reference could refer to, and for
 	// resources by text.
 	Match MatchNamespace
-	// Yield is creating resources.
+	// Yield is creating resources, and adding a turn to a conversation.
 	Yield YieldNamespace
 	// Beckon is attention: driving the other participants' viewers.
 	Beckon BeckonNamespace
 	// Job is jobs: their lifecycle, their status, the list of those the queue
 	// has, their cancellation, and a worker's claiming of them.
 	Job JobNamespace
+	// Conversation is what is recorded of a model run over a conversation.
+	Conversation ConversationNamespace
 	// Auth is the gateway's view of who is signed in.
 	Auth AuthNamespace
 	// System is what the knowledge base says about itself.
@@ -111,23 +113,24 @@ func NewClient(config ClientConfig) *Client {
 	keeping := newRefresher(l, queries)
 	keeping.start()
 	return &Client{
-		Transport: config.Transport,
-		Bus:       own,
-		Wire:      wire,
-		Frame:     &frameNamespace{links: l},
-		Browse:    &browseNamespace{links: l, content: config.Content, live: queries},
-		Mark:      &markNamespace{links: l},
-		Bind:      &bindNamespace{links: l},
-		Gather:    &gatherNamespace{links: l, live: queries},
-		Match:     &matchNamespace{links: l, live: queries},
-		Yield:     &yieldNamespace{links: l, content: config.Content},
-		Beckon:    &beckonNamespace{links: l},
-		Job:       &jobNamespace{links: l},
-		Auth:      &authNamespace{gateway: config.Gateway},
-		System:    &systemNamespace{gateway: config.Gateway},
-		links:     l,
-		live:      queries,
-		refresher: keeping,
+		Transport:    config.Transport,
+		Bus:          own,
+		Wire:         wire,
+		Frame:        &frameNamespace{links: l},
+		Browse:       &browseNamespace{links: l, content: config.Content, live: queries},
+		Mark:         &markNamespace{links: l},
+		Bind:         &bindNamespace{links: l},
+		Gather:       &gatherNamespace{links: l, live: queries},
+		Match:        &matchNamespace{links: l, live: queries},
+		Yield:        &yieldNamespace{links: l, content: config.Content},
+		Beckon:       &beckonNamespace{links: l},
+		Job:          &jobNamespace{links: l},
+		Conversation: &conversationNamespace{links: l},
+		Auth:         &authNamespace{gateway: config.Gateway},
+		System:       &systemNamespace{gateway: config.Gateway},
+		links:        l,
+		live:         queries,
+		refresher:    keeping,
 	}
 }
 

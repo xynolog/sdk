@@ -2,8 +2,8 @@
 //! protocol/specs/src/client/refresh.json, the table every SDK applies: a row per
 //! trigger, saying which live queries it asks again for (`refetches`), which
 //! it writes with the value the event carries (`writes`), and which it ends,
-//! their entity being gone (`removes`); and where in the event its resource,
-//! its annotation and the value it carries are (`names`, `carries`). A client
+//! their entity being gone (`removes`); and where in the event what it names
+//! and the value it carries are (`names`, `carries`). A client
 //! applies it to the queries of its `browse`, `gather` and `match_`
 //! namespaces, and states for itself only which namespace answers each query.
 
@@ -33,6 +33,11 @@ pub struct RefreshNames {
     pub resource: Option<&'static [&'static str]>,
     /// The way to the annotation the event names, an `AnnotationId`.
     pub annotation: Option<&'static [&'static str]>,
+    /// The way to the conversation the event names, a `ConversationId`.
+    pub conversation: Option<&'static [&'static str]>,
+    /// The way to the run the event names, a `RunId`: one of that
+    /// conversation's.
+    pub run: Option<&'static [&'static str]>,
 }
 
 /// What one trigger does to the cache.

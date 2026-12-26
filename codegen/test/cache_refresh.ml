@@ -61,11 +61,19 @@ let shapes =
           ("resourceId", Shape.Ref "ResourceId");
           ("annotationId", Shape.Ref "AnnotationId");
           ("annotation", Shape.Ref "Annotation");
+          ("conversationId", Shape.Ref "ConversationId");
+          ("runId", Shape.Ref "RunId");
           ("payload", object_of []);
           ("plain", object_of []);
         ] );
     ("Annotation", object_of [ ("id", Shape.Ref "AnnotationId") ]);
     ("Payload", object_of [ ("annotationId", Shape.Ref "AnnotationId") ]);
+    ( "Told",
+      object_of
+        [
+          ("conversationId", Shape.Ref "ConversationId");
+          ("runId", Shape.Ref "RunId");
+        ] );
     ("Wrapped", Shape.Shape { Shape.empty with all_of = [ Shape.Ref "Event" ] });
     ( "Restated",
       Shape.Shape
@@ -99,6 +107,7 @@ let context =
         ( "demo:added",
           channel ~payload:"Payload" ~stream:Vocabulary ~scoped:true () );
         ("demo:named", channel ~payload:"Payload" ~stream:Principal ());
+        ("demo:told", channel ~payload:"Told" ~stream:Conversation ());
         ("demo:wrapped", channel ~event:"Wrapped" ());
         ("demo:restated", channel ~event:"Restated" ());
         ("bus:resume-gap", channel ~passing:true ());
@@ -125,7 +134,8 @@ let query ?per ?asks ?reads ?(persisted = false) ?(docs = "Docs.") ~value name :
       Reads { R.name; per; reads; persisted; value = { ref = value }; docs }
   | Some _, Some _ | None, None -> invalid_arg "a query asks or reads"
 
-let names ?resource ?annotation () = { R.resource; annotation }
+let names ?resource ?annotation ?conversation ?run () =
+  { R.resource; annotation; conversation; run }
 
 (* A row on the channel [on]. *)
 let row ?when_ ?reach ?names ?carries ?refetches ?writes ?removes
@@ -196,13 +206,7 @@ let rec value_type : Table.value_type -> string = function
   | List t -> "[" ^ value_type t ^ "]"
   | Text -> "text"
 
-let per : Tables.Client_refresh.per option -> string = function
-  | Some Resource -> "resource"
-  | Some Annotation -> "annotation"
-  | Some Filters -> "filters"
-  | Some Resource_filters -> "resource-filters"
-  | None -> "whole"
-
+let per = Option.fold ~none:"whole" ~some:R.per_value
 let way = function None -> "-" | Some names -> String.concat "." names
 
 let row_summary (r : Table.row) =
@@ -213,8 +217,7 @@ let row_summary (r : Table.row) =
       | Some Unenriched -> "unenriched"
       | None -> "-");
       (match r.reach with Subject -> "subject" | Held -> "held");
-      way r.resource;
-      way r.annotation;
+      String.concat " " (List.map (fun (_, w) -> way w) r.names);
       way r.carries;
       String.concat "," r.refetches;
       String.concat "," r.writes;
@@ -363,6 +366,19 @@ let values =
             ../components/schemas/Thing.json#/properties/count, which is of no \
             type the writers write: a component, a list of one, or text";
          ]);
+    case "a persisted query per conversation, or per run, is refused" (fun () ->
+        List.iter
+          (fun per ->
+            refuses
+              (query_value ~per ~persisted:true "#/properties/items")
+              [
+                Printf.sprintf
+                  "/queries/0/persisted: is true of a query per %s, which is \
+                   not kept"
+                  (R.per_value per);
+              ]
+              ())
+          [ R.Conversation; R.Conversation_run ]);
     case "a persisted value that is all its holder requires" (fun () ->
         ignore (derived (query_value ~persisted:true "#/properties/items")));
     case "a persisted value that is not all its holder requires is refused"
@@ -459,22 +475,22 @@ let the_rows =
           "triggers"
           [
             ( "reopened",
-              ("reopened", ("Docs.", [ "- held - - - thing,names  " ])) );
+              ("reopened", ("Docs.", [ "- held - - - - - thing,names  " ])) );
             ( "unreadable",
-              ("unreadable", ("Docs.", [ "- held - - - thing,items,names  " ]))
-            );
+              ( "unreadable",
+                ("Docs.", [ "- held - - - - - thing,items,names  " ]) ) );
             ( "demo:changed",
               ( "scoped channel",
                 ( "enriched: It changed, and says how. unenriched: It changed.",
                   [
-                    "enriched subject resourceId annotation.id annotation \
+                    "enriched subject resourceId annotation.id - - annotation \
                      thing items ";
-                    "unenriched subject resourceId payload.annotationId - \
+                    "unenriched subject resourceId payload.annotationId - - - \
                      items,thing  ";
                   ] ) ) );
             ( "demo:said",
-              ("channel", ("Something was said.", [ "- subject - - - names  " ]))
-            );
+              ( "channel",
+                ("Something was said.", [ "- subject - - - - - names  " ]) ) );
           ]
           (List.map
              (fun t ->
@@ -653,6 +669,50 @@ let the_rows =
             demo:added is in no resource's stream";
            "/refresh/6/names/resource: names a resource, and the registry says \
             demo:named is in no resource's stream";
+         ]);
+    case "a resource named by an event of a conversation is refused"
+      (refuses
+         (table
+            (rows
+            @ [
+                row "demo:told"
+                  ~names:(names ~resource:"resourceId" ())
+                  ~refetches:[ "thing" ];
+              ]))
+         [
+           "/refresh/5/names/resource: names a resource, and the registry says \
+            demo:told is in no resource's stream";
+         ]);
+    case "a conversation named by an event of none is refused"
+      (refuses
+         (table
+            (rows
+            @ [
+                row "demo:added"
+                  ~names:(names ~conversation:"conversationId" ())
+                  ~refetches:[ "thing" ];
+                row "demo:named"
+                  ~names:(names ~conversation:"conversationId" ~run:"runId" ())
+                  ~refetches:[ "thing" ];
+              ]))
+         [
+           "/refresh/5/names/conversation: names a conversation, and the \
+            registry says demo:added is in no conversation's stream";
+           "/refresh/6/names/conversation: names a conversation, and the \
+            registry says demo:named is in no conversation's stream";
+         ]);
+    case "a run named without its conversation is refused"
+      (refuses
+         (table
+            (rows
+            @ [
+                row "demo:told"
+                  ~names:(names ~run:"payload.runId" ())
+                  ~refetches:[ "thing" ];
+              ]))
+         [
+           "/refresh/5/names/run: names a run, and not the conversation it is \
+            of";
          ]);
     case "a carried value that is no Annotation is refused"
       (refuses
@@ -835,38 +895,42 @@ let python_wrapped =
    value resource client scope reply remove query cache key scope subject \
    value frame reply annotation held a closes it."
 
-let written =
-  derived
-    (table
-       ~queries:
-         [
-           query "thing" ~per:R.Resource ~asks:"demo:get-requested"
-             ~persisted:true ~value:thing ~docs:go_wrapped;
-           query "items" ~per:R.Resource ~reads:"GET /things"
-             ~value:(thing ^ "#/properties/items")
-             ~docs:python_wrapped;
-           query "names" ~asks:"demo:get-requested"
-             ~value:(thing ^ "#/properties/inner/properties/names")
-             ~docs:"Names.";
-           query "deep" ~per:R.Annotation ~asks:"demo:get-requested"
-             ~persisted:true
-             ~value:(thing ^ "#/properties/items")
-             ~docs:"Deep.";
-           query "labels" ~per:R.Filters ~asks:"demo:get-requested"
-             ~value:(thing ^ "#/properties/loose/properties/deep")
-             ~docs:"Labels.";
-         ]
-       [
-         reopened;
-         unreadable;
-         enriched;
-         row "demo:changed" ~when_:R.Unenriched
-           ~names:
-             (names ~resource:"resourceId" ~annotation:"payload.annotationId" ())
-           ~refetches:[ "items"; "thing" ] ~removes:[ "names" ]
-           ~docs:"It changed.";
-         row "demo:said" ~refetches:[ "names" ] ~docs:"Something */ was said.";
-       ])
+let stated =
+  table
+    ~queries:
+      [
+        query "thing" ~per:R.Resource ~asks:"demo:get-requested" ~persisted:true
+          ~value:thing ~docs:go_wrapped;
+        query "items" ~per:R.Resource ~reads:"GET /things"
+          ~value:(thing ^ "#/properties/items")
+          ~docs:python_wrapped;
+        query "names" ~asks:"demo:get-requested"
+          ~value:(thing ^ "#/properties/inner/properties/names")
+          ~docs:"Names.";
+        query "deep" ~per:R.Annotation ~asks:"demo:get-requested"
+          ~persisted:true
+          ~value:(thing ^ "#/properties/items")
+          ~docs:"Deep.";
+        query "labels" ~per:R.Filters ~asks:"demo:get-requested"
+          ~value:(thing ^ "#/properties/loose/properties/deep")
+          ~docs:"Labels.";
+      ]
+    [
+      reopened;
+      unreadable;
+      enriched;
+      row "demo:changed" ~when_:R.Unenriched
+        ~names:
+          (names ~resource:"resourceId" ~annotation:"payload.annotationId" ())
+        ~refetches:[ "items"; "thing" ] ~removes:[ "names" ] ~docs:"It changed.";
+      row "demo:said" ~refetches:[ "names" ] ~docs:"Something */ was said.";
+      row "demo:told"
+        ~names:
+          (names ~conversation:"payload.conversationId" ~run:"payload.runId" ())
+        ~refetches:[ "names" ] ~docs:"It was told.";
+    ]
+
+let written = derived stated
 
 let writes name (text : Table.t -> string) expected =
   case name (fun () -> Alcotest.(check string) name expected (text written))
@@ -883,6 +947,98 @@ let writers =
       Cache_refresh_texts.live_queries;
   ]
 
+(* The table with the way to what each row names by [word] told apart from
+   every other member's. No row writes or removes: Rust's writer refuses a row
+   that does so to any query but those its SDK reads. *)
+let elsewhere word =
+  let moved = "moved_" ^ word in
+  let names ({ resource; annotation; conversation; run } : R.names) : R.names =
+    let way named =
+      Option.map (fun way -> if named = word then moved else way)
+    in
+    {
+      resource = way "resource" resource;
+      annotation = way "annotation" annotation;
+      conversation = way "conversation" conversation;
+      run = way "run" run;
+    }
+  in
+  let moved_in : R.refresh_item -> R.refresh_item = function
+    | On row -> On { row with names = Option.map names row.names }
+    | Stream _ as row -> row
+  in
+  let derived (r : Table.row) =
+    {
+      r with
+      writes = [];
+      removes = [];
+      names =
+        List.map
+          (fun (named, way) ->
+            ( named,
+              if named = word then Option.map (fun _ -> [ moved ]) way else way
+            ))
+          r.names;
+    }
+  in
+  let trigger (t : Table.trigger) = { t with rows = List.map derived t.rows } in
+  ( moved,
+    { stated with refresh = List.map moved_in stated.refresh },
+    { written with triggers = List.map trigger written.triggers } )
+
+let kotlin_types =
+  Typing.make
+    (Fixture.definitions_at components)
+    ~roots:(List.map (fun (name, _, _) -> name) components)
+    ~identifiers:[] ~value_docs:[]
+
+let swift (t : R.t) =
+  Swift_syntax.print
+    {
+      banner = [];
+      imports = [];
+      decls =
+        List.map
+          (fun d -> (Swift_syntax.Blank, d))
+          (Swift_sdk.Table_decls.cache_refresh t
+             ~channels:(List.map fst context.channels));
+    }
+
+(* Every writer of the rows. C# has none: it reads the table itself, which its
+   typed tables carry whole. *)
+let row_writers : (string * (R.t -> Table.t -> string)) list =
+  let output (file : Output.file) = file.text in
+  [
+    ("Go", fun _ t -> Cache_refresh.Go.text t);
+    ("Python", fun _ t -> Cache_refresh.Python.text t);
+    ("TypeScript", fun _ t -> Cache_refresh.Typescript.text t);
+    ("Haskell", fun _ t -> Cache_refresh.Haskell.text t);
+    ("OCaml", fun stated _ -> output (Cache_refresh.Ocaml.file stated));
+    ( "Kotlin",
+      fun _ t -> output (Cache_refresh.Kotlin.file ~types:kotlin_types t) );
+    ( "Rust",
+      fun stated t ->
+        match Cache_refresh.Rust.files stated t with
+        | Ok files -> String.concat "" (List.map output files)
+        | Error _ -> Alcotest.fail "Rust refused the table" );
+    ("Swift", fun stated _ -> swift stated);
+  ]
+
+let everything_named =
+  List.map
+    (fun (word, _) ->
+      case
+        ("the " ^ word ^ " a row names, in every language")
+        (fun () ->
+          let moved, stated, derived = elsewhere word in
+          List.iter
+            (fun (language, write) ->
+              if not (Fixture.contains ~sub:moved (write stated derived)) then
+                Alcotest.failf "%s says nothing of the %s a row names" language
+                  word)
+            row_writers))
+    Table.named
+
 let () =
   Alcotest.run "cache_refresh"
     [
@@ -890,4 +1046,5 @@ let () =
       ("queries", the_queries);
       ("rows", the_rows);
       ("writers", writers);
+      ("named", everything_named);
     ]

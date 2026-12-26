@@ -17,6 +17,10 @@ import type {
   UserId,
   PrincipalDid,
   KbDid,
+  ConversationId,
+  TurnId,
+  RunId,
+  CallId,
 } from './types';
 import { identifierKind } from './identifier';
 
@@ -79,3 +83,38 @@ export const isKbDid = KB_DID.is;
 
 /** `value` as a `KbDid`. Throws a `TypeError` when the kind's rule refuses it. */
 export const kbDid = KB_DID.of;
+
+const CONVERSATION_ID = identifierKind<ConversationId>(
+  'ConversationId',
+  '^[a-z0-9_-]{1,128}$',
+);
+
+/** Whether `value` is a `ConversationId`: where text enters and what is not an id is an answer, not a fault. */
+export const isConversationId = CONVERSATION_ID.is;
+
+/** `value` as a `ConversationId`. Throws a `TypeError` when the kind's rule refuses it. */
+export const conversationId = CONVERSATION_ID.of;
+
+const TURN_ID = identifierKind<TurnId>('TurnId', '^[A-Za-z0-9_-]{1,128}$');
+
+/** Whether `value` is a `TurnId`: where text enters and what is not an id is an answer, not a fault. */
+export const isTurnId = TURN_ID.is;
+
+/** `value` as a `TurnId`. Throws a `TypeError` when the kind's rule refuses it. */
+export const turnId = TURN_ID.of;
+
+const RUN_ID = identifierKind<RunId>('RunId', '^[A-Za-z0-9_-]{1,128}$');
+
+/** Whether `value` is a `RunId`: where text enters and what is not an id is an answer, not a fault. */
+export const isRunId = RUN_ID.is;
+
+/** `value` as a `RunId`. Throws a `TypeError` when the kind's rule refuses it. */
+export const runId = RUN_ID.of;
+
+const CALL_ID = identifierKind<CallId>('CallId', '^[A-Za-z0-9_-]{1,128}$');
+
+/** Whether `value` is a `CallId`: where text enters and what is not an id is an answer, not a fault. */
+export const isCallId = CALL_ID.is;
+
+/** `value` as a `CallId`. Throws a `TypeError` when the kind's rule refuses it. */
+export const callId = CALL_ID.of;

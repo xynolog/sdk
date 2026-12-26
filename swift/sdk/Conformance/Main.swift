@@ -139,7 +139,8 @@ private actor Driver {
     let supported: Set<String> = [
       "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit",
       "request", "abandon", "put", "upload", "upload-unsized", "upload-held", "resize-held",
-      "put-representation", "get", "get-stream", "graph", "annotations", "anchored-text", "health",
+      "put-representation", "get", "get-stream", "graph", "annotations", "put-message",
+      "put-given-text", "conversation", "conversation-run", "anchored-text", "health",
       "status", "current-user", "media-token", "protected-resource-metadata", "sync",
     ]
     let operations =
@@ -347,6 +348,33 @@ private actor Driver {
     case "anchored-text":
       return try await encoded(
         current().getAnchoredText(args.decoded("resource", as: ResourceId.self)))
+    case "conversation":
+      return try await encoded(
+        current().getConversation(args.decoded("conversation", as: ConversationId.self)))
+    case "conversation-run":
+      return try await encoded(
+        current().getConversationRun(
+          conversation: args.decoded("conversation", as: ConversationId.self),
+          run: args.decoded("run", as: RunId.self)))
+    case "put-message":
+      let upload = try current().putMessage(
+        conversation: args.decoded("conversation", as: ConversationId.self),
+        turn: args.decoded("turn", as: TurnId.self),
+        request: PutMessageRequest(
+          name: args.text("name"), file: byteSourceOf(base64Bytes(args)),
+          format: args.text("format"),
+          priorTurnId: args.optional("priorTurnId", as: TurnId.self),
+          runId: args.optional("runId", as: RunId.self),
+          instrument: args.optional("instrument", as: [Instrument].self)))
+      defer { upload.dispose() }
+      return try await encoded(upload.completed())
+    case "put-given-text":
+      let upload = try current().putGivenText(
+        PutGivenTextRequest(
+          madeAs: args.decoded("madeAs", as: GivenTextKind.self),
+          file: byteSourceOf(base64Bytes(args))))
+      defer { upload.dispose() }
+      return try await encoded(upload.completed())
     case "get", "get-stream":
       let client = try current()
       let resource = try args.decoded("resource", as: ResourceId.self)

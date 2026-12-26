@@ -46,6 +46,23 @@ module type Browse = sig
     Identifiers.Annotation_id.t ->
     Annotation.t Client_core.query
 
+  val conversations :
+    Client_core.t ->
+    ?filters:Browse_conversations_request.t ->
+    unit ->
+    List_conversations_response.t Client_core.query
+
+  val conversation :
+    Client_core.t ->
+    Identifiers.Conversation_id.t ->
+    Conversation.t Client_core.query
+
+  val conversation_run :
+    Client_core.t ->
+    Identifiers.Conversation_id.t ->
+    Identifiers.Run_id.t ->
+    Conversation_run_detail.t Client_core.query
+
   val entity_types : Client_core.t -> string list Client_core.query
   val tag_schemas : Client_core.t -> Tag_schema.t list Client_core.query
   val engines : Client_core.t -> Engines_with_limits.t Client_core.query
@@ -147,6 +164,13 @@ module type Mark = sig
     updated:string list ->
     (unit, Request_failure.t) result
 
+  val name_conversation :
+    Client_core.t ->
+    ?instrument:Instrument.t list ->
+    Identifiers.Conversation_id.t ->
+    string ->
+    (unit, Request_failure.t) result
+
   val delegate :
     Client_core.t ->
     Identifiers.Resource_id.t ->
@@ -233,6 +257,30 @@ module type Yield = sig
     Put_representation_request.t ->
     on_progress:(Upload_progress.t -> unit) ->
     Add_representation_response.t Upload.t
+
+  val message :
+    Client_core.t ->
+    Identifiers.Conversation_id.t ->
+    Identifiers.Turn_id.t ->
+    Put_message_request.t ->
+    on_progress:(Upload_progress.t -> unit) ->
+    Create_resource_response.t Upload.t
+
+  val turn :
+    Client_core.t ->
+    ?prior_turn_id:Identifiers.Turn_id.t ->
+    ?run_id:Identifiers.Run_id.t ->
+    ?instrument:Instrument.t list ->
+    Identifiers.Conversation_id.t ->
+    Identifiers.Turn_id.t ->
+    Identifiers.Resource_id.t ->
+    (unit, Request_failure.t) result
+
+  val given_text :
+    Client_core.t ->
+    Put_given_text_request.t ->
+    on_progress:(Upload_progress.t -> unit) ->
+    Create_resource_response.t Upload.t
 
   val delegate :
     Client_core.t ->
@@ -326,6 +374,47 @@ module type Job = sig
     Client_core.t -> Identifiers.Job_id.t -> (bool, Request_failure.t) result
 
   val claim : Client_core.t -> Claim_options.t -> Claims.t
+end
+
+module type Conversation = sig
+  val start_run :
+    Client_core.t ->
+    ?calls_shown_from_turn_id:Identifiers.Turn_id.t ->
+    ?instrument:Instrument.t list ->
+    Identifiers.Conversation_id.t ->
+    Identifiers.Run_id.t ->
+    answers_turn_id:Identifiers.Turn_id.t ->
+    shown_from_turn_id:Identifiers.Turn_id.t ->
+    string list ->
+    (unit, Request_failure.t) result
+
+  val call_tools :
+    Client_core.t ->
+    ?said:string ->
+    ?instrument:Instrument.t list ->
+    Identifiers.Conversation_id.t ->
+    Identifiers.Run_id.t ->
+    Tool_call.t list ->
+    (unit, Request_failure.t) result
+
+  val return_tool :
+    Client_core.t ->
+    ?instrument:Instrument.t list ->
+    Identifiers.Conversation_id.t ->
+    Identifiers.Run_id.t ->
+    Identifiers.Call_id.t ->
+    Enums.Tool_call_outcome.t ->
+    string ->
+    (unit, Request_failure.t) result
+
+  val end_run :
+    Client_core.t ->
+    ?reason:string ->
+    ?instrument:Instrument.t list ->
+    Identifiers.Conversation_id.t ->
+    Identifiers.Run_id.t ->
+    Enums.Run_end.t ->
+    (unit, Request_failure.t) result
 end
 
 module type Auth = sig

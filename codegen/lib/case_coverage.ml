@@ -66,6 +66,17 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/test/helper_behavior.ml" ]
       | Swift -> Run_by [ "swift/sdk/Tests/XynologTests/AnnotationTests.swift" ]
     );
+    ( "annotations/media-fragment-cases.json",
+      function
+      | Typescript ->
+          Absent
+            "react-ui plays a recording, and neither marks nor draws a span of \
+             one; parseFragmentSelector reads a PDF's fragment alone."
+      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
+          Absent
+            "Marking and drawing a span of a recording is a viewer's; this SDK \
+             reads no FragmentSelector's value, and writes a fragment only of \
+             a span it locates in a PDF (pdf-locate-cases.json)." );
     ( "annotations/pdf-locate-cases.json",
       function
       | Typescript ->
@@ -154,6 +165,13 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "An SVG's size is for drawing a region on it, which is a viewer's; \
              this SDK shows no picture." );
+    ( "archivist/conversation-file-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The Archivist chooses where a message's file and a given text's \
+             go; no SDK names or reads either place." );
     ( "archivist/shard-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml

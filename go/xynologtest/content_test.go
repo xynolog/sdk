@@ -3,12 +3,14 @@ package xynologtest_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -414,5 +416,119 @@ func TestAFileAddedInMemoryWhoseSourceFailsNamesItsResource(t *testing.T) {
 	}
 	if calls := content.Calls(); len(calls) != 0 {
 		t.Errorf("the double recorded %+v of an upload that failed", calls)
+	}
+}
+
+// parsed is text as an id of the kind parse makes.
+func parsed[ID any](t *testing.T, parse func(string) (ID, error), text string) ID {
+	t.Helper()
+	id, err := parse(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// A turn's message is one resource in memory, however often it is put, and so
+// is a text a model is given; another turn's is another. Each is read as any
+// resource is, and says what its upload stated of it.
+func TestATurnsMessageAndAGivenTextAreEachOneResourceInMemory(t *testing.T) {
+	ctx := context.Background()
+	content := xynologtest.NewInMemoryContent()
+	conversation := parsed(t, api.ParseConversationId, "c-1")
+	message := api.PutMessageRequest{Name: "Asked", File: api.ByteSourceOf([]byte("Where does it begin?")), Format: "text/markdown"}
+	put := func(turn string) string {
+		t.Helper()
+		made, err := content.PutMessage(ctx, conversation, parsed(t, api.ParseTurnId, turn), message).Wait(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return made.ResourceId.String()
+	}
+	give := func(madeAs api.GivenTextKind, text string) string {
+		t.Helper()
+		kept, err := content.PutGivenText(ctx, api.PutGivenTextRequest{MadeAs: madeAs, File: api.ByteSourceOf([]byte(text))}).Wait(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return kept.ResourceId.String()
+	}
+	made := []string{
+		put("t-1"), put("t-1"), put("t-2"),
+		give(api.GivenTextKindInstructions, "Answer in one sentence."), give(api.GivenTextKindInstructions, "Answer in one sentence."), give(api.GivenTextKindToolDefinitions, "[]"),
+	}
+	if want := []string{"test-content-1", "test-content-1", "test-content-2", "test-content-3", "test-content-3", "test-content-4"}; !slices.Equal(made, want) {
+		t.Fatalf("the resources made are %q, want %q", made, want)
+	}
+	for resource, want := range map[string]api.ResourceRepresentation{
+		"test-content-1": {Data: []byte("Where does it begin?"), ContentType: "text/markdown"},
+		"test-content-3": {Data: []byte("Answer in one sentence."), ContentType: "text/plain"},
+		"test-content-4": {Data: []byte("[]"), ContentType: "application/json"},
+	} {
+		read, err := content.GetBinary(ctx, parsed(t, api.ParseResourceId, resource), nil)
+		if err != nil || !bytes.Equal(read.Data, want.Data) || read.ContentType != want.ContentType {
+			t.Errorf("%s is read as %q of %q (%v), want %q of %q", resource, read.Data, read.ContentType, err, want.Data, want.ContentType)
+		}
+	}
+	calls := content.Calls()
+	if first := calls[0]; first.Operation != "putMessage" || first.Conversation != conversation || first.Turn.String() != "t-1" || first.Message == nil {
+		t.Errorf("the first call recorded is %+v", first)
+	}
+	if fourth := calls[3]; fourth.Operation != "putGivenText" || fourth.GivenText == nil || fourth.GivenText.MadeAs != api.GivenTextKindInstructions {
+		t.Errorf("the fourth call recorded is %+v", fourth)
+	}
+}
+
+// A given text whose word is none a gateway takes is refused in memory as the
+// transport refuses it, and is stored as nothing.
+func TestAGivenTextInMemoryOfNoWordAGatewayTakesIsRefused(t *testing.T) {
+	content := xynologtest.NewInMemoryContent()
+	_, err := content.PutGivenText(context.Background(), api.PutGivenTextRequest{MadeAs: "recipe", File: api.ByteSourceOf([]byte("Boil the water."))}).Wait(context.Background())
+	var refused *xynolog.TransportError
+	if !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeError || !strings.Contains(refused.Message, `"recipe"`) {
+		t.Errorf("the given text failed with %v, want the code %q, naming the word", err, api.TransportErrorCodeError)
+	}
+	if calls := content.Calls(); len(calls) != 0 {
+		t.Errorf("the double recorded %+v of an upload that failed", calls)
+	}
+}
+
+// A conversation and a run are read as the test seeded them, and one nobody
+// seeded is refused by name, as not-found, as a gateway's would be.
+func TestAConversationAndARunInMemoryAreReadAsTheyWereSeeded(t *testing.T) {
+	made := xynologtest.NewTestClient(xynologtest.TestClientConfig{Timing: xynolog.DefaultClientTiming()})
+	t.Cleanup(func() { made.Client.Close(); made.Transport.Close() })
+	ctx := context.Background()
+	conversationID, runID := parsed(t, api.ParseConversationId, "c-1"), parsed(t, api.ParseRunId, "run-1")
+	unread := func(err error, naming string) {
+		t.Helper()
+		var refused *xynolog.TransportError
+		if !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeNotFound || !strings.Contains(refused.Message, naming) {
+			t.Errorf("the read failed with %v, want the code %q for %q", err, api.TransportErrorCodeNotFound, naming)
+		}
+	}
+	_, err := made.Client.Browse.Conversation(conversationID).Fresh(ctx)
+	unread(err, "no conversation stored for c-1")
+	_, err = made.Client.Browse.ConversationRun(conversationID, runID).Fresh(ctx)
+	unread(err, "no run stored for c-1/run-1")
+
+	var conversation api.Conversation
+	if err := json.Unmarshal([]byte(`{"conversationId":"c-1","title":"Asked","turns":[{"turnId":"t-1","message":{"resourceId":"res-1","contentChecksum":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"by":{"@type":"Person","@id":"did:web:example.org:users:ada"},"added":"2026-10-06T00:00:00.000Z"}],"runs":[]}`), &conversation); err != nil {
+		t.Fatal(err)
+	}
+	var run api.ConversationRunDetail
+	if err := json.Unmarshal([]byte(`{"conversationId":"c-1","run":{"runId":"run-1","answersTurnId":"t-1","given":[],"shownFromTurnId":"t-1","by":{"@type":"Person","@id":"did:web:example.org:users:ada"},"started":"2026-10-06T00:00:00.000Z","state":"open"},"steps":[]}`), &run); err != nil {
+		t.Fatal(err)
+	}
+	made.Content.SeedConversation(conversation)
+	made.Content.SeedConversationRun(run)
+	if read, err := made.Client.Browse.Conversation(conversationID).Fresh(ctx); err != nil || !reflect.DeepEqual(read, conversation) {
+		t.Errorf("the conversation is read as %+v (%v), want %+v", read, err, conversation)
+	}
+	if read, err := made.Client.Browse.ConversationRun(conversationID, runID).Fresh(ctx); err != nil || !reflect.DeepEqual(read, run) {
+		t.Errorf("the run is read as %+v (%v), want %+v", read, err, run)
+	}
+	if sent := made.Transport.Emitted(); len(sent) != 0 {
+		t.Errorf("the reads sent %+v over the bus, want nothing", sent)
 	}
 }

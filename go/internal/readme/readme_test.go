@@ -20,6 +20,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -355,6 +356,78 @@ func TestAFirstProgram(t *testing.T) {
 		summary, ok, err := readme.Summarize(within(t), made.Client, []byte("%PDF-1.7"))
 		if err != nil || !ok || summary.String() != "res-summary" {
 			t.Fatalf("the summary is %q (%v, %v)", summary, ok, err)
+		}
+	})
+}
+
+func TestAConversation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		// Every reply is lost on its way: the test answers the run's start itself.
+		made := xynologtest.NewTestClient(xynologtest.TestClientConfig{
+			Transport: xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{
+				Channels: bus.BridgedChannels, Schedule: []xynologtest.FaultAction{xynologtest.DropReply{}},
+				MakeResponse: func(bus.Channel, json.RawMessage) (json.RawMessage, error) { return nil, nil },
+			}),
+			Timing: xynolog.DefaultClientTiming(),
+		})
+		t.Cleanup(func() {
+			made.Client.Close()
+			made.Transport.Close()
+		})
+		conversation, err := api.ParseConversationId("c-1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		asked, err := api.ParseTurnId("t-1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		answered, err := api.ParseTurnId("t-2")
+		if err != nil {
+			t.Fatal(err)
+		}
+		run, err := api.ParseRunId("run-1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ended := make(chan error, 1)
+		go func() {
+			ended <- readme.Converse(within(t), made.Client, conversation, asked, answered, run, []byte("Where does it begin?"), []byte("In the hills."))
+		}()
+		synctest.Wait()
+
+		// The answer is not sent until the record has the run it is of.
+		if calls := made.Content.Calls(); len(calls) != 2 {
+			t.Fatalf("before the run was recorded, the content transport was asked %+v, want the question and the instructions", calls)
+		}
+		requests := made.Transport.RequestLog()
+		if len(requests) != 1 || requests[0].Channel != bus.ConversationStartRun.Request().Channel() {
+			t.Fatalf("the knowledge base was asked %+v, want the run's start", requests)
+		}
+		var started api.ConversationStartRunCommand
+		if err := json.Unmarshal(requests[0].Payload, &started); err != nil {
+			t.Fatal(err)
+		}
+		if want := (api.ConversationStartRunCommand{
+			ConversationId: conversation, RunId: run, AnswersTurnId: asked, ShownFromTurnId: asked,
+			GivenResourceIds: []api.ResourceId{idOf(t, "test-content-2")}, Instrument: &[]api.Instrument{{Name: "gemma3:27b"}},
+		}); !reflect.DeepEqual(started, want) {
+			t.Errorf("the run's start is %+v, want %+v", started, want)
+		}
+		made.Transport.Deliver(xynolog.Frame{Channel: bus.ConversationStartRun.Result().Channel(), Envelope: api.Envelope{CorrelationId: requests[0].CorrelationId}, Payload: json.RawMessage(`{}`)})
+		if err := <-ended; err != nil {
+			t.Fatal(err)
+		}
+
+		calls := made.Content.Calls()
+		if len(calls) != 3 || calls[0].Message == nil || calls[1].GivenText == nil || calls[2].Message == nil {
+			t.Fatalf("the content transport was asked %+v, want a question, its instructions and its answer", calls)
+		}
+		if calls[0].Turn != asked || calls[2].Turn != answered {
+			t.Errorf("the turns are %s and %s", calls[0].Turn, calls[2].Turn)
+		}
+		if said := calls[2].Message; said.PriorTurnId == nil || *said.PriorTurnId != asked || said.RunId == nil || *said.RunId != run {
+			t.Errorf("the answer is put as %+v, want it after the question and of the run", said)
 		}
 	})
 }

@@ -51,6 +51,17 @@ let update_entity_types client ?instrument resource ~current ~updated =
        })
     Client_core.read_nothing
 
+let name_conversation client ?instrument conversation name =
+  Client_core.answer client B.Operations.mark_name_conversation
+    (R.Mark_name_conversation_command.to_json
+       {
+         field_user_id = None;
+         instrument;
+         conversation_id = Identifiers.Conversation_id.to_string conversation;
+         name;
+       })
+    Client_core.read_nothing
+
 let delegate client resource params ~on_report ~on_failure ~on_close () =
   let command =
     R.Job_create_command.MarkJobCreateCommand

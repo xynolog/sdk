@@ -32,7 +32,8 @@ use xynolog::testing::{
 use xynolog::transport::Frame;
 use xynolog::types::{
     CreateFromTokenOptions, Envelope, GatherAnnotationOptions, Instrument, PutBinaryRequest,
-    PutRepresentationRequest, ResourceId, byte_source_of,
+    PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceId, TurnId,
+    byte_source_of,
 };
 
 /// The table's fixtures, by name. Each is named here: a fixture the table
@@ -217,6 +218,17 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 &as_id(&args.text("annotationId"))
             )
             .fresh()),
+        ("browse", "conversations") => {
+            go!(client.browse.conversations(args.given("filters")).fresh())
+        }
+        ("browse", "conversation") => go!(client
+            .browse
+            .conversation(&args.typed("conversationId"))
+            .fresh()),
+        ("browse", "conversationRun") => go!(client
+            .browse
+            .conversation_run(&args.typed("conversationId"), &args.typed("runId"))
+            .fresh()),
         ("browse", "entityTypes") => go!(client.browse.entity_types().fresh()),
         ("browse", "tagSchemas") => go!(client.browse.tag_schemas().fresh()),
         ("browse", "engines") => go!(client.browse.engines().fresh()),
@@ -316,6 +328,14 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 &as_id(&resource_id),
                 args.typed("current"),
                 args.typed("updated"),
+                args.given("instrument")
+            ))
+        }
+        ("mark", "nameConversation") => {
+            let name = args.text("name");
+            go!(client.mark.name_conversation(
+                &args.typed("conversationId"),
+                &name,
                 args.given("instrument")
             ))
         }
@@ -437,6 +457,44 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             );
             go!(upload.into_future())
         }
+        ("yield", "message") => {
+            let data = Args(object(&args.0["data"]));
+            let upload = client.yield_.message(
+                &args.typed("conversationId"),
+                &args.typed("turnId"),
+                PutMessageRequest {
+                    prior_turn_id: data.given("priorTurnId"),
+                    run_id: data.given("runId"),
+                    instrument: data.given("instrument"),
+                    ..PutMessageRequest::new(
+                        data.text("name"),
+                        byte_source_of(data.text("file")),
+                        data.text("format"),
+                    )
+                },
+            );
+            go!(upload.into_future())
+        }
+        ("yield", "turn") => {
+            let prior_turn_id: Option<TurnId> = args.given("priorTurnId");
+            let run_id = args.given("runId");
+            go!(client.yield_.turn(
+                &args.typed("conversationId"),
+                &args.typed("turnId"),
+                &args.typed("resourceId"),
+                prior_turn_id.as_ref(),
+                run_id.as_ref(),
+                args.given("instrument")
+            ))
+        }
+        ("yield", "givenText") => {
+            let data = Args(object(&args.0["data"]));
+            let upload = client.yield_.given_text(PutGivenTextRequest {
+                made_as: data.typed("madeAs"),
+                file: byte_source_of(data.text("file")),
+            });
+            go!(upload.into_future())
+        }
         ("yield", "delegate") => {
             // The stall deadline is the caller's own, given beside the job's
             // parameters.
@@ -520,6 +578,50 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             tokio::spawn(async move {
                 let _ = claims.next().await;
             });
+        }
+
+        ("conversation", "startRun") => {
+            let calls_shown_from: Option<TurnId> = args.given("callsShownFromTurnId");
+            go!(client.conversation.start_run(
+                &args.typed("conversationId"),
+                &args.typed("runId"),
+                &args.typed("answersTurnId"),
+                &args.typed("shownFromTurnId"),
+                args.typed("givenResourceIds"),
+                calls_shown_from.as_ref(),
+                args.given("instrument")
+            ))
+        }
+        ("conversation", "callTools") => {
+            let said = args.optional_text("said");
+            go!(client.conversation.call_tools(
+                &args.typed("conversationId"),
+                &args.typed("runId"),
+                args.typed("calls"),
+                said.as_deref(),
+                args.given("instrument")
+            ))
+        }
+        ("conversation", "returnTool") => {
+            let told = args.text("told");
+            go!(client.conversation.return_tool(
+                &args.typed("conversationId"),
+                &args.typed("runId"),
+                &args.typed("callId"),
+                args.typed("outcome"),
+                &told,
+                args.given("instrument")
+            ))
+        }
+        ("conversation", "endRun") => {
+            let reason = args.optional_text("reason");
+            go!(client.conversation.end_run(
+                &args.typed("conversationId"),
+                &args.typed("runId"),
+                args.typed("outcome"),
+                reason.as_deref(),
+                args.given("instrument")
+            ))
         }
 
         ("auth", "me") => go!(async move {
@@ -627,6 +729,40 @@ fn content_call(call: &ContentCall) -> (&'static str, Value) {
         ContentCall::GetResourceGraph(id) => ("getResourceGraph", json!({ "resourceId": id })),
         ContentCall::GetAnnotations(id) => ("getAnnotations", json!({ "resourceId": id })),
         ContentCall::GetAnchoredText(id) => ("getAnchoredText", json!({ "resourceId": id })),
+        ContentCall::GetConversation(id) => ("getConversation", json!({ "conversationId": id })),
+        ContentCall::GetConversationRun(id, run) => (
+            "getConversationRun",
+            json!({ "conversationId": id, "runId": run }),
+        ),
+        ContentCall::PutMessage {
+            conversation_id,
+            turn_id,
+            request,
+            bytes,
+        } => {
+            let mut given = json!({
+                "conversationId": conversation_id,
+                "turnId": turn_id,
+                "name": request.name,
+                "content": String::from_utf8_lossy(bytes),
+                "format": request.format,
+            });
+            if let Some(prior) = &request.prior_turn_id {
+                object_of(&mut given).insert("priorTurnId".to_owned(), json!(prior));
+            }
+            if let Some(run) = &request.run_id {
+                object_of(&mut given).insert("runId".to_owned(), json!(run));
+            }
+            state_instrument(&mut given, &request.instrument);
+            ("putMessage", given)
+        }
+        ContentCall::PutGivenText { request, bytes } => (
+            "putGivenText",
+            json!({
+                "madeAs": request.made_as,
+                "content": String::from_utf8_lossy(bytes),
+            }),
+        ),
         ContentCall::PutRepresentation {
             resource_id,
             request,

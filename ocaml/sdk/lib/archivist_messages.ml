@@ -764,6 +764,152 @@ let table : t =
             message = "Source resource not found";
           }
            : refusals_item);
+         ({
+            name = "conversation-not-found";
+            operations =
+              [
+                "mark:name-conversation";
+                "conversation:start-run";
+                "conversation:call-tools";
+                "conversation:return-tool";
+                "conversation:end-run";
+              ];
+            code = Some (Not_found : command_error_code);
+            situation =
+              "A conversation that has no turn: only a turn begins one.";
+            message = "Conversation not found";
+          }
+           : refusals_item);
+         ({
+            name = "run-not-found";
+            operations =
+              [
+                "yield:add-turn";
+                "conversation:call-tools";
+                "conversation:return-tool";
+                "conversation:end-run";
+              ];
+            code = Some (Not_found : command_error_code);
+            situation =
+              "A run the conversation does not have: `{runId}` is the run.";
+            message = "Run {runId} is not in the conversation";
+          }
+           : refusals_item);
+         ({
+            name = "turn-not-found";
+            operations = [ "yield:add-turn"; "conversation:start-run" ];
+            code = Some (Not_found : command_error_code);
+            situation =
+              "A turn to come after, to answer or to show from that the \
+               conversation does not have: `{turnId}` is the turn. A \
+               conversation that has no turn yet has none to come after.";
+            message = "Turn {turnId} is not in the conversation";
+          }
+           : refusals_item);
+         ({
+            name = "message-not-found";
+            operations = [ "yield:add-turn" ];
+            code = Some (Not_found : command_error_code);
+            situation = "A turn whose message is a resource with no view.";
+            message = "Resource not found";
+          }
+           : refusals_item);
+         ({
+            name = "id-taken";
+            operations =
+              [
+                "yield:add-turn";
+                "conversation:start-run";
+                "conversation:call-tools";
+                "conversation:return-tool";
+              ];
+            code = None;
+            situation =
+              "An id the conversation has for something else, or for what \
+               another principal sent: `{kind}` is `turn`, `run` or `call`, \
+               and `{id}` the id. For `conversation:return-tool` it is a call \
+               that has another result. For `conversation:call-tools` it is \
+               the first call, in the command's order, whose id its run has, \
+               where the command is not the very one recorded; or whose id the \
+               command has twice.";
+            message = "Another {kind} is recorded under this id: {id}";
+          }
+           : refusals_item);
+         ({
+            name = "run-over";
+            operations =
+              [
+                "yield:add-turn";
+                "conversation:call-tools";
+                "conversation:return-tool";
+                "conversation:end-run";
+              ];
+            code = None;
+            situation =
+              "A run that is over, by its turn or by its end, and whose ending \
+               is not this command: `{runId}` is the run.";
+            message = "Run {runId} is over";
+          }
+           : refusals_item);
+         ({
+            name = "answer-elsewhere";
+            operations = [ "yield:add-turn" ];
+            code = None;
+            situation =
+              "A turn made by a run that does not come after the turn the run \
+               answers, next or further on: `{turnId}` is the turn the run \
+               answers, and `{runId}` the run.";
+            message =
+              "The turn does not come after turn {turnId}, which run {runId} \
+               answers";
+          }
+           : refusals_item);
+         ({
+            name = "shown-elsewhere";
+            operations = [ "conversation:start-run" ];
+            code = None;
+            situation =
+              "A turn to show from that is not the turn the run answers, nor \
+               on the way back from it: `{turnId}` is the turn to show from, \
+               and `{answersTurnId}` the one the run answers.";
+            message =
+              "Turn {turnId} is not on the way back from turn {answersTurnId}";
+          }
+           : refusals_item);
+         ({
+            name = "not-a-given-text";
+            operations = [ "conversation:start-run" ];
+            code = None;
+            situation =
+              "A text the model is given by a resource that is not there, or \
+               was made as neither instructions nor tool definitions: \
+               `{resourceId}` is the resource.";
+            message = "Resource {resourceId} holds no text given to a model";
+          }
+           : refusals_item);
+         ({
+            name = "call-not-found";
+            operations = [ "conversation:return-tool" ];
+            code = Some (Not_found : command_error_code);
+            situation =
+              "A result of a call the run did not make: `{callId}` is the \
+               call, and `{runId}` the run.";
+            message = "Run {runId} made no call {callId}";
+          }
+           : refusals_item);
+         ({
+            name = "content-fixed";
+            operations = [ "yield:update" ];
+            code = None;
+            situation =
+              "New content for a resource made for a conversation: \
+               `{resourceId}` is the resource, and `{madeAs}` what it was made \
+               as.";
+            message =
+              "The content of resource {resourceId} does not change: it was \
+               made as {madeAs}";
+          }
+           : refusals_item);
        ];
      unauthorized =
        ({
@@ -849,6 +995,30 @@ let table : t =
             name = "principal-events-read-failed";
             method_ = (Get : method_);
             route = "/events/principals/{principalDid}";
+            status = 500;
+            code = None;
+            situation = "A read of the stream that failed.";
+            error = "event read failed";
+          }
+           : http_item);
+         ({
+            name = "conversation-events-bad-request";
+            method_ = (Get : method_);
+            route = "/events/conversations/{conversationId}";
+            status = 400;
+            code = None;
+            situation =
+              "A `fromSequence` that is not an integer of at least 1 in \
+               decimal digits, or an id that is not one.";
+            error =
+              "conversationId path segment and integer fromSequence >= 1 are \
+               required";
+          }
+           : http_item);
+         ({
+            name = "conversation-events-read-failed";
+            method_ = (Get : method_);
+            route = "/events/conversations/{conversationId}";
             status = 500;
             code = None;
             situation = "A read of the stream that failed.";
@@ -1109,6 +1279,191 @@ let table : t =
                `{refusal}` says why, and has the `storageUri` of a file that \
                could not be stored.";
             error = "{refusal}";
+          }
+           : http_item);
+         ({
+            name = "message-unattributed";
+            method_ = (Put : method_);
+            route = "/conversations/{conversationId}/turns/{turnId}";
+            status = 400;
+            code = None;
+            situation = "A message without `Xynolog-Principal`.";
+            error =
+              "Xynolog-Principal is required: the record attributes every \
+               resource to someone";
+          }
+           : http_item);
+         ({
+            name = "message-not-an-id";
+            method_ = (Put : method_);
+            route = "/conversations/{conversationId}/turns/{turnId}";
+            status = 400;
+            code = None;
+            situation =
+              "An id of the path that is not one: `{name}` is the path's \
+               parameter, `conversationId` or `turnId`.";
+            error = "{name} is not an id";
+          }
+           : http_item);
+         ({
+            name = "message-not-multipart";
+            method_ = (Put : method_);
+            route = "/conversations/{conversationId}/turns/{turnId}";
+            status = 400;
+            code = None;
+            situation = "A body that is not `multipart/form-data`.";
+            error = "The body is not multipart/form-data";
+          }
+           : http_item);
+         ({
+            name = "message-unsupported-media";
+            method_ = (Put : method_);
+            route = "/conversations/{conversationId}/turns/{turnId}";
+            status = 400;
+            code = None;
+            situation =
+              "A `format` whose media type is not one Xynolog knows: `{type}` \
+               is the media type.";
+            error = "Unsupported media type: {type}";
+          }
+           : http_item);
+         ({
+            name = "message-misplaced";
+            method_ = (Put : method_);
+            route = "/conversations/{conversationId}/turns/{turnId}";
+            status = 409;
+            code = None;
+            situation =
+              "A turn the conversation cannot take: `{refusal}` is as \
+               `refusals` states it for `yield:add-turn`, where that is \
+               `turn-not-found`, `run-not-found`, `run-over` or \
+               `answer-elsewhere`.";
+            error = "{refusal}";
+          }
+           : http_item);
+         ({
+            name = "message-another";
+            method_ = (Put : method_);
+            route = "/conversations/{conversationId}/turns/{turnId}";
+            status = 422;
+            code = None;
+            situation =
+              "A turn the conversation has, sent by another principal, with \
+               other fields or with other bytes: `{turnId}` is the turn. What \
+               was sent with the same two ids and recorded without its turn is \
+               held to the same.";
+            error = "Another turn is recorded under this id: {turnId}";
+          }
+           : http_item);
+         ({
+            name = "message-refused";
+            method_ = (Put : method_);
+            route = "/conversations/{conversationId}/turns/{turnId}";
+            status = 500;
+            code = None;
+            situation =
+              "Bytes that could not be stored, or a record that is refused: \
+               `{refusal}` says why.";
+            error = "{refusal}";
+          }
+           : http_item);
+         ({
+            name = "given-unattributed";
+            method_ = (Post : method_);
+            route = "/given-texts";
+            status = 400;
+            code = None;
+            situation = "A text without `Xynolog-Principal`.";
+            error =
+              "Xynolog-Principal is required: the record attributes every \
+               resource to someone";
+          }
+           : http_item);
+         ({
+            name = "given-not-multipart";
+            method_ = (Post : method_);
+            route = "/given-texts";
+            status = 400;
+            code = None;
+            situation = "A body that is not `multipart/form-data`.";
+            error = "The body is not multipart/form-data";
+          }
+           : http_item);
+         ({
+            name = "given-no-text";
+            method_ = (Post : method_);
+            route = "/given-texts";
+            status = 400;
+            code = None;
+            situation = "A text that is empty or not UTF-8.";
+            error = "The text is empty, or is not UTF-8";
+          }
+           : http_item);
+         ({
+            name = "given-not-json";
+            method_ = (Post : method_);
+            route = "/given-texts";
+            status = 400;
+            code = None;
+            situation = "Tool definitions that are not JSON.";
+            error = "The tool definitions are not JSON";
+          }
+           : http_item);
+         ({
+            name = "given-made-otherwise";
+            method_ = (Post : method_);
+            route = "/given-texts";
+            status = 422;
+            code = None;
+            situation =
+              "A text the record holds as the other kind: `{madeAs}` is what \
+               it was made as.";
+            error = "This text is recorded as another kind: {madeAs}";
+          }
+           : http_item);
+         ({
+            name = "given-refused";
+            method_ = (Post : method_);
+            route = "/given-texts";
+            status = 500;
+            code = None;
+            situation =
+              "A text that could not be stored, or a record that is refused: \
+               `{refusal}` says why.";
+            error = "{refusal}";
+          }
+           : http_item);
+         ({
+            name = "conversation-read-not-found";
+            method_ = (Get : method_);
+            route = "/conversations/{conversationId}";
+            status = 404;
+            code = None;
+            situation =
+              "A conversation that has no turn, or an id that is not one.";
+            error = "Conversation not found";
+          }
+           : http_item);
+         ({
+            name = "run-read-no-conversation";
+            method_ = (Get : method_);
+            route = "/conversations/{conversationId}/runs/{runId}";
+            status = 404;
+            code = None;
+            situation =
+              "A conversation that has no turn, or an id that is not one.";
+            error = "Conversation not found";
+          }
+           : http_item);
+         ({
+            name = "run-read-not-found";
+            method_ = (Get : method_);
+            route = "/conversations/{conversationId}/runs/{runId}";
+            status = 404;
+            code = None;
+            situation =
+              "A run the conversation does not have, or an id that is not one.";
+            error = "Run not found";
           }
            : http_item);
          ({

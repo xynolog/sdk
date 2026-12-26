@@ -164,6 +164,11 @@ let table : t =
                     : grows)
                  : value_value) );
            ] );
+         ( "browse:conversations-requested",
+           [
+             ( "response.conversations",
+               (By ({ by = "limit" } : by) : value_value) );
+           ] );
          ( "browse:annotation-history-requested",
            [
              ( "response.events",

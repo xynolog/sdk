@@ -51,6 +51,7 @@ public enum SupportedMediaType
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("audio/webm")] AudioWebm,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("audio/aac")] AudioAac,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("audio/flac")] AudioFlac,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("audio/mp4")] AudioMp4,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("text/javascript")] TextJavascript,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("application/javascript")] ApplicationJavascript,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("text/x-typescript")] TextXTypescript,

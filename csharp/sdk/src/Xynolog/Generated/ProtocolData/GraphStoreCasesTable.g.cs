@@ -63,21 +63,52 @@ public sealed record GraphStoreCasesAnnotationDeleted
 }
 
 [global::Xynolog.Serialization.WireObject]
+public sealed record GraphStoreCasesTurnStored
+{
+    [global::Xynolog.Serialization.Wire("write")] public string Write => "turnStored";
+    [global::Xynolog.Serialization.Wire("conversationId")] public required string ConversationId { get; init; }
+    [global::Xynolog.Serialization.Wire("turnId")] public required string TurnId { get; init; }
+    [global::Xynolog.Serialization.Wire("priorTurnId")] public string? PriorTurnId { get; init; }
+    [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
+    [global::Xynolog.Serialization.Wire("created")] public required string Created { get; init; }
+    [global::Xynolog.Serialization.Wire("refused")] public string? Refused { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record GraphStoreCasesTextsGiven
+{
+    [global::Xynolog.Serialization.Wire("write")] public string Write => "textsGiven";
+    [global::Xynolog.Serialization.Wire("conversationId")] public required string ConversationId { get; init; }
+    [global::Xynolog.Serialization.Wire("resourceIds")] public required global::System.Collections.Generic.IReadOnlyList<string> ResourceIds { get; init; }
+    [global::Xynolog.Serialization.Wire("refused")] public string? Refused { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record GraphStoreCasesConversationDeleted
+{
+    [global::Xynolog.Serialization.Wire("write")] public string Write => "conversationDeleted";
+    [global::Xynolog.Serialization.Wire("conversationId")] public required string ConversationId { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
 public sealed record GraphStoreCasesCleared
 {
     [global::Xynolog.Serialization.Wire("write")] public string Write => "cleared";
 }
 
-[global::Xynolog.Serialization.WireUnion(typeof(GraphStoreCasesWritesItem.ResourceStored), typeof(GraphStoreCasesWritesItem.ResourceChanged), typeof(GraphStoreCasesWritesItem.ResourceDeleted), typeof(GraphStoreCasesWritesItem.AnnotationStored), typeof(GraphStoreCasesWritesItem.AnnotationUpdated), typeof(GraphStoreCasesWritesItem.AnnotationDeleted), typeof(GraphStoreCasesWritesItem.Cleared))]
+[global::Xynolog.Serialization.WireUnion(typeof(GraphStoreCasesWritesItem.ResourceStored), typeof(GraphStoreCasesWritesItem.ResourceChanged), typeof(GraphStoreCasesWritesItem.ResourceDeleted), typeof(GraphStoreCasesWritesItem.AnnotationStored), typeof(GraphStoreCasesWritesItem.AnnotationUpdated), typeof(GraphStoreCasesWritesItem.AnnotationDeleted), typeof(GraphStoreCasesWritesItem.TurnStored), typeof(GraphStoreCasesWritesItem.TextsGiven), typeof(GraphStoreCasesWritesItem.ConversationDeleted), typeof(GraphStoreCasesWritesItem.Cleared))]
 public closed record GraphStoreCasesWritesItem
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["write", "resource"], ["write", "resource", "refused"], [new("write", [new global::Xynolog.Serialization.Literal.Text("resourceStored")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "resourceId"], ["write", "resourceId", "archived", "entityTypes", "refused"], [new("write", [new global::Xynolog.Serialization.Literal.Text("resourceChanged")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "resourceId"], ["write", "resourceId"], [new("write", [new global::Xynolog.Serialization.Literal.Text("resourceDeleted")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "annotation"], ["write", "annotation", "refused"], [new("write", [new global::Xynolog.Serialization.Literal.Text("annotationStored")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "annotationId", "updates"], ["write", "annotationId", "updates", "refused"], [new("write", [new global::Xynolog.Serialization.Literal.Text("annotationUpdated")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "annotationId"], ["write", "annotationId"], [new("write", [new global::Xynolog.Serialization.Literal.Text("annotationDeleted")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write"], ["write"], [new("write", [new global::Xynolog.Serialization.Literal.Text("cleared")])], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["write", "resource"], ["write", "resource", "refused"], [new("write", [new global::Xynolog.Serialization.Literal.Text("resourceStored")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "resourceId"], ["write", "resourceId", "archived", "entityTypes", "refused"], [new("write", [new global::Xynolog.Serialization.Literal.Text("resourceChanged")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "resourceId"], ["write", "resourceId"], [new("write", [new global::Xynolog.Serialization.Literal.Text("resourceDeleted")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "annotation"], ["write", "annotation", "refused"], [new("write", [new global::Xynolog.Serialization.Literal.Text("annotationStored")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "annotationId", "updates"], ["write", "annotationId", "updates", "refused"], [new("write", [new global::Xynolog.Serialization.Literal.Text("annotationUpdated")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "annotationId"], ["write", "annotationId"], [new("write", [new global::Xynolog.Serialization.Literal.Text("annotationDeleted")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "conversationId", "turnId", "resourceId", "created"], ["write", "conversationId", "turnId", "priorTurnId", "resourceId", "created", "refused"], [new("write", [new global::Xynolog.Serialization.Literal.Text("turnStored")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "conversationId", "resourceIds"], ["write", "conversationId", "resourceIds", "refused"], [new("write", [new global::Xynolog.Serialization.Literal.Text("textsGiven")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write", "conversationId"], ["write", "conversationId"], [new("write", [new global::Xynolog.Serialization.Literal.Text("conversationDeleted")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["write"], ["write"], [new("write", [new global::Xynolog.Serialization.Literal.Text("cleared")])], null)]];
     public sealed record ResourceStored(global::Xynolog.Protocol.GraphStoreCasesResourceStored Value) : GraphStoreCasesWritesItem;
     public sealed record ResourceChanged(global::Xynolog.Protocol.GraphStoreCasesResourceChanged Value) : GraphStoreCasesWritesItem;
     public sealed record ResourceDeleted(global::Xynolog.Protocol.GraphStoreCasesResourceDeleted Value) : GraphStoreCasesWritesItem;
     public sealed record AnnotationStored(global::Xynolog.Protocol.GraphStoreCasesAnnotationStored Value) : GraphStoreCasesWritesItem;
     public sealed record AnnotationUpdated(global::Xynolog.Protocol.GraphStoreCasesAnnotationUpdated Value) : GraphStoreCasesWritesItem;
     public sealed record AnnotationDeleted(global::Xynolog.Protocol.GraphStoreCasesAnnotationDeleted Value) : GraphStoreCasesWritesItem;
+    public sealed record TurnStored(global::Xynolog.Protocol.GraphStoreCasesTurnStored Value) : GraphStoreCasesWritesItem;
+    public sealed record TextsGiven(global::Xynolog.Protocol.GraphStoreCasesTextsGiven Value) : GraphStoreCasesWritesItem;
+    public sealed record ConversationDeleted(global::Xynolog.Protocol.GraphStoreCasesConversationDeleted Value) : GraphStoreCasesWritesItem;
     public sealed record Cleared(global::Xynolog.Protocol.GraphStoreCasesCleared Value) : GraphStoreCasesWritesItem;
 }
 
@@ -134,13 +165,52 @@ public enum GraphStoreCasesMotivation
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("tagging")] Tagging,
 }
 
+[global::Xynolog.Serialization.WireEnum]
+public enum GraphStoreCasesKind
+{
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("annotation")] Annotation,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("conversation")] Conversation,
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record GraphStoreCasesAnswersItem
+{
+    [global::Xynolog.Serialization.Wire("kind")] public required global::Xynolog.Protocol.GraphStoreCasesKind Kind { get; init; }
+    [global::Xynolog.Serialization.Wire("id")] public required string Id { get; init; }
+}
+
 [global::Xynolog.Serialization.WireObject]
 public sealed record GraphStoreCasesReferencedBy
 {
     [global::Xynolog.Serialization.Wire("read")] public string Read => "referencedBy";
     [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("motivation")] public global::Xynolog.Protocol.GraphStoreCasesMotivation? Motivation { get; init; }
-    [global::Xynolog.Serialization.Wire("answers")] public required global::System.Collections.Generic.IReadOnlyList<string> Answers { get; init; }
+    [global::Xynolog.Serialization.Wire("answers")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.GraphStoreCasesAnswersItem> Answers { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record GraphStoreCasesTurnsItem
+{
+    [global::Xynolog.Serialization.Wire("turnId")] public required string TurnId { get; init; }
+    [global::Xynolog.Serialization.Wire("priorTurnId")] public string? PriorTurnId { get; init; }
+    [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record GraphStoreCasesConversationReadAnswers
+{
+    [global::Xynolog.Serialization.Wire("conversationId")] public required string ConversationId { get; init; }
+    [global::Xynolog.Serialization.Wire("created")] public required string Created { get; init; }
+    [global::Xynolog.Serialization.Wire("turns")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.GraphStoreCasesTurnsItem> Turns { get; init; }
+    [global::Xynolog.Serialization.Wire("given")] public required global::System.Collections.Generic.IReadOnlyList<string> Given { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record GraphStoreCasesConversationRead
+{
+    [global::Xynolog.Serialization.Wire("read")] public string Read => "conversationRead";
+    [global::Xynolog.Serialization.Wire("conversationId")] public required string ConversationId { get; init; }
+    [global::Xynolog.Serialization.Wire("answers")] public global::Xynolog.Protocol.GraphStoreCasesConversationReadAnswers? Answers { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]
@@ -159,7 +229,7 @@ public sealed record GraphStoreCasesConnections
 }
 
 [global::Xynolog.Serialization.WireObject]
-public sealed record GraphStoreCasesAnswersItem
+public sealed record GraphStoreCasesEntityTypesCountedAnswersItem
 {
     [global::Xynolog.Serialization.Wire("type")] public required string Type { get; init; }
     [global::Xynolog.Serialization.Wire("count")] public required long Count { get; init; }
@@ -169,18 +239,19 @@ public sealed record GraphStoreCasesAnswersItem
 public sealed record GraphStoreCasesEntityTypesCounted
 {
     [global::Xynolog.Serialization.Wire("read")] public string Read => "entityTypesCounted";
-    [global::Xynolog.Serialization.Wire("answers")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.GraphStoreCasesAnswersItem> Answers { get; init; }
+    [global::Xynolog.Serialization.Wire("answers")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.GraphStoreCasesEntityTypesCountedAnswersItem> Answers { get; init; }
 }
 
-[global::Xynolog.Serialization.WireUnion(typeof(GraphStoreCasesReadsItem.ResourceRead), typeof(GraphStoreCasesReadsItem.ResourcesListed), typeof(GraphStoreCasesReadsItem.AnnotationRead), typeof(GraphStoreCasesReadsItem.AnnotationsOfResource), typeof(GraphStoreCasesReadsItem.ReferencedBy), typeof(GraphStoreCasesReadsItem.Connections), typeof(GraphStoreCasesReadsItem.EntityTypesCounted))]
+[global::Xynolog.Serialization.WireUnion(typeof(GraphStoreCasesReadsItem.ResourceRead), typeof(GraphStoreCasesReadsItem.ResourcesListed), typeof(GraphStoreCasesReadsItem.AnnotationRead), typeof(GraphStoreCasesReadsItem.AnnotationsOfResource), typeof(GraphStoreCasesReadsItem.ReferencedBy), typeof(GraphStoreCasesReadsItem.ConversationRead), typeof(GraphStoreCasesReadsItem.Connections), typeof(GraphStoreCasesReadsItem.EntityTypesCounted))]
 public closed record GraphStoreCasesReadsItem
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["read", "resourceId"], ["read", "resourceId", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("resourceRead")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "entityTypes", "offset", "limit", "answers"], ["read", "entityTypes", "search", "archived", "offset", "limit", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("resourcesListed")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "annotationId"], ["read", "annotationId", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("annotationRead")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "resourceId", "answers"], ["read", "resourceId", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("annotationsOfResource")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "resourceId", "answers"], ["read", "resourceId", "motivation", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("referencedBy")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "resourceId", "answers"], ["read", "resourceId", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("connections")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "answers"], ["read", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("entityTypesCounted")])], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["read", "resourceId"], ["read", "resourceId", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("resourceRead")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "entityTypes", "offset", "limit", "answers"], ["read", "entityTypes", "search", "archived", "offset", "limit", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("resourcesListed")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "annotationId"], ["read", "annotationId", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("annotationRead")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "resourceId", "answers"], ["read", "resourceId", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("annotationsOfResource")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "resourceId", "answers"], ["read", "resourceId", "motivation", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("referencedBy")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "conversationId"], ["read", "conversationId", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("conversationRead")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "resourceId", "answers"], ["read", "resourceId", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("connections")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["read", "answers"], ["read", "answers"], [new("read", [new global::Xynolog.Serialization.Literal.Text("entityTypesCounted")])], null)]];
     public sealed record ResourceRead(global::Xynolog.Protocol.GraphStoreCasesResourceRead Value) : GraphStoreCasesReadsItem;
     public sealed record ResourcesListed(global::Xynolog.Protocol.GraphStoreCasesResourcesListed Value) : GraphStoreCasesReadsItem;
     public sealed record AnnotationRead(global::Xynolog.Protocol.GraphStoreCasesAnnotationRead Value) : GraphStoreCasesReadsItem;
     public sealed record AnnotationsOfResource(global::Xynolog.Protocol.GraphStoreCasesAnnotationsOfResource Value) : GraphStoreCasesReadsItem;
     public sealed record ReferencedBy(global::Xynolog.Protocol.GraphStoreCasesReferencedBy Value) : GraphStoreCasesReadsItem;
+    public sealed record ConversationRead(global::Xynolog.Protocol.GraphStoreCasesConversationRead Value) : GraphStoreCasesReadsItem;
     public sealed record Connections(global::Xynolog.Protocol.GraphStoreCasesConnections Value) : GraphStoreCasesReadsItem;
     public sealed record EntityTypesCounted(global::Xynolog.Protocol.GraphStoreCasesEntityTypesCounted Value) : GraphStoreCasesReadsItem;
 }

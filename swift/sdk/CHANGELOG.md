@@ -116,6 +116,32 @@ the coming release's, and gathers its changes as they land.
 - The SDK gains a function for the path of a directory that the Archivist's
   storage cannot flush, which the Archivist logs when it starts,
   `archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory` (protocol#300).
+- Conversations are kept in the knowledge base (protocol#303). A conversation
+  is turns, each naming the one it comes after, and each turn's message is a
+  resource. `yield.message` uploads one as a turn, `yield.turn` makes a resource
+  the knowledge base has a turn, and `mark.nameConversation` names the
+  conversation. Their ids are kinds of their own, `ConversationId`, `TurnId`,
+  `RunId` and `CallId`, and the caller makes them.
+- `XynologClient.conversation`, a `ConversationNamespaceProtocol`: what is
+  recorded of a model run over a conversation (protocol#303). `startRun` says
+  what the model is given and shown, `callTools` each tool it calls, with its
+  arguments, a `ToolArguments` of any JSON, `returnTool` what came of one, and
+  `endRun` that the run ended with no answer. `yield.givenText` keeps a text a
+  model is given, its instructions or the definitions of its tools: the same
+  text is one resource.
+- `browse.conversations`, `browse.conversation` and `browse.conversationRun`:
+  live queries of the conversations a knowledge base has, of one, as a
+  `Conversation`, and of one run over it, as a `ConversationRunDetail`
+  (protocol#303). They are asked again when a turn is added, a conversation is
+  named, and a run starts or ends.
+- `ResourceDescriptor` and `ResourceCreatedPayload` have a `madeAs`, which says
+  that a resource was made as a `message`, as `instructions` or as
+  `tool-definitions`, and `browse.resources` takes `madeForConversation`, which
+  admits those alone, or none of them (protocol#303).
+- A `GatewayRoute` says whether an operation takes an `Idempotency-Key`, as
+  `keyed`.
+- The sdk conformance driver takes `put-message`, `put-given-text`,
+  `conversation` and `conversation-run`, and observes the three queries.
 
 ### Changed
 
@@ -195,6 +221,17 @@ the coming release's, and gathers its changes as they land.
   Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in whose
   pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The SDK
   draws no region, so it runs none of its cases.
+- Audio and video can be annotated, at a span of their time (Protocol 869db68,
+  protocol#284): in `mediaTypes` the `render` of each of their types is `audio`
+  or `video` and its `anchoring` `media-fragment`, where both were `none`.
+- Protocol 869db68 (protocol#284): `ProtocolData.annotationsMediaFragmentCases`
+  reads Protocol's new `annotations/media-fragment-cases.json`, the spans of a
+  recording that a `FragmentSelector` names, and how one is written, as
+  `AnnotationsMediaFragmentCasesTable`. The SDK reads no span and writes none,
+  so it runs none of its cases.
+- **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
+  which `SupportedMediaType` gains as `audioMp4`. A `switch` that names every
+  case names it too.
 - **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive
   name no file. `MarkArchiveCommand` has no `storageUri` and no `keepFile`, and
   `MarkUnarchiveCommand` has no `storageUri`. `mark.archive` and
@@ -274,6 +311,23 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the Archivist's `getResourceEvents` is at
   `GET /events/resources/{resourceId}`, where it was at
   `GET /events/{resourceId}` (protocol#296).
+- **Breaking:** what refers to a resource is an annotation or a conversation
+  (protocol#303): the `referencedBy` of a `GetReferencedByResponse` is of
+  `IncomingReference`s, each an `AnnotationReference`, which takes the place of
+  `GetReferencedByResponseReferencedByItem`, or a `ConversationReference`. Each
+  says which it is by its `kind`, and a reply whose references have none is
+  refused.
+- **Breaking:** a type of your own that conforms to `ContentTransport` must have
+  `putMessage(conversation:turn:request:)`, `putGivenText`, `getConversation`
+  and `getConversationRun(conversation:run:)`, and one that conforms to
+  `BrowseNamespaceProtocol`, `MarkNamespaceProtocol` or `YieldNamespaceProtocol`
+  the methods above. A `switch` that names every case of `ChannelName`,
+  `UnscopedChannelName` or `OperationName` must name the new ones
+  (protocol#303).
+- An upload carries an `Idempotency-Key` where its route takes one. A message's
+  path names its turn, so it carries none and is sent again as any other; a text
+  a model is given carries none, and the client does not send it again but with
+  a renewed credential (protocol#303).
 - Of the functions of the service texts, `archivistLayoutStreamsResourcePath`
   takes the place of `archivistLayoutEventStreamPath`,
   `archivistMessagesHttpResourceEventsBadRequest` that of

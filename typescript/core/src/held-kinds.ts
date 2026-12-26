@@ -16,9 +16,10 @@ export const AccessToken = heldKind<AccessToken, string>();
 
 /**
  * What a stream of the record is called, by what it is of: `resources/` and a
- * resource's id, `vocabulary`, or `principals/` and the DID of a person or an
- * agent, as it is spelled. `xyno:`, the knowledge base's DID, `/` and this name
- * are the link to what the stream is of. Its pattern is `streams` in
+ * resource's id, `vocabulary`, `principals/` and the DID of a person or an
+ * agent, as it is spelled, or `conversations/` and a conversation's id.
+ * `xyno:`, the knowledge base's DID, `/` and this name are the link to what the
+ * stream is of. Its pattern is `streams` in
  * definitions/tables/archivist/layout.ml: each kind's `name`, its id's own
  * pattern in place of the id.
  */
@@ -175,3 +176,25 @@ export type RunInstance = components['schemas']['RunInstance'];
 
 /** `value` held as the type `RunInstance`, unchecked: a value is held to its schema where it is read. */
 export const RunInstance = heldKind<RunInstance, string>();
+
+/**
+ * A value within a tool call's arguments: any JSON, with no member, at any
+ * depth, under a name a credential goes by.
+ */
+export type ToolArgument = components['schemas']['ToolArgument'];
+
+/** `value` held as the type `ToolArgument`, unchecked: a value is held to its schema where it is read. */
+export const ToolArgument = heldKind<ToolArgument, unknown>();
+
+/**
+ * A tool call's arguments, by name, as the model gave them, in no model API's
+ * shape. A member under a name a credential goes by is refused, however deep in
+ * them it is; a credential under any other name is recorded as any argument is.
+ */
+export type ToolArguments = components['schemas']['ToolArguments'];
+
+/** `value` held as the type `ToolArguments`, unchecked: a value is held to its schema where it is read. */
+export const ToolArguments = heldKind<
+  ToolArguments,
+  { [key: string]: components['schemas']['ToolArgument'] }
+>();

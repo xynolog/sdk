@@ -10,60 +10,74 @@ import (
 	"github.com/xynolog/sdk/go/api"
 )
 
-// GatewayRoute is an operation of the gateway: its method and its path, a
-// {name} for each parameter, which the caller fills.
+// GatewayRoute is an operation of the gateway: its method, its path, a {name}
+// for each parameter, which the caller fills, and whether it is asked with an
+// Idempotency-Key.
 type GatewayRoute struct {
 	Method, Path string
+	Keyed        bool
 }
 
 // RouteGetHealth is getHealth.
-var RouteGetHealth = GatewayRoute{Method: "GET", Path: "/api/health"}
+var RouteGetHealth = GatewayRoute{Method: "GET", Path: "/api/health", Keyed: false}
 
 // RouteGetHealthAtRoot is getHealthAtRoot.
-var RouteGetHealthAtRoot = GatewayRoute{Method: "GET", Path: "/"}
+var RouteGetHealthAtRoot = GatewayRoute{Method: "GET", Path: "/", Keyed: false}
 
 // RouteGetOpenApiDocument is getOpenApiDocument.
-var RouteGetOpenApiDocument = GatewayRoute{Method: "GET", Path: "/api/openapi.json"}
+var RouteGetOpenApiDocument = GatewayRoute{Method: "GET", Path: "/api/openapi.json", Keyed: false}
 
 // RouteGetProtectedResourceMetadata is getProtectedResourceMetadata.
-var RouteGetProtectedResourceMetadata = GatewayRoute{Method: "GET", Path: "/.well-known/oauth-protected-resource"}
+var RouteGetProtectedResourceMetadata = GatewayRoute{Method: "GET", Path: "/.well-known/oauth-protected-resource", Keyed: false}
 
 // RouteCreateMediaToken is createMediaToken.
-var RouteCreateMediaToken = GatewayRoute{Method: "POST", Path: "/api/tokens/media"}
+var RouteCreateMediaToken = GatewayRoute{Method: "POST", Path: "/api/tokens/media", Keyed: false}
 
 // RouteGetCurrentUser is getCurrentUser.
-var RouteGetCurrentUser = GatewayRoute{Method: "GET", Path: "/api/users/me"}
+var RouteGetCurrentUser = GatewayRoute{Method: "GET", Path: "/api/users/me", Keyed: false}
 
 // RouteGetStatus is getStatus.
-var RouteGetStatus = GatewayRoute{Method: "GET", Path: "/api/status"}
+var RouteGetStatus = GatewayRoute{Method: "GET", Path: "/api/status", Keyed: false}
 
 // RouteSubscribeToBus is subscribeToBus.
-var RouteSubscribeToBus = GatewayRoute{Method: "POST", Path: "/bus/subscribe"}
+var RouteSubscribeToBus = GatewayRoute{Method: "POST", Path: "/bus/subscribe", Keyed: false}
 
 // RouteEmitOnBus is emitOnBus.
-var RouteEmitOnBus = GatewayRoute{Method: "POST", Path: "/bus/emit"}
+var RouteEmitOnBus = GatewayRoute{Method: "POST", Path: "/bus/emit", Keyed: true}
 
 // RouteUploadResource is uploadResource.
-var RouteUploadResource = GatewayRoute{Method: "POST", Path: "/resources"}
+var RouteUploadResource = GatewayRoute{Method: "POST", Path: "/resources", Keyed: true}
 
 // RouteGetResourceRepresentation is getResourceRepresentation.
-var RouteGetResourceRepresentation = GatewayRoute{Method: "GET", Path: "/resources/{id}"}
+var RouteGetResourceRepresentation = GatewayRoute{Method: "GET", Path: "/resources/{id}", Keyed: false}
 
 // RouteUploadRepresentation is uploadRepresentation.
-var RouteUploadRepresentation = GatewayRoute{Method: "POST", Path: "/resources/{id}/representations"}
+var RouteUploadRepresentation = GatewayRoute{Method: "POST", Path: "/resources/{id}/representations", Keyed: true}
 
 // RouteGetResourceJsonLd is getResourceJsonLd.
-var RouteGetResourceJsonLd = GatewayRoute{Method: "GET", Path: "/resources/{id}/jsonld"}
+var RouteGetResourceJsonLd = GatewayRoute{Method: "GET", Path: "/resources/{id}/jsonld", Keyed: false}
 
 // RouteGetResourceAnnotations is getResourceAnnotations.
-var RouteGetResourceAnnotations = GatewayRoute{Method: "GET", Path: "/resources/{id}/annotations"}
+var RouteGetResourceAnnotations = GatewayRoute{Method: "GET", Path: "/resources/{id}/annotations", Keyed: false}
 
 // RouteGetResourceAnchoredText is getResourceAnchoredText.
-var RouteGetResourceAnchoredText = GatewayRoute{Method: "GET", Path: "/resources/{id}/anchored-text"}
+var RouteGetResourceAnchoredText = GatewayRoute{Method: "GET", Path: "/resources/{id}/anchored-text", Keyed: false}
 
 // RouteGetResourceRepresentationWithMediaToken is
 // getResourceRepresentationWithMediaToken.
-var RouteGetResourceRepresentationWithMediaToken = GatewayRoute{Method: "GET", Path: "/api/resources/{id}"}
+var RouteGetResourceRepresentationWithMediaToken = GatewayRoute{Method: "GET", Path: "/api/resources/{id}", Keyed: false}
+
+// RouteGetConversation is getConversation.
+var RouteGetConversation = GatewayRoute{Method: "GET", Path: "/conversations/{conversationId}", Keyed: false}
+
+// RouteUploadMessage is uploadMessage.
+var RouteUploadMessage = GatewayRoute{Method: "PUT", Path: "/conversations/{conversationId}/turns/{turnId}", Keyed: false}
+
+// RouteGetConversationRun is getConversationRun.
+var RouteGetConversationRun = GatewayRoute{Method: "GET", Path: "/conversations/{conversationId}/runs/{runId}", Keyed: false}
+
+// RouteUploadGivenText is uploadGivenText.
+var RouteUploadGivenText = GatewayRoute{Method: "POST", Path: "/given-texts", Keyed: false}
 
 // The media type each operation sends and answers with, where it has a body.
 const (
@@ -88,6 +102,12 @@ const (
 	routeGetResourceAnnotationsAnswers                  = "application/json"
 	routeGetResourceAnchoredTextAnswers                 = "application/json"
 	routeGetResourceRepresentationWithMediaTokenAnswers = "*/*"
+	routeGetConversationAnswers                         = "application/json"
+	routeUploadMessageSends                             = "multipart/form-data"
+	routeUploadMessageAnswers                           = "application/json"
+	routeGetConversationRunAnswers                      = "application/json"
+	routeUploadGivenTextSends                           = "multipart/form-data"
+	routeUploadGivenTextAnswers                         = "application/json"
 )
 
 // Each header the gateway's operations are asked with.
@@ -191,6 +211,40 @@ var representationUploadFields = []uploadField{
 	{name: representationUploadFieldFile, required: true},
 }
 
+// The name each member of a MessageUpload is sent under.
+const (
+	messageUploadFieldName        = "name"
+	messageUploadFieldFile        = "file"
+	messageUploadFieldFormat      = "format"
+	messageUploadFieldPriorTurnId = "priorTurnId"
+	messageUploadFieldRunId       = "runId"
+	messageUploadFieldInstrument  = "instrument"
+)
+
+// messageUploadFields is every member of a MessageUpload, in the schema's
+// order.
+var messageUploadFields = []uploadField{
+	{name: messageUploadFieldName, required: true},
+	{name: messageUploadFieldFile, required: true},
+	{name: messageUploadFieldFormat, required: true},
+	{name: messageUploadFieldPriorTurnId, required: false},
+	{name: messageUploadFieldRunId, required: false},
+	{name: messageUploadFieldInstrument, required: false},
+}
+
+// The name each member of a GivenTextUpload is sent under.
+const (
+	givenTextUploadFieldMadeAs = "madeAs"
+	givenTextUploadFieldFile   = "file"
+)
+
+// givenTextUploadFields is every member of a GivenTextUpload, in the schema's
+// order.
+var givenTextUploadFields = []uploadField{
+	{name: givenTextUploadFieldMadeAs, required: true},
+	{name: givenTextUploadFieldFile, required: true},
+}
+
 // The name each member of a bus frame (BusFrame) is written under.
 const (
 	busFrameChannel       = "channel"
@@ -202,4 +256,11 @@ const (
 // clientSecretForm is the form a service account posts with a client secret.
 func clientSecretForm(clientID string, clientSecret string) url.Values {
 	return url.Values{"grant_type": {string(api.ClientSecretFormGrantTypeClientCredentials)}, "client_id": {clientID}, "client_secret": {clientSecret}}
+}
+
+// givenTextFormats is the media type a text a model is given is sent as, by
+// which text it is: what the knowledge base keeps it as.
+var givenTextFormats = map[api.GivenTextKind]string{
+	api.GivenTextKindInstructions:    "text/plain",
+	api.GivenTextKindToolDefinitions: "application/json",
 }

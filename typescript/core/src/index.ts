@@ -30,11 +30,19 @@ export {
   resourceId,
   annotationId,
   jobId,
+  conversationId,
+  turnId,
+  runId,
+  callId,
   userId,
   principalDid,
   isResourceId,
   isAnnotationId,
   isJobId,
+  isConversationId,
+  isTurnId,
+  isRunId,
+  isCallId,
   isUserId,
   isPrincipalDid,
   isKbDid,
@@ -88,7 +96,7 @@ export { relayFrames, type FrameSource, type FrameSink } from './relay-frames';
 
 // Which failures are worth another attempt, per context — one catalog so the
 // contexts' disagreements are visible rather than distributed.
-export { RETRY_RULES } from './retry-rules';
+export { RETRY_RULES, repeatable } from './retry-rules';
 export type { RetryRule, RetryFacts } from './retry-rules';
 
 // Logger interface (framework-agnostic)

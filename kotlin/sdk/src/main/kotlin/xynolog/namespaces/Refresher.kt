@@ -20,7 +20,9 @@ import xynolog.cache.CacheRefreshWhen
 import xynolog.channels.RESOURCE_SCOPED_CHANNELS
 import xynolog.errors.TransportError
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
 import xynolog.registry.WHOLE_KEY
 import xynolog.transport.Carried
 import xynolog.transport.Frame
@@ -115,6 +117,10 @@ private fun resourceIdOf(member: JsonElement): ResourceId? = textOf(member)?.let
 
 private fun annotationIdOf(member: JsonElement): AnnotationId? = textOf(member)?.let { AnnotationId.parse(it) }
 
+private fun conversationIdOf(member: JsonElement): ConversationId? = textOf(member)?.let { ConversationId.parse(it) }
+
+private fun runIdOf(member: JsonElement): RunId? = textOf(member)?.let { RunId.parse(it) }
+
 private fun annotationOf(member: JsonElement): Annotation? {
     if (faultOf(Annotation.serializer().descriptor, member) != null) return null
     return try {
@@ -148,6 +154,8 @@ private fun subjectOf(channel: CacheRefreshChannel, event: JsonObject): Subject?
         whenIs = row.whenIs,
         resource = memberAt(event, row.names.resource, ::resourceIdOf) { return null },
         annotation = memberAt(event, row.names.annotation, ::annotationIdOf) { return null },
+        conversation = memberAt(event, row.names.conversation, ::conversationIdOf) { return null },
+        run = memberAt(event, row.names.run, ::runIdOf) { return null },
         written = memberAt(event, row.carries, ::annotationOf) { return null },
     )
 }
@@ -252,6 +260,14 @@ internal class Refresher(private val links: Links, private val live: Live, priva
             // An event does not say which lists it changes, nor which searches would now find its resource.
             CacheQuery.Resources -> windows.run("resource-lists", live.resources::invalidateAll)
             CacheQuery.MatchedResources -> windows.run("matched-resources", live.matchedResources::invalidateAll)
+            CacheQuery.Conversations -> windows.run("conversation-lists", live.conversations::invalidateAll)
+            CacheQuery.Conversation -> live.conversation.keys()
+                .filter { reach == CacheRefreshReach.Held || it == subject.conversation }
+                .forEach { again(live.conversation, it, "conversation/${it.value}") }
+            // The run the event names; when it names none, each one held over the conversation it names.
+            CacheQuery.ConversationRun -> live.conversationRun.keys()
+                .filter { (conversation, run) -> reach == CacheRefreshReach.Held || (conversation == subject.conversation && (subject.run == null || run == subject.run)) }
+                .forEach { again(live.conversationRun, it, "conversation-run/${it.first.value}/${it.second.value}") }
             CacheQuery.EntityTypes -> again(live.entityTypes, WHOLE_KEY, CacheQuery.EntityTypes.wire)
             CacheQuery.TagSchemas -> again(live.tagSchemas, WHOLE_KEY, CacheQuery.TagSchemas.wire)
             CacheQuery.Engines -> if (live.engines.known(WHOLE_KEY)) windows.run("engines", live::invalidateEngines)

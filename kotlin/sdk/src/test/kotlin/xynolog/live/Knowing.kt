@@ -30,7 +30,10 @@ import xynolog.cache.CacheRefreshWhen
 import xynolog.cache.Cached
 import xynolog.errors.TransportError
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
 import xynolog.storage.CachePersistence
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
@@ -49,10 +52,14 @@ import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.CacheState
 import xynolog.types.ConnectionState
+import xynolog.types.Conversation
+import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
@@ -75,6 +82,12 @@ internal val OTHER = ResourceId("res-2")
 internal val ANNOTATION = AnnotationId("ann-1")
 internal val ELSEWHERE = AnnotationId("ann-2")
 
+/** A conversation and a run over it, and another conversation, with one over that. */
+internal val CONVERSATION = ConversationId("c-1")
+internal val RUN = RunId("run-1")
+internal val OTHER_CONVERSATION = ConversationId("c-2")
+internal val OTHER_RUN = RunId("run-2")
+
 internal val LIMITS = listOf("gather:limits-requested", "job:limits-requested", "match:limits-requested")
 
 /** The operations each live query asks, or the read of the content transport it makes, as client/surface.json names that read. */
@@ -89,6 +102,9 @@ internal val ASKS: Map<CacheQuery, List<String>> = mapOf(
     CacheQuery.EntityTypes to listOf("browse:entity-types-requested"),
     CacheQuery.TagSchemas to listOf("browse:tag-schemas-requested"),
     CacheQuery.Engines to listOf("browse:engines-requested") + LIMITS,
+    CacheQuery.Conversations to listOf("browse:conversations-requested"),
+    CacheQuery.Conversation to listOf("getConversation"),
+    CacheQuery.ConversationRun to listOf("getConversationRun"),
 )
 
 internal fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
@@ -114,6 +130,7 @@ private val ANSWERS: Map<String, JsonElement> = mapOf(
     "browse:entity-types-requested" to json("""{"entityTypes":["Person"]}"""),
     "browse:tag-schemas-requested" to json("""{"tagSchemas":[]}"""),
     "browse:engines-requested" to json("""{"engines":[]}"""),
+    "browse:conversations-requested" to json("""{"conversations":[],"total":0,"offset":0,"limit":50}"""),
 ) + LIMITS.associateWith { json("""{"limits":[]}""") }
 
 /**
@@ -226,9 +243,21 @@ internal class Kb(private val answered: Boolean = true) : Transport {
     }
 }
 
-/** A content transport whose only read a live query makes, a resource's annotations, is answered with `RESOURCE`'s one annotation, or, `answered` false, once the test `answer`s. */
+/**
+ * A content transport that answers the reads a live query makes: a resource's
+ * annotations with `RESOURCE`'s one, and a conversation or a run over one with
+ * one of the id asked for; each at once, or, `answered` false, once the test
+ * `answer`s.
+ */
 internal class KbContent(private val answered: Boolean = true) : ContentTransport {
+    /** The resources whose annotations were read, in order. */
     val reads = CopyOnWriteArrayList<ResourceId>()
+
+    /** The conversations read, in order. */
+    val conversationsRead = CopyOnWriteArrayList<ConversationId>()
+
+    /** The runs read, in order, each with its conversation. */
+    val runsRead = CopyOnWriteArrayList<Pair<ConversationId, RunId>>()
     private val released = CompletableDeferred<Unit>()
 
     /** Answer every read, those waiting and those to come. */
@@ -245,7 +274,21 @@ internal class KbContent(private val answered: Boolean = true) : ContentTranspor
         )
     }
 
-    private fun unasked(): Nothing = throw AssertionError("a live query makes no other read")
+    override suspend fun getConversation(conversationId: ConversationId): Conversation {
+        conversationsRead += conversationId
+        if (!answered) released.await()
+        val turn = """{"turnId":"t-1","message":{"resourceId":"res-1","contentChecksum":"9f86d081"},"by":{"@type":"Person","@id":"did:web:example.org:users:alice"},"added":"2026-10-06T00:00:00.000Z"}"""
+        return wireJson.decodeFromJsonElement(Conversation.serializer(), json("""{"conversationId":"${conversationId.value}","title":"A conversation","turns":[$turn],"runs":[]}"""))
+    }
+
+    override suspend fun getConversationRun(conversationId: ConversationId, runId: RunId): ConversationRunDetail {
+        runsRead += conversationId to runId
+        if (!answered) released.await()
+        val run = """{"runId":"${runId.value}","answersTurnId":"t-1","given":[],"shownFromTurnId":"t-1","by":{"@type":"Person","@id":"did:web:example.org:users:alice"},"started":"2026-10-06T00:00:00.000Z","state":"open"}"""
+        return wireJson.decodeFromJsonElement(ConversationRunDetail.serializer(), json("""{"conversationId":"${conversationId.value}","run":$run,"steps":[]}"""))
+    }
+
+    private fun unasked(): Nothing = throw AssertionError("a live query makes no other call of the content")
 
     override fun putBinary(request: PutBinaryRequest): Upload<CreateResourceResponse> = unasked()
 
@@ -269,6 +312,14 @@ internal class KbContent(private val answered: Boolean = true) : ContentTranspor
 
     override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = unasked()
 
+    override fun putMessage(conversationId: ConversationId, turnId: TurnId, request: PutMessageRequest): Upload<CreateResourceResponse> = unasked()
+
+    override fun putGivenText(request: PutGivenTextRequest): Upload<CreateResourceResponse> = unasked()
+
+    override fun getConversationFuture(conversationId: ConversationId): CompletableFuture<Conversation> = unasked()
+
+    override fun getConversationRunFuture(conversationId: ConversationId, runId: RunId): CompletableFuture<ConversationRunDetail> = unasked()
+
     override fun close() = Unit
 }
 
@@ -283,8 +334,11 @@ internal class KbWorld(context: CoroutineContext, clock: TimeSource, windowMs: L
     val client = XynologClient(kb, content, Recording(), ClientTiming(invalidationWindowMs = windowMs), persistence, context, clock)
     private val watching = CoroutineScope(SupervisorJob() + context)
 
-    /** How often each operation is asked, and the annotations read, so far. */
-    fun asked(): Map<String, Int> = (kb.emitted.map { it.channel } + content.reads.map { "getAnnotations" }).groupingBy { it }.eachCount()
+    /** How often each operation is asked, and each read of the content made, so far. */
+    fun asked(): Map<String, Int> {
+        val read = content.reads.map { "getAnnotations" } + content.conversationsRead.map { "getConversation" } + content.runsRead.map { "getConversationRun" }
+        return (kb.emitted.map { it.channel } + read).groupingBy { it }.eachCount()
+    }
 
     /** A collector of `query`, from now on. */
     fun <T : Any> watch(query: Cached<T>): Watcher<T> = Watcher(query, watching)
@@ -372,8 +426,15 @@ internal fun recorded(kind: String, resource: ResourceId?, payload: JsonObject =
         ("payload" to payload) + listOfNotNull(resource?.let { "resourceId" to JsonPrimitive(it.value) }),
 )
 
-/** An event that is `trigger`, about `resource` and its annotation `of`. The stream carries one on its resource's scope. */
-internal fun event(trigger: CacheRefreshTrigger, whenIs: CacheRefreshWhen? = null, resource: ResourceId = RESOURCE, of: AnnotationId = ANNOTATION): Frame {
+/** An event that is `trigger`, about `resource` and its annotation `of`, which the stream carries on its resource's scope, or about `conversation` and `run`, where it names one. */
+internal fun event(
+    trigger: CacheRefreshTrigger,
+    whenIs: CacheRefreshWhen? = null,
+    resource: ResourceId = RESOURCE,
+    of: AnnotationId = ANNOTATION,
+    conversation: ConversationId = CONVERSATION,
+    run: RunId? = RUN,
+): Frame {
     val name = trigger.wire
     val named = json("""{"annotationId":"${of.value}"}""")
     return when (trigger) {
@@ -395,6 +456,11 @@ internal fun event(trigger: CacheRefreshTrigger, whenIs: CacheRefreshWhen? = nul
         // Heard by every client, on no scope.
         CacheRefreshTrigger.YieldCreated, CacheRefreshTrigger.YieldUpdated, CacheRefreshTrigger.YieldCloned, CacheRefreshTrigger.YieldMoved ->
             Frame(name, recorded(name, resource))
+        CacheRefreshTrigger.YieldTurnAdded, CacheRefreshTrigger.ConversationRunStarted, CacheRefreshTrigger.ConversationRunEnded -> {
+            val about = listOfNotNull("conversationId" to JsonPrimitive(conversation.value), run?.let { "runId" to JsonPrimitive(it.value) })
+            Frame(name, recorded(name, null, JsonObject(about.toMap())))
+        }
+        CacheRefreshTrigger.MarkConversationNamed -> Frame(name, recorded(name, null, json("""{"conversationId":"${conversation.value}","name":"A name"}""")))
         CacheRefreshTrigger.FrameEntityTypeAdded, CacheRefreshTrigger.FrameTagSchemaAdded -> Frame(name, recorded(name, null))
     }
 }

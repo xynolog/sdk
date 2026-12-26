@@ -10,7 +10,10 @@ import {
 import { translationSourceOf } from '../../lib/translation-source';
 import { AnnotateView, type ClickAction, type ShapeType } from './AnnotateView';
 import type { Motivation } from '@xynolog/core';
-import type { AnnotateMediaRenderers } from './annotate-renderers';
+import {
+  annotateRendererOf,
+  type AnnotateMediaRenderers,
+} from './annotate-renderers';
 import { BrowseView, type ReferenceHover } from './BrowseView';
 import type { BrowseMediaRenderers } from './browse-renderers';
 import { PopupContainer } from '../annotation-popups/SharedPopupElements';
@@ -36,6 +39,7 @@ import {
 import type { XynologSession } from '@xynolog/sdk';
 import { useSessionEventSubscriptions } from '../../hooks/useSessionEventSubscriptions';
 import { ANNOTATORS } from '../../lib/annotation-registry';
+import { renderModeOf } from '../../lib/render-mode';
 import type { AnnotationsCollection } from '../../types/annotation-props';
 
 /**
@@ -223,8 +227,11 @@ function ResourceViewerBody({
     [annotateModeProp],
   );
 
-  // Determine active view based on annotate mode
-  const activeView = annotateMode ? 'annotate' : 'browse';
+  // What nothing here marks opens for reading, whatever mode the last resource
+  // was left in, and offers no other.
+  const canBeMarked =
+    annotateRendererOf(renderModeOf(mimeType), annotateRenderers) !== undefined;
+  const annotating = annotateMode && canBeMarked;
 
   // NOTE deliberately NO mark:* invalidation here. The sdk's BrowseNamespace
   // already invalidates the RIGHT resource's annotation list on
@@ -360,7 +367,7 @@ function ResourceViewerBody({
       }
 
       // Only handle annotation clicks in annotate mode with toolbar modes
-      if (!annotateMode) return;
+      if (!annotating) return;
 
       // Handle delete mode for all annotation types
       if (selectedClick === 'deleting' && isSimpleAnnotation) {
@@ -373,7 +380,7 @@ function ResourceViewerBody({
         return;
       }
     },
-    [annotateMode, selectedClick],
+    [annotating, selectedClick],
   );
 
   // Annotation click coordinator - handles panel opening and scrolling
@@ -476,7 +483,7 @@ function ResourceViewerBody({
       className={`xynolog-resource-viewer${inline ? ' xynolog-resource-viewer--inline' : ''}`}
     >
       {/* Content */}
-      {activeView === 'annotate' ? (
+      {annotating ? (
         <AnnotateView
           {...language}
           content={resource.content}
@@ -517,7 +524,7 @@ function ResourceViewerBody({
           selectedClick={selectedClick}
           hoverDelayMs={hoverDelayMs}
           annotateMode={annotateMode}
-          onModeChange={changeAnnotateMode}
+          {...(canBeMarked && { onModeChange: changeAnnotateMode })}
           onClickActionChange={changeClickAction}
           showToolbar={showToolbar}
           session={session}

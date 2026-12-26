@@ -38,9 +38,24 @@ internal enum class CacheQuery(
     Events("events"),
 
     /**
-     * A page of the annotations elsewhere that refer to a resource, one per resource and set of filters asked for.
+     * A page of what elsewhere refers to a resource, annotations and conversations, one per resource and set of filters asked for.
      */
     ReferencedBy("referencedBy"),
+
+    /**
+     * A list of the knowledge base's conversations, one per set of filters asked for.
+     */
+    Conversations("conversations"),
+
+    /**
+     * A conversation: its turns, and the runs over it with how each stands.
+     */
+    Conversation("conversation"),
+
+    /**
+     * A run of a model over a conversation, with each tool it called. No event says that it called one: whoever is running it knows, and the run is asked for again when it ends.
+     */
+    ConversationRun("conversationRun"),
 
     /**
      * A list of resources, one per set of filters asked for. It is a query's answer, kept fresh by what every client hears and by the events of the resources whose scope the client holds, and by nothing else: a resource archived, unarchived or retagged elsewhere, by someone else, does not refresh it.
@@ -127,6 +142,10 @@ internal enum class CacheRefreshTrigger(
     YieldMoved("yield:moved"),
     YieldRepresentationAdded("yield:representation-added"),
     YieldRepresentationRemoved("yield:representation-removed"),
+    YieldTurnAdded("yield:turn-added"),
+    MarkConversationNamed("mark:conversation-named"),
+    ConversationRunStarted("conversation:run-started"),
+    ConversationRunEnded("conversation:run-ended"),
     FrameEntityTypeAdded("frame:entity-type-added"),
     FrameTagSchemaAdded("frame:tag-schema-added"),
 }
@@ -134,62 +153,74 @@ internal enum class CacheRefreshTrigger(
 /** Each trigger's rows: one, or one for each kind of event of a split channel. */
 internal val CACHE_REFRESH: Map<CacheRefreshTrigger, List<CacheRefresh>> = mapOf(
     CacheRefreshTrigger.Reopened to listOf(
-        CacheRefresh(CacheRefreshReach.Held, CacheRefreshNames(null, null), null, listOf(CacheQuery.Resources, CacheQuery.MatchedResources, CacheQuery.Resource, CacheQuery.EntityTypes, CacheQuery.TagSchemas, CacheQuery.Engines), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Held, CacheRefreshNames(null, null, null, null), null, listOf(CacheQuery.Resources, CacheQuery.MatchedResources, CacheQuery.Resource, CacheQuery.Conversations, CacheQuery.Conversation, CacheQuery.ConversationRun, CacheQuery.EntityTypes, CacheQuery.TagSchemas, CacheQuery.Engines), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.Unreadable to listOf(
-        CacheRefresh(CacheRefreshReach.Held, CacheRefreshNames(null, null), null, listOf(CacheQuery.Resource, CacheQuery.Annotations, CacheQuery.Annotation, CacheQuery.Events, CacheQuery.ReferencedBy, CacheQuery.Resources, CacheQuery.MatchedResources, CacheQuery.EntityTypes, CacheQuery.TagSchemas, CacheQuery.Engines), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Held, CacheRefreshNames(null, null, null, null), null, listOf(CacheQuery.Resource, CacheQuery.Annotations, CacheQuery.Annotation, CacheQuery.Events, CacheQuery.ReferencedBy, CacheQuery.Conversations, CacheQuery.Conversation, CacheQuery.ConversationRun, CacheQuery.Resources, CacheQuery.MatchedResources, CacheQuery.EntityTypes, CacheQuery.TagSchemas, CacheQuery.Engines), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.BusResumeGap to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("scope"), null), null, listOf(CacheQuery.Annotations, CacheQuery.Annotation, CacheQuery.Resource, CacheQuery.Events, CacheQuery.ReferencedBy), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("scope"), null, null, null), null, listOf(CacheQuery.Annotations, CacheQuery.Annotation, CacheQuery.Resource, CacheQuery.Events, CacheQuery.ReferencedBy), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.MarkAdded to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Annotations, CacheQuery.Events), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null, null, null), null, listOf(CacheQuery.Annotations, CacheQuery.Events), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.MarkRemoved to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), listOf("payload", "annotationId")), null, listOf(CacheQuery.Annotations, CacheQuery.Events), listOf(), listOf(CacheQuery.Annotation), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), listOf("payload", "annotationId"), null, null), null, listOf(CacheQuery.Annotations, CacheQuery.Events), listOf(), listOf(CacheQuery.Annotation), null),
     ),
     CacheRefreshTrigger.MarkDeleteOk to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(null, listOf("response", "annotationId")), null, listOf(), listOf(), listOf(CacheQuery.Annotation), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(null, listOf("response", "annotationId"), null, null), null, listOf(), listOf(), listOf(CacheQuery.Annotation), null),
     ),
     CacheRefreshTrigger.MarkBodyUpdated to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), listOf("annotation", "id")), listOf("annotation"), listOf(CacheQuery.Events), listOf(CacheQuery.Annotations, CacheQuery.Annotation), listOf(), CacheRefreshWhen.Enriched),
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), listOf("payload", "annotationId")), null, listOf(CacheQuery.Annotations, CacheQuery.Annotation, CacheQuery.Events), listOf(), listOf(), CacheRefreshWhen.Unenriched),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), listOf("annotation", "id"), null, null), listOf("annotation"), listOf(CacheQuery.Events), listOf(CacheQuery.Annotations, CacheQuery.Annotation), listOf(), CacheRefreshWhen.Enriched),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), listOf("payload", "annotationId"), null, null), null, listOf(CacheQuery.Annotations, CacheQuery.Annotation, CacheQuery.Events), listOf(), listOf(), CacheRefreshWhen.Unenriched),
     ),
     CacheRefreshTrigger.MarkEntityTagAdded to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Annotations, CacheQuery.Resource, CacheQuery.Events), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null, null, null), null, listOf(CacheQuery.Annotations, CacheQuery.Resource, CacheQuery.Events), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.MarkEntityTagRemoved to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Annotations, CacheQuery.Resource, CacheQuery.Events), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null, null, null), null, listOf(CacheQuery.Annotations, CacheQuery.Resource, CacheQuery.Events), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.MarkArchived to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null, null, null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.MarkUnarchived to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null, null, null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.YieldCreated to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null, null, null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.YieldUpdated to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null, null, null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.YieldCloned to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null, null, null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.YieldMoved to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null, null, null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.YieldRepresentationAdded to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null, null, null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.YieldRepresentationRemoved to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null, null, null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
+    ),
+    CacheRefreshTrigger.YieldTurnAdded to listOf(
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(null, null, listOf("payload", "conversationId"), listOf("payload", "runId")), null, listOf(CacheQuery.Conversations, CacheQuery.Conversation, CacheQuery.ConversationRun), listOf(), listOf(), null),
+    ),
+    CacheRefreshTrigger.MarkConversationNamed to listOf(
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(null, null, listOf("payload", "conversationId"), null), null, listOf(CacheQuery.Conversations, CacheQuery.Conversation), listOf(), listOf(), null),
+    ),
+    CacheRefreshTrigger.ConversationRunStarted to listOf(
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(null, null, listOf("payload", "conversationId"), listOf("payload", "runId")), null, listOf(CacheQuery.Conversation, CacheQuery.ConversationRun), listOf(), listOf(), null),
+    ),
+    CacheRefreshTrigger.ConversationRunEnded to listOf(
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(null, null, listOf("payload", "conversationId"), listOf("payload", "runId")), null, listOf(CacheQuery.Conversation, CacheQuery.ConversationRun), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.FrameEntityTypeAdded to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(null, null), null, listOf(CacheQuery.EntityTypes), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(null, null, null, null), null, listOf(CacheQuery.EntityTypes), listOf(), listOf(), null),
     ),
     CacheRefreshTrigger.FrameTagSchemaAdded to listOf(
-        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(null, null), null, listOf(CacheQuery.TagSchemas), listOf(), listOf(), null),
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(null, null, null, null), null, listOf(CacheQuery.TagSchemas), listOf(), listOf(), null),
     ),
 )
 
@@ -210,6 +241,10 @@ internal val CACHE_REFRESH_CHANNELS: Map<String, CacheRefreshChannel> = mapOf(
     "yield:moved" to CacheRefreshChannel(CacheRefreshTrigger.YieldMoved) { decoded(Channels.YIELD_MOVED, it) },
     "yield:representation-added" to CacheRefreshChannel(CacheRefreshTrigger.YieldRepresentationAdded) { decoded(Channels.YIELD_REPRESENTATION_ADDED, it) },
     "yield:representation-removed" to CacheRefreshChannel(CacheRefreshTrigger.YieldRepresentationRemoved) { decoded(Channels.YIELD_REPRESENTATION_REMOVED, it) },
+    "yield:turn-added" to CacheRefreshChannel(CacheRefreshTrigger.YieldTurnAdded) { decoded(Channels.YIELD_TURN_ADDED, it) },
+    "mark:conversation-named" to CacheRefreshChannel(CacheRefreshTrigger.MarkConversationNamed) { decoded(Channels.MARK_CONVERSATION_NAMED, it) },
+    "conversation:run-started" to CacheRefreshChannel(CacheRefreshTrigger.ConversationRunStarted) { decoded(Channels.CONVERSATION_RUN_STARTED, it) },
+    "conversation:run-ended" to CacheRefreshChannel(CacheRefreshTrigger.ConversationRunEnded) { decoded(Channels.CONVERSATION_RUN_ENDED, it) },
     "frame:entity-type-added" to CacheRefreshChannel(CacheRefreshTrigger.FrameEntityTypeAdded) { decoded(Channels.FRAME_ENTITY_TYPE_ADDED, it) },
     "frame:tag-schema-added" to CacheRefreshChannel(CacheRefreshTrigger.FrameTagSchemaAdded) { decoded(Channels.FRAME_TAG_SCHEMA_ADDED, it) },
 )

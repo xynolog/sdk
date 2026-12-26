@@ -1,16 +1,21 @@
 """Bytes over the gateway's HTTP transport, as a `xynolog.transport.ContentTransport`.
 
-An upload of a resource with its files (`POST /resources`) or of one more file
-of one (`POST /resources/{id}/representations`), a resource's bytes whole or as
-a stream (`GET /resources/{id}`), its description as linked data
+An upload of a resource with its files (`POST /resources`), of one more file of
+one (`POST /resources/{id}/representations`), of a message
+(`PUT /conversations/{conversationId}/turns/{turnId}`) or of a text a model is
+given (`POST /given-texts`), a resource's bytes whole or as a stream
+(`GET /resources/{id}`), its description as linked data
 (`GET /resources/{id}/jsonld`), its annotations
-(`GET /resources/{id}/annotations`), and its anchored text
-(`GET /resources/{id}/anchored-text`). Bytes never ride the bus.
+(`GET /resources/{id}/annotations`), its anchored text
+(`GET /resources/{id}/anchored-text`), and a conversation
+(`GET /conversations/{conversationId}`) and a run over it
+(`GET /conversations/{conversationId}/runs/{runId}`). Bytes never ride the bus.
 
 It makes its requests as the bus transport makes its own, so one here is
-refused, tried again and reported as any other; and each is made in a span of
-the telemetry table (`content.put`, `content.get`, `content.get_graph`,
-`content.get_annotations`, `content.get_anchored_text`).
+refused, tried again and reported as any other; and each but the reads of a
+conversation and of a run is made in a span of the telemetry table
+(`content.put`, `content.get`, `content.get_graph`, `content.get_annotations`,
+`content.get_anchored_text`).
 """
 
 import uuid
@@ -24,24 +29,32 @@ from pydantic import JsonValue, TypeAdapter
 
 from xynolog import telemetry
 from xynolog._bus_log import bus_log
+from xynolog._identifier import Identifier
 from xynolog._produced import SourceFailed, Sources, opening, produced, read, unsent
 from xynolog.errors import TransportError
 from xynolog.http._withheld import why_unanswered
 from xynolog.http.exchange import Exchange
 from xynolog.http.gateway_http import (
+    GET_CONVERSATION,
+    GET_CONVERSATION_RUN,
     GET_RESOURCE_ANCHORED_TEXT,
     GET_RESOURCE_ANNOTATIONS,
     GET_RESOURCE_JSON_LD,
     GET_RESOURCE_REPRESENTATION,
+    GIVEN_TEXT_FORMATS,
     QUERY_CHECKSUM,
     REQUEST_HEADER_IDEMPOTENCY_KEY,
+    UPLOAD_GIVEN_TEXT,
+    UPLOAD_GIVEN_TEXT_SENDS,
+    UPLOAD_MESSAGE,
+    UPLOAD_MESSAGE_SENDS,
     UPLOAD_REPRESENTATION,
     UPLOAD_REPRESENTATION_SENDS,
     UPLOAD_RESOURCE,
     UPLOAD_RESOURCE_SENDS,
     GatewayRoute,
 )
-from xynolog.identifiers import ResourceId
+from xynolog.identifiers import ConversationId, ResourceId, RunId, TurnId
 from xynolog.identity import encode_uri_component
 from xynolog.model import WireModel, json_text, written
 from xynolog.transport import ContentTransport, Upload
@@ -50,12 +63,18 @@ from xynolog.types import (
     AnchoredTextAnswer,
     ByteSource,
     ByteStream,
+    Conversation,
+    ConversationRunDetail,
     CreateResourceResponse,
     GetAnnotationsResponse,
     GetResourceResponse,
+    GivenTextUpload,
     Instrument,
+    MessageUpload,
     ProducedBytes,
     PutBinaryRequest,
+    PutGivenTextRequest,
+    PutMessageRequest,
     PutRepresentationRequest,
     RepresentationFields,
     RepresentationUpload,
@@ -154,7 +173,7 @@ class _Uploading:
     route: GatewayRoute
     path: str
     sends: str
-    form: type[ResourceUpload | RepresentationUpload]
+    form: type[ResourceUpload | RepresentationUpload | MessageUpload | GivenTextUpload]
     texts: Mapping[str, str]
     """The fields of its form beside its files, each by its name in `form`. One with nothing to say is not here."""
     files: Sequence[_File]
@@ -187,13 +206,48 @@ def _of_a_resource(request: PutBinaryRequest) -> _Uploading:
 def _of_a_representation(resource_id: ResourceId, request: PutRepresentationRequest) -> _Uploading:
     return _Uploading(
         route=UPLOAD_REPRESENTATION,
-        path=_path_of(UPLOAD_REPRESENTATION, resource_id),
+        path=_path_of(UPLOAD_REPRESENTATION, {"id": resource_id}),
         sends=UPLOAD_REPRESENTATION_SENDS,
         form=RepresentationUpload,
         texts=_texts_of(request),
         files=[_file_of(request, "file")],
         format=request.format,
         line={"resourceId": resource_id, "format": request.format, "rel": request.rel, "storageUri": request.storage_uri},
+    )
+
+
+def _of_a_message(conversation_id: ConversationId, turn_id: TurnId, request: PutMessageRequest) -> _Uploading:
+    said = {
+        "name": request.name,
+        "format": request.format,
+        "prior_turn_id": request.prior_turn_id,
+        "run_id": request.run_id,
+        "instrument": _made_with(request.instrument),
+    }
+    return _Uploading(
+        route=UPLOAD_MESSAGE,
+        path=_path_of(UPLOAD_MESSAGE, {"conversationId": conversation_id, "turnId": turn_id}),
+        sends=UPLOAD_MESSAGE_SENDS,
+        form=MessageUpload,
+        texts={name: value for name, value in said.items() if value is not None},
+        files=[_File("file", request.name, request.format, request.file)],
+        format=request.format,
+        line={"conversationId": conversation_id, "turnId": turn_id, "name": request.name, "format": request.format},
+    )
+
+
+def _of_a_given_text(request: PutGivenTextRequest) -> _Uploading:
+    """Its caller names no file: the file is named by which text it is."""
+    format_ = GIVEN_TEXT_FORMATS[request.made_as]
+    return _Uploading(
+        route=UPLOAD_GIVEN_TEXT,
+        path=UPLOAD_GIVEN_TEXT.path,
+        sends=UPLOAD_GIVEN_TEXT_SENDS,
+        form=GivenTextUpload,
+        texts={"made_as": request.made_as},
+        files=[_File("file", request.made_as, format_, request.file)],
+        format=format_,
+        line={"madeAs": request.made_as, "format": format_},
     )
 
 
@@ -327,18 +381,18 @@ class _Sendings:
         await self._openings.aclose()
 
 
-def _path_of(route: GatewayRoute, resource_id: ResourceId) -> str:
-    """Where `route` is of a resource.
+def _path_of(route: GatewayRoute, ids: Mapping[str, Identifier]) -> str:
+    """Where `route` is of what `ids` name, each by its name in the path: one the path names and `ids` do not is a `KeyError`.
 
-    Its id is one segment of the path as it is: the rule an id is held to
+    Each id is one segment of the path as it is: the rule an id is held to
     admits nothing a path reads as its own.
     """
-    return route.path.replace("{id}", str(resource_id), 1)
+    return route.path.format_map(ids)
 
 
 def _bytes_of(resource_id: ResourceId, checksum: str | None) -> str:
     """Where a resource's bytes are read: its display's, or those of its representation that has `checksum`."""
-    path = _path_of(GET_RESOURCE_REPRESENTATION, resource_id)
+    path = _path_of(GET_RESOURCE_REPRESENTATION, {"id": resource_id})
     return path if checksum is None else f"{path}?{QUERY_CHECKSUM}={encode_uri_component(checksum)}"
 
 
@@ -380,6 +434,20 @@ class HttpContentTransport(ContentTransport):
 
         return Upload(lambda report: self._exchange.run(put(report)), lambda _: resource_id)
 
+    @override
+    def put_message(self, conversation_id: ConversationId, turn_id: TurnId, request: PutMessageRequest) -> Upload[CreateResourceResponse]:
+        async def put(report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
+            return await self._put(CreateResourceResponse, _of_a_message(conversation_id, turn_id, request), report)
+
+        return Upload(lambda report: self._exchange.run(put(report)), lambda created: created.resource_id)
+
+    @override
+    def put_given_text(self, request: PutGivenTextRequest) -> Upload[CreateResourceResponse]:
+        async def put(report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
+            return await self._put(CreateResourceResponse, _of_a_given_text(request), report)
+
+        return Upload(lambda report: self._exchange.run(put(report)), lambda created: created.resource_id)
+
     async def _put[M: WireModel](self, answers: type[M], upload: _Uploading, report: Callable[[UploadProgress], None]) -> M:
         for file in upload.files:
             # The rest of its format would head its part as a line of its own.
@@ -409,6 +477,8 @@ class HttpContentTransport(ContentTransport):
             sendings = _Sendings(upload.named, form, progress, self._exchange.failed)
             # A body whose length is stated says so; one whose length is not is sent in chunks, as it comes.
             length = {} if form.size is None else {"Content-Length": str(form.size)}
+            # Its key is made once: every attempt carries it, so the gateway knows each as the same upload.
+            key = {REQUEST_HEADER_IDEMPOTENCY_KEY: str(uuid.uuid4())} if upload.route.keyed else {}
             # Written in the trace its request is sent with.
             bus_log(
                 "PUT",
@@ -419,8 +489,6 @@ class HttpContentTransport(ContentTransport):
                 trace=telemetry.active(),
             )
             # No deadline: how long an upload takes is how large its files are.
-            # Its key is made once: every attempt carries it, so the gateway knows each as the same upload,
-            # and one that got no answer, or a status that promises recovery, is sent again as a read is.
             try:
                 return await self._exchange.answer(
                     answers,
@@ -429,7 +497,7 @@ class HttpContentTransport(ContentTransport):
                     headers={
                         "Content-Type": f"{upload.sends}; boundary={form.boundary}",
                         **length,
-                        REQUEST_HEADER_IDEMPOTENCY_KEY: str(uuid.uuid4()),
+                        **key,
                     },
                     content=sendings.body,
                     at_length=True,
@@ -488,7 +556,7 @@ class HttpContentTransport(ContentTransport):
         with telemetry.getting_graph(resource_id):
             bus_log("GET", "content", {"resourceId": resource_id, "graph": True}, scope=None, correlation_id=None, trace=telemetry.active())
             return await self._exchange.answer(
-                GetResourceResponse, GET_RESOURCE_JSON_LD.method, _path_of(GET_RESOURCE_JSON_LD, resource_id), resend="by-the-rule"
+                GetResourceResponse, GET_RESOURCE_JSON_LD.method, _path_of(GET_RESOURCE_JSON_LD, {"id": resource_id}), resend="by-the-rule"
             )
 
     @override
@@ -505,7 +573,7 @@ class HttpContentTransport(ContentTransport):
             return await self._exchange.answer(
                 GetAnnotationsResponse,
                 GET_RESOURCE_ANNOTATIONS.method,
-                _path_of(GET_RESOURCE_ANNOTATIONS, resource_id),
+                _path_of(GET_RESOURCE_ANNOTATIONS, {"id": resource_id}),
                 resend="by-the-rule",
             )
 
@@ -524,5 +592,32 @@ class HttpContentTransport(ContentTransport):
                 _ANCHORED_TEXT,
                 AnchoredTextAnswer,
                 GET_RESOURCE_ANCHORED_TEXT.method,
-                _path_of(GET_RESOURCE_ANCHORED_TEXT, resource_id),
+                _path_of(GET_RESOURCE_ANCHORED_TEXT, {"id": resource_id}),
             )
+
+    @override
+    async def get_conversation(self, conversation_id: ConversationId) -> Conversation:
+        bus_log("GET", "content", {"conversationId": conversation_id}, scope=None, correlation_id=None, trace=telemetry.active())
+        return await self._exchange.answer(
+            Conversation,
+            GET_CONVERSATION.method,
+            _path_of(GET_CONVERSATION, {"conversationId": conversation_id}),
+            resend="by-the-rule",
+        )
+
+    @override
+    async def get_conversation_run(self, conversation_id: ConversationId, run_id: RunId) -> ConversationRunDetail:
+        bus_log(
+            "GET",
+            "content",
+            {"conversationId": conversation_id, "runId": run_id},
+            scope=None,
+            correlation_id=None,
+            trace=telemetry.active(),
+        )
+        return await self._exchange.answer(
+            ConversationRunDetail,
+            GET_CONVERSATION_RUN.method,
+            _path_of(GET_CONVERSATION_RUN, {"conversationId": conversation_id, "runId": run_id}),
+            resend="by-the-rule",
+        )

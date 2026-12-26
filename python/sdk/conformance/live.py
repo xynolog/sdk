@@ -19,6 +19,7 @@ from protocol import (
     client_timing,
     count,
     failure,
+    identifier,
     object_of,
     say,
     serve,
@@ -35,7 +36,7 @@ from xynolog.client import CachePersistence, XynologClient
 from xynolog.errors import TransportError, XynologError
 from xynolog.events import Events
 from xynolog.http import HttpTransport
-from xynolog.identifiers import AnnotationId, InvalidIdentifier, ResourceId
+from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId
 from xynolog.model import WireModel
 from xynolog.namespaces.follow import Delegation
 from xynolog.refresh import CACHE_QUERIES, CacheQuery
@@ -43,6 +44,8 @@ from xynolog.storage import MemoryStorage
 from xynolog.storage_keys import person_key
 from xynolog.transport import ConnectionState
 from xynolog.types import (
+    BrowseConversationsRequest,
+    BrowseResourcesRequest,
     CacheState,
     CacheStateFailed,
     CacheStatePending,
@@ -73,20 +76,6 @@ _MARK_PARAMS: Final = TypeAdapter[MarkJobParams](MarkJobParams)
 _KB_ID: Final = "conformance"
 _PERSON: Final = person_key("did:web:conformance.example:users:driver")
 """Whom a client that persists keeps its caches for: the one person every SDK's driver keeps them for."""
-
-
-def _resource(args: Arguments, name: str) -> ResourceId:
-    try:
-        return ResourceId(text(args, name))
-    except InvalidIdentifier as error:
-        raise Misuse(f"{name} is not a resource's id: {error}") from error
-
-
-def _annotation(args: Arguments, name: str) -> AnnotationId:
-    try:
-        return AnnotationId(text(args, name))
-    except InvalidIdentifier as error:
-        raise Misuse(f"{name} is not an annotation's id: {error}") from error
 
 
 def _as_the_wire_had_it(value: _Shown) -> JsonValue:
@@ -129,9 +118,9 @@ def _named(query: Arguments) -> CacheQuery:
 
 
 def _filters[Filters: WireModel](query: Arguments, as_type: type[Filters]) -> Filters:
-    """The filters a case states for a list of resources, for a search, or for what refers to a resource."""
+    """The filters a case states for a list, for a search, or for what refers to a resource."""
     try:
-        return as_type.model_validate(object_of(query, "filters") if "filters" in query else {}, strict=True)
+        return as_type.model_validate(object_of(query, "filters") if "filters" in query else {}, strict=True, extra="forbid")
     except ValidationError as error:
         first = error.errors()[0]
         raise Misuse(f"filters the query does not take: {'.'.join(map(str, first['loc']))}: {first['msg']}") from error
@@ -142,22 +131,33 @@ def _query(client: XynologClient[HttpTransport], query: Arguments) -> Cached[_Sh
     named = _named(query)
     match named:
         case "resource":
-            return client.browse.resource(_resource(query, "resource"))
+            return client.browse.resource(identifier(query, "resource", ResourceId))
         case "annotations":
-            return client.browse.annotations(_resource(query, "resource"))
+            return client.browse.annotations(identifier(query, "resource", ResourceId))
         case "annotation":
-            return client.browse.annotation(_resource(query, "resource"), _annotation(query, "annotation"))
+            return client.browse.annotation(identifier(query, "resource", ResourceId), identifier(query, "annotation", AnnotationId))
         case "events":
-            return client.browse.events(_resource(query, "resource"))
+            return client.browse.events(identifier(query, "resource", ResourceId))
         case "referencedBy":
             page = _filters(query, ReferencedByFilters)
             return client.gather.referenced_by(
-                _resource(query, "resource"), motivation=page.motivation, offset=page.offset, limit=page.limit
+                identifier(query, "resource", ResourceId), motivation=page.motivation, offset=page.offset, limit=page.limit
             )
+        case "conversations":
+            asked = _filters(query, BrowseConversationsRequest)
+            return client.browse.conversations(conversation_ids=asked.conversation_ids, offset=asked.offset, limit=asked.limit)
+        case "conversation":
+            return client.browse.conversation(identifier(query, "conversation", ConversationId))
+        case "conversationRun":
+            return client.browse.conversation_run(identifier(query, "conversation", ConversationId), identifier(query, "run", RunId))
         case "resources":
-            filters = _filters(query, ResourceSearchFilters)
+            listed = _filters(query, BrowseResourcesRequest)
             return client.browse.resources(
-                archived=filters.archived, entity_type=filters.entity_type, offset=filters.offset, limit=filters.limit
+                archived=listed.archived,
+                entity_type=listed.entity_type,
+                made_for_conversation=listed.made_for_conversation,
+                offset=listed.offset,
+                limit=listed.limit,
             )
         case "matchedResources":
             filters = _filters(query, ResourceSearchFilters)
@@ -317,7 +317,7 @@ class Live:
             params = _MARK_PARAMS.validate_python(object_of(args, "params"))
         except ValidationError as error:
             raise Misuse(f"params: {error}") from error
-        job = client.mark.delegate(_resource(args, "resource"), params)
+        job = client.mark.delegate(identifier(args, "resource", ResourceId), params)
         self._observers[observer] = self._reporters.create_task(self._following(observer, job))
         return None
 
@@ -334,7 +334,7 @@ class Live:
         return None
 
     async def delete(self, _: int, args: Arguments) -> JsonValue:
-        await self._opened().mark.delete(_resource(args, "resource"), _annotation(args, "annotation"))
+        await self._opened().mark.delete(identifier(args, "resource", ResourceId), identifier(args, "annotation", AnnotationId))
         return None
 
     async def add_entity_type(self, _: int, args: Arguments) -> JsonValue:

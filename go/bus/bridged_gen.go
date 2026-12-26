@@ -28,6 +28,10 @@ var BridgedBroadcasts = []Channel{
 	"session:joined",
 	"session:left",
 	"browse:click",
+	"yield:turn-added",
+	"mark:conversation-named",
+	"conversation:run-started",
+	"conversation:run-ended",
 }
 
 // ResourceScopedChannels: the channels a resource's scope carries, which a
@@ -62,6 +66,7 @@ var PersistedEventTypes = []Channel{
 	"yield:moved",
 	"yield:representation-added",
 	"yield:representation-removed",
+	"yield:turn-added",
 	"mark:added",
 	"mark:removed",
 	"mark:body-updated",
@@ -69,6 +74,7 @@ var PersistedEventTypes = []Channel{
 	"mark:entity-tag-removed",
 	"mark:archived",
 	"mark:unarchived",
+	"mark:conversation-named",
 	"frame:entity-type-added",
 	"frame:tag-schema-added",
 	"principal:profiled",
@@ -77,4 +83,8 @@ var PersistedEventTypes = []Channel{
 	"job:completed",
 	"job:failed",
 	"job:cancelled",
+	"conversation:run-started",
+	"conversation:tools-called",
+	"conversation:tool-returned",
+	"conversation:run-ended",
 }

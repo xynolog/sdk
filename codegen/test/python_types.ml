@@ -131,6 +131,20 @@ let cases =
                 ~additional_properties:(Author.schema ~type_:[ Integer ] ())
                 ()))
           {|S = NewType("S", dict[str, int])|});
+    case "a named value of any JSON is an alias: a union is no NewType"
+      (fun () ->
+        let any = Author.schema ~ref_:(Fixture.r "Any.json") () in
+        let code =
+          written
+            [
+              ("Any", Author.schema ~description:"Any JSON." ~items:any ());
+              ( "S",
+                Author.schema ~type_:[ Object ] ~additional_properties:any () );
+            ]
+        in
+        has code
+          {|type Any = Annotated[JsonValue, Field(description="Any JSON.")]|};
+        has code {|S = NewType("S", dict[str, Any])|});
     case "a nullable member admits None, and is not optional for it" (fun () ->
         has
           (one

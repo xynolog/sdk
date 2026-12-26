@@ -1,11 +1,11 @@
-module Xynolog.Internal.Mark (MarkNamespace, newMark, annotation, delete, archive, unarchive, updateEntityTypes, delegate, request, submit, reportDeleteError) where
+module Xynolog.Internal.Mark (MarkNamespace, newMark, annotation, delete, archive, unarchive, updateEntityTypes, nameConversation, delegate, request, submit, reportDeleteError) where
 
 import Control.Monad (void)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels hiding (MarkCreateRequest)
 import Xynolog.Internal.DelegatedVerbs qualified as Verb
 import Xynolog.Internal.Delegation qualified as Delegation
-import Xynolog.Internal.Generated.Namespaces (MarkNamespaceAnnotation, MarkNamespaceArchive, MarkNamespaceDelegate, MarkNamespaceDelete, MarkNamespaceReportDeleteError, MarkNamespaceRequest, MarkNamespaceSubmit, MarkNamespaceUnarchive, MarkNamespaceUpdateEntityTypes)
+import Xynolog.Internal.Generated.Namespaces (MarkNamespaceAnnotation, MarkNamespaceArchive, MarkNamespaceDelegate, MarkNamespaceDelete, MarkNamespaceNameConversation, MarkNamespaceReportDeleteError, MarkNamespaceRequest, MarkNamespaceSubmit, MarkNamespaceUnarchive, MarkNamespaceUpdateEntityTypes)
 import Xynolog.Internal.Local qualified as Local
 import Xynolog.Internal.Transport qualified as LocalBus
 import Xynolog.Types
@@ -35,6 +35,10 @@ unarchive (MarkNamespace wire _ _) resource instrument =
 updateEntityTypes :: MarkNamespace -> MarkNamespaceUpdateEntityTypes
 updateEntityTypes (MarkNamespace wire _ _) resource current updated instrument =
   void (Bus.request wire MarkUpdateEntityTypesOperation (MarkUpdateEntityTypesCommand {markUpdateEntityTypesCommandUserId = Nothing, markUpdateEntityTypesCommandInstrument = instrument, markUpdateEntityTypesCommandCurrentEntityTypes = current, markUpdateEntityTypesCommandResourceId = resource, markUpdateEntityTypesCommandUpdatedEntityTypes = updated}) Nothing)
+
+nameConversation :: MarkNamespace -> MarkNamespaceNameConversation
+nameConversation (MarkNamespace wire _ _) conversation name instrument =
+  void (Bus.request wire MarkNameConversationOperation (MarkNameConversationCommand {markNameConversationCommandUserId = Nothing, markNameConversationCommandInstrument = instrument, markNameConversationCommandConversationId = conversation, markNameConversationCommandName = name}) Nothing)
 
 delegate :: MarkNamespace -> MarkNamespaceDelegate
 delegate (MarkNamespace _ _ follower) resource params =

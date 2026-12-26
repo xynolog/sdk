@@ -12,6 +12,8 @@ import xynolog.types.BrowseAnnotationHistoryRequest
 import xynolog.types.BrowseAnnotationHistoryResult
 import xynolog.types.BrowseAnnotationRequest
 import xynolog.types.BrowseAnnotationResult
+import xynolog.types.BrowseConversationsRequest
+import xynolog.types.BrowseConversationsResult
 import xynolog.types.BrowseDirectoryFailed
 import xynolog.types.BrowseDirectoryRequest
 import xynolog.types.BrowseDirectoryResult
@@ -34,6 +36,10 @@ import xynolog.types.BrowseTagSchemasResult
 import xynolog.types.CloneResourceWithTokenResponse
 import xynolog.types.CommandError
 import xynolog.types.ContextualSummaryResponse
+import xynolog.types.ConversationCallToolsCommand
+import xynolog.types.ConversationEndRunCommand
+import xynolog.types.ConversationReturnToolCommand
+import xynolog.types.ConversationStartRunCommand
 import xynolog.types.EmptyObject
 import xynolog.types.FrameAddEntityTypeCommand
 import xynolog.types.FrameAddOk
@@ -67,6 +73,7 @@ import xynolog.types.MarkCreateOk
 import xynolog.types.MarkCreateRequest
 import xynolog.types.MarkDeleteCommand
 import xynolog.types.MarkDeleteOk
+import xynolog.types.MarkNameConversationCommand
 import xynolog.types.MarkUnarchiveCommand
 import xynolog.types.MarkUpdateEntityTypesCommand
 import xynolog.types.MatchResourcesRequest
@@ -76,6 +83,7 @@ import xynolog.types.MatchSearchRequest
 import xynolog.types.MatchSearchResult
 import xynolog.types.SmeltRebuildAnchorsCommand
 import xynolog.types.WeaveRebuildCommand
+import xynolog.types.YieldAddTurnCommand
 import xynolog.types.YieldCloneCreateCommand
 import xynolog.types.YieldCloneCreated
 import xynolog.types.YieldClonePersistCommand
@@ -139,6 +147,10 @@ public object Operations {
         Operation(Channels.BROWSE_DIRECTORY_REQUESTED, Channels.BROWSE_DIRECTORY_RESULT, Channels.BROWSE_DIRECTORY_FAILED, emptyList(), listOf("path"))
 
     @JvmField
+    public val BROWSE_CONVERSATIONS_REQUESTED: Operation<BrowseConversationsRequest, BrowseConversationsResult, CommandError> =
+        Operation(Channels.BROWSE_CONVERSATIONS_REQUESTED, Channels.BROWSE_CONVERSATIONS_RESULT, Channels.BROWSE_CONVERSATIONS_FAILED, emptyList(), emptyList())
+
+    @JvmField
     public val FRAME_ADD_ENTITY_TYPE: Operation<FrameAddEntityTypeCommand, FrameAddOk, CommandError> =
         Operation(Channels.FRAME_ADD_ENTITY_TYPE, Channels.FRAME_ENTITY_TYPE_ADD_OK, Channels.FRAME_ENTITY_TYPE_ADD_FAILED, emptyList(), emptyList())
 
@@ -191,6 +203,22 @@ public object Operations {
         Operation(Channels.JOB_CLAIM, Channels.JOB_CLAIMED, Channels.JOB_CLAIM_FAILED, emptyList(), emptyList())
 
     @JvmField
+    public val CONVERSATION_START_RUN: Operation<ConversationStartRunCommand, EmptyObject, CommandError> =
+        Operation(Channels.CONVERSATION_START_RUN, Channels.CONVERSATION_START_RUN_OK, Channels.CONVERSATION_START_RUN_FAILED, emptyList(), emptyList())
+
+    @JvmField
+    public val CONVERSATION_CALL_TOOLS: Operation<ConversationCallToolsCommand, EmptyObject, CommandError> =
+        Operation(Channels.CONVERSATION_CALL_TOOLS, Channels.CONVERSATION_CALL_TOOLS_OK, Channels.CONVERSATION_CALL_TOOLS_FAILED, emptyList(), emptyList())
+
+    @JvmField
+    public val CONVERSATION_RETURN_TOOL: Operation<ConversationReturnToolCommand, EmptyObject, CommandError> =
+        Operation(Channels.CONVERSATION_RETURN_TOOL, Channels.CONVERSATION_RETURN_TOOL_OK, Channels.CONVERSATION_RETURN_TOOL_FAILED, emptyList(), emptyList())
+
+    @JvmField
+    public val CONVERSATION_END_RUN: Operation<ConversationEndRunCommand, EmptyObject, CommandError> =
+        Operation(Channels.CONVERSATION_END_RUN, Channels.CONVERSATION_END_RUN_OK, Channels.CONVERSATION_END_RUN_FAILED, emptyList(), emptyList())
+
+    @JvmField
     public val MARK_CREATE_REQUEST: Operation<MarkCreateRequest, MarkCreateOk, CommandError> =
         Operation(Channels.MARK_CREATE_REQUEST, Channels.MARK_CREATE_OK, Channels.MARK_CREATE_FAILED, emptyList(), emptyList())
 
@@ -213,6 +241,10 @@ public object Operations {
     @JvmField
     public val MARK_UPDATE_ENTITY_TYPES: Operation<MarkUpdateEntityTypesCommand, EmptyObject, CommandError> =
         Operation(Channels.MARK_UPDATE_ENTITY_TYPES, Channels.MARK_UPDATE_ENTITY_TYPES_OK, Channels.MARK_UPDATE_ENTITY_TYPES_FAILED, emptyList(), emptyList())
+
+    @JvmField
+    public val MARK_NAME_CONVERSATION: Operation<MarkNameConversationCommand, EmptyObject, CommandError> =
+        Operation(Channels.MARK_NAME_CONVERSATION, Channels.MARK_NAME_CONVERSATION_OK, Channels.MARK_NAME_CONVERSATION_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val MATCH_SEARCH_REQUESTED: Operation<MatchSearchRequest, MatchSearchResult, MatchSearchFailed> =
@@ -257,6 +289,10 @@ public object Operations {
     @JvmField
     public val YIELD_CLONE_TOKEN_REQUESTED: Operation<YieldCloneTokenRequest, Response<CloneResourceWithTokenResponse>, CommandError> =
         Operation(Channels.YIELD_CLONE_TOKEN_REQUESTED, Channels.YIELD_CLONE_TOKEN_GENERATED, Channels.YIELD_CLONE_TOKEN_FAILED, emptyList(), emptyList())
+
+    @JvmField
+    public val YIELD_ADD_TURN: Operation<YieldAddTurnCommand, EmptyObject, CommandError> =
+        Operation(Channels.YIELD_ADD_TURN, Channels.YIELD_ADD_TURN_OK, Channels.YIELD_ADD_TURN_FAILED, emptyList(), emptyList())
 }
 
 /** Each operation of the registry, by its request's channel. */
@@ -274,6 +310,7 @@ public val OPERATIONS: Map<String, Operation<*, *, *>> = mapOf(
     "browse:profiles-requested" to Operations.BROWSE_PROFILES_REQUESTED,
     "browse:kb-requested" to Operations.BROWSE_KB_REQUESTED,
     "browse:directory-requested" to Operations.BROWSE_DIRECTORY_REQUESTED,
+    "browse:conversations-requested" to Operations.BROWSE_CONVERSATIONS_REQUESTED,
     "frame:add-entity-type" to Operations.FRAME_ADD_ENTITY_TYPE,
     "frame:add-tag-schema" to Operations.FRAME_ADD_TAG_SCHEMA,
     "gather:requested" to Operations.GATHER_REQUESTED,
@@ -287,12 +324,17 @@ public val OPERATIONS: Map<String, Operation<*, *, *>> = mapOf(
     "job:limits-requested" to Operations.JOB_LIMITS_REQUESTED,
     "job:cancel-requested" to Operations.JOB_CANCEL_REQUESTED,
     "job:claim" to Operations.JOB_CLAIM,
+    "conversation:start-run" to Operations.CONVERSATION_START_RUN,
+    "conversation:call-tools" to Operations.CONVERSATION_CALL_TOOLS,
+    "conversation:return-tool" to Operations.CONVERSATION_RETURN_TOOL,
+    "conversation:end-run" to Operations.CONVERSATION_END_RUN,
     "mark:create-request" to Operations.MARK_CREATE_REQUEST,
     "mark:commit" to Operations.MARK_COMMIT,
     "mark:delete" to Operations.MARK_DELETE,
     "mark:archive" to Operations.MARK_ARCHIVE,
     "mark:unarchive" to Operations.MARK_UNARCHIVE,
     "mark:update-entity-types" to Operations.MARK_UPDATE_ENTITY_TYPES,
+    "mark:name-conversation" to Operations.MARK_NAME_CONVERSATION,
     "match:search-requested" to Operations.MATCH_SEARCH_REQUESTED,
     "match:resources-requested" to Operations.MATCH_RESOURCES_REQUESTED,
     "match:limits-requested" to Operations.MATCH_LIMITS_REQUESTED,
@@ -304,6 +346,7 @@ public val OPERATIONS: Map<String, Operation<*, *, *>> = mapOf(
     "yield:clone-create" to Operations.YIELD_CLONE_CREATE,
     "yield:clone-resource-requested" to Operations.YIELD_CLONE_RESOURCE_REQUESTED,
     "yield:clone-token-requested" to Operations.YIELD_CLONE_TOKEN_REQUESTED,
+    "yield:add-turn" to Operations.YIELD_ADD_TURN,
 )
 
 /** The operations that report the limits of the models a service holds credentials for. */

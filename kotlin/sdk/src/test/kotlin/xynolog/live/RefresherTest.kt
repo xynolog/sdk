@@ -28,11 +28,13 @@ import xynolog.channels.BRIDGED_CHANNELS
 import xynolog.channels.RESOURCE_SCOPED_CHANNELS
 import xynolog.errors.BusRequestError
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.RunId
 import xynolog.namespaces.Live
 import xynolog.namespaces.Subject
 import xynolog.namespaces.Windows
 import xynolog.transport.Frame
 import xynolog.types.Annotation
+import xynolog.types.BrowseConversationsRequest
 import xynolog.types.CacheState
 import xynolog.types.ConnectionState
 import xynolog.types.ReferencedByFilters
@@ -41,10 +43,18 @@ import xynolog.types.wireJson
 /** How long the asks an event causes are given to be made. */
 private const val SETTLE = 300L
 
-/** The queries `everything` holds two of: one of each resource, or of an annotation of each. */
-private val OF_A_RESOURCE = setOf(CacheQuery.Resource, CacheQuery.Annotations, CacheQuery.Events, CacheQuery.ReferencedBy, CacheQuery.Annotation)
+/** The queries `everything` holds two of: one of each resource or conversation, or of an annotation or a run of each. */
+private val HELD_TWICE = setOf(
+    CacheQuery.Resource,
+    CacheQuery.Annotations,
+    CacheQuery.Events,
+    CacheQuery.ReferencedBy,
+    CacheQuery.Annotation,
+    CacheQuery.Conversation,
+    CacheQuery.ConversationRun,
+)
 
-/** Every live query: of both resources and an annotation of each, and of the knowledge base. */
+/** Every live query: of both resources and an annotation of each, of both conversations and a run over each, and of the knowledge base. */
 private fun everything(world: KbWorld): List<Cached<*>> {
     val browse = world.client.browse
     return listOf(RESOURCE, OTHER).flatMap { listOf(browse.resource(it), browse.annotations(it), browse.events(it), world.client.gather.referencedBy(it)) } + listOf(
@@ -55,14 +65,19 @@ private fun everything(world: KbWorld): List<Cached<*>> {
         browse.entityTypes(),
         browse.tagSchemas(),
         browse.engines(),
+        browse.conversations(),
+        browse.conversation(CONVERSATION),
+        browse.conversation(OTHER_CONVERSATION),
+        browse.conversationRun(CONVERSATION, RUN),
+        browse.conversationRun(OTHER_CONVERSATION, OTHER_RUN),
     )
 }
 
-/** What asking again for `queries` asks and reads, of everything `everything` holds, when the event is about `RESOURCE`. */
+/** What asking again for `queries` asks and reads, of everything `everything` holds, when the event is about `RESOURCE`, or about `CONVERSATION` and `RUN`. */
 private fun expected(queries: List<CacheQuery>, reach: CacheRefreshReach): Map<String, Int> {
     val asked = mutableMapOf<String, Int>()
     for (query in queries) {
-        for (operation in ASKS.getValue(query)) asked.merge(operation, if (query in OF_A_RESOURCE && reach == CacheRefreshReach.Held) 2 else 1, Int::plus)
+        for (operation in ASKS.getValue(query)) asked.merge(operation, if (query in HELD_TWICE && reach == CacheRefreshReach.Held) 2 else 1, Int::plus)
     }
     return asked
 }
@@ -213,7 +228,7 @@ class RefresherTest {
         for (trigger in CacheRefreshTrigger.entries) if (trigger != CacheRefreshTrigger.Reopened) world.kb.deliver(event(trigger))
         reopen(world.kb)
         delay(SETTLE)
-        assertEquals(emptyList<Frame>(), world.kb.emitted.toList())
+        assertEquals(emptyMap<String, Int>(), world.asked())
 
         watched(world, listOf(world.client.browse.events(RESOURCE)))
         val before = world.kb.emitted.size
@@ -457,6 +472,48 @@ class RefresherTest {
         kb.deliver(event(CacheRefreshTrigger.BusResumeGap))
         delay(SETTLE)
         assertEquals(listOf(ANNOTATION.value, third.value), annotationsAskedFor(since))
+        world.close()
+    }
+
+    @Test
+    fun anEventThatNamesARunAsksForThatOneAndOneThatNamesNoneForEachHeldOverItsConversation() = runTest {
+        val world = KbWorld(StandardTestDispatcher(testScheduler), testScheduler.timeSource, windowMs = 0)
+        val runsRead = world.content.runsRead
+        val further = RunId("run-3")
+
+        // Two runs over one conversation, and one over another, under an id the first has too.
+        for ((conversation, run) in listOf(CONVERSATION to RUN, CONVERSATION to further, OTHER_CONVERSATION to RUN)) {
+            world.watch(world.client.browse.conversationRun(conversation, run)).ready()
+        }
+        delay(SETTLE)
+        var since = runsRead.size
+        // A run ended: that run is asked for, and no other.
+        world.kb.deliver(event(CacheRefreshTrigger.ConversationRunEnded))
+        delay(SETTLE)
+        assertEquals(listOf(CONVERSATION to RUN), runsRead.drop(since))
+
+        // A turn that no run made: each run held over its conversation is asked for, and no other conversation's.
+        since = runsRead.size
+        world.kb.deliver(event(CacheRefreshTrigger.YieldTurnAdded, run = null))
+        delay(SETTLE)
+        assertEquals(listOf(RUN, further).map { CONVERSATION to it }, runsRead.drop(since).sortedBy { (_, run) -> run.value })
+        world.close()
+    }
+
+    @Test
+    fun anEventAboutAConversationAsksAgainForEachListHeldOfThemAndForThatConversation() = runTest {
+        val world = KbWorld(StandardTestDispatcher(testScheduler), testScheduler.timeSource, windowMs = 0)
+        val browse = world.client.browse
+        for (query in listOf(browse.conversations(), browse.conversations(BrowseConversationsRequest(offset = 50)), browse.conversation(CONVERSATION), browse.conversation(OTHER_CONVERSATION))) {
+            world.watch(query).ready()
+        }
+        delay(SETTLE)
+        val lists = world.kb.askedFor("browse:conversations-requested").size
+        val read = world.content.conversationsRead.size
+        world.kb.deliver(event(CacheRefreshTrigger.MarkConversationNamed))
+        delay(SETTLE)
+        assertEquals(setOf(json("{}"), json("""{"offset":50}""")), world.kb.askedFor("browse:conversations-requested").drop(lists).map { it.payload }.toSet())
+        assertEquals(listOf(CONVERSATION), world.content.conversationsRead.drop(read))
         world.close()
     }
 

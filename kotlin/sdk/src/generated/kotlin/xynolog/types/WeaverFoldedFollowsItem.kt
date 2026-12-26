@@ -22,4 +22,7 @@ public enum class WeaverFoldedFollowsItem(
 
     @SerialName("principal")
     Principal("principal"),
+
+    @SerialName("conversation")
+    Conversation("conversation"),
 }

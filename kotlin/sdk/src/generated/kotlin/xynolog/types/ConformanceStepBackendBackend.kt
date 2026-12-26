@@ -35,6 +35,12 @@ public enum class ConformanceStepBackendBackend(
     @SerialName("anchored-text")
     AnchoredText("anchored-text"),
 
+    @SerialName("conversation")
+    Conversation("conversation"),
+
+    @SerialName("conversation-run")
+    ConversationRun("conversation-run"),
+
     @SerialName("uploaded")
     Uploaded("uploaded"),
 

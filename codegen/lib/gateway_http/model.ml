@@ -1,13 +1,16 @@
 (* What the gateway's HTTP surface states that an SDK's transport says:
    each operation of openapi.json's paths, by its operationId, with its
-   method, its path (a parameter left as [{name}], for the SDK to fill), the
-   media type it sends and the one it answers with; every header the
+   method, its path (a parameter left as [{name}], for the SDK to fill),
+   whether it is asked with an [Idempotency-Key], the media type it sends and
+   the one it answers with; every header the
    gateway's operations name, those they are asked with apart from those they
    answer with, a header of both in both; every query parameter they take; the
    members of each upload, the multipart form an operation is sent; the form a service account posts with a client secret
    (session/ClientSecretForm.json), whose grant the client assertion's
-   grantType refers to; the members of a bus frame (BusFrame); and where each credential the gateway
-   takes as a key goes, and by what name. Each SDK's writer names them in
+   grantType refers to; the members of a bus frame (BusFrame); where each credential the gateway
+   takes as a key goes, and by what name; and the media type a text a model is
+   given is sent as, which its upload states nowhere
+   (archivist/conversation-file-cases.json). Each SDK's writer names them in
    its language; filling a path and encoding a body stay the SDK's own. *)
 
 let ( let* ) = Result.bind
@@ -16,6 +19,7 @@ type route = {
   operation_id : string;
   method_ : string;  (** Upper case, as it goes on the wire. *)
   path : string;
+  keyed : bool;  (** Whether it is asked with an [Idempotency-Key]. *)
   sends : string option;  (** The request body's media type, if it has one. *)
   answers : string option;  (** The success's media type, if it has a body. *)
 }
@@ -54,7 +58,12 @@ type t = {
   client_secret_form : form_member list;  (** In the schema's order. *)
   bus_frame : string list;
   api_keys : (string * api_key) list;  (** By the security scheme's name. *)
+  given_text_formats : (string * string) list;
+      (** Each word of [given_text_kind], in the schema's order, and the media
+          type of a text given to a model as that. *)
 }
+
+let given_text_kind = "GivenTextKind"
 
 (* A header's name as words, lower case, for a writer to case as its
    language names a constant ([WWW-Authenticate] is [www], [authenticate]). *)
@@ -89,8 +98,11 @@ let response (spec : Spec.t) file pointer = function
       | Some r -> Ok r
       | None -> Error [ refusal file pointer ("names no response " ^ target) ])
 
-(* Each SDK fills a path's [{id}] by hand, with the resource it reads: a
-   path that names any other parameter is one no SDK fills. *)
+(* What each SDK fills in a path by hand: a resource's [{id}], and what a
+   conversation's paths name. A path that names any other parameter is one no
+   SDK fills. *)
+let filled = [ "id"; "conversationId"; "turnId"; "runId" ]
+
 let filled_by_hand file path =
   let parameters =
     List.filter_map
@@ -101,17 +113,24 @@ let filled_by_hand file path =
         else None)
       (String.split_on_char '/' path)
   in
-  match List.filter (fun p -> p <> "id") parameters with
+  match List.filter (fun p -> not (List.mem p filled)) parameters with
   | [] -> Ok ()
   | other :: _ ->
       Error
         [
           refusal file "/"
-            (Printf.sprintf "names the path parameter {%s}; the SDKs fill {id}"
-               other);
+            (Printf.sprintf "names the path parameter {%s}; the SDKs fill %s"
+               other
+               (Text.series (List.map (Printf.sprintf "{%s}") filled)));
         ]
 
 let route spec file path method_ (operation : Openapi.operation) =
+  let keyed =
+    List.exists
+      (fun (p : Openapi.parameter) ->
+        p.in_ = Header && String.lowercase_ascii p.name = "idempotency-key")
+      (Operation_parameters.of_operation spec operation)
+  in
   let at = "/" ^ String.lowercase_ascii method_ in
   let* () = filled_by_hand file path in
   let* sends =
@@ -128,7 +147,15 @@ let route spec file path method_ (operation : Openapi.operation) =
         one_media file pointer "its success" r.content
     | None -> Error [ refusal file at "states other than one success" ]
   in
-  Ok { operation_id = operation.operation_id; method_; path; sends; answers }
+  Ok
+    {
+      operation_id = operation.operation_id;
+      method_;
+      path;
+      keyed;
+      sends;
+      answers;
+    }
 
 let operations (spec : Spec.t) =
   each
@@ -308,6 +335,31 @@ let client_secret_form (spec : Spec.t) =
                unstated))
   | _ -> Error [ refusal secret_form "" "is no object of named members" ]
 
+(* The media type of each kind of text a model is given, as the [cases] that
+   keep one of that kind state it, which is one. *)
+let given_text_formats
+    (cases : Tables.Archivist_conversation_file_cases.given_item list) =
+  let module T = Tables.Archivist_conversation_file_cases in
+  each
+    (fun kind ->
+      let word = T.given_text_kind_value kind in
+      let refused message =
+        Error
+          [
+            refusal "archivist/conversation-file-cases.json" "/given"
+              (Printf.sprintf "states %s of a text given as %s" message word);
+          ]
+      in
+      match
+        List.filter (fun (c : T.given_item) -> c.made_as = kind) cases
+        |> List.map (fun (c : T.given_item) -> c.format)
+        |> List.sort_uniq compare
+      with
+      | [ format ] -> Ok (word, format)
+      | [] -> refused "no media type"
+      | _ -> refused "more than one media type")
+    T.given_text_kind_all
+
 let derive (spec : Spec.t) =
   let* operations = operations spec in
   let* routes =
@@ -328,6 +380,9 @@ let derive (spec : Spec.t) =
         | _, _ -> None)
       spec.gateway.components.security_schemes
   in
+  let* given_text_formats =
+    given_text_formats spec.tables.archivist_conversation_file_cases.given
+  in
   Ok
     {
       routes;
@@ -338,4 +393,5 @@ let derive (spec : Spec.t) =
       client_secret_form;
       bus_frame;
       api_keys;
+      given_text_formats;
     }

@@ -127,6 +127,35 @@ the coming release's, and gathers its changes as they land.
 - `ServiceTexts` gains a function for the path of a directory that the
   Archivist's storage cannot flush, which the Archivist logs when it starts,
   `archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory` (protocol#300).
+- Conversations are kept in the knowledge base (protocol#303). A conversation
+  is turns, each naming the one it comes after, and each turn's message is a
+  resource. `yield.message` uploads one as a turn, `yield.turn` makes a
+  resource the knowledge base has a turn, and `mark.nameConversation` names the
+  conversation. Their ids are kinds of their own, `ConversationId`, `TurnId`,
+  `RunId` and `CallId` of `xynolog.identifiers`, and the caller makes them.
+- `client.conversation`, a `ConversationNamespace`: what is recorded of a model
+  run over a conversation (protocol#303). `startRun` says what the model is
+  given and shown, `callTools` each tool it calls, with its arguments, a
+  `ToolArguments` of any JSON, `returnTool` what came of one, and `endRun` that
+  the run ended with no answer. Each has a `Future` form for Java.
+  `yield.givenText` keeps a text a model is given, its instructions or the
+  definitions of its tools: the same text is one resource.
+- `browse.conversations`, `browse.conversation` and `browse.conversationRun`:
+  live queries of the conversations a knowledge base has, of one, as a
+  `Conversation`, and of one run over it, as a `ConversationRunDetail`
+  (protocol#303). They are asked again when a turn is added, a conversation is
+  named, and a run starts or ends.
+- A `ResourceDescriptor`, a `ScoredResource` and a `ResourceCreatedPayload` have
+  a `madeAs`, which says that a resource was made as a `Message`, as
+  `Instructions` or as `ToolDefinitions`, and `browse.resources` takes
+  `madeForConversation`, which admits those alone, or none of them
+  (protocol#303).
+- `InMemoryContent` keeps a message and a given text as resources, and gives a
+  conversation and a run as `seedConversation` and `seedConversationRun` stored
+  them. It records a `PutMessage`, a `PutGivenText`, a `GetConversation` and a
+  `GetConversationRun`.
+- The sdk conformance drivers take `put-message`, `put-given-text`,
+  `conversation` and `conversation-run`, and observe the three queries.
 
 ### Changed
 
@@ -223,6 +252,15 @@ the coming release's, and gathers its changes as they land.
   pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The SDK
   draws no region, so it runs none of its cases. That GIF, WebP, SVG, BMP, TIFF
   and ICO are viewed and annotated as PNG is changes nothing the SDK does.
+- Protocol 869db68 (protocol#284): `ProtocolData.annotationsMediaFragmentCases`
+  reads Protocol's new `annotations/media-fragment-cases.json`, the spans of a
+  recording that a `FragmentSelector` names, and how one is written, as
+  `AnnotationsMediaFragmentCasesTable`. The SDK reads no span and writes none,
+  so it runs none of its cases. That audio and video have a viewer and can be
+  annotated changes nothing the SDK does.
+- **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
+  which `SupportedMediaType` gains as `AudioMp4`. A `when` that names every
+  value without an `else` names it too.
 - **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive
   name no file. `MarkArchiveCommand` has no `storageUri` and no `keepFile`, and
   `MarkUnarchiveCommand` has no `storageUri`. `mark.archive` and
@@ -326,6 +364,29 @@ the coming release's, and gathers its changes as they land.
   they do at a gateway, and nothing of that upload is stored. A test that
   uploads twice gives each upload a `storageUri` of its own. An upload it
   refuses reports first that its bytes were sent, as one over HTTP does.
+- **Breaking:** what refers to a resource is an annotation or a conversation
+  (protocol#303): the `referencedBy` of a `GetReferencedByResponse` is of
+  `IncomingReference`s, each an `AnnotationReference`, which takes the place of
+  `GetReferencedByResponseReferencedByItem`, or a `ConversationReference`. Each
+  says which it is by its `kind`, and a reply whose references have none is
+  refused.
+- **Breaking:** the interface `ContentTransport` has `putMessage`,
+  `putGivenText`, `getConversation` and `getConversationRun`, and
+  `BrowseNamespace`, `MarkNamespace` and `YieldNamespace` have the methods
+  above. A class that implements one must have them too, with the `Future` form
+  of each that has one. A `when` over a `ChannelName`, an `OperationName` or a
+  `ContentCall` that names every one without an `else` no longer compiles.
+- **Breaking:** the constructor, `copy` and `componentN` of
+  `BrowseResourcesRequest` take `madeForConversation` before `offset`, and those
+  of `ResourceDescriptor`, `ScoredResource` and `ResourceCreatedPayload` take
+  `madeAs` before members they had, so code that gives or takes a later member
+  by position no longer compiles or reads another member (protocol#303). A
+  `WeaverHealthReconcileSummary` has the `conversationsChecked` in the same way,
+  after `resourcesChecked`.
+- An upload carries an `Idempotency-Key` where its route takes one. A message's
+  path names it, so it carries none and is sent again as any other; a text a
+  model is given carries none, and the client does not send it again but with a
+  renewed credential.
 
 ### Fixed
 

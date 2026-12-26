@@ -33,7 +33,10 @@ use xynolog::timing::TransportTiming;
 use xynolog::transport::{BoxFuture, Frame};
 use xynolog::types::StoredSession;
 use xynolog::types::{BusFrame, Envelope};
-use xynolog::types::{ByteSource, PutBinaryRequest, byte_source_of};
+use xynolog::types::{
+    ByteSource, ConversationId, GivenTextKind, PutBinaryRequest, PutGivenTextRequest,
+    PutMessageRequest, RunId, TurnId, byte_source_of,
+};
 use xynolog::types::{
     ClaimOptions, GenerationJobParams, HighlightingJobParams, HttpEndpoint, HttpEndpointProtocol,
     Instrument, InvalidIdentifier, JobCompleteCommand, KbEndpoint, KnowledgeBase, LinkingJobParams,
@@ -108,6 +111,56 @@ async fn a_first_program(
     };
     // </readme:story>
     Ok(summary)
+}
+
+async fn a_conversation(
+    client: &XynologClient,
+    (conversation_id, asked, run_id, answer_id): (ConversationId, TurnId, RunId, TurnId),
+    (question, answer): (ByteSource, ByteSource),
+) -> Result<(), XynologError> {
+    // <readme:conversation>
+    // A conversation begins with its first turn.
+    let first = PutMessageRequest::new("Where does it begin?", question, "text/markdown");
+    client
+        .yield_
+        .message(&conversation_id, &asked, first)
+        .await?;
+
+    // What a model is given is recorded before the model is asked.
+    let given = client
+        .yield_
+        .given_text(PutGivenTextRequest {
+            made_as: GivenTextKind::Instructions,
+            file: byte_source_of("Answer in one sentence."),
+        })
+        .await?;
+    let model = Some(vec![Instrument::new("gemma3:27b")]);
+    client
+        .conversation
+        .start_run(
+            &conversation_id,
+            &run_id,
+            &asked,
+            &asked,
+            vec![given.resource_id],
+            None,
+            model.clone(),
+        )
+        .await?;
+
+    // Its answer is a turn after the question, and ends the run.
+    let answered = PutMessageRequest {
+        prior_turn_id: Some(asked),
+        run_id: Some(run_id),
+        instrument: model,
+        ..PutMessageRequest::new("In the hills", answer, "text/markdown")
+    };
+    client
+        .yield_
+        .message(&conversation_id, &answer_id, answered)
+        .await?;
+    // </readme:conversation>
+    Ok(())
 }
 
 async fn a_script(
@@ -480,6 +533,65 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
         "file://generated/attention-summary.md"
     );
     assert_eq!(params["context"], gathered);
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_conversation_records_what_the_model_is_given_between_its_two_turns() {
+    let test = create_test_client(TestClientOptions {
+        transport: Some(FaultyTransport::answering(
+            BRIDGED_CHANNELS,
+            vec![FaultAction::DropReply],
+            |_, _| Ok(None),
+        )),
+        ..TestClientOptions::new(ClientTiming::default())
+    });
+    let program = test.client.clone();
+    let running = tokio::spawn(async move {
+        a_conversation(
+            &program,
+            (as_id("c-1"), as_id("t-1"), as_id("run-1"), as_id("t-2")),
+            (
+                byte_source_of("Where does it begin?"),
+                byte_source_of("In the hills."),
+            ),
+        )
+        .await
+    });
+    settle().await;
+
+    // The answer is not sent until the record has the run it is of.
+    assert_eq!(test.content.calls().len(), 2);
+    let started = requests(&test.transport, "conversation:start-run");
+    assert_eq!(
+        Value::Object(started[0].payload.clone()),
+        json!({
+            "conversationId": "c-1", "runId": "run-1", "answersTurnId": "t-1",
+            "shownFromTurnId": "t-1", "givenResourceIds": ["test-content-2"],
+            "instrument": [{ "name": "gemma3:27b" }],
+        })
+    );
+    answer(&test.transport, "conversation:start-run", 0, json!({}));
+    running
+        .await
+        .expect("the program ran to its end")
+        .expect("each step was recorded");
+
+    let calls = test.content.calls();
+    let [
+        ContentCall::PutMessage { turn_id: asked, .. },
+        ContentCall::PutGivenText { .. },
+        ContentCall::PutMessage {
+            turn_id: answered,
+            request,
+            ..
+        },
+    ] = &calls[..]
+    else {
+        panic!("a question, its instructions and its answer were put: {calls:?}")
+    };
+    assert_eq!((asked.as_str(), answered.as_str()), ("t-1", "t-2"));
+    assert_eq!(request.prior_turn_id.as_deref(), Some("t-1"));
+    assert_eq!(request.run_id.as_deref(), Some("run-1"));
 }
 
 #[tokio::test(start_paused = true)]

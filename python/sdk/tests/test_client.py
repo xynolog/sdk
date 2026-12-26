@@ -14,19 +14,23 @@ from typing import final, override
 
 import pytest
 from aio import run, soon, turns
+from gateway_server import GatewayServer
 from json_values import JsonObject
 from kb import job_held, refusing, silent
 from pydantic import JsonValue
 
 from xynolog.bus import Bus
-from xynolog.channels import BRIDGED_CHANNELS, JOB_QUEUED
+from xynolog.channels import BRIDGED_CHANNELS, CONVERSATION_CALL_TOOLS_OK, JOB_QUEUED
 from xynolog.client import ClientTiming, XynologClient
 from xynolog.errors import BusRequestError, TransportError
 from xynolog.event_bus import EventBus
 from xynolog.events import Events
-from xynolog.identifiers import AnnotationId, JobId, ResourceId
+from xynolog.http import HttpTransport
+from xynolog.identifiers import AnnotationId, ConversationId, JobId, ResourceId, RunId
+from xynolog.model import json_value
 from xynolog.running import Running
 from xynolog.testing import FaultyTransport, GetAnchoredText, InMemoryContent, StubGateway, create_test_client
+from xynolog.timing import TransportTiming
 from xynolog.transport import (
     ConnectionState,
     Frame,
@@ -38,6 +42,8 @@ from xynolog.transport import (
 )
 from xynolog.types import (
     AnchoredTextAbsent,
+    AnnotationReference,
+    ConversationReference,
     Delivered,
     EngineWithLimits,
     FrameRefusal,
@@ -52,11 +58,12 @@ from xynolog.types import (
     MatchSearchResult,
     PutRepresentationRequest,
     ResourceRepresentation,
+    ToolCall,
     UploadProgressFinished,
     UploadProgressProgress,
     UploadProgressStarted,
 )
-from xynolog.watched import Watched
+from xynolog.watched import Variable, Watched
 
 RESOURCE = ResourceId("res-1")
 CONTEXT: JsonObject = {
@@ -223,6 +230,32 @@ def test_a_write_says_what_it_was_done_with_as_it_was_given() -> None:
     run(scenario())
 
 
+ARGUMENTS = '{"query":"the river","limit":5,"exact":false,"near":null,"types":["Place"],"within":{"shelf":null}}'
+"""A tool call's arguments, as a model wrote them."""
+
+
+def test_the_arguments_of_a_tool_call_reach_the_gateway_as_the_model_gave_them() -> None:
+    call = ToolCall.model_validate(json_value(f'{{"callId":"call-1","tool":"match_search","arguments":{ARGUMENTS}}}'))
+
+    async def scenario() -> None:
+        async with (
+            GatewayServer() as gateway,
+            HttpTransport(
+                gateway.origin, token=Variable[str | None]("t"), channels=BRIDGED_CHANNELS, timing=TransportTiming()
+            ) as transport,
+            XynologClient(transport, transport.content, transport, timing=ClientTiming()) as client,
+        ):
+            gateway.on_emit = lambda emitted: gateway.send(
+                "e-1", {"channel": CONVERSATION_CALL_TOOLS_OK.name, "payload": {}, "correlationId": emitted["correlationId"]}
+            )
+            await soon(client.conversation.call_tools(ConversationId("c-1"), RunId("run-1"), [call]))
+            (emitted,) = gateway.of("POST", "/bus/emit")
+            # A null is a null and no absence, at any depth, and a whole number has no fraction.
+            assert f'"calls":[{{"callId":"call-1","tool":"match_search","arguments":{ARGUMENTS}}}]' in emitted.body.decode()
+
+    run(scenario())
+
+
 # ── What is made of an answer ───────────────────────────────────────────
 
 
@@ -249,6 +282,32 @@ def test_a_query_asks_when_its_fresh_is_called_and_gives_the_part_of_the_answer_
         transport.refuse_when(refusing("browse:tag-schemas-requested"))
         with pytest.raises(BusRequestError):
             await soon(client.browse.tag_schemas().fresh())
+        await client.close()
+
+    run(scenario())
+
+
+def test_what_refers_to_a_resource_is_an_annotation_or_a_conversation_as_its_kind_says_and_is_refused_when_it_says_none() -> None:
+    page: JsonObject = {"total": 2, "offset": 0, "limit": 50}
+    annotation: JsonObject = {"kind": "annotation", "id": "ann-1", "target": {"source": "res-2", "selector": {"exact": "the river"}}}
+    talk: JsonObject = {"kind": "conversation", "conversationId": "c-1", "title": "Where the river begins"}
+    of_no_kind: JsonObject = {name: value for name, value in annotation.items() if name != "kind"}
+
+    async def scenario() -> None:
+        client, transport = world()
+        transport.queue_reply(
+            "gather:referenced-by-requested", [{**page, "referencedBy": [annotation, talk]}, {**page, "referencedBy": [of_no_kind]}]
+        )
+        named: list[str | None] = []
+        for reference in (await soon(client.gather.referenced_by(RESOURCE).fresh())).referenced_by:
+            match reference:
+                case AnnotationReference(id=annotation_id):
+                    named.append(annotation_id)
+                case ConversationReference(title=title):
+                    named.append(title)
+        assert named == ["ann-1", "Where the river begins"]
+        with pytest.raises(TransportError, match="gather:referenced-by-result"):
+            await soon(client.gather.referenced_by(RESOURCE).fresh())
         await client.close()
 
     run(scenario())

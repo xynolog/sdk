@@ -11,7 +11,7 @@ import {
   fallbackTextPosition,
 } from '../../lib/text-selection-handler';
 import {
-  defaultAnnotateRenderers,
+  annotateRendererOf,
   type AnnotateMediaRenderers,
 } from './annotate-renderers';
 import { DownloadFileLink } from './DownloadFileLink';
@@ -301,11 +301,7 @@ function AnnotateViewBody({
   // A `switch` per mode would repeat this wrapper, the toolbar block and the
   // content div in each branch, so any toolbar prop change would have to be
   // made in every one and stay correct only by vigilance.
-  const mediaRenderers: AnnotateMediaRenderers = {
-    ...defaultAnnotateRenderers,
-    ...renderers,
-  };
-  const Renderer = mediaRenderers[render];
+  const Renderer = annotateRendererOf(render, renderers);
 
   // A mode with no renderer, in neither the defaults nor the override,
   // gets no annotating surface. That is every type with no preview and every

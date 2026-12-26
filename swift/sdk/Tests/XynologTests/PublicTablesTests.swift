@@ -34,6 +34,8 @@ import Xynolog
   #expect(!GatewayRequestHeader.idempotencyKey.isEmpty)
   #expect(ResourceUploadField.allCases.contains(.file))
   #expect(RepresentationUploadField.allCases.contains(.file))
+  #expect(MessageUploadField.allCases.contains(.file))
+  #expect(GivenTextUploadField.allCases.contains(.file))
   #expect(!GatewayQueryParameter.checksum.isEmpty)
   #expect(clientSecretForm(clientId: "a", clientSecret: "b").contains { $0.1 == "a" })
 }

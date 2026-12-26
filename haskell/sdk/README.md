@@ -3,7 +3,7 @@
 [![codecov](https://codecov.io/gh/xynolog/sdk/graph/badge.svg?component=haskell-sdk)](https://app.codecov.io/gh/xynolog/sdk/components)
 
 The Haskell SDK implements Xynolog's client and protocol contracts with `IO`,
-STM observations and scoped streams. It provides all eleven client namespaces,
+STM observations and scoped streams. It provides all twelve client namespaces,
 live queries and durable caches, typed delegation, uploads, claims, held jobs and
 durable worker commits. Device, redirect, kept-grant and service-account sign-in
 share real sessions with token renewal and late-refusal handling.
@@ -272,7 +272,8 @@ and completes the local bus. `Client.wire` is its typed wire bus; the namespace
 getters include `Client.browse`, `Client.gather` and `Client.match`.
 
 HTTP content supports scoped binary streams, buffered binary reads, metadata,
-annotations and anchored text. `Content.putBinary` uploads a resource, a
+annotations, anchored text, and [conversations](#conversations) and their runs.
+`Content.putBinary` uploads a resource, a
 `PutBinaryRequest`: the file its readers are shown, and in
 `putBinaryRequestRepresentations` any further ones, each a
 `PutRepresentationRequest` whose `putRepresentationRequestRel` says what it is
@@ -289,7 +290,8 @@ the first, and releases what it opened when its callback returns. Those name
 its fields where a source is built or matched; neither is a function.
 `Content.byteSourceOf` makes a produced one of whole bytes. Each sending opens
 the source again, a retry and the resend after a renewed credential among
-them. Its idempotency key stays the same and
+them. An upload whose route takes an idempotency key carries the same one each
+time, and
 progress never decreases across replay. A source that states no length is sent
 chunked, with no `Content-Length`. An upload reports `UploadProgressStarted`
 with the size of its files together, none when one of them states no length,
@@ -300,7 +302,9 @@ source reports a progress of 0. One that fails reports no resource. A source tha
 read fails, or that gives other than the length it states, a held file that
 grows or shrinks as it is sent among them, ends the upload with
 a `TransportError` of code `error`, which is not retried and whose message
-carries the source's own error; a failure of the network is retried once. A
+carries the source's own error; a failure of the network is retried once,
+except for a text a model is given, which carries no key and is sent again only
+with a renewed credential. A
 release that fails is reported on `Transport.errors` and never changes the
 upload's outcome. A stream retained
 beyond its callback refuses further reads.
@@ -311,13 +315,14 @@ The Haskell client implements the
 [client surface](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml), with typed
 channel and operation descriptors in `Xynolog.Channels`.
 All methods of Frame, Bind, Beckon, Browse, Gather, Match, Mark, Yield, Job,
-Auth and System are available. Each is declared at the type its namespace's
+Conversation, Auth and System are available. Each is declared at the type its namespace's
 module exports beside it, generated from Protocol's client surface:
 `Browse.resource :: BrowseNamespace -> BrowseNamespaceResource`, where
 `BrowseNamespaceResource` is `ResourceId -> Query ResourceDescriptor`. See the
 [builder guide](https://github.com/xynolog/docs/blob/main/builder/README.md) for the shared model.
 
-The methods of Frame, Mark and Bind that record something take last a
+The methods of Frame, Mark, Bind and Conversation that record something, and
+`Yield.turn`, take last a
 `Maybe [Instrument]`: what it was done with, such as a model, a text extractor,
 an application or a pen. Each has an `instrumentName`, and maybe an
 `instrumentProvider`, an `instrumentVersion` and `instrumentSettings`. It is the
@@ -412,7 +417,8 @@ unsaved content could let a resumption bookmark lead its document. Dispose
 cancels and joins owned work and completes readers.
 
 `Browse.resource`, `Browse.annotations`, `Browse.annotation`, `Browse.events`,
-`Browse.resources`, `Browse.entityTypes`, `Browse.tagSchemas`, `Browse.engines`,
+`Browse.resources`, `Browse.conversations`, `Browse.conversation`,
+`Browse.conversationRun`, `Browse.entityTypes`, `Browse.tagSchemas`, `Browse.engines`,
 `Gather.referencedBy` and `Match.resources` return live queries. Scoped
 observations hold the resource subscription until their callback returns. The
 shared event refresh table applies before request continuations run, coalesces
@@ -444,6 +450,79 @@ or, given a `representationChecksum`, the representation that has it.
 Persisted query documents and replay bookmarks share the application storage.
 Query behavior follows the
 [cache contract](https://github.com/xynolog/protocol/blob/main/contract/CACHE-SEMANTICS.md).
+
+## Conversations
+
+A conversation is turns, each a message and the turn it comes after, so two
+turns after one are two branches. A message is a resource, which people and
+software annotate and refer to as any other. The caller makes the ids: a
+conversation begins with its first turn, and a message sent again under one
+turn's id is that turn.
+
+```haskell
+{-# LANGUAGE OverloadedStrings #-}
+
+module AnsweredQuestion (askModel) where
+
+import qualified Xynolog.Client as Client
+import qualified Xynolog.Content as Content
+import qualified Xynolog.Conversation as Conversation
+import qualified Xynolog.Running as Running
+import Xynolog.Types
+import qualified Xynolog.Yield as Yield
+
+askModel :: Client.Client -> ConversationId -> TurnId -> TurnId -> RunId
+         -> ByteSource -> IO ByteSource -> IO CreateResourceResponse
+askModel client conversation asked answered run question model = do
+  -- A conversation begins with its first turn.
+  _ <- Yield.message yielding conversation asked (message "Where does it begin?" question)
+    >>= Running.await
+
+  -- What a model is given is recorded before the model is asked.
+  given <- Yield.givenText yielding PutGivenTextRequest
+    { putGivenTextRequestMadeAs = GivenTextKindInstructions
+    , putGivenTextRequestFile = Content.byteSourceOf "Answer in one sentence."
+    } >>= Running.await
+  Conversation.startRun (Client.conversation client) conversation run asked asked
+    [createResourceResponseResourceId given] Nothing instrument
+
+  -- Its answer is a turn after the question, and ends the run.
+  answer <- model
+  Yield.message yielding conversation answered (message "In the hills" answer)
+    { putMessageRequestPriorTurnId = Just asked
+    , putMessageRequestRunId = Just run
+    , putMessageRequestInstrument = instrument
+    } >>= Running.await
+  where
+    yielding = Client.yield client
+    instrument = Just [Instrument
+      { instrumentName = "gemma3:27b"
+      , instrumentProvider = Nothing
+      , instrumentVersion = Nothing
+      , instrumentSettings = Nothing
+      }]
+    message name file = PutMessageRequest
+      { putMessageRequestName = name
+      , putMessageRequestFile = file
+      , putMessageRequestFormat = "text/markdown"
+      , putMessageRequestPriorTurnId = Nothing
+      , putMessageRequestRunId = Nothing
+      , putMessageRequestInstrument = Nothing
+      }
+```
+
+A run is one time a model is asked. `Conversation.startRun` records what it is
+given and shown before it is asked, `Conversation.callTools` each tool it calls
+before that is run, and `Conversation.returnTool` what came of the call. The
+turn that has its answer ends the run, and `Conversation.endRun` ends one that
+has none. `Yield.turn` adds a turn whose message is a resource already there,
+and `Mark.nameConversation` names a conversation.
+
+`Browse.conversations`, `Browse.conversation` and `Browse.conversationRun` are
+live queries as the others are, and hold no resource's subscription. No event
+says that a run called a tool, so a run is read again when it ends.
+`Browse.resources` takes `browseResourcesRequestMadeForConversation`, which
+admits the messages and the given texts alone, or none of them.
 
 ## State units
 
@@ -880,8 +959,8 @@ A renewed emit credential starts a fresh retry budget and backoff.
 ## Telemetry
 
 The SDK uses the application's OpenTelemetry tracer and meter providers. It
-creates no provider or exporter. Bus sends and receives, uploads, and content
-reads record the spans and counter declared by the shared telemetry table. A
+creates no provider or exporter. Bus sends and receives, uploads, and reads of
+a resource's content record the spans and counter declared by the shared telemetry table. A
 trace travels as W3C Trace Context, as the gateway reads it, whatever text-map
 propagator the application installed, or none: each outgoing HTTP request, an
 emit among them, carries the active span's `traceparent` and `tracestate`, and

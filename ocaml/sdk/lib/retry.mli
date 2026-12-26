@@ -12,6 +12,11 @@ val retryable :
     for its job's status, or a held job's commit, failed with, the others about
     a [status]. *)
 
+val repeatable : meth:string -> keyed:bool -> bool
+(** Whether a request the gateway may have carried out already may be sent
+    again: one that carries an [Idempotency-Key], or one of a method that does
+    the same however often it is sent. *)
+
 val retry_after_ms : string -> int option
 val sleep_ms : Clock.t -> float -> unit
 

@@ -750,6 +750,21 @@ let table : t =
             carries = [];
           }
            : smelter_messages_logged_item);
+         ({
+            name = "conversations-untitled";
+            level = (Warn : log_level);
+            situation =
+              "What a page's conversations are called could not be read from \
+               the Archivist, so that their entries state no title \
+               (LIBRARIAN.md \194\167 What refers to a resource): \
+               `{resourceId}` is the resource they refer to. `error` says why.";
+            message =
+              "Conversation titles unread: a page's conversations are answered \
+               without";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [ "error" ];
+          }
+           : smelter_messages_logged_item);
        ];
    }
     : t)

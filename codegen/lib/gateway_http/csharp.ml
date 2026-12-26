@@ -55,7 +55,12 @@ let route (r : Model.route) =
              {
                type_ = None;
                args =
-                 Some [ C.Arg (http_method r.method_); C.Arg (C.Str r.path) ];
+                 Some
+                   [
+                     C.Arg (http_method r.method_);
+                     C.Arg (C.Str r.path);
+                     C.Arg (C.Bool r.keyed);
+                   ];
                init = None;
              });
     }
@@ -77,6 +82,7 @@ let routes (m : Model.t) =
               name = "Method";
             };
             { by = `Value; type_ = string; name = "Path" };
+            { by = `Value; type_ = C.T "bool"; name = "Keyed" };
           ];
       base = None;
       body = Some (C.Packed, List.map route m.routes);
@@ -147,6 +153,31 @@ let client_secret_form (m : Model.t) =
         };
     ]
 
+let given_text_format (m : Model.t) =
+  let enum = "global::Xynolog.Types." ^ Model.given_text_kind in
+  static_class "GivenTextFormat"
+    [
+      C.Method
+        {
+          modifiers = [ Internal; Static ];
+          returns = string;
+          name = "Of";
+          params = [ { C.by = `Value; type_ = C.T enum; name = "madeAs" } ];
+          body =
+            C.Arrow
+              (C.Switch
+                 ( C.Name "madeAs",
+                   List.map
+                     (fun (value, format) ->
+                       ( C.Value
+                           (C.Member
+                              ( C.Name enum,
+                                Csharp_sdk.Models.enum_constant value )),
+                         C.Str format ))
+                     m.given_text_formats ));
+        };
+    ]
+
 let file (m : Model.t) =
   {
     Output.path;
@@ -184,6 +215,7 @@ let file (m : Model.t) =
                      (fun member -> constant (Text.pascal member) member)
                      m.bus_frame);
                 client_secret_form m;
+                given_text_format m;
               ];
         };
   }

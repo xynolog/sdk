@@ -81,10 +81,19 @@ let seen : Surface.item_via -> seen = function
   | Content { content = operation } | Gateway { gateway = operation } ->
       Over_http operation
 
+(* The name and the media type a file's part states, of the content operation
+   that sends it: a message's own, those of the text a model is given, and one
+   of each for every file of a resource. *)
+let file_part operation sends =
+  match operation with
+  | "putMessage" -> (string "name" sends, string "format" sends)
+  | "putGivenText" -> (string "madeAs" sends, "text/plain")
+  | _ -> ("upload", "application/octet-stream")
+
 (* The form [body] carries what an upload [sends]: each text under its own
    name, any other member as its JSON text, the bytes of its file, and those of
    each further one, with what the upload states of them. *)
-let check_form body sends =
+let check_form operation body sends =
   let stated = function `String value -> value | value -> json value in
   let part name head value =
     let part = "name=\"" ^ name ^ "\"" ^ head ^ "\r\n\r\n" ^ value ^ "\r\n" in
@@ -94,13 +103,15 @@ let check_form body sends =
     in
     if not (contains 0) then Alcotest.fail ("missing multipart field " ^ name)
   in
+  let filename, media_type = file_part operation sends in
   let file name value =
-    part name "; filename=\"upload\"\r\nContent-Type: application/octet-stream"
+    part name
+      ("; filename=\"" ^ filename ^ "\"\r\nContent-Type: " ^ media_type)
       value
   in
   List.iter
     (function
-      | "resourceId", _ -> ()
+      | ("resourceId" | "conversationId" | "turnId"), _ -> ()
       | "content", value -> file "file" (J.to_string value)
       | "representations", further ->
           let further = J.to_list further in
@@ -192,8 +203,10 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         response 202 {|{"subscribers":3}|}
     | _ ->
         Eio.Stream.add stream (Http { meth; path; query; body });
-        if meth = "POST" && path = "/resources" then
-          response 202 {|{"resourceId":"uploaded"}|}
+        if
+          meth = "PUT"
+          || (meth = "POST" && List.mem path [ "/resources"; "/given-texts" ])
+        then response 202 {|{"resourceId":"uploaded"}|}
         else if
           meth = "POST" && String.ends_with ~suffix:"/representations" path
         then
@@ -229,6 +242,12 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     get (Identifiers.Annotation_id.of_string (J.to_string v))
   in
   let job_id v = get (Identifiers.Job_id.of_string (J.to_string v)) in
+  let conversation () =
+    get (Identifiers.Conversation_id.of_string (string "conversationId" args))
+  in
+  let run () = get (Identifiers.Run_id.of_string (string "runId" args)) in
+  let turn_id v = get (Identifiers.Turn_id.of_string (J.to_string v)) in
+  let turn name = turn_id (field name args) in
   let strings v = List.map J.to_string (J.to_list v) in
   let resource () = resource_id (field "resourceId" args) in
   let annotation () = annotation_id (field "annotationId" args) in
@@ -282,6 +301,21 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | "browse.annotation" ->
         ignore
           (C.fresh (C.Browse.annotation client (resource ()) (annotation ())))
+    | "browse.conversations" ->
+        ignore
+          (C.fresh
+             (C.Browse.conversations client
+                ?filters:
+                  (given "filters"
+                     (read Models.browse_conversations_request
+                        Records.Browse_conversations_request.of_model))
+                ()))
+    | "browse.conversation" ->
+        ignore (C.fresh (C.Browse.conversation client (conversation ())))
+    | "browse.conversationRun" ->
+        ignore
+          (C.fresh
+             (C.Browse.conversation_run client (conversation ()) (run ())))
     | "browse.entityTypes" -> ignore (C.fresh (C.Browse.entity_types client))
     | "browse.tagSchemas" -> ignore (C.fresh (C.Browse.tag_schemas client))
     | "browse.engines" -> ignore (C.fresh (C.Browse.engines client))
@@ -341,6 +375,10 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
           (C.Mark.update_entity_types client ?instrument (resource ())
              ~current:(strings (field "current" args))
              ~updated:(strings (field "updated" args)))
+    | "mark.nameConversation" ->
+        ignore
+          (C.Mark.name_conversation client ?instrument (conversation ())
+             (string "name" args))
     | "mark.request" ->
         C.Mark.request client
           (resource_id (field "source" args))
@@ -427,6 +465,22 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         uploaded
           (C.Yield.representation client (resource ())
              (Upload_request.representation_of_json data ~file:(file data)))
+    | "yield.message" ->
+        let data = field "data" args in
+        uploaded
+          (C.Yield.message client (conversation ()) (turn "turnId")
+             (Upload_request.message_of_json data ~file:(file data)))
+    | "yield.turn" ->
+        ignore
+          (C.Yield.turn client
+             ?prior_turn_id:(given "priorTurnId" turn_id)
+             ?run_id:(given "runId" (fun _ -> run ()))
+             ?instrument (conversation ()) (turn "turnId") (resource ()))
+    | "yield.givenText" ->
+        let data = field "data" args in
+        uploaded
+          (C.Yield.given_text client
+             (Upload_request.given_text_of_json data ~file:(file data)))
     | "yield.delegate" ->
         let _release =
           C.Yield.delegate client
@@ -510,6 +564,35 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
           (Claims.next
              (C.Job.claim client
                 (get (Records.Claim_options.of_json (field "options" args)))))
+    | "conversation.startRun" ->
+        ignore
+          (C.Conversation.start_run client
+             ?calls_shown_from_turn_id:(given "callsShownFromTurnId" turn_id)
+             ?instrument (conversation ()) (run ())
+             ~answers_turn_id:(turn "answersTurnId")
+             ~shown_from_turn_id:(turn "shownFromTurnId")
+             (strings (field "givenResourceIds" args)))
+    | "conversation.callTools" ->
+        ignore
+          (C.Conversation.call_tools client ?said:(given "said" J.to_string)
+             ?instrument (conversation ()) (run ())
+             (List.map
+                (read Models.tool_call Records.Tool_call.of_model)
+                (J.to_list (field "calls" args))))
+    | "conversation.returnTool" ->
+        ignore
+          (C.Conversation.return_tool client ?instrument (conversation ())
+             (run ())
+             (get (Identifiers.Call_id.of_string (string "callId" args)))
+             (Option.get
+                (Enums.Tool_call_outcome.of_string (string "outcome" args)))
+             (string "told" args))
+    | "conversation.endRun" ->
+        ignore
+          (C.Conversation.end_run client
+             ?reason:(given "reason" J.to_string)
+             ?instrument (conversation ()) (run ())
+             (Option.get (Enums.Run_end.of_string (string "outcome" args))))
     | "auth.me" -> ignore (C.Auth.me client)
     | "auth.mediaToken" -> ignore (C.Auth.media_token client (resource ()))
     | "auth.protectedResourceMetadata" ->
@@ -537,6 +620,9 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         matching ()
     | Over_http operation -> (
         let id = Option.value (option_text "resourceId" sends) ~default:"" in
+        let conversation () =
+          "/conversations/" ^ string "conversationId" sends
+        in
         let expected =
           match operation with
           | "getAnnotations" -> ("GET", "/resources/" ^ id ^ "/annotations")
@@ -546,6 +632,12 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
           | "putBinary" -> ("POST", "/resources")
           | "putRepresentation" ->
               ("POST", "/resources/" ^ id ^ "/representations")
+          | "putMessage" ->
+              ("PUT", conversation () ^ "/turns/" ^ string "turnId" sends)
+          | "putGivenText" -> ("POST", "/given-texts")
+          | "getConversation" -> ("GET", conversation ())
+          | "getConversationRun" ->
+              ("GET", conversation () ^ "/runs/" ^ string "runId" sends)
           | "getCurrentUser" -> ("GET", "/api/users/me")
           | "getMediaToken" -> ("POST", "/api/tokens/media")
           | "getProtectedResourceMetadata" ->
@@ -568,7 +660,9 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
             match operation with
             | "getMediaToken" ->
                 check "HTTP payload" sends (Yojson.Safe.from_string body)
-            | "putBinary" | "putRepresentation" -> check_form body sends
+            | "putBinary" | "putRepresentation" | "putMessage" | "putGivenText"
+              ->
+                check_form operation body sends
             | _ -> ())
         | _ -> failwith "expected an HTTP request")
   in

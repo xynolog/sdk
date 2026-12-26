@@ -39,6 +39,7 @@ export type StatedEventMap = {
   'yield:representation-removed': StoredEvent<
     EventOfType<'yield:representation-removed'>
   >;
+  'yield:turn-added': StoredEvent<EventOfType<'yield:turn-added'>>;
 
   // Generation lifecycle flows through the unified job:* family (job:start,
   // job:report-progress, job:complete, job:fail).
@@ -69,6 +70,11 @@ export type StatedEventMap = {
   'yield:clone-resource-failed': components['schemas']['CommandError'];
   'yield:clone-created': components['schemas']['YieldCloneCreated'];
   'yield:clone-create-failed': components['schemas']['CommandError'];
+  // A turn whose message is a resource already there. One whose message is not
+  // there yet is uploaded with it, over HTTP.
+  'yield:add-turn': components['schemas']['YieldAddTurnCommand'];
+  'yield:add-turn-ok': Record<string, never>;
+  'yield:add-turn-failed': components['schemas']['CommandError'];
 
   // ========================================================================
   // MARK FLOW — annotation CRUD, delegated annotation, resource lifecycle
@@ -84,6 +90,9 @@ export type StatedEventMap = {
   >;
   'mark:archived': StoredEvent<EventOfType<'mark:archived'>>;
   'mark:unarchived': StoredEvent<EventOfType<'mark:unarchived'>>;
+  'mark:conversation-named': StoredEvent<
+    EventOfType<'mark:conversation-named'>
+  >;
 
   // Annotation-job lifecycle flows through the unified job:* family (job:start,
   // job:report-progress, job:complete, job:fail). UI consumers filter by
@@ -124,6 +133,9 @@ export type StatedEventMap = {
   // fire-and-forget command would fail in silence.
   'mark:update-entity-types-ok': Record<string, never>;
   'mark:update-entity-types-failed': components['schemas']['CommandError'];
+  'mark:name-conversation': components['schemas']['MarkNameConversationCommand'];
+  'mark:name-conversation-ok': Record<string, never>;
+  'mark:name-conversation-failed': components['schemas']['CommandError'];
   'mark:body-update-failed': components['schemas']['CommandError'];
 
   // UI events
@@ -286,6 +298,9 @@ export type StatedEventMap = {
   'browse:directory-requested': components['schemas']['BrowseDirectoryRequest'];
   'browse:directory-result': components['schemas']['BrowseDirectoryResult'];
   'browse:directory-failed': components['schemas']['BrowseDirectoryFailed'];
+  'browse:conversations-requested': components['schemas']['BrowseConversationsRequest'];
+  'browse:conversations-result': components['schemas']['BrowseConversationsResult'];
+  'browse:conversations-failed': components['schemas']['CommandError'];
 
   // UI events (session-scoped — fire on the client bus, tied to a KB)
   'browse:click': components['schemas']['BrowseClickEvent'];
@@ -362,6 +377,36 @@ export type StatedEventMap = {
   // Failure surfaces a queue error rather than being swallowed.
   'job:cancel-ok': { response: components['schemas']['JobCancelResult'] };
   'job:cancel-failed': components['schemas']['CommandError'];
+
+  // ========================================================================
+  // CONVERSATIONS — running a model over one: what it was given, the tools it
+  // called, and how the run ended
+  // ========================================================================
+
+  // Domain events (branded — system of record)
+  'conversation:run-started': StoredEvent<
+    EventOfType<'conversation:run-started'>
+  >;
+  'conversation:tools-called': StoredEvent<
+    EventOfType<'conversation:tools-called'>
+  >;
+  'conversation:tool-returned': StoredEvent<
+    EventOfType<'conversation:tool-returned'>
+  >;
+  'conversation:run-ended': StoredEvent<EventOfType<'conversation:run-ended'>>;
+  // Commands, each answered once what it says is recorded
+  'conversation:start-run': components['schemas']['ConversationStartRunCommand'];
+  'conversation:start-run-ok': Record<string, never>;
+  'conversation:start-run-failed': components['schemas']['CommandError'];
+  'conversation:call-tools': components['schemas']['ConversationCallToolsCommand'];
+  'conversation:call-tools-ok': Record<string, never>;
+  'conversation:call-tools-failed': components['schemas']['CommandError'];
+  'conversation:return-tool': components['schemas']['ConversationReturnToolCommand'];
+  'conversation:return-tool-ok': Record<string, never>;
+  'conversation:return-tool-failed': components['schemas']['CommandError'];
+  'conversation:end-run': components['schemas']['ConversationEndRunCommand'];
+  'conversation:end-run-ok': Record<string, never>;
+  'conversation:end-run-failed': components['schemas']['CommandError'];
 
   // ========================================================================
   // WEAVE FLOW — graph projection progress, pushed by the Weaver, not polled
@@ -514,6 +559,7 @@ export const CHANNEL_SCHEMAS = {
   'yield:moved': null,
   'yield:representation-added': null,
   'yield:representation-removed': null,
+  'yield:turn-added': null,
   'yield:create': 'YieldCreateCommand',
   'yield:clone-persist': 'YieldClonePersistCommand',
   'yield:update': 'YieldUpdateCommand',
@@ -533,6 +579,9 @@ export const CHANNEL_SCHEMAS = {
   'yield:clone-resource-failed': null, // CommandError
   'yield:clone-created': 'YieldCloneCreated',
   'yield:clone-create-failed': null, // CommandError
+  'yield:add-turn': 'YieldAddTurnCommand',
+  'yield:add-turn-ok': null,
+  'yield:add-turn-failed': 'CommandError',
 
   // ── MARK FLOW ───────────────────────────────────────────────────
   'mark:added': null, // StoredEvent
@@ -544,6 +593,7 @@ export const CHANNEL_SCHEMAS = {
   'frame:tag-schema-added': null,
   'mark:archived': null,
   'mark:unarchived': null,
+  'mark:conversation-named': null,
   'mark:create-request': 'MarkCreateRequest',
   'mark:delete': 'MarkDeleteCommand',
   'mark:update-body': 'MarkUpdateBodyCommand',
@@ -565,6 +615,9 @@ export const CHANNEL_SCHEMAS = {
   'mark:unarchive-failed': 'CommandError',
   'mark:update-entity-types-ok': null,
   'mark:update-entity-types-failed': 'CommandError',
+  'mark:name-conversation': 'MarkNameConversationCommand',
+  'mark:name-conversation-ok': null,
+  'mark:name-conversation-failed': 'CommandError',
   'mark:body-update-failed': 'CommandError',
   'frame:entity-type-add-ok': 'FrameAddOk',
   'frame:entity-type-add-failed': 'CommandError',
@@ -647,6 +700,9 @@ export const CHANNEL_SCHEMAS = {
   'browse:directory-requested': 'BrowseDirectoryRequest',
   'browse:directory-result': 'BrowseDirectoryResult',
   'browse:directory-failed': null, // BrowseDirectoryFailed
+  'browse:conversations-requested': 'BrowseConversationsRequest',
+  'browse:conversations-result': 'BrowseConversationsResult',
+  'browse:conversations-failed': 'CommandError',
   'browse:click': 'BrowseClickEvent',
   'browse:resource-open': 'BrowseResourceOpenEvent',
   'browse:resource-viewed': 'BrowseResourceViewedEvent',
@@ -703,6 +759,24 @@ export const CHANNEL_SCHEMAS = {
   'job:cancel-ok': null,
   'job:cancel-failed': 'CommandError',
 
+  // ── CONVERSATIONS ───────────────────────────────────────────────
+  'conversation:run-started': null,
+  'conversation:tools-called': null,
+  'conversation:tool-returned': null,
+  'conversation:run-ended': null,
+  'conversation:start-run': 'ConversationStartRunCommand',
+  'conversation:start-run-ok': null,
+  'conversation:start-run-failed': 'CommandError',
+  'conversation:call-tools': 'ConversationCallToolsCommand',
+  'conversation:call-tools-ok': null,
+  'conversation:call-tools-failed': 'CommandError',
+  'conversation:return-tool': 'ConversationReturnToolCommand',
+  'conversation:return-tool-ok': null,
+  'conversation:return-tool-failed': 'CommandError',
+  'conversation:end-run': 'ConversationEndRunCommand',
+  'conversation:end-run-ok': null,
+  'conversation:end-run-failed': 'CommandError',
+
   // ── SETTINGS (Browser-only) ─────────────────────────────────────
   'settings:theme-changed': 'SettingsThemeChangedEvent',
   'settings:line-numbers-toggled': null, // void
@@ -748,6 +822,7 @@ export const CHANNEL_STAMPS = {
   'yield:moved': [],
   'yield:representation-added': [],
   'yield:representation-removed': [],
+  'yield:turn-added': [],
   'yield:create': ['_roles', '_userId'],
   'yield:clone-persist': ['_userId'],
   'yield:update': ['_userId'],
@@ -767,6 +842,9 @@ export const CHANNEL_STAMPS = {
   'yield:clone-resource-failed': [],
   'yield:clone-created': [],
   'yield:clone-create-failed': [],
+  'yield:add-turn': ['_userId'],
+  'yield:add-turn-ok': [],
+  'yield:add-turn-failed': [],
   'mark:added': [],
   'mark:removed': [],
   'mark:body-updated': [],
@@ -774,6 +852,7 @@ export const CHANNEL_STAMPS = {
   'mark:entity-tag-removed': [],
   'mark:archived': [],
   'mark:unarchived': [],
+  'mark:conversation-named': [],
   'mark:create-request': [],
   'mark:delete': ['_userId'],
   'mark:update-body': ['_userId'],
@@ -793,6 +872,9 @@ export const CHANNEL_STAMPS = {
   'mark:unarchive-failed': [],
   'mark:update-entity-types-ok': [],
   'mark:update-entity-types-failed': [],
+  'mark:name-conversation': ['_userId'],
+  'mark:name-conversation-ok': [],
+  'mark:name-conversation-failed': [],
   'mark:body-update-failed': [],
   'mark:requested': [],
   'mark:submit': [],
@@ -871,6 +953,9 @@ export const CHANNEL_STAMPS = {
   'browse:directory-requested': [],
   'browse:directory-result': [],
   'browse:directory-failed': [],
+  'browse:conversations-requested': [],
+  'browse:conversations-result': [],
+  'browse:conversations-failed': [],
   'browse:click': [],
   'browse:resource-open': [],
   'browse:resource-viewed': [],
@@ -920,6 +1005,22 @@ export const CHANNEL_STAMPS = {
   'job:claim-failed': [],
   'job:cancel-ok': [],
   'job:cancel-failed': [],
+  'conversation:run-started': [],
+  'conversation:tools-called': [],
+  'conversation:tool-returned': [],
+  'conversation:run-ended': [],
+  'conversation:start-run': ['_userId'],
+  'conversation:start-run-ok': [],
+  'conversation:start-run-failed': [],
+  'conversation:call-tools': ['_userId'],
+  'conversation:call-tools-ok': [],
+  'conversation:call-tools-failed': [],
+  'conversation:return-tool': ['_userId'],
+  'conversation:return-tool-ok': [],
+  'conversation:return-tool-failed': [],
+  'conversation:end-run': ['_userId'],
+  'conversation:end-run-ok': [],
+  'conversation:end-run-failed': [],
   'weave:applied': [],
   'smelt:settled': [],
   'weave:rebuild': ['_userId'],
@@ -952,6 +1053,7 @@ export const CHANNEL_PAYLOADS = {
   'yield:moved': { payload: 'StoredEventResponse' },
   'yield:representation-added': { payload: 'StoredEventResponse' },
   'yield:representation-removed': { payload: 'StoredEventResponse' },
+  'yield:turn-added': { payload: 'StoredEventResponse' },
   'yield:create': { payload: 'YieldCreateCommand' },
   'yield:clone-persist': { payload: 'YieldClonePersistCommand' },
   'yield:update': { payload: 'YieldUpdateCommand' },
@@ -971,6 +1073,9 @@ export const CHANNEL_PAYLOADS = {
   'yield:clone-resource-failed': { payload: 'CommandError' },
   'yield:clone-created': { payload: 'YieldCloneCreated' },
   'yield:clone-create-failed': { payload: 'CommandError' },
+  'yield:add-turn': { payload: 'YieldAddTurnCommand' },
+  'yield:add-turn-ok': {},
+  'yield:add-turn-failed': { payload: 'CommandError' },
   'mark:added': { payload: 'EnrichedResourceEvent' },
   'mark:removed': { payload: 'StoredEventResponse' },
   'mark:body-updated': { payload: 'EnrichedResourceEvent' },
@@ -978,6 +1083,7 @@ export const CHANNEL_PAYLOADS = {
   'mark:entity-tag-removed': { payload: 'StoredEventResponse' },
   'mark:archived': { payload: 'StoredEventResponse' },
   'mark:unarchived': { payload: 'StoredEventResponse' },
+  'mark:conversation-named': { payload: 'StoredEventResponse' },
   'mark:create-request': { payload: 'MarkCreateRequest' },
   'mark:delete': { payload: 'MarkDeleteCommand' },
   'mark:update-body': { payload: 'MarkUpdateBodyCommand' },
@@ -997,6 +1103,9 @@ export const CHANNEL_PAYLOADS = {
   'mark:unarchive-failed': { payload: 'CommandError' },
   'mark:update-entity-types-ok': {},
   'mark:update-entity-types-failed': { payload: 'CommandError' },
+  'mark:name-conversation': { payload: 'MarkNameConversationCommand' },
+  'mark:name-conversation-ok': {},
+  'mark:name-conversation-failed': { payload: 'CommandError' },
   'mark:body-update-failed': { payload: 'CommandError' },
   'mark:requested': { payload: 'MarkRequestedEvent' },
   'mark:submit': { payload: 'MarkSubmitEvent' },
@@ -1079,6 +1188,9 @@ export const CHANNEL_PAYLOADS = {
   'browse:directory-requested': { payload: 'BrowseDirectoryRequest' },
   'browse:directory-result': { payload: 'BrowseDirectoryResult' },
   'browse:directory-failed': { payload: 'BrowseDirectoryFailed' },
+  'browse:conversations-requested': { payload: 'BrowseConversationsRequest' },
+  'browse:conversations-result': { payload: 'BrowseConversationsResult' },
+  'browse:conversations-failed': { payload: 'CommandError' },
   'browse:click': { payload: 'BrowseClickEvent' },
   'browse:resource-open': { payload: 'BrowseResourceOpenEvent' },
   'browse:resource-viewed': { payload: 'BrowseResourceViewedEvent' },
@@ -1128,6 +1240,22 @@ export const CHANNEL_PAYLOADS = {
   'job:claim-failed': { payload: 'CommandError' },
   'job:cancel-ok': { response: 'JobCancelResult' },
   'job:cancel-failed': { payload: 'CommandError' },
+  'conversation:run-started': { payload: 'StoredEventResponse' },
+  'conversation:tools-called': { payload: 'StoredEventResponse' },
+  'conversation:tool-returned': { payload: 'StoredEventResponse' },
+  'conversation:run-ended': { payload: 'StoredEventResponse' },
+  'conversation:start-run': { payload: 'ConversationStartRunCommand' },
+  'conversation:start-run-ok': {},
+  'conversation:start-run-failed': { payload: 'CommandError' },
+  'conversation:call-tools': { payload: 'ConversationCallToolsCommand' },
+  'conversation:call-tools-ok': {},
+  'conversation:call-tools-failed': { payload: 'CommandError' },
+  'conversation:return-tool': { payload: 'ConversationReturnToolCommand' },
+  'conversation:return-tool-ok': {},
+  'conversation:return-tool-failed': { payload: 'CommandError' },
+  'conversation:end-run': { payload: 'ConversationEndRunCommand' },
+  'conversation:end-run-ok': {},
+  'conversation:end-run-failed': { payload: 'CommandError' },
   'weave:applied': { payload: 'WeaveApplied' },
   'smelt:settled': { payload: 'SmeltSettled' },
   'weave:rebuild': { payload: 'WeaveRebuildCommand' },

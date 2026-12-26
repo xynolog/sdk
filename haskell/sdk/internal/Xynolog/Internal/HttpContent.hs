@@ -32,6 +32,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
+import Xynolog.Internal.Generated.GivenTextFormat (givenTextFormat)
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentStream, attributeResourceId)
 import Xynolog.Internal.Generated.TelemetryNames (spanContentGet, spanContentGetAnchoredText, spanContentGetAnnotations, spanContentGetGraph)
 import Xynolog.Internal.Http
@@ -57,7 +58,7 @@ newContent http = do
         $ do
           trace <- Telemetry.outgoingHeaders
           BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object (("resourceId" .= resource) : ["checksum" .= value | Just value <- [checksum]] <> ["stream" .= True | streaming])) (Telemetry.sentTrace trace)
-          exchange http GetResourceRepresentation (Just resource) [("checksum", Just (encodeUtf8 value)) | Just value <- [checksum]] (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays trace [] $ \response -> do
+          exchange http GetResourceRepresentation [OfResource resource] [("checksum", Just (encodeUtf8 value)) | Just value <- [checksum]] (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays trace [] $ \response -> do
             media <-
               maybe
                 (throwIO (TransportError Code.TransportError "Content response has no media type" Nothing Nothing))
@@ -71,37 +72,44 @@ newContent http = do
                     brRead (responseBody response)
                   unless (Bytes.null bytes) (Stream.yield bytes >> chunks)
             bracket_ (pure ()) (atomically (writeTVar active False)) (consume (decodeUtf8With lenientDecode media) chunks)
-  -- A read of JSON, in its span, written in the trace its request is sent with. Its bus log line names what
-  -- it reads (asked) beside the resource.
-  let reading :: (FromJSON answer) => Text.Text -> Key.Key -> HttpRoute () answer -> ResourceId -> IO answer
+  -- A read of JSON, written in the trace its request is sent with. Its bus log line is what it reads (asked).
+  let answered :: (FromJSON answer) => [Pair] -> HttpRoute () answer -> [PathId] -> IO answer
+      answered asked route ids = do
+        trace <- Telemetry.outgoingHeaders
+        BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object asked) (Telemetry.sentTrace trace)
+        report http $ exchange http route ids [] (jsonBody route ()) Nothing Nothing AsTheRuleSays trace [] (readJson route)
+      -- A read of JSON of a resource, in its span.
+      reading :: (FromJSON answer) => Text.Text -> Key.Key -> HttpRoute () answer -> ResourceId -> IO answer
       reading named asked route resource =
-        Telemetry.withSpan Trace.Client named [(attributeResourceId, toAttribute (resourceIdValue resource))] $ do
-          trace <- Telemetry.outgoingHeaders
-          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object ["resourceId" .= resource, asked .= True]) (Telemetry.sentTrace trace)
-          report http $ exchange http route (Just resource) [] (jsonBody route ()) Nothing Nothing AsTheRuleSays trace [] (readJson route)
+        Telemetry.withSpan Trace.Client named [(attributeResourceId, toAttribute (resourceIdValue resource))] $
+          answered ["resourceId" .= resource, asked .= True] route [OfResource resource]
   pure
     Content.ContentTransport
       { Content.putBinary = \asked -> owned . upload http (resourceUpload asked),
         Content.putRepresentation = \resource asked -> owned . upload http (representationUpload resource asked),
+        Content.putMessage = \conversation turn asked -> owned . upload http (messageUpload conversation turn asked),
+        Content.putGivenText = \asked -> owned . upload http (givenTextUpload asked),
         Content.getBinaryStream = \resource checksum consume -> stream True resource checksum (\media chunks -> consume ResourceRepresentationStream {resourceRepresentationStreamStream = chunks, resourceRepresentationStreamContentType = media}),
         Content.getBinary = \resource checksum -> stream False resource checksum (\media chunks -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)),
         Content.getResourceGraph = \resource -> owned (reading spanContentGetGraph "graph" GetResourceJsonLd resource),
         Content.getAnnotations = \resource -> owned (reading spanContentGetAnnotations "annotations" GetResourceAnnotations resource),
         Content.getAnchoredText = \resource -> owned (reading spanContentGetAnchoredText "anchoredText" GetResourceAnchoredText resource),
+        Content.getConversation = \conversation -> owned (answered ["conversationId" .= conversation] GetConversation [OfConversation conversation]),
+        Content.getConversationRun = \conversation run -> owned (answered ["conversationId" .= conversation, "runId" .= run] GetConversationRun [OfConversation conversation, OfRun run]),
         Content.dispose = Lifetime.close life
       }
 
 -- | One upload: where it goes, its form, and what is said of it.
 data Upload form answer = Upload
   { uploadRoute :: HttpRoute form answer,
-    -- | The resource its route's path names, if it names one.
-    uploadTarget :: Maybe ResourceId,
+    -- | What its route's path names.
+    uploadTarget :: [PathId],
     -- | The format its span states.
     uploadFormat :: Text.Text,
     -- | What its bus log line states of it, beside its size.
     uploadLogged :: [Pair],
-    -- | Its form's members beside the files, held to their schema.
-    uploadFields :: IO Value,
+    -- | Its form's other members, in the order they are sent: those before its files, and those after.
+    uploadFields :: IO ([Pair], [Pair]),
     -- | Its form's files, in the order they are sent.
     uploadFiles :: [FilePart],
     -- | The resource its answer is of.
@@ -120,10 +128,10 @@ resourceUpload :: PutBinaryRequest -> Upload ResourceUpload CreateResourceRespon
 resourceUpload asked =
   Upload
     { uploadRoute = UploadResource,
-      uploadTarget = Nothing,
+      uploadTarget = [],
       uploadFormat = putBinaryRequestFormat asked,
       uploadLogged = ["name" .= putBinaryRequestName asked, "format" .= putBinaryRequestFormat asked, "storageUri" .= putBinaryRequestStorageUri asked],
-      uploadFields = toJSON <$> resourceFields asked,
+      uploadFields = resourceFields asked >>= membersBefore,
       uploadFiles =
         FilePart {partName = "file", partFilename = putBinaryRequestName asked, partFormat = putBinaryRequestFormat asked, partSource = putBinaryRequestFile asked}
           : map (representationPart "representation") (concat (putBinaryRequestRepresentations asked)),
@@ -134,13 +142,41 @@ representationUpload :: ResourceId -> PutRepresentationRequest -> Upload Represe
 representationUpload resource asked =
   Upload
     { uploadRoute = UploadRepresentation,
-      uploadTarget = Just resource,
+      uploadTarget = [OfResource resource],
       uploadFormat = putRepresentationRequestFormat asked,
       uploadLogged = ["resourceId" .= resource, "rel" .= putRepresentationRequestRel asked, "format" .= putRepresentationRequestFormat asked, "storageUri" .= putRepresentationRequestStorageUri asked],
-      uploadFields = toJSON <$> representationFields asked,
+      uploadFields = representationFields asked >>= membersBefore,
       uploadFiles = [representationPart "file" asked],
       uploadAnswered = const resource
     }
+
+messageUpload :: ConversationId -> TurnId -> PutMessageRequest -> Upload MessageUpload CreateResourceResponse
+messageUpload conversation turn asked =
+  Upload
+    { uploadRoute = UploadMessage,
+      uploadTarget = [OfConversation conversation, OfTurn turn],
+      uploadFormat = putMessageRequestFormat asked,
+      uploadLogged = ["conversationId" .= conversation, "turnId" .= turn, "name" .= putMessageRequestName asked, "format" .= putMessageRequestFormat asked],
+      uploadFields = messageFields asked,
+      uploadFiles = [FilePart {partName = "file", partFilename = putMessageRequestName asked, partFormat = putMessageRequestFormat asked, partSource = putMessageRequestFile asked}],
+      uploadAnswered = createResourceResponseResourceId
+    }
+
+-- | Its caller names no file: the file is named by which text it is.
+givenTextUpload :: PutGivenTextRequest -> Upload GivenTextUpload CreateResourceResponse
+givenTextUpload asked =
+  Upload
+    { uploadRoute = UploadGivenText,
+      uploadTarget = [],
+      uploadFormat = format,
+      uploadLogged = ["madeAs" .= madeAs, "format" .= format],
+      uploadFields = pure (["madeAs" .= madeAs], []),
+      uploadFiles = [FilePart {partName = "file", partFilename = givenTextKindText madeAs, partFormat = format, partSource = putGivenTextRequestFile asked}],
+      uploadAnswered = createResourceResponseResourceId
+    }
+  where
+    madeAs = putGivenTextRequestMadeAs asked
+    format = givenTextFormat madeAs
 
 -- | A file beside a resource's display, named by the last segment of where it goes.
 representationPart :: Text.Text -> PutRepresentationRequest -> FilePart
@@ -182,6 +218,26 @@ resourceFields asked = do
     some :: Maybe [item] -> Maybe [item]
     some = mfilter (not . null)
     flag value = if value then "true" else "false"
+
+-- | The members of what a form says of its files, each sent before them.
+membersBefore :: (ToJSON form) => form -> IO ([Pair], [Pair])
+membersBefore form = case toJSON form of
+  Object fields -> pure (KM.toList fields, [])
+  _ -> throwIO (TransportError Code.TransportBadRequest "Upload metadata is not an object" Nothing Nothing)
+
+-- | A message's upload's members as its form states them, in the order of
+-- 'MessageUpload', whose file comes after its name: one with nothing to say is
+-- left out.
+messageFields :: PutMessageRequest -> IO ([Pair], [Pair])
+messageFields asked = do
+  instrument <- traverse written (putMessageRequestInstrument asked)
+  pure
+    ( ["name" .= putMessageRequestName asked],
+      ["format" .= putMessageRequestFormat asked]
+        <> ["priorTurnId" .= prior | Just prior <- [putMessageRequestPriorTurnId asked]]
+        <> ["runId" .= run | Just run <- [putMessageRequestRunId asked]]
+        <> ["instrument" .= stated | Just stated <- [instrument]]
+    )
 
 -- | A value's JSON text, as a member of a form states it.
 written :: (ToJSON value) => value -> IO Text.Text
@@ -227,11 +283,8 @@ upload http asked progress = report http $ do
   (`finally` mapM_ readingUnsent readings) $ Telemetry.withUpload (uploadFormat asked) (measured readings) $ \(lengths, stated) -> do
     trace <- Telemetry.outgoingHeaders
     BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemPUT (object (uploadLogged asked <> ["sizeBytes" .= size | Just size <- [stated]])) (Telemetry.sentTrace trace)
-    fields <-
-      uploadFields asked >>= \stating -> case stating of
-        Object fields -> pure fields
-        _ -> refused "Upload metadata is not an object"
-    key <- UUID.toText <$> httpNewId (options http)
+    (fieldsBefore, fieldsAfter) <- uploadFields asked
+    key <- if null (routeRequiredHeaders route) then pure Nothing else Just . UUID.toText <$> httpNewId (options http)
     boundary <- UUID.toText <$> httpNewId (options http)
     unless
       (all ((\format -> Text.all (\c -> c >= ' ' && c <= '~') format && not (Text.null format)) . partFormat) files)
@@ -246,11 +299,12 @@ upload http asked progress = report http $ do
               )
         marker = encodeUtf8 boundary
         disposition name = "--" <> marker <> "\r\nContent-Disposition: form-data; name=\"" <> quoted name <> "\""
-        member name value = disposition name <> "\r\n\r\n" <> value <> "\r\n"
+        member (name, value) = (\text -> disposition (Key.toText name) <> "\r\n\r\n" <> text <> "\r\n") <$> (case value of String text -> pure (encodeUtf8 text); _ -> jsonText value)
         heading file = disposition (partName file) <> "; filename=\"" <> quoted (partFilename file) <> "\"\r\nContent-Type: " <> encodeUtf8 (partFormat file) <> "\r\n\r\n"
-    members <- traverse (\(name, value) -> member (Key.toText name) <$> (case value of String text -> pure (encodeUtf8 text); _ -> jsonText value)) (KM.toList fields)
-    let headings = zipWith (<>) (Bytes.concat members : repeat "\r\n") (map heading files)
-        ending = "\r\n--" <> marker <> "--\r\n"
+    before <- Bytes.concat <$> traverse member fieldsBefore
+    after <- Bytes.concat <$> traverse member fieldsAfter
+    let headings = zipWith (<>) (before : repeat "\r\n") (map heading files)
+        ending = "\r\n" <> after <> "--" <> marker <> "--\r\n"
         framed size = do
           let whole = toInteger size + toInteger (sum (map Bytes.length headings) + Bytes.length ending)
           when (whole > toInteger (maxBound :: Int64)) (refused "Upload length exceeds the HTTP body's range")
@@ -264,7 +318,7 @@ upload http asked progress = report http $ do
           when (actual > previous) (writeIORef high actual >> progress (UploadProgressProgress (MkUploadProgressProgress UploadProgressProgressPhaseProgress actual total)))
         give :: [GivesPopper ()] -> GivesPopper ()
         give openings consume = openedAll (transport http) openings $ \poppers -> do
-          left <- newIORef (concat (zipWith3 (\before size popper -> [FormBytes before, FileBytes 0 size popper]) headings lengths poppers) <> [FormBytes ending])
+          left <- newIORef (concat (zipWith3 (\framing size popper -> [FormBytes framing, FileBytes 0 size popper]) headings lengths poppers) <> [FormBytes ending])
           sent <- newIORef 0
           let next = do
                 stretches <- readIORef left
@@ -289,9 +343,9 @@ upload http asked progress = report http $ do
           consume next
         body = maybe RequestBodyStreamChunked RequestBodyStream whole . give <$> zipWithM readingOpening readings lengths
     media <- case routeRequestMediaType route of
-      Just value | value == "multipart/form-data" -> pure value
+      Just value | value == formMediaType -> pure value
       _ -> refused "Upload route no longer accepts multipart"
-    exchange http route (uploadTarget asked) [] body (Just key) Nothing AsTheRuleSays trace [("Content-Type", media <> "; boundary=" <> marker)] $ \response -> do
+    exchange http route (uploadTarget asked) [] body key Nothing AsTheRuleSays trace [("Content-Type", media <> "; boundary=" <> marker)] $ \response -> do
       bytes <- deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) (Bytes.concat <$> brConsume (responseBody response))
       answer <- readAnswer route bytes
       progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished (uploadAnswered asked answer)))

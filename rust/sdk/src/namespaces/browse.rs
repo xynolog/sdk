@@ -18,9 +18,10 @@ use crate::cache::{
 use crate::cached::{Cached, Keyed, Observed, Source};
 use crate::channels::{
     BrowseAnnotationHistoryRequested, BrowseAnnotationRequested, BrowseClick,
-    BrowseDirectoryRequested, BrowseEnginesRequested, BrowseEntityTypesRequested,
-    BrowseEventsRequested, BrowseKbRequested, BrowseResourceOpen, BrowseResourceRequested,
-    BrowseResourceViewed, BrowseResourcesRequested, BrowseTagSchemasRequested,
+    BrowseConversationsRequested, BrowseDirectoryRequested, BrowseEnginesRequested,
+    BrowseEntityTypesRequested, BrowseEventsRequested, BrowseKbRequested, BrowseResourceOpen,
+    BrowseResourceRequested, BrowseResourceViewed, BrowseResourcesRequested,
+    BrowseTagSchemasRequested,
 };
 use crate::client::{CachePersistence, Links, Owner};
 use crate::errors::{BusRequestError, BusRequestErrorCode, SessionErrorCode, XynologError};
@@ -35,16 +36,17 @@ use crate::state_unit::StateUnit;
 use crate::transport::{BoxFuture, ContentTransport};
 use crate::types::{
     AnchorRect, AnchoredTextAnswer, Annotation, AttributedEvent, BrowseAnnotationHistoryRequest,
-    BrowseAnnotationRequest, BrowseClickEvent, BrowseDirectoryRequest, BrowseDirectoryRequestSort,
-    BrowseDirectoryResultResponse, BrowseEnginesRequest, BrowseEntityTypesRequest,
-    BrowseEventsRequest, BrowseKbRequest, BrowseResourceOpenEvent, BrowseResourceRequest,
-    BrowseResourceViewedEvent, BrowseResourcesRequest, BrowseTagSchemasRequest, CacheState,
-    EngineEntry, EngineLimits, EngineWithLimits, EnginesWithLimits, Envelope,
-    GetAnnotationHistoryResponse, GetAnnotationsResponse, GetResourceResponse,
-    InferenceLimitsResult, KbDescription, ListResourcesResponse, ResourceDescriptor,
+    BrowseAnnotationRequest, BrowseClickEvent, BrowseConversationsRequest, BrowseDirectoryRequest,
+    BrowseDirectoryRequestSort, BrowseDirectoryResultResponse, BrowseEnginesRequest,
+    BrowseEntityTypesRequest, BrowseEventsRequest, BrowseKbRequest, BrowseResourceOpenEvent,
+    BrowseResourceRequest, BrowseResourceViewedEvent, BrowseResourcesRequest,
+    BrowseTagSchemasRequest, CacheState, Conversation, ConversationRunDetail, EngineEntry,
+    EngineLimits, EngineWithLimits, EnginesWithLimits, Envelope, GetAnnotationHistoryResponse,
+    GetAnnotationsResponse, GetResourceResponse, InferenceLimitsResult, KbDescription,
+    ListConversationsResponse, ListResourcesResponse, ResourceDescriptor,
     ResourceRepresentationStream, TagSchema,
 };
-use crate::types::{AnnotationId, ResourceId, ResourceRepresentation};
+use crate::types::{AnnotationId, ConversationId, ResourceId, ResourceRepresentation, RunId};
 use futures_core::Stream;
 use serde::de::{DeserializeOwned, Error as _, Unexpected};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -162,6 +164,10 @@ pub(super) struct Live {
     /// The resource each annotation that was asked for is of: an annotation
     /// is kept by its own id, and a request for it names its resource too.
     pub(super) annotation_of: Arc<Mutex<HashMap<AnnotationId, ResourceId>>>,
+    pub(super) conversations: Cache<BrowseConversationsRequest, ListConversationsResponse>,
+    pub(super) conversation: Cache<ConversationId, Conversation>,
+    /// Each run by its conversation's id and its own.
+    pub(super) conversation_run: Cache<(ConversationId, RunId), ConversationRunDetail>,
     pub(super) entity_types: Cache<WholeKey, Vec<String>>,
     pub(super) tag_schemas: Cache<WholeKey, Vec<TagSchema>>,
     pub(super) engines: Cache<WholeKey, Vec<EngineEntry>>,
@@ -449,6 +455,36 @@ impl Live {
                 }
             }
         });
+        let conversations = Cache::new({
+            let links = asking(links);
+            move |filters: BrowseConversationsRequest| {
+                let links = links.clone();
+                async move {
+                    let answer = links
+                        .request::<BrowseConversationsRequested>(&filters)
+                        .await?;
+                    Ok(answer.response)
+                }
+            }
+        });
+        let conversation = Cache::new({
+            let content = content.clone();
+            move |conversation_id: ConversationId| {
+                let content = content.clone();
+                async move { Ok(content.get_conversation(&conversation_id).await?) }
+            }
+        });
+        let conversation_run = Cache::new({
+            let content = content.clone();
+            move |(conversation_id, run_id): (ConversationId, RunId)| {
+                let content = content.clone();
+                async move {
+                    Ok(content
+                        .get_conversation_run(&conversation_id, &run_id)
+                        .await?)
+                }
+            }
+        });
         let entity_types = Cache::new({
             let links = asking(links);
             move |_: WholeKey| {
@@ -516,6 +552,9 @@ impl Live {
             annotations,
             annotation,
             annotation_of,
+            conversations,
+            conversation,
+            conversation_run,
             entity_types,
             tag_schemas,
             engines,
@@ -594,6 +633,9 @@ impl Live {
         self.resources.dispose();
         self.annotations.dispose();
         self.annotation.dispose();
+        self.conversations.dispose();
+        self.conversation.dispose();
+        self.conversation_run.dispose();
         self.entity_types.dispose();
         self.tag_schemas.dispose();
         self.engines.dispose();
@@ -821,17 +863,27 @@ impl Browse {
         })
     }
 
+    /// A query no resource's scope carries the events of: watching it holds
+    /// none.
+    fn of_no_resource<K, V>(&self, cache: &Cache<K, V>, key: K) -> Cached<V>
+    where
+        K: CacheKey,
+        V: CacheValue,
+    {
+        Cached::of(Keyed {
+            cache: cache.clone(),
+            key,
+            view: |value| value,
+            scope: None,
+        })
+    }
+
     /// A query of the knowledge base as a whole.
     fn of_the_whole<V>(&self, cache: &Cache<WholeKey, V>) -> Cached<V>
     where
         V: CacheValue,
     {
-        Cached::of(Keyed {
-            cache: cache.clone(),
-            key: WholeKey,
-            view: |value| value,
-            scope: None,
-        })
+        self.of_no_resource(cache, WholeKey)
     }
 }
 
@@ -849,12 +901,7 @@ impl BrowseNamespace for Browse {
     /// resource whose scope the client does not hold. Finding resources by
     /// text is `match_.resources`.
     fn resources(&self, filters: Option<BrowseResourcesRequest>) -> Cached<ListResourcesResponse> {
-        Cached::of(Keyed {
-            cache: self.live.resources.clone(),
-            key: filters.unwrap_or_default(),
-            view: |value| value,
-            scope: None,
-        })
+        self.of_no_resource(&self.live.resources, filters.unwrap_or_default())
     }
 
     /// A resource's annotations. Read as content is, and not over the bus.
@@ -873,6 +920,36 @@ impl BrowseNamespace for Browse {
         self.of_resource(&self.live.annotation, annotation_id, resource_id, |value| {
             value
         })
+    }
+
+    /// A page of the conversations `filters` admits, the one last added to
+    /// first: the page they state, and the service's own when they state
+    /// none.
+    fn conversations(
+        &self,
+        filters: Option<BrowseConversationsRequest>,
+    ) -> Cached<ListConversationsResponse> {
+        self.of_no_resource(&self.live.conversations, filters.unwrap_or_default())
+    }
+
+    /// A conversation: its turns, each naming the one it comes after, and the
+    /// runs of models over it. Read as content is, and not over the bus.
+    fn conversation(&self, conversation_id: &ConversationId) -> Cached<Conversation> {
+        self.of_no_resource(&self.live.conversation, conversation_id.clone())
+    }
+
+    /// One run over a conversation: what the model was given and shown, each
+    /// tool it called, what came of the call, and how the run ended. Read as
+    /// content is, and not over the bus.
+    fn conversation_run(
+        &self,
+        conversation_id: &ConversationId,
+        run_id: &RunId,
+    ) -> Cached<ConversationRunDetail> {
+        self.of_no_resource(
+            &self.live.conversation_run,
+            (conversation_id.clone(), run_id.clone()),
+        )
     }
 
     fn entity_types(&self) -> Cached<Vec<String>> {

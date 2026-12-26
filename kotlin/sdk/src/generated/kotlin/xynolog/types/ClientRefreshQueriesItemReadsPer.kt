@@ -25,4 +25,10 @@ public enum class ClientRefreshQueriesItemReadsPer(
 
     @SerialName("resource-filters")
     ResourceFilters("resource-filters"),
+
+    @SerialName("conversation")
+    Conversation("conversation"),
+
+    @SerialName("conversation-run")
+    ConversationRun("conversation-run"),
 }

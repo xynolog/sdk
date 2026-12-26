@@ -11,8 +11,14 @@ pub enum CacheQuery {
     Annotation,
     /// The recorded history of a resource.
     Events,
-    /// A page of the annotations elsewhere that refer to a resource, one per resource and set of filters asked for.
+    /// A page of what elsewhere refers to a resource, annotations and conversations, one per resource and set of filters asked for.
     ReferencedBy,
+    /// A list of the knowledge base's conversations, one per set of filters asked for.
+    Conversations,
+    /// A conversation: its turns, and the runs over it with how each stands.
+    Conversation,
+    /// A run of a model over a conversation, with each tool it called. No event says that it called one: whoever is running it knows, and the run is asked for again when it ends.
+    ConversationRun,
     /// A list of resources, one per set of filters asked for. It is a query's answer, kept fresh by what every client hears and by the events of the resources whose scope the client holds, and by nothing else: a resource archived, unarchived or retagged elsewhere, by someone else, does not refresh it.
     Resources,
     /// The resources a text search found, one per search and set of filters asked for. A query's answer like `resources`, and kept fresh by the same events and no others.
@@ -33,6 +39,9 @@ impl CacheQuery {
         CacheQuery::Annotation,
         CacheQuery::Events,
         CacheQuery::ReferencedBy,
+        CacheQuery::Conversations,
+        CacheQuery::Conversation,
+        CacheQuery::ConversationRun,
         CacheQuery::Resources,
         CacheQuery::MatchedResources,
         CacheQuery::EntityTypes,
@@ -57,6 +66,9 @@ impl CacheQuery {
             CacheQuery::Annotation => "annotation",
             CacheQuery::Events => "events",
             CacheQuery::ReferencedBy => "referencedBy",
+            CacheQuery::Conversations => "conversations",
+            CacheQuery::Conversation => "conversation",
+            CacheQuery::ConversationRun => "conversationRun",
             CacheQuery::Resources => "resources",
             CacheQuery::MatchedResources => "matchedResources",
             CacheQuery::EntityTypes => "entityTypes",
@@ -103,6 +115,14 @@ pub enum RefreshTrigger {
     YieldRepresentationAdded,
     /// A representation was removed from the resource.
     YieldRepresentationRemoved,
+    /// A turn joined the conversation, which may be its first. It ends the run that made it, when one did.
+    YieldTurnAdded,
+    /// The conversation was named.
+    MarkConversationNamed,
+    /// A model is being given the conversation to answer. A list of conversations says nothing of runs.
+    ConversationRunStarted,
+    /// A run ended with no answer.
+    ConversationRunEnded,
     /// An entity type was added to the knowledge base.
     FrameEntityTypeAdded,
     /// A tag schema was added to the knowledge base.
@@ -129,6 +149,10 @@ impl RefreshTrigger {
         RefreshTrigger::YieldMoved,
         RefreshTrigger::YieldRepresentationAdded,
         RefreshTrigger::YieldRepresentationRemoved,
+        RefreshTrigger::YieldTurnAdded,
+        RefreshTrigger::MarkConversationNamed,
+        RefreshTrigger::ConversationRunStarted,
+        RefreshTrigger::ConversationRunEnded,
         RefreshTrigger::FrameEntityTypeAdded,
         RefreshTrigger::FrameTagSchemaAdded,
     ];
@@ -153,6 +177,10 @@ impl RefreshTrigger {
             RefreshTrigger::YieldMoved => Some("yield:moved"),
             RefreshTrigger::YieldRepresentationAdded => Some("yield:representation-added"),
             RefreshTrigger::YieldRepresentationRemoved => Some("yield:representation-removed"),
+            RefreshTrigger::YieldTurnAdded => Some("yield:turn-added"),
+            RefreshTrigger::MarkConversationNamed => Some("mark:conversation-named"),
+            RefreshTrigger::ConversationRunStarted => Some("conversation:run-started"),
+            RefreshTrigger::ConversationRunEnded => Some("conversation:run-ended"),
             RefreshTrigger::FrameEntityTypeAdded => Some("frame:entity-type-added"),
             RefreshTrigger::FrameTagSchemaAdded => Some("frame:tag-schema-added"),
         }
@@ -167,12 +195,17 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: None,
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
                     CacheQuery::Resources,
                     CacheQuery::MatchedResources,
                     CacheQuery::Resource,
+                    CacheQuery::Conversations,
+                    CacheQuery::Conversation,
+                    CacheQuery::ConversationRun,
                     CacheQuery::EntityTypes,
                     CacheQuery::TagSchemas,
                     CacheQuery::Engines,
@@ -186,6 +219,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: None,
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -194,6 +229,9 @@ impl RefreshTrigger {
                     CacheQuery::Annotation,
                     CacheQuery::Events,
                     CacheQuery::ReferencedBy,
+                    CacheQuery::Conversations,
+                    CacheQuery::Conversation,
+                    CacheQuery::ConversationRun,
                     CacheQuery::Resources,
                     CacheQuery::MatchedResources,
                     CacheQuery::EntityTypes,
@@ -209,6 +247,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["scope"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -227,6 +267,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[CacheQuery::Annotations, CacheQuery::Events],
@@ -239,6 +281,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: Some(&["payload", "annotationId"]),
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[CacheQuery::Annotations, CacheQuery::Events],
@@ -251,6 +295,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: None,
                     annotation: Some(&["response", "annotationId"]),
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[],
@@ -264,6 +310,8 @@ impl RefreshTrigger {
                     names: RefreshNames {
                         resource: Some(&["resourceId"]),
                         annotation: Some(&["annotation", "id"]),
+                        conversation: None,
+                        run: None,
                     },
                     carries: Some(&["annotation"]),
                     refetches: &[CacheQuery::Events],
@@ -276,6 +324,8 @@ impl RefreshTrigger {
                     names: RefreshNames {
                         resource: Some(&["resourceId"]),
                         annotation: Some(&["payload", "annotationId"]),
+                        conversation: None,
+                        run: None,
                     },
                     carries: None,
                     refetches: &[
@@ -293,6 +343,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -309,6 +361,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -325,6 +379,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -341,6 +397,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -357,6 +415,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -373,6 +433,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -389,6 +451,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -405,6 +469,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -421,6 +487,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -437,6 +505,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: Some(&["resourceId"]),
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[
@@ -447,12 +517,74 @@ impl RefreshTrigger {
                 writes: &[],
                 removes: &[],
             }],
+            RefreshTrigger::YieldTurnAdded => &[CacheRefresh {
+                when: None,
+                reach: Reach::Subject,
+                names: RefreshNames {
+                    resource: None,
+                    annotation: None,
+                    conversation: Some(&["payload", "conversationId"]),
+                    run: Some(&["payload", "runId"]),
+                },
+                carries: None,
+                refetches: &[
+                    CacheQuery::Conversations,
+                    CacheQuery::Conversation,
+                    CacheQuery::ConversationRun,
+                ],
+                writes: &[],
+                removes: &[],
+            }],
+            RefreshTrigger::MarkConversationNamed => &[CacheRefresh {
+                when: None,
+                reach: Reach::Subject,
+                names: RefreshNames {
+                    resource: None,
+                    annotation: None,
+                    conversation: Some(&["payload", "conversationId"]),
+                    run: None,
+                },
+                carries: None,
+                refetches: &[CacheQuery::Conversations, CacheQuery::Conversation],
+                writes: &[],
+                removes: &[],
+            }],
+            RefreshTrigger::ConversationRunStarted => &[CacheRefresh {
+                when: None,
+                reach: Reach::Subject,
+                names: RefreshNames {
+                    resource: None,
+                    annotation: None,
+                    conversation: Some(&["payload", "conversationId"]),
+                    run: Some(&["payload", "runId"]),
+                },
+                carries: None,
+                refetches: &[CacheQuery::Conversation, CacheQuery::ConversationRun],
+                writes: &[],
+                removes: &[],
+            }],
+            RefreshTrigger::ConversationRunEnded => &[CacheRefresh {
+                when: None,
+                reach: Reach::Subject,
+                names: RefreshNames {
+                    resource: None,
+                    annotation: None,
+                    conversation: Some(&["payload", "conversationId"]),
+                    run: Some(&["payload", "runId"]),
+                },
+                carries: None,
+                refetches: &[CacheQuery::Conversation, CacheQuery::ConversationRun],
+                writes: &[],
+                removes: &[],
+            }],
             RefreshTrigger::FrameEntityTypeAdded => &[CacheRefresh {
                 when: None,
                 reach: Reach::Subject,
                 names: RefreshNames {
                     resource: None,
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[CacheQuery::EntityTypes],
@@ -465,6 +597,8 @@ impl RefreshTrigger {
                 names: RefreshNames {
                     resource: None,
                     annotation: None,
+                    conversation: None,
+                    run: None,
                 },
                 carries: None,
                 refetches: &[CacheQuery::TagSchemas],

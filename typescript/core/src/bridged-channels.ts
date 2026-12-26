@@ -41,6 +41,10 @@ export const BRIDGED_BROADCASTS = [
   'session:joined',
   'session:left',
   'browse:click',
+  'yield:turn-added',
+  'mark:conversation-named',
+  'conversation:run-started',
+  'conversation:run-ended',
 ] as const satisfies readonly EventName[];
 
 /**

@@ -14,13 +14,17 @@ import pytest
 from aio import pass_time, run, run_still, soon, turns
 from kb import (
     ANNOTATION,
+    ANOTHER,
     ASKS,
+    CONVERSATION,
     ELSEWHERE,
     OTHER,
     RESOURCE,
+    RUN,
     SilentContent,
     annotation,
     asked_for,
+    conversation_run,
     event,
     knowing,
     knowing_content,
@@ -34,7 +38,7 @@ from xynolog.cached import Cached
 from xynolog.channels import BRIDGED_CHANNELS, CHANNELS, RESOURCE_SCOPED_CHANNELS
 from xynolog.client import ClientTiming, XynologClient
 from xynolog.errors import BusRequestError
-from xynolog.identifiers import AnnotationId
+from xynolog.identifiers import AnnotationId, RunId
 from xynolog.refresh import (
     CACHE_QUERIES,
     CACHE_REFRESH,
@@ -45,9 +49,25 @@ from xynolog.refresh import (
     CacheRefreshTrigger,
     CacheRefreshWhen,
 )
-from xynolog.testing import ContentCall, FaultyTransport, GetAnnotations, InMemoryContent, StubGateway
+from xynolog.testing import (
+    ContentCall,
+    FaultyTransport,
+    GetAnnotations,
+    GetConversation,
+    GetConversationRun,
+    InMemoryContent,
+    StubGateway,
+)
 from xynolog.transport import Frame
-from xynolog.types import Annotation, CacheState, CacheStateFailed, CacheStatePending, CacheStateReady, FrameRefusal
+from xynolog.types import (
+    Annotation,
+    CacheState,
+    CacheStateFailed,
+    CacheStatePending,
+    CacheStateReady,
+    ConversationRunDetail,
+    FrameRefusal,
+)
 
 type Client = XynologClient[FaultyTransport]
 
@@ -72,13 +92,15 @@ async def watched[T](held: AsyncExitStack, query: Cached[T]) -> AsyncIterator[Ca
 
 
 def everything(client: Client) -> Sequence[Cached[object]]:
-    """Every live query: of both resources and an annotation of each, and of the knowledge base."""
+    """Every live query: of both resources, both conversations, an annotation or a run of each, and of the knowledge base."""
     browse = client.browse
     return [
         *(query for resource in (RESOURCE, OTHER) for query in (browse.resource(resource), browse.annotations(resource))),
         *(query for resource in (RESOURCE, OTHER) for query in (browse.events(resource), client.gather.referenced_by(resource))),
         browse.annotation(RESOURCE, ANNOTATION),
         browse.annotation(OTHER, ELSEWHERE),
+        browse.conversations(),
+        *(query for held in (CONVERSATION, ANOTHER) for query in (browse.conversation(held), browse.conversation_run(held, RUN))),
         browse.resources(),
         client.match.resources("a search"),
         browse.entity_types(),
@@ -88,9 +110,16 @@ def everything(client: Client) -> Sequence[Cached[object]]:
 
 
 def read_named(call: ContentCall) -> str:
-    """A read of the content transport, as `ASKS` names it: a live query makes one kind."""
-    assert isinstance(call, GetAnnotations), f"a live query made {call}"
-    return "getAnnotations"
+    """A read of the content transport, as `ASKS` names it."""
+    match call:
+        case GetAnnotations():
+            return "getAnnotations"
+        case GetConversation():
+            return "getConversation"
+        case GetConversationRun():
+            return "getConversationRun"
+        case _:
+            raise AssertionError(f"a live query made {call}")
 
 
 async def asked_after(
@@ -111,21 +140,22 @@ async def asked_after(
     return asked
 
 
-OF_A_RESOURCE = ("resource", "annotations", "events", "referencedBy", "annotation")
-"""The queries `everything` holds two of: one of each resource, or of an annotation of each."""
+HELD_TWICE = ("resource", "annotations", "events", "referencedBy", "annotation", "conversation", "conversationRun")
+"""The queries `everything` holds two of: one of each resource or of an annotation of each, or of each conversation or a run of each."""
 
 
 def expected(queries: Sequence[CacheQuery], reach: CacheRefreshReach) -> Counter[str]:
-    """What asking again for `queries` asks and reads, of everything `everything` holds, when the event is about `RESOURCE`.
+    """What asking again for `queries` asks and reads, of all `everything` holds, when the event is about `RESOURCE` or `CONVERSATION`.
 
     A row that reaches its subject asks for what is of that resource, and of
     its annotation: the one the event names, or each one held of the resource
-    when it names none, which here is the same one.
+    when it names none, which here is the same one. So it is of a
+    conversation and its run.
     """
     asked: Counter[str] = Counter()
     for query in queries:
         for operation in ASKS[query]:
-            asked[operation] += 2 if query in OF_A_RESOURCE and reach == "held" else 1
+            asked[operation] += 2 if query in HELD_TWICE and reach == "held" else 1
     return asked
 
 
@@ -315,6 +345,13 @@ UNREADABLES: dict[str, Frame | FrameRefusal] = {
     ),
     "the annotation it names is no text": Frame(
         channel="mark:body-updated", payload=recorded("mark:body-updated", RESOURCE, {"annotationId": 7}), scope=RESOURCE
+    ),
+    "the conversation it names is no id": Frame(
+        channel="mark:conversation-named", payload=recorded("mark:conversation-named", None, {"conversationId": "Not An Id"})
+    ),
+    "the run it names is no text": Frame(
+        channel="conversation:run-ended",
+        payload=recorded("conversation:run-ended", None, {"conversationId": CONVERSATION, "runId": 7}),
     ),
 }
 
@@ -543,6 +580,39 @@ def test_an_event_that_names_an_annotation_asks_for_that_one_and_one_that_names_
             transport.deliver(event("bus:resume-gap"))
             await turns(20)
             assert annotations_asked_for(since) == [ANNOTATION, third]
+
+    run(scenario())
+
+
+def test_an_event_that_names_a_run_asks_for_that_run_and_one_that_names_none_for_each_held_of_its_conversation() -> None:
+    async def scenario() -> None:
+        client, transport, content = world(window_ms=0)
+        assert isinstance(content, InMemoryContent)
+        second = RunId("run-2")
+        content.seed_conversation_run(ConversationRunDetail.model_validate(conversation_run(CONVERSATION, second)))
+
+        async def asked_again(cause: Frame) -> list[ContentCall]:
+            since = len(content.calls)
+            transport.deliver(cause)
+            await turns(20)
+            return list(content.calls[since:])
+
+        async with client, AsyncExitStack() as held:
+            # Two runs over one conversation, and one over another under the same id as the first.
+            for of, run_id in ((CONVERSATION, RUN), (CONVERSATION, second), (ANOTHER, RUN)):
+                await watched(held, client.browse.conversation_run(of, run_id))
+            # A model's answer: its turn ends its run, which is asked for, and no other.
+            answered = recorded("yield:turn-added", None, {"conversationId": CONVERSATION, "turnId": "t-2", "runId": second})
+            assert await asked_again(Frame(channel="yield:turn-added", payload=answered)) == [GetConversationRun(CONVERSATION, second)]
+            # A person's turn names no run: each held of its conversation is asked for, and none of another.
+            asked = recorded("yield:turn-added", None, {"conversationId": CONVERSATION, "turnId": "t-3"})
+            assert await asked_again(Frame(channel="yield:turn-added", payload=asked)) == [
+                GetConversationRun(CONVERSATION, RUN),
+                GetConversationRun(CONVERSATION, second),
+            ]
+            # A run nobody holds asks for nothing.
+            started = recorded("conversation:run-started", None, {"conversationId": CONVERSATION, "runId": "run-3"})
+            assert await asked_again(Frame(channel="conversation:run-started", payload=started)) == []
 
     run(scenario())
 

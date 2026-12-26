@@ -29,6 +29,7 @@ from readme import (
     an_agent,
     building_annotations,
     content,
+    conversations,
     live_queries,
     several_knowledge_bases,
     state_units,
@@ -43,7 +44,7 @@ from xynolog.annotations import QuotedText, target_selector
 from xynolog.bus import reply_channels_for
 from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS
 from xynolog.http import HttpTransport
-from xynolog.identifiers import AnnotationId, KbDid, ResourceId
+from xynolog.identifiers import AnnotationId, ConversationId, KbDid, ResourceId, RunId, TurnId
 from xynolog.identity import agent_did
 from xynolog.operations import JOB_CLAIM
 from xynolog.protocol_data import AnnotationsIdCasesDerived
@@ -51,7 +52,7 @@ from xynolog.registry import save_knowledge_bases, store_session
 from xynolog.sign_in_store import FILE_NAME, SignInStore, state_dir, this_system
 from xynolog.state import BeckonStateUnit
 from xynolog.storage import MemoryStorage
-from xynolog.testing import InMemoryContent, PutBinary, ScriptedSessions, create_test_client
+from xynolog.testing import InMemoryContent, PutBinary, PutGivenText, PutMessage, ScriptedSessions, create_test_client
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Frame
 from xynolog.types import (
@@ -59,6 +60,7 @@ from xynolog.types import (
     AnchoredText,
     FragmentSelector,
     HttpEndpoint,
+    Instrument,
     KnowledgeBase,
     PdfTextItem,
     ResourceRepresentation,
@@ -334,6 +336,40 @@ def test_the_client_annotates_over_the_doubles_and_over_http(capsys: pytest.Capt
     described, named, half, done, reached = doubled
     assert (described, named, half, reached) == ("A resource 9", "to cancel it: job-1", "50.0", "1")
     assert done.startswith("found=3 persisted=2 ")
+
+
+def test_conversations_puts_a_question_and_records_what_the_model_is_given_before_its_answer_ends_the_run() -> None:
+    async def scenario() -> None:
+        made = create_test_client(timing=ClientTiming())
+        made.transport.queue_reply("conversation:start-run", [None])
+        here = ConversationId("c-1")
+        async with made.client as client:
+            asked = await soon(conversations.ask(client, here, b"Where does the river begin?"))
+            assert asked == TurnId("t-1")
+            await soon(conversations.answer(client, here, asked, b"In the hills."))
+        first, given, answered = made.content.calls
+        assert isinstance(first, PutMessage)
+        assert (first.conversation_id, first.turn_id, first.data) == (here, asked, b"Where does the river begin?")
+        assert (first.request.prior_turn_id, first.request.run_id, first.request.instrument) == (None, None, None)
+        assert isinstance(given, PutGivenText)
+        assert (given.request.made_as, given.data) == ("instructions", b"Answer in one sentence.")
+        # The run says which turn it answers, from which turn on it was shown, and the text it was given.
+        (started,) = asked_for(made.transport, "conversation:start-run")
+        assert started.payload == {
+            "conversationId": "c-1",
+            "runId": "run-1",
+            "answersTurnId": "t-1",
+            "shownFromTurnId": "t-1",
+            "givenResourceIds": ["test-content-2"],
+            "instrument": [{"name": "gemma3:27b", "provider": "ollama"}],
+        }
+        assert isinstance(answered, PutMessage)
+        assert (answered.conversation_id, answered.turn_id, answered.data) == (here, TurnId("t-2"), b"In the hills.")
+        assert (answered.request.prior_turn_id, answered.request.run_id) == (asked, RunId("run-1"))
+        assert answered.request.instrument == [Instrument(name="gemma3:27b", provider="ollama")]
+        await made.transport.close()
+
+    run(scenario())
 
 
 def test_live_queries_shows_each_state_of_a_watched_query_until_its_client_closes(capsys: pytest.CaptureFixture[str]) -> None:

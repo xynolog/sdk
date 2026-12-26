@@ -116,6 +116,23 @@ internal sealed class WireDriver : IDisposable
                 case "graph": answer = await new HttpContentTransport(Current).GetResourceGraphAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token); break;
                 case "annotations": answer = await new HttpContentTransport(Current).GetAnnotationsAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token); break;
                 case "anchored-text": answer = JsonSerializer.SerializeToNode(await new HttpContentTransport(Current).GetAnchoredTextAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token)); break;
+                case "conversation": answer = await new HttpContentTransport(Current).GetConversationAsync(ConversationId.Parse(Text(args, "conversation")), cancellation.Token); break;
+                case "conversation-run":
+                    answer = await new HttpContentTransport(Current).GetConversationRunAsync(ConversationId.Parse(Text(args, "conversation")), RunId.Parse(Text(args, "run")), cancellation.Token);
+                    break;
+                case "put-message":
+                    var messageId = await new HttpContentTransport(Current).PutMessageAsync(ConversationId.Parse(Text(args, "conversation")), TurnId.Parse(Text(args, "turn")), Message(args), cancellation: cancellation.Token);
+                    answer = new { resourceId = messageId.Value };
+                    break;
+                case "put-given-text":
+                    HoldTo(GivenTextArguments, args);
+                    var givenId = await new HttpContentTransport(Current).PutGivenTextAsync(new PutGivenTextRequest
+                    {
+                        MadeAs = args.GetProperty("madeAs").Deserialize<GivenTextKind>(),
+                        File = ByteSources.ByteSourceOf(args.GetProperty("bytes").GetBytesFromBase64()),
+                    }, cancellation: cancellation.Token);
+                    answer = new { resourceId = givenId.Value };
+                    break;
                 case "put":
                 case "upload":
                 case "upload-unsized":
@@ -215,6 +232,8 @@ internal sealed class WireDriver : IDisposable
     private static readonly string[] UploadArguments =
         ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "originatedFrom", "instrument", "jobId", "isDraft", "representations"];
     private static readonly string[] HeldUploadArguments = [.. UploadArguments, "file"];
+    private static readonly string[] MessageArguments = ["id", "op", "conversation", "turn", "bytes", "name", "format", "priorTurnId", "runId", "instrument"];
+    private static readonly string[] GivenTextArguments = ["id", "op", "madeAs", "bytes"];
     private static readonly string[] RepresentationArguments = ["bytes", "format", "rel", "storageUri", "language", "instrument"];
     private static readonly string[] AddedRepresentationArguments = ["id", "op", "resource", .. RepresentationArguments];
 
@@ -277,6 +296,21 @@ internal sealed class WireDriver : IDisposable
             Instrument = ReadIfStated<Instrument[]>(args, "instrument"),
             JobId = TextIfStated(args, "jobId") is { } job ? JobId.Parse(job) : null,
             IsDraft = args.TryGetProperty("isDraft", out var isDraft) ? isDraft.GetBoolean() : null,
+        };
+    }
+
+    // A message of the arguments the driver protocol states for one.
+    private static PutMessageRequest Message(JsonElement args)
+    {
+        HoldTo(MessageArguments, args);
+        return new PutMessageRequest
+        {
+            Name = Text(args, "name"),
+            File = ByteSources.ByteSourceOf(args.GetProperty("bytes").GetBytesFromBase64()),
+            Format = Text(args, "format"),
+            PriorTurnId = TextIfStated(args, "priorTurnId") is { } prior ? TurnId.Parse(prior) : null,
+            RunId = TextIfStated(args, "runId") is { } run ? RunId.Parse(run) : null,
+            Instrument = ReadIfStated<Instrument[]>(args, "instrument"),
         };
     }
 

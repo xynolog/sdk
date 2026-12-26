@@ -37,8 +37,7 @@ type request struct {
 	body        func() (io.ReadCloser, int64, *opening.Failure)
 	contentType string
 	// idempotencyKey is the Idempotency-Key every attempt carries, made once
-	// for a request that changes something; empty for one that changes
-	// nothing.
+	// for a request whose route takes one; empty for any other.
 	idempotencyKey string
 	// deadline bounds the wait for the answer to begin; zero waits for as
 	// long as it takes, as an upload does.

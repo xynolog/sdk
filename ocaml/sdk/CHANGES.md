@@ -131,6 +131,43 @@ the coming release's, and gathers its changes as they land.
   Archivist's storage cannot flush, which the Archivist logs when it starts,
   `archivist_messages_logged_directory_not_flushed_fields_directory`
   (protocol#300).
+- Conversations are kept in the knowledge base (protocol#303). A conversation
+  is turns, each naming the one it comes after, and each turn's message is a
+  resource. `Client.Yield.message` uploads one as a turn, `Client.Yield.turn`
+  makes a resource the knowledge base has a turn, and
+  `Client.Mark.name_conversation` names the conversation. Their ids are kinds of
+  their own, `Identifiers.Conversation_id`, `Identifiers.Turn_id`,
+  `Identifiers.Run_id` and `Identifiers.Call_id`, and the caller makes them.
+- `Client.Conversation`: what is recorded of a model run over a conversation
+  (protocol#303). `start_run` says what the model is given and shown,
+  `call_tools` each tool it calls, with its arguments, a
+  `Records.Tool_arguments.t` of any JSON, `return_tool` what came of one, and
+  `end_run` that the run ended with no answer. Each takes an `?instrument`, as
+  `Client.Yield.turn` and `Client.Mark.name_conversation` do.
+  `Client.Yield.given_text` keeps a text a model is given, its instructions or
+  the definitions of its tools: the same text is one resource.
+- `Client.Browse.conversations`, `Client.Browse.conversation` and
+  `Client.Browse.conversation_run`: live queries of the conversations a
+  knowledge base has, of one, as a `Records.Conversation.t`, and of one run over
+  it, as a `Records.Conversation_run_detail.t` (protocol#303). They are asked
+  again when a turn is added, a conversation is named, and a run starts or ends.
+- `Records.Resource_descriptor.t`, `Records.Scored_resource.t` and
+  `Records.Resource_created_payload.t` have a `made_as`, which says that a
+  resource was made as a `message`, as `instructions` or as `tool-definitions`,
+  and `Client.Browse.resources` takes `made_for_conversation`, which admits
+  those alone, or none of them (protocol#303).
+- `Http_wire.put_message`, `Http_wire.put_given_text`, `Http_wire.conversation`
+  and `Http_wire.conversation_run`: the requests those calls send.
+- `Retry.repeatable`: whether a request the gateway may have carried out already
+  may be sent again.
+- `Archivist_http` has the routes the Archivist keeps and reads conversations
+  by, `Service_tables.Archivist_layout.t` where their files go, and
+  `Service_texts` a function for each text the services say of them
+  (protocol#303).
+  `Protocol_data.archivist_conversation_file_cases` reads the cases of the
+  resources it makes for them.
+- The sdk conformance driver takes `put-message`, `put-given-text`,
+  `conversation` and `conversation-run`, and observes the three queries.
 
 ### Changed
 
@@ -238,6 +275,16 @@ the coming release's, and gathers its changes as they land.
   `Protocol_data.Annotations_svg_size_cases.t`. The SDK draws no region, so it
   runs none of its cases. That GIF, WebP, SVG, BMP, TIFF and ICO are viewed and
   annotated as PNG is changes nothing the SDK does.
+- Protocol 869db68 (protocol#284):
+  `Protocol_data.annotations_media_fragment_cases` reads Protocol's new
+  `annotations/media-fragment-cases.json`, the spans of a recording that a
+  `FragmentSelector` names, and how one is written, as a
+  `Protocol_data.Annotations_media_fragment_cases.t`. The SDK reads no span and
+  writes none, so it runs none of its cases. That audio and video have a viewer
+  and can be annotated changes nothing the SDK does.
+- **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
+  which `Enums.Supported_media_type.t` gains as `Audio_mp4`. A match that names
+  every constructor names it too.
 - **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive
   name no file. `Records.Mark_archive_command.t` has no `storage_uri` and no
   `keep_file`, and `Records.Mark_unarchive_command.t` has no `storage_uri`.
@@ -340,6 +387,28 @@ the coming release's, and gathers its changes as they land.
 - A listener that waits no longer keeps the stream from being read. What comes
   meanwhile is kept in memory, and given to the listeners in order once it
   returns.
+- **Breaking:** what refers to a resource is an annotation or a conversation
+  (protocol#303): the `referenced_by` of a
+  `Records.Get_referenced_by_response.t` is a list of
+  `Records.Incoming_reference.t`, each an `AnnotationReference`, whose
+  `Records.Annotation_reference.t` takes the place of
+  `Records.Get_referenced_by_response_referenced_by_item.t`, or a
+  `ConversationReference`. Each says which it is by its `kind`, and a reply
+  whose references have none is refused.
+- **Breaking:** a record literal states each member its record gains
+  (protocol#303): a `Records.Browse_resources_request.t` its
+  `made_for_conversation`, a `Records.Resource_descriptor.t`, a
+  `Records.Scored_resource.t` and a `Records.Resource_created_payload.t` their
+  `made_as`, a `Records.Client_refresh_refresh_item_on_names.t` and a
+  `Records.Conformance_step_observe_observe.t` their `conversation` and `run`, a
+  `Records.Weaver_health_reconcile_summary.t` its `conversations_checked`, and a
+  `Service_tables.Archivist_layout.t` its `chosen_files`. A match that names
+  every constructor of an enum names the new ones: of channels, of operations,
+  of what a live query is asked per, and of what the conformance backend does.
+- An upload carries an `Idempotency-Key` where its route takes one. A message's
+  path names it, so it carries none and is sent again as any other; a text a
+  model is given carries none, and the client does not send it again but with a
+  renewed credential.
 
 ### Fixed
 

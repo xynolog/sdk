@@ -65,6 +65,8 @@ const FROZEN_BRIDGED = [
   'browse:annotation-history-failed',
   'browse:events-result',
   'browse:events-failed',
+  'browse:conversations-result',
+  'browse:conversations-failed',
   'browse:entity-types-result',
   'browse:entity-types-failed',
   'browse:tag-schemas-result',
@@ -89,6 +91,16 @@ const FROZEN_BRIDGED = [
   'mark:unarchive-failed',
   'mark:update-entity-types-ok',
   'mark:update-entity-types-failed',
+  'mark:name-conversation-ok',
+  'mark:name-conversation-failed',
+  'conversation:start-run-ok',
+  'conversation:start-run-failed',
+  'conversation:call-tools-ok',
+  'conversation:call-tools-failed',
+  'conversation:return-tool-ok',
+  'conversation:return-tool-failed',
+  'conversation:end-run-ok',
+  'conversation:end-run-failed',
   'match:search-results',
   'match:search-failed',
   'match:resources-result',
@@ -141,6 +153,8 @@ const FROZEN_BRIDGED = [
   'yield:clone-resource-failed',
   'yield:clone-created',
   'yield:clone-create-failed',
+  'yield:add-turn-ok',
+  'yield:add-turn-failed',
   'frame:entity-type-added',
   'frame:tag-schema-added',
   // The resource domain events, bridged so a NON-requesting client learns
@@ -151,6 +165,13 @@ const FROZEN_BRIDGED = [
   'yield:updated',
   'yield:cloned',
   'yield:moved',
+  // What changes the conversations a client lists, one it shows or a run of
+  // it, bridged because no resource's scope carries a conversation's events.
+  // That a run called a tool, or a tool returned, no client is told.
+  'yield:turn-added',
+  'mark:conversation-named',
+  'conversation:run-started',
+  'conversation:run-ended',
   'frame:entity-type-add-ok',
   'frame:entity-type-add-failed',
   'frame:tag-schema-add-ok',
@@ -218,7 +239,7 @@ describe('bus channel-classification invariants', () => {
     expect(dups).toEqual([]);
   });
 
-  it('the only channels both globally bridged and persisted are the KB-global frame:* and yield:* events', () => {
+  it('the only channels both globally bridged and persisted are the KB-global frame:* and yield:* events and those of a conversation', () => {
     // A channel in BOTH BRIDGED_CHANNELS and PERSISTED_EVENT_TYPES is a recorded
     // event every client hears on no scope. Delivered per resource scope as
     // well, it would be forwarded once on each path under two different SSE
@@ -246,14 +267,22 @@ describe('bus channel-classification invariants', () => {
     //     client disconnected across one of these misses the invalidation and
     //     shows a stale list until its next fetch — the same property
     //     `frame:*` has.
+    //
+    // The four of a conversation are here because a conversation is no
+    // resource: its events are of no resource's scope, and every client that
+    // lists conversations or shows one is told of them.
     const persisted = new Set<string>(PERSISTED_EVENT_TYPES);
     const overlap = BRIDGED_CHANNELS.filter((c) => persisted.has(c)).sort();
     expect(overlap).toEqual([
+      'conversation:run-ended',
+      'conversation:run-started',
       'frame:entity-type-added',
       'frame:tag-schema-added',
+      'mark:conversation-named',
       'yield:cloned',
       'yield:created',
       'yield:moved',
+      'yield:turn-added',
       'yield:updated',
     ]);
   });

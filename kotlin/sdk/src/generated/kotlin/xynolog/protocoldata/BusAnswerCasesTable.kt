@@ -56,6 +56,9 @@ public enum class BusAnswerCasesOperationName(
     @SerialName("browse:directory-requested")
     BrowseDirectoryRequested("browse:directory-requested"),
 
+    @SerialName("browse:conversations-requested")
+    BrowseConversationsRequested("browse:conversations-requested"),
+
     @SerialName("frame:add-entity-type")
     FrameAddEntityType("frame:add-entity-type"),
 
@@ -95,6 +98,18 @@ public enum class BusAnswerCasesOperationName(
     @SerialName("job:claim")
     JobClaim("job:claim"),
 
+    @SerialName("conversation:start-run")
+    ConversationStartRun("conversation:start-run"),
+
+    @SerialName("conversation:call-tools")
+    ConversationCallTools("conversation:call-tools"),
+
+    @SerialName("conversation:return-tool")
+    ConversationReturnTool("conversation:return-tool"),
+
+    @SerialName("conversation:end-run")
+    ConversationEndRun("conversation:end-run"),
+
     @SerialName("mark:create-request")
     MarkCreateRequest("mark:create-request"),
 
@@ -112,6 +127,9 @@ public enum class BusAnswerCasesOperationName(
 
     @SerialName("mark:update-entity-types")
     MarkUpdateEntityTypes("mark:update-entity-types"),
+
+    @SerialName("mark:name-conversation")
+    MarkNameConversation("mark:name-conversation"),
 
     @SerialName("match:search-requested")
     MatchSearchRequested("match:search-requested"),
@@ -145,6 +163,9 @@ public enum class BusAnswerCasesOperationName(
 
     @SerialName("yield:clone-token-requested")
     YieldCloneTokenRequested("yield:clone-token-requested"),
+
+    @SerialName("yield:add-turn")
+    YieldAddTurn("yield:add-turn"),
 }
 
 /** `bus_frame` of the model of BusAnswerCases. */

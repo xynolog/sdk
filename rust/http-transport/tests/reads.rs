@@ -1,8 +1,9 @@
 //! What a read of a resource's bytes asks the gateway for, against a stand-in
 //! gateway in this process: the display's, or, by checksum, those of another
 //! of the resource's representations, which no wire case of the SDK
-//! conformance suite asks for. And what the bus log says of each read, which
-//! is this process's to capture.
+//! conformance suite asks for. And what the bus log says of each read, of
+//! bytes and of a conversation and its runs, which is this process's to
+//! capture.
 
 use axum::Router;
 use axum::extract::State;
@@ -120,6 +121,17 @@ async fn a_read_asks_for_a_representation_by_its_checksum_and_for_the_display_wi
         *asked.lock().unwrap(),
         ["/resources/res-1?checksum=not%20one%20%26%20no%20more"]
     );
+    let conversation_id = "c-1".parse().expect("a conversation's id");
+    let no_conversation = content
+        .get_conversation(&conversation_id)
+        .await
+        .expect_err("the gateway has none");
+    assert_eq!(no_conversation.code, TransportErrorCode::NotFound);
+    let no_run = content
+        .get_conversation_run(&conversation_id, &"run-1".parse().expect("a run's id"))
+        .await
+        .expect_err("the gateway has none");
+    assert_eq!(no_run.code, TransportErrorCode::NotFound);
     // A line says the checksum its read names, and only then.
     assert_eq!(
         logged(),
@@ -129,6 +141,8 @@ async fn a_read_asks_for_a_representation_by_its_checksum_and_for_the_display_wi
             json!({ "resourceId": "res-1", "checksum": "9f86" }),
             json!({ "resourceId": "res-1", "checksum": "9f86", "stream": true }),
             json!({ "resourceId": "res-1", "checksum": "not one & no more" }),
+            json!({ "conversationId": "c-1" }),
+            json!({ "conversationId": "c-1", "runId": "run-1" }),
         ]
     );
     serving.abort();

@@ -1,13 +1,17 @@
 package xynolog
 
 // Bytes over the gateway's HTTP transport, as ContentTransport: an upload of
-// a resource (POST /resources) or of one more file of one
-// (POST /resources/{id}/representations), a resource's bytes whole or as a
-// stream (GET /resources/{id}), its description as linked data
+// a resource (POST /resources), of one more file of one
+// (POST /resources/{id}/representations), of a turn of a conversation
+// (PUT /conversations/{conversationId}/turns/{turnId}) or of a text a model is
+// given (POST /given-texts), a resource's bytes whole or as a stream
+// (GET /resources/{id}), its description as linked data
 // (GET /resources/{id}/jsonld), its annotations
-// (GET /resources/{id}/annotations), and its anchored text
-// (GET /resources/{id}/anchored-text). Bytes never ride the bus. And the
-// gateway's own operations, as GatewayOperations.
+// (GET /resources/{id}/annotations), its anchored text
+// (GET /resources/{id}/anchored-text), a conversation
+// (GET /conversations/{conversationId}), and a run over one
+// (GET /conversations/{conversationId}/runs/{runId}). Bytes never ride the bus.
+// And the gateway's own operations, as GatewayOperations.
 
 import (
 	"bytes"
@@ -33,7 +37,7 @@ import (
 )
 
 // ContentTransport carries bytes, which never ride the bus, a resource's
-// description and annotations, and its anchored text.
+// description and annotations, its anchored text, and conversations.
 type ContentTransport interface {
 	// PutBinary uploads a resource: its display's bytes, its further files,
 	// and its fields.
@@ -41,6 +45,12 @@ type ContentTransport interface {
 	// PutRepresentation uploads one more file of a resource, beside its
 	// display.
 	PutRepresentation(ctx context.Context, resource api.ResourceId, request api.PutRepresentationRequest) *Upload[api.AddRepresentationResponse]
+	// PutMessage uploads a turn of a conversation, its message with it: the
+	// resource the message is.
+	PutMessage(ctx context.Context, conversation api.ConversationId, turn api.TurnId, request api.PutMessageRequest) *Upload[api.CreateResourceResponse]
+	// PutGivenText uploads a text a model is given: the resource it is. The
+	// same text is one resource, however often it is put.
+	PutGivenText(ctx context.Context, request api.PutGivenTextRequest) *Upload[api.CreateResourceResponse]
 	// GetBinary reads a resource's bytes, whole, with their media type: its
 	// display's, or, where checksum is not nil, those of its representation
 	// that has it.
@@ -54,6 +64,10 @@ type ContentTransport interface {
 	GetAnnotations(ctx context.Context, resource api.ResourceId) (api.GetAnnotationsResponse, error)
 	// GetAnchoredText reads a resource's anchored text, or why there is none.
 	GetAnchoredText(ctx context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error)
+	// GetConversation reads a conversation: its turns, and the runs over it.
+	GetConversation(ctx context.Context, conversation api.ConversationId) (api.Conversation, error)
+	// GetConversationRun reads one run over a conversation, step by step.
+	GetConversationRun(ctx context.Context, conversation api.ConversationId, run api.RunId) (api.ConversationRunDetail, error)
 }
 
 // GatewayOperations is what a gateway answers for itself.
@@ -283,6 +297,46 @@ var representationUploadSent = map[string]func(r api.PutRepresentationRequest) (
 	},
 }
 
+// messageUploadSent is each member of a MessageUpload as a request sends it,
+// as resourceUploadSent is a ResourceUpload's. The message's file is under the
+// message's name.
+var messageUploadSent = map[string]func(r api.PutMessageRequest) ([]formPart, error){
+	messageUploadFieldName: func(r api.PutMessageRequest) ([]formPart, error) { return textPart(r.Name) },
+	messageUploadFieldFile: func(r api.PutMessageRequest) ([]formPart, error) {
+		return []formPart{{file: &formFile{name: r.Name, format: r.Format, source: r.File}}}, nil
+	},
+	messageUploadFieldFormat:      func(r api.PutMessageRequest) ([]formPart, error) { return textPart(r.Format) },
+	messageUploadFieldPriorTurnId: func(r api.PutMessageRequest) ([]formPart, error) { return identified(r.PriorTurnId) },
+	messageUploadFieldRunId:       func(r api.PutMessageRequest) ([]formPart, error) { return identified(r.RunId) },
+	messageUploadFieldInstrument: func(r api.PutMessageRequest) ([]formPart, error) {
+		return encoded(r.Instrument, r.Instrument != nil)
+	},
+}
+
+// givenTextUploadSent is each member of a GivenTextUpload as a request sends
+// it, as resourceUploadSent is a ResourceUpload's. A given text has no name of
+// its own: its file is under the word for which text it is.
+var givenTextUploadSent = map[string]func(r api.PutGivenTextRequest) ([]formPart, error){
+	givenTextUploadFieldMadeAs: func(r api.PutGivenTextRequest) ([]formPart, error) { return textPart(string(r.MadeAs)) },
+	givenTextUploadFieldFile: func(r api.PutGivenTextRequest) ([]formPart, error) {
+		format, err := GivenTextFormat(r.MadeAs)
+		if err != nil {
+			return nil, err
+		}
+		return []formPart{{file: &formFile{name: string(r.MadeAs), format: format, source: r.File}}}, nil
+	},
+}
+
+// GivenTextFormat is the media type a text a model is given is kept as, by the
+// word for which text it is. A word the gateway takes no text for has none.
+func GivenTextFormat(madeAs api.GivenTextKind) (string, error) {
+	format, taken := givenTextFormats[madeAs]
+	if !taken {
+		return "", fmt.Errorf("%q is no text a model is given", madeAs)
+	}
+	return format, nil
+}
+
 // representationPart is the part that sends the file of r, under the last
 // segment of the path it is to be stored at: it has no name of its own.
 func representationPart(r api.PutRepresentationRequest) formPart {
@@ -445,26 +499,29 @@ func UploadSourceFailed(method, path string, failed *opening.Failure) *Transport
 	return &TransportError{Code: api.TransportErrorCodeError, Message: fmt.Sprintf("%s %s: its source failed: %s", method, path, failed.Why), cause: failed.Cause}
 }
 
-// outgoing is an upload to make: where it goes, the form it sends, and what
-// its span and its line of the bus log say of it, its size aside.
+// outgoing is an upload to make: its route and where that is for what it
+// names, the form it sends, and what its span and its line of the bus log say
+// of it, its size aside.
 type outgoing struct {
-	method, path string
-	form         func() (uploadForm, error)
-	format       string
-	logged       map[string]any
+	route  GatewayRoute
+	path   string
+	form   func() (uploadForm, error)
+	format string
+	logged map[string]any
 }
 
-// upload makes an upload. Every attempt carries the upload's one
-// Idempotency-Key, so an attempt answered with a status RetryRuleTransport
-// retries, or not answered at all, is sent once more, with the same key, bytes
-// and fields, after requestRetryPauseMs or the answer's Retry-After when that
-// is longer. Each sending opens every source of the upload afresh before
-// any of it is sent, and closes what it opened, never a held file, which it
-// reads at offsets of its own. An upload one of whose sources states no length
-// is sent with none, chunked. Its progress is one count of its sources' bytes.
-// A source that fails ends the upload, unretried. Its context abandons it: the
-// connection is closed, nothing is reported on the error stream, and it is not
-// sent again.
+// upload makes an upload. Where its route takes an Idempotency-Key, every
+// attempt carries the upload's one. An attempt answered with a status
+// RetryRuleTransport retries, or not answered at all, is sent once more, when
+// that rule lets a request of its method and key be repeated: with the same
+// key, bytes and fields, after requestRetryPauseMs or the answer's Retry-After
+// when that is longer. Each sending opens every source of the upload afresh
+// before any of it is sent, and closes what it opened, never a held file,
+// which it reads at offsets of its own. An upload one of whose sources states
+// no length is sent with none, chunked. Its progress is one count of its
+// sources' bytes. A source that fails ends the upload, unretried. Its context
+// abandons it: the connection is closed, nothing is reported on the error
+// stream, and it is not sent again.
 func upload[T any](ctx context.Context, shared *transportShared, out outgoing, resourceOf func(answered T) api.ResourceId) *Upload[T] {
 	return NewUpload(resourceOf, func(report func(api.UploadProgress)) (T, error) {
 		var none T
@@ -489,11 +546,11 @@ func upload[T any](ctx context.Context, shared *transportShared, out outgoing, r
 			return none, err
 		}
 		if failed != nil {
-			return none, shared.failures.Report(UploadSourceFailed(out.method, out.path, failed))
+			return none, shared.failures.Report(UploadSourceFailed(out.route.Method, out.path, failed))
 		}
 		busLog(api.ServiceTelemetryLogLinesBusOpsItemPUT, "content", out.logged, api.Envelope{}, wiretrace.Active(ctx))
 		sent := func() (io.ReadCloser, int64, *opening.Failure) {
-			openings := &release{method: out.method, path: out.path, failures: shared.failures}
+			openings := &release{method: out.route.Method, path: out.path, failures: shared.failures}
 			body := []io.Reader{bytes.NewReader(form.around[0])}
 			var given int
 			for i, source := range sources {
@@ -512,15 +569,19 @@ func upload[T any](ctx context.Context, shared *transportShared, out outgoing, r
 				io.Closer
 			}{io.MultiReader(body...), openings}, length, nil
 		}
-		return answer[T](ctx, shared, request{method: out.method, path: out.path, authenticated: true, body: sent, contentType: form.contentType, idempotencyKey: uuid.NewString()})
+		spec := request{method: out.route.Method, path: out.path, authenticated: true, body: sent, contentType: form.contentType}
+		if out.route.Keyed {
+			spec.idempotencyKey = uuid.NewString()
+		}
+		return answer[T](ctx, shared, spec)
 	})
 }
 
 // PutBinary uploads a resource, its further files with it, as upload does.
 func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBinaryRequest) *Upload[api.CreateResourceResponse] {
 	return upload(ctx, c.shared, outgoing{
-		method: RouteUploadResource.Method,
-		path:   RouteUploadResource.Path,
+		route: RouteUploadResource,
+		path:  RouteUploadResource.Path,
 		form: func() (uploadForm, error) {
 			return formOf(putting, routeUploadResourceSends, resourceUploadFields, resourceUploadSent)
 		},
@@ -532,14 +593,46 @@ func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBin
 // PutRepresentation uploads one more file of resource, as upload does.
 func (c *HTTPContentTransport) PutRepresentation(ctx context.Context, resource api.ResourceId, putting api.PutRepresentationRequest) *Upload[api.AddRepresentationResponse] {
 	return upload(ctx, c.shared, outgoing{
-		method: RouteUploadRepresentation.Method,
-		path:   resourcepath.Of(RouteUploadRepresentation.Path, resource),
+		route: RouteUploadRepresentation,
+		path:  resourcepath.Of(RouteUploadRepresentation.Path, resource),
 		form: func() (uploadForm, error) {
 			return formOf(putting, routeUploadRepresentationSends, representationUploadFields, representationUploadSent)
 		},
 		format: putting.Format,
 		logged: map[string]any{"resourceId": resource.String(), "format": putting.Format, "rel": string(putting.Rel), "storageUri": putting.StorageUri},
 	}, func(api.AddRepresentationResponse) api.ResourceId { return resource })
+}
+
+// PutMessage uploads turn of conversation, its message with it, as upload
+// does.
+func (c *HTTPContentTransport) PutMessage(ctx context.Context, conversation api.ConversationId, turn api.TurnId, putting api.PutMessageRequest) *Upload[api.CreateResourceResponse] {
+	return upload(ctx, c.shared, outgoing{
+		route: RouteUploadMessage,
+		path:  resourcepath.OfTurn(RouteUploadMessage.Path, conversation, turn),
+		form: func() (uploadForm, error) {
+			return formOf(putting, routeUploadMessageSends, messageUploadFields, messageUploadSent)
+		},
+		format: putting.Format,
+		logged: map[string]any{"conversationId": conversation.String(), "turnId": turn.String(), "name": putting.Name, "format": putting.Format},
+	}, func(created api.CreateResourceResponse) api.ResourceId { return created.ResourceId })
+}
+
+// PutGivenText uploads a text a model is given, as upload does. One the
+// gateway takes no text for fails before it begins.
+func (c *HTTPContentTransport) PutGivenText(ctx context.Context, putting api.PutGivenTextRequest) *Upload[api.CreateResourceResponse] {
+	format, err := GivenTextFormat(putting.MadeAs)
+	return upload(ctx, c.shared, outgoing{
+		route: RouteUploadGivenText,
+		path:  RouteUploadGivenText.Path,
+		form: func() (uploadForm, error) {
+			if err != nil {
+				return uploadForm{}, err
+			}
+			return formOf(putting, routeUploadGivenTextSends, givenTextUploadFields, givenTextUploadSent)
+		},
+		format: format,
+		logged: map[string]any{"madeAs": string(putting.MadeAs), "format": format},
+	}, func(created api.CreateResourceResponse) api.ResourceId { return created.ResourceId })
 }
 
 // stored asks for the stored bytes of resource's display, or, where checksum
@@ -640,8 +733,13 @@ func (c *HTTPContentTransport) GetBinaryStream(ctx context.Context, resource api
 	}, nil
 }
 
+// getAt is a read by route of path, which is where it is for what it names.
+func (c *HTTPContentTransport) getAt(route GatewayRoute, path string) request {
+	return request{method: route.Method, path: path, authenticated: true, deadline: c.shared.timing.HttpRequestTimeout}
+}
+
 func (c *HTTPContentTransport) get(route GatewayRoute, resource api.ResourceId) request {
-	return request{method: route.Method, path: resourcepath.Of(route.Path, resource), authenticated: true, deadline: c.shared.timing.HttpRequestTimeout}
+	return c.getAt(route, resourcepath.Of(route.Path, resource))
 }
 
 // GetResourceGraph reads a resource's description as linked data.
@@ -668,6 +766,18 @@ func (c *HTTPContentTransport) GetAnchoredText(ctx context.Context, resource api
 	defer span.End()
 	busLog(api.ServiceTelemetryLogLinesBusOpsItemGET, "content", map[string]any{"resourceId": resource.String(), "anchoredText": true}, api.Envelope{}, wiretrace.Active(ctx))
 	return answer[api.AnchoredTextAnswer](ctx, c.shared, c.get(RouteGetResourceAnchoredText, resource))
+}
+
+// GetConversation reads a conversation: its turns, and the runs over it.
+func (c *HTTPContentTransport) GetConversation(ctx context.Context, conversation api.ConversationId) (api.Conversation, error) {
+	busLog(api.ServiceTelemetryLogLinesBusOpsItemGET, "content", map[string]any{"conversationId": conversation.String()}, api.Envelope{}, wiretrace.Active(ctx))
+	return answer[api.Conversation](ctx, c.shared, c.getAt(RouteGetConversation, resourcepath.OfConversation(RouteGetConversation.Path, conversation)))
+}
+
+// GetConversationRun reads one run over a conversation, step by step.
+func (c *HTTPContentTransport) GetConversationRun(ctx context.Context, conversation api.ConversationId, run api.RunId) (api.ConversationRunDetail, error) {
+	busLog(api.ServiceTelemetryLogLinesBusOpsItemGET, "content", map[string]any{"conversationId": conversation.String(), "runId": run.String()}, api.Envelope{}, wiretrace.Active(ctx))
+	return answer[api.ConversationRunDetail](ctx, c.shared, c.getAt(RouteGetConversationRun, resourcepath.OfRun(RouteGetConversationRun.Path, conversation, run)))
 }
 
 func (t *HTTPTransport) operation(route GatewayRoute, authenticated bool) request {

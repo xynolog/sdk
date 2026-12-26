@@ -12,8 +12,8 @@ use std::fmt::Debug;
 use std::str::FromStr;
 use xynolog::protocol_data;
 use xynolog::types::{
-    AnnotationId, IdentifiersKindsKindsItem, InvalidIdentifier, JobId, KbDid, PrincipalDid,
-    ResourceId, UserId,
+    AnnotationId, CallId, ConversationId, IdentifiersKindsKindsItem, InvalidIdentifier, JobId,
+    KbDid, PrincipalDid, ResourceId, RunId, TurnId, UserId,
 };
 
 /// What `made` does with `text`, as its own constructor and as decoding do.
@@ -69,6 +69,18 @@ fn each_kind_of_id_is_held_to_the_cases_every_sdk_runs() {
             }
             "JobId" => {
                 held::<JobId>(name, JobId::PATTERN, kind);
+            }
+            "ConversationId" => {
+                held::<ConversationId>(name, ConversationId::PATTERN, kind);
+            }
+            "TurnId" => {
+                held::<TurnId>(name, TurnId::PATTERN, kind);
+            }
+            "RunId" => {
+                held::<RunId>(name, RunId::PATTERN, kind);
+            }
+            "CallId" => {
+                held::<CallId>(name, CallId::PATTERN, kind);
             }
             "UserId" => {
                 held::<UserId>(name, UserId::PATTERN, kind);

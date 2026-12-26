@@ -8,10 +8,19 @@ import xynolog.channels.BRIDGED_CHANNELS
 import xynolog.http.HttpContentTransport
 import xynolog.http.HttpTransport
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
+import xynolog.types.ByteSource
 import xynolog.types.CacheState
 import xynolog.types.GenerationJobParams
+import xynolog.types.GivenTextKind
+import xynolog.types.Instrument
 import xynolog.types.JobEvent
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
+import xynolog.types.byteSourceOf
 
 /*
  * The README's Kotlin programs. Each region between `// readme: <name>` and
@@ -53,5 +62,38 @@ internal suspend fun watchingLive(client: XynologClient, resource: ResourceId) {
             is CacheState.Failed -> println("not read: ${state.error.message}")
         }
     }
+    // readme: end
+}
+
+/** Ask a question in a conversation, record the run of a model over it, and add what the model answers. */
+internal suspend fun aConversation(
+    client: XynologClient,
+    conversation: ConversationId,
+    asked: TurnId,
+    run: RunId,
+    answered: TurnId,
+    question: ByteSource,
+    answer: ByteSource,
+) {
+    // readme: a-conversation
+    // A conversation begins with its first turn.
+    client.yield.message(conversation, asked, PutMessageRequest("Where does it begin?", question, "text/markdown")).await()
+
+    // What a model is given is recorded before the model is asked.
+    val instructions = byteSourceOf("Answer in one sentence.".toByteArray())
+    val given = client.yield.givenText(PutGivenTextRequest(GivenTextKind.Instructions, instructions)).await()
+    val model = listOf(Instrument(name = "gemma3:27b"))
+    client.conversation.startRun(
+        conversation,
+        run,
+        answersTurnId = asked,
+        shownFromTurnId = asked,
+        givenResourceIds = listOf(given.resourceId),
+        instrument = model,
+    )
+
+    // Its answer is a turn after the question, and ends the run.
+    val message = PutMessageRequest("In the hills", answer, "text/markdown", priorTurnId = asked, runId = run, instrument = model)
+    client.yield.message(conversation, answered, message).await()
     // readme: end
 }

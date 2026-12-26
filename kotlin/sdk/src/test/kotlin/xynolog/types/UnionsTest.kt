@@ -50,6 +50,18 @@ class UnionsTest {
     }
 
     @Test
+    fun whatRefersToAResourceIsToldByItsKindAndOneThatStatesNoneIsRefused() {
+        val annotation = wireJson.decodeFromString(IncomingReference.serializer(), """{"kind":"annotation","id":"ann-1","target":{"source":"res-1","selector":{"exact":"the river"}}}""")
+        assertEquals("ann-1", assertInstanceOf(AnnotationReference::class.java, annotation).id.value)
+        val conversation = wireJson.decodeFromString(IncomingReference.serializer(), """{"kind":"conversation","conversationId":"c-1","title":"Where does it begin?"}""")
+        assertEquals("c-1" to "Where does it begin?", assertInstanceOf(ConversationReference::class.java, conversation).let { it.conversationId.value to it.title })
+        val unsaid = assertThrows(SerializationException::class.java) {
+            wireJson.decodeFromString(IncomingReference.serializer(), """{"id":"ann-1","target":{"source":"res-1","selector":{"exact":"the river"}}}""")
+        }
+        assertTrue(unsaid.message.orEmpty().contains("kind"), unsaid.message)
+    }
+
+    @Test
     fun aValueNoMemberNamesIsNoneOfThem() {
         assertNull(member(JsonPrimitive("text"), AnchoredTextAnswerSerializer.members))
         assertEquals("a JobStoredProgress that is none of its members", noneOf("JobStoredProgress", JobStoredProgressSerializer.members))

@@ -34,6 +34,7 @@ private enum UploadReply: Sendable {
   case unansweredOnceDone(@Sendable () -> Void)
 }
 private struct UploadArrival: Sendable, Equatable {
+  let method: String
   let path: String
   let authorization: String?
   let key: String?
@@ -69,7 +70,8 @@ private final class UploadEndpoint: ChannelInboundHandler {
     case .end:
       guard let head else { return }
       let arrival = UploadArrival(
-        path: head.uri, authorization: head.headers.first(name: "Authorization"),
+        method: head.method.rawValue, path: head.uri,
+        authorization: head.headers.first(name: "Authorization"),
         key: head.headers.first(name: "Idempotency-Key"),
         length: head.headers.first(name: "Content-Length"), body: body)
       switch script.reply(to: arrival) {
@@ -146,8 +148,11 @@ private struct EmitArrival: Sendable, Equatable {
 /// The emits a test's gateway took, in the order they arrived.
 private final class EmitLog: Sendable {
   let arrivals = Watched<[EmitArrival]>([])
-  func took(_ arrival: EmitArrival) {
+  /// The text of each, as it was sent.
+  let bodies = Watched<[String]>([])
+  func took(_ arrival: EmitArrival, body: Data) {
     arrivals.set(arrivals.value + [arrival])
+    bodies.set(bodies.value + [String(decoding: body, as: UTF8.self)])
   }
 }
 /// A gateway that takes every emit, telling `log` of it, and never answers a stream.
@@ -171,7 +176,7 @@ private final class EmitEndpoint: ChannelInboundHandler {
       log.took(
         EmitArrival(
           channel: emitted.channel, traceparent: head.headers.first(name: "traceparent"),
-          tracestate: head.headers.first(name: "tracestate")))
+          tracestate: head.headers.first(name: "tracestate")), body: body)
       let bytes = ByteBuffer(string: #"{"subscribers":1}"#)
       let headers = HTTPHeaders([
         ("Content-Type", "application/json"), ("Content-Length", String(bytes.readableBytes)),
@@ -923,6 +928,214 @@ private func addingWords(_ replies: [UploadReply]) async throws -> (
   #expect(told == ["\(failure)"])
   #expect(arrivals.count == 1)
 }
+/// How the upload `begin` begins ended, its gateway giving `replies` in turn and a refused token
+/// renewed as `renewed`, with what its transport told its listener and what arrived.
+private func ended(
+  _ replies: [UploadReply], renewedAs renewed: String? = nil,
+  _ begin: @escaping @Sendable (HttpTransport) throws -> Upload<CreateResourceResponse>
+) async throws -> (
+  answer: Result<CreateResourceResponse, TransportError>, told: [String], arrivals: [UploadArrival]
+) {
+  typealias Ended = (Result<CreateResourceResponse, TransportError>, [String])
+  let ((answer, told), arrivals) = try await uploading(replies, renewedAs: renewed) {
+    transport -> Ended in
+    let heard = Heard(listeningTo: transport)
+    do {
+      return (.success(try await begin(transport).completed()), heard.all)
+    } catch let failure as TransportError {
+      return (.failure(failure), heard.all)
+    }
+  }
+  return (answer, told, arrivals)
+}
+/// A part of a form that is a text.
+private func textPart(_ member: String, _ value: String) -> SentPart {
+  SentPart(head: "Content-Disposition: form-data; name=\"\(member)\"", bytes: Data(value.utf8))
+}
+private let saidBytes = Data("It begins in the hills.".utf8)
+/// An answer in a conversation, stating every member a message has.
+private func answerSaid() throws -> PutMessageRequest {
+  PutMessageRequest(
+    name: "In the \"hills\"", file: byteSourceOf(saidBytes), format: "text/markdown",
+    priorTurnId: try TurnId("t-1"), runId: try RunId("run-1"), instrument: modelAndApp)
+}
+private func putAnswer(_ transport: HttpTransport) throws -> Upload<CreateResourceResponse> {
+  try transport.putMessage(
+    conversation: ConversationId("c-1"), turn: TurnId("t-2"), request: answerSaid())
+}
+private let givenBytes = Data("Answer in one sentence.".utf8)
+private func putInstructions(_ transport: HttpTransport) -> Upload<CreateResourceResponse> {
+  transport.putGivenText(
+    PutGivenTextRequest(madeAs: .instructions, file: byteSourceOf(givenBytes)))
+}
+private let unavailable = UploadReply.answer(503, #"{"error":"The gateway is starting"}"#)
+private let tokenRefused = UploadReply.answer(401, #"{"error":"Unauthorized"}"#)
+
+@Test func aMessageIsPutToItsTurnsOwnPathWithEveryMemberItStates() async throws {
+  expectEveryMemberStated(of: try answerSaid())
+  let (answer, told, arrivals) = try await ended([created], putAnswer)
+  #expect(try answer.get().resourceId.value == "uploaded")
+  #expect(told.isEmpty)
+  let arrival = try #require(arrivals.first)
+  #expect(arrivals.count == 1)
+  #expect(arrival.method == "PUT")
+  #expect(arrival.path == "/conversations/c-1/turns/t-2")
+  #expect(arrival.key == nil)
+  let form = try parts(of: arrival.body)
+  #expect(form.map(\.member).sorted() == MessageUploadField.allCases.map(\.rawValue).sorted())
+  // Every text goes before the file.
+  #expect(
+    form.dropLast(2) == [
+      textPart("name", "In the \"hills\""), textPart("format", "text/markdown"),
+      textPart("priorTurnId", "t-1"), textPart("runId", "run-1"),
+    ])
+  let instrument = try #require(text(of: "instrument", in: form))
+  #expect(try readJSON(JSONValue.self, from: instrument) == encoded(modelAndApp))
+  #expect(
+    form.last
+      == SentPart(
+        head: """
+          Content-Disposition: form-data; name="file"; filename="In the %22hills%22"\r
+          Content-Type: text/markdown
+          """, bytes: saidBytes))
+}
+@Test func aMessageThatStatesNoMoreThanItMustSendsNothingOfTheRest() async throws {
+  let (_, _, arrivals) = try await ended([created]) { transport in
+    try transport.putMessage(
+      conversation: ConversationId("c-1"), turn: TurnId("t-1"),
+      request: PutMessageRequest(
+        name: "Where does it begin?", file: byteSourceOf(saidBytes), format: "text/plain"))
+  }
+  #expect(
+    try parts(of: #require(arrivals.first).body).map(\.member) == ["name", "format", "file"])
+}
+@Test func aGivenTextIsPostedAsItsWordWithAFileOfThatNameAndItsMediaType() async throws {
+  let formats: [GivenTextKind: String] = [
+    .instructions: "text/plain", .toolDefinitions: "application/json",
+  ]
+  #expect(Set(formats.keys) == Set(GivenTextKind.allCases))
+  for (madeAs, format) in formats {
+    let (answer, told, arrivals) = try await ended([created]) { transport in
+      transport.putGivenText(PutGivenTextRequest(madeAs: madeAs, file: byteSourceOf(givenBytes)))
+    }
+    #expect(try answer.get().resourceId.value == "uploaded")
+    #expect(told.isEmpty)
+    let arrival = try #require(arrivals.first)
+    #expect(arrivals.count == 1)
+    #expect(arrival.method == "POST")
+    #expect(arrival.path == "/given-texts")
+    #expect(arrival.key == nil)
+    let form = try parts(of: arrival.body)
+    #expect(form.map(\.member) == GivenTextUploadField.allCases.map(\.rawValue))
+    #expect(
+      form == [
+        textPart("madeAs", madeAs.rawValue),
+        SentPart(
+          head: """
+            Content-Disposition: form-data; name="file"; filename="\(madeAs.rawValue)"\r
+            Content-Type: \(format)
+            """, bytes: givenBytes),
+      ])
+  }
+}
+// A message's path names its turn, so it is the same turn however often it is sent.
+@Test func aMessageIsSentOnceMoreWithNoKeyAfterNoAnswerAndAfterAStatusThatPromisesRecovery()
+  async throws
+{
+  for first in [UploadReply.unanswered, unavailable] {
+    let (answer, told, arrivals) = try await ended([first, created], putAnswer)
+    #expect(try answer.get().resourceId.value == "uploaded")
+    #expect(told.isEmpty)
+    #expect(arrivals.count == 2)
+    #expect(arrivals.first == arrivals.last)
+    #expect(arrivals.first?.key == nil)
+  }
+}
+@Test func aMessageIsSentAgainAsItWasWithARenewedCredential() async throws {
+  let (answer, told, arrivals) = try await ended(
+    [tokenRefused, created], renewedAs: "renewed", putAnswer)
+  #expect(try answer.get().resourceId.value == "uploaded")
+  #expect(told.isEmpty)
+  #expect(arrivals.map(\.authorization) == ["Bearer token", "Bearer renewed"])
+  #expect(arrivals.map(\.key) == [nil, nil])
+  #expect(arrivals.map(\.path) == Array(repeating: "/conversations/c-1/turns/t-2", count: 2))
+  #expect(Set(arrivals.map(\.body)).count == 1)
+}
+// A given text is a POST with no key, so a second sending could be a second act: it has one, on a
+// fresh connection and on one AsyncHTTPClient pooled, where a library beneath might send it again.
+@Test func aGivenTextIsNotSentAgainAfterNoAnswerNorAfterAStatusThatPromisesRecovery()
+  async throws
+{
+  for (first, reason, status) in [
+    (UploadReply.unanswered, TransportErrorCode.unavailable, Int?.none),
+    (unavailable, .unavailable, 503),
+  ] {
+    let (answer, told, arrivals) = try await ended([first, created], putInstructions)
+    guard case .failure(let failure) = answer else {
+      Issue.record("A given text refused or unanswered was sent again")
+      continue
+    }
+    #expect(failure.reason == reason)
+    #expect(failure.status == status)
+    #expect(told == ["\(failure)"])
+    #expect(arrivals.count == 1)
+  }
+  let (_, arrivals) = try await uploading([created, .unanswered, created]) { transport in
+    _ = try await putInstructions(transport).completed()
+    await #expect(throws: TransportError.self) {
+      try await putInstructions(transport).completed()
+    }
+  }
+  #expect(arrivals.count == 2)
+}
+@Test func aGivenTextIsSentAgainAsItWasWithARenewedCredential() async throws {
+  let (answer, told, arrivals) = try await ended(
+    [tokenRefused, created], renewedAs: "renewed", putInstructions)
+  #expect(try answer.get().resourceId.value == "uploaded")
+  #expect(told.isEmpty)
+  #expect(arrivals.map(\.authorization) == ["Bearer token", "Bearer renewed"])
+  #expect(arrivals.map(\.key) == [nil, nil])
+  #expect(Set(arrivals.map(\.body)).count == 1)
+}
+@Test func aConversationAndARunOfOneAreWhatTheGatewayAnswersAndOneNotThereIsNotFound() async throws
+{
+  let id = try ConversationId("c-1")
+  let missing = try ConversationId("c-2")
+  let run = try RunId("run-1")
+  let conversation = try conversationFixture(id)
+  let detail = try conversationRunFixture(run, of: id)
+  let answers = [
+    "/conversations/c-1": try wirePayload(conversation),
+    "/conversations/c-1/runs/run-1": try wirePayload(detail),
+  ]
+  try await httpServer(
+    { path, _, _ in answers[path].map { (200, $0) } ?? (404, ["error": .string("Not found")]) },
+    run: { base, http in
+      let transport = HttpTransport(
+        baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+      defer { transport.dispose() }
+      let heard = Heard(listeningTo: transport)
+      #expect(try await transport.getConversation(id) == conversation)
+      #expect(try await transport.getConversationRun(conversation: id, run: run) == detail)
+      #expect(heard.all.isEmpty)
+      let reads: [@Sendable () async throws -> Void] = [
+        { _ = try await transport.getConversation(missing) },
+        { _ = try await transport.getConversationRun(conversation: missing, run: run) },
+      ]
+      var failures: [String] = []
+      for read in reads {
+        do {
+          try await read()
+          Issue.record("A read of what is not there succeeded")
+        } catch let failure as TransportError {
+          #expect(failure.reason == .notFound)
+          #expect(failure.status == 404)
+          failures.append("\(failure)")
+        }
+      }
+      #expect(heard.all == failures)
+    })
+}
 @Test func aReadNamesARepresentationByItsChecksumAndTheDisplayByNone() async throws {
   let asked = Mutex<[String]>([])
   try await httpServer(
@@ -1630,6 +1843,9 @@ private final class RecordedSpans: SpanExporter {
     spans.withLock { $0.contains { $0.attributes["resource.id"] == .string(resource) } }
   }
   func named(_ name: String) -> [SpanData] { spans.withLock { $0.filter { $0.name == name } } }
+  func ofTrace(_ trace: String) -> [SpanData] {
+    spans.withLock { $0.filter { $0.traceId.hexString == trace } }
+  }
 }
 extension InstalledTelemetry {
   @Test func aStreamingReadSpanEndsWhenItsBodyEnds() async throws {
@@ -1687,6 +1903,94 @@ extension InstalledTelemetry {
     #expect(
       spans.map { $0.attributes[attributeContentSizeBytes] }
         == [statingLength ? .int(size) : nil])
+  }
+}
+
+extension InstalledTelemetry {
+  // A message's upload and a given text's are each one `content.put` span, with the media type and
+  // the size of what is sent, and a read of a conversation or of a run begins none.
+  @Test func aConversationsUploadsAreSpansAndItsReadsAreNone() async throws {
+    let exported = RecordedSpans()
+    let traces = TracerProviderBuilder().add(
+      spanProcessor: SimpleSpanProcessor(spanExporter: exported)
+    ).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
+    }
+    // Made in a trace of their own: what is installed here every test runs under.
+    let trace = "6d1f0c3ab2e94857a0f1c2d3e4b5a697"
+    let calling = TraceCarrier(traceparent: "00-\(trace)-b7ad6b7169203331-01")
+    let (_, arrivals) = try await uploading([created, created, created, created]) { transport in
+      try await continuing(calling) {
+        _ = try await putAnswer(transport).completed()
+        _ = try await transport.putGivenText(
+          PutGivenTextRequest(madeAs: .toolDefinitions, file: byteSourceOf(givenBytes))
+        ).completed()
+        // What the gateway answers is no conversation and no run: each is asked for, and fails.
+        let conversation = try ConversationId("c-1")
+        await #expect(throws: TransportError.self) {
+          try await transport.getConversation(conversation)
+        }
+        await #expect(throws: TransportError.self) {
+          try await transport.getConversationRun(conversation: conversation, run: RunId("run-1"))
+        }
+      }
+    }
+    traces.forceFlush()
+    #expect(arrivals.map(\.method) == ["PUT", "POST", "GET", "GET"])
+    let spans = exported.ofTrace(trace)
+    #expect(spans.map(\.name) == Array(repeating: TransportSpan.contentPut.rawValue, count: 2))
+    #expect(
+      spans.map { $0.attributes[attributeContentFormat] }
+        == [.string("text/markdown"), .string("application/json")])
+    #expect(
+      spans.map { $0.attributes[attributeContentSizeBytes] }
+        == [.int(saidBytes.count), .int(givenBytes.count)])
+  }
+}
+
+// A tool's arguments are any JSON it takes: each reaches the gateway as it was given, a null among
+// them, and a whole number with no point.
+@Test func aToolCallsArgumentsReachTheGatewayAsTheyWereGiven() async throws {
+  let given = [
+    #"{"query":"the river"}"#, #"{"limit":5}"#, #"{"exact":false}"#, #"{"types":["Place"]}"#,
+    #"{"within":{"shelf":null}}"#,
+  ]
+  let log = EmitLog()
+  try await server(.emits(log)) { base, http in
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: bridgedChannels,
+      timing: TransportTiming())
+    let client = try await XynologClient(transport: transport, timing: ClientTiming())
+    defer { client.dispose() }
+    await transport.openForTest()
+    let calls = try given.enumerated().map { index, arguments in
+      ToolCall(
+        callId: try CallId("call-\(index)"), tool: "match_search",
+        arguments: try readJSON(ToolArguments.self, from: Data(arguments.utf8)))
+    }
+    let calling = Task {
+      try await client.conversation.callTools(
+        conversationId: ConversationId("c-1"), runId: RunId("run-1"), calls: calls)
+    }
+    let correlation = try await withinTestDeadline {
+      while true {
+        if let id = await transport.pendingIDForTest() { return id }
+        try await Task.sleep(for: .milliseconds(5))
+      }
+    }
+    try await transport.deliverForTest(
+      BusFrame(
+        channel: Operations.conversationCallTools.result.name, correlationId: correlation,
+        payload: [:]), id: "e-called")
+    try await withinTestDeadline { try await calling.value }
+  }
+  let body = try #require(log.bodies.value.first)
+  #expect(log.arrivals.value.map(\.channel) == [Operations.conversationCallTools.request.name])
+  for arguments in given {
+    #expect(body.contains(#""arguments":"# + arguments), "\(arguments) is not in \(body)")
   }
 }
 

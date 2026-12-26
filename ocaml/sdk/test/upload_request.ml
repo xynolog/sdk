@@ -1,7 +1,7 @@
-(* The uploads a JSON object asks for: PutBinaryRequest and
-   PutRepresentationRequest have no JSON of their own, their files being
-   sources. A member that is not what it should be raises Yojson's Type_error,
-   naming it. *)
+(* The uploads a JSON object asks for: PutBinaryRequest,
+   PutRepresentationRequest, PutMessageRequest and PutGivenTextRequest have no
+   JSON of their own, their files being sources. A member that is not what it
+   should be raises Yojson's Type_error, naming it. *)
 
 module J = Yojson.Safe.Util
 module I = Xynolog.Identifiers
@@ -26,6 +26,27 @@ let rel =
   decoded (fun value ->
       Option.to_result ~none:()
         (Xynolog.Enums.Added_representation_role.of_string (J.to_string value)))
+
+let made_as =
+  decoded (fun value ->
+      Option.to_result ~none:()
+        (Xynolog.Enums.Given_text_kind.of_string (J.to_string value)))
+
+(* A message, with [file] its bytes. *)
+let message_of_json input ~file : Xynolog.Records.Put_message_request.t =
+  let optional read name = J.to_option (read name) (J.member name input) in
+  {
+    name = J.to_string (J.member "name" input);
+    file;
+    format = J.to_string (J.member "format" input);
+    prior_turn_id = optional (identifier I.Turn_id.of_string) "priorTurnId";
+    run_id = optional (identifier I.Run_id.of_string) "runId";
+    instrument = optional instrument "instrument";
+  }
+
+(* A text a model is given, with [file] its bytes. *)
+let given_text_of_json input ~file : Xynolog.Records.Put_given_text_request.t =
+  { made_as = made_as "madeAs" (J.member "madeAs" input); file }
 
 (* A file added to a resource, with [file] its bytes. *)
 let representation_of_json input ~file :

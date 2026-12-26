@@ -9,4 +9,6 @@ public sealed record ClientRefreshRefreshItemOnNames
 {
     [global::Xynolog.Serialization.Wire("resource")] public string? Resource { get; init; }
     [global::Xynolog.Serialization.Wire("annotation")] public string? Annotation { get; init; }
+    [global::Xynolog.Serialization.Wire("conversation")] public string? Conversation { get; init; }
+    [global::Xynolog.Serialization.Wire("run")] public string? Run { get; init; }
 }

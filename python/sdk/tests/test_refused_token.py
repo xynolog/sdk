@@ -9,6 +9,7 @@ method: it was refused, not processed. Refused again, it fails as
 """
 
 import asyncio
+from collections.abc import Callable
 from typing import final
 
 import pytest
@@ -21,10 +22,13 @@ from xynolog.errors import SignInError, TransportError
 from xynolog.events import Events
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.http.exchange import refusal
-from xynolog.identifiers import ResourceId
-from xynolog.transport import UploadProgress, byte_source_of
+from xynolog.identifiers import ConversationId, ResourceId, TurnId
+from xynolog.transport import ContentTransport, Upload, UploadProgress, byte_source_of
 from xynolog.types import (
+    CreateResourceResponse,
     PutBinaryRequest,
+    PutGivenTextRequest,
+    PutMessageRequest,
     PutRepresentationRequest,
     RetryBudget,
     UploadProgressFinished,
@@ -458,6 +462,47 @@ def test_a_file_added_to_a_resource_is_sent_again_whole_with_the_token_its_refus
                 refused, accepted = gateway.of("POST", path)
                 assert refused.headers["idempotency-key"] == accepted.headers["idempotency-key"]
                 assert refused.body == accepted.body
+                assert await nothing_reported(failures)
+
+    run(scenario())
+
+
+UNKEYED: dict[str, tuple[str, str, Callable[[ContentTransport], Upload[CreateResourceResponse]]]] = {
+    "a message": (
+        "PUT",
+        "/conversations/c-1/turns/t-1",
+        lambda content: content.put_message(
+            ConversationId("c-1"), TurnId("t-1"), PutMessageRequest(name="Asked", file=byte_source_of(b"Where?"), format="text/plain")
+        ),
+    ),
+    "a given text": (
+        "POST",
+        "/given-texts",
+        lambda content: content.put_given_text(PutGivenTextRequest(made_as="instructions", file=byte_source_of(b"Answer briefly."))),
+    ),
+}
+"""Each upload that carries no key: its method, its path and its sending."""
+
+
+@pytest.mark.parametrize(("method", "path", "send"), list(UNKEYED.values()), ids=list(UNKEYED))
+def test_an_upload_that_carries_no_key_is_sent_again_whole_with_the_token_its_refusal_was_answered_with(
+    method: str, path: str, send: Callable[[ContentTransport], Upload[CreateResourceResponse]]
+) -> None:
+    source = Source("stale", "fresh")
+
+    async def scenario() -> None:
+        async with GatewayServer() as gateway:
+            gateway.scripted[(method, path)] = [REFUSED]
+            async with HttpTransport(
+                gateway.origin, token=source.token, refresher=source.refresh, channels=(), timing=TransportTiming()
+            ) as transport:
+                failures = transport.failures()
+                assert (await soon(send(transport.content))).resource_id
+                assert sent_with(gateway, method, path) == ["Bearer stale", "Bearer fresh"]
+                assert source.asked == ["stale"]
+                refused, accepted = gateway.of(method, path)
+                assert refused.body == accepted.body
+                assert [sent.headers.get("idempotency-key") for sent in (refused, accepted)] == [None, None]
                 assert await nothing_reported(failures)
 
     run(scenario())

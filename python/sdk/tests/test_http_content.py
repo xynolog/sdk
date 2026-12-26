@@ -24,20 +24,26 @@ import httpx
 import pytest
 from aio import run, soon
 from gateway_server import NOT_FOUND, Answer, Asked, GatewayServer, Recording
+from kb import conversation, conversation_run
 from pydantic import JsonValue, TypeAdapter
 
 from xynolog.errors import TransportError, XynologError
-from xynolog.http import HttpTransport, TransportTiming
+from xynolog.http import HttpTransport, TransportTiming, gateway_http
 from xynolog.http.content import form_of
-from xynolog.identifiers import AnnotationId, JobId, ResourceId
+from xynolog.identifiers import AnnotationId, ConversationId, JobId, ResourceId, RunId, TurnId
 from xynolog.transport import ContentTransport, Upload, UploadProgress, byte_source_of
 from xynolog.types import (
     AddRepresentationResponse,
     ByteSource,
     CreateResourceResponse,
+    GivenTextKind,
+    GivenTextUpload,
     Instrument,
+    MessageUpload,
     ProducedBytes,
     PutBinaryRequest,
+    PutGivenTextRequest,
+    PutMessageRequest,
     PutRepresentationRequest,
     RepresentationFields,
     RepresentationUpload,
@@ -57,6 +63,11 @@ QUICK = TransportTiming(reconnect_ms=10, http_request_timeout_ms=150)
 RESOURCE = ResourceId("res-1")
 REPRESENTATIONS = "/resources/res-1/representations"
 """Where a file is added to `RESOURCE`."""
+CONVERSATION, TURN, RUN = ConversationId("c-1"), TurnId("t-2"), RunId("run-1")
+TURNS = "/conversations/c-1/turns/t-2"
+"""Where the message of `TURN` is put."""
+GIVEN_TEXTS = "/given-texts"
+"""Where a text a model is given is sent."""
 _JSON = TypeAdapter[JsonValue](JsonValue)
 
 
@@ -70,6 +81,8 @@ def test_an_upload_names_every_field_its_form_has_and_no_other() -> None:
     upload = {field.name for field in fields(PutBinaryRequest)}
     assert upload - {"representations"} == set(ResourceUpload.model_fields) - {"representation", "representation_fields"}
     assert {field.name for field in fields(PutRepresentationRequest)} == set(RepresentationUpload.model_fields)
+    assert {field.name for field in fields(PutMessageRequest)} == set(MessageUpload.model_fields)
+    assert {field.name for field in fields(PutGivenTextRequest)} == set(GivenTextUpload.model_fields)
 
 
 def a_representation_of_every_member() -> PutRepresentationRequest:
@@ -81,6 +94,21 @@ def a_representation_of_every_member() -> PutRepresentationRequest:
         language="es",
         instrument=[Instrument(name="Apple Pencil")],
     )
+
+
+def a_message_of_every_member() -> PutMessageRequest:
+    return PutMessageRequest(
+        name='In the "hills"\r\nabove',
+        file=byte_source_of(WORDS),
+        format="text/markdown",
+        prior_turn_id=TurnId("t-1"),
+        run_id=RUN,
+        instrument=[Instrument(name="gemma3:27b", provider="ollama", settings={"temperature": 0.7, "maxTokens": 500})],
+    )
+
+
+def a_given_text(made_as: GivenTextKind = "instructions") -> PutGivenTextRequest:
+    return PutGivenTextRequest(made_as=made_as, file=byte_source_of(WORDS))
 
 
 def an_upload_of_every_member() -> PutBinaryRequest:
@@ -110,16 +138,21 @@ def an_upload_of_every_member() -> PutBinaryRequest:
 def test_each_form_carries_every_member_its_upload_can_state() -> None:
     # What fills each form is written by hand. A member a request gains is to be stated here, and one a form gains is
     # missing from what is sent until the upload fills it.
-    for request in (an_upload_of_every_member(), a_representation_of_every_member()):
+    for request in (an_upload_of_every_member(), a_representation_of_every_member(), a_message_of_every_member(), a_given_text()):
         assert [field.name for field in fields(request) if getattr(request, field.name) is None] == []
 
-    async def scenario() -> tuple[dict[str, tuple[bytes, dict[str, str]]], dict[str, tuple[bytes, dict[str, str]]]]:
+    async def scenario() -> list[dict[str, tuple[bytes, dict[str, str]]]]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
             await transport.content.put_binary(an_upload_of_every_member())
             await transport.content.put_representation(RESOURCE, a_representation_of_every_member())
-            return gateway.of("POST", "/resources")[0].form(), gateway.of("POST", REPRESENTATIONS)[0].form()
+            await transport.content.put_message(CONVERSATION, TURN, a_message_of_every_member())
+            await transport.content.put_given_text(a_given_text())
+            sent = (("POST", "/resources"), ("POST", REPRESENTATIONS), ("PUT", TURNS), ("POST", GIVEN_TEXTS))
+            return [gateway.of(method, path)[0].form() for method, path in sent]
 
-    of_a_resource, of_a_representation = run(scenario())
+    of_a_resource, of_a_representation, of_a_message, of_a_given_text = run(scenario())
+    assert set(of_a_message) == {field.alias or name for name, field in MessageUpload.model_fields.items()}
+    assert set(of_a_given_text) == {field.alias or name for name, field in GivenTextUpload.model_fields.items()}
     assert set(of_a_resource) == {field.alias or name for name, field in ResourceUpload.model_fields.items()}
     assert set(of_a_representation) == {field.alias or name for name, field in RepresentationUpload.model_fields.items()}
     [described] = json.loads(of_a_resource["representationFields"][0])
@@ -251,6 +284,7 @@ UNWRITABLE: dict[str, Callable[[ContentTransport], Sent]] = {
     "an added file's language": lambda content: content.put_representation(
         RESOURCE, replace(a_representation_of_every_member(), language=LONE_SURROGATE)
     ),
+    "a message's name": lambda content: content.put_message(CONVERSATION, TURN, replace(a_message_of_every_member(), name=LONE_SURROGATE)),
 }
 
 
@@ -266,12 +300,12 @@ def test_an_upload_with_a_text_utf_8_cannot_write_fails_as_an_error_caused_by_th
                 reports = [progress async for progress in upload]
                 with pytest.raises(TransportError) as failed:
                     await soon(upload)
-            sent = [*gateway.of("POST", "/resources"), *gateway.of("POST", REPRESENTATIONS)]
+            sent = [*gateway.of("POST", "/resources"), *gateway.of("POST", REPRESENTATIONS), *gateway.of("PUT", TURNS)]
             return failed.value, reports, [error async for error in failures], sent
 
     failed, reports, reported, sent = run(scenario())
     assert failed.code == "error"
-    assert re.match(r"POST /resources(/res-1/representations)? was not sent: its form: ", failed.message)
+    assert re.match(r"(POST /resources(/res-1/representations)?|PUT /conversations/c-1/turns/t-2) was not sent: its form: ", failed.message)
     assert isinstance(failed.__cause__, UnicodeEncodeError)
     assert reported == [failed]
     assert [report.phase for report in reports] == ["started"]
@@ -286,6 +320,7 @@ OF_A_FORMAT: dict[str, Callable[[ContentTransport, str], Sent]] = {
     "an added file's": lambda content, format: content.put_representation(
         RESOURCE, replace(a_representation_of_every_member(), format=format)
     ),
+    "a message's": lambda content, format: content.put_message(CONVERSATION, TURN, replace(a_message_of_every_member(), format=format)),
 }
 
 
@@ -302,7 +337,7 @@ def test_an_upload_of_a_file_whose_format_holds_a_line_break_fails_before_it_beg
                 reports = [progress async for progress in upload]
                 with pytest.raises(TransportError) as failed:
                     await soon(upload)
-            sent = [*gateway.of("POST", "/resources"), *gateway.of("POST", REPRESENTATIONS)]
+            sent = [*gateway.of("POST", "/resources"), *gateway.of("POST", REPRESENTATIONS), *gateway.of("PUT", TURNS)]
             return failed.value, reports, [error async for error in failures], sent
 
     failed, reports, reported, sent = run(scenario())
@@ -1557,6 +1592,176 @@ def test_a_file_added_to_a_resource_that_is_refused_or_cannot_be_read_fails_nami
     assert unread.__cause__ is failing.error
     assert reported == [refused, unread]
     assert (failing.opened, failing.closed) == (1, 1)
+
+
+# ── A turn's message, and a text a model is given ───────────────────────
+
+
+def test_a_message_is_put_to_its_turn_with_what_it_says_of_it_and_gives_the_resource_made() -> None:
+    async def scenario() -> tuple[ResourceId, Asked, list[UploadProgress]]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            upload = transport.content.put_message(CONVERSATION, TURN, a_message_of_every_member())
+            reports = [progress async for progress in upload]
+            created = await upload
+            [sent] = gateway.of("PUT", TURNS)
+            return created.resource_id, sent, reports
+
+    created, sent, reports = run(scenario())
+    assert created == "res-of-t-2"
+    assert [(name, data) for name, data, _ in sent.parts()] == [
+        ("name", b'In the "hills"\r\nabove'),
+        ("format", b"text/markdown"),
+        ("file", WORDS),
+        ("priorTurnId", b"t-1"),
+        ("runId", b"run-1"),
+        ("instrument", b'[{"name":"gemma3:27b","provider":"ollama","settings":{"temperature":0.7,"maxTokens":500}}]'),
+    ]
+    assert sent.form()["file"][1] == {
+        "content-disposition": 'form-data; name="file"; filename="In the %22hills%22%0D%0Aabove"',
+        "content-type": "text/markdown",
+    }
+    assert int(sent.headers["content-length"]) == len(sent.body)
+    # Its path names it, so it has no need of a key.
+    assert "idempotency-key" not in sent.headers
+    one_count(reports, total=len(WORDS), sent=len(WORDS), of=created)
+
+
+def test_a_message_that_begins_a_conversation_says_of_no_turn_before_it_and_no_run() -> None:
+    first = PutMessageRequest(name="Asked", file=byte_source_of(b"Where?"), format="text/plain")
+
+    async def scenario() -> list[str]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            await transport.content.put_message(CONVERSATION, TURN, first)
+            return [name for name, _, _ in gateway.of("PUT", TURNS)[0].parts()]
+
+    assert run(scenario()) == ["name", "format", "file"]
+
+
+@pytest.mark.parametrize(
+    ("made_as", "media_type"), list(gateway_http.GIVEN_TEXT_FORMATS.items()), ids=list(gateway_http.GIVEN_TEXT_FORMATS)
+)
+def test_a_given_text_is_sent_as_which_text_it_is_and_its_bytes_and_gives_the_resource_that_holds_it(
+    made_as: GivenTextKind, media_type: str
+) -> None:
+    async def scenario() -> tuple[ResourceId, Asked, list[UploadProgress]]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            upload = transport.content.put_given_text(a_given_text(made_as))
+            reports = [progress async for progress in upload]
+            created = await upload
+            [sent] = gateway.of("POST", GIVEN_TEXTS)
+            return created.resource_id, sent, reports
+
+    created, sent, reports = run(scenario())
+    assert created == "res-given-1"
+    # Its caller names no file and states no format: the file is named by which text it is, and is of that text's media type.
+    assert [(name, data) for name, data, _ in sent.parts()] == [("madeAs", made_as.encode()), ("file", WORDS)]
+    assert sent.form()["file"][1] == {
+        "content-disposition": f'form-data; name="file"; filename="{made_as}"',
+        "content-type": media_type,
+    }
+    assert "idempotency-key" not in sent.headers
+    one_count(reports, total=len(WORDS), sent=len(WORDS), of=created)
+
+
+ONCE = [Answer(hang_up=True), Answer(status=503, body=b'{"error":"The Archivist cannot be reached"}')]
+"""What an upload is answered that does not say whether the gateway acted on it, or promises that it will."""
+
+
+@pytest.mark.parametrize("first", ONCE, ids=["no answer", "a status that promises recovery"])
+def test_a_message_is_sent_once_more_to_its_turn_whole_and_under_no_key(first: Answer) -> None:
+    counted = Counted(len(EVERY_BYTE))
+
+    async def scenario() -> tuple[ResourceId, list[Asked], list[XynologError]]:
+        async with GatewayServer() as gateway:
+            gateway.scripted[("PUT", TURNS)] = [first]
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                message = replace(a_message_of_every_member(), file=counted.source)
+                created = await soon(transport.content.put_message(CONVERSATION, TURN, message))
+            return created.resource_id, gateway.of("PUT", TURNS), [error async for error in failures]
+
+    created, sent, reported = run(scenario())
+    assert created == "res-of-t-2"
+    assert len(sent) == 2
+    assert sent[0].body == sent[1].body
+    assert sent[1].form()["file"][0] == EVERY_BYTE
+    assert [asked.headers.get("idempotency-key") for asked in sent] == [None, None]
+    # The first failure was no outcome: nothing is reported.
+    assert reported == []
+    assert (counted.opened, counted.closed) == (2, 2)
+
+
+@pytest.mark.parametrize(
+    ("first", "status"), list(zip(ONCE, (None, 503), strict=True)), ids=["no answer", "a status that promises recovery"]
+)
+def test_a_given_text_is_not_sent_again_for_nothing_says_whether_it_arrived(first: Answer, status: int | None) -> None:
+    async def scenario() -> tuple[TransportError, int, list[XynologError]]:
+        async with GatewayServer() as gateway:
+            gateway.scripted[("POST", GIVEN_TEXTS)] = [first]
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                with pytest.raises(TransportError) as failed:
+                    await soon(transport.content.put_given_text(a_given_text()))
+            return failed.value, len(gateway.of("POST", GIVEN_TEXTS)), [error async for error in failures]
+
+    failed, sent, reported = run(scenario())
+    assert (failed.code, failed.status, sent) == ("unavailable", status, 1)
+    assert reported == [failed]
+
+
+def test_a_conversation_and_a_run_are_what_the_gateway_answers_and_one_that_is_not_there_fails_as_not_found() -> None:
+    held, made = conversation("c-1"), conversation_run("c-1", "run-1")
+
+    async def scenario() -> tuple[JsonValue, JsonValue, list[TransportError], list[XynologError], list[str]]:
+        async with GatewayServer() as gateway:
+            gateway.conversations = {"c-1": held, "c-1/runs/run-1": made}
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                read = await transport.content.get_conversation(CONVERSATION)
+                of_a_run = await transport.content.get_conversation_run(CONVERSATION, RUN)
+                with pytest.raises(TransportError) as no_conversation:
+                    await transport.content.get_conversation(ConversationId("c-2"))
+                with pytest.raises(TransportError) as no_run:
+                    await transport.content.get_conversation_run(CONVERSATION, RunId("run-2"))
+            return (
+                read.model_dump(mode="json", exclude_unset=True),
+                of_a_run.model_dump(mode="json", exclude_unset=True),
+                [no_conversation.value, no_run.value],
+                [error async for error in failures],
+                [asked.path for asked in gateway.asked if asked.method == "GET"],
+            )
+
+    read, of_a_run, missing, reported, paths = run(scenario())
+    assert (read, of_a_run) == (held, made)
+    assert [(error.code, error.status) for error in missing] == [("not-found", 404)] * 2
+    assert reported == missing
+    assert paths == ["/conversations/c-1", "/conversations/c-1/runs/run-1", "/conversations/c-2", "/conversations/c-1/runs/run-2"]
+
+
+def test_every_path_that_names_something_is_filled_with_the_ids_of_what_is_asked() -> None:
+    ids = {"id": RESOURCE, "conversationId": CONVERSATION, "turnId": TURN, "runId": RUN}
+    routes = [route for route in vars(gateway_http).values() if isinstance(route, gateway_http.GatewayRoute) and "{" in route.path]
+    # A browser's own read of an image, which carries a media token in place of the transport's.
+    routes.remove(gateway_http.GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN)
+
+    async def scenario() -> set[tuple[str, str]]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            content = transport.content
+            await content.put_representation(RESOURCE, a_representation_of_every_member())
+            await content.put_message(CONVERSATION, TURN, a_message_of_every_member())
+            reads = [
+                content.get_binary(RESOURCE),
+                content.get_resource_graph(RESOURCE),
+                content.get_annotations(RESOURCE),
+                content.get_anchored_text(RESOURCE),
+                content.get_conversation(CONVERSATION),
+                content.get_conversation_run(CONVERSATION, RUN),
+            ]
+            # The gateway holds none of them: where each was asked for is what is held here.
+            await asyncio.gather(*reads, return_exceptions=True)
+            return {(asked.method, asked.path) for asked in gateway.asked}
+
+    assert {(route.method, route.path.format_map(ids)) for route in routes} <= run(scenario())
 
 
 # ── Reads ───────────────────────────────────────────────────────────────

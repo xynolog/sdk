@@ -574,6 +574,53 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "AnnotationReference",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["kind", "id", "target"],
+            members: &[
+                ("id", reference("AnnotationId")),
+                (
+                    "kind",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text("annotation")]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "resourceName",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                (
+                    "target",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        required: &["source", "selector"],
+                        members: &[
+                            (
+                                "selector",
+                                Shape {
+                                    kinds: Some(&[Kind::Object]),
+                                    required: &["exact"],
+                                    members: &[("exact", of(&[Kind::String]))],
+                                    ..NONE
+                                },
+                            ),
+                            ("source", reference("ResourceId")),
+                        ],
+                        ..NONE
+                    },
+                ),
+            ],
+            ..NONE
+        },
+    ),
+    (
         "AnnotationRemovedPayload",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -1670,6 +1717,83 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                             max: None,
                         }),
                     ],
+                    &[
+                        Term::Step(Step {
+                            of: &[(99, 99)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(111, 111)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(110, 110)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(118, 118)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(101, 101)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(114, 114)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(115, 115)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(97, 97)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(116, 116)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(105, 105)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(111, 111)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(110, 110)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(115, 115)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(47, 47)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(45, 45), (48, 57), (95, 95), (97, 122)],
+                            min: 1,
+                            max: Some(128),
+                        }),
+                    ],
                 ],
                 min: 1,
                 max: Some(1),
@@ -2172,6 +2296,52 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "BrowseConversationsRequest",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            members: &[
+                (
+                    "conversationIds",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        max_items: Some(200),
+                        items: Some(&reference("ConversationId")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "limit",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
+                        maximum: Some(200.0),
+                        ..NONE
+                    },
+                ),
+                (
+                    "offset",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "BrowseConversationsResult",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["response"],
+            members: &[("response", reference("ListConversationsResponse"))],
+            ..NONE
+        },
+    ),
+    (
         "BrowseDirectoryFailed",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -2524,6 +2694,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
+                ("madeForConversation", of(&[Kind::Boolean])),
                 (
                     "offset",
                     Shape {
@@ -2866,6 +3037,18 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "CallId",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            pattern: Some(&[Term::Step(Step {
+                of: &[(45, 45), (48, 57), (65, 90), (95, 95), (97, 122)],
+                min: 1,
+                max: Some(128),
+            })]),
+            ..NONE
+        },
+    ),
+    (
         "Cancelled",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -2913,6 +3096,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("yield:moved"),
                 Listed::Text("yield:representation-added"),
                 Listed::Text("yield:representation-removed"),
+                Listed::Text("yield:turn-added"),
                 Listed::Text("yield:create"),
                 Listed::Text("yield:clone-persist"),
                 Listed::Text("yield:update"),
@@ -2932,6 +3116,9 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("yield:clone-resource-failed"),
                 Listed::Text("yield:clone-created"),
                 Listed::Text("yield:clone-create-failed"),
+                Listed::Text("yield:add-turn"),
+                Listed::Text("yield:add-turn-ok"),
+                Listed::Text("yield:add-turn-failed"),
                 Listed::Text("mark:added"),
                 Listed::Text("mark:removed"),
                 Listed::Text("mark:body-updated"),
@@ -2939,6 +3126,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("mark:entity-tag-removed"),
                 Listed::Text("mark:archived"),
                 Listed::Text("mark:unarchived"),
+                Listed::Text("mark:conversation-named"),
                 Listed::Text("mark:create-request"),
                 Listed::Text("mark:delete"),
                 Listed::Text("mark:update-body"),
@@ -2958,6 +3146,9 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("mark:unarchive-failed"),
                 Listed::Text("mark:update-entity-types-ok"),
                 Listed::Text("mark:update-entity-types-failed"),
+                Listed::Text("mark:name-conversation"),
+                Listed::Text("mark:name-conversation-ok"),
+                Listed::Text("mark:name-conversation-failed"),
                 Listed::Text("mark:body-update-failed"),
                 Listed::Text("mark:requested"),
                 Listed::Text("mark:submit"),
@@ -3036,6 +3227,9 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("browse:directory-requested"),
                 Listed::Text("browse:directory-result"),
                 Listed::Text("browse:directory-failed"),
+                Listed::Text("browse:conversations-requested"),
+                Listed::Text("browse:conversations-result"),
+                Listed::Text("browse:conversations-failed"),
                 Listed::Text("browse:click"),
                 Listed::Text("browse:resource-open"),
                 Listed::Text("browse:resource-viewed"),
@@ -3085,6 +3279,22 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("job:claim-failed"),
                 Listed::Text("job:cancel-ok"),
                 Listed::Text("job:cancel-failed"),
+                Listed::Text("conversation:run-started"),
+                Listed::Text("conversation:tools-called"),
+                Listed::Text("conversation:tool-returned"),
+                Listed::Text("conversation:run-ended"),
+                Listed::Text("conversation:start-run"),
+                Listed::Text("conversation:start-run-ok"),
+                Listed::Text("conversation:start-run-failed"),
+                Listed::Text("conversation:call-tools"),
+                Listed::Text("conversation:call-tools-ok"),
+                Listed::Text("conversation:call-tools-failed"),
+                Listed::Text("conversation:return-tool"),
+                Listed::Text("conversation:return-tool-ok"),
+                Listed::Text("conversation:return-tool-failed"),
+                Listed::Text("conversation:end-run"),
+                Listed::Text("conversation:end-run-ok"),
+                Listed::Text("conversation:end-run-failed"),
                 Listed::Text("weave:applied"),
                 Listed::Text("smelt:settled"),
                 Listed::Text("weave:rebuild"),
@@ -3542,6 +3752,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                     Listed::Text("annotation"),
                                                     Listed::Text("filters"),
                                                     Listed::Text("resource-filters"),
+                                                    Listed::Text("conversation"),
+                                                    Listed::Text("conversation-run"),
                                                 ]),
                                                 ..NONE
                                             },
@@ -3893,6 +4105,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                     Listed::Text("annotation"),
                                                     Listed::Text("filters"),
                                                     Listed::Text("resource-filters"),
+                                                    Listed::Text("conversation"),
+                                                    Listed::Text("conversation-run"),
                                                 ]),
                                                 ..NONE
                                             },
@@ -4358,6 +4572,49 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                         },
                                                     ),
                                                     (
+                                                        "conversation",
+                                                        Shape {
+                                                            kinds: Some(&[Kind::String]),
+                                                            pattern: Some(&[
+                                                                Term::Step(Step {
+                                                                    of: &[(97, 122)],
+                                                                    min: 1,
+                                                                    max: Some(1),
+                                                                }),
+                                                                Term::Step(Step {
+                                                                    of: &[(65, 90), (97, 122)],
+                                                                    min: 0,
+                                                                    max: None,
+                                                                }),
+                                                                Term::Group(Group {
+                                                                    either: &[&[
+                                                                        Term::Step(Step {
+                                                                            of: &[(46, 46)],
+                                                                            min: 1,
+                                                                            max: Some(1),
+                                                                        }),
+                                                                        Term::Step(Step {
+                                                                            of: &[(97, 122)],
+                                                                            min: 1,
+                                                                            max: Some(1),
+                                                                        }),
+                                                                        Term::Step(Step {
+                                                                            of: &[
+                                                                                (65, 90),
+                                                                                (97, 122),
+                                                                            ],
+                                                                            min: 0,
+                                                                            max: None,
+                                                                        }),
+                                                                    ]],
+                                                                    min: 0,
+                                                                    max: None,
+                                                                }),
+                                                            ]),
+                                                            ..NONE
+                                                        },
+                                                    ),
+                                                    (
                                                         "resource",
                                                         Shape {
                                                             kinds: Some(&[Kind::String]),
@@ -4400,8 +4657,56 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                             ..NONE
                                                         },
                                                     ),
+                                                    (
+                                                        "run",
+                                                        Shape {
+                                                            kinds: Some(&[Kind::String]),
+                                                            pattern: Some(&[
+                                                                Term::Step(Step {
+                                                                    of: &[(97, 122)],
+                                                                    min: 1,
+                                                                    max: Some(1),
+                                                                }),
+                                                                Term::Step(Step {
+                                                                    of: &[(65, 90), (97, 122)],
+                                                                    min: 0,
+                                                                    max: None,
+                                                                }),
+                                                                Term::Group(Group {
+                                                                    either: &[&[
+                                                                        Term::Step(Step {
+                                                                            of: &[(46, 46)],
+                                                                            min: 1,
+                                                                            max: Some(1),
+                                                                        }),
+                                                                        Term::Step(Step {
+                                                                            of: &[(97, 122)],
+                                                                            min: 1,
+                                                                            max: Some(1),
+                                                                        }),
+                                                                        Term::Step(Step {
+                                                                            of: &[
+                                                                                (65, 90),
+                                                                                (97, 122),
+                                                                            ],
+                                                                            min: 0,
+                                                                            max: None,
+                                                                        }),
+                                                                    ]],
+                                                                    min: 0,
+                                                                    max: None,
+                                                                }),
+                                                            ]),
+                                                            ..NONE
+                                                        },
+                                                    ),
                                                 ],
-                                                closed: Some(&["annotation", "resource"]),
+                                                closed: Some(&[
+                                                    "annotation",
+                                                    "conversation",
+                                                    "resource",
+                                                    "run",
+                                                ]),
                                                 ..NONE
                                             },
                                         ),
@@ -6335,6 +6640,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     Listed::Text("description"),
                                     Listed::Text("annotations"),
                                     Listed::Text("anchored-text"),
+                                    Listed::Text("conversation"),
+                                    Listed::Text("conversation-run"),
                                     Listed::Text("uploaded"),
                                     Listed::Text("added"),
                                     Listed::Text("refuse"),
@@ -6489,9 +6796,11 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                 )],
                                 closed: Some(&[
                                     "annotation",
+                                    "conversation",
                                     "filters",
                                     "query",
                                     "resource",
+                                    "run",
                                     "search",
                                 ]),
                                 ..NONE
@@ -7245,6 +7554,392 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::String]),
             enumeration: Some(&[Listed::Text("client"), Listed::Text("launcher")]),
+            ..NONE
+        },
+    ),
+    (
+        "Conversation",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "title", "turns", "runs"],
+            members: &[
+                ("conversationId", reference("ConversationId")),
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                (
+                    "runs",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("ConversationRun")),
+                        ..NONE
+                    },
+                ),
+                ("title", of(&[Kind::String])),
+                (
+                    "turns",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("ConversationTurn")),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["conversationId", "name", "runs", "title", "turns"]),
+            ..NONE
+        },
+    ),
+    (
+        "ConversationCallToolsCommand",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "runId", "calls"],
+            members: &[
+                ("_userId", reference("UserId")),
+                (
+                    "calls",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("ToolCall")),
+                        ..NONE
+                    },
+                ),
+                ("conversationId", reference("ConversationId")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
+                ("runId", reference("RunId")),
+                (
+                    "said",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "ConversationEndRunCommand",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "runId", "outcome"],
+            members: &[
+                ("_userId", reference("UserId")),
+                ("conversationId", reference("ConversationId")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
+                ("outcome", reference("RunEnd")),
+                (
+                    "reason",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                ("runId", reference("RunId")),
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "ConversationId",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            pattern: Some(&[Term::Step(Step {
+                of: &[(45, 45), (48, 57), (95, 95), (97, 122)],
+                min: 1,
+                max: Some(128),
+            })]),
+            ..NONE
+        },
+    ),
+    (
+        "ConversationNamedPayload",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "name"],
+            members: &[
+                ("conversationId", reference("ConversationId")),
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "ConversationReference",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["kind", "conversationId"],
+            members: &[
+                ("conversationId", reference("ConversationId")),
+                (
+                    "kind",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text("conversation")]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "title",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "ConversationReturnToolCommand",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "runId", "callId", "outcome", "told"],
+            members: &[
+                ("_userId", reference("UserId")),
+                ("callId", reference("CallId")),
+                ("conversationId", reference("ConversationId")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
+                ("outcome", reference("ToolCallOutcome")),
+                ("runId", reference("RunId")),
+                ("told", of(&[Kind::String])),
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "ConversationRun",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &[
+                "runId",
+                "answersTurnId",
+                "given",
+                "shownFromTurnId",
+                "by",
+                "started",
+                "state",
+            ],
+            members: &[
+                ("answersTurnId", reference("TurnId")),
+                ("by", reference("Agent")),
+                ("callsShownFromTurnId", reference("TurnId")),
+                ("ended", of(&[Kind::String])),
+                (
+                    "given",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("ResourceAtChecksum")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "reason",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                ("runId", reference("RunId")),
+                ("shownFromTurnId", reference("TurnId")),
+                ("started", of(&[Kind::String])),
+                ("state", reference("ConversationRunState")),
+            ],
+            closed: Some(&[
+                "answersTurnId",
+                "by",
+                "callsShownFromTurnId",
+                "ended",
+                "given",
+                "instrument",
+                "reason",
+                "runId",
+                "shownFromTurnId",
+                "started",
+                "state",
+            ]),
+            ..NONE
+        },
+    ),
+    (
+        "ConversationRunDetail",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "run", "steps"],
+            members: &[
+                ("conversationId", reference("ConversationId")),
+                ("run", reference("ConversationRun")),
+                (
+                    "steps",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("ToolCallsMade")),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["conversationId", "run", "steps"]),
+            ..NONE
+        },
+    ),
+    (
+        "ConversationRunState",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("open"),
+                Listed::Text("answered"),
+                Listed::Text("failed"),
+                Listed::Text("stopped"),
+            ]),
+            ..NONE
+        },
+    ),
+    (
+        "ConversationStartRunCommand",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &[
+                "conversationId",
+                "runId",
+                "answersTurnId",
+                "givenResourceIds",
+                "shownFromTurnId",
+            ],
+            members: &[
+                ("_userId", reference("UserId")),
+                ("answersTurnId", reference("TurnId")),
+                ("callsShownFromTurnId", reference("TurnId")),
+                ("conversationId", reference("ConversationId")),
+                (
+                    "givenResourceIds",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("ResourceId")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
+                ("runId", reference("RunId")),
+                ("shownFromTurnId", reference("TurnId")),
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "ConversationSummary",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "title", "began", "lastAddedTo", "writers"],
+            members: &[
+                ("began", of(&[Kind::String])),
+                ("conversationId", reference("ConversationId")),
+                ("lastAddedTo", of(&[Kind::String])),
+                ("title", of(&[Kind::String])),
+                (
+                    "writers",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Agent")),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["began", "conversationId", "lastAddedTo", "title", "writers"]),
+            ..NONE
+        },
+    ),
+    (
+        "ConversationTurn",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["turnId", "message", "by", "added"],
+            members: &[
+                ("added", of(&[Kind::String])),
+                ("by", reference("Agent")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
+                ("message", reference("ResourceAtChecksum")),
+                ("priorTurnId", reference("TurnId")),
+                ("runId", reference("RunId")),
+                ("turnId", reference("TurnId")),
+            ],
+            closed: Some(&[
+                "added",
+                "by",
+                "instrument",
+                "message",
+                "priorTurnId",
+                "runId",
+                "turnId",
+            ]),
             ..NONE
         },
     ),
@@ -10808,7 +11503,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "referencedBy",
                     Shape {
                         kinds: Some(&[Kind::Array]),
-                        items: Some(&reference("GetReferencedByResponseReferencedByItem")),
+                        items: Some(&reference("IncomingReference")),
                         ..NONE
                     },
                 ),
@@ -10818,45 +11513,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         kinds: Some(&[Kind::Integer]),
                         minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
-                        ..NONE
-                    },
-                ),
-            ],
-            ..NONE
-        },
-    ),
-    (
-        "GetReferencedByResponseReferencedByItem",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["id", "target"],
-            members: &[
-                ("id", reference("AnnotationId")),
-                (
-                    "resourceName",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        min_length: Some(1),
-                        ..NONE
-                    },
-                ),
-                (
-                    "target",
-                    Shape {
-                        kinds: Some(&[Kind::Object]),
-                        required: &["source", "selector"],
-                        members: &[
-                            (
-                                "selector",
-                                Shape {
-                                    kinds: Some(&[Kind::Object]),
-                                    required: &["exact"],
-                                    members: &[("exact", of(&[Kind::String]))],
-                                    ..NONE
-                                },
-                            ),
-                            ("source", reference("ResourceId")),
-                        ],
                         ..NONE
                     },
                 ),
@@ -10908,6 +11564,29 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     ..NONE
                 },
             )],
+            ..NONE
+        },
+    ),
+    (
+        "GivenTextKind",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("instructions"),
+                Listed::Text("tool-definitions"),
+            ]),
+            ..NONE
+        },
+    ),
+    (
+        "GivenTextUpload",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["madeAs", "file"],
+            members: &[
+                ("file", reference("Binary")),
+                ("madeAs", reference("GivenTextKind")),
+            ],
             ..NONE
         },
     ),
@@ -11659,6 +12338,21 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::String]),
             min_length: Some(1),
+            ..NONE
+        },
+    ),
+    (
+        "IncomingReference",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            one_of: &[
+                reference("AnnotationReference"),
+                reference("ConversationReference"),
+            ],
+            discriminator: Some(Discriminator {
+                property: "kind",
+                mapping: &[("annotation", 0), ("conversation", 1)],
+            }),
             ..NONE
         },
     ),
@@ -15628,6 +16322,51 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "ListConversationsResponse",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversations", "total", "offset", "limit"],
+            members: &[
+                (
+                    "conversations",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("ConversationSummary")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "limit",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                (
+                    "offset",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                (
+                    "total",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+            ],
+            ..NONE
+        },
+    ),
+    (
         "ListResourcesResponse",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -15856,6 +16595,18 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 },
             )],
             closed: Some(&["services"]),
+            ..NONE
+        },
+    ),
+    (
+        "MadeAs",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("message"),
+                Listed::Text("instructions"),
+                Listed::Text("tool-definitions"),
+            ]),
             ..NONE
         },
     ),
@@ -16269,6 +17020,35 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::Object]),
             one_of: &[reference("MarkJobDone"), reference("JobDeclined")],
+            ..NONE
+        },
+    ),
+    (
+        "MarkNameConversationCommand",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "name"],
+            members: &[
+                ("_userId", reference("UserId")),
+                ("conversationId", reference("ConversationId")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+            ],
             ..NONE
         },
     ),
@@ -17116,6 +17896,29 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "MessageUpload",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["name", "file", "format"],
+            members: &[
+                ("file", reference("Binary")),
+                ("format", of(&[Kind::String])),
+                ("instrument", of(&[Kind::String])),
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                ("priorTurnId", reference("TurnId")),
+                ("runId", reference("RunId")),
+            ],
+            ..NONE
+        },
+    ),
+    (
         "Metadata",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -17587,6 +18390,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("browse:profiles-requested"),
                 Listed::Text("browse:kb-requested"),
                 Listed::Text("browse:directory-requested"),
+                Listed::Text("browse:conversations-requested"),
                 Listed::Text("frame:add-entity-type"),
                 Listed::Text("frame:add-tag-schema"),
                 Listed::Text("gather:requested"),
@@ -17600,12 +18404,17 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("job:limits-requested"),
                 Listed::Text("job:cancel-requested"),
                 Listed::Text("job:claim"),
+                Listed::Text("conversation:start-run"),
+                Listed::Text("conversation:call-tools"),
+                Listed::Text("conversation:return-tool"),
+                Listed::Text("conversation:end-run"),
                 Listed::Text("mark:create-request"),
                 Listed::Text("mark:commit"),
                 Listed::Text("mark:delete"),
                 Listed::Text("mark:archive"),
                 Listed::Text("mark:unarchive"),
                 Listed::Text("mark:update-entity-types"),
+                Listed::Text("mark:name-conversation"),
                 Listed::Text("match:search-requested"),
                 Listed::Text("match:resources-requested"),
                 Listed::Text("match:limits-requested"),
@@ -17617,6 +18426,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("yield:clone-create"),
                 Listed::Text("yield:clone-resource-requested"),
                 Listed::Text("yield:clone-token-requested"),
+                Listed::Text("yield:add-turn"),
             ]),
             ..NONE
         },
@@ -19257,6 +20067,19 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "ResourceAtChecksum",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["resourceId", "contentChecksum"],
+            members: &[
+                ("contentChecksum", of(&[Kind::String])),
+                ("resourceId", reference("ResourceId")),
+            ],
+            closed: Some(&["contentChecksum", "resourceId"]),
+            ..NONE
+        },
+    ),
+    (
         "ResourceClonedPayload",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -19350,6 +20173,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("isDraft", of(&[Kind::Boolean])),
                 ("jobId", reference("JobId")),
                 ("language", of(&[Kind::String])),
+                ("madeAs", reference("MadeAs")),
                 ("name", of(&[Kind::String])),
                 ("originatedFrom", reference("ResourceOrigin")),
                 ("storageUri", of(&[Kind::String])),
@@ -19461,6 +20285,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("license", of(&[Kind::String])),
+                ("madeAs", reference("MadeAs")),
                 ("name", of(&[Kind::String])),
                 ("originatedFrom", reference("ResourceOrigin")),
                 (
@@ -20491,6 +21316,47 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "RunEnd",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[Listed::Text("failed"), Listed::Text("stopped")]),
+            ..NONE
+        },
+    ),
+    (
+        "RunEndedPayload",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "runId", "outcome"],
+            members: &[
+                ("conversationId", reference("ConversationId")),
+                ("outcome", reference("RunEnd")),
+                (
+                    "reason",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                ("runId", reference("RunId")),
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "RunId",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            pattern: Some(&[Term::Step(Step {
+                of: &[(45, 45), (48, 57), (65, 90), (95, 95), (97, 122)],
+                min: 1,
+                max: Some(128),
+            })]),
+            ..NONE
+        },
+    ),
+    (
         "RunInstance",
         Shape {
             kinds: Some(&[Kind::String]),
@@ -20533,6 +21399,35 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("weaver"),
                 Listed::Text("worker"),
             ]),
+            ..NONE
+        },
+    ),
+    (
+        "RunStartedPayload",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &[
+                "conversationId",
+                "runId",
+                "answersTurnId",
+                "given",
+                "shownFromTurnId",
+            ],
+            members: &[
+                ("answersTurnId", reference("TurnId")),
+                ("callsShownFromTurnId", reference("TurnId")),
+                ("conversationId", reference("ConversationId")),
+                (
+                    "given",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("ResourceAtChecksum")),
+                        ..NONE
+                    },
+                ),
+                ("runId", reference("RunId")),
+                ("shownFromTurnId", reference("TurnId")),
+            ],
             ..NONE
         },
     ),
@@ -23902,6 +24797,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("audio/webm"),
                 Listed::Text("audio/aac"),
                 Listed::Text("audio/flac"),
+                Listed::Text("audio/mp4"),
                 Listed::Text("text/javascript"),
                 Listed::Text("application/javascript"),
                 Listed::Text("text/x-typescript"),
@@ -24354,6 +25250,220 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "ToolArgument",
+        Shape {
+            items: Some(&reference("ToolArgument")),
+            values: Some(&reference("ToolArgument")),
+            not_all: &[
+                &["token"],
+                &["cloneToken"],
+                &["accessToken"],
+                &["access_token"],
+                &["refreshToken"],
+                &["refresh_token"],
+                &["apiKey"],
+                &["api_key"],
+                &["clientSecret"],
+                &["client_secret"],
+                &["secret"],
+                &["password"],
+                &["authorization"],
+                &["Authorization"],
+                &["x-api-key"],
+                &["x-goog-api-key"],
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "ToolArguments",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            values: Some(&reference("ToolArgument")),
+            not_all: &[
+                &["token"],
+                &["cloneToken"],
+                &["accessToken"],
+                &["access_token"],
+                &["refreshToken"],
+                &["refresh_token"],
+                &["apiKey"],
+                &["api_key"],
+                &["clientSecret"],
+                &["client_secret"],
+                &["secret"],
+                &["password"],
+                &["authorization"],
+                &["Authorization"],
+                &["x-api-key"],
+                &["x-goog-api-key"],
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "ToolCall",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["callId", "tool", "arguments"],
+            members: &[
+                ("arguments", reference("ToolArguments")),
+                ("callId", reference("CallId")),
+                (
+                    "tool",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["arguments", "callId", "tool"]),
+            ..NONE
+        },
+    ),
+    (
+        "ToolCallMade",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["callId", "tool", "arguments"],
+            members: &[
+                ("arguments", reference("ToolArguments")),
+                ("callId", reference("CallId")),
+                ("result", reference("ToolCallResult")),
+                (
+                    "tool",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["arguments", "callId", "result", "tool"]),
+            ..NONE
+        },
+    ),
+    (
+        "ToolCallOutcome",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("returned"),
+                Listed::Text("failed"),
+                Listed::Text("declined"),
+            ]),
+            ..NONE
+        },
+    ),
+    (
+        "ToolCallResult",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["outcome", "told", "by", "returned"],
+            members: &[
+                ("by", reference("Agent")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
+                ("outcome", reference("ToolCallOutcome")),
+                ("returned", of(&[Kind::String])),
+                ("told", of(&[Kind::String])),
+            ],
+            closed: Some(&["by", "instrument", "outcome", "returned", "told"]),
+            ..NONE
+        },
+    ),
+    (
+        "ToolCallsMade",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["calls", "by", "called"],
+            members: &[
+                ("by", reference("Agent")),
+                ("called", of(&[Kind::String])),
+                (
+                    "calls",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("ToolCallMade")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "said",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["by", "called", "calls", "instrument", "said"]),
+            ..NONE
+        },
+    ),
+    (
+        "ToolReturnedPayload",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "runId", "callId", "outcome", "told"],
+            members: &[
+                ("callId", reference("CallId")),
+                ("conversationId", reference("ConversationId")),
+                ("outcome", reference("ToolCallOutcome")),
+                ("runId", reference("RunId")),
+                ("told", of(&[Kind::String])),
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "ToolsCalledPayload",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "runId", "calls"],
+            members: &[
+                (
+                    "calls",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("ToolCall")),
+                        ..NONE
+                    },
+                ),
+                ("conversationId", reference("ConversationId")),
+                ("runId", reference("RunId")),
+                (
+                    "said",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+            ],
+            ..NONE
+        },
+    ),
+    (
         "TraceCarrier",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -24377,6 +25487,33 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
             ],
             closed: Some(&["traceparent", "tracestate"]),
+            ..NONE
+        },
+    ),
+    (
+        "TurnAddedPayload",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "turnId", "message"],
+            members: &[
+                ("conversationId", reference("ConversationId")),
+                ("message", reference("ResourceAtChecksum")),
+                ("priorTurnId", reference("TurnId")),
+                ("runId", reference("RunId")),
+                ("turnId", reference("TurnId")),
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "TurnId",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            pattern: Some(&[Term::Step(Step {
+                of: &[(45, 45), (48, 57), (65, 90), (95, 95), (97, 122)],
+                min: 1,
+                max: Some(128),
+            })]),
             ..NONE
         },
     ),
@@ -24444,6 +25581,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("yield:cloned"),
                 Listed::Text("yield:updated"),
                 Listed::Text("yield:moved"),
+                Listed::Text("yield:turn-added"),
                 Listed::Text("yield:create"),
                 Listed::Text("yield:clone-persist"),
                 Listed::Text("yield:update"),
@@ -24463,6 +25601,10 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("yield:clone-resource-failed"),
                 Listed::Text("yield:clone-created"),
                 Listed::Text("yield:clone-create-failed"),
+                Listed::Text("yield:add-turn"),
+                Listed::Text("yield:add-turn-ok"),
+                Listed::Text("yield:add-turn-failed"),
+                Listed::Text("mark:conversation-named"),
                 Listed::Text("mark:create-request"),
                 Listed::Text("mark:delete"),
                 Listed::Text("mark:update-body"),
@@ -24482,6 +25624,9 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("mark:unarchive-failed"),
                 Listed::Text("mark:update-entity-types-ok"),
                 Listed::Text("mark:update-entity-types-failed"),
+                Listed::Text("mark:name-conversation"),
+                Listed::Text("mark:name-conversation-ok"),
+                Listed::Text("mark:name-conversation-failed"),
                 Listed::Text("mark:body-update-failed"),
                 Listed::Text("mark:requested"),
                 Listed::Text("mark:submit"),
@@ -24560,6 +25705,9 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("browse:directory-requested"),
                 Listed::Text("browse:directory-result"),
                 Listed::Text("browse:directory-failed"),
+                Listed::Text("browse:conversations-requested"),
+                Listed::Text("browse:conversations-result"),
+                Listed::Text("browse:conversations-failed"),
                 Listed::Text("browse:click"),
                 Listed::Text("browse:resource-open"),
                 Listed::Text("browse:resource-viewed"),
@@ -24604,6 +25752,22 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("job:claim-failed"),
                 Listed::Text("job:cancel-ok"),
                 Listed::Text("job:cancel-failed"),
+                Listed::Text("conversation:run-started"),
+                Listed::Text("conversation:tools-called"),
+                Listed::Text("conversation:tool-returned"),
+                Listed::Text("conversation:run-ended"),
+                Listed::Text("conversation:start-run"),
+                Listed::Text("conversation:start-run-ok"),
+                Listed::Text("conversation:start-run-failed"),
+                Listed::Text("conversation:call-tools"),
+                Listed::Text("conversation:call-tools-ok"),
+                Listed::Text("conversation:call-tools-failed"),
+                Listed::Text("conversation:return-tool"),
+                Listed::Text("conversation:return-tool-ok"),
+                Listed::Text("conversation:return-tool-failed"),
+                Listed::Text("conversation:end-run"),
+                Listed::Text("conversation:end-run-ok"),
+                Listed::Text("conversation:end-run-failed"),
                 Listed::Text("weave:applied"),
                 Listed::Text("smelt:settled"),
                 Listed::Text("weave:rebuild"),
@@ -25057,12 +26221,22 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     kinds: Some(&[Kind::Object]),
                                     required: &[
                                         "resourcesChecked",
+                                        "conversationsChecked",
                                         "divergent",
                                         "healed",
                                         "healFailures",
                                         "orphaned",
                                     ],
                                     members: &[
+                                        (
+                                            "conversationsChecked",
+                                            Shape {
+                                                kinds: Some(&[Kind::Integer]),
+                                                minimum: Some(0.0),
+                                                maximum: Some(9007199254740991.0),
+                                                ..NONE
+                                            },
+                                        ),
                                         (
                                             "divergent",
                                             Shape {
@@ -25110,6 +26284,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                         ),
                                     ],
                                     closed: Some(&[
+                                        "conversationsChecked",
                                         "divergent",
                                         "healFailures",
                                         "healed",
@@ -25613,6 +26788,31 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
             ],
             closed: Some(&["ledger", "queue"]),
+            ..NONE
+        },
+    ),
+    (
+        "YieldAddTurnCommand",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["conversationId", "turnId", "resourceId"],
+            members: &[
+                ("_userId", reference("UserId")),
+                ("conversationId", reference("ConversationId")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
+                ("priorTurnId", reference("TurnId")),
+                ("resourceId", reference("ResourceId")),
+                ("runId", reference("RunId")),
+                ("turnId", reference("TurnId")),
+            ],
             ..NONE
         },
     ),

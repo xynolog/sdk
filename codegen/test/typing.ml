@@ -373,6 +373,34 @@ let cases =
                    [ ("list", Author.schema ~type_:[ Array ] ()) ]
                    open_ );
              ]));
+    case "any value, held to what its schema says of an item and a member"
+      (fun () ->
+        let itself = Author.schema ~ref_:(r "./U.json") () in
+        let typing =
+          Typing.make
+            (definitions
+               [
+                 ( "U",
+                   Author.schema
+                     ~type_:[ Object; Array; String; Number; Boolean; Null ]
+                     ~items:itself ~additional_properties:itself () );
+               ])
+            ~roots:[ "U" ] ~identifiers:[] ~value_docs:[]
+        in
+        check "is a type of its own" true
+          ((typing.find "U").form = Typing.Alias Any);
+        check "holds a value of another" true (Typing.holds_another typing "U"));
+    case "a value of some types and not every one is refused"
+      (refused "a schema of several types the generator does not know"
+         (fun () ->
+           typed
+             [
+               ( "U",
+                 Author.schema
+                   ~type_:[ String; Number; Boolean ]
+                   ~items:(Author.schema ~type_:[ String ] ())
+                   () );
+             ]));
     case "typings joined declare each schema as the typing that declares it"
       (fun () ->
         let typing schemas =

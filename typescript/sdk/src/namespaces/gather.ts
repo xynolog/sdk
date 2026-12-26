@@ -106,8 +106,8 @@ export class Gather implements GatherNamespace {
   }
 
   /**
-   * A page of the annotations elsewhere that refer to a resource — a live
-   * query, kept per resource and set of filters: the page they state, and
+   * A page of what refers to a resource, each an annotation elsewhere or a
+   * conversation the resource is part of, as its `kind` says — a live query, kept per resource and set of filters: the page they state, and
    * the Librarian's own where they state none. The answer's `total` counts
    * them all. Subscribing acquires the resource's scope.
    */

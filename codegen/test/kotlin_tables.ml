@@ -211,8 +211,7 @@ let held name kind : Refresh.trigger =
         {
           when_ = None;
           reach = Held;
-          resource = None;
-          annotation = None;
+          names = List.map (fun (word, _) -> (word, None)) Refresh.named;
           carries = None;
           refetches = [];
           writes = [];

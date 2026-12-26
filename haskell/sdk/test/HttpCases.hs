@@ -61,6 +61,7 @@ import Xynolog.Identity qualified as Principal
 import Xynolog.Internal.Generated.BusLogLine (BusPart (..))
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentSizeBytes)
 import Xynolog.Internal.Generated.TelemetryNames (spanBusEmit, spanBusRecv, spanContentPut, telemetryChannel)
+import Xynolog.Internal.Http (PathId (..), filledPath)
 import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Registry.Identity qualified as Identity
 import Xynolog.Retry qualified as Retry
@@ -140,27 +141,38 @@ withBusLogs live work = do
         (map (Bytes.isInfixOf tracePart) propagatedEmits == [True])
       -- A content line's payload names what it reads or uploads, and nothing
       -- else: a GET the resource, the checksum it is read by and which read it
-      -- is; a PUT the upload's name, or the resource it adds a file to and what
-      -- for, its format, storage URI and, when each of its files states one, size.
+      -- is, or the conversation, and the run of it; a PUT the upload's name, or
+      -- the resource it adds a file to and what for, its format and storage URI,
+      -- or a message's turn, name and format, or which given text it is and its
+      -- format; and, when each of its files states one, its size.
       let payloadOf line = case eitherDecodeStrict' (Bytes.drop 1 (snd (Bytes.breakSubstring " {" line))) of
             Right (Object fields) -> fields
             _ -> error "a content line has no JSON object payload"
           contentPayloads op = [payloadOf line | line <- linesSeen, Bytes.isPrefixOf (encodeUtf8 (busLineHead op "content")) line]
           named = Set.fromList . map Key.fromText
-          asked fields = and [value == (if key == "checksum" then String askedChecksum else Bool True) | (key, value) <- KM.toList fields, key /= "resourceId"]
-          readKinds = [named ["resourceId"], named ["resourceId", "checksum"], named ["resourceId", "stream"], named ["resourceId", "checksum", "stream"], named ["resourceId", "graph"], named ["resourceId", "annotations"], named ["resourceId", "anchoredText"]]
-          uploads = [named ["name", "format", "storageUri"], named ["name", "format", "storageUri", "sizeBytes"], named ["resourceId", "rel", "format", "storageUri"], named ["resourceId", "rel", "format", "storageUri", "sizeBytes"]]
+          asked fields = and [value == (if key == "checksum" then String askedChecksum else Bool True) | (key, value) <- KM.toList fields, key `notElem` ["resourceId", "conversationId", "runId"]]
+          readKinds = [named ["resourceId"], named ["resourceId", "checksum"], named ["resourceId", "stream"], named ["resourceId", "checksum", "stream"], named ["resourceId", "graph"], named ["resourceId", "annotations"], named ["resourceId", "anchoredText"], named ["conversationId"], named ["conversationId", "runId"]]
+          uploads = concat [[named members, named ("sizeBytes" : members)] | members <- [["name", "format", "storageUri"], ["resourceId", "rel", "format", "storageUri"], ["conversationId", "turnId", "name", "format"], ["madeAs", "format"]]]
           gets = contentPayloads ServiceTelemetryLogLinesBusOpsItemGET
           puts = contentPayloads ServiceTelemetryLogLinesBusOpsItemPUT
       require
-        ("the GET lines are not each read's resource, its checksum and which read it is: " ++ show gets)
+        ("the GET lines are not each read's resource, its checksum and which read it is, or its conversation and run: " ++ show gets)
         (Set.fromList (map (Set.fromList . KM.keys) gets) == Set.fromList readKinds && all asked gets)
       require
-        ("the PUT lines are not each upload's name or resource and role, format, storage URI and stated size: " ++ show puts)
+        ("the PUT lines are not what each upload is of, its format, where it goes and its stated size: " ++ show puts)
         (Set.fromList (map (Set.fromList . KM.keys) puts) == Set.fromList uploads)
       require
         "the PUT line of an upload of several files does not state their size together"
         (any ((== Just (toJSON severalSize)) . KM.lookup "sizeBytes") puts)
+      let captionSize = Bytes.length captionBytes
+      forM_
+        [ (gets, KM.fromList ["conversationId" .= String "c-1"]),
+          (gets, KM.fromList ["conversationId" .= String "c-1", "runId" .= String "run-1"]),
+          (puts, KM.fromList ["conversationId" .= String "c-1", "turnId" .= String "t-2", "name" .= String "said λ\".md", "format" .= String "text/markdown", "sizeBytes" .= captionSize]),
+          (puts, KM.fromList ["madeAs" .= String "instructions", "format" .= String "text/plain", "sizeBytes" .= captionSize]),
+          (puts, KM.fromList ["madeAs" .= String "tool-definitions", "format" .= String "application/json", "sizeBytes" .= captionSize])
+        ]
+        $ \(written, line) -> require ("no content line of a conversation says " ++ show line) (line `elem` written)
       -- A line made in a recorded span shows that span's trace.
       written <- readIORef live
       require "no bus log line was held to a live span's trace" (not (null written))
@@ -224,7 +236,11 @@ openings what opened released expected = do
 
 -- | The size each upload an action makes states in its span.
 withSpanSizes :: IO result -> IO (result, [Maybe Attribute])
-withSpanSizes uploads = do
+withSpanSizes uploads = fmap (map (\hot -> lookupAttribute (hotAttributes hot) attributeContentSizeBytes) . filter ((== spanContentPut) . hotName)) <$> withSpans uploads
+
+-- | Each span an action ends.
+withSpans :: IO result -> IO (result, [SpanHot])
+withSpans action = do
   spans <- newIORef []
   let recording =
         SpanProcessor
@@ -235,9 +251,8 @@ withSpanSizes uploads = do
           }
   ambient <- Trace.getGlobalTracerProvider
   recorder <- Trace.createTracerProvider [recording] Trace.emptyTracerProviderOptions
-  result <- bracket_ (Trace.setGlobalTracerProvider recorder) (Trace.setGlobalTracerProvider ambient) uploads
-  puts <- filter ((== spanContentPut) . hotName) <$> readIORef spans
-  pure (result, map (\hot -> lookupAttribute (hotAttributes hot) attributeContentSizeBytes) puts)
+  result <- bracket_ (Trace.setGlobalTracerProvider recorder) (Trace.setGlobalTracerProvider ambient) action
+  (,) result <$> readIORef spans
 
 -- | A part of a form the peer was sent: its name, its file's name and media type when it is a file's, and its bytes.
 data Part = Part {partName :: Text, partFile :: Maybe (Text, Text), partBytes :: Bytes.ByteString} deriving (Eq, Show)
@@ -284,6 +299,7 @@ httpCases root protocol samples = do
   document <- ProtocolData.openapi protocol
   let reading = field "paths" document >>= field (Key.fromText (Routes.routePath Routes.GetResourceRepresentation)) >>= field "get"
       queries = [name | parameter <- foldMap (values "parameters") reading, field "in" parameter == Just (String "query"), Just (String name) <- [field "name" parameter]]
+  pathCases document
   reached <- newIORef "the client's opening"
   live <- newIORef []
   result <- timeout 60000000 $ withBusLogs live $ withPeer root protocol fixtures reached $ \peer -> do
@@ -895,6 +911,7 @@ httpCases root protocol samples = do
           closedFile "a held file found resized"
           removeFile heldPath
           severalFileCases peer client queries fixtures supplied renewals clock waits
+          conversationCases peer client fixtures supplied renewals clock waits
           malformed <- either (ioError . userError) pure (mkResourceId "malformed")
           malformedAnswer <- try (Content.getResourceGraph contents malformed) :: IO (Either TransportError GetResourceResponse)
           require "malformed HTTP JSON was accepted" (either ((== Code.TransportError) . transportErrorCode) (const False) malformedAnswer)
@@ -920,6 +937,24 @@ httpCases root protocol samples = do
       credentialCases peer (options pool) supplied renewals clock waits
       recoveryCases peer (options pool) clock waits
       pure ()
+
+-- | Each parameter the gateway's paths name is one an id fills, and one no id is given for is never left out.
+pathCases :: Value -> IO ()
+pathCases document = do
+  let every = [OfResource (identified (mkResourceId "r1")), OfConversation (identified (mkConversationId "c-1")), OfTurn (identified (mkTurnId "t-2")), OfRun (identified (mkRunId "run-1"))]
+      paths = case field "paths" document of
+        Just (Object stated) -> map Key.toText (KM.keys stated)
+        _ -> error "the OpenAPI document has no paths"
+  forM_ paths $ \path ->
+    require
+      ("the gateway's path " ++ Text.unpack path ++ " names a parameter no id fills: " ++ show (filledPath path every))
+      (either (const False) (not . Text.any (`elem` ['{', '}'])) (filledPath path every))
+  require
+    "a message's path is not its conversation and its turn"
+    (filledPath (Routes.routePath Routes.UploadMessage) every == Right "/conversations/c-1/turns/t-2")
+  require
+    "a path was filled without an id it names"
+    (filledPath (Routes.routePath Routes.UploadMessage) [OfConversation (identified (mkConversationId "c-1"))] == Left "HTTP path parameter was not supplied: turnId")
 
 -- | An upload that states every member the request has but further files.
 everyMember :: PutBinaryRequest
@@ -975,28 +1010,27 @@ everyMemberForm =
 severalFileCases :: Peer -> Client.Client -> [Text] -> Map.Map Text Value -> TVar (Maybe Text) -> IORef [Text] -> TVar Integer -> TVar (Set.Set Integer) -> IO ()
 severalFileCases peer client queries fixtures supplied renewals clock waits = do
   reach peer "an upload of several files"
-  (((whole, unstated), sent), sizes) <- withSpanSizes $ sending $ do
+  (((whole, unstated), sent), sizes) <- withSpanSizes $ withUploads peer $ do
     stated <- reporting (Content.putBinary contents (bringing (Just [sketch, caption])))
     (,) stated <$> reporting (Content.putBinary contents (bringing (Just [sketch {putRepresentationRequestFile = Produced Nothing (openingOf sketchBytes)}, caption])))
   let created = fromFixture "CreateResourceResponse"
       made = createResourceResponseResourceId created
       everyPart upload = sentMembers upload == statedMembers everyMemberForm
-      files upload = [(partName part, named) | part <- partsOf upload, Just named <- [partFile part]]
       everyFile = [("file", ("upload λ%22.txt", "text/plain")), ("representation", ("sketch.drawing", "application/vnd.apple.drawing")), ("representation", ("caption.txt", "text/plain"))]
   require "an upload of several files returned another resource" (fst whole == created && fst unstated == created)
   require ("the parts of an upload of several files are not its members and its files' bytes: " ++ show (map sentMembers sent)) (length sent == 2 && all everyPart sent)
-  require ("an upload's files were not sent in order, each with its name and media type: " ++ show (map files sent)) (all ((== everyFile) . files) sent)
+  require ("an upload's files were not sent in order, each with its name and media type: " ++ show (map filesOf sent)) (all ((== everyFile) . filesOf) sent)
   require "an upload stated a length without one from each file, or none with one from each" (map (field "sized") sent == [Just (Bool True), Just (Bool False)])
   require ("an upload of several files did not report them as one count: " ++ show (snd whole)) (reportsAll (Just severalSize) severalSize made (snd whole))
   require ("an upload one of whose files states no length stated a total: " ++ show (snd unstated)) (reportsAll Nothing severalSize made (snd unstated))
   require ("an upload's span did not state its files' size together: " ++ show sizes) (sizes == [Just (toAttribute (fromInteger severalSize :: Int64)), Nothing])
   forM_ [Nothing, Just []] $ \none -> do
-    ((), alone) <- sending (void (Content.putBinary contents (bringing none) (const (pure ()))))
+    ((), alone) <- withUploads peer (void (Content.putBinary contents (bringing none) (const (pure ()))))
     require
       "an upload without further files was not sent as its one file and the text of its other members"
       (map sentMembers alone == [statedMembers everyMemberForm {resourceUploadRepresentation = Nothing, resourceUploadRepresentationFields = Nothing}])
   forM_ [(Nothing, Nothing), (Just [], Just "[]")] $ \(given, stated) -> do
-    ((), said) <- sending (void (Content.putBinary contents (bringing Nothing) {putBinaryRequestInstrument = given} (const (pure ()))))
+    ((), said) <- withUploads peer (void (Content.putBinary contents (bringing Nothing) {putBinaryRequestInstrument = given} (const (pure ()))))
     require
       ("an upload given the instrument " ++ show given ++ " did not state what it was given: " ++ show (map sentMembers said))
       (map sentMembers said == [statedMembers everyMemberForm {resourceUploadRepresentation = Nothing, resourceUploadRepresentationFields = Nothing, resourceUploadInstrument = stated}])
@@ -1008,7 +1042,7 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
       ofFiles sources = case sources of
         first : rest -> (bringing (Just (zipWith (\file source -> file {putRepresentationRequestFile = source}) [sketch, caption] rest))) {putBinaryRequestFile = first}
         [] -> error "an upload of no files"
-  ((_, repeatedNotices), repeated) <- sending (retried (reporting (Content.putBinary contents (ofFiles countedFiles))))
+  ((_, repeatedNotices), repeated) <- withUploads peer (retried clock waits (reporting (Content.putBinary contents (ofFiles countedFiles))))
   forM_ counts $ \(opened, released) -> openings "a file of an upload sent twice" opened released 2
   require "an upload of several files was not sent whole each time, under one key" (length repeated == 2 && all everyPart repeated && Set.size (Set.fromList (map (field "key") repeated)) == 1)
   require ("an upload of several files did not report one count across its sendings: " ++ show repeatedNotices) (reportsAll (Just severalSize) severalSize made repeatedNotices)
@@ -1051,7 +1085,7 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
   renewedBefore <- readIORef renewals
   atomically (writeTVar supplied (Just "renew-representation"))
   postControl peer "/test/config" (object ["uploadStatuses" .= ([503] :: [Int])])
-  ((added, addedNotices), adding) <- sending (retried (reporting (Content.putRepresentation contents identity caption {putRepresentationRequestFile = counted opened released (Content.byteSourceOf captionBytes)})))
+  ((added, addedNotices), adding) <- withUploads peer (retried clock waits (reporting (Content.putRepresentation contents identity caption {putRepresentationRequestFile = counted opened released (Content.byteSourceOf captionBytes)})))
   let captionSize = toInteger (Bytes.length captionBytes)
       captionForm =
         RepresentationUpload
@@ -1069,8 +1103,8 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
   require "an added file was not sent to its resource" (map (field "path") adding == replicate 3 (Just (String "/resources/added_to-1/representations")))
   require "an added file's sendings were not under one key" (Set.size (Set.fromList (map (field "key") adding)) == 1 && all ((/= Just Null) . field "key") adding)
   require ("an added file's parts are not its members and its bytes: " ++ show (map sentMembers adding)) (all ((== statedMembers captionForm) . sentMembers) adding)
-  require "an added file was not sent with its name and media type" (all ((== [("file", ("caption.txt", "text/plain"))]) . files) adding)
-  (_, unspoken) <- sending (Content.putRepresentation contents identity sketch (const (pure ())))
+  require "an added file was not sent with its name and media type" (all ((== [("file", ("caption.txt", "text/plain"))]) . filesOf) adding)
+  (_, unspoken) <- withUploads peer (Content.putRepresentation contents identity sketch (const (pure ())))
   require
     ("an added file did not state its own instrument, or stated a language it was not given: " ++ show (map sentMembers unspoken))
     (map sentMembers unspoken == [statedMembers captionForm {representationUploadFormat = "application/vnd.apple.drawing", representationUploadRel = AddedRepresentationRoleSource, representationUploadStorageUri = "file://uploads/sketch.drawing", representationUploadLanguage = Nothing, representationUploadInstrument = Just "[{\"name\":\"Apple Pencil\"}]", representationUploadFile = Binary sketchBytes}])
@@ -1084,7 +1118,7 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
       ("an added file's", void (Content.putRepresentation contents identity sketch {putRepresentationRequestInstrument = immense} (const (pure ()))))
     ]
     $ \(whose, uploading) -> do
-      (outcome, reached) <- sending (try uploading)
+      (outcome, reached) <- withUploads peer (try uploading)
       require
         (whose ++ " instrument with a setting past the greatest double was not refused before it was sent: " ++ show (outcome, length reached))
         (outcome == Left (TransportError Code.TransportError "1e+400 is no JSON number" Nothing Nothing) && null reached)
@@ -1101,14 +1135,14 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
         ]
       going = [caption {putRepresentationRequestStorageUri = storageUri} | (storageUri, _) <- named]
       under part = [(part, (filename, "text/plain")) | (_, filename) <- named]
-  ((), together) <- sending (void (Content.putBinary contents (bringing (Just going)) (const (pure ()))))
+  ((), together) <- withUploads peer (void (Content.putBinary contents (bringing (Just going)) (const (pure ()))))
   require
-    ("an upload's further files were not each named, on one line, by the last segment of where they go: " ++ show (map files together))
-    (map (drop 1 . files) together == [under "representation"])
-  ((), apart) <- sending (forM_ going (\file -> Content.putRepresentation contents identity file (const (pure ()))))
+    ("an upload's further files were not each named, on one line, by the last segment of where they go: " ++ show (map filesOf together))
+    (map (drop 1 . filesOf) together == [under "representation"])
+  ((), apart) <- withUploads peer (forM_ going (\file -> Content.putRepresentation contents identity file (const (pure ()))))
   require
-    ("an added file was not named, on one line, by the last segment of where it goes: " ++ show (map files apart))
-    (map files apart == map pure (under "file"))
+    ("an added file was not named, on one line, by the last segment of where it goes: " ++ show (map filesOf apart))
+    (map filesOf apart == map pure (under "file"))
 
   reach peer "reads by checksum"
   forM_ [Nothing, Just askedChecksum] $ \checksum -> do
@@ -1144,24 +1178,150 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
           putRepresentationRequestInstrument = Nothing
         }
     bringing further = everyMember {putBinaryRequestRepresentations = further}
-    -- An upload's answer, and what it reported.
-    reporting upload = do
-      heard <- newIORef []
-      answer <- upload (\notice -> modifyIORef' heard (++ [notice]))
-      (,) answer <$> readIORef heard
-    -- What an action gives, and each upload the peer was sent meanwhile.
-    sending action = do
-      before <- length . values "uploads" <$> readState peer
-      result <- action
-      (,) result . drop before . values "uploads" <$> readState peer
-    -- An upload whose first sending is to be made again, once the clock has passed its pause.
-    retried action = do
-      began <- readTVarIO clock
-      let due = began + Timing.requestRetryPauseMs * 1000000
-      withAsync action $ \uploading -> do
-        race (waitForDeadline waits due) (void (wait uploading)) >>= either pure (const (ioError (userError "an upload to be sent again was sent once")))
-        atomically (writeTVar clock due)
-        wait uploading
+
+-- | An upload's answer, and what it reported.
+reporting :: ((UploadProgress -> IO ()) -> IO answer) -> IO (answer, [UploadProgress])
+reporting upload = do
+  heard <- newIORef []
+  answer <- upload (\notice -> modifyIORef' heard (++ [notice]))
+  (,) answer <$> readIORef heard
+
+-- | What an action gives, and each upload the peer was sent meanwhile.
+withUploads :: Peer -> IO result -> IO (result, [Value])
+withUploads peer action = do
+  before <- length . values "uploads" <$> readState peer
+  result <- action
+  (,) result . drop before . values "uploads" <$> readState peer
+
+-- | An upload whose first sending is to be made again, once the clock has passed its pause.
+retried :: TVar Integer -> TVar (Set.Set Integer) -> IO result -> IO result
+retried clock waits action = do
+  began <- readTVarIO clock
+  let due = began + Timing.requestRetryPauseMs * 1000000
+  withAsync action $ \uploading -> do
+    race (waitForDeadline waits due) (void (wait uploading)) >>= either pure (const (ioError (userError "an upload to be sent again was sent once")))
+    atomically (writeTVar clock due)
+    wait uploading
+
+-- | Each file of a form the peer was sent: its part's name, and the file's own with its media type.
+filesOf :: Value -> [(Text, (Text, Text))]
+filesOf upload = [(partName part, named) | part <- partsOf upload, Just named <- [partFile part]]
+
+-- | A message that states every member its request has.
+everyMessage :: PutMessageRequest
+everyMessage =
+  PutMessageRequest
+    { putMessageRequestName = "said λ\".md",
+      putMessageRequestFile = Content.byteSourceOf captionBytes,
+      putMessageRequestFormat = "text/markdown",
+      putMessageRequestPriorTurnId = Just (identified (mkTurnId "t-1")),
+      putMessageRequestRunId = Just (identified (mkRunId "run-1")),
+      putMessageRequestInstrument = Just [Instrument {instrumentName = "gemma3:27b", instrumentProvider = Just "ollama", instrumentVersion = Nothing, instrumentSettings = Nothing}]
+    }
+
+-- | The form of 'everyMessage': each member as its text, and its file as its bytes.
+everyMessageForm :: MessageUpload
+everyMessageForm =
+  MessageUpload
+    { messageUploadName = "said λ\".md",
+      messageUploadFile = Binary captionBytes,
+      messageUploadFormat = "text/markdown",
+      messageUploadPriorTurnId = Just (identified (mkTurnId "t-1")),
+      messageUploadRunId = Just (identified (mkRunId "run-1")),
+      messageUploadInstrument = Just "[{\"name\":\"gemma3:27b\",\"provider\":\"ollama\"}]"
+    }
+
+-- | The uploads of a message and of a text a model is given, and the reads of a conversation and of a run.
+conversationCases :: Peer -> Client.Client -> Map.Map Text Value -> TVar (Maybe Text) -> IORef [Text] -> TVar Integer -> TVar (Set.Set Integer) -> IO ()
+conversationCases peer client fixtures supplied renewals clock waits = do
+  reach peer "a message"
+  opened <- newIORef 0
+  released <- newIORef 0
+  renewedBefore <- readIORef renewals
+  atomically (writeTVar supplied (Just "renew-message"))
+  postControl peer "/test/config" (object ["uploadStatuses" .= ([503] :: [Int])])
+  (((put, notices), sent), sizes) <- withSpanSizes (withUploads peer (retried clock waits (reporting (Content.putMessage contents talk turn everyMessage {putMessageRequestFile = counted opened released (Content.byteSourceOf captionBytes)}))))
+  require "a message's upload did not give the gateway's whole answer" (put == created)
+  require ("a message's upload did not report its count and its resource: " ++ show notices) (reportsAll (Just captionSize) captionSize made notices)
+  openings "a message's file, refused for now and then for its credential" opened released 3
+  readIORef renewals >>= require "a message's upload did not renew its refused credential once" . (== renewedBefore ++ ["renew-message"])
+  require
+    ("a message was not put at its turn each time it was sent: " ++ show (map sentTo sent))
+    (map sentTo sent == replicate 3 (Just (String "PUT"), Just (String "/conversations/c-1/turns/t-2")))
+  require ("a message was sent under a key: " ++ show (map (field "key") sent)) (all ((== Just Null) . field "key") sent)
+  require ("a message's parts are not its members and its bytes each time it was sent: " ++ show (map sentMembers sent)) (all ((== statedMembers everyMessageForm) . sentMembers) sent)
+  require
+    ("a message's parts are not in its members' order: " ++ show (map (map partName . partsOf) sent))
+    (all ((== ["name", "file", "format", "priorTurnId", "runId", "instrument"]) . map partName . partsOf) sent)
+  require ("a message was not sent under its name and format: " ++ show (map filesOf sent)) (all ((== [("file", ("said λ%22.md", "text/markdown"))]) . filesOf) sent)
+  require ("a message's upload is not one content.put span with its size: " ++ show sizes) (sizes == [Just (toAttribute (fromInteger captionSize :: Int64))])
+  postControl peer "/test/config" (object ["uploadsUnanswered" .= (1 :: Int)])
+  (_, unanswered) <- withUploads peer (retried clock waits (Content.putMessage contents talk turn everyMessage (const (pure ()))))
+  require
+    "a message that got no answer was not sent once more, the same"
+    (length unanswered == 2 && all ((== statedMembers everyMessageForm) . sentMembers) unanswered && all ((== Just Null) . field "key") unanswered)
+  (_, plain) <- withUploads peer (Content.putMessage contents talk turn everyMessage {putMessageRequestFile = Produced Nothing (openingOf captionBytes), putMessageRequestPriorTurnId = Nothing, putMessageRequestRunId = Nothing, putMessageRequestInstrument = Nothing} (const (pure ())))
+  require
+    ("a message that comes after no turn stated what it was not given: " ++ show (map sentMembers plain))
+    (map sentMembers plain == [statedMembers everyMessageForm {messageUploadPriorTurnId = Nothing, messageUploadRunId = Nothing, messageUploadInstrument = Nothing}])
+
+  reach peer "a text a model is given"
+  forM_ [(GivenTextKindInstructions, "text/plain"), (GivenTextKindToolDefinitions, "application/json")] $ \(madeAs, format) -> do
+    atomically (writeTVar supplied (Just ("renew-" <> givenTextKindText madeAs)))
+    ((((answer, reports), given), givenSizes), after) <- (,) <$> withSpanSizes (withUploads peer (reporting (Content.putGivenText contents (PutGivenTextRequest madeAs (Content.byteSourceOf captionBytes))))) <*> readIORef renewals
+    let form = GivenTextUpload {givenTextUploadMadeAs = madeAs, givenTextUploadFile = Binary captionBytes}
+    require "a given text's upload did not give the gateway's whole answer" (answer == created)
+    require ("a given text's upload did not report its count and its resource: " ++ show reports) (reportsAll (Just captionSize) captionSize made reports)
+    require "a given text was not sent again with a renewed credential" (length given == 2 && drop (length after - 1) after == ["renew-" <> givenTextKindText madeAs])
+    require
+      ("a given text was not posted to its own address: " ++ show (map sentTo given))
+      (all ((== (Just (String "POST"), Just (String (Routes.routePath Routes.UploadGivenText)))) . sentTo) given)
+    require ("a given text was sent under a key: " ++ show (map (field "key") given)) (all ((== Just Null) . field "key") given)
+    require ("a given text's parts are not which text it is and its bytes: " ++ show (map sentMembers given)) (all ((== statedMembers form) . sentMembers) given)
+    require ("a given text's parts are not in its members' order: " ++ show (map (map partName . partsOf) given)) (all ((== ["madeAs", "file"]) . map partName . partsOf) given)
+    require ("a given text was not sent as the text it is, with its media type: " ++ show (map filesOf given)) (all ((== [("file", (givenTextKindText madeAs, format))]) . filesOf) given)
+    require ("a given text's upload is not one content.put span with its size: " ++ show givenSizes) (givenSizes == [Just (toAttribute (fromInteger captionSize :: Int64))])
+  void (Content.putGivenText contents (PutGivenTextRequest GivenTextKindInstructions (Produced Nothing (openingOf captionBytes))) (const (pure ())))
+  forM_ [("answered 503", "uploadStatuses" .= ([503] :: [Int]), Just 503), ("that got no answer", "uploadsUnanswered" .= (1 :: Int), Nothing)] $ \(what, control, status) -> do
+    postControl peer "/test/config" (object [control])
+    (outcome, once) <- withUploads peer (timeout 10000000 (try (Content.putGivenText contents (PutGivenTextRequest GivenTextKindInstructions (Content.byteSourceOf captionBytes)) (const (pure ())))))
+    require
+      ("a given text " ++ what ++ " did not fail as that: " ++ show outcome)
+      (case outcome of Just (Left problem) -> (transportErrorCode problem, httpStatus problem) == (Code.TransportUnavailable, status); _ -> False)
+    require ("a given text " ++ what ++ " was sent again") (length once == 1)
+
+  reach peer "the reads of a conversation"
+  ((conversation, run), spans) <- withSpans ((,) <$> Content.getConversation contents talk <*> Content.getConversationRun contents talk running)
+  require "a conversation is not what the gateway answered" (conversation == fromFixture "Conversation")
+  require "a run is not what the gateway answered" (run == fromFixture "ConversationRunDetail")
+  require ("a read of a conversation or of a run has a span: " ++ show (map hotName spans)) (null spans)
+  asked <- values "requests" <$> readState peer
+  let readPaths = [path | request <- asked, field "method" request == Just (String "GET"), Just (String path) <- [field "path" request], Text.isPrefixOf "/conversations/" path]
+  require ("a conversation and a run were not each read at their own address: " ++ show readPaths) (readPaths == ["/conversations/c-1", "/conversations/c-1/runs/run-1"])
+  forM_ [("a conversation", void (Content.getConversation contents (identified (mkConversationId "unheld")))), ("a run", void (Content.getConversationRun contents talk (identified (mkRunId "unheld"))))] $ \(what, reading) ->
+    Transport.errors (Client.transport client) $ \failures -> do
+      answer <- try reading
+      case answer of
+        Right () -> ioError (userError (what ++ " the knowledge base does not hold was read"))
+        Left problem -> do
+          require
+            (what ++ " the knowledge base does not hold did not fail as not found, in the gateway's words: " ++ show problem)
+            (transportErrorCode problem == Code.TransportNotFound && httpStatus problem == Just 404 && Text.isInfixOf "the knowledge base holds none of that id" (transportErrorMessage problem))
+          noticed <- Stream.toList_ (Stream.take 1 failures)
+          require (what ++ " the knowledge base does not hold was not reported") (noticed == [problem])
+  where
+    contents = Client.content client
+    talk = identified (mkConversationId "c-1")
+    turn = identified (mkTurnId "t-2")
+    running = identified (mkRunId "run-1")
+    captionSize = toInteger (Bytes.length captionBytes)
+    sentTo upload = (field "method" upload, field "path" upload)
+    created = fromFixture "CreateResourceResponse"
+    made = createResourceResponseResourceId created
+    fromFixture :: (FromJSON answer) => Text -> answer
+    fromFixture name = case fromJSON <$> Map.lookup name fixtures of
+      Just (Success answer) -> answer
+      _ -> error ("test fixture missing or malformed: " ++ Text.unpack name)
 
 httpFaults :: Peer -> Http.HttpTransport -> Client.Client -> ResourceId -> TVar Integer -> TVar (Set.Set Integer) -> IO ()
 httpFaults peer http client resource clock waits = do

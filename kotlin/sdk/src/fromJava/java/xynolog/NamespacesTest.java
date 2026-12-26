@@ -25,15 +25,23 @@ import xynolog.errors.XynologError;
 import xynolog.channels.Channels;
 import xynolog.channels.ChannelsKt;
 import xynolog.identifiers.AnnotationId;
+import xynolog.identifiers.CallId;
+import xynolog.identifiers.ConversationId;
 import xynolog.identifiers.JobId;
 import xynolog.identifiers.ResourceId;
+import xynolog.identifiers.RunId;
+import xynolog.identifiers.TurnId;
 import xynolog.testing.ContentCall;
 import xynolog.testing.FaultyTransport;
 import xynolog.testing.GetAnchoredText;
 import xynolog.testing.GetBinary;
 import xynolog.testing.GetBinaryStream;
+import xynolog.testing.GetConversation;
+import xynolog.testing.GetConversationRun;
 import xynolog.testing.GetResourceGraph;
 import xynolog.testing.InMemoryContent;
+import xynolog.testing.PutGivenText;
+import xynolog.testing.PutMessage;
 import xynolog.testing.PutRepresentation;
 import xynolog.testing.RequestLogEntry;
 import xynolog.testing.StubGateway;
@@ -53,9 +61,11 @@ import xynolog.types.BrowseDirectoryRequestSort;
 import xynolog.types.ByteSources;
 import xynolog.types.CancelledJobConclusion;
 import xynolog.types.CreateAnnotationRequest;
+import xynolog.types.CreateResourceResponse;
 import xynolog.types.Delivered;
 import xynolog.types.GatherResourceOptions;
 import xynolog.types.GatheredContext;
+import xynolog.types.GivenTextKind;
 import xynolog.types.Instrument;
 import xynolog.types.InstrumentSettingsValue;
 import xynolog.types.JobAnnouncement;
@@ -69,12 +79,19 @@ import xynolog.types.MarkJobQueuedEvent;
 import xynolog.types.MarkSubmitEvent;
 import xynolog.types.MatchSearchRequest;
 import xynolog.types.Motivation;
+import xynolog.types.PutGivenTextRequest;
+import xynolog.types.PutMessageRequest;
 import xynolog.types.PutRepresentationRequest;
 import xynolog.types.RepresentationRel;
 import xynolog.types.ResourceErrorEvent;
 import xynolog.types.ResourceRepresentation;
+import xynolog.types.RunEnd;
 import xynolog.types.TagSchema;
 import xynolog.types.TextQuoteSelector;
+import xynolog.types.ToolArgument;
+import xynolog.types.ToolArguments;
+import xynolog.types.ToolCall;
+import xynolog.types.ToolCallOutcome;
 
 /**
  * Every method of every namespace, called as a Java program calls it, over
@@ -87,6 +104,9 @@ final class NamespacesTest {
     private static final ResourceId RESOURCE = new ResourceId("res-1");
     private static final AnnotationId ANNOTATION = new AnnotationId("ann-1");
     private static final JobId JOB = new JobId("job-1");
+    private static final ConversationId CONVERSATION = new ConversationId("c-1");
+    private static final TurnId TURN = new TurnId("t-1");
+    private static final RunId RUN = new RunId("run-1");
     private static final String CONTEXT = "{\"focus\":{\"kind\":\"resource\",\"resource\":{\"@context\":\"https://schema.org\",\"@id\":\"res-1\",\"name\":\"A resource\","
             + "\"representations\":[]}},\"graph\":{\"nodes\":[],\"edges\":[]},\"metadata\":{}}";
 
@@ -229,6 +249,7 @@ final class NamespacesTest {
         asked(client.getBrowse().engines().freshFuture());
         assertTrue(transport.getRequestLog().stream().anyMatch(entry -> entry.getChannel().equals("browse:engines-requested")));
         assertEquals("browse:events-requested", asked(client.getBrowse().events(RESOURCE).freshFuture()));
+        assertEquals("browse:conversations-requested", asked(client.getBrowse().conversations(null).freshFuture()));
     }
 
     @Test
@@ -250,6 +271,14 @@ final class NamespacesTest {
     }
 
     @Test
+    void browseReadsAConversationAndARunOverItThroughTheContent() throws Exception {
+        assertEquals(CONVERSATION, assertInstanceOf(GetConversation.class, read(client.getBrowse().conversation(CONVERSATION).freshFuture())).getConversationId());
+        GetConversationRun run = assertInstanceOf(GetConversationRun.class, read(client.getBrowse().conversationRun(CONVERSATION, RUN).freshFuture()));
+        assertEquals(CONVERSATION, run.getConversationId());
+        assertEquals(RUN, run.getRunId());
+    }
+
+    @Test
     void browseSignalsThisViewerAndReportsWhatItViews() throws Exception {
         assertEquals("browse:click", said("browse:click", () -> client.getBrowse().click(ANNOTATION, null)).getChannel());
         assertEquals("browse:resource-open", said("browse:resource-open", () -> client.getBrowse().openResource(RESOURCE)).getChannel());
@@ -265,6 +294,11 @@ final class NamespacesTest {
         assertEquals("mark:archive", askedWithIt(client.getMark().archiveFuture(RESOURCE, INSTRUMENT)));
         assertEquals("mark:unarchive", askedWithIt(client.getMark().unarchiveFuture(RESOURCE, INSTRUMENT)));
         assertEquals("mark:update-entity-types", askedWithIt(client.getMark().updateEntityTypesFuture(RESOURCE, List.of("Person"), List.of(), INSTRUMENT)));
+    }
+
+    @Test
+    void markNamesAConversation() throws Exception {
+        assertEquals("mark:name-conversation", askedWithIt(client.getMark().nameConversationFuture(CONVERSATION, "Where the river begins", INSTRUMENT)));
     }
 
     @Test
@@ -323,6 +357,36 @@ final class NamespacesTest {
             assertEquals(drawing, put.getRequest());
             assertEquals(RepresentationRel.Source, upload.awaitFuture().get(10, SECONDS).getRepresentation().getRel());
         }
+    }
+
+    @Test
+    void yieldAddsTurnsToAConversationAndKeepsATextAModelIsGiven() throws Exception {
+        PutMessageRequest question = PutMessageRequest.builder("Asked", ByteSources.byteSourceOf("Where does it begin?".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "text/markdown")
+                .priorTurnId(new TurnId("t-0")).build();
+        try (Upload<CreateResourceResponse> upload = client.getYield().message(CONVERSATION, TURN, question)) {
+            PutMessage put = assertInstanceOf(PutMessage.class, read(upload.awaitFuture()));
+            assertEquals(CONVERSATION, put.getConversationId());
+            assertEquals(TURN, put.getTurnId());
+            assertEquals(question, put.getRequest());
+            assertEquals(new ResourceId("test-content-1"), upload.awaitFuture().get(10, SECONDS).getResourceId());
+        }
+        PutGivenTextRequest instructions = PutGivenTextRequest.builder(
+                GivenTextKind.Instructions, ByteSources.byteSourceOf("Answer in one sentence.".getBytes(java.nio.charset.StandardCharsets.UTF_8))).build();
+        try (Upload<CreateResourceResponse> upload = client.getYield().givenText(instructions)) {
+            assertEquals(instructions, assertInstanceOf(PutGivenText.class, read(upload.awaitFuture())).getRequest());
+        }
+        assertEquals("yield:add-turn", askedWithIt(client.getYield().turnFuture(CONVERSATION, TURN, RESOURCE, null, null, INSTRUMENT)));
+    }
+
+    @Test
+    void conversationRecordsARunItsToolCallsAndItsEnd() throws Exception {
+        CallId call = new CallId("call-1");
+        ToolArguments arguments = new ToolArguments(Map.of("query", new ToolArgument(JsonElementKt.JsonPrimitive("the river"))));
+        assertEquals("conversation:start-run", askedWithIt(client.getConversation().startRunFuture(CONVERSATION, RUN, TURN, TURN, List.of(RESOURCE), null, INSTRUMENT)));
+        assertEquals("conversation:call-tools", askedWithIt(client.getConversation().callToolsFuture(
+                CONVERSATION, RUN, List.of(ToolCall.builder(call, "match_search", arguments).build()), "I will look for the river.", INSTRUMENT)));
+        assertEquals("conversation:return-tool", askedWithIt(client.getConversation().returnToolFuture(CONVERSATION, RUN, call, ToolCallOutcome.Returned, "Nothing.", INSTRUMENT)));
+        assertEquals("conversation:end-run", askedWithIt(client.getConversation().endRunFuture(CONVERSATION, RUN, RunEnd.Stopped, null, INSTRUMENT)));
     }
 
     @Test

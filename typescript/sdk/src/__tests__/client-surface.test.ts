@@ -13,15 +13,22 @@ import { describe, it, expect, vi, inject } from 'vitest';
 import { Observable } from 'rxjs';
 import {
   Binary,
+  ToolArgument,
+  ToolArguments,
   annotationId,
   BRIDGED_CHANNELS,
   byteSourceOf,
+  callId,
+  conversationId,
   jobId,
   openSource,
   resourceId,
+  runId,
+  turnId,
   type AnnotationId,
   type BodyOperation,
   type ByteSource,
+  type ConversationId,
   type EventMap,
   type GatheredContext,
   type GenerationJobParams,
@@ -32,11 +39,18 @@ import {
   type MarkJobParams,
   type Motivation,
   type PutBinaryRequest,
+  type PutGivenTextRequest,
+  type PutMessageRequest,
   type PutRepresentationRequest,
   type ResourceId,
+  type RunEnd,
+  type RunId,
   type ClaimOptions,
   type CreateFromTokenOptions,
   type TagSchema,
+  type ToolCall,
+  type ToolCallOutcome,
+  type TurnId,
   type components,
   DEFAULT_CLIENT_TIMING,
 } from '@xynolog/core';
@@ -55,6 +69,7 @@ import type {
   BeckonNamespace,
   BindNamespace,
   BrowseNamespace,
+  ConversationNamespace,
   FrameNamespace,
   GatherNamespace,
   JobNamespace,
@@ -104,6 +119,7 @@ interface Namespaces {
   yield: YieldNamespace;
   beckon: BeckonNamespace;
   job: JobNamespace;
+  conversation: ConversationNamespace;
   auth: AuthNamespace;
   system: SystemNamespace;
 }
@@ -120,19 +136,36 @@ type Calls = {
 const rid = (args: Args): ResourceId => resourceId(String(args['resourceId']));
 const aid = (args: Args): AnnotationId =>
   annotationId(String(args['annotationId']));
+const cid = (args: Args): ConversationId =>
+  conversationId(String(args['conversationId']));
+const tid = (args: Args, name = 'turnId'): TurnId => turnId(String(args[name]));
+const run = (args: Args): RunId => runId(String(args['runId']));
+/** The calls of a case, their arguments the JSON the table has. */
+const callsOf = (args: Args): ToolCall[] =>
+  (args['calls'] as { callId: string; tool: string; arguments: Args }[]).map(
+    ({ callId: id, tool, arguments: given }) => ({
+      callId: callId(id),
+      tool,
+      arguments: ToolArguments(
+        Object.fromEntries(
+          Object.entries(given).map(([name, value]) => [
+            name,
+            ToolArgument(value),
+          ]),
+        ),
+      ),
+    }),
+  );
 const optional = <T>(value: protocolData.Json | undefined): T | undefined =>
   value === undefined ? undefined : (value as T);
 /** An upload as the table writes it: its bytes are text. */
 type Written<Request> = Omit<Request, 'file'> & { file: string };
 const sourceOf = (text: string): ByteSource =>
   byteSourceOf(new TextEncoder().encode(text));
-const sent = ({
+const sent = <Stated extends { file: string }>({
   file,
   ...stated
-}: Written<PutRepresentationRequest>): PutRepresentationRequest => ({
-  ...stated,
-  file: sourceOf(file),
-});
+}: Stated) => ({ ...stated, file: sourceOf(file) });
 const gatewayOf = <T>(namespace: T | undefined): T => {
   if (!namespace)
     throw new Error('a client with a gateway has auth and system');
@@ -153,6 +186,9 @@ const CALLS: Calls = {
     resources: (c, a) => c.browse.resources(optional(a['filters'])),
     annotations: (c, a) => c.browse.annotations(rid(a)),
     annotation: (c, a) => c.browse.annotation(rid(a), aid(a)),
+    conversations: (c, a) => c.browse.conversations(optional(a['filters'])),
+    conversation: (c, a) => c.browse.conversation(cid(a)),
+    conversationRun: (c, a) => c.browse.conversationRun(cid(a), run(a)),
     entityTypes: (c) => c.browse.entityTypes(),
     tagSchemas: (c) => c.browse.tagSchemas(),
     engines: (c) => c.browse.engines(),
@@ -187,6 +223,12 @@ const CALLS: Calls = {
         rid(a),
         a['current'] as string[],
         a['updated'] as string[],
+        optional(a['instrument']),
+      ),
+    nameConversation: (c, a) =>
+      c.mark.nameConversation(
+        cid(a),
+        String(a['name']),
         optional(a['instrument']),
       ),
     delegate: (c, a) => c.mark.delegate(rid(a), a['params'] as MarkJobParams),
@@ -255,6 +297,23 @@ const CALLS: Calls = {
         rid(a),
         sent(a['data'] as unknown as Written<PutRepresentationRequest>),
       ),
+    message: (c, a) =>
+      c.yield.message(
+        cid(a),
+        tid(a),
+        sent(a['data'] as Written<PutMessageRequest>),
+      ),
+    turn: (c, a) =>
+      c.yield.turn(
+        cid(a),
+        tid(a),
+        rid(a),
+        optional(a['priorTurnId']),
+        optional(a['runId']),
+        optional(a['instrument']),
+      ),
+    givenText: (c, a) =>
+      c.yield.givenText(sent(a['data'] as Written<PutGivenTextRequest>)),
     delegate: (c, a) =>
       c.yield.delegate(
         a['params'] as unknown as GenerationJobParams,
@@ -297,6 +356,43 @@ const CALLS: Calls = {
     cancel: (c, a) => c.job.cancel(jobId(String(a['jobId']))),
     claim: (c, a) => c.job.claim(a['options'] as unknown as ClaimOptions),
   },
+  conversation: {
+    startRun: (c, a) =>
+      c.conversation.startRun(
+        cid(a),
+        run(a),
+        tid(a, 'answersTurnId'),
+        tid(a, 'shownFromTurnId'),
+        (a['givenResourceIds'] as string[]).map((id) => resourceId(id)),
+        optional(a['callsShownFromTurnId']),
+        optional(a['instrument']),
+      ),
+    callTools: (c, a) =>
+      c.conversation.callTools(
+        cid(a),
+        run(a),
+        callsOf(a),
+        optional(a['said']),
+        optional(a['instrument']),
+      ),
+    returnTool: (c, a) =>
+      c.conversation.returnTool(
+        cid(a),
+        run(a),
+        callId(String(a['callId'])),
+        a['outcome'] as ToolCallOutcome,
+        String(a['told']),
+        optional(a['instrument']),
+      ),
+    endRun: (c, a) =>
+      c.conversation.endRun(
+        cid(a),
+        run(a),
+        a['outcome'] as RunEnd,
+        optional(a['reason']),
+        optional(a['instrument']),
+      ),
+  },
   auth: {
     me: (c) => gatewayOf(c.auth).me(),
     mediaToken: (c, a) => gatewayOf(c.auth).mediaToken(rid(a)),
@@ -328,7 +424,10 @@ function recordingContent(calls: Recorded[]): IContentTransport {
     });
   };
   /** A file as it was given, its bytes as the table writes them. */
-  const givenOf = async ({ file, ...stated }: PutRepresentationRequest) => ({
+  const givenOf = async <Request extends { file: ByteSource }>({
+    file,
+    ...stated
+  }: Request) => ({
     ...stated,
     content: await new Response(openSource(file)).text(),
   });
@@ -357,6 +456,24 @@ function recordingContent(calls: Recorded[]): IContentTransport {
       });
       return { representation: { mediaType: request.format } };
     },
+    async putMessage(conversation, turn, request) {
+      calls.push({
+        operation: 'putMessage',
+        given: wired({
+          conversationId: conversation,
+          turnId: turn,
+          ...(await givenOf(request)),
+        }),
+      });
+      return { resourceId: resourceId('res-message') };
+    },
+    async putGivenText(request) {
+      calls.push({
+        operation: 'putGivenText',
+        given: wired(await givenOf(request)),
+      });
+      return { resourceId: resourceId('res-given') };
+    },
     async getBinary(id, options) {
       read('getBinary', id, options);
       return { data: Binary(new Uint8Array()), contentType: 'text/plain' };
@@ -379,6 +496,20 @@ function recordingContent(calls: Recorded[]): IContentTransport {
     async getAnchoredText(id) {
       read('getAnchoredText', id);
       throw new Error('no anchored text is scripted');
+    },
+    async getConversation(conversation) {
+      calls.push({
+        operation: 'getConversation',
+        given: wired({ conversationId: conversation }),
+      });
+      throw new Error('no conversation is scripted');
+    },
+    async getConversationRun(conversation, of) {
+      calls.push({
+        operation: 'getConversationRun',
+        given: wired({ conversationId: conversation, runId: of }),
+      });
+      throw new Error('no run is scripted');
     },
     dispose() {},
   };

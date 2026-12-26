@@ -555,3 +555,76 @@ module Kb_did = struct
   let compare = String.compare
   let equal = String.equal
 end
+
+module Conversation_id = struct
+  type t = string
+
+  let of_string value =
+    if
+      Pattern.matches
+        [ Step ([ (45, 45); (48, 57); (95, 95); (97, 122) ], 1, Some 128) ]
+        value
+    then Ok value
+    else Error "Invalid ConversationId"
+
+  let to_string value = value
+  let compare = String.compare
+  let equal = String.equal
+end
+
+module Turn_id = struct
+  type t = string
+
+  let of_string value =
+    if
+      Pattern.matches
+        [
+          Step
+            ([ (45, 45); (48, 57); (65, 90); (95, 95); (97, 122) ], 1, Some 128);
+        ]
+        value
+    then Ok value
+    else Error "Invalid TurnId"
+
+  let to_string value = value
+  let compare = String.compare
+  let equal = String.equal
+end
+
+module Run_id = struct
+  type t = string
+
+  let of_string value =
+    if
+      Pattern.matches
+        [
+          Step
+            ([ (45, 45); (48, 57); (65, 90); (95, 95); (97, 122) ], 1, Some 128);
+        ]
+        value
+    then Ok value
+    else Error "Invalid RunId"
+
+  let to_string value = value
+  let compare = String.compare
+  let equal = String.equal
+end
+
+module Call_id = struct
+  type t = string
+
+  let of_string value =
+    if
+      Pattern.matches
+        [
+          Step
+            ([ (45, 45); (48, 57); (65, 90); (95, 95); (97, 122) ], 1, Some 128);
+        ]
+        value
+    then Ok value
+    else Error "Invalid CallId"
+
+  let to_string value = value
+  let compare = String.compare
+  let equal = String.equal
+end

@@ -1,12 +1,13 @@
 (* Generated from protocol/specs/src/weaver/folded.json; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
-type bus_registry_kind = Resource | Vocabulary | Principal
+type bus_registry_kind = Resource | Vocabulary | Principal | Conversation
 
 let bus_registry_kind_value = function
   | (Resource : bus_registry_kind) -> "resource"
   | (Vocabulary : bus_registry_kind) -> "vocabulary"
   | (Principal : bus_registry_kind) -> "principal"
+  | (Conversation : bus_registry_kind) -> "conversation"
 
 let bus_registry_kind_json v = `String (bus_registry_kind_value v)
 
@@ -14,6 +15,7 @@ let bus_registry_kind_of_value = function
   | "resource" -> Some (Resource : bus_registry_kind)
   | "vocabulary" -> Some (Vocabulary : bus_registry_kind)
   | "principal" -> Some (Principal : bus_registry_kind)
+  | "conversation" -> Some (Conversation : bus_registry_kind)
   | _ -> None
 
 type t = {
@@ -60,7 +62,8 @@ let table : t =
         `storedEvent` channel) in a log of a kind it follows. Every other \
         event of a log it follows is taken as nothing: it changes nothing in \
         the graph, and its cursor passes it.";
-     follows = [ (Resource : bus_registry_kind) ];
+     follows =
+       [ (Resource : bus_registry_kind); (Conversation : bus_registry_kind) ];
      events =
        [
          "yield:created";
@@ -71,6 +74,8 @@ let table : t =
          "mark:body-updated";
          "mark:entity-tag-added";
          "mark:entity-tag-removed";
+         "yield:turn-added";
+         "conversation:run-started";
        ];
    }
     : t)

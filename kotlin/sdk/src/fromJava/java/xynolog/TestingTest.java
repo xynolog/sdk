@@ -22,7 +22,9 @@ import org.junit.jupiter.api.Test;
 import xynolog.bus.BusKt;
 import xynolog.bus.Operations;
 import xynolog.channels.ChannelsKt;
+import xynolog.identifiers.ConversationId;
 import xynolog.identifiers.ResourceId;
+import xynolog.identifiers.RunId;
 import xynolog.testing.DeliveryOp;
 import xynolog.testing.DeliverySubject;
 import xynolog.testing.DropReply;
@@ -150,7 +152,10 @@ final class TestingTest {
         assertThrows(ExecutionException.class, () -> content.getResourceGraphFuture(resource).get(10, SECONDS));
         assertThrows(ExecutionException.class, () -> content.getAnnotationsFuture(resource).get(10, SECONDS));
         assertThrows(ExecutionException.class, () -> content.getAnchoredTextFuture(resource).get(10, SECONDS));
-        assertEquals(6, content.getCalls().size());
+        ConversationId conversation = new ConversationId("c-1");
+        assertThrows(ExecutionException.class, () -> content.getConversationFuture(conversation).get(10, SECONDS));
+        assertThrows(ExecutionException.class, () -> content.getConversationRunFuture(conversation, new RunId("run-1")).get(10, SECONDS));
+        assertEquals(8, content.getCalls().size());
 
         StubGateway gateway = new StubGateway();
         assertThrows(ExecutionException.class, () -> gateway.getMediaTokenFuture(resource).get(10, SECONDS));

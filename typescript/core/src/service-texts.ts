@@ -59,6 +59,65 @@ export function archivistLayoutStreamsPrincipalPath(placeholders: {
 }
 
 /**
+ * Each kind of stream the record has, as definitions/tables/bus/registry.ml
+ * says which kind an event is in: what a stream of it is called, and its
+ * directory. A conversation's stream. Its directory also holds the files of the
+ * conversation's messages, each named by its resource's id, which is no event
+ * file's name. The stream's name, as a resource's is.
+ *
+ * protocol/specs/src/archivist/layout.json, /streams/conversation/name.
+ */
+export function archivistLayoutStreamsConversationName(placeholders: {
+  readonly conversationId: string;
+}): string {
+  return `conversations/${placeholders.conversationId}`;
+}
+
+/**
+ * Each kind of stream the record has, as definitions/tables/bus/registry.ml
+ * says which kind an event is in: what a stream of it is called, and its
+ * directory. A conversation's stream. Its directory also holds the files of the
+ * conversation's messages, each named by its resource's id, which is no event
+ * file's name. Its path in its tree, `/`-separated.
+ *
+ * protocol/specs/src/archivist/layout.json, /streams/conversation/path.
+ */
+export function archivistLayoutStreamsConversationPath(placeholders: {
+  readonly shard: string;
+  readonly conversationId: string;
+}): string {
+  return `.xynolog/conversations/${placeholders.shard}/${placeholders.conversationId}`;
+}
+
+/**
+ * Where the file of a resource is, when the Archivist chooses its place and no
+ * sender names one. A message of a conversation. Its path in its tree,
+ * `/`-separated.
+ *
+ * protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.
+ */
+export function archivistLayoutChosenFilesMessagePath(placeholders: {
+  readonly shard: string;
+  readonly conversationId: string;
+  readonly resourceId: string;
+}): string {
+  return `.xynolog/conversations/${placeholders.shard}/${placeholders.conversationId}/${placeholders.resourceId}`;
+}
+
+/**
+ * Where the file of a resource is, when the Archivist chooses its place and no
+ * sender names one. A text given to a model: its instructions, or its tool
+ * definitions. Its path in its tree, `/`-separated.
+ *
+ * protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.
+ */
+export function archivistLayoutChosenFilesGivenTextPath(placeholders: {
+  readonly contentChecksum: string;
+}): string {
+  return `.xynolog/conversations/given/${placeholders.contentChecksum}`;
+}
+
+/**
  * The files of a stream. A file's name, `{number}` its number in `digits`
  * decimal digits.
  *
@@ -472,6 +531,142 @@ export function archivistMessagesRefusalsTokenSourceNotFound(): string {
 }
 
 /**
+ * A conversation that has no turn: only a turn begins one.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/23/message.
+ */
+export function archivistMessagesRefusalsConversationNotFound(): string {
+  return 'Conversation not found';
+}
+
+/**
+ * A run the conversation does not have: `{runId}` is the run.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/24/message.
+ */
+export function archivistMessagesRefusalsRunNotFound(placeholders: {
+  readonly runId: string;
+}): string {
+  return `Run ${placeholders.runId} is not in the conversation`;
+}
+
+/**
+ * A turn to come after, to answer or to show from that the conversation does
+ * not have: `{turnId}` is the turn. A conversation that has no turn yet has
+ * none to come after.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/25/message.
+ */
+export function archivistMessagesRefusalsTurnNotFound(placeholders: {
+  readonly turnId: string;
+}): string {
+  return `Turn ${placeholders.turnId} is not in the conversation`;
+}
+
+/**
+ * A turn whose message is a resource with no view.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/26/message.
+ */
+export function archivistMessagesRefusalsMessageNotFound(): string {
+  return 'Resource not found';
+}
+
+/**
+ * An id the conversation has for something else, or for what another principal
+ * sent: `{kind}` is `turn`, `run` or `call`, and `{id}` the id. For
+ * `conversation:return-tool` it is a call that has another result. For
+ * `conversation:call-tools` it is the first call, in the command's order, whose
+ * id its run has, where the command is not the very one recorded; or whose id
+ * the command has twice.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/27/message.
+ */
+export function archivistMessagesRefusalsIdTaken(placeholders: {
+  readonly kind: string;
+  readonly id: string;
+}): string {
+  return `Another ${placeholders.kind} is recorded under this id: ${placeholders.id}`;
+}
+
+/**
+ * A run that is over, by its turn or by its end, and whose ending is not this
+ * command: `{runId}` is the run.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/28/message.
+ */
+export function archivistMessagesRefusalsRunOver(placeholders: {
+  readonly runId: string;
+}): string {
+  return `Run ${placeholders.runId} is over`;
+}
+
+/**
+ * A turn made by a run that does not come after the turn the run answers, next
+ * or further on: `{turnId}` is the turn the run answers, and `{runId}` the run.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/29/message.
+ */
+export function archivistMessagesRefusalsAnswerElsewhere(placeholders: {
+  readonly turnId: string;
+  readonly runId: string;
+}): string {
+  return `The turn does not come after turn ${placeholders.turnId}, which run ${placeholders.runId} answers`;
+}
+
+/**
+ * A turn to show from that is not the turn the run answers, nor on the way back
+ * from it: `{turnId}` is the turn to show from, and `{answersTurnId}` the one
+ * the run answers.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/30/message.
+ */
+export function archivistMessagesRefusalsShownElsewhere(placeholders: {
+  readonly turnId: string;
+  readonly answersTurnId: string;
+}): string {
+  return `Turn ${placeholders.turnId} is not on the way back from turn ${placeholders.answersTurnId}`;
+}
+
+/**
+ * A text the model is given by a resource that is not there, or was made as
+ * neither instructions nor tool definitions: `{resourceId}` is the resource.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/31/message.
+ */
+export function archivistMessagesRefusalsNotAGivenText(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `Resource ${placeholders.resourceId} holds no text given to a model`;
+}
+
+/**
+ * A result of a call the run did not make: `{callId}` is the call, and
+ * `{runId}` the run.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/32/message.
+ */
+export function archivistMessagesRefusalsCallNotFound(placeholders: {
+  readonly runId: string;
+  readonly callId: string;
+}): string {
+  return `Run ${placeholders.runId} made no call ${placeholders.callId}`;
+}
+
+/**
+ * New content for a resource made for a conversation: `{resourceId}` is the
+ * resource, and `{madeAs}` what it was made as.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/33/message.
+ */
+export function archivistMessagesRefusalsContentFixed(placeholders: {
+  readonly resourceId: string;
+  readonly madeAs: string;
+}): string {
+  return `The content of resource ${placeholders.resourceId} does not change: it was made as ${placeholders.madeAs}`;
+}
+
+/**
  * A listing of the log's streams that failed.
  *
  * protocol/specs/src/archivist/messages.json, /http/0/error.
@@ -537,9 +732,28 @@ export function archivistMessagesHttpPrincipalEventsReadFailed(): string {
 }
 
 /**
- * A file missing from the working tree.
+ * A `fromSequence` that is not an integer of at least 1 in decimal digits, or
+ * an id that is not one.
  *
  * protocol/specs/src/archivist/messages.json, /http/7/error.
+ */
+export function archivistMessagesHttpConversationEventsBadRequest(): string {
+  return 'conversationId path segment and integer fromSequence >= 1 are required';
+}
+
+/**
+ * A read of the stream that failed.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/8/error.
+ */
+export function archivistMessagesHttpConversationEventsReadFailed(): string {
+  return 'event read failed';
+}
+
+/**
+ * A file missing from the working tree.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/9/error.
  */
 export function archivistMessagesHttpContentReadFailed(): string {
   return 'content read failed';
@@ -548,7 +762,7 @@ export function archivistMessagesHttpContentReadFailed(): string {
 /**
  * No view of the resource: `{id}` is the path's id.
  *
- * protocol/specs/src/archivist/messages.json, /http/8/error.
+ * protocol/specs/src/archivist/messages.json, /http/10/error.
  */
 export function archivistMessagesHttpContentNoResource(placeholders: {
   readonly id: string;
@@ -559,7 +773,7 @@ export function archivistMessagesHttpContentNoResource(placeholders: {
 /**
  * A view with no display, or one with no storage URI: `{id}` is the path's id.
  *
- * protocol/specs/src/archivist/messages.json, /http/9/error.
+ * protocol/specs/src/archivist/messages.json, /http/11/error.
  */
 export function archivistMessagesHttpContentNoRepresentation(placeholders: {
   readonly id: string;
@@ -571,7 +785,7 @@ export function archivistMessagesHttpContentNoRepresentation(placeholders: {
  * A `checksum` that none of the resource's representations has: `{id}` is the
  * path's id, and `{checksum}` the checksum as it was asked.
  *
- * protocol/specs/src/archivist/messages.json, /http/10/error.
+ * protocol/specs/src/archivist/messages.json, /http/12/error.
  */
 export function archivistMessagesHttpContentNoChecksum(placeholders: {
   readonly id: string;
@@ -584,7 +798,7 @@ export function archivistMessagesHttpContentNoChecksum(placeholders: {
  * A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a
  * resource's bytes: `{length}` is how many bytes the representation holds.
  *
- * protocol/specs/src/archivist/messages.json, /http/11/error.
+ * protocol/specs/src/archivist/messages.json, /http/13/error.
  */
 export function archivistMessagesHttpContentRangeNotSatisfiable(placeholders: {
   readonly length: string;
@@ -595,7 +809,7 @@ export function archivistMessagesHttpContentRangeNotSatisfiable(placeholders: {
 /**
  * A resource with no events.
  *
- * protocol/specs/src/archivist/messages.json, /http/12/error.
+ * protocol/specs/src/archivist/messages.json, /http/14/error.
  */
 export function archivistMessagesHttpJsonldNotFound(): string {
   return 'Resource not found';
@@ -604,7 +818,7 @@ export function archivistMessagesHttpJsonldNotFound(): string {
 /**
  * No view of the resource, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/13/error.
+ * protocol/specs/src/archivist/messages.json, /http/15/error.
  */
 export function archivistMessagesHttpAnnotationsNotFound(): string {
   return 'Resource not found';
@@ -613,7 +827,7 @@ export function archivistMessagesHttpAnnotationsNotFound(): string {
 /**
  * A read of the store that failed.
  *
- * protocol/specs/src/archivist/messages.json, /http/14/error.
+ * protocol/specs/src/archivist/messages.json, /http/16/error.
  */
 export function archivistMessagesHttpAnchoredTextReadFailed(): string {
   return 'anchored-text read failed';
@@ -622,7 +836,7 @@ export function archivistMessagesHttpAnchoredTextReadFailed(): string {
 /**
  * A body that is not an AnchoredTextWrite: `{why}` is why, which varies.
  *
- * protocol/specs/src/archivist/messages.json, /http/15/error.
+ * protocol/specs/src/archivist/messages.json, /http/17/error.
  */
 export function archivistMessagesHttpAnchoredTextNotAWrite(placeholders: {
   readonly why: string;
@@ -633,7 +847,7 @@ export function archivistMessagesHttpAnchoredTextNotAWrite(placeholders: {
 /**
  * No view of the resource, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/16/error.
+ * protocol/specs/src/archivist/messages.json, /http/18/error.
  */
 export function archivistMessagesHttpAnchoredTextWriteNotFound(): string {
   return 'Resource not found';
@@ -642,7 +856,7 @@ export function archivistMessagesHttpAnchoredTextWriteNotFound(): string {
 /**
  * No view of the resource, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/17/error.
+ * protocol/specs/src/archivist/messages.json, /http/19/error.
  */
 export function archivistMessagesHttpAnchoredTextStoredNotFound(): string {
   return 'Resource not found';
@@ -651,7 +865,7 @@ export function archivistMessagesHttpAnchoredTextStoredNotFound(): string {
 /**
  * No entry stored for the resource's content under the stamp stated.
  *
- * protocol/specs/src/archivist/messages.json, /http/18/error.
+ * protocol/specs/src/archivist/messages.json, /http/20/error.
  */
 export function archivistMessagesHttpAnchoredTextNoEntry(): string {
   return 'No entry is stored for this content';
@@ -660,7 +874,7 @@ export function archivistMessagesHttpAnchoredTextNoEntry(): string {
 /**
  * An upload without `Xynolog-Principal`.
  *
- * protocol/specs/src/archivist/messages.json, /http/19/error.
+ * protocol/specs/src/archivist/messages.json, /http/21/error.
  */
 export function archivistMessagesHttpUploadUnattributed(): string {
   return 'Xynolog-Principal is required: the record attributes every resource to someone';
@@ -669,7 +883,7 @@ export function archivistMessagesHttpUploadUnattributed(): string {
 /**
  * A body that is not `multipart/form-data`.
  *
- * protocol/specs/src/archivist/messages.json, /http/20/error.
+ * protocol/specs/src/archivist/messages.json, /http/22/error.
  */
 export function archivistMessagesHttpUploadNotMultipart(): string {
   return 'The body is not multipart/form-data';
@@ -679,7 +893,7 @@ export function archivistMessagesHttpUploadNotMultipart(): string {
  * A `format`, the display's or a further file's, whose media type is not one
  * Xynolog knows: `{type}` is the media type.
  *
- * protocol/specs/src/archivist/messages.json, /http/21/error.
+ * protocol/specs/src/archivist/messages.json, /http/23/error.
  */
 export function archivistMessagesHttpUploadUnsupportedMedia(placeholders: {
   readonly type: string;
@@ -692,7 +906,7 @@ export function archivistMessagesHttpUploadUnsupportedMedia(placeholders: {
  * bytes of the display, a copy's key sent with no clone token, or a new
  * resource's sent with one.
  *
- * protocol/specs/src/archivist/messages.json, /http/22/error.
+ * protocol/specs/src/archivist/messages.json, /http/24/error.
  */
 export function archivistMessagesHttpUploadKeyReused(): string {
   return 'This Idempotency-Key names a resource recorded from other fields or other bytes';
@@ -705,7 +919,7 @@ export function archivistMessagesHttpUploadKeyReused(): string {
  * `refusals` states it for `yield:create`, or `yield:clone-create` with a clone
  * token.
  *
- * protocol/specs/src/archivist/messages.json, /http/23/error.
+ * protocol/specs/src/archivist/messages.json, /http/25/error.
  */
 export function archivistMessagesHttpUploadRefused(placeholders: {
   readonly refusal: string;
@@ -716,7 +930,7 @@ export function archivistMessagesHttpUploadRefused(placeholders: {
 /**
  * A file added without `Xynolog-Principal`.
  *
- * protocol/specs/src/archivist/messages.json, /http/24/error.
+ * protocol/specs/src/archivist/messages.json, /http/26/error.
  */
 export function archivistMessagesHttpRepresentationUnattributed(): string {
   return 'Xynolog-Principal is required: the record attributes every resource to someone';
@@ -725,7 +939,7 @@ export function archivistMessagesHttpRepresentationUnattributed(): string {
 /**
  * A body that is not `multipart/form-data`.
  *
- * protocol/specs/src/archivist/messages.json, /http/25/error.
+ * protocol/specs/src/archivist/messages.json, /http/27/error.
  */
 export function archivistMessagesHttpRepresentationNotMultipart(): string {
   return 'The body is not multipart/form-data';
@@ -735,7 +949,7 @@ export function archivistMessagesHttpRepresentationNotMultipart(): string {
  * A `format` whose media type is not one Xynolog knows: `{type}` is the media
  * type.
  *
- * protocol/specs/src/archivist/messages.json, /http/26/error.
+ * protocol/specs/src/archivist/messages.json, /http/28/error.
  */
 export function archivistMessagesHttpRepresentationUnsupportedMedia(placeholders: {
   readonly type: string;
@@ -746,7 +960,7 @@ export function archivistMessagesHttpRepresentationUnsupportedMedia(placeholders
 /**
  * No view of the resource, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/27/error.
+ * protocol/specs/src/archivist/messages.json, /http/29/error.
  */
 export function archivistMessagesHttpRepresentationNoResource(): string {
   return 'Resource not found';
@@ -756,7 +970,7 @@ export function archivistMessagesHttpRepresentationNoResource(): string {
  * Bytes that could not be stored, or a record that is refused: `{refusal}` says
  * why, and has the `storageUri` of a file that could not be stored.
  *
- * protocol/specs/src/archivist/messages.json, /http/28/error.
+ * protocol/specs/src/archivist/messages.json, /http/30/error.
  */
 export function archivistMessagesHttpRepresentationRefused(placeholders: {
   readonly refusal: string;
@@ -765,11 +979,177 @@ export function archivistMessagesHttpRepresentationRefused(placeholders: {
 }
 
 /**
+ * A message without `Xynolog-Principal`.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/31/error.
+ */
+export function archivistMessagesHttpMessageUnattributed(): string {
+  return 'Xynolog-Principal is required: the record attributes every resource to someone';
+}
+
+/**
+ * An id of the path that is not one: `{name}` is the path's parameter,
+ * `conversationId` or `turnId`.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/32/error.
+ */
+export function archivistMessagesHttpMessageNotAnId(placeholders: {
+  readonly name: string;
+}): string {
+  return `${placeholders.name} is not an id`;
+}
+
+/**
+ * A body that is not `multipart/form-data`.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/33/error.
+ */
+export function archivistMessagesHttpMessageNotMultipart(): string {
+  return 'The body is not multipart/form-data';
+}
+
+/**
+ * A `format` whose media type is not one Xynolog knows: `{type}` is the media
+ * type.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/34/error.
+ */
+export function archivistMessagesHttpMessageUnsupportedMedia(placeholders: {
+  readonly type: string;
+}): string {
+  return `Unsupported media type: ${placeholders.type}`;
+}
+
+/**
+ * A turn the conversation cannot take: `{refusal}` is as `refusals` states it
+ * for `yield:add-turn`, where that is `turn-not-found`, `run-not-found`,
+ * `run-over` or `answer-elsewhere`.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/35/error.
+ */
+export function archivistMessagesHttpMessageMisplaced(placeholders: {
+  readonly refusal: string;
+}): string {
+  return `${placeholders.refusal}`;
+}
+
+/**
+ * A turn the conversation has, sent by another principal, with other fields or
+ * with other bytes: `{turnId}` is the turn. What was sent with the same two ids
+ * and recorded without its turn is held to the same.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/36/error.
+ */
+export function archivistMessagesHttpMessageAnother(placeholders: {
+  readonly turnId: string;
+}): string {
+  return `Another turn is recorded under this id: ${placeholders.turnId}`;
+}
+
+/**
+ * Bytes that could not be stored, or a record that is refused: `{refusal}` says
+ * why.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/37/error.
+ */
+export function archivistMessagesHttpMessageRefused(placeholders: {
+  readonly refusal: string;
+}): string {
+  return `${placeholders.refusal}`;
+}
+
+/**
+ * A text without `Xynolog-Principal`.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/38/error.
+ */
+export function archivistMessagesHttpGivenUnattributed(): string {
+  return 'Xynolog-Principal is required: the record attributes every resource to someone';
+}
+
+/**
+ * A body that is not `multipart/form-data`.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/39/error.
+ */
+export function archivistMessagesHttpGivenNotMultipart(): string {
+  return 'The body is not multipart/form-data';
+}
+
+/**
+ * A text that is empty or not UTF-8.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/40/error.
+ */
+export function archivistMessagesHttpGivenNoText(): string {
+  return 'The text is empty, or is not UTF-8';
+}
+
+/**
+ * Tool definitions that are not JSON.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/41/error.
+ */
+export function archivistMessagesHttpGivenNotJson(): string {
+  return 'The tool definitions are not JSON';
+}
+
+/**
+ * A text the record holds as the other kind: `{madeAs}` is what it was made as.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/42/error.
+ */
+export function archivistMessagesHttpGivenMadeOtherwise(placeholders: {
+  readonly madeAs: string;
+}): string {
+  return `This text is recorded as another kind: ${placeholders.madeAs}`;
+}
+
+/**
+ * A text that could not be stored, or a record that is refused: `{refusal}`
+ * says why.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/43/error.
+ */
+export function archivistMessagesHttpGivenRefused(placeholders: {
+  readonly refusal: string;
+}): string {
+  return `${placeholders.refusal}`;
+}
+
+/**
+ * A conversation that has no turn, or an id that is not one.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/44/error.
+ */
+export function archivistMessagesHttpConversationReadNotFound(): string {
+  return 'Conversation not found';
+}
+
+/**
+ * A conversation that has no turn, or an id that is not one.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/45/error.
+ */
+export function archivistMessagesHttpRunReadNoConversation(): string {
+  return 'Conversation not found';
+}
+
+/**
+ * A run the conversation does not have, or an id that is not one.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/46/error.
+ */
+export function archivistMessagesHttpRunReadNotFound(): string {
+  return 'Run not found';
+}
+
+/**
  * The display's, or a `representation` part's, `storageUri` that names no place
  * an upload may: `{refusal}` is the refusal's message, as `refusals` states it
  * for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
  *
- * protocol/specs/src/archivist/messages.json, /http/29/error.
+ * protocol/specs/src/archivist/messages.json, /http/47/error.
  */
 export function archivistMessagesHttpUploadPlaceInvalid(placeholders: {
   readonly refusal: string;
@@ -785,7 +1165,7 @@ export function archivistMessagesHttpUploadPlaceInvalid(placeholders: {
  * would be. Another file of the same upload that is to be there, inside it or
  * around it, is such a file too. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/30/error.
+ * protocol/specs/src/archivist/messages.json, /http/48/error.
  */
 export function archivistMessagesHttpUploadPlaceTaken(placeholders: {
   readonly uri: string;
@@ -798,7 +1178,7 @@ export function archivistMessagesHttpUploadPlaceTaken(placeholders: {
  * is that no resource holds, and the bytes sent are not empty. `{uri}` is the
  * URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/31/error.
+ * protocol/specs/src/archivist/messages.json, /http/49/error.
  */
 export function archivistMessagesHttpUploadPlaceEmpty(placeholders: {
   readonly uri: string;
@@ -811,7 +1191,7 @@ export function archivistMessagesHttpUploadPlaceEmpty(placeholders: {
  * refusal's message, as `refusals` states it for `storage-uri-scheme`,
  * `storage-uri-outside` or `storage-uri-hidden`.
  *
- * protocol/specs/src/archivist/messages.json, /http/32/error.
+ * protocol/specs/src/archivist/messages.json, /http/50/error.
  */
 export function archivistMessagesHttpRepresentationPlaceInvalid(placeholders: {
   readonly refusal: string;
@@ -825,7 +1205,7 @@ export function archivistMessagesHttpRepresentationPlaceInvalid(placeholders: {
  * there that is neither a file of these bytes nor an empty one, or a file or a
  * link to nothing where one of its directories would be. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/33/error.
+ * protocol/specs/src/archivist/messages.json, /http/51/error.
  */
 export function archivistMessagesHttpRepresentationPlaceTaken(placeholders: {
   readonly uri: string;
@@ -837,7 +1217,7 @@ export function archivistMessagesHttpRepresentationPlaceTaken(placeholders: {
  * A `storageUri` where an empty file is that no resource holds, and the bytes
  * sent are not empty. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/34/error.
+ * protocol/specs/src/archivist/messages.json, /http/52/error.
  */
 export function archivistMessagesHttpRepresentationPlaceEmpty(placeholders: {
   readonly uri: string;
@@ -1104,10 +1484,23 @@ export function gatewayMessagesMessagesIdempotencyKeyLength(placeholders: {
 }
 
 /**
+ * An upload to a conversation or a turn whose id in the path is not one:
+ * `{name}` is the path's parameter, `conversationId` or `turnId`. The Archivist
+ * is not asked.
+ *
+ * protocol/specs/src/gateway/messages.json, /messages/8/error.
+ */
+export function gatewayMessagesMessagesNotAnId(placeholders: {
+  readonly name: string;
+}): string {
+  return `${placeholders.name} is not an id`;
+}
+
+/**
  * An emit on a channel the bus registry does not register: `{channel}` is the
  * one it named.
  *
- * protocol/specs/src/gateway/messages.json, /messages/8/error.
+ * protocol/specs/src/gateway/messages.json, /messages/9/error.
  */
 export function gatewayMessagesMessagesUnknownChannel(placeholders: {
   readonly channel: string;
@@ -1120,7 +1513,7 @@ export function gatewayMessagesMessagesUnknownChannel(placeholders: {
  * never leaves a process, or one the gateway publishes itself (the bus
  * registry's `mayEmit`). `{channel}` is the one it named.
  *
- * protocol/specs/src/gateway/messages.json, /messages/9/error.
+ * protocol/specs/src/gateway/messages.json, /messages/10/error.
  */
 export function gatewayMessagesMessagesNotEmitted(placeholders: {
   readonly channel: string;
@@ -1133,7 +1526,7 @@ export function gatewayMessagesMessagesNotEmitted(placeholders: {
  * token does not carry it (the bus registry's `mayEmit`): `{channel}` is the
  * channel, and `{role}` the role.
  *
- * protocol/specs/src/gateway/messages.json, /messages/10/error.
+ * protocol/specs/src/gateway/messages.json, /messages/11/error.
  */
 export function gatewayMessagesMessagesEmitForbidden(placeholders: {
   readonly role: string;
@@ -1156,7 +1549,7 @@ export function gatewayMessagesMessagesEmitForbidden(placeholders: {
  * refuses that and another takes it. Where none is left, or more than one, the
  * one refusal is that the value is none of them.
  *
- * protocol/specs/src/gateway/messages.json, /messages/11/error.
+ * protocol/specs/src/gateway/messages.json, /messages/12/error.
  */
 export function gatewayMessagesMessagesInvalidPayload(placeholders: {
   readonly channel: string;
@@ -1169,7 +1562,7 @@ export function gatewayMessagesMessagesInvalidPayload(placeholders: {
  * An emit that carries a `correlationId` and no `clientId`: `{channel}` is its
  * channel.
  *
- * protocol/specs/src/gateway/messages.json, /messages/12/error.
+ * protocol/specs/src/gateway/messages.json, /messages/13/error.
  */
 export function gatewayMessagesMessagesCorrelationWithoutClient(placeholders: {
   readonly channel: string;
@@ -1180,7 +1573,7 @@ export function gatewayMessagesMessagesCorrelationWithoutClient(placeholders: {
 /**
  * A subscription with no global channel and no scoped entry.
  *
- * protocol/specs/src/gateway/messages.json, /messages/13/error.
+ * protocol/specs/src/gateway/messages.json, /messages/14/error.
  */
 export function gatewayMessagesMessagesNoSubscription(): string {
   return 'At least one global channel or scoped entry is required';
@@ -1189,7 +1582,7 @@ export function gatewayMessagesMessagesNoSubscription(): string {
 /**
  * A subscription whose `scoped` names one scope twice: `{scope}` is that scope.
  *
- * protocol/specs/src/gateway/messages.json, /messages/14/error.
+ * protocol/specs/src/gateway/messages.json, /messages/15/error.
  */
 export function gatewayMessagesMessagesDuplicateScope(placeholders: {
   readonly scope: string;
@@ -1201,7 +1594,7 @@ export function gatewayMessagesMessagesDuplicateScope(placeholders: {
  * A path the gateway does not serve, or a method a path it serves does not
  * take.
  *
- * protocol/specs/src/gateway/messages.json, /messages/15/error.
+ * protocol/specs/src/gateway/messages.json, /messages/16/error.
  */
 export function gatewayMessagesMessagesNotFound(): string {
   return 'Not found';
@@ -1212,17 +1605,37 @@ export function gatewayMessagesMessagesNotFound(): string {
  * one the Archivist holds no view of, or one whose bytes the Archivist answers
  * it does not hold the resource of.
  *
- * protocol/specs/src/gateway/messages.json, /messages/16/error.
+ * protocol/specs/src/gateway/messages.json, /messages/17/error.
  */
 export function gatewayMessagesMessagesResourceNotFound(): string {
   return 'Resource not found';
 }
 
 /**
+ * A conversation the knowledge base does not hold: a `{conversationId}` that is
+ * no ConversationId, or one the Archivist answers it does not hold.
+ *
+ * protocol/specs/src/gateway/messages.json, /messages/18/error.
+ */
+export function gatewayMessagesMessagesConversationNotFound(): string {
+  return 'Conversation not found';
+}
+
+/**
+ * A run a conversation the knowledge base holds does not have: a `{runId}` that
+ * is no RunId, or one the Archivist answers the conversation does not have.
+ *
+ * protocol/specs/src/gateway/messages.json, /messages/19/error.
+ */
+export function gatewayMessagesMessagesRunNotFound(): string {
+  return 'Run not found';
+}
+
+/**
  * A resource the knowledge base holds, whose bytes the Archivist answers it
  * does not hold, or which has no representation with the `checksum` asked for.
  *
- * protocol/specs/src/gateway/messages.json, /messages/17/error.
+ * protocol/specs/src/gateway/messages.json, /messages/20/error.
  */
 export function gatewayMessagesMessagesRepresentationNotFound(): string {
   return 'Resource representation not found';
@@ -1232,7 +1645,7 @@ export function gatewayMessagesMessagesRepresentationNotFound(): string {
  * An emit whose `correlationId` another client has claimed: `{correlationId}`
  * is it.
  *
- * protocol/specs/src/gateway/messages.json, /messages/18/error.
+ * protocol/specs/src/gateway/messages.json, /messages/21/error.
  */
 export function gatewayMessagesMessagesCorrelationClaimed(placeholders: {
   readonly correlationId: string;
@@ -1243,7 +1656,7 @@ export function gatewayMessagesMessagesCorrelationClaimed(placeholders: {
 /**
  * A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is.
  *
- * protocol/specs/src/gateway/messages.json, /messages/19/error.
+ * protocol/specs/src/gateway/messages.json, /messages/22/error.
  */
 export function gatewayMessagesMessagesTooLarge(placeholders: {
   readonly maxBodyBytes: string;
@@ -1254,7 +1667,7 @@ export function gatewayMessagesMessagesTooLarge(placeholders: {
 /**
  * An emit sent again under its `Idempotency-Key` with another body.
  *
- * protocol/specs/src/gateway/messages.json, /messages/20/error.
+ * protocol/specs/src/gateway/messages.json, /messages/23/error.
  */
 export function gatewayMessagesMessagesIdempotencyKeyReused(): string {
   return 'This Idempotency-Key was first sent with another body';
@@ -1263,7 +1676,7 @@ export function gatewayMessagesMessagesIdempotencyKeyReused(): string {
 /**
  * An emit past its principal's emit-rate bucket.
  *
- * protocol/specs/src/gateway/messages.json, /messages/21/error.
+ * protocol/specs/src/gateway/messages.json, /messages/24/error.
  */
 export function gatewayMessagesMessagesEmitRate(): string {
   return "This principal's emits have used its bucket";
@@ -1273,7 +1686,7 @@ export function gatewayMessagesMessagesEmitRate(): string {
  * A request on the bus past its client's unanswered requests: `{max}` is the
  * most it may hold.
  *
- * protocol/specs/src/gateway/messages.json, /messages/22/error.
+ * protocol/specs/src/gateway/messages.json, /messages/25/error.
  */
 export function gatewayMessagesMessagesUnansweredRequests(placeholders: {
   readonly max: string;
@@ -1284,7 +1697,7 @@ export function gatewayMessagesMessagesUnansweredRequests(placeholders: {
 /**
  * A subscription past the streams its principal may hold.
  *
- * protocol/specs/src/gateway/messages.json, /messages/23/error.
+ * protocol/specs/src/gateway/messages.json, /messages/26/error.
  */
 export function gatewayMessagesMessagesStreams(): string {
   return 'This principal holds as many streams as it may';
@@ -1293,7 +1706,7 @@ export function gatewayMessagesMessagesStreams(): string {
 /**
  * A fault of the gateway's own; its log says what.
  *
- * protocol/specs/src/gateway/messages.json, /messages/24/error.
+ * protocol/specs/src/gateway/messages.json, /messages/27/error.
  */
 export function gatewayMessagesMessagesInternal(): string {
   return 'Internal server error';
@@ -1305,7 +1718,7 @@ export function gatewayMessagesMessagesInternal(): string {
  * answered what its API does not; or the gateway could not get its own service
  * token to ask it with.
  *
- * protocol/specs/src/gateway/messages.json, /messages/25/error.
+ * protocol/specs/src/gateway/messages.json, /messages/28/error.
  */
 export function gatewayMessagesMessagesContentStoreUnavailable(): string {
   return 'Content store unavailable';
@@ -1315,7 +1728,7 @@ export function gatewayMessagesMessagesContentStoreUnavailable(): string {
  * An emit, or anything that reads or writes a table the replicas share, while
  * the signal plane's broker is not connected.
  *
- * protocol/specs/src/gateway/messages.json, /messages/26/error.
+ * protocol/specs/src/gateway/messages.json, /messages/29/error.
  */
 export function gatewayMessagesMessagesPlaneUnavailable(): string {
   return 'The signal plane is unavailable: its broker is not connected';
@@ -1324,7 +1737,7 @@ export function gatewayMessagesMessagesPlaneUnavailable(): string {
 /**
  * A subscription past the queued bytes the gateway can hold.
  *
- * protocol/specs/src/gateway/messages.json, /messages/27/error.
+ * protocol/specs/src/gateway/messages.json, /messages/30/error.
  */
 export function gatewayMessagesMessagesCapacity(): string {
   return 'The gateway holds as many queued bytes as it can';
@@ -1849,6 +2262,19 @@ export function librarianMessagesLoggedCitingUndescribedFieldsResourceId(placeho
 }
 
 /**
+ * What a page's conversations are called could not be read from the Archivist,
+ * so that their entries state no title (LIBRARIAN.md § What refers to a
+ * resource): `{resourceId}` is the resource they refer to. `error` says why.
+ *
+ * protocol/specs/src/librarian/messages.json, /logged/20/fields/resourceId.
+ */
+export function librarianMessagesLoggedConversationsUntitledFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
  * The one line the service writes to stderr, its refusal in place of
  * `{refusal}`, before it exits.
  *
@@ -2265,11 +2691,50 @@ export function weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsReso
 }
 
 /**
+ * A conversation of the knowledge base that the graph does not have (WEAVER.md
+ * § Reconcile), before it is healed: `{conversationId}` is the conversation.
+ *
+ * protocol/specs/src/weaver/messages.json, /logged/7/fields/conversationId.
+ */
+export function weaverMessagesLoggedDivergentMissingConversationFieldsConversationId(placeholders: {
+  readonly conversationId: string;
+}): string {
+  return `${placeholders.conversationId}`;
+}
+
+/**
+ * A conversation of the knowledge base of which the graph and the record do not
+ * hold the same turns, each after the same one and with the same message
+ * (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is the
+ * conversation.
+ *
+ * protocol/specs/src/weaver/messages.json, /logged/8/fields/conversationId.
+ */
+export function weaverMessagesLoggedDivergentConversationTurnsMismatchFieldsConversationId(placeholders: {
+  readonly conversationId: string;
+}): string {
+  return `${placeholders.conversationId}`;
+}
+
+/**
+ * A conversation of the knowledge base in which the graph and the record do not
+ * say a model was given the same texts (WEAVER.md § Reconcile), before it is
+ * healed: `{conversationId}` is the conversation.
+ *
+ * protocol/specs/src/weaver/messages.json, /logged/9/fields/conversationId.
+ */
+export function weaverMessagesLoggedDivergentConversationGivenMismatchFieldsConversationId(placeholders: {
+  readonly conversationId: string;
+}): string {
+  return `${placeholders.conversationId}`;
+}
+
+/**
  * A `weave:rebuild` whose payload is not its channel's (WEAVER.md § Rebuild):
  * `{fault}` is the payload's first fault, in the words TRANSPORT-CONTRACT.md §
  * Identity says a fault in.
  *
- * protocol/specs/src/weaver/messages.json, /logged/7/fields/error.
+ * protocol/specs/src/weaver/messages.json, /logged/10/fields/error.
  */
 export function weaverMessagesLoggedRebuildMalformedFieldsError(placeholders: {
   readonly fault: string;

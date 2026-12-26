@@ -7,6 +7,9 @@ module P = Python_syntax
 
 let path = "python/sdk/src/xynolog/refresh.py"
 
+(* The field a row says where to find what [word] is in. *)
+let names_field word = "names_" ^ word
+
 let row (r : Table.row) =
   P.call "CacheRefresh"
     (List.concat
@@ -18,11 +21,8 @@ let row (r : Table.row) =
          List.filter_map
            (fun (name, w) ->
              Option.map (fun w -> P.keyword name (P.strings w)) w)
-           [
-             ("names_resource", r.resource);
-             ("names_annotation", r.annotation);
-             ("carries", r.carries);
-           ];
+           (List.map (fun (word, w) -> (names_field word, w)) r.names
+           @ [ ("carries", r.carries) ]);
          List.filter_map
            (fun (name, qs) ->
              if qs = [] then None else Some (P.keyword name (P.strings qs)))
@@ -74,8 +74,7 @@ let text (t : Table.t) =
            written with\n\
            what the event carries, and which are gone. And it says where in an \
            event its\n\
-           row finds the resource and the annotation it names, and the value \
-           it carries.\n";
+           row finds what it names, and the value it carries.\n";
       imports =
         [
           [
@@ -164,31 +163,32 @@ let text (t : Table.t) =
             (P.sub "tuple" [ P.item (P.Name "str"); P.item P.Ellipsis ]);
           P.frozen_dataclass "CacheRefresh"
             ~doc:(P.As_is "What one trigger does to the cache.")
-            [
-              P.field "reach" (P.Name "CacheRefreshReach");
-              P.field "names_resource" (optional way) ~default:(P.Name "None")
-                ~doc:
-                  "The way to the resource a `subject` row reaches (a \
-                   ResourceId).";
-              P.field "names_annotation" (optional way) ~default:(P.Name "None")
-                ~doc:
-                  "The way to the annotation a `subject` row reaches (an \
-                   AnnotationId).";
-              P.field "carries" (optional way) ~default:(P.Name "None")
-                ~doc:
-                  "The way to the value the row writes (an Annotation). On a \
-                   split channel, its presence is what makes an event \
-                   enriched.";
-              P.field "refetches" queries ~default:(P.tuple [])
-                ~doc:"Asked for again, the value shown meanwhile.";
-              P.field "writes" queries ~default:(P.tuple [])
-                ~doc:"Written with the value the event carries.";
-              P.field "removes" queries ~default:(P.tuple [])
-                ~doc:"Gone: the key fails as `bus.not-found`.";
-              P.field "when"
-                (optional (P.Name "CacheRefreshWhen"))
-                ~default:(P.Name "None");
-            ];
+            ([ P.field "reach" (P.Name "CacheRefreshReach") ]
+            @ List.map
+                (fun (word, ends) ->
+                  P.field (names_field word) (optional way)
+                    ~default:(P.Name "None")
+                    ~doc:
+                      (Printf.sprintf
+                         "The way to the %s a `subject` row reaches (%s)." word
+                         (Text.with_article ends)))
+                Table.named
+            @ [
+                P.field "carries" (optional way) ~default:(P.Name "None")
+                  ~doc:
+                    "The way to the value the row writes (an Annotation). On a \
+                     split channel, its presence is what makes an event \
+                     enriched.";
+                P.field "refetches" queries ~default:(P.tuple [])
+                  ~doc:"Asked for again, the value shown meanwhile.";
+                P.field "writes" queries ~default:(P.tuple [])
+                  ~doc:"Written with the value the event carries.";
+                P.field "removes" queries ~default:(P.tuple [])
+                  ~doc:"Gone: the key fails as `bus.not-found`.";
+                P.field "when"
+                  (optional (P.Name "CacheRefreshWhen"))
+                  ~default:(P.Name "None");
+              ]);
           P.assign "CACHE_REFRESH"
             ~annotation:
               (P.sub "Final"

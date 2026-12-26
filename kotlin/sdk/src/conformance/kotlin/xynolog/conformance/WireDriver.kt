@@ -25,12 +25,16 @@ import xynolog.http.HttpContentTransport
 import xynolog.http.HttpTransport
 import xynolog.http.TokenRefresher
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
 import xynolog.telemetry.continuing
 import xynolog.transport.Frame
 import xynolog.transport.Refused
 import xynolog.transport.ResourceHold
+import xynolog.transport.Upload
 import xynolog.types.ByteSource
 import xynolog.types.ConformanceDriverLineErrorStream
 import xynolog.types.ConformanceDriverLineFrame
@@ -39,7 +43,11 @@ import xynolog.types.ConformanceDriverLineProgress
 import xynolog.types.ConformanceDriverLineProgressProgress
 import xynolog.types.ConformanceDriverLineState
 import xynolog.types.ConnectionState
+import xynolog.types.CreateResourceResponse
+import xynolog.types.GivenTextKind
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.TraceCarrier
 import xynolog.types.UploadProgressProgress
@@ -78,6 +86,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit", "request", "abandon",
         "put", "upload", "upload-unsized", "upload-held", "resize-held", "put-representation", "get", "get-stream",
         "graph", "annotations", "anchored-text",
+        "put-message", "put-given-text", "conversation", "conversation-run",
         "health", "status", "current-user", "media-token", "protected-resource-metadata", "sync",
     )
     override val inTurn = emptySet<String>()
@@ -137,6 +146,10 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         "graph" -> answered(current().content.getResourceGraph(resource(args.text("resource"), "resource")))
         "annotations" -> answered(current().content.getAnnotations(resource(args.text("resource"), "resource")))
         "anchored-text" -> answered(current().content.getAnchoredText(resource(args.text("resource"), "resource")))
+        "put-message" -> putMessage(args)
+        "put-given-text" -> putGivenText(args)
+        "conversation" -> answered(current().content.getConversation(conversation(args)))
+        "conversation-run" -> answered(current().content.getConversationRun(conversation(args), run(args.text("run"), "run")))
         "media-token" -> answered(current().transport.getMediaToken(resource(args.text("resource"), "resource")))
         "health" -> answered(current().transport.healthCheck())
         "status" -> answered(current().transport.getStatus())
@@ -150,6 +163,13 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
     private inline fun <reified T> answered(value: T): JsonElement = xynolog.conformance.encode(value)
 
     private fun resource(text: String, name: String): ResourceId = ResourceId.parse(text) ?: throw Misuse("$name: $text is not a resource's id")
+
+    private fun conversation(args: JsonObject): ConversationId =
+        args.text("conversation").let { ConversationId.parse(it) ?: throw Misuse("conversation: $it is not a conversation's id") }
+
+    private fun turn(text: String, name: String): TurnId = TurnId.parse(text) ?: throw Misuse("$name: $text is not a turn's id")
+
+    private fun run(text: String, name: String): RunId = RunId.parse(text) ?: throw Misuse("$name: $text is not a run's id")
 
     private fun open(args: JsonObject): JsonElement {
         if (synchronized(this) { client } != null) throw Misuse("a transport is already open")
@@ -282,11 +302,34 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
                     }
                 }
             }
-            return JsonObject(mapOf("resourceId" to JsonPrimitive(upload.await().resourceId.value)))
+            return created(upload)
         } finally {
             // An upload its caller gave up is closed with it.
             upload.close()
         }
+    }
+
+    /** What `upload` made, once it is answered. */
+    private suspend fun created(upload: Upload<CreateResourceResponse>): JsonElement = JsonObject(mapOf("resourceId" to JsonPrimitive(upload.await().resourceId.value)))
+
+    /** An upload of `args`' bytes as a message, the turn of a conversation they name. */
+    private suspend fun putMessage(args: JsonObject): JsonElement {
+        val request = PutMessageRequest(
+            name = args.text("name"),
+            file = byteSourceOf(decoded(args)),
+            format = args.text("format"),
+            priorTurnId = args.optionalText("priorTurnId")?.let { turn(it, "priorTurnId") },
+            runId = args.optionalText("runId")?.let { run(it, "runId") },
+            instrument = args["instrument"]?.let(Stated::instrument),
+        )
+        return current().content.putMessage(conversation(args), turn(args.text("turn"), "turn"), request).use { created(it) }
+    }
+
+    /** An upload of `args`' bytes as a text a model is given. */
+    private suspend fun putGivenText(args: JsonObject): JsonElement {
+        val word = args.text("madeAs")
+        val madeAs = GivenTextKind.entries.firstOrNull { it.value == word } ?: throw Misuse("madeAs: $word is no text a model is given")
+        return current().content.putGivenText(PutGivenTextRequest(madeAs, byteSourceOf(decoded(args)))).use { created(it) }
     }
 
     private suspend fun get(args: JsonObject, asStream: Boolean): JsonElement {

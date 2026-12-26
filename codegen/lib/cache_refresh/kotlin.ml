@@ -38,7 +38,7 @@ let kept ~(types : Typing.t) (q : Table.query) =
         (K.Type "ResourceId", K.call (K.Name "ResourceId.serializer") [])
     | Some Annotation ->
         (K.Type "AnnotationId", K.call (K.Name "AnnotationId.serializer") [])
-    | Some (Filters | Resource_filters) ->
+    | Some (Filters | Resource_filters | Conversation | Conversation_run) ->
         Names.refuse
           "%s is persisted, and kept per filters: a persisted query is kept \
            per a resource, an annotation or nothing"
@@ -72,7 +72,8 @@ let row (r : Table.row) =
       K.Member
         ( K.Name "CacheRefreshReach",
           match r.reach with Subject -> "Subject" | Held -> "Held" );
-      K.call (K.Name "CacheRefreshNames") [ way r.resource; way r.annotation ];
+      K.call (K.Name "CacheRefreshNames")
+        (List.map (fun (_, w) -> way w) r.names);
       way r.carries;
       queries r.refetches;
       queries r.writes;

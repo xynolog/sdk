@@ -14,6 +14,9 @@ module Xynolog.Internal.Browse
     resources,
     annotations,
     annotation,
+    conversations,
+    conversation,
+    conversationRun,
     entityTypes,
     tagSchemas,
     engines,
@@ -69,6 +72,10 @@ data AnnotationKey = AnnotationKey ResourceId AnnotationId
 
 instance ToJSON AnnotationKey where toJSON (AnnotationKey _ identity) = toJSON identity
 
+data RunKey = RunKey ConversationId RunId
+
+instance ToJSON RunKey where toJSON (RunKey within identity) = toJSON (within, identity)
+
 data BrowseNamespace = BrowseNamespace
   { signalLifetime :: Lifetime.Lifetime,
     -- | The resources viewed, each yet to be reported on the wire.
@@ -80,6 +87,9 @@ data BrowseNamespace = BrowseNamespace
     resourcesCache :: Cache.Cache BrowseResourcesRequest Fact.ResourcesValue,
     annotationsCache :: Cache.Cache ResourceId Fact.AnnotationsValue,
     annotationCache :: Cache.Cache AnnotationKey Fact.AnnotationValue,
+    conversationsCache :: Cache.Cache BrowseConversationsRequest Fact.ConversationsValue,
+    conversationCache :: Cache.Cache ConversationId Fact.ConversationValue,
+    conversationRunCache :: Cache.Cache RunKey Fact.ConversationRunValue,
     entityTypesCache :: Cache.Cache Whole Fact.EntityTypesValue,
     tagSchemasCache :: Cache.Cache Whole Fact.TagSchemasValue,
     enginesCache :: Cache.Cache () Fact.EnginesValue,
@@ -102,6 +112,9 @@ newBrowse bus signals carrier contents clock = do
     Cache.newCache
       (\(AnnotationKey identity mark) -> getAnnotationResponseAnnotation . browseAnnotationResultResponse <$> ask BrowseAnnotationRequestedOperation (BrowseAnnotationRequest {browseAnnotationRequestAnnotationId = mark, browseAnnotationRequestResourceId = identity}))
       (cacheOptions clock (\(AnnotationKey identity _) -> Transport.subscribeToResource carrier identity))
+  talks <- Cache.newCache (fmap browseConversationsResultResponse . ask BrowseConversationsRequestedOperation) unscoped
+  talk <- Cache.newCache (Content.getConversation contents) unscoped
+  runs <- Cache.newCache (\(RunKey within identity) -> Content.getConversationRun contents within identity) unscoped
   vocabulary <- Cache.newCache (\_ -> getEntityTypesResponseEntityTypes . browseEntityTypesResultResponse <$> ask BrowseEntityTypesRequestedOperation (BrowseEntityTypesRequest mempty)) unscoped
   schemas <- Cache.newCache (\_ -> getTagSchemasResponseTagSchemas . browseTagSchemasResultResponse <$> ask BrowseTagSchemasRequestedOperation (BrowseTagSchemasRequest mempty)) unscoped
   models <- Cache.newCache (\() -> browseEnginesResultResponseEngines . browseEnginesResultResponse <$> ask BrowseEnginesRequestedOperation (BrowseEnginesRequest mempty)) unscoped
@@ -125,7 +138,7 @@ newBrowse bus signals carrier contents clock = do
   life <- Lifetime.newLifetime "browse is disposed"
   views <- newTQueueIO
   void (Lifetime.start life (forever (atomically (readTQueue views) >>= reportViewed bus carrier)))
-  pure (BrowseNamespace life views bus signals contents descriptors pages lists details vocabulary schemas models limits history)
+  pure (BrowseNamespace life views bus signals contents descriptors pages lists details talks talk runs vocabulary schemas models limits history)
 
 resource :: BrowseNamespace -> BrowseNamespaceResource
 resource namespace = Cache.query (resourceCache namespace)
@@ -133,13 +146,29 @@ resource namespace = Cache.query (resourceCache namespace)
 resources :: BrowseNamespace -> BrowseNamespaceResources
 resources namespace options = Cache.query (resourcesCache namespace) chosen
   where
-    chosen = fromMaybe (BrowseResourcesRequest {browseResourcesRequestArchived = Nothing, browseResourcesRequestEntityType = Nothing, browseResourcesRequestLimit = Nothing, browseResourcesRequestOffset = Nothing}) options
+    chosen = fromMaybe (BrowseResourcesRequest {browseResourcesRequestArchived = Nothing, browseResourcesRequestEntityType = Nothing, browseResourcesRequestLimit = Nothing, browseResourcesRequestMadeForConversation = Nothing, browseResourcesRequestOffset = Nothing}) options
 
 annotations :: BrowseNamespace -> BrowseNamespaceAnnotations
 annotations namespace identity = getAnnotationsResponseAnnotations <$> Cache.query (annotationsCache namespace) identity
 
 annotation :: BrowseNamespace -> BrowseNamespaceAnnotation
 annotation namespace identity mark = Cache.query (annotationCache namespace) (AnnotationKey identity mark)
+
+conversations :: BrowseNamespace -> BrowseNamespaceConversations
+conversations namespace options = Cache.query (conversationsCache namespace) chosen
+  where
+    chosen = fromMaybe (BrowseConversationsRequest {browseConversationsRequestConversationIds = Nothing, browseConversationsRequestLimit = Nothing, browseConversationsRequestOffset = Nothing}) options
+
+-- | A conversation: its turns, each naming the one it comes after, and the
+-- runs of models over it. It is read as content is, and not over the bus.
+conversation :: BrowseNamespace -> BrowseNamespaceConversation
+conversation namespace = Cache.query (conversationCache namespace)
+
+-- | One run over a conversation: what the model was given and shown, each tool
+-- it called, what came of the call, and how the run ended. It is read as
+-- content is, and not over the bus.
+conversationRun :: BrowseNamespace -> BrowseNamespaceConversationRun
+conversationRun namespace within identity = Cache.query (conversationRunCache namespace) (RunKey within identity)
 
 entityTypes :: BrowseNamespace -> BrowseNamespaceEntityTypes
 entityTypes namespace = Cache.query (entityTypesCache namespace) Whole
@@ -286,6 +315,9 @@ controls namespace =
         }
     ),
     (Fact.Events, refetch (eventsCache namespace) ofResource),
+    (Fact.Conversations, refetch (conversationsCache namespace) (\_ _ -> True)),
+    (Fact.Conversation, refetch (conversationCache namespace) (\info identity -> Refresh.subjectConversation info == Just identity)),
+    (Fact.ConversationRun, refetch (conversationRunCache namespace) ofRun),
     (Fact.Resources, refetch (resourcesCache namespace) (\_ _ -> True)),
     (Fact.EntityTypes, refetch (entityTypesCache namespace) (\_ _ -> True)),
     (Fact.TagSchemas, refetch (tagSchemasCache namespace) (\_ _ -> True)),
@@ -306,6 +338,7 @@ controls namespace =
     ofAnnotation info (AnnotationKey identity mark) = case Refresh.subjectAnnotation info of
       Just selected -> mark == selected
       Nothing -> Refresh.subjectResource info == Just identity
+    ofRun info (RunKey within identity) = Refresh.subjectConversation info == Just within && maybe True (== identity) (Refresh.subjectRun info)
     patchList info prior = maybe prior (`writtenInto` prior) (Refresh.subjectWritten info)
 
 -- | An annotation an event carries, written into its resource's annotation
@@ -328,6 +361,9 @@ dispose namespace =
       Cache.dispose (resourcesCache namespace),
       Cache.dispose (annotationsCache namespace),
       Cache.dispose (annotationCache namespace),
+      Cache.dispose (conversationsCache namespace),
+      Cache.dispose (conversationCache namespace),
+      Cache.dispose (conversationRunCache namespace),
       Cache.dispose (entityTypesCache namespace),
       Cache.dispose (tagSchemasCache namespace),
       Cache.dispose (enginesCache namespace),

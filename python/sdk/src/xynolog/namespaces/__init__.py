@@ -1,8 +1,8 @@
 """The namespaces of a client (`xynolog.client.XynologClient`).
 
-One per flow of the protocol and three beside them: `frame`, `browse`, `mark`,
-`bind`, `gather`, `match`, `yield_` and `beckon`; and `job`, `auth` and
-`system`.
+One per flow of the protocol and four beside them: `frame`, `browse`, `mark`,
+`bind`, `gather`, `match`, `yield_` and `beckon`; and `job`, `conversation`,
+`auth` and `system`.
 
 Every method returns one of nine shapes, and its name, its shape and what
 calling it does first are a row of `protocol/specs/src/client/surface.json`, which

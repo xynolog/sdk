@@ -11,15 +11,16 @@ What each query's cache holds is the type `protocol/specs/src/client/refresh.jso
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Final, TypeAliasType, final
+from typing import Final, TypeAliasType, final, override
 
 from xynolog.cache import Cache
 from xynolog.cached import Cached, Source
 from xynolog.errors import BusRequestError, XynologError
-from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId
 from xynolog.namespaces.links import Links
 from xynolog.operations import (
     BROWSE_ANNOTATION_REQUESTED,
+    BROWSE_CONVERSATIONS_REQUESTED,
     BROWSE_ENGINES_REQUESTED,
     BROWSE_ENTITY_TYPES_REQUESTED,
     BROWSE_EVENTS_REQUESTED,
@@ -39,18 +40,22 @@ from xynolog.types import (
     Annotation,
     AttributedEvent,
     BrowseAnnotationRequest,
+    BrowseConversationsRequest,
     BrowseEnginesRequest,
     BrowseEntityTypesRequest,
     BrowseEventsRequest,
     BrowseResourceRequest,
     BrowseResourcesRequest,
     BrowseTagSchemasRequest,
+    Conversation,
+    ConversationRunDetail,
     EngineEntry,
     EngineLimits,
     GatherReferencedByRequest,
     GetAnnotationsResponse,
     GetReferencedByResponse,
     InferenceLimitsRequest,
+    ListConversationsResponse,
     ListResourcesResponse,
     MatchResourcesRequest,
     MatchResourcesResponse,
@@ -64,6 +69,10 @@ __all__ = [
     "AnnotationValue",
     "AnnotationsValue",
     "CachePersistence",
+    "ConversationRunValue",
+    "ConversationValue",
+    "ConversationsAsked",
+    "ConversationsValue",
     "EnginesValue",
     "EntityTypesValue",
     "EventsValue",
@@ -82,6 +91,9 @@ type AnnotationsValue = GetAnnotationsResponse
 type AnnotationValue = Annotation
 type EventsValue = list[AttributedEvent]
 type ReferencedByValue = GetReferencedByResponse
+type ConversationsValue = ListConversationsResponse
+type ConversationValue = Conversation
+type ConversationRunValue = ConversationRunDetail
 type ResourcesValue = ListResourcesResponse
 type MatchedResourcesValue = MatchResourcesResponse
 type EntityTypesValue = list[str]
@@ -96,6 +108,9 @@ CACHE_VALUES: Final[Mapping[CacheQuery, TypeAliasType]] = MappingProxyType(
         "annotation": AnnotationValue,
         "events": EventsValue,
         "referencedBy": ReferencedByValue,
+        "conversations": ConversationsValue,
+        "conversation": ConversationValue,
+        "conversationRun": ConversationRunValue,
         "resources": ResourcesValue,
         "matchedResources": MatchedResourcesValue,
         "entityTypes": EntityTypesValue,
@@ -146,6 +161,21 @@ class KeptPersisters:
 
 
 @final
+@dataclass(frozen=True, slots=True)
+class ConversationsAsked:
+    """A list of conversations, as its cache is keyed: by what was asked for.
+
+    The request holds a list, which cannot be hashed: its JSON is.
+    """
+
+    request: BrowseConversationsRequest
+
+    @override
+    def __hash__(self) -> int:
+        return hash(self.request.model_dump_json())
+
+
+@final
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Subject:
     """What an event names.
@@ -157,6 +187,8 @@ class Subject:
     when: CacheRefreshWhen | None = None
     resource: ResourceId | None = None
     annotation: AnnotationId | None = None
+    conversation: ConversationId | None = None
+    run: RunId | None = None
     written: Annotation | None = None
 
 
@@ -184,6 +216,10 @@ class Live:
         """Each key holder's report of its engines' limits, by the operation that asks it."""
         self.events: Final = Cache[ResourceId, EventsValue](self.events_of, tasks=links)
         self.referenced_by: Final = Cache[GatherReferencedByRequest, ReferencedByValue](self._referenced_by, tasks=links)
+        self.conversations: Final = Cache[ConversationsAsked, ConversationsValue](self._conversations, tasks=links)
+        self.conversation: Final = Cache[ConversationId, ConversationValue](self._conversation, tasks=links)
+        self.conversation_run: Final = Cache[tuple[ConversationId, RunId], ConversationRunValue](self._conversation_run, tasks=links)
+        """Each run by its conversation's id and its own."""
         self.searches: Final = Cache[MatchResourcesRequest, MatchedResourcesValue](self._search, tasks=links)
         self._caches: Final = (
             self.resource,
@@ -196,6 +232,9 @@ class Live:
             self.limits,
             self.events,
             self.referenced_by,
+            self.conversations,
+            self.conversation,
+            self.conversation_run,
             self.searches,
         )
         """Every cache: what is kept is whichever was given a persister (`attach`)."""
@@ -272,6 +311,15 @@ class Live:
 
     async def _referenced_by(self, request: GatherReferencedByRequest) -> ReferencedByValue:
         return (await self._links.request(GATHER_REFERENCED_BY_REQUESTED, request)).response
+
+    async def _conversations(self, asked: ConversationsAsked) -> ConversationsValue:
+        return (await self._links.request(BROWSE_CONVERSATIONS_REQUESTED, asked.request)).response
+
+    async def _conversation(self, conversation_id: ConversationId) -> ConversationValue:
+        return await self._content.get_conversation(conversation_id)
+
+    async def _conversation_run(self, key: tuple[ConversationId, RunId]) -> ConversationRunValue:
+        return await self._content.get_conversation_run(*key)
 
     async def _search(self, request: MatchResourcesRequest) -> MatchedResourcesValue:
         return (await self._links.request(MATCH_RESOURCES_REQUESTED, request)).response

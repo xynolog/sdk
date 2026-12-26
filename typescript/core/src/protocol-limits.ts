@@ -45,4 +45,5 @@ export const itemLimits = {
   'BusSubscribeRequest.scoped': 512,
   'KnowledgeGraph.nodes': 500,
   'KnowledgeGraph.edges': 1000,
+  'BrowseConversationsRequest.conversationIds': 200,
 } as const;

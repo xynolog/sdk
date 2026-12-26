@@ -55,11 +55,11 @@ private func derivedID(
     motivation: decoded(Motivation.self, encoded(motivation)), anchor: anchor, body: body?.held())
 }
 @Test func annotationIDsRunEverySharedCase() throws {
-  let files = try ProtocolData.tables.filter {
-    try $0.load(Checkout.tree) is ProtocolData.AnnotationsIdCasesTable
-  }.map(\.file)
-  #expect(files.count == 1)
-  let stated: StatedJSON = try readTable(Checkout.tree, try #require(files.first))
+  let table = try #require(
+    try ProtocolData.tables.first {
+      try $0.load(Checkout.tree) is ProtocolData.AnnotationsIdCasesTable
+    })
+  let stated: StatedJSON = try readTable(Checkout.tree, table.file)
   let statedCases = try #require(try stated.member("cases")).items
   let rows = try ProtocolData.annotationsIdCases(Checkout.tree).cases
   #expect(rows.count == statedCases.count)

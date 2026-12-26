@@ -87,9 +87,17 @@ class LiveQueriesTest {
             eventually { kb.scopes().isEmpty() }
         }
 
-        // A query of the knowledge base holds no scope, and neither does a read of any query.
-        val ofTheKb = listOf(client.browse.resources(), client.match.resources("text"), client.browse.entityTypes(), client.browse.tagSchemas(), client.browse.engines())
-            .map { world.watch(it) }
+        // A query of the knowledge base holds no scope, nor one of a conversation, and neither does a read of any query.
+        val ofTheKb = listOf(
+            client.browse.resources(),
+            client.match.resources("text"),
+            client.browse.entityTypes(),
+            client.browse.tagSchemas(),
+            client.browse.engines(),
+            client.browse.conversations(),
+            client.browse.conversation(CONVERSATION),
+            client.browse.conversationRun(CONVERSATION, RUN),
+        ).map { world.watch(it) }
         ofTheKb.forEach { it.next() }
         assertEquals(emptyList<Any>(), kb.scopes())
         val reading = async { client.browse.resource(RESOURCE).fresh() }
@@ -334,6 +342,9 @@ class LiveQueriesTest {
                     CacheQuery.EntityTypes to client.browse.entityTypes(),
                     CacheQuery.TagSchemas to client.browse.tagSchemas(),
                     CacheQuery.Engines to client.browse.engines(),
+                    CacheQuery.Conversations to client.browse.conversations(),
+                    CacheQuery.Conversation to client.browse.conversation(CONVERSATION),
+                    CacheQuery.ConversationRun to client.browse.conversationRun(CONVERSATION, RUN),
                 )
                 assertEquals(CacheQuery.entries.toSet(), named.keys)
                 val reading = async { named.getValue(query).fresh() }

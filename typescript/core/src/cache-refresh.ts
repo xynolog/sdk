@@ -10,6 +10,9 @@ export const CACHE_QUERIES = [
   'annotation',
   'events',
   'referencedBy',
+  'conversations',
+  'conversation',
+  'conversationRun',
   'resources',
   'matchedResources',
   'entityTypes',
@@ -28,13 +31,16 @@ export const PERSISTED_QUERIES = [
 ] as const;
 export type PersistedQuery = (typeof PERSISTED_QUERIES)[number];
 
-/** What each live query is asked for per: a resource, an annotation, the filters it is asked with, or a resource and the filters it is asked with; `whole` for one asked for whole, whose one answer is kept under `wholeKey`. */
+/** What each live query is asked for per, a hyphen between two it is asked with together: a run is a conversation's. `whole` is one asked for whole, whose one answer is kept under `wholeKey`. */
 export const CACHE_PER = {
   resource: 'resource',
   annotations: 'resource',
   annotation: 'annotation',
   events: 'resource',
   referencedBy: 'resource-filters',
+  conversations: 'filters',
+  conversation: 'conversation',
+  conversationRun: 'conversation-run',
   resources: 'filters',
   matchedResources: 'filters',
   entityTypes: 'whole',
@@ -42,7 +48,13 @@ export const CACHE_PER = {
   engines: 'whole',
 } as const satisfies {
   readonly [Q in CacheQuery]:
-    'resource' | 'annotation' | 'filters' | 'resource-filters' | 'whole';
+    | 'resource'
+    | 'annotation'
+    | 'filters'
+    | 'resource-filters'
+    | 'conversation'
+    | 'conversation-run'
+    | 'whole';
 };
 export type CachePer = typeof CACHE_PER;
 
@@ -53,6 +65,9 @@ export const CACHE_VALUES = {
   annotation: { component: 'Annotation', members: [] },
   events: { component: 'GetEventsResponse', members: ['events'] },
   referencedBy: { component: 'GetReferencedByResponse', members: [] },
+  conversations: { component: 'ListConversationsResponse', members: [] },
+  conversation: { component: 'Conversation', members: [] },
+  conversationRun: { component: 'ConversationRunDetail', members: [] },
   resources: { component: 'ListResourcesResponse', members: [] },
   matchedResources: { component: 'MatchResourcesResponse', members: [] },
   entityTypes: {
@@ -78,6 +93,9 @@ export interface CacheValues {
   annotation: components['schemas']['Annotation'];
   events: components['schemas']['GetEventsResponse']['events'];
   referencedBy: components['schemas']['GetReferencedByResponse'];
+  conversations: components['schemas']['ListConversationsResponse'];
+  conversation: components['schemas']['Conversation'];
+  conversationRun: components['schemas']['ConversationRunDetail'];
   resources: components['schemas']['ListResourcesResponse'];
   matchedResources: components['schemas']['MatchResourcesResponse'];
   entityTypes: components['schemas']['GetEntityTypesResponse']['entityTypes'];
@@ -96,10 +114,12 @@ export interface CacheRefresh {
   readonly when?: CacheRefreshWhen;
   /** `subject`: the keys the event names. `held`: every key the client holds. */
   readonly reach: 'subject' | 'held';
-  /** Where in the event the keys a `subject` row reaches are: the way to the resource it names (a ResourceId), and to the annotation (an AnnotationId). */
+  /** Where in the event the keys a `subject` row reaches are: the way to the resource (a ResourceId), annotation (an AnnotationId), conversation (a ConversationId) and run (a RunId) it names. */
   readonly names: {
     readonly resource?: CacheRefreshWay;
     readonly annotation?: CacheRefreshWay;
+    readonly conversation?: CacheRefreshWay;
+    readonly run?: CacheRefreshWay;
   };
   /** The way to the value the row writes (an Annotation). On a split channel, its presence is what makes an event enriched. */
   readonly carries?: CacheRefreshWay;
@@ -122,6 +142,9 @@ export const CACHE_REFRESH = {
         'resources',
         'matchedResources',
         'resource',
+        'conversations',
+        'conversation',
+        'conversationRun',
         'entityTypes',
         'tagSchemas',
         'engines',
@@ -141,6 +164,9 @@ export const CACHE_REFRESH = {
         'annotation',
         'events',
         'referencedBy',
+        'conversations',
+        'conversation',
+        'conversationRun',
         'resources',
         'matchedResources',
         'entityTypes',
@@ -323,6 +349,55 @@ export const CACHE_REFRESH = {
       removes: [],
     },
   ],
+  /** A turn joined the conversation, which may be its first. It ends the run that made it, when one did. */
+  'yield:turn-added': [
+    {
+      reach: 'subject',
+      names: {
+        conversation: ['payload', 'conversationId'],
+        run: ['payload', 'runId'],
+      },
+      refetches: ['conversations', 'conversation', 'conversationRun'],
+      writes: [],
+      removes: [],
+    },
+  ],
+  /** The conversation was named. */
+  'mark:conversation-named': [
+    {
+      reach: 'subject',
+      names: { conversation: ['payload', 'conversationId'] },
+      refetches: ['conversations', 'conversation'],
+      writes: [],
+      removes: [],
+    },
+  ],
+  /** A model is being given the conversation to answer. A list of conversations says nothing of runs. */
+  'conversation:run-started': [
+    {
+      reach: 'subject',
+      names: {
+        conversation: ['payload', 'conversationId'],
+        run: ['payload', 'runId'],
+      },
+      refetches: ['conversation', 'conversationRun'],
+      writes: [],
+      removes: [],
+    },
+  ],
+  /** A run ended with no answer. */
+  'conversation:run-ended': [
+    {
+      reach: 'subject',
+      names: {
+        conversation: ['payload', 'conversationId'],
+        run: ['payload', 'runId'],
+      },
+      refetches: ['conversation', 'conversationRun'],
+      writes: [],
+      removes: [],
+    },
+  ],
   /** An entity type was added to the knowledge base. */
   'frame:entity-type-added': [
     {
@@ -364,6 +439,10 @@ export const CACHE_REFRESH_CHANNELS = [
   'yield:moved',
   'yield:representation-added',
   'yield:representation-removed',
+  'yield:turn-added',
+  'mark:conversation-named',
+  'conversation:run-started',
+  'conversation:run-ended',
   'frame:entity-type-added',
   'frame:tag-schema-added',
 ] as const;

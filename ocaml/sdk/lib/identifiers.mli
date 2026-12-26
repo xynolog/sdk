@@ -54,3 +54,39 @@ module Kb_did : sig
   val compare : t -> t -> int
   val equal : t -> t -> bool
 end
+
+module Conversation_id : sig
+  type t
+
+  val of_string : string -> (t, string) result
+  val to_string : t -> string
+  val compare : t -> t -> int
+  val equal : t -> t -> bool
+end
+
+module Turn_id : sig
+  type t
+
+  val of_string : string -> (t, string) result
+  val to_string : t -> string
+  val compare : t -> t -> int
+  val equal : t -> t -> bool
+end
+
+module Run_id : sig
+  type t
+
+  val of_string : string -> (t, string) result
+  val to_string : t -> string
+  val compare : t -> t -> int
+  val equal : t -> t -> bool
+end
+
+module Call_id : sig
+  type t
+
+  val of_string : string -> (t, string) result
+  val to_string : t -> string
+  val compare : t -> t -> int
+  val equal : t -> t -> bool
+end

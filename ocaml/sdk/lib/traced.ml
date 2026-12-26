@@ -1,3 +1,24 @@
+(* The trace [span] is in, as W3C Trace Context: none when it is no valid
+   span. *)
+let carrier span : Records.Trace_carrier.t option =
+  let module Otel = Opentelemetry in
+  let context = Otel.Span.to_span_ctx span in
+  if Otel.Span_ctx.is_valid context then
+    Some
+      {
+        traceparent =
+          Bytes.to_string (Otel.Span_ctx.to_w3c_trace_context context);
+        tracestate =
+          (match Otel.Span_ctx.trace_state context with
+          | "" -> None
+          | stated -> Some stated);
+      }
+  else None
+
+(* The trace the ambient span is in, which a request that has no span of its
+   own is sent in. *)
+let ambient () = Option.bind (Opentelemetry.Ambient_span.get ()) carrier
+
 (* A span begun through the OpenTelemetry tracer the process installed, so
    that the installed sampler decides it: with no parent when [root], and under
    the ambient span otherwise. [f] runs in the span, handed the trace it is in,
@@ -24,22 +45,7 @@ let within ~root (name, kind) attributes f =
                  | Bool flag -> `Bool flag ))
              attributes)
         name
-        (fun span ->
-          let context = Otel.Span.to_span_ctx span in
-          f
-            ~recorded:(Otel.Span.is_recording span)
-            (if Otel.Span_ctx.is_valid context then
-               Some
-                 {
-                   Records.Trace_carrier.traceparent =
-                     Bytes.to_string
-                       (Otel.Span_ctx.to_w3c_trace_context context);
-                   tracestate =
-                     (match Otel.Span_ctx.trace_state context with
-                     | "" -> None
-                     | stated -> Some stated);
-                 }
-             else None))
+        (fun span -> f ~recorded:(Otel.Span.is_recording span) (carrier span))
     in
     if root then
       Opentelemetry_ambient_context.with_key_unbound Otel.Span.k_ambient begun

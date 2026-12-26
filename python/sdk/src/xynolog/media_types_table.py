@@ -28,7 +28,7 @@ class MediaType:
     """The generation worker can produce it."""
 
 
-# The registry, in its own order: 64 media types.
+# The registry, in its own order: 65 media types.
 MEDIA_TYPES: Final[tuple[MediaType, ...]] = (
     MediaType(media_type="text/markdown", extension=".md", text_source="decode", authorable=True, generatable=True),
     MediaType(media_type="text/plain", extension=".txt", text_source="decode", authorable=True, generatable=True),
@@ -108,6 +108,7 @@ MEDIA_TYPES: Final[tuple[MediaType, ...]] = (
     MediaType(media_type="audio/webm", extension=".webm", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="audio/aac", extension=".aac", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="audio/flac", extension=".flac", text_source="none", authorable=False, generatable=False),
+    MediaType(media_type="audio/mp4", extension=".m4a", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="font/woff", extension=".woff", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="font/woff2", extension=".woff2", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="font/ttf", extension=".ttf", text_source="none", authorable=False, generatable=False),

@@ -24,12 +24,18 @@ import type { YieldNamespace } from './surface';
 
 import type {
   AddRepresentationResponse,
+  ConversationId,
   CreateFromTokenOptions,
   CreateResourceResponse,
+  Instrument,
   PutBinaryOptions,
   PutBinaryRequest,
+  PutGivenTextRequest,
+  PutMessageRequest,
   PutRepresentationRequest,
   ResourceDescriptor,
+  RunId,
+  TurnId,
 } from '@xynolog/core';
 
 /** A `yield` job's completion, as its follower hears or learns it. */
@@ -132,6 +138,63 @@ export class Yield implements YieldNamespace {
       lengthOf(data.file),
       (options) => this.content.putRepresentation(resourceId, data, options),
       () => resourceId,
+    );
+  }
+
+  /**
+   * Make a message, and add it to a conversation as a turn. The upload
+   * begins the conversation when it is its first turn, and ends the run whose
+   * answer it is when it states one. The two ids are its name: sent again
+   * with the same content, it is the same turn.
+   */
+  message(
+    conversationId: ConversationId,
+    turnId: TurnId,
+    data: PutMessageRequest,
+  ): UploadObservable<CreateResourceResponse> {
+    return uploading(
+      lengthOf(data.file),
+      (options) =>
+        this.content.putMessage(conversationId, turnId, data, options),
+      (answer) => answer.resourceId,
+    );
+  }
+
+  /**
+   * Add to a conversation, as a turn, a message whose resource exists
+   * already: a branch or a fork begins with one that another conversation
+   * holds. Confirmed: it rejects when the turn was not recorded.
+   */
+  async turn(
+    conversationId: ConversationId,
+    turnId: TurnId,
+    resourceId: ResourceId,
+    priorTurnId?: TurnId,
+    runId?: RunId,
+    instrument?: Instrument[],
+  ): Promise<void> {
+    await this.wire.request('yield:add-turn', {
+      conversationId,
+      turnId,
+      resourceId,
+      priorTurnId,
+      runId,
+      ...doneWith(instrument),
+    });
+  }
+
+  /**
+   * Keep a text a model is given: its instructions, or the definitions of its
+   * tools. A text the knowledge base holds already is answered with the
+   * resource that has it.
+   */
+  givenText(
+    data: PutGivenTextRequest,
+  ): UploadObservable<CreateResourceResponse> {
+    return uploading(
+      lengthOf(data.file),
+      (options) => this.content.putGivenText(data, options),
+      (answer) => answer.resourceId,
     );
   }
 

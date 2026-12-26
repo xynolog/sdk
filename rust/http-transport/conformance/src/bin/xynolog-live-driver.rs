@@ -30,7 +30,8 @@ use xynolog::types::{
     ConformanceDriverLineEmission, ConformanceDriverLineEmissionEmission,
     ConformanceDriverLineEmissionEmissionState, ConformanceDriverLineEmissionEmissionStateFailed,
     ConformanceDriverLineEmissionEmissionStateReady, ConformanceDriverLineErrorStream,
-    ConformanceDriverLineState, GenerationJobParams, MarkJobParams, ResourceId, TagSchema,
+    ConformanceDriverLineState, ConversationId, GenerationJobParams, MarkJobParams, ResourceId,
+    RunId, TagSchema,
 };
 use xynolog_conformance_drivers::{
     Arguments, Driver, Ended, Running, client_row, count, failed, failure, identifier, locked,
@@ -121,6 +122,22 @@ macro_rules! with_query {
             }
             CacheQuery::ReferencedBy => {
                 let $cached = gather.referenced_by(&resource()?, filters(query)?);
+                $then
+            }
+            CacheQuery::Conversations => {
+                let $cached = browse.conversations(filters(query)?);
+                $then
+            }
+            CacheQuery::Conversation => {
+                let $cached =
+                    browse.conversation(&identifier::<ConversationId>(query, "conversation")?);
+                $then
+            }
+            CacheQuery::ConversationRun => {
+                let $cached = browse.conversation_run(
+                    &identifier::<ConversationId>(query, "conversation")?,
+                    &identifier::<RunId>(query, "run")?,
+                );
                 $then
             }
             CacheQuery::Resources => {

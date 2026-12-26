@@ -1,6 +1,6 @@
 /**
- * The upload path a browser page takes: `HttpContentTransport.putBinary` and
- * `putRepresentation` through `XMLHttpRequest`, wherever there is one. Where there is none the
+ * The upload path a browser page takes: each of `HttpContentTransport`'s
+ * uploads through `XMLHttpRequest`, wherever there is one. Where there is none the
  * upload goes through the transport's `fetch`, and
  * `http-content-transport.upload.test.ts` holds that against a real server;
  * `http-transport.http-paths.test.ts` holds the form's shape.
@@ -18,8 +18,10 @@ import {
   TransportError,
   baseUrl,
   byteSourceOf,
+  conversationId,
   jobId,
   resourceId,
+  turnId,
   DEFAULT_TRANSPORT_TIMING,
   type ByteSource,
   type PutBinaryRequest,
@@ -579,6 +581,73 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
       { bytesUploaded: 40, totalBytes: 100 },
       { bytesUploaded: 100, totalBytes: 100 },
     ]);
+  });
+
+  test('a message is PUT to its turn with no key, and given no answer is sent once more to the same turn, the same form', async () => {
+    const { content, transport } = makeTransportAndContent();
+    const errors: unknown[] = [];
+    transport.errors$.subscribe((e) => errors.push(e));
+    vi.useFakeTimers();
+    try {
+      const promise = content.putMessage(conversationId('c-1'), turnId('t-1'), {
+        name: 'Asked',
+        file: new Blob([HUNDRED]),
+        format: 'text/markdown',
+      });
+      const first = FakeXHR.instances[0]!;
+      first.fireNetworkError();
+      await vi.advanceTimersByTimeAsync(REQUEST_RETRY_PAUSE_MS);
+      expect(FakeXHR.instances).toHaveLength(2);
+      const second = FakeXHR.instances[1]!;
+      second.fireSuccess(202, { resourceId: 'res-asked' });
+
+      await expect(promise).resolves.toEqual({ resourceId: 'res-asked' });
+      for (const { openCalls, setRequestHeaderCalls } of [first, second]) {
+        expect(openCalls).toEqual([
+          {
+            method: 'PUT',
+            url: `${testBaseUrl}/conversations/c-1/turns/t-1`,
+          },
+        ]);
+        expect(setRequestHeaderCalls.map(({ name }) => name)).not.toContain(
+          'Idempotency-Key',
+        );
+      }
+      expect(await (second.sendCalls[0] as Blob).text()).toBe(
+        await (first.sendCalls[0] as Blob).text(),
+      );
+      expect(errors).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('a text a model is given is POSTed with no key, and given no answer fails, and is not sent again', async () => {
+    const { content, transport } = makeTransportAndContent();
+    const errors: unknown[] = [];
+    transport.errors$.subscribe((e) => errors.push(e));
+    vi.useFakeTimers();
+    try {
+      const settled = content
+        .putGivenText({ madeAs: 'instructions', file: new Blob([HUNDRED]) })
+        .catch((error: unknown) => error);
+      const xhr = FakeXHR.instances[0]!;
+      xhr.fireNetworkError();
+      await vi.advanceTimersByTimeAsync(REQUEST_RETRY_PAUSE_MS * 2);
+
+      const failure = await settled;
+      expect(failure).toMatchObject({ name: 'APIError', code: 'unavailable' });
+      expect(FakeXHR.instances).toHaveLength(1);
+      expect(xhr.openCalls).toEqual([
+        { method: 'POST', url: `${testBaseUrl}/given-texts` },
+      ]);
+      expect(xhr.setRequestHeaderCalls.map(({ name }) => name)).not.toContain(
+        'Idempotency-Key',
+      );
+      expect(errors).toEqual([failure]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   for (const [fails, source] of [

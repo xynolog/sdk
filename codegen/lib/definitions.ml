@@ -121,6 +121,13 @@ type definitions = {
   schema : string -> t;  (** A schema by its name; refused if there is none. *)
 }
 
+(* Whether a schema of [types] allows every kind of value, and so says nothing
+   of which it is: an integer is a number. *)
+let every_kind types =
+  List.for_all
+    (fun kind -> List.mem kind types)
+    [ Schema.Object; Array; String; Number; Boolean; Null ]
+
 let stem file = Filename.remove_extension (Filename.basename file)
 
 (* A file written in place that reaches itself would be written in place
@@ -375,6 +382,7 @@ let view ~ids ~named ~schemas ~referred =
             match s.type_ with
             | None -> None
             | Some [ t ] when t <> Schema.Null -> Some (One t)
+            | Some types when every_kind types -> None
             | Some _ ->
                 refuse "a schema of several types the generator does not know"
           in

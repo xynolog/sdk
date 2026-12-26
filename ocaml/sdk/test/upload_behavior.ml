@@ -250,14 +250,17 @@ let parts ~headers body =
 
 let sent_parts sending = parts ~headers:sending.headers sending.body
 
+(* The schemas of the gateway's OpenAPI document. *)
+let gateway_schemas () =
+  let open Yojson.Safe.Util in
+  Result.get_ok (Json.read Schema_texts.gateway_openapi)
+  |> member "components" |> member "schemas"
+
 (* The members of the upload form [name], as the gateway's OpenAPI document
    lists them: its own, and those of each schema it is made of. *)
 let form_members name =
   let open Yojson.Safe.Util in
-  let schemas =
-    Result.get_ok (Json.read Schema_texts.gateway_openapi)
-    |> member "components" |> member "schemas"
-  in
+  let schemas = gateway_schemas () in
   let rec members schema =
     (match member "$ref" schema with
       | `String reference -> named (Filename.basename reference)
@@ -871,6 +874,212 @@ let representation_unnamed () =
        (function Records.Upload_progress.Finished _ -> true | _ -> false)
        progress)
 
+let conversation = Result.get_ok (Identifiers.Conversation_id.of_string "c-1")
+let turn id = Result.get_ok (Identifiers.Turn_id.of_string id)
+
+(* A message that states every member it can. *)
+let answer file : Records.Put_message_request.t =
+  {
+    name = "In the hills";
+    file;
+    format = "text/markdown";
+    prior_turn_id = Some (turn "t-1");
+    run_id = Some (Result.get_ok (Identifiers.Run_id.of_string "run-1"));
+    instrument = Some [ reader ];
+  }
+
+(* A message that states only what it must. *)
+let question file =
+  { (answer file) with prior_turn_id = None; run_id = None; instrument = None }
+
+let message of_file file http =
+  Http_wire.put_message http conversation (turn "t-2") (of_file file)
+
+let given_text made_as file http =
+  Http_wire.put_given_text http { made_as; file }
+
+(* What heads the file's part of [sending]'s form, after its name. *)
+let file_head sending =
+  let _, after = Option.get (cut sending.body "name=\"file\"") in
+  fst (Option.get (cut after "\r\n\r\n"))
+
+let headed ~filename ~media_type =
+  "; filename=\"" ^ filename ^ "\"\r\nContent-Type: " ^ media_type
+
+(* An upload whose route takes no key, sent once: to [route], the members of
+   its [form] it states in the form's order, each holding what [members] has
+   for it, and its file's part under [head]. *)
+let unkeyed ~send ~form ~route ~members ~head () =
+  let bytes = "It begins in the hills." in
+  let file, opened, released =
+    source bytes ~length:(Some (String.length bytes))
+  in
+  let ended, sendings, progress, failures =
+    uploading ~send ~answer:(fun _ -> created ()) file
+  in
+  resolved ended;
+  check_progress ~bytes ~total:(Some (String.length bytes)) progress;
+  let sending = sent_once ~bytes sendings in
+  Alcotest.(check (pair string string)) "its route" route sending.route;
+  Alcotest.(check (option string)) "it carries no key" None (key sending);
+  let members = ("file", bytes) :: members in
+  check_parts "each member it states, in the form's order"
+    (List.filter_map
+       (fun member ->
+         Option.map
+           (fun value -> (member, value))
+           (List.assoc_opt member members))
+       (form_members form))
+    (sent_parts sending);
+  Alcotest.(check string) "its file's part" head (file_head sending);
+  Alcotest.(check int) "each opening is released" !opened !released;
+  Alcotest.(check int) "nothing is reported" 0 (List.length failures)
+
+let to_turn = ("PUT", "/conversations/c-1/turns/t-2")
+
+let message_every_member () =
+  let members =
+    [
+      ("name", "In the hills");
+      ("format", "text/markdown");
+      ("priorTurnId", "t-1");
+      ("runId", "run-1");
+      ("instrument", {|[{"name":"tesseract","version":"5.5"}]|});
+    ]
+  in
+  Alcotest.(check (list string))
+    "each member of the form is stated"
+    (List.sort compare (form_members "MessageUpload"))
+    (List.sort compare ("file" :: List.map fst members));
+  unkeyed ~send:(message answer) ~form:"MessageUpload" ~route:to_turn ~members
+    ~head:(headed ~filename:"In the hills" ~media_type:"text/markdown")
+    ()
+
+let message_unstated_members =
+  unkeyed ~send:(message question) ~form:"MessageUpload" ~route:to_turn
+    ~members:[ ("name", "In the hills"); ("format", "text/markdown") ]
+    ~head:(headed ~filename:"In the hills" ~media_type:"text/markdown")
+
+(* A message's name is its file's, whose part's header it can neither end nor
+   add a line to. *)
+let message_name_escaped =
+  let name = "\"Where?\" \\ she\r\nasked" in
+  unkeyed
+    ~send:(message (fun file -> { (question file) with name }))
+    ~form:"MessageUpload" ~route:to_turn
+    ~members:[ ("name", name); ("format", "text/markdown") ]
+    ~head:
+      (headed ~filename:{|\"Where?\" \\ she%0D%0Aasked|}
+         ~media_type:"text/markdown")
+
+let message_format_of_two_lines () =
+  let file, opened, _ = source "never sent" ~length:None in
+  let ended, sendings, _, failures =
+    uploading
+      ~send:
+        (message (fun file ->
+             { (question file) with format = "text/plain\r\nX-Added: 1" }))
+      ~answer:(fun _ -> created ())
+      file
+  in
+  (match ended with
+  | Ok _ -> Alcotest.fail "a message whose format is two lines resolves"
+  | Error (failure : Http_wire.failure) ->
+      Alcotest.(check bool)
+        "it fails as error" true
+        (failure.code = Error_codes.Transport.Error));
+  Alcotest.(check int)
+    "it is reported on the error stream" 1 (List.length failures);
+  Alcotest.(check int) "it is never sent" 0 (List.length sendings);
+  Alcotest.(check int) "its source is never opened" 0 !opened
+
+let given_text_every_member (made_as, word, media_type) =
+  Alcotest.(check (list string))
+    "each member of the form is stated" [ "file"; "madeAs" ]
+    (List.sort compare (form_members "GivenTextUpload"));
+  unkeyed ~send:(given_text made_as) ~form:"GivenTextUpload"
+    ~route:("POST", "/given-texts")
+    ~members:[ ("madeAs", word) ]
+    ~head:(headed ~filename:word ~media_type)
+    ()
+
+let given_texts () =
+  let texts =
+    [
+      (Enums.Given_text_kind.Instructions, "instructions", "text/plain");
+      (Tool_definitions, "tool-definitions", "application/json");
+    ]
+  in
+  let kinds =
+    let open Yojson.Safe.Util in
+    gateway_schemas () |> member "GivenTextKind" |> member "enum" |> to_list
+    |> List.map to_string
+  in
+  Alcotest.(check (list string))
+    "each kind there is" kinds
+    (List.map (fun (_, word, _) -> word) texts);
+  List.iter given_text_every_member texts
+
+let lost () = raise End_of_file
+let unavailable () = (503, [], Eio.Flow.string_source {|{"error":"later"}|})
+let refused () = (401, [], Eio.Flow.string_source {|{"error":"no"}|})
+
+(* The gateway turns the first sending away as [turned_away] does, and takes
+   the second, sent with [token]: the same upload, which carries no key. *)
+let unkeyed_sent_again ~send ~turned_away ~token () =
+  let bytes = "It begins in the hills." in
+  let file, opened, released = source bytes ~length:None in
+  let ended, sendings, progress, failures =
+    uploading ~renewal:(Session.Renewed "renewed") ~send
+      ~answer:(function 1 -> turned_away () | _ -> created ())
+      file
+  in
+  resolved ended;
+  check_progress ~bytes ~total:None progress;
+  (match sendings with
+  | [ first; second ] ->
+      Alcotest.(check (pair string string))
+        "it is sent where it was sent" first.route second.route;
+      Alcotest.(check string) "it is sent whole" first.body second.body;
+      Alcotest.(check (list (option string)))
+        "neither carries a key" [ None; None ]
+        [ key first; key second ];
+      Alcotest.(check (option string))
+        "it is sent with the token held"
+        (Some ("Bearer " ^ token))
+        (List.assoc_opt "authorization" second.headers)
+  | _ -> Alcotest.fail "the upload is not sent twice");
+  Alcotest.(check int) "each sending opens the source" 2 !opened;
+  Alcotest.(check int) "each opening is released" 2 !released;
+  Alcotest.(check int) "nothing is reported" 0 (List.length failures)
+
+(* A given text is neither keyed nor put, so one the gateway may have taken is
+   not sent again: it ends as its last sending did, after as many sendings as
+   there are [answers]. *)
+let given_text_not_sent_again answers () =
+  let file, opened, released = source "Answer briefly." ~length:None in
+  let ended, sendings, _, failures =
+    uploading ~renewal:(Session.Renewed "renewed")
+      ~send:(given_text Instructions)
+      ~answer:(fun n ->
+        match List.nth_opt answers (n - 1) with
+        | Some answer -> answer ()
+        | None -> created ())
+      file
+  in
+  (match ended with
+  | Ok _ -> Alcotest.fail "a given text the gateway did not take resolves"
+  | Error (failure : Http_wire.failure) ->
+      Alcotest.(check bool)
+        "it fails as unavailable" true
+        (failure.code = Error_codes.Transport.Unavailable));
+  let sends = List.length answers in
+  Alcotest.(check int) "it is not sent again" sends (List.length sendings);
+  Alcotest.(check int) "each sending opens the source" sends !opened;
+  Alcotest.(check int) "each opening is released" sends !released;
+  Alcotest.(check int)
+    "it is reported on the error stream" 1 (List.length failures)
+
 (* What an upload's form states of [added_file]: its representationFields, sent
    with a new resource, and its member [name], added to one there is. *)
 let stated added_file name =
@@ -1336,6 +1545,39 @@ let () =
                  (401, [], Eio.Flow.string_source {|{"error":"no"}|})));
           Alcotest.test_case "an answer that names no representation" `Quick
             representation_unnamed;
+        ] );
+      ( "a message",
+        [
+          Alcotest.test_case "its route and form, every member" `Quick
+            message_every_member;
+          Alcotest.test_case "no member it does not state" `Quick
+            message_unstated_members;
+          Alcotest.test_case "a name its file's part has to escape" `Quick
+            message_name_escaped;
+          Alcotest.test_case "a format of two lines" `Quick
+            message_format_of_two_lines;
+          Alcotest.test_case "unanswered, sent again" `Quick
+            (unkeyed_sent_again ~send:(message answer) ~turned_away:lost
+               ~token:"token");
+          Alcotest.test_case "unavailable, sent again" `Quick
+            (unkeyed_sent_again ~send:(message answer) ~turned_away:unavailable
+               ~token:"token");
+          Alcotest.test_case "its credential refused, renewed" `Quick
+            (unkeyed_sent_again ~send:(message answer) ~turned_away:refused
+               ~token:"renewed");
+        ] );
+      ( "a given text",
+        [
+          Alcotest.test_case "each kind's route and form" `Quick given_texts;
+          Alcotest.test_case "unanswered, not sent again" `Quick
+            (given_text_not_sent_again [ lost ]);
+          Alcotest.test_case "unavailable, not sent again" `Quick
+            (given_text_not_sent_again [ unavailable ]);
+          Alcotest.test_case "its credential refused, renewed" `Quick
+            (unkeyed_sent_again ~send:(given_text Instructions)
+               ~turned_away:refused ~token:"renewed");
+          Alcotest.test_case "renewed, then unavailable" `Quick
+            (given_text_not_sent_again [ refused; unavailable ]);
         ] );
       ( "a client's",
         [

@@ -34,11 +34,14 @@ const (
 type CacheRefreshWay []string
 
 // CacheRefreshNames is where in its event a row that reaches its subject
-// finds it: the way to the resource it names (a ResourceId), and to the
-// annotation (an AnnotationId).
+// finds it: the way to the resource it names (a ResourceId), to the annotation
+// (an AnnotationId), to the conversation (a ConversationId), and to the run
+// over it (a RunId).
 type CacheRefreshNames struct {
-	Resource   CacheRefreshWay
-	Annotation CacheRefreshWay
+	Resource     CacheRefreshWay
+	Annotation   CacheRefreshWay
+	Conversation CacheRefreshWay
+	Run          CacheRefreshWay
 }
 
 // CacheRefresh is one row of the table: where its event names what it

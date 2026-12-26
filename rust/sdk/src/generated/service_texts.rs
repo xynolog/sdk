@@ -28,6 +28,46 @@ pub fn archivist_layout_streams_principal_path(shard: &str, did_hash: &str) -> S
     [".xynolog/principals/", shard, "/", did_hash].concat()
 }
 
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. The stream's name, as a resource's is.
+///
+/// protocol/specs/src/archivist/layout.json, /streams/conversation/name.
+pub fn archivist_layout_streams_conversation_name(conversation_id: &str) -> String {
+    ["conversations/", conversation_id].concat()
+}
+
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its path in its tree, `/`-separated.
+///
+/// protocol/specs/src/archivist/layout.json, /streams/conversation/path.
+pub fn archivist_layout_streams_conversation_path(shard: &str, conversation_id: &str) -> String {
+    [".xynolog/conversations/", shard, "/", conversation_id].concat()
+}
+
+/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation. Its path in its tree, `/`-separated.
+///
+/// protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.
+pub fn archivist_layout_chosen_files_message_path(
+    shard: &str,
+    conversation_id: &str,
+    resource_id: &str,
+) -> String {
+    [
+        ".xynolog/conversations/",
+        shard,
+        "/",
+        conversation_id,
+        "/",
+        resource_id,
+    ]
+    .concat()
+}
+
+/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated.
+///
+/// protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.
+pub fn archivist_layout_chosen_files_given_text_path(content_checksum: &str) -> String {
+    [".xynolog/conversations/given/", content_checksum].concat()
+}
+
 /// The files of a stream. A file's name, `{number}` its number in `digits` decimal digits.
 ///
 /// protocol/specs/src/archivist/layout.json, /eventFile/name.
@@ -388,6 +428,102 @@ pub fn archivist_messages_refusals_token_source_not_found() -> String {
     "Source resource not found".to_owned()
 }
 
+/// A conversation that has no turn: only a turn begins one.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/23/message.
+pub fn archivist_messages_refusals_conversation_not_found() -> String {
+    "Conversation not found".to_owned()
+}
+
+/// A run the conversation does not have: `{runId}` is the run.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/24/message.
+pub fn archivist_messages_refusals_run_not_found(run_id: &str) -> String {
+    ["Run ", run_id, " is not in the conversation"].concat()
+}
+
+/// A turn to come after, to answer or to show from that the conversation does not have: `{turnId}` is the turn. A conversation that has no turn yet has none to come after.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/25/message.
+pub fn archivist_messages_refusals_turn_not_found(turn_id: &str) -> String {
+    ["Turn ", turn_id, " is not in the conversation"].concat()
+}
+
+/// A turn whose message is a resource with no view.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/26/message.
+pub fn archivist_messages_refusals_message_not_found() -> String {
+    "Resource not found".to_owned()
+}
+
+/// An id the conversation has for something else, or for what another principal sent: `{kind}` is `turn`, `run` or `call`, and `{id}` the id. For `conversation:return-tool` it is a call that has another result. For `conversation:call-tools` it is the first call, in the command's order, whose id its run has, where the command is not the very one recorded; or whose id the command has twice.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/27/message.
+pub fn archivist_messages_refusals_id_taken(kind: &str, id: &str) -> String {
+    ["Another ", kind, " is recorded under this id: ", id].concat()
+}
+
+/// A run that is over, by its turn or by its end, and whose ending is not this command: `{runId}` is the run.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/28/message.
+pub fn archivist_messages_refusals_run_over(run_id: &str) -> String {
+    ["Run ", run_id, " is over"].concat()
+}
+
+/// A turn made by a run that does not come after the turn the run answers, next or further on: `{turnId}` is the turn the run answers, and `{runId}` the run.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/29/message.
+pub fn archivist_messages_refusals_answer_elsewhere(turn_id: &str, run_id: &str) -> String {
+    [
+        "The turn does not come after turn ",
+        turn_id,
+        ", which run ",
+        run_id,
+        " answers",
+    ]
+    .concat()
+}
+
+/// A turn to show from that is not the turn the run answers, nor on the way back from it: `{turnId}` is the turn to show from, and `{answersTurnId}` the one the run answers.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/30/message.
+pub fn archivist_messages_refusals_shown_elsewhere(turn_id: &str, answers_turn_id: &str) -> String {
+    [
+        "Turn ",
+        turn_id,
+        " is not on the way back from turn ",
+        answers_turn_id,
+    ]
+    .concat()
+}
+
+/// A text the model is given by a resource that is not there, or was made as neither instructions nor tool definitions: `{resourceId}` is the resource.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/31/message.
+pub fn archivist_messages_refusals_not_a_given_text(resource_id: &str) -> String {
+    ["Resource ", resource_id, " holds no text given to a model"].concat()
+}
+
+/// A result of a call the run did not make: `{callId}` is the call, and `{runId}` the run.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/32/message.
+pub fn archivist_messages_refusals_call_not_found(run_id: &str, call_id: &str) -> String {
+    ["Run ", run_id, " made no call ", call_id].concat()
+}
+
+/// New content for a resource made for a conversation: `{resourceId}` is the resource, and `{madeAs}` what it was made as.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/33/message.
+pub fn archivist_messages_refusals_content_fixed(resource_id: &str, made_as: &str) -> String {
+    [
+        "The content of resource ",
+        resource_id,
+        " does not change: it was made as ",
+        made_as,
+    ]
+    .concat()
+}
+
 /// A listing of the log's streams that failed.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/0/error.
@@ -445,30 +581,48 @@ pub fn archivist_messages_http_principal_events_read_failed() -> String {
     "event read failed".to_owned()
 }
 
-/// A file missing from the working tree.
+/// A `fromSequence` that is not an integer of at least 1 in decimal digits, or an id that is not one.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/7/error.
+pub fn archivist_messages_http_conversation_events_bad_request() -> String {
+    [
+        "conversationId path segment and integer fromSequence >= 1 are ",
+        "required",
+    ]
+    .concat()
+}
+
+/// A read of the stream that failed.
+///
+/// protocol/specs/src/archivist/messages.json, /http/8/error.
+pub fn archivist_messages_http_conversation_events_read_failed() -> String {
+    "event read failed".to_owned()
+}
+
+/// A file missing from the working tree.
+///
+/// protocol/specs/src/archivist/messages.json, /http/9/error.
 pub fn archivist_messages_http_content_read_failed() -> String {
     "content read failed".to_owned()
 }
 
 /// No view of the resource: `{id}` is the path's id.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/8/error.
+/// protocol/specs/src/archivist/messages.json, /http/10/error.
 pub fn archivist_messages_http_content_no_resource(id: &str) -> String {
     ["Resource not found: ", id].concat()
 }
 
 /// A view with no display, or one with no storage URI: `{id}` is the path's id.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/9/error.
+/// protocol/specs/src/archivist/messages.json, /http/11/error.
 pub fn archivist_messages_http_content_no_representation(id: &str) -> String {
     ["Resource representation not found: no storageUri for ", id].concat()
 }
 
 /// A `checksum` that none of the resource's representations has: `{id}` is the path's id, and `{checksum}` the checksum as it was asked.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/10/error.
+/// protocol/specs/src/archivist/messages.json, /http/12/error.
 pub fn archivist_messages_http_content_no_checksum(id: &str, checksum: &str) -> String {
     [
         "Resource representation not found: ",
@@ -481,7 +635,7 @@ pub fn archivist_messages_http_content_no_checksum(id: &str, checksum: &str) -> 
 
 /// A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/11/error.
+/// protocol/specs/src/archivist/messages.json, /http/13/error.
 pub fn archivist_messages_http_content_range_not_satisfiable(length: &str) -> String {
     [
         "Range not satisfiable: the representation holds ",
@@ -493,56 +647,56 @@ pub fn archivist_messages_http_content_range_not_satisfiable(length: &str) -> St
 
 /// A resource with no events.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/12/error.
+/// protocol/specs/src/archivist/messages.json, /http/14/error.
 pub fn archivist_messages_http_jsonld_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/13/error.
+/// protocol/specs/src/archivist/messages.json, /http/15/error.
 pub fn archivist_messages_http_annotations_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// A read of the store that failed.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/14/error.
+/// protocol/specs/src/archivist/messages.json, /http/16/error.
 pub fn archivist_messages_http_anchored_text_read_failed() -> String {
     "anchored-text read failed".to_owned()
 }
 
 /// A body that is not an AnchoredTextWrite: `{why}` is why, which varies.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/15/error.
+/// protocol/specs/src/archivist/messages.json, /http/17/error.
 pub fn archivist_messages_http_anchored_text_not_a_write(why: &str) -> String {
     ["The body is no AnchoredTextWrite: ", why].concat()
 }
 
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/16/error.
+/// protocol/specs/src/archivist/messages.json, /http/18/error.
 pub fn archivist_messages_http_anchored_text_write_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/17/error.
+/// protocol/specs/src/archivist/messages.json, /http/19/error.
 pub fn archivist_messages_http_anchored_text_stored_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// No entry stored for the resource's content under the stamp stated.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/18/error.
+/// protocol/specs/src/archivist/messages.json, /http/20/error.
 pub fn archivist_messages_http_anchored_text_no_entry() -> String {
     "No entry is stored for this content".to_owned()
 }
 
 /// An upload without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/19/error.
+/// protocol/specs/src/archivist/messages.json, /http/21/error.
 pub fn archivist_messages_http_upload_unattributed() -> String {
     [
         "Xynolog-Principal is required: the record attributes every ",
@@ -553,21 +707,21 @@ pub fn archivist_messages_http_upload_unattributed() -> String {
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/20/error.
+/// protocol/specs/src/archivist/messages.json, /http/22/error.
 pub fn archivist_messages_http_upload_not_multipart() -> String {
     "The body is not multipart/form-data".to_owned()
 }
 
 /// A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/21/error.
+/// protocol/specs/src/archivist/messages.json, /http/23/error.
 pub fn archivist_messages_http_upload_unsupported_media(r#type: &str) -> String {
     ["Unsupported media type: ", r#type].concat()
 }
 
 /// An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/22/error.
+/// protocol/specs/src/archivist/messages.json, /http/24/error.
 pub fn archivist_messages_http_upload_key_reused() -> String {
     [
         "This Idempotency-Key names a resource recorded from other ",
@@ -578,14 +732,14 @@ pub fn archivist_messages_http_upload_key_reused() -> String {
 
 /// Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/23/error.
+/// protocol/specs/src/archivist/messages.json, /http/25/error.
 pub fn archivist_messages_http_upload_refused(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// A file added without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/24/error.
+/// protocol/specs/src/archivist/messages.json, /http/26/error.
 pub fn archivist_messages_http_representation_unattributed() -> String {
     [
         "Xynolog-Principal is required: the record attributes every ",
@@ -596,70 +750,190 @@ pub fn archivist_messages_http_representation_unattributed() -> String {
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/25/error.
+/// protocol/specs/src/archivist/messages.json, /http/27/error.
 pub fn archivist_messages_http_representation_not_multipart() -> String {
     "The body is not multipart/form-data".to_owned()
 }
 
 /// A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/26/error.
+/// protocol/specs/src/archivist/messages.json, /http/28/error.
 pub fn archivist_messages_http_representation_unsupported_media(r#type: &str) -> String {
     ["Unsupported media type: ", r#type].concat()
 }
 
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/27/error.
+/// protocol/specs/src/archivist/messages.json, /http/29/error.
 pub fn archivist_messages_http_representation_no_resource() -> String {
     "Resource not found".to_owned()
 }
 
 /// Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/28/error.
+/// protocol/specs/src/archivist/messages.json, /http/30/error.
 pub fn archivist_messages_http_representation_refused(refusal: &str) -> String {
     [refusal].concat()
 }
 
+/// A message without `Xynolog-Principal`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/31/error.
+pub fn archivist_messages_http_message_unattributed() -> String {
+    [
+        "Xynolog-Principal is required: the record attributes every ",
+        "resource to someone",
+    ]
+    .concat()
+}
+
+/// An id of the path that is not one: `{name}` is the path's parameter, `conversationId` or `turnId`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/32/error.
+pub fn archivist_messages_http_message_not_an_id(name: &str) -> String {
+    [name, " is not an id"].concat()
+}
+
+/// A body that is not `multipart/form-data`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/33/error.
+pub fn archivist_messages_http_message_not_multipart() -> String {
+    "The body is not multipart/form-data".to_owned()
+}
+
+/// A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
+///
+/// protocol/specs/src/archivist/messages.json, /http/34/error.
+pub fn archivist_messages_http_message_unsupported_media(r#type: &str) -> String {
+    ["Unsupported media type: ", r#type].concat()
+}
+
+/// A turn the conversation cannot take: `{refusal}` is as `refusals` states it for `yield:add-turn`, where that is `turn-not-found`, `run-not-found`, `run-over` or `answer-elsewhere`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/35/error.
+pub fn archivist_messages_http_message_misplaced(refusal: &str) -> String {
+    [refusal].concat()
+}
+
+/// A turn the conversation has, sent by another principal, with other fields or with other bytes: `{turnId}` is the turn. What was sent with the same two ids and recorded without its turn is held to the same.
+///
+/// protocol/specs/src/archivist/messages.json, /http/36/error.
+pub fn archivist_messages_http_message_another(turn_id: &str) -> String {
+    ["Another turn is recorded under this id: ", turn_id].concat()
+}
+
+/// Bytes that could not be stored, or a record that is refused: `{refusal}` says why.
+///
+/// protocol/specs/src/archivist/messages.json, /http/37/error.
+pub fn archivist_messages_http_message_refused(refusal: &str) -> String {
+    [refusal].concat()
+}
+
+/// A text without `Xynolog-Principal`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/38/error.
+pub fn archivist_messages_http_given_unattributed() -> String {
+    [
+        "Xynolog-Principal is required: the record attributes every ",
+        "resource to someone",
+    ]
+    .concat()
+}
+
+/// A body that is not `multipart/form-data`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/39/error.
+pub fn archivist_messages_http_given_not_multipart() -> String {
+    "The body is not multipart/form-data".to_owned()
+}
+
+/// A text that is empty or not UTF-8.
+///
+/// protocol/specs/src/archivist/messages.json, /http/40/error.
+pub fn archivist_messages_http_given_no_text() -> String {
+    "The text is empty, or is not UTF-8".to_owned()
+}
+
+/// Tool definitions that are not JSON.
+///
+/// protocol/specs/src/archivist/messages.json, /http/41/error.
+pub fn archivist_messages_http_given_not_json() -> String {
+    "The tool definitions are not JSON".to_owned()
+}
+
+/// A text the record holds as the other kind: `{madeAs}` is what it was made as.
+///
+/// protocol/specs/src/archivist/messages.json, /http/42/error.
+pub fn archivist_messages_http_given_made_otherwise(made_as: &str) -> String {
+    ["This text is recorded as another kind: ", made_as].concat()
+}
+
+/// A text that could not be stored, or a record that is refused: `{refusal}` says why.
+///
+/// protocol/specs/src/archivist/messages.json, /http/43/error.
+pub fn archivist_messages_http_given_refused(refusal: &str) -> String {
+    [refusal].concat()
+}
+
+/// A conversation that has no turn, or an id that is not one.
+///
+/// protocol/specs/src/archivist/messages.json, /http/44/error.
+pub fn archivist_messages_http_conversation_read_not_found() -> String {
+    "Conversation not found".to_owned()
+}
+
+/// A conversation that has no turn, or an id that is not one.
+///
+/// protocol/specs/src/archivist/messages.json, /http/45/error.
+pub fn archivist_messages_http_run_read_no_conversation() -> String {
+    "Conversation not found".to_owned()
+}
+
+/// A run the conversation does not have, or an id that is not one.
+///
+/// protocol/specs/src/archivist/messages.json, /http/46/error.
+pub fn archivist_messages_http_run_read_not_found() -> String {
+    "Run not found".to_owned()
+}
+
 /// The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/29/error.
+/// protocol/specs/src/archivist/messages.json, /http/47/error.
 pub fn archivist_messages_http_upload_place_invalid(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// The display's, or a `representation` part's, `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/30/error.
+/// protocol/specs/src/archivist/messages.json, /http/48/error.
 pub fn archivist_messages_http_upload_place_taken(uri: &str) -> String {
     ["Another file is at this storage URI: ", uri].concat()
 }
 
 /// The display's, or a `representation` part's, `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/31/error.
+/// protocol/specs/src/archivist/messages.json, /http/49/error.
 pub fn archivist_messages_http_upload_place_empty(uri: &str) -> String {
     ["An empty file is at this storage URI: ", uri].concat()
 }
 
 /// A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/32/error.
+/// protocol/specs/src/archivist/messages.json, /http/50/error.
 pub fn archivist_messages_http_representation_place_invalid(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/33/error.
+/// protocol/specs/src/archivist/messages.json, /http/51/error.
 pub fn archivist_messages_http_representation_place_taken(uri: &str) -> String {
     ["Another file is at this storage URI: ", uri].concat()
 }
 
 /// A `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/34/error.
+/// protocol/specs/src/archivist/messages.json, /http/52/error.
 pub fn archivist_messages_http_representation_place_empty(uri: &str) -> String {
     ["An empty file is at this storage URI: ", uri].concat()
 }
@@ -848,37 +1122,44 @@ pub fn gateway_messages_messages_idempotency_key_length(
     .concat()
 }
 
-/// An emit on a channel the bus registry does not register: `{channel}` is the one it named.
+/// An upload to a conversation or a turn whose id in the path is not one: `{name}` is the path's parameter, `conversationId` or `turnId`. The Archivist is not asked.
 ///
 /// protocol/specs/src/gateway/messages.json, /messages/8/error.
+pub fn gateway_messages_messages_not_an_id(name: &str) -> String {
+    [name, " is not an id"].concat()
+}
+
+/// An emit on a channel the bus registry does not register: `{channel}` is the one it named.
+///
+/// protocol/specs/src/gateway/messages.json, /messages/9/error.
 pub fn gateway_messages_messages_unknown_channel(channel: &str) -> String {
     ["Unknown channel: ", channel].concat()
 }
 
 /// An emit on a channel no principal may emit through the gateway: one that never leaves a process, or one the gateway publishes itself (the bus registry's `mayEmit`). `{channel}` is the one it named.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/9/error.
+/// protocol/specs/src/gateway/messages.json, /messages/10/error.
 pub fn gateway_messages_messages_not_emitted(channel: &str) -> String {
     [channel, " is not emitted through the gateway"].concat()
 }
 
 /// An emit on a channel only a principal holding a role may emit, by one whose token does not carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and `{role}` the role.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/10/error.
+/// protocol/specs/src/gateway/messages.json, /messages/11/error.
 pub fn gateway_messages_messages_emit_forbidden(role: &str, channel: &str) -> String {
     ["Only a principal holding ", role, " may emit ", channel].concat()
 }
 
 /// An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the JSON Pointer of what is refused, or root>: <the refusal>`, joined by `; `. A member that is missing, or that its object may not have, is refused of the object, and the refusal names the member. Where a schema is one of several, the refusals are those of the one the value says it is. An object says it by the member the schema's `discriminator` names; where that member is missing, or says none of them, that is the one refusal. Any other value says it by what it is and holds: one of the several is ruled out by the value's JSON type, by a member of the value that it has not and another has, and by what a member holds, where it refuses that and another takes it. Where none is left, or more than one, the one refusal is that the value is none of them.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/11/error.
+/// protocol/specs/src/gateway/messages.json, /messages/12/error.
 pub fn gateway_messages_messages_invalid_payload(channel: &str, problems: &str) -> String {
     ["Invalid payload for ", channel, ": ", problems].concat()
 }
 
 /// An emit that carries a `correlationId` and no `clientId`: `{channel}` is its channel.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/12/error.
+/// protocol/specs/src/gateway/messages.json, /messages/13/error.
 pub fn gateway_messages_messages_correlation_without_client(channel: &str) -> String {
     [
         "clientId is required to emit ",
@@ -890,49 +1171,63 @@ pub fn gateway_messages_messages_correlation_without_client(channel: &str) -> St
 
 /// A subscription with no global channel and no scoped entry.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/13/error.
+/// protocol/specs/src/gateway/messages.json, /messages/14/error.
 pub fn gateway_messages_messages_no_subscription() -> String {
     "At least one global channel or scoped entry is required".to_owned()
 }
 
 /// A subscription whose `scoped` names one scope twice: `{scope}` is that scope.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/14/error.
+/// protocol/specs/src/gateway/messages.json, /messages/15/error.
 pub fn gateway_messages_messages_duplicate_scope(scope: &str) -> String {
     ["duplicate scope \"", scope, "\" in matrix"].concat()
 }
 
 /// A path the gateway does not serve, or a method a path it serves does not take.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/15/error.
+/// protocol/specs/src/gateway/messages.json, /messages/16/error.
 pub fn gateway_messages_messages_not_found() -> String {
     "Not found".to_owned()
 }
 
 /// A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/16/error.
+/// protocol/specs/src/gateway/messages.json, /messages/17/error.
 pub fn gateway_messages_messages_resource_not_found() -> String {
     "Resource not found".to_owned()
 }
 
+/// A conversation the knowledge base does not hold: a `{conversationId}` that is no ConversationId, or one the Archivist answers it does not hold.
+///
+/// protocol/specs/src/gateway/messages.json, /messages/18/error.
+pub fn gateway_messages_messages_conversation_not_found() -> String {
+    "Conversation not found".to_owned()
+}
+
+/// A run a conversation the knowledge base holds does not have: a `{runId}` that is no RunId, or one the Archivist answers the conversation does not have.
+///
+/// protocol/specs/src/gateway/messages.json, /messages/19/error.
+pub fn gateway_messages_messages_run_not_found() -> String {
+    "Run not found".to_owned()
+}
+
 /// A resource the knowledge base holds, whose bytes the Archivist answers it does not hold, or which has no representation with the `checksum` asked for.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/17/error.
+/// protocol/specs/src/gateway/messages.json, /messages/20/error.
 pub fn gateway_messages_messages_representation_not_found() -> String {
     "Resource representation not found".to_owned()
 }
 
 /// An emit whose `correlationId` another client has claimed: `{correlationId}` is it.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/18/error.
+/// protocol/specs/src/gateway/messages.json, /messages/21/error.
 pub fn gateway_messages_messages_correlation_claimed(correlation_id: &str) -> String {
     ["correlationId ", correlation_id, " is already claimed"].concat()
 }
 
 /// A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/19/error.
+/// protocol/specs/src/gateway/messages.json, /messages/22/error.
 pub fn gateway_messages_messages_too_large(max_body_bytes: &str) -> String {
     [
         "The body is larger than ",
@@ -944,21 +1239,21 @@ pub fn gateway_messages_messages_too_large(max_body_bytes: &str) -> String {
 
 /// An emit sent again under its `Idempotency-Key` with another body.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/20/error.
+/// protocol/specs/src/gateway/messages.json, /messages/23/error.
 pub fn gateway_messages_messages_idempotency_key_reused() -> String {
     "This Idempotency-Key was first sent with another body".to_owned()
 }
 
 /// An emit past its principal's emit-rate bucket.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/21/error.
+/// protocol/specs/src/gateway/messages.json, /messages/24/error.
 pub fn gateway_messages_messages_emit_rate() -> String {
     "This principal's emits have used its bucket".to_owned()
 }
 
 /// A request on the bus past its client's unanswered requests: `{max}` is the most it may hold.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/22/error.
+/// protocol/specs/src/gateway/messages.json, /messages/25/error.
 pub fn gateway_messages_messages_unanswered_requests(max: &str) -> String {
     [
         "client has ",
@@ -970,35 +1265,35 @@ pub fn gateway_messages_messages_unanswered_requests(max: &str) -> String {
 
 /// A subscription past the streams its principal may hold.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/23/error.
+/// protocol/specs/src/gateway/messages.json, /messages/26/error.
 pub fn gateway_messages_messages_streams() -> String {
     "This principal holds as many streams as it may".to_owned()
 }
 
 /// A fault of the gateway's own; its log says what.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/24/error.
+/// protocol/specs/src/gateway/messages.json, /messages/27/error.
 pub fn gateway_messages_messages_internal() -> String {
     "Internal server error".to_owned()
 }
 
 /// A read or an upload the Archivist did not answer as its API states: it could not be reached, it did not answer in time, it refused the gateway, or it answered what its API does not; or the gateway could not get its own service token to ask it with.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/25/error.
+/// protocol/specs/src/gateway/messages.json, /messages/28/error.
 pub fn gateway_messages_messages_content_store_unavailable() -> String {
     "Content store unavailable".to_owned()
 }
 
 /// An emit, or anything that reads or writes a table the replicas share, while the signal plane's broker is not connected.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/26/error.
+/// protocol/specs/src/gateway/messages.json, /messages/29/error.
 pub fn gateway_messages_messages_plane_unavailable() -> String {
     "The signal plane is unavailable: its broker is not connected".to_owned()
 }
 
 /// A subscription past the queued bytes the gateway can hold.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/27/error.
+/// protocol/specs/src/gateway/messages.json, /messages/30/error.
 pub fn gateway_messages_messages_capacity() -> String {
     "The gateway holds as many queued bytes as it can".to_owned()
 }
@@ -1346,6 +1641,15 @@ pub fn librarian_messages_logged_citing_undescribed_fields_resource_id(
     [resource_id].concat()
 }
 
+/// What a page's conversations are called could not be read from the Archivist, so that their entries state no title (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource they refer to. `error` says why.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/20/fields/resourceId.
+pub fn librarian_messages_logged_conversations_untitled_fields_resource_id(
+    resource_id: &str,
+) -> String {
+    [resource_id].concat()
+}
+
 /// The one line the service writes to stderr, its refusal in place of `{refusal}`, before it exits.
 ///
 /// protocol/specs/src/service-environment/boot-refusals.json, /line.
@@ -1646,9 +1950,36 @@ pub fn weaver_messages_logged_divergent_annotation_content_mismatch_fields_resou
     [resource_id].concat()
 }
 
+/// A conversation of the knowledge base that the graph does not have (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is the conversation.
+///
+/// protocol/specs/src/weaver/messages.json, /logged/7/fields/conversationId.
+pub fn weaver_messages_logged_divergent_missing_conversation_fields_conversation_id(
+    conversation_id: &str,
+) -> String {
+    [conversation_id].concat()
+}
+
+/// A conversation of the knowledge base of which the graph and the record do not hold the same turns, each after the same one and with the same message (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is the conversation.
+///
+/// protocol/specs/src/weaver/messages.json, /logged/8/fields/conversationId.
+pub fn weaver_messages_logged_divergent_conversation_turns_mismatch_fields_conversation_id(
+    conversation_id: &str,
+) -> String {
+    [conversation_id].concat()
+}
+
+/// A conversation of the knowledge base in which the graph and the record do not say a model was given the same texts (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is the conversation.
+///
+/// protocol/specs/src/weaver/messages.json, /logged/9/fields/conversationId.
+pub fn weaver_messages_logged_divergent_conversation_given_mismatch_fields_conversation_id(
+    conversation_id: &str,
+) -> String {
+    [conversation_id].concat()
+}
+
 /// A `weave:rebuild` whose payload is not its channel's (WEAVER.md § Rebuild): `{fault}` is the payload's first fault, in the words TRANSPORT-CONTRACT.md § Identity says a fault in.
 ///
-/// protocol/specs/src/weaver/messages.json, /logged/7/fields/error.
+/// protocol/specs/src/weaver/messages.json, /logged/10/fields/error.
 pub fn weaver_messages_logged_rebuild_malformed_fields_error(fault: &str) -> String {
     [fault].concat()
 }

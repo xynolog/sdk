@@ -38,6 +38,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "AnnotationBodyUpdatedPayload":
     return try roundTrip(AnnotationBodyUpdatedPayload.self, value)
   case "AnnotationId": return try roundTrip(AnnotationId.self, value)
+  case "AnnotationReference": return try roundTrip(AnnotationReference.self, value)
   case "AnnotationRemovedPayload": return try roundTrip(AnnotationRemovedPayload.self, value)
   case "AnnotationSelector": return try roundTrip(AnnotationSelector.self, value)
   case "AnnotationTarget": return try roundTrip(AnnotationTarget.self, value)
@@ -79,6 +80,8 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "BrowseAnnotationRequest": return try roundTrip(BrowseAnnotationRequest.self, value)
   case "BrowseAnnotationResult": return try roundTrip(BrowseAnnotationResult.self, value)
   case "BrowseClickEvent": return try roundTrip(BrowseClickEvent.self, value)
+  case "BrowseConversationsRequest": return try roundTrip(BrowseConversationsRequest.self, value)
+  case "BrowseConversationsResult": return try roundTrip(BrowseConversationsResult.self, value)
   case "BrowseDirectoryFailed": return try roundTrip(BrowseDirectoryFailed.self, value)
   case "BrowseDirectoryRequest": return try roundTrip(BrowseDirectoryRequest.self, value)
   case "BrowseDirectoryResult": return try roundTrip(BrowseDirectoryResult.self, value)
@@ -122,6 +125,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "BusStreamMessage": return try roundTrip(BusStreamMessage.self, value)
   case "BusSubscribeRequest": return try roundTrip(BusSubscribeRequest.self, value)
   case "CacheStatus": return try roundTrip(CacheStatus.self, value)
+  case "CallId": return try roundTrip(CallId.self, value)
   case "Cancelled": return try roundTrip(Cancelled.self, value)
   case "CancelledJobConclusion": return try roundTrip(CancelledJobConclusion.self, value)
   case "ChannelName": return try roundTrip(ChannelName.self, value)
@@ -154,6 +158,21 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "ControlRpcCodes": return try roundTrip(ControlRpcCodes.self, value)
   case "ControlSender": return try roundTrip(ControlSender.self, value)
   case "ControlServiceGroups": return try roundTrip(ControlServiceGroups.self, value)
+  case "Conversation": return try roundTrip(Conversation.self, value)
+  case "ConversationCallToolsCommand":
+    return try roundTrip(ConversationCallToolsCommand.self, value)
+  case "ConversationEndRunCommand": return try roundTrip(ConversationEndRunCommand.self, value)
+  case "ConversationId": return try roundTrip(ConversationId.self, value)
+  case "ConversationNamedPayload": return try roundTrip(ConversationNamedPayload.self, value)
+  case "ConversationReference": return try roundTrip(ConversationReference.self, value)
+  case "ConversationReturnToolCommand":
+    return try roundTrip(ConversationReturnToolCommand.self, value)
+  case "ConversationRun": return try roundTrip(ConversationRun.self, value)
+  case "ConversationRunDetail": return try roundTrip(ConversationRunDetail.self, value)
+  case "ConversationRunState": return try roundTrip(ConversationRunState.self, value)
+  case "ConversationStartRunCommand": return try roundTrip(ConversationStartRunCommand.self, value)
+  case "ConversationSummary": return try roundTrip(ConversationSummary.self, value)
+  case "ConversationTurn": return try roundTrip(ConversationTurn.self, value)
   case "CreateAnnotationRequest": return try roundTrip(CreateAnnotationRequest.self, value)
   case "CreateFromTokenOptions": return try roundTrip(CreateFromTokenOptions.self, value)
   case "CreateResourceResponse": return try roundTrip(CreateResourceResponse.self, value)
@@ -238,11 +257,11 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "GetEntityTypesResponse": return try roundTrip(GetEntityTypesResponse.self, value)
   case "GetEventsResponse": return try roundTrip(GetEventsResponse.self, value)
   case "GetReferencedByResponse": return try roundTrip(GetReferencedByResponse.self, value)
-  case "GetReferencedByResponseReferencedByItem":
-    return try roundTrip(GetReferencedByResponseReferencedByItem.self, value)
   case "GetResourceByTokenResponse": return try roundTrip(GetResourceByTokenResponse.self, value)
   case "GetResourceResponse": return try roundTrip(GetResourceResponse.self, value)
   case "GetTagSchemasResponse": return try roundTrip(GetTagSchemasResponse.self, value)
+  case "GivenTextKind": return try roundTrip(GivenTextKind.self, value)
+  case "GivenTextUpload": return try roundTrip(GivenTextUpload.self, value)
   case "GraphAnnotationNode": return try roundTrip(GraphAnnotationNode.self, value)
   case "GraphCiter": return try roundTrip(GraphCiter.self, value)
   case "GraphConfig": return try roundTrip(GraphConfig.self, value)
@@ -263,6 +282,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "IdentityUsersListParams": return try roundTrip(IdentityUsersListParams.self, value)
   case "IdentityUsersListResult": return try roundTrip(IdentityUsersListResult.self, value)
   case "Image": return try roundTrip(Image.self, value)
+  case "IncomingReference": return try roundTrip(IncomingReference.self, value)
   case "Inference": return try roundTrip(Inference.self, value)
   case "InferenceLimits": return try roundTrip(InferenceLimits.self, value)
   case "InferenceLimitsRequest": return try roundTrip(InferenceLimitsRequest.self, value)
@@ -372,6 +392,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "LibrarianStoreAsked": return try roundTrip(LibrarianStoreAsked.self, value)
   case "LimitRefusal": return try roundTrip(LimitRefusal.self, value)
   case "LinkingJobParams": return try roundTrip(LinkingJobParams.self, value)
+  case "ListConversationsResponse": return try roundTrip(ListConversationsResponse.self, value)
   case "ListResourcesResponse": return try roundTrip(ListResourcesResponse.self, value)
   case "LocalEndpoint": return try roundTrip(LocalEndpoint.self, value)
   case "LocalRoot": return try roundTrip(LocalRoot.self, value)
@@ -381,6 +402,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "LogRecord": return try roundTrip(LogRecord.self, value)
   case "LogsFollowParams": return try roundTrip(LogsFollowParams.self, value)
   case "LogsFollowResult": return try roundTrip(LogsFollowResult.self, value)
+  case "MadeAs": return try roundTrip(MadeAs.self, value)
   case "MarkArchiveCommand": return try roundTrip(MarkArchiveCommand.self, value)
   case "MarkCommitCommand": return try roundTrip(MarkCommitCommand.self, value)
   case "MarkCommitOk": return try roundTrip(MarkCommitOk.self, value)
@@ -397,6 +419,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "MarkJobParams": return try roundTrip(MarkJobParams.self, value)
   case "MarkJobQueuedEvent": return try roundTrip(MarkJobQueuedEvent.self, value)
   case "MarkJobResult": return try roundTrip(MarkJobResult.self, value)
+  case "MarkNameConversationCommand": return try roundTrip(MarkNameConversationCommand.self, value)
   case "MarkRequestedEvent": return try roundTrip(MarkRequestedEvent.self, value)
   case "MarkSubmitEvent": return try roundTrip(MarkSubmitEvent.self, value)
   case "MarkUnarchiveCommand": return try roundTrip(MarkUnarchiveCommand.self, value)
@@ -418,6 +441,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "MemoryGraphConfig": return try roundTrip(MemoryGraphConfig.self, value)
   case "MemoryLimit": return try roundTrip(MemoryLimit.self, value)
   case "MemoryVectorsConfig": return try roundTrip(MemoryVectorsConfig.self, value)
+  case "MessageUpload": return try roundTrip(MessageUpload.self, value)
   case "Metadata": return try roundTrip(Metadata.self, value)
   case "Motivation": return try roundTrip(Motivation.self, value)
   case "Neo4jGraphConfig": return try roundTrip(Neo4jGraphConfig.self, value)
@@ -465,6 +489,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "RequestId": return try roundTrip(RequestId.self, value)
   case "ResourceAnnotations": return try roundTrip(ResourceAnnotations.self, value)
   case "ResourceArchivedPayload": return try roundTrip(ResourceArchivedPayload.self, value)
+  case "ResourceAtChecksum": return try roundTrip(ResourceAtChecksum.self, value)
   case "ResourceClonedPayload": return try roundTrip(ResourceClonedPayload.self, value)
   case "ResourceCreatedPayload": return try roundTrip(ResourceCreatedPayload.self, value)
   case "ResourceDescriptor": return try roundTrip(ResourceDescriptor.self, value)
@@ -488,8 +513,12 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "RootsInitResult": return try roundTrip(RootsInitResult.self, value)
   case "RootsListParams": return try roundTrip(RootsListParams.self, value)
   case "RootsListResult": return try roundTrip(RootsListResult.self, value)
+  case "RunEnd": return try roundTrip(RunEnd.self, value)
+  case "RunEndedPayload": return try roundTrip(RunEndedPayload.self, value)
+  case "RunId": return try roundTrip(RunId.self, value)
   case "RunInstance": return try roundTrip(RunInstance.self, value)
   case "RunService": return try roundTrip(RunService.self, value)
+  case "RunStartedPayload": return try roundTrip(RunStartedPayload.self, value)
   case "Runner": return try roundTrip(Runner.self, value)
   case "Runtime": return try roundTrip(Runtime.self, value)
   case "RuntimeStartParams": return try roundTrip(RuntimeStartParams.self, value)
@@ -585,7 +614,18 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "TextQuoteSelector": return try roundTrip(TextQuoteSelector.self, value)
   case "TextSpan": return try roundTrip(TextSpan.self, value)
   case "TextualBody": return try roundTrip(TextualBody.self, value)
+  case "ToolArgument": return try roundTrip(ToolArgument.self, value)
+  case "ToolArguments": return try roundTrip(ToolArguments.self, value)
+  case "ToolCall": return try roundTrip(ToolCall.self, value)
+  case "ToolCallMade": return try roundTrip(ToolCallMade.self, value)
+  case "ToolCallOutcome": return try roundTrip(ToolCallOutcome.self, value)
+  case "ToolCallResult": return try roundTrip(ToolCallResult.self, value)
+  case "ToolCallsMade": return try roundTrip(ToolCallsMade.self, value)
+  case "ToolReturnedPayload": return try roundTrip(ToolReturnedPayload.self, value)
+  case "ToolsCalledPayload": return try roundTrip(ToolsCalledPayload.self, value)
   case "TraceCarrier": return try roundTrip(TraceCarrier.self, value)
+  case "TurnAddedPayload": return try roundTrip(TurnAddedPayload.self, value)
+  case "TurnId": return try roundTrip(TurnId.self, value)
   case "UnitCursor": return try roundTrip(UnitCursor.self, value)
   case "UnscopedChannelName": return try roundTrip(UnscopedChannelName.self, value)
   case "UpdateAnnotationBodyRequest": return try roundTrip(UpdateAnnotationBodyRequest.self, value)
@@ -615,6 +655,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "WorkerPool": return try roundTrip(WorkerPool.self, value)
   case "WorkerVitals": return try roundTrip(WorkerVitals.self, value)
   case "WorkloadStatus": return try roundTrip(WorkloadStatus.self, value)
+  case "YieldAddTurnCommand": return try roundTrip(YieldAddTurnCommand.self, value)
   case "YieldCloneCreateCommand": return try roundTrip(YieldCloneCreateCommand.self, value)
   case "YieldCloneCreated": return try roundTrip(YieldCloneCreated.self, value)
   case "YieldClonePersistCommand": return try roundTrip(YieldClonePersistCommand.self, value)
@@ -639,10 +680,14 @@ enum BridgeFailure: Error { case unknownSchema(String) }
 let identifierKinds:
   [String: (@Sendable (String) throws -> String, @Sendable (String) -> String?)] = [
     "AnnotationId": ({ try AnnotationId($0).value }, { AnnotationId.parse($0)?.value }),
+    "CallId": ({ try CallId($0).value }, { CallId.parse($0)?.value }),
+    "ConversationId": ({ try ConversationId($0).value }, { ConversationId.parse($0)?.value }),
     "JobId": ({ try JobId($0).value }, { JobId.parse($0)?.value }),
     "KbDid": ({ try KbDid($0).value }, { KbDid.parse($0)?.value }),
     "PrincipalDid": ({ try PrincipalDid($0).value }, { PrincipalDid.parse($0)?.value }),
     "ResourceId": ({ try ResourceId($0).value }, { ResourceId.parse($0)?.value }),
+    "RunId": ({ try RunId($0).value }, { RunId.parse($0)?.value }),
+    "TurnId": ({ try TurnId($0).value }, { TurnId.parse($0)?.value }),
     "UserId": ({ try UserId($0).value }, { UserId.parse($0)?.value }),
   ]
 

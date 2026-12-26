@@ -510,3 +510,70 @@ func TestAnUploadOneOfWhoseSourcesStatesNoLengthIsWrittenWithNoSize(t *testing.T
 		t.Errorf("the PUT lines show %v, want %v", got, want)
 	}
 }
+
+// A message's upload is written with its turn, its name and its media type,
+// and a given text's with its word and the media type the word is kept as,
+// each with its size where its source states one.
+func TestAMessageAndAGivenTextAreWrittenWithWhatTheyState(t *testing.T) {
+	if !withTheBusLogWritten(t) {
+		return
+	}
+	lines := busLogLines(t)
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusAccepted)
+		_, _ = w.Write([]byte(`{"resourceId":"res-1"}`))
+	}))
+	defer gateway.Close()
+	transport := transportTo(gateway.URL, gateway.Client(), NewVariable("a-token"), nil)
+	defer transport.Close()
+	content, ctx := NewHTTPContentTransport(transport), context.Background()
+	conversation, turn, run := mustID(t, api.ParseConversationId, "c-1"), mustID(t, api.ParseTurnId, "t-2"), mustID(t, api.ParseRunId, "run-1")
+	sized := api.ByteSourceOf([]byte("In the hills."))
+	unsized := sized
+	unsized.Length = nil
+	for _, file := range []api.ByteSource{sized, unsized} {
+		if _, err := content.PutMessage(ctx, conversation, turn, api.PutMessageRequest{Name: "In the hills", File: file, Format: "text/markdown", RunId: &run}).Wait(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := content.PutGivenText(ctx, api.PutGivenTextRequest{MadeAs: api.GivenTextKindToolDefinitions, File: file}).Wait(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	message := map[string]any{"conversationId": "c-1", "turnId": "t-2", "name": "In the hills", "format": "text/markdown"}
+	given := map[string]any{"madeAs": "tool-definitions", "format": "application/json"}
+	ofSize := func(line map[string]any) map[string]any {
+		stated := maps.Clone(line)
+		stated["sizeBytes"] = float64(13)
+		return stated
+	}
+	want := []any{ofSize(message), ofSize(given), message, given}
+	if got := contentLines(t, lines, api.ServiceTelemetryLogLinesBusOpsItemPUT, len(want)); !reflect.DeepEqual(got, want) {
+		t.Errorf("the PUT lines show %v, want %v", got, want)
+	}
+}
+
+// A read of a conversation is written with the conversation it names, and one
+// of a run with the run too, whatever the gateway answers.
+func TestAReadOfAConversationIsWrittenWithWhatItNames(t *testing.T) {
+	if !withTheBusLogWritten(t) {
+		return
+	}
+	lines := busLogLines(t)
+	gateway := httptest.NewServer(http.NotFoundHandler())
+	defer gateway.Close()
+	transport := transportTo(gateway.URL, gateway.Client(), NewVariable("a-token"), nil)
+	defer transport.Close()
+	content, conversation := NewHTTPContentTransport(transport), mustID(t, api.ParseConversationId, "c-1")
+	if _, err := content.GetConversation(context.Background(), conversation); err == nil {
+		t.Fatal("a conversation the gateway does not have was read")
+	}
+	if _, err := content.GetConversationRun(context.Background(), conversation, mustID(t, api.ParseRunId, "run-1")); err == nil {
+		t.Fatal("a run the gateway does not have was read")
+	}
+	want := []any{map[string]any{"conversationId": "c-1"}, map[string]any{"conversationId": "c-1", "runId": "run-1"}}
+	if got := contentLines(t, lines, api.ServiceTelemetryLogLinesBusOpsItemGET, len(want)); !reflect.DeepEqual(got, want) {
+		t.Errorf("the GET lines show %v, want %v", got, want)
+	}
+}

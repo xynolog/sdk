@@ -19,6 +19,7 @@ public enum BusAnswerCasesOperationName
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("browse:profiles-requested")] BrowseProfilesRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("browse:kb-requested")] BrowseKbRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("browse:directory-requested")] BrowseDirectoryRequested,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("browse:conversations-requested")] BrowseConversationsRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("frame:add-entity-type")] FrameAddEntityType,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("frame:add-tag-schema")] FrameAddTagSchema,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("gather:requested")] GatherRequested,
@@ -32,12 +33,17 @@ public enum BusAnswerCasesOperationName
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:limits-requested")] JobLimitsRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:cancel-requested")] JobCancelRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:claim")] JobClaim,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("conversation:start-run")] ConversationStartRun,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("conversation:call-tools")] ConversationCallTools,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("conversation:return-tool")] ConversationReturnTool,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("conversation:end-run")] ConversationEndRun,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("mark:create-request")] MarkCreateRequest,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("mark:commit")] MarkCommit,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("mark:delete")] MarkDelete,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("mark:archive")] MarkArchive,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("mark:unarchive")] MarkUnarchive,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("mark:update-entity-types")] MarkUpdateEntityTypes,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("mark:name-conversation")] MarkNameConversation,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("match:search-requested")] MatchSearchRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("match:resources-requested")] MatchResourcesRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("match:limits-requested")] MatchLimitsRequested,
@@ -49,6 +55,7 @@ public enum BusAnswerCasesOperationName
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("yield:clone-create")] YieldCloneCreate,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("yield:clone-resource-requested")] YieldCloneResourceRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("yield:clone-token-requested")] YieldCloneTokenRequested,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("yield:add-turn")] YieldAddTurn,
 }
 
 [global::Xynolog.Serialization.WireObject]

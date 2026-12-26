@@ -273,6 +273,62 @@ func TestAnUploadsSpanStatesTheSizeOfAllItsFiles(t *testing.T) {
 	}
 }
 
+// A message's upload and a given text's are each one content.put span, with
+// the media type and the size of what is sent, and a read of a conversation or
+// of a run begins none (service-telemetry/spans.json).
+func TestAConversationsUploadsAreSpansAndItsReadsAreNone(t *testing.T) {
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"resourceId":"res-1"}`))
+	}))
+	defer gateway.Close()
+	transport := transportTo(gateway.URL, gateway.Client(), NewVariable("a-token"), nil)
+	defer transport.Close()
+	content, ctx := NewHTTPContentTransport(transport), context.Background()
+	conversation, turn, run := mustID(t, api.ParseConversationId, "c-1"), mustID(t, api.ParseTurnId, "t-1"), mustID(t, api.ParseRunId, "run-1")
+	for _, c := range []struct {
+		name string
+		make func() error
+		// format is what the one span states of what is sent, "" for no span.
+		format string
+	}{
+		{"a message", func() error {
+			_, err := content.PutMessage(ctx, conversation, turn, api.PutMessageRequest{Name: "Asked", File: api.ByteSourceOf([]byte("five!")), Format: "text/markdown"}).Wait(ctx)
+			return err
+		}, "text/markdown"},
+		{"a given text", func() error {
+			_, err := content.PutGivenText(ctx, api.PutGivenTextRequest{MadeAs: api.GivenTextKindToolDefinitions, File: api.ByteSourceOf([]byte("five!"))}).Wait(ctx)
+			return err
+		}, "application/json"},
+		// The gateway's answer is no conversation and no run: the read is made, and fails.
+		{"a conversation", func() error { _, _ = content.GetConversation(ctx, conversation); return nil }, ""},
+		{"a run", func() error { _, _ = content.GetConversationRun(ctx, conversation, run); return nil }, ""},
+	} {
+		tracer := &sampling.Tracer{Samples: true}
+		tracing(t, tracer.Provider())
+		if err := c.make(); err != nil {
+			t.Fatal(err)
+		}
+		begun := tracer.Begun()
+		if c.format == "" {
+			if len(begun) != 0 {
+				t.Errorf("a read of %s began %+v, want no span", c.name, begun)
+			}
+			continue
+		}
+		if len(begun) != 1 || begun[0].Name != spanContentPut.name {
+			t.Fatalf("%s's upload began %+v, want one %s", c.name, begun, spanContentPut.name)
+		}
+		if format, _ := begun[0].Attributes.Value(keyContentFormat); format.AsString() != c.format {
+			t.Errorf("%s's span states the format %q, want %q", c.name, format.AsString(), c.format)
+		}
+		if size, _ := begun[0].Attributes.Value(keyContentSizeBytes); size.AsInt64() != 5 {
+			t.Errorf("%s's span states the size %v, want 5", c.name, size.AsInterface())
+		}
+	}
+}
+
 // tracing installs tracer as the process's for the test, as an application
 // installs its OpenTelemetry, and leaves none installed after.
 func tracing(t *testing.T, tracer trace.TracerProvider) {

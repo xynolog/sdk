@@ -92,28 +92,37 @@ ARCHIVIST_LAYOUT: Final = ArchivistLayout.model_validate_json(
     "he record on disk), as far as a reader of its files needs it: each file's tree, "
     "`root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir"
     "` (the anchored-text store), and its path in that tree. A path's `{resourceId}` "
-    "is the resource's id, `{didHash}` the SHA-256 of a principal's DID, and `{uriHas"
-    "h}` of a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase hex"
-    ", `{contentChecksum}` a content checksum, and its `{shard}` the two-level shard,"
-    " `<ab>/<cd>`, of the key the file is filed by (the resource id, the DID, the ent"
-    "ry's `uri`, or the checksum), as definitions/tables/archivist/shard_cases.ml sta"
-    "tes the arithmetic. `streams` is each kind of stream: its `name`, whose `{resour"
-    "ceId}` is the resource's id and whose `{principalDid}` is the principal's DID, a"
-    "s it is spelled, and its directory, at `path`. A stream is a directory of event "
-    "files, named by `eventFile`, numbered from `first` in `digits` decimal digits, e"
-    "ach holding at most `maxEvents` events, the next event opening the next file; ea"
-    "ch line of one is a stored event, compact JSON ended by a single newline, as `st"
-    "oredEvent` names it. A resource's view is JSON indented by two spaces, as `view."
-    "schema` names it, and so is each of `projections`, what the vocabulary's stream "
-    "and the principals' add up to, as its `schema` names it, and each entry of the s"
-    "torage-uri index, as `storageUriIndex.schema` names it; a projection file that i"
-    "s absent reads as empty. An anchored-text entry is compact JSON, as `anchoredTex"
-    "tEntry.schema` names it. The stamp its entries are taken under is the file `anch"
-    "oredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by "
-    'a newline.","streams":{"resource":{"name":"resources/{resourceId}","tree":"root"'
-    ',"path":".xynolog/events/{shard}/{resourceId}"},"vocabulary":{"name":"vocabulary'
-    '","tree":"root","path":".xynolog/vocabulary"},"principal":{"name":"principals/{p'
-    'rincipalDid}","tree":"root","path":".xynolog/principals/{shard}/{didHash}"}},"ev'
+    "is the resource's id, `{conversationId}` the conversation's, `{didHash}` the SHA"
+    "-256 of a principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each "
+    "of its UTF-8 bytes and in lowercase hex, `{contentChecksum}` a content checksum,"
+    " and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is file"
+    "d by (the resource id, the conversation's, the DID, the entry's `uri`, or the ch"
+    "ecksum), as definitions/tables/archivist/shard_cases.ml states the arithmetic. `"
+    "streams` is each kind of stream: its `name`, whose `{resourceId}` is the resourc"
+    "e's id, whose `{principalDid}` is the principal's DID, as it is spelled, and who"
+    "se `{conversationId}` is the conversation's id, and its directory, at `path`. A "
+    "stream is the event files of its directory, named by `eventFile`, numbered from "
+    "`first` in `digits` decimal digits, each holding at most `maxEvents` events, the"
+    " next event opening the next file; each line of one is a stored event, compact J"
+    "SON ended by a single newline, as `storedEvent` names it. A conversation's direc"
+    "tory also holds its messages' files, and no other stream's holds anything else. "
+    "`chosenFiles` is where the file of a resource is when the Archivist chooses its "
+    "place: a `message`'s, filed by its conversation's id, and a `givenText`'s, which"
+    " is not sharded. A resource's view is JSON indented by two spaces, as `view.sche"
+    "ma` names it, and so is each of `projections`, what the vocabulary's stream and "
+    "the principals' add up to, as its `schema` names it, and each entry of the stora"
+    "ge-uri index, as `storageUriIndex.schema` names it; a projection file that is ab"
+    "sent reads as empty. An anchored-text entry is compact JSON, as `anchoredTextEnt"
+    "ry.schema` names it. The stamp its entries are taken under is the file `anchored"
+    "TextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by a ne"
+    'wline.","streams":{"resource":{"name":"resources/{resourceId}","tree":"root","pa'
+    'th":".xynolog/events/{shard}/{resourceId}"},"vocabulary":{"name":"vocabulary","t'
+    'ree":"root","path":".xynolog/vocabulary"},"principal":{"name":"principals/{princ'
+    'ipalDid}","tree":"root","path":".xynolog/principals/{shard}/{didHash}"},"convers'
+    'ation":{"name":"conversations/{conversationId}","tree":"root","path":".xynolog/c'
+    'onversations/{shard}/{conversationId}"}},"chosenFiles":{"message":{"tree":"root"'
+    ',"path":".xynolog/conversations/{shard}/{conversationId}/{resourceId}"},"givenTe'
+    'xt":{"tree":"root","path":".xynolog/conversations/given/{contentChecksum}"}},"ev'
     'entFile":{"name":"events-{number}.jsonl","digits":6,"first":1,"maxEvents":10000}'
     ',"storedEvent":{"$ref":"https://xynolog.org/protocol/StoredEventResponse.json"},'
     '"view":{"tree":"stateHome","path":"resources/{shard}/{resourceId}.json","schema"'
@@ -262,27 +271,76 @@ ARCHIVIST_MESSAGES: Final = ArchivistMessages.model_validate_json(
     'create"],"situation":"A token issued more than fifteen minutes before.","message'
     '":"Token expired"},{"name":"token-source-not-found","operations":["yield:clone-r'
     'esource-requested","yield:clone-create"],"situation":"A token whose resource is '
-    'no longer held.","message":"Source resource not found"}],"unauthorized":{"status'
-    '":401,"error":"unauthorized","presented":"Bearer error=\\"invalid_token\\"","absen'
-    't":"Bearer"},"http":[{"name":"stream-listing-failed","method":"GET","route":"/ev'
-    'ents","status":500,"situation":"A listing of the log\'s streams that failed.","er'
-    'ror":"stream listing failed"},{"name":"resource-events-bad-request","method":"GE'
-    'T","route":"/events/resources/{resourceId}","status":400,"situation":"A `fromSeq'
-    "uence` that is not an integer of at least 1 in decimal digits, or an id that is "
-    'not one.","error":"resourceId path segment and integer fromSequence >= 1 are req'
-    'uired"},{"name":"resource-events-read-failed","method":"GET","route":"/events/re'
-    'sources/{resourceId}","status":500,"situation":"A read of the stream that failed'
-    '.","error":"event read failed"},{"name":"vocabulary-events-bad-request","method"'
-    ':"GET","route":"/events/vocabulary","status":400,"situation":"A `fromSequence` t'
-    'hat is not an integer of at least 1 in decimal digits.","error":"integer fromSeq'
-    'uence >= 1 is required"},{"name":"vocabulary-events-read-failed","method":"GET",'
-    '"route":"/events/vocabulary","status":500,"situation":"A read of the stream that'
-    ' failed.","error":"event read failed"},{"name":"principal-events-bad-request","m'
-    'ethod":"GET","route":"/events/principals/{principalDid}","status":400,"situation'
-    '":"A `fromSequence` that is not an integer of at least 1 in decimal digits, or a'
-    'n id that is not one.","error":"principalDid path segment and integer fromSequen'
-    'ce >= 1 are required"},{"name":"principal-events-read-failed","method":"GET","ro'
-    'ute":"/events/principals/{principalDid}","status":500,"situation":"A read of the'
+    'no longer held.","message":"Source resource not found"},{"name":"conversation-no'
+    't-found","operations":["mark:name-conversation","conversation:start-run","conver'
+    'sation:call-tools","conversation:return-tool","conversation:end-run"],"code":"no'
+    't-found","situation":"A conversation that has no turn: only a turn begins one.",'
+    '"message":"Conversation not found"},{"name":"run-not-found","operations":["yield'
+    ':add-turn","conversation:call-tools","conversation:return-tool","conversation:en'
+    'd-run"],"code":"not-found","situation":"A run the conversation does not have: `{'
+    'runId}` is the run.","message":"Run {runId} is not in the conversation"},{"name"'
+    ':"turn-not-found","operations":["yield:add-turn","conversation:start-run"],"code'
+    '":"not-found","situation":"A turn to come after, to answer or to show from that '
+    "the conversation does not have: `{turnId}` is the turn. A conversation that has "
+    'no turn yet has none to come after.","message":"Turn {turnId} is not in the conv'
+    'ersation"},{"name":"message-not-found","operations":["yield:add-turn"],"code":"n'
+    'ot-found","situation":"A turn whose message is a resource with no view.","messag'
+    'e":"Resource not found"},{"name":"id-taken","operations":["yield:add-turn","conv'
+    'ersation:start-run","conversation:call-tools","conversation:return-tool"],"situa'
+    'tion":"An id the conversation has for something else, or for what another princi'
+    "pal sent: `{kind}` is `turn`, `run` or `call`, and `{id}` the id. For `conversat"
+    "ion:return-tool` it is a call that has another result. For `conversation:call-to"
+    "ols` it is the first call, in the command's order, whose id its run has, where t"
+    'he command is not the very one recorded; or whose id the command has twice.","me'
+    'ssage":"Another {kind} is recorded under this id: {id}"},{"name":"run-over","ope'
+    'rations":["yield:add-turn","conversation:call-tools","conversation:return-tool",'
+    '"conversation:end-run"],"situation":"A run that is over, by its turn or by its e'
+    'nd, and whose ending is not this command: `{runId}` is the run.","message":"Run '
+    '{runId} is over"},{"name":"answer-elsewhere","operations":["yield:add-turn"],"si'
+    'tuation":"A turn made by a run that does not come after the turn the run answers'
+    ", next or further on: `{turnId}` is the turn the run answers, and `{runId}` the "
+    'run.","message":"The turn does not come after turn {turnId}, which run {runId} a'
+    'nswers"},{"name":"shown-elsewhere","operations":["conversation:start-run"],"situ'
+    'ation":"A turn to show from that is not the turn the run answers, nor on the way'
+    " back from it: `{turnId}` is the turn to show from, and `{answersTurnId}` the on"
+    'e the run answers.","message":"Turn {turnId} is not on the way back from turn {a'
+    'nswersTurnId}"},{"name":"not-a-given-text","operations":["conversation:start-run'
+    '"],"situation":"A text the model is given by a resource that is not there, or wa'
+    "s made as neither instructions nor tool definitions: `{resourceId}` is the resou"
+    'rce.","message":"Resource {resourceId} holds no text given to a model"},{"name":'
+    '"call-not-found","operations":["conversation:return-tool"],"code":"not-found","s'
+    'ituation":"A result of a call the run did not make: `{callId}` is the call, and '
+    '`{runId}` the run.","message":"Run {runId} made no call {callId}"},{"name":"cont'
+    'ent-fixed","operations":["yield:update"],"situation":"New content for a resource'
+    " made for a conversation: `{resourceId}` is the resource, and `{madeAs}` what it"
+    ' was made as.","message":"The content of resource {resourceId} does not change: '
+    'it was made as {madeAs}"}],"unauthorized":{"status":401,"error":"unauthorized","'
+    'presented":"Bearer error=\\"invalid_token\\"","absent":"Bearer"},"http":[{"name":"'
+    'stream-listing-failed","method":"GET","route":"/events","status":500,"situation"'
+    ':"A listing of the log\'s streams that failed.","error":"stream listing failed"},'
+    '{"name":"resource-events-bad-request","method":"GET","route":"/events/resources/'
+    '{resourceId}","status":400,"situation":"A `fromSequence` that is not an integer '
+    'of at least 1 in decimal digits, or an id that is not one.","error":"resourceId '
+    'path segment and integer fromSequence >= 1 are required"},{"name":"resource-even'
+    'ts-read-failed","method":"GET","route":"/events/resources/{resourceId}","status"'
+    ':500,"situation":"A read of the stream that failed.","error":"event read failed"'
+    '},{"name":"vocabulary-events-bad-request","method":"GET","route":"/events/vocabu'
+    'lary","status":400,"situation":"A `fromSequence` that is not an integer of at le'
+    'ast 1 in decimal digits.","error":"integer fromSequence >= 1 is required"},{"nam'
+    'e":"vocabulary-events-read-failed","method":"GET","route":"/events/vocabulary","'
+    'status":500,"situation":"A read of the stream that failed.","error":"event read '
+    'failed"},{"name":"principal-events-bad-request","method":"GET","route":"/events/'
+    'principals/{principalDid}","status":400,"situation":"A `fromSequence` that is no'
+    't an integer of at least 1 in decimal digits, or an id that is not one.","error"'
+    ':"principalDid path segment and integer fromSequence >= 1 are required"},{"name"'
+    ':"principal-events-read-failed","method":"GET","route":"/events/principals/{prin'
+    'cipalDid}","status":500,"situation":"A read of the stream that failed.","error":'
+    '"event read failed"},{"name":"conversation-events-bad-request","method":"GET","r'
+    'oute":"/events/conversations/{conversationId}","status":400,"situation":"A `from'
+    "Sequence` that is not an integer of at least 1 in decimal digits, or an id that "
+    'is not one.","error":"conversationId path segment and integer fromSequence >= 1 '
+    'are required"},{"name":"conversation-events-read-failed","method":"GET","route":'
+    '"/events/conversations/{conversationId}","status":500,"situation":"A read of the'
     ' stream that failed.","error":"event read failed"},{"name":"content-read-failed"'
     ',"method":"GET","route":"/resources/{id}/content","status":500,"situation":"A fi'
     'le missing from the working tree.","error":"content read failed"},{"name":"conte'
@@ -351,53 +409,100 @@ ARCHIVIST_MESSAGES: Final = ArchivistMessages.model_validate_json(
     'd"},{"name":"representation-refused","method":"POST","route":"/resources/{id}/re'
     'presentations","status":500,"situation":"Bytes that could not be stored, or a re'
     "cord that is refused: `{refusal}` says why, and has the `storageUri` of a file t"
-    'hat could not be stored.","error":"{refusal}"},{"name":"upload-place-invalid","m'
-    'ethod":"POST","route":"/resources","status":400,"situation":"The display\'s, or a'
-    " `representation` part's, `storageUri` that names no place an upload may: `{refu"
-    "sal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`"
-    ', `storage-uri-outside` or `storage-uri-hidden`.","error":"{refusal}"},{"name":"'
-    'upload-place-taken","method":"POST","route":"/resources","status":409,"situation'
-    "\":\"The display's, or a `representation` part's, `storageUri` where another file "
-    "is, by whatever name of the place: the storage-uri index has an entry for it, or"
-    " the working tree has something there that is neither a file of these bytes nor "
-    "an empty one, or a file or a link to nothing where one of its directories would "
-    "be. Another file of the same upload that is to be there, inside it or around it,"
-    ' is such a file too. `{uri}` is the URI.","error":"Another file is at this stora'
-    'ge URI: {uri}"},{"name":"upload-place-empty","method":"POST","route":"/resources'
-    '","status":409,"situation":"The display\'s, or a `representation` part\'s, `storag'
-    "eUri` where an empty file is that no resource holds, and the bytes sent are not "
-    'empty. `{uri}` is the URI.","error":"An empty file is at this storage URI: {uri}'
-    '"},{"name":"representation-place-invalid","method":"POST","route":"/resources/{i'
-    'd}/representations","status":400,"situation":"A `storageUri` that names no place'
-    " an upload may: `{refusal}` is the refusal's message, as `refusals` states it fo"
-    'r `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.","error":'
-    '"{refusal}"},{"name":"representation-place-taken","method":"POST","route":"/reso'
-    'urces/{id}/representations","status":409,"situation":"A `storageUri` where anoth'
-    "er file is, by whatever name of the place: the storage-uri index has an entry fo"
-    "r it, or the working tree has something there that is neither a file of these by"
-    "tes nor an empty one, or a file or a link to nothing where one of its directorie"
-    's would be. `{uri}` is the URI.","error":"Another file is at this storage URI: {'
-    'uri}"},{"name":"representation-place-empty","method":"POST","route":"/resources/'
-    '{id}/representations","status":409,"situation":"A `storageUri` where an empty fi'
-    "le is that no resource holds, and the bytes sent are not empty. `{uri}` is the U"
-    'RI.","error":"An empty file is at this storage URI: {uri}"}],"logged":[{"name":"'
-    'not-an-event","level":"warn","situation":"A line of the log that is not an event'
-    ", found when the views are rebuilt: `{path}` is its event file's path, and `{lin"
-    'e}` its line number, counted from 1.","message":"The event log holds something t'
-    'hat is not an event","fields":{"what":"{path} line {line} is not an event"}},{"n'
-    'ame":"generated-not-linked","level":"warn","situation":"A generated resource rec'
-    "orded, whose link from the annotation it was generated for could not be recorded"
-    '.","message":"A generated resource was not linked from its annotation","fields":'
-    '{}},{"name":"directory-not-flushed","level":"warn","situation":"The first direct'
-    "ory in the life of the process that the storage under it cannot flush, as the sy"
-    "stem says with `EINVAL`: `{directory}` is its path. The Archivist flushes the ro"
-    'ot when it starts, so each start on such storage logs this.","message":"This sto'
-    "rage cannot flush a directory: a power cut may take files made shortly before it"
-    ', new resources and their history among them","fields":{"directory":"{directory}'
-    '"}},{"name":"completion-of-another-verb","level":"warn","situation":"A `job:comp'
-    "lete` whose `jobType` is not the one the stream records for the job, which is no"
-    't recorded.","message":"job:complete of another verb than the job\'s","fields":{}'
-    "}]}"
+    'hat could not be stored.","error":"{refusal}"},{"name":"message-unattributed","m'
+    'ethod":"PUT","route":"/conversations/{conversationId}/turns/{turnId}","status":4'
+    '00,"situation":"A message without `Xynolog-Principal`.","error":"Xynolog-Princip'
+    'al is required: the record attributes every resource to someone"},{"name":"messa'
+    'ge-not-an-id","method":"PUT","route":"/conversations/{conversationId}/turns/{tur'
+    'nId}","status":400,"situation":"An id of the path that is not one: `{name}` is t'
+    'he path\'s parameter, `conversationId` or `turnId`.","error":"{name} is not an id'
+    '"},{"name":"message-not-multipart","method":"PUT","route":"/conversations/{conve'
+    'rsationId}/turns/{turnId}","status":400,"situation":"A body that is not `multipa'
+    'rt/form-data`.","error":"The body is not multipart/form-data"},{"name":"message-'
+    'unsupported-media","method":"PUT","route":"/conversations/{conversationId}/turns'
+    '/{turnId}","status":400,"situation":"A `format` whose media type is not one Xyno'
+    'log knows: `{type}` is the media type.","error":"Unsupported media type: {type}"'
+    '},{"name":"message-misplaced","method":"PUT","route":"/conversations/{conversati'
+    'onId}/turns/{turnId}","status":409,"situation":"A turn the conversation cannot t'
+    "ake: `{refusal}` is as `refusals` states it for `yield:add-turn`, where that is "
+    '`turn-not-found`, `run-not-found`, `run-over` or `answer-elsewhere`.","error":"{'
+    'refusal}"},{"name":"message-another","method":"PUT","route":"/conversations/{con'
+    'versationId}/turns/{turnId}","status":422,"situation":"A turn the conversation h'
+    "as, sent by another principal, with other fields or with other bytes: `{turnId}`"
+    " is the turn. What was sent with the same two ids and recorded without its turn "
+    'is held to the same.","error":"Another turn is recorded under this id: {turnId}"'
+    '},{"name":"message-refused","method":"PUT","route":"/conversations/{conversation'
+    'Id}/turns/{turnId}","status":500,"situation":"Bytes that could not be stored, or'
+    ' a record that is refused: `{refusal}` says why.","error":"{refusal}"},{"name":"'
+    'given-unattributed","method":"POST","route":"/given-texts","status":400,"situati'
+    'on":"A text without `Xynolog-Principal`.","error":"Xynolog-Principal is required'
+    ': the record attributes every resource to someone"},{"name":"given-not-multipart'
+    '","method":"POST","route":"/given-texts","status":400,"situation":"A body that i'
+    's not `multipart/form-data`.","error":"The body is not multipart/form-data"},{"n'
+    'ame":"given-no-text","method":"POST","route":"/given-texts","status":400,"situat'
+    'ion":"A text that is empty or not UTF-8.","error":"The text is empty, or is not '
+    'UTF-8"},{"name":"given-not-json","method":"POST","route":"/given-texts","status"'
+    ':400,"situation":"Tool definitions that are not JSON.","error":"The tool definit'
+    'ions are not JSON"},{"name":"given-made-otherwise","method":"POST","route":"/giv'
+    'en-texts","status":422,"situation":"A text the record holds as the other kind: `'
+    '{madeAs}` is what it was made as.","error":"This text is recorded as another kin'
+    'd: {madeAs}"},{"name":"given-refused","method":"POST","route":"/given-texts","st'
+    'atus":500,"situation":"A text that could not be stored, or a record that is refu'
+    'sed: `{refusal}` says why.","error":"{refusal}"},{"name":"conversation-read-not-'
+    'found","method":"GET","route":"/conversations/{conversationId}","status":404,"si'
+    'tuation":"A conversation that has no turn, or an id that is not one.","error":"C'
+    'onversation not found"},{"name":"run-read-no-conversation","method":"GET","route'
+    '":"/conversations/{conversationId}/runs/{runId}","status":404,"situation":"A con'
+    'versation that has no turn, or an id that is not one.","error":"Conversation not'
+    ' found"},{"name":"run-read-not-found","method":"GET","route":"/conversations/{co'
+    'nversationId}/runs/{runId}","status":404,"situation":"A run the conversation doe'
+    's not have, or an id that is not one.","error":"Run not found"},{"name":"upload-'
+    'place-invalid","method":"POST","route":"/resources","status":400,"situation":"Th'
+    "e display's, or a `representation` part's, `storageUri` that names no place an u"
+    "pload may: `{refusal}` is the refusal's message, as `refusals` states it for `st"
+    'orage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.","error":"{ref'
+    'usal}"},{"name":"upload-place-taken","method":"POST","route":"/resources","statu'
+    's":409,"situation":"The display\'s, or a `representation` part\'s, `storageUri` wh'
+    "ere another file is, by whatever name of the place: the storage-uri index has an"
+    " entry for it, or the working tree has something there that is neither a file of"
+    " these bytes nor an empty one, or a file or a link to nothing where one of its d"
+    "irectories would be. Another file of the same upload that is to be there, inside"
+    ' it or around it, is such a file too. `{uri}` is the URI.","error":"Another file'
+    ' is at this storage URI: {uri}"},{"name":"upload-place-empty","method":"POST","r'
+    'oute":"/resources","status":409,"situation":"The display\'s, or a `representation'
+    "` part's, `storageUri` where an empty file is that no resource holds, and the by"
+    'tes sent are not empty. `{uri}` is the URI.","error":"An empty file is at this s'
+    'torage URI: {uri}"},{"name":"representation-place-invalid","method":"POST","rout'
+    'e":"/resources/{id}/representations","status":400,"situation":"A `storageUri` th'
+    "at names no place an upload may: `{refusal}` is the refusal's message, as `refus"
+    "als` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-h"
+    'idden`.","error":"{refusal}"},{"name":"representation-place-taken","method":"POS'
+    'T","route":"/resources/{id}/representations","status":409,"situation":"A `storag'
+    "eUri` where another file is, by whatever name of the place: the storage-uri inde"
+    "x has an entry for it, or the working tree has something there that is neither a"
+    " file of these bytes nor an empty one, or a file or a link to nothing where one "
+    'of its directories would be. `{uri}` is the URI.","error":"Another file is at th'
+    'is storage URI: {uri}"},{"name":"representation-place-empty","method":"POST","ro'
+    'ute":"/resources/{id}/representations","status":409,"situation":"A `storageUri` '
+    "where an empty file is that no resource holds, and the bytes sent are not empty."
+    ' `{uri}` is the URI.","error":"An empty file is at this storage URI: {uri}"}],"l'
+    'ogged":[{"name":"not-an-event","level":"warn","situation":"A line of the log tha'
+    "t is not an event, found when the views are rebuilt: `{path}` is its event file'"
+    's path, and `{line}` its line number, counted from 1.","message":"The event log '
+    'holds something that is not an event","fields":{"what":"{path} line {line} is no'
+    't an event"}},{"name":"generated-not-linked","level":"warn","situation":"A gener'
+    "ated resource recorded, whose link from the annotation it was generated for coul"
+    'd not be recorded.","message":"A generated resource was not linked from its anno'
+    'tation","fields":{}},{"name":"directory-not-flushed","level":"warn","situation":'
+    '"The first directory in the life of the process that the storage under it cannot'
+    " flush, as the system says with `EINVAL`: `{directory}` is its path. The Archivi"
+    'st flushes the root when it starts, so each start on such storage logs this.","m'
+    'essage":"This storage cannot flush a directory: a power cut may take files made '
+    'shortly before it, new resources and their history among them","fields":{"direct'
+    'ory":"{directory}"}},{"name":"completion-of-another-verb","level":"warn","situat'
+    'ion":"A `job:complete` whose `jobType` is not the one the stream records for the'
+    ' job, which is not recorded.","message":"job:complete of another verb than the j'
+    'ob\'s","fields":{}}]}'
 )
 """protocol/specs/src/archivist/messages.json, read as `ArchivistMessages`."""
 
@@ -519,77 +624,86 @@ GATEWAY_MESSAGES: Final = GatewayMessages.model_validate_json(
     'ters"},{"name":"idempotency-key-length","status":400,"situation":"An `Idempotenc'
     "y-Key` shorter or longer than its parameter allows: `{minLength}` and `{maxLengt"
     'h}` are its schema\'s.","error":"The Idempotency-Key must be {minLength} to {maxL'
-    'ength} characters"},{"name":"unknown-channel","status":400,"situation":"An emit '
-    "on a channel the bus registry does not register: `{channel}` is the one it named"
-    '.","error":"Unknown channel: {channel}"},{"name":"not-emitted","status":400,"sit'
-    'uation":"An emit on a channel no principal may emit through the gateway: one tha'
-    "t never leaves a process, or one the gateway publishes itself (the bus registry'"
-    's `mayEmit`). `{channel}` is the one it named.","error":"{channel} is not emitte'
-    'd through the gateway"},{"name":"emit-forbidden","status":403,"situation":"An em'
-    "it on a channel only a principal holding a role may emit, by one whose token doe"
-    "s not carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and `"
-    '{role}` the role.","error":"Only a principal holding {role} may emit {channel}"}'
-    ',{"name":"invalid-payload","status":400,"situation":"An emit whose payload its c'
-    "hannel's schema refuses: `{channel}` is the channel, and `{problems}` each refus"
-    "al, as `<the JSON Pointer of what is refused, or root>: <the refusal>`, joined b"
-    "y `; `. A member that is missing, or that its object may not have, is refused of"
-    " the object, and the refusal names the member. Where a schema is one of several,"
-    " the refusals are those of the one the value says it is. An object says it by th"
-    "e member the schema's `discriminator` names; where that member is missing, or sa"
-    "ys none of them, that is the one refusal. Any other value says it by what it is "
-    "and holds: one of the several is ruled out by the value's JSON type, by a member"
-    " of the value that it has not and another has, and by what a member holds, where"
-    " it refuses that and another takes it. Where none is left, or more than one, the"
-    ' one refusal is that the value is none of them.","error":"Invalid payload for {c'
-    'hannel}: {problems}"},{"name":"correlation-without-client","status":400,"situati'
-    'on":"An emit that carries a `correlationId` and no `clientId`: `{channel}` is it'
-    's channel.","error":"clientId is required to emit {channel} with a correlationId'
-    '"},{"name":"no-subscription","status":400,"situation":"A subscription with no gl'
-    'obal channel and no scoped entry.","error":"At least one global channel or scope'
-    'd entry is required"},{"name":"duplicate-scope","status":400,"situation":"A subs'
-    'cription whose `scoped` names one scope twice: `{scope}` is that scope.","error"'
-    ':"duplicate scope \\"{scope}\\" in matrix"},{"name":"not-found","status":404,"situ'
-    'ation":"A path the gateway does not serve, or a method a path it serves does not'
-    ' take.","error":"Not found"},{"name":"resource-not-found","status":404,"situatio'
-    'n":"A resource the knowledge base does not hold: an `{id}` that is no ResourceId'
-    ", one the Archivist holds no view of, or one whose bytes the Archivist answers i"
-    't does not hold the resource of.","error":"Resource not found"},{"name":"represe'
-    'ntation-not-found","status":404,"situation":"A resource the knowledge base holds'
-    ", whose bytes the Archivist answers it does not hold, or which has no representa"
-    'tion with the `checksum` asked for.","error":"Resource representation not found"'
-    '},{"name":"correlation-claimed","status":409,"situation":"An emit whose `correla'
-    'tionId` another client has claimed: `{correlationId}` is it.","error":"correlati'
-    'onId {correlationId} is already claimed"},{"name":"too-large","status":413,"situ'
-    'ation":"A body larger than its operation\'s `maxBodyBytes`, which `{maxBodyBytes}'
-    '` is.","error":"The body is larger than {maxBodyBytes} bytes, this operation\'s m'
-    'axBodyBytes"},{"name":"idempotency-key-reused","status":422,"code":"unprocessabl'
-    'e","situation":"An emit sent again under its `Idempotency-Key` with another body'
-    '.","error":"This Idempotency-Key was first sent with another body"},{"name":"emi'
-    't-rate","status":429,"code":"emit-rate","situation":"An emit past its principal\''
-    's emit-rate bucket.","error":"This principal\'s emits have used its bucket"},{"na'
-    'me":"unanswered-requests","status":429,"code":"unanswered-requests","situation":'
-    "\"A request on the bus past its client's unanswered requests: `{max}` is the most"
-    ' it may hold.","error":"client has {max} unanswered requests; retry when one set'
-    'tles"},{"name":"streams","status":429,"code":"streams","situation":"A subscripti'
-    'on past the streams its principal may hold.","error":"This principal holds as ma'
-    'ny streams as it may"},{"name":"internal","status":500,"situation":"A fault of t'
-    'he gateway\'s own; its log says what.","error":"Internal server error"},{"name":"'
-    'content-store-unavailable","status":503,"situation":"A read or an upload the Arc'
-    "hivist did not answer as its API states: it could not be reached, it did not ans"
-    "wer in time, it refused the gateway, or it answered what its API does not; or th"
-    'e gateway could not get its own service token to ask it with.","error":"Content '
-    'store unavailable"},{"name":"plane-unavailable","status":503,"situation":"An emi'
-    "t, or anything that reads or writes a table the replicas share, while the signal"
-    ' plane\'s broker is not connected.","error":"The signal plane is unavailable: its'
-    ' broker is not connected"},{"name":"capacity","status":503,"code":"capacity","si'
-    'tuation":"A subscription past the queued bytes the gateway can hold.","error":"T'
-    'he gateway holds as many queued bytes as it can"}],"failures":[{"name":"peer-una'
-    'vailable","code":"peer-unavailable","situation":"A request on the bus that no su'
-    "bscriber answers: `{channel}` is the request's channel. Its payload carries no s"
-    'tamp.","message":"No subscriber for {channel}: the service that answers it is no'
-    't connected"}],"challenges":{"noCredential":"Bearer resource_metadata=\\"{origin}'
-    '/.well-known/oauth-protected-resource\\"","refused":"Bearer error=\\"invalid_token'
-    '\\", resource_metadata=\\"{origin}/.well-known/oauth-protected-resource\\""}}'
+    'ength} characters"},{"name":"not-an-id","status":400,"situation":"An upload to a'
+    " conversation or a turn whose id in the path is not one: `{name}` is the path's "
+    'parameter, `conversationId` or `turnId`. The Archivist is not asked.","error":"{'
+    'name} is not an id"},{"name":"unknown-channel","status":400,"situation":"An emit'
+    " on a channel the bus registry does not register: `{channel}` is the one it name"
+    'd.","error":"Unknown channel: {channel}"},{"name":"not-emitted","status":400,"si'
+    'tuation":"An emit on a channel no principal may emit through the gateway: one th'
+    "at never leaves a process, or one the gateway publishes itself (the bus registry"
+    '\'s `mayEmit`). `{channel}` is the one it named.","error":"{channel} is not emitt'
+    'ed through the gateway"},{"name":"emit-forbidden","status":403,"situation":"An e'
+    "mit on a channel only a principal holding a role may emit, by one whose token do"
+    "es not carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and "
+    '`{role}` the role.","error":"Only a principal holding {role} may emit {channel}"'
+    '},{"name":"invalid-payload","status":400,"situation":"An emit whose payload its '
+    "channel's schema refuses: `{channel}` is the channel, and `{problems}` each refu"
+    "sal, as `<the JSON Pointer of what is refused, or root>: <the refusal>`, joined "
+    "by `; `. A member that is missing, or that its object may not have, is refused o"
+    "f the object, and the refusal names the member. Where a schema is one of several"
+    ", the refusals are those of the one the value says it is. An object says it by t"
+    "he member the schema's `discriminator` names; where that member is missing, or s"
+    "ays none of them, that is the one refusal. Any other value says it by what it is"
+    " and holds: one of the several is ruled out by the value's JSON type, by a membe"
+    "r of the value that it has not and another has, and by what a member holds, wher"
+    "e it refuses that and another takes it. Where none is left, or more than one, th"
+    'e one refusal is that the value is none of them.","error":"Invalid payload for {'
+    'channel}: {problems}"},{"name":"correlation-without-client","status":400,"situat'
+    'ion":"An emit that carries a `correlationId` and no `clientId`: `{channel}` is i'
+    'ts channel.","error":"clientId is required to emit {channel} with a correlationI'
+    'd"},{"name":"no-subscription","status":400,"situation":"A subscription with no g'
+    'lobal channel and no scoped entry.","error":"At least one global channel or scop'
+    'ed entry is required"},{"name":"duplicate-scope","status":400,"situation":"A sub'
+    'scription whose `scoped` names one scope twice: `{scope}` is that scope.","error'
+    '":"duplicate scope \\"{scope}\\" in matrix"},{"name":"not-found","status":404,"sit'
+    'uation":"A path the gateway does not serve, or a method a path it serves does no'
+    't take.","error":"Not found"},{"name":"resource-not-found","status":404,"situati'
+    'on":"A resource the knowledge base does not hold: an `{id}` that is no ResourceI'
+    "d, one the Archivist holds no view of, or one whose bytes the Archivist answers "
+    'it does not hold the resource of.","error":"Resource not found"},{"name":"conver'
+    'sation-not-found","status":404,"situation":"A conversation the knowledge base do'
+    "es not hold: a `{conversationId}` that is no ConversationId, or one the Archivis"
+    't answers it does not hold.","error":"Conversation not found"},{"name":"run-not-'
+    'found","status":404,"situation":"A run a conversation the knowledge base holds d'
+    "oes not have: a `{runId}` that is no RunId, or one the Archivist answers the con"
+    'versation does not have.","error":"Run not found"},{"name":"representation-not-f'
+    'ound","status":404,"situation":"A resource the knowledge base holds, whose bytes'
+    " the Archivist answers it does not hold, or which has no representation with the"
+    ' `checksum` asked for.","error":"Resource representation not found"},{"name":"co'
+    'rrelation-claimed","status":409,"situation":"An emit whose `correlationId` anoth'
+    'er client has claimed: `{correlationId}` is it.","error":"correlationId {correla'
+    'tionId} is already claimed"},{"name":"too-large","status":413,"situation":"A bod'
+    'y larger than its operation\'s `maxBodyBytes`, which `{maxBodyBytes}` is.","error'
+    '":"The body is larger than {maxBodyBytes} bytes, this operation\'s maxBodyBytes"}'
+    ',{"name":"idempotency-key-reused","status":422,"code":"unprocessable","situation'
+    '":"An emit sent again under its `Idempotency-Key` with another body.","error":"T'
+    'his Idempotency-Key was first sent with another body"},{"name":"emit-rate","stat'
+    'us":429,"code":"emit-rate","situation":"An emit past its principal\'s emit-rate b'
+    'ucket.","error":"This principal\'s emits have used its bucket"},{"name":"unanswer'
+    'ed-requests","status":429,"code":"unanswered-requests","situation":"A request on'
+    " the bus past its client's unanswered requests: `{max}` is the most it may hold."
+    '","error":"client has {max} unanswered requests; retry when one settles"},{"name'
+    '":"streams","status":429,"code":"streams","situation":"A subscription past the s'
+    'treams its principal may hold.","error":"This principal holds as many streams as'
+    ' it may"},{"name":"internal","status":500,"situation":"A fault of the gateway\'s '
+    'own; its log says what.","error":"Internal server error"},{"name":"content-store'
+    '-unavailable","status":503,"situation":"A read or an upload the Archivist did no'
+    "t answer as its API states: it could not be reached, it did not answer in time, "
+    "it refused the gateway, or it answered what its API does not; or the gateway cou"
+    'ld not get its own service token to ask it with.","error":"Content store unavail'
+    'able"},{"name":"plane-unavailable","status":503,"situation":"An emit, or anythin'
+    "g that reads or writes a table the replicas share, while the signal plane's brok"
+    'er is not connected.","error":"The signal plane is unavailable: its broker is no'
+    't connected"},{"name":"capacity","status":503,"code":"capacity","situation":"A s'
+    'ubscription past the queued bytes the gateway can hold.","error":"The gateway ho'
+    'lds as many queued bytes as it can"}],"failures":[{"name":"peer-unavailable","co'
+    'de":"peer-unavailable","situation":"A request on the bus that no subscriber answ'
+    'ers: `{channel}` is the request\'s channel. Its payload carries no stamp.","messa'
+    'ge":"No subscriber for {channel}: the service that answers it is not connected"}'
+    '],"challenges":{"noCredential":"Bearer resource_metadata=\\"{origin}/.well-known/'
+    'oauth-protected-resource\\"","refused":"Bearer error=\\"invalid_token\\", resource_'
+    'metadata=\\"{origin}/.well-known/oauth-protected-resource\\""}}'
 )
 """protocol/specs/src/gateway/messages.json, read as `GatewayMessages`."""
 
@@ -631,23 +745,35 @@ GRAPH_SCHEMA: Final = GraphSchema.model_validate_json(
     "ow, the `properties` and `json` of definitions/tables/graph/codec_cases.ml's par"
     "t that `row` names; a node without a row holds its key alone. How a store spells"
     " a node, a list or a property is its own dialect, as definitions/tables/graph/co"
-    "dec_cases.ml says of a row. A link's target the graph has not been given yet is "
-    "a stub: a node holding its key and the marker, `true`, and nothing else. It is n"
-    "ot a resource the graph holds: no read answers it, lists it, counts it or follow"
-    "s it. Storing the resource fills it in, and the marker goes. A store makes what "
-    "else it likes of its own, such as a second label or an index; no reader reads it"
-    '.","nodes":{"resource":{"label":"Resource","row":"resourceStored","key":"id","lo'
-    'okups":["name","entityTypes"]},"annotation":{"label":"Annotation","row":"annotat'
-    'ionStored","key":"id","lookups":["resourceId"]},"entityType":{"label":"EntityTyp'
-    'e","key":"name","lookups":[]}},"relationships":{"belongsTo":{"type":"BELONGS_TO"'
-    ',"from":"annotation","to":"resource","says":"The resource the annotation is on, '
-    'the one its row\'s `resourceId` names. An annotation has one."},"references":{"ty'
-    'pe":"REFERENCES","from":"annotation","to":"resource","says":"The resource the an'
-    "notation links to, the one its row's `source` names, held or a stub. An annotati"
-    'on has one where its row has a `source`, and none where it has not."},"taggedAs"'
-    ':{"type":"TAGGED_AS","from":"annotation","to":"entityType","says":"One of the an'
-    "notation's entity tags, the entity type of that name. An annotation has one to e"
-    'ach of its tags."}},"stub":{"node":"resource","marker":"stub"}}'
+    "dec_cases.ml says of a row. What a link, a turn or a conversation goes to and th"
+    "e graph has not been given yet is a stub: a node holding its key and the marker,"
+    " `true`, and nothing else. It is not a resource the graph holds: no read answers"
+    " it, lists it, counts it or follows it. Storing the resource fills it in, and th"
+    "e marker goes. A store makes what else it likes of its own, such as a second lab"
+    'el or an index; no reader reads it.","nodes":{"resource":{"label":"Resource","ro'
+    'w":"resourceStored","key":"id","lookups":["name","entityTypes"]},"annotation":{"'
+    'label":"Annotation","row":"annotationStored","key":"id","lookups":["resourceId"]'
+    '},"entityType":{"label":"EntityType","key":"name","lookups":[]},"conversation":{'
+    '"label":"Conversation","row":"conversationStored","key":"id","lookups":[]},"turn'
+    '":{"label":"Turn","row":"turnStored","key":"id","lookups":["conversationId"]}},"'
+    'relationships":{"belongsTo":{"type":"BELONGS_TO","from":"annotation","to":"resou'
+    'rce","says":"The resource the annotation is on, the one its row\'s `resourceId` n'
+    'ames. An annotation has one."},"references":{"type":"REFERENCES","from":"annotat'
+    'ion","to":"resource","says":"The resource the annotation links to, the one its r'
+    "ow's `source` names, held or a stub. An annotation has one where its row has a `"
+    'source`, and none where it has not."},"taggedAs":{"type":"TAGGED_AS","from":"ann'
+    'otation","to":"entityType","says":"One of the annotation\'s entity tags, the enti'
+    'ty type of that name. An annotation has one to each of its tags."},"partOf":{"ty'
+    'pe":"PART_OF","from":"turn","to":"conversation","says":"The conversation the tur'
+    'n is in, the one its row\'s `conversationId` names. A turn has one."},"comesAfter'
+    '":{"type":"COMES_AFTER","from":"turn","to":"turn","says":"The turn, of the same '
+    "conversation, that the turn comes after. A turn has one, or none where it begins"
+    ' its conversation. Two turns that come after one are two branches."},"hasMessage'
+    '":{"type":"HAS_MESSAGE","from":"turn","to":"resource","says":"The resource that '
+    'is the turn\'s message, held or a stub. A turn has one."},"wasGiven":{"type":"WAS'
+    '_GIVEN","from":"conversation","to":"resource","says":"A text a model was given i'
+    "n the conversation, held or a stub. A conversation has one to each text, however"
+    ' many of its runs were given it."}},"stub":{"node":"resource","marker":"stub"}}'
 )
 """protocol/specs/src/graph/schema.json, read as `GraphSchema`."""
 
@@ -894,7 +1020,13 @@ LIBRARIAN_MESSAGES: Final = LibrarianMessages.model_validate_json(
     "ibes, so that its entries state no name (LIBRARIAN.md \\u00a7 What refers to a re"
     "source): `{resourceId}` is the resource. Where its view could not be read, `view"
     '-unread` is logged too.","message":"Referenced resource not found in graph or vi'
-    'ew","fields":{"resourceId":"{resourceId}"},"carries":[]}]}'
+    'ew","fields":{"resourceId":"{resourceId}"},"carries":[]},{"name":"conversations-'
+    'untitled","level":"warn","situation":"What a page\'s conversations are called cou'
+    "ld not be read from the Archivist, so that their entries state no title (LIBRARI"
+    "AN.md \\u00a7 What refers to a resource): `{resourceId}` is the resource they ref"
+    'er to. `error` says why.","message":"Conversation titles unread: a page\'s conver'
+    'sations are answered without","fields":{"resourceId":"{resourceId}"},"carries":['
+    '"error"]}]}'
 )
 """protocol/specs/src/librarian/messages.json, read as `LibrarianMessages`."""
 
@@ -1174,159 +1306,162 @@ SERVICE_TELEMETRY_TELEMETRY: Final = ServiceTelemetryTelemetry.model_validate_js
     '"name":"archivist.resources.anchored_text","services":["gateway"],"kind":"client'
     '","when":"traffic","meaning":"A resource\'s anchored text asked of the Archivist.'
     '","attributes":[{"key":"peer.service","values":["archivist"]}]},{"name":"archivi'
-    'st.content.get","services":["gateway"],"kind":"client","when":"traffic","meaning'
-    '":"Bytes read from the Archivist.","attributes":[{"key":"peer.service","values":'
-    '["archivist"]}]},{"name":"archivist.events.replay","services":["gateway"],"kind"'
-    ':"client","when":"traffic","meaning":"A scope\'s persisted events read from the A'
-    'rchivist for a replay.","attributes":[{"key":"peer.service","values":["archivist'
-    '"]}]},{"name":"job:{jobType}","services":["worker"],"kind":"consumer","when":"tr'
-    'affic","meaning":"A job a worker held, from the claim that handed it over to its'
-    ' conclusion.","attributes":[{"key":"job.type","values":["mark","yield"]},{"key":'
-    '"job.motivation","only":"on a mark job","values":["highlighting","commenting","a'
-    'ssessing","linking","tagging"]},{"key":"job.id"},{"key":"resource.id"},{"key":"x'
-    'ynolog.kb"}]},{"name":"detection:prepare","services":["worker"],"kind":"internal'
-    '","when":"traffic","meaning":"A mark job\'s reading of its resource: the descript'
-    'ion\'s media type, and the text read by it.","attributes":[{"key":"resource.id"},'
-    '{"key":"media.type"},{"key":"xynolog.kb"}]},{"name":"inference:structured","serv'
-    'ices":["worker"],"kind":"internal","when":"traffic","meaning":"One generation a '
-    "worker asked of its provider for an array of objects, from the request to its an"
-    'swer or its time bound.","attributes":[{"key":"inference.provider","values":["an'
-    'thropic","google","llamacpp","ollama","openai","together","vllm"]},{"key":"infer'
-    'ence.model"},{"key":"inference.max_tokens"},{"key":"xynolog.kb"}]},{"name":"infe'
-    'rence:text","services":["worker"],"kind":"internal","when":"traffic","meaning":"'
-    "One generation a worker asked of its provider for text, from the request to its "
-    'answer or its time bound.","attributes":[{"key":"inference.provider","values":["'
-    'anthropic","google","llamacpp","ollama","openai","together","vllm"]},{"key":"inf'
-    'erence.model"},{"key":"inference.max_tokens"},{"key":"xynolog.kb"}]}],"metrics":'
-    '[{"name":"xynolog.bus.emit","services":["gateway"],"instrument":"counter","when"'
-    ':"traffic","meaning":"Emits the gateway accepted.","attributes":[{"key":"bus.cha'
-    'nnel"},{"key":"bus.scope","only":"on an emit in a resource scope"}]},{"name":"xy'
-    'nolog.bus.reply.suppressed","services":["gateway"],"instrument":"counter","when"'
-    ':"traffic","meaning":"Correlated replies withheld from a subscriber that did not'
-    ' ask for them.","attributes":[{"key":"bus.channel"}]},{"name":"xynolog.bus.resum'
-    'e_gap","services":["gateway"],"instrument":"counter","when":"traffic","meaning":'
-    '"Resumes answered with a gap, by the gap\'s reason.","attributes":[{"key":"bus.re'
-    'sume_gap.reason"}]},{"name":"xynolog.bus.unanswerable","services":["gateway"],"i'
-    'nstrument":"counter","when":"traffic","planes":["in-process"],"meaning":"Request'
-    "s no participant could answer; only a plane that can count subscribers counts th"
-    'em.","attributes":[{"key":"bus.channel"}]},{"name":"xynolog.sse.subscribers","se'
-    'rvices":["gateway"],"instrument":"up-down counter","when":"traffic","meaning":"O'
-    'pen bus streams.","attributes":[]},{"name":"xynolog.gateway.refused","services":'
-    '["gateway"],"instrument":"counter","when":"traffic","meaning":"Requests a limit '
-    "refused \\u2014 a principal's streams or emit bucket, a client's unanswered reque"
-    "sts, the process's queued bytes, the requests a holder has had refused \\u2014 an"
-    'd connections closed at its connection cap.","attributes":[{"key":"refused.reaso'
-    'n","values":["streams","emit-rate","unanswered-requests","capacity","refusal-rat'
-    'e","connections"]}]},{"name":"xynolog.gateway.unauthenticated","services":["gate'
-    'way"],"instrument":"counter","when":"traffic","meaning":"Requests answered 401, '
-    'by why: no bearer token, a bearer token refused, a media token refused.","attrib'
-    'utes":[{"key":"unauthenticated.reason","values":["missing_token","invalid_token"'
-    ',"invalid_media_token"]}]},{"name":"xynolog.bus.correlation.size","services":["g'
-    'ateway"],"instrument":"gauge","when":"export","meaning":"Outstanding request cla'
-    'ims, and the cap on them.","attributes":[{"key":"correlation.kind","values":["cl'
-    'aims","claims_max"]}]},{"name":"xynolog.process.start_time","services":["gateway'
-    '","dispatcher","archivist","worker","weaver","smelter","librarian"],"instrument"'
-    ':"gauge","unit":"s","when":"export","meaning":"When the process started.","attri'
-    'butes":[]},{"name":"xynolog.runtime.event_loop.lag","services":["gateway","dispa'
-    'tcher","archivist","worker","weaver","smelter","librarian"],"instrument":"gauge"'
-    ',"unit":"ms","when":"export","meaning":"Time the process could not serve anythin'
-    'g, over the last export interval.","attributes":[{"key":"lag.stat","values":["me'
-    'an","p99","max"]}]},{"name":"xynolog.runtime.heap","services":["gateway","dispat'
-    'cher","archivist","worker","weaver","smelter","librarian"],"instrument":"gauge",'
-    '"unit":"By","when":"export","meaning":"Memory in use, allocated, allowed, and re'
-    'sident.","attributes":[{"key":"heap.stat","values":["used","total","limit","rss"'
-    ']}]},{"name":"xynolog.process.restarts","services":["gateway","dispatcher","arch'
-    'ivist","worker","weaver","smelter","librarian"],"instrument":"gauge","when":"sup'
-    'ervised","meaning":"Lives the supervisor recorded, less one.","attributes":[]},{'
-    '"name":"xynolog.process.abnormal_exit","services":["gateway","dispatcher","archi'
-    'vist","worker","weaver","smelter","librarian"],"instrument":"counter","when":"fa'
-    'tal","meaning":"A fatal error, just before the process exits.","attributes":[{"k'
-    'ey":"reason","values":["uncaughtException","unhandledRejection"]}]},{"name":"xyn'
-    'olog.job.queue.size","services":["dispatcher"],"instrument":"gauge","when":"expo'
-    'rt","meaning":"The jobs in the queue, by status.","attributes":[{"key":"job.stat'
-    'us","values":["pending","running","complete","failed","cancelled"]}]},{"name":"x'
-    'ynolog.vector.index.size","services":["smelter"],"instrument":"gauge","when":"ex'
-    'port","meaning":"Points the vector index holds, of resources and of annotations '
-    'together.","attributes":[]},{"name":"xynolog.archivist.fact_pump.depth","service'
-    's":["archivist"],"instrument":"gauge","when":"export","meaning":"Events appended'
-    " to the record and not yet published on the bus. Zero at rest; a rising floor me"
-    'ans publishing is behind its transport.","attributes":[]},{"name":"xynolog.git.d'
-    'uration","services":["archivist"],"instrument":"histogram","unit":"ms","when":"t'
-    'raffic","meaning":"How long each git command the staging driver ran took, the fa'
-    'iling ones too.","attributes":[{"key":"git.command","values":["add","rev-parse"]'
-    '}]},{"name":"xynolog.git.staging.failures","services":["archivist"],"instrument"'
-    ':"counter","when":"traffic","meaning":"Staging degradations: changes recorded an'
-    'd not staged, by why.","attributes":[{"key":"reason","values":["index-lock","oth'
-    'er"]}]},{"name":"xynolog.job.outcome","services":["worker"],"instrument":"counte'
-    'r","when":"traffic","meaning":"The jobs a worker concluded, by how.","attributes'
-    '":[{"key":"job.type","values":["mark","yield"]},{"key":"job.motivation","only":"'
-    'on a mark job","values":["highlighting","commenting","assessing","linking","tagg'
-    'ing"]},{"key":"job.outcome","values":["completed","failed","cancelled"]},{"key":'
-    '"xynolog.kb"}]},{"name":"xynolog.job.duration","services":["worker"],"instrument'
-    '":"histogram","unit":"ms","when":"traffic","meaning":"How long a worker held a j'
-    'ob.","attributes":[{"key":"job.type","values":["mark","yield"]},{"key":"job.moti'
-    'vation","only":"on a mark job","values":["highlighting","commenting","assessing"'
-    ',"linking","tagging"]},{"key":"job.outcome","values":["completed","failed","canc'
-    'elled"]},{"key":"xynolog.kb"}]},{"name":"xynolog.inference.calls","services":["w'
-    'orker","librarian"],"instrument":"counter","when":"traffic","meaning":"The gener'
-    'ations a service asked of its providers, by how each ended.","attributes":[{"key'
-    '":"inference.provider","values":["anthropic","google","llamacpp","ollama","opena'
-    'i","together","vllm"]},{"key":"inference.model"},{"key":"inference.outcome","val'
-    'ues":["success","error"]}]},{"name":"xynolog.inference.duration","services":["wo'
-    'rker","librarian"],"instrument":"histogram","unit":"ms","when":"traffic","meanin'
-    'g":"How long each generation took, the failing ones too.","attributes":[{"key":"'
-    'inference.provider","values":["anthropic","google","llamacpp","ollama","openai",'
-    '"together","vllm"]},{"key":"inference.model"},{"key":"inference.outcome","values'
-    '":["success","error"]}]},{"name":"xynolog.inference.tokens","services":["worker"'
-    ',"librarian"],"instrument":"counter","when":"traffic","meaning":"The tokens a pr'
-    "ovider reported for a generation, read and written. A generation whose provider "
-    'reports none adds nothing.","attributes":[{"key":"inference.provider","values":['
-    '"anthropic","google","llamacpp","ollama","openai","together","vllm"]},{"key":"in'
-    'ference.model"},{"key":"inference.direction","values":["input","output"]}]},{"na'
-    'me":"xynolog.detection.calls","services":["worker"],"instrument":"counter","when'
-    '":"traffic","meaning":"The generations a mark job made, by what asked, how each '
-    "ended, how many times its piece had been halved, and whether it was the second a"
-    'sking of a piece too small to halve.","attributes":[{"key":"detection.label","va'
-    'lues":["highlight","comment","assessment","tag","reference"]},{"key":"detection.'
-    'outcome","values":["success","truncated","timeout","collapsed","error"]},{"key":'
-    '"detection.depth"},{"key":"detection.reroll","values":[true,false]},{"key":"xyno'
-    'log.kb"}]},{"name":"xynolog.detection.call.duration","services":["worker"],"inst'
-    'rument":"histogram","unit":"ms","when":"traffic","meaning":"How long each of tho'
-    'se generations took, the failing ones too.","attributes":[{"key":"detection.labe'
-    'l","values":["highlight","comment","assessment","tag","reference"]},{"key":"dete'
-    'ction.outcome","values":["success","truncated","timeout","collapsed","error"]},{'
-    '"key":"detection.depth"},{"key":"detection.reroll","values":[true,false]},{"key"'
-    ':"xynolog.kb"}]},{"name":"xynolog.detection.call.items","services":["worker"],"i'
-    'nstrument":"histogram","when":"traffic","meaning":"The proposals each of those g'
-    'enerations returned; none, for one that failed.","attributes":[{"key":"detection'
-    '.label","values":["highlight","comment","assessment","tag","reference"]},{"key":'
-    '"detection.outcome","values":["success","truncated","timeout","collapsed","error'
-    '"]},{"key":"detection.depth"},{"key":"detection.reroll","values":[true,false]},{'
-    '"key":"xynolog.kb"}]},{"name":"xynolog.detection.call.tokens","services":["worke'
-    'r"],"instrument":"histogram","when":"traffic","meaning":"The tokens a provider r'
-    "eported for each of those generations, read and written. A generation whose prov"
-    'ider reports none adds nothing.","attributes":[{"key":"detection.label","values"'
-    ':["highlight","comment","assessment","tag","reference"]},{"key":"detection.outco'
-    'me","values":["success","truncated","timeout","collapsed","error"]},{"key":"dete'
-    'ction.depth"},{"key":"detection.reroll","values":[true,false]},{"key":"detection'
-    '.direction","values":["input","output"]},{"key":"xynolog.kb"}]},{"name":"xynolog'
-    '.detection.anchors","services":["worker"],"instrument":"counter","when":"traffic'
-    '","meaning":"The spans a mark job anchored in its text, by how each was found.",'
-    '"attributes":[{"key":"detection.label","values":["highlight","comment","assessme'
-    'nt","tag","reference"]},{"key":"anchor.method","values":["unique-match","context'
-    '-recovered","first-of-many","fuzzy-match"]},{"key":"xynolog.kb"}]},{"name":"xyno'
-    'log.gather.degraded","services":["librarian"],"instrument":"counter","when":"tra'
-    'ffic","meaning":"Gathers that went without something, by what each went without:'
-    " the graph, which did not come to hold the resource; the vector index, which fai"
-    "led or did not settle in time; or what a model failed to give, which is the summ"
-    "ary and suggestions of a resource, the summary of the resource an annotation lin"
-    'ks to, or the relationship sentence.","attributes":[{"key":"projection","values"'
-    ':["graph","vectors","suggestions","summary","relationship"]}]},{"name":"xynolog.'
-    'search.degraded","services":["librarian"],"instrument":"counter","when":"traffic'
-    '","meaning":"Searches answered without something, by what each went without: wha'
-    "t the vector index holds, where the embedding or the index failed; or the scores"
-    ' a model gives the candidates of a reference, where the model failed.","attribut'
-    'es":[{"key":"source","values":["vectors","scores"]}]}]}'
+    'st.conversations.get","services":["gateway"],"kind":"client","when":"traffic","m'
+    'eaning":"A conversation, or a run of one, asked of the Archivist.","attributes":'
+    '[{"key":"peer.service","values":["archivist"]}]},{"name":"archivist.content.get"'
+    ',"services":["gateway"],"kind":"client","when":"traffic","meaning":"Bytes read f'
+    'rom the Archivist.","attributes":[{"key":"peer.service","values":["archivist"]}]'
+    '},{"name":"archivist.events.replay","services":["gateway"],"kind":"client","when'
+    '":"traffic","meaning":"A scope\'s persisted events read from the Archivist for a '
+    'replay.","attributes":[{"key":"peer.service","values":["archivist"]}]},{"name":"'
+    'job:{jobType}","services":["worker"],"kind":"consumer","when":"traffic","meaning'
+    '":"A job a worker held, from the claim that handed it over to its conclusion.","'
+    'attributes":[{"key":"job.type","values":["mark","yield"]},{"key":"job.motivation'
+    '","only":"on a mark job","values":["highlighting","commenting","assessing","link'
+    'ing","tagging"]},{"key":"job.id"},{"key":"resource.id"},{"key":"xynolog.kb"}]},{'
+    '"name":"detection:prepare","services":["worker"],"kind":"internal","when":"traff'
+    'ic","meaning":"A mark job\'s reading of its resource: the description\'s media typ'
+    'e, and the text read by it.","attributes":[{"key":"resource.id"},{"key":"media.t'
+    'ype"},{"key":"xynolog.kb"}]},{"name":"inference:structured","services":["worker"'
+    '],"kind":"internal","when":"traffic","meaning":"One generation a worker asked of'
+    " its provider for an array of objects, from the request to its answer or its tim"
+    'e bound.","attributes":[{"key":"inference.provider","values":["anthropic","googl'
+    'e","llamacpp","ollama","openai","together","vllm"]},{"key":"inference.model"},{"'
+    'key":"inference.max_tokens"},{"key":"xynolog.kb"}]},{"name":"inference:text","se'
+    'rvices":["worker"],"kind":"internal","when":"traffic","meaning":"One generation '
+    "a worker asked of its provider for text, from the request to its answer or its t"
+    'ime bound.","attributes":[{"key":"inference.provider","values":["anthropic","goo'
+    'gle","llamacpp","ollama","openai","together","vllm"]},{"key":"inference.model"},'
+    '{"key":"inference.max_tokens"},{"key":"xynolog.kb"}]}],"metrics":[{"name":"xynol'
+    'og.bus.emit","services":["gateway"],"instrument":"counter","when":"traffic","mea'
+    'ning":"Emits the gateway accepted.","attributes":[{"key":"bus.channel"},{"key":"'
+    'bus.scope","only":"on an emit in a resource scope"}]},{"name":"xynolog.bus.reply'
+    '.suppressed","services":["gateway"],"instrument":"counter","when":"traffic","mea'
+    'ning":"Correlated replies withheld from a subscriber that did not ask for them."'
+    ',"attributes":[{"key":"bus.channel"}]},{"name":"xynolog.bus.resume_gap","service'
+    's":["gateway"],"instrument":"counter","when":"traffic","meaning":"Resumes answer'
+    'ed with a gap, by the gap\'s reason.","attributes":[{"key":"bus.resume_gap.reason'
+    '"}]},{"name":"xynolog.bus.unanswerable","services":["gateway"],"instrument":"cou'
+    'nter","when":"traffic","planes":["in-process"],"meaning":"Requests no participan'
+    't could answer; only a plane that can count subscribers counts them.","attribute'
+    's":[{"key":"bus.channel"}]},{"name":"xynolog.sse.subscribers","services":["gatew'
+    'ay"],"instrument":"up-down counter","when":"traffic","meaning":"Open bus streams'
+    '.","attributes":[]},{"name":"xynolog.gateway.refused","services":["gateway"],"in'
+    'strument":"counter","when":"traffic","meaning":"Requests a limit refused \\u2014 '
+    "a principal's streams or emit bucket, a client's unanswered requests, the proces"
+    "s's queued bytes, the requests a holder has had refused \\u2014 and connections c"
+    'losed at its connection cap.","attributes":[{"key":"refused.reason","values":["s'
+    'treams","emit-rate","unanswered-requests","capacity","refusal-rate","connections'
+    '"]}]},{"name":"xynolog.gateway.unauthenticated","services":["gateway"],"instrume'
+    'nt":"counter","when":"traffic","meaning":"Requests answered 401, by why: no bear'
+    'er token, a bearer token refused, a media token refused.","attributes":[{"key":"'
+    'unauthenticated.reason","values":["missing_token","invalid_token","invalid_media'
+    '_token"]}]},{"name":"xynolog.bus.correlation.size","services":["gateway"],"instr'
+    'ument":"gauge","when":"export","meaning":"Outstanding request claims, and the ca'
+    'p on them.","attributes":[{"key":"correlation.kind","values":["claims","claims_m'
+    'ax"]}]},{"name":"xynolog.process.start_time","services":["gateway","dispatcher",'
+    '"archivist","worker","weaver","smelter","librarian"],"instrument":"gauge","unit"'
+    ':"s","when":"export","meaning":"When the process started.","attributes":[]},{"na'
+    'me":"xynolog.runtime.event_loop.lag","services":["gateway","dispatcher","archivi'
+    'st","worker","weaver","smelter","librarian"],"instrument":"gauge","unit":"ms","w'
+    'hen":"export","meaning":"Time the process could not serve anything, over the las'
+    't export interval.","attributes":[{"key":"lag.stat","values":["mean","p99","max"'
+    ']}]},{"name":"xynolog.runtime.heap","services":["gateway","dispatcher","archivis'
+    't","worker","weaver","smelter","librarian"],"instrument":"gauge","unit":"By","wh'
+    'en":"export","meaning":"Memory in use, allocated, allowed, and resident.","attri'
+    'butes":[{"key":"heap.stat","values":["used","total","limit","rss"]}]},{"name":"x'
+    'ynolog.process.restarts","services":["gateway","dispatcher","archivist","worker"'
+    ',"weaver","smelter","librarian"],"instrument":"gauge","when":"supervised","meani'
+    'ng":"Lives the supervisor recorded, less one.","attributes":[]},{"name":"xynolog'
+    '.process.abnormal_exit","services":["gateway","dispatcher","archivist","worker",'
+    '"weaver","smelter","librarian"],"instrument":"counter","when":"fatal","meaning":'
+    '"A fatal error, just before the process exits.","attributes":[{"key":"reason","v'
+    'alues":["uncaughtException","unhandledRejection"]}]},{"name":"xynolog.job.queue.'
+    'size","services":["dispatcher"],"instrument":"gauge","when":"export","meaning":"'
+    'The jobs in the queue, by status.","attributes":[{"key":"job.status","values":["'
+    'pending","running","complete","failed","cancelled"]}]},{"name":"xynolog.vector.i'
+    'ndex.size","services":["smelter"],"instrument":"gauge","when":"export","meaning"'
+    ':"Points the vector index holds, of resources and of annotations together.","att'
+    'ributes":[]},{"name":"xynolog.archivist.fact_pump.depth","services":["archivist"'
+    '],"instrument":"gauge","when":"export","meaning":"Events appended to the record '
+    "and not yet published on the bus. Zero at rest; a rising floor means publishing "
+    'is behind its transport.","attributes":[]},{"name":"xynolog.git.duration","servi'
+    'ces":["archivist"],"instrument":"histogram","unit":"ms","when":"traffic","meanin'
+    'g":"How long each git command the staging driver ran took, the failing ones too.'
+    '","attributes":[{"key":"git.command","values":["add","rev-parse"]}]},{"name":"xy'
+    'nolog.git.staging.failures","services":["archivist"],"instrument":"counter","whe'
+    'n":"traffic","meaning":"Staging degradations: changes recorded and not staged, b'
+    'y why.","attributes":[{"key":"reason","values":["index-lock","other"]}]},{"name"'
+    ':"xynolog.job.outcome","services":["worker"],"instrument":"counter","when":"traf'
+    'fic","meaning":"The jobs a worker concluded, by how.","attributes":[{"key":"job.'
+    'type","values":["mark","yield"]},{"key":"job.motivation","only":"on a mark job",'
+    '"values":["highlighting","commenting","assessing","linking","tagging"]},{"key":"'
+    'job.outcome","values":["completed","failed","cancelled"]},{"key":"xynolog.kb"}]}'
+    ',{"name":"xynolog.job.duration","services":["worker"],"instrument":"histogram","'
+    'unit":"ms","when":"traffic","meaning":"How long a worker held a job.","attribute'
+    's":[{"key":"job.type","values":["mark","yield"]},{"key":"job.motivation","only":'
+    '"on a mark job","values":["highlighting","commenting","assessing","linking","tag'
+    'ging"]},{"key":"job.outcome","values":["completed","failed","cancelled"]},{"key"'
+    ':"xynolog.kb"}]},{"name":"xynolog.inference.calls","services":["worker","librari'
+    'an"],"instrument":"counter","when":"traffic","meaning":"The generations a servic'
+    'e asked of its providers, by how each ended.","attributes":[{"key":"inference.pr'
+    'ovider","values":["anthropic","google","llamacpp","ollama","openai","together","'
+    'vllm"]},{"key":"inference.model"},{"key":"inference.outcome","values":["success"'
+    ',"error"]}]},{"name":"xynolog.inference.duration","services":["worker","libraria'
+    'n"],"instrument":"histogram","unit":"ms","when":"traffic","meaning":"How long ea'
+    'ch generation took, the failing ones too.","attributes":[{"key":"inference.provi'
+    'der","values":["anthropic","google","llamacpp","ollama","openai","together","vll'
+    'm"]},{"key":"inference.model"},{"key":"inference.outcome","values":["success","e'
+    'rror"]}]},{"name":"xynolog.inference.tokens","services":["worker","librarian"],"'
+    'instrument":"counter","when":"traffic","meaning":"The tokens a provider reported'
+    " for a generation, read and written. A generation whose provider reports none ad"
+    'ds nothing.","attributes":[{"key":"inference.provider","values":["anthropic","go'
+    'ogle","llamacpp","ollama","openai","together","vllm"]},{"key":"inference.model"}'
+    ',{"key":"inference.direction","values":["input","output"]}]},{"name":"xynolog.de'
+    'tection.calls","services":["worker"],"instrument":"counter","when":"traffic","me'
+    'aning":"The generations a mark job made, by what asked, how each ended, how many'
+    " times its piece had been halved, and whether it was the second asking of a piec"
+    'e too small to halve.","attributes":[{"key":"detection.label","values":["highlig'
+    'ht","comment","assessment","tag","reference"]},{"key":"detection.outcome","value'
+    's":["success","truncated","timeout","collapsed","error"]},{"key":"detection.dept'
+    'h"},{"key":"detection.reroll","values":[true,false]},{"key":"xynolog.kb"}]},{"na'
+    'me":"xynolog.detection.call.duration","services":["worker"],"instrument":"histog'
+    'ram","unit":"ms","when":"traffic","meaning":"How long each of those generations '
+    'took, the failing ones too.","attributes":[{"key":"detection.label","values":["h'
+    'ighlight","comment","assessment","tag","reference"]},{"key":"detection.outcome",'
+    '"values":["success","truncated","timeout","collapsed","error"]},{"key":"detectio'
+    'n.depth"},{"key":"detection.reroll","values":[true,false]},{"key":"xynolog.kb"}]'
+    '},{"name":"xynolog.detection.call.items","services":["worker"],"instrument":"his'
+    'togram","when":"traffic","meaning":"The proposals each of those generations retu'
+    'rned; none, for one that failed.","attributes":[{"key":"detection.label","values'
+    '":["highlight","comment","assessment","tag","reference"]},{"key":"detection.outc'
+    'ome","values":["success","truncated","timeout","collapsed","error"]},{"key":"det'
+    'ection.depth"},{"key":"detection.reroll","values":[true,false]},{"key":"xynolog.'
+    'kb"}]},{"name":"xynolog.detection.call.tokens","services":["worker"],"instrument'
+    '":"histogram","when":"traffic","meaning":"The tokens a provider reported for eac'
+    "h of those generations, read and written. A generation whose provider reports no"
+    'ne adds nothing.","attributes":[{"key":"detection.label","values":["highlight","'
+    'comment","assessment","tag","reference"]},{"key":"detection.outcome","values":["'
+    'success","truncated","timeout","collapsed","error"]},{"key":"detection.depth"},{'
+    '"key":"detection.reroll","values":[true,false]},{"key":"detection.direction","va'
+    'lues":["input","output"]},{"key":"xynolog.kb"}]},{"name":"xynolog.detection.anch'
+    'ors","services":["worker"],"instrument":"counter","when":"traffic","meaning":"Th'
+    'e spans a mark job anchored in its text, by how each was found.","attributes":[{'
+    '"key":"detection.label","values":["highlight","comment","assessment","tag","refe'
+    'rence"]},{"key":"anchor.method","values":["unique-match","context-recovered","fi'
+    'rst-of-many","fuzzy-match"]},{"key":"xynolog.kb"}]},{"name":"xynolog.gather.degr'
+    'aded","services":["librarian"],"instrument":"counter","when":"traffic","meaning"'
+    ':"Gathers that went without something, by what each went without: the graph, whi'
+    "ch did not come to hold the resource; the vector index, which failed or did not "
+    "settle in time; or what a model failed to give, which is the summary and suggest"
+    "ions of a resource, the summary of the resource an annotation links to, or the r"
+    'elationship sentence.","attributes":[{"key":"projection","values":["graph","vect'
+    'ors","suggestions","summary","relationship"]}]},{"name":"xynolog.search.degraded'
+    '","services":["librarian"],"instrument":"counter","when":"traffic","meaning":"Se'
+    "arches answered without something, by what each went without: what the vector in"
+    "dex holds, where the embedding or the index failed; or the scores a model gives "
+    'the candidates of a reference, where the model failed.","attributes":[{"key":"so'
+    'urce","values":["vectors","scores"]}]}]}'
 )
 """protocol/specs/src/service-telemetry/telemetry.json, read as `ServiceTelemetryTelemetry`."""
 
@@ -1387,9 +1522,10 @@ WEAVER_FOLDED: Final = WeaverFolded.model_validate_json(
     "vent the fold applies, a recorded event of definitions/tables/bus/registry.ml (a"
     " `storedEvent` channel) in a log of a kind it follows. Every other event of a lo"
     "g it follows is taken as nothing: it changes nothing in the graph, and its curso"
-    'r passes it.","follows":["resource"],"events":["yield:created","mark:archived","'
-    'mark:unarchived","mark:added","mark:removed","mark:body-updated","mark:entity-ta'
-    'g-added","mark:entity-tag-removed"]}'
+    'r passes it.","follows":["resource","conversation"],"events":["yield:created","m'
+    'ark:archived","mark:unarchived","mark:added","mark:removed","mark:body-updated",'
+    '"mark:entity-tag-added","mark:entity-tag-removed","yield:turn-added","conversati'
+    'on:run-started"]}'
 )
 """protocol/specs/src/weaver/folded.json, read as `WeaverFolded`."""
 
@@ -1406,54 +1542,71 @@ WEAVER_MESSAGES: Final = WeaverMessages.model_validate_json(
     " field's `{name}` is filled as the row's `situation` says, and nothing else in i"
     "t varies. A message other services log too, such as `confirmed`, is definitions/"
     "tables/service_telemetry/messages.ml's. Reconcile's divergence has a row for eac"
-    "h `reason` it gives, and a resource that differs in several ways is logged once,"
-    ' with one of them.","boot":[{"name":"unnamed","situation":"Started without `--co'
-    'nfig <path>` or `--config=<path>` naming a path.","bootRefusal":"unnamed"},{"nam'
-    'e":"unreadable","situation":"The path names no file the service can read.","boot'
-    'Refusal":"unreadable"},{"name":"not-json","situation":"The file is not JSON.","b'
-    'ootRefusal":"not-json"},{"name":"invalid","situation":"The document is not a Wea'
-    'verConfig.","bootRefusal":"invalid"},{"name":"no-service-account","situation":"`'
-    'XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty.","boo'
-    'tRefusal":"no-service-account"},{"name":"unset","situation":"The variable `graph'
-    '.passwordEnv` names is unset or empty.","bootRefusal":"unset"}],"logged":[{"name'
-    '":"frame-unrecorded","level":"error","situation":"A frame on a channel of the re'
-    "cord that carries no recorded event (WEAVER.md \\u00a7 What it follows): `{channe"
-    'l}` is the channel. `error` says why it carries none.","message":"A frame on a c'
-    'hannel of the record is not a recorded event","fields":{"channel":"{channel}"},"'
-    'carries":["error"]},{"name":"divergent-missing-node","level":"warn","situation":'
-    '"A resource of the catalog that the graph does not have (WEAVER.md \\u00a7 Reconc'
-    'ile), before it is healed: `{resourceId}` is the resource.","message":"Reconcile'
-    ' divergence: healing from the record","fields":{"resourceId":"{resourceId}","rea'
-    'son":"missing-node"},"carries":[]},{"name":"divergent-archived-mismatch","level"'
-    ':"warn","situation":"A resource of the catalog whose archived flag in the graph '
-    "is not the record's (WEAVER.md \\u00a7 Reconcile), before it is healed: `{resourc"
-    'eId}` is the resource.","message":"Reconcile divergence: healing from the record'
-    '","fields":{"resourceId":"{resourceId}","reason":"archived-mismatch"},"carries":'
-    '[]},{"name":"divergent-entity-types-mismatch","level":"warn","situation":"A reso'
-    "urce of the catalog whose entity types in the graph are not the record's (WEAVER"
-    '.md \\u00a7 Reconcile), before it is healed: `{resourceId}` is the resource.","me'
-    'ssage":"Reconcile divergence: healing from the record","fields":{"resourceId":"{'
-    'resourceId}","reason":"entity-types-mismatch"},"carries":[]},{"name":"divergent-'
-    'annotation-set-mismatch","level":"warn","situation":"A resource of the catalog o'
-    "f which the graph and the record do not hold the same annotations (WEAVER.md \\u0"
-    '0a7 Reconcile), before it is healed: `{resourceId}` is the resource.","message":'
-    '"Reconcile divergence: healing from the record","fields":{"resourceId":"{resourc'
-    'eId}","reason":"annotation-set-mismatch"},"carries":[]},{"name":"divergent-annot'
-    'ation-creator-unrecorded","level":"warn","situation":"A resource of the catalog '
-    "with an annotation in the graph whose creator the record does not state (WEAVER."
-    'md \\u00a7 Reconcile), before it is healed: `{resourceId}` is the resource.","mes'
-    'sage":"Reconcile divergence: healing from the record","fields":{"resourceId":"{r'
-    'esourceId}","reason":"annotation-creator-unrecorded"},"carries":[]},{"name":"div'
-    'ergent-annotation-content-mismatch","level":"warn","situation":"A resource of th'
-    "e catalog with an annotation in the graph that is not what the graph is to hold "
-    "of the record's (WEAVER.md \\u00a7 Reconcile), before it is healed: `{resourceId}"
-    '` is the resource.","message":"Reconcile divergence: healing from the record","f'
-    'ields":{"resourceId":"{resourceId}","reason":"annotation-content-mismatch"},"car'
-    'ries":[]},{"name":"rebuild-malformed","level":"error","situation":"A `weave:rebu'
-    "ild` whose payload is not its channel's (WEAVER.md \\u00a7 Rebuild): `{fault}` is"
-    " the payload's first fault, in the words TRANSPORT-CONTRACT.md \\u00a7 Identity s"
-    'ays a fault in.","message":"A weave:rebuild that is no rebuild command was passe'
-    'd by","fields":{"error":"{fault}"},"carries":[]}]}'
+    "h `reason` it gives, and a resource or a conversation that differs in several wa"
+    'ys is logged once, with one of them.","boot":[{"name":"unnamed","situation":"Sta'
+    'rted without `--config <path>` or `--config=<path>` naming a path.","bootRefusal'
+    '":"unnamed"},{"name":"unreadable","situation":"The path names no file the servic'
+    'e can read.","bootRefusal":"unreadable"},{"name":"not-json","situation":"The fil'
+    'e is not JSON.","bootRefusal":"not-json"},{"name":"invalid","situation":"The doc'
+    'ument is not a WeaverConfig.","bootRefusal":"invalid"},{"name":"no-service-accou'
+    'nt","situation":"`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is uns'
+    'et or empty.","bootRefusal":"no-service-account"},{"name":"unset","situation":"T'
+    'he variable `graph.passwordEnv` names is unset or empty.","bootRefusal":"unset"}'
+    '],"logged":[{"name":"frame-unrecorded","level":"error","situation":"A frame on a'
+    " channel of the record that carries no recorded event (WEAVER.md \\u00a7 What it "
+    'follows): `{channel}` is the channel. `error` says why it carries none.","messag'
+    'e":"A frame on a channel of the record is not a recorded event","fields":{"chann'
+    'el":"{channel}"},"carries":["error"]},{"name":"divergent-missing-node","level":"'
+    'warn","situation":"A resource of the catalog that the graph does not have (WEAVE'
+    'R.md \\u00a7 Reconcile), before it is healed: `{resourceId}` is the resource.","m'
+    'essage":"Reconcile divergence: healing from the record","fields":{"resourceId":"'
+    '{resourceId}","reason":"missing-node"},"carries":[]},{"name":"divergent-archived'
+    '-mismatch","level":"warn","situation":"A resource of the catalog whose archived '
+    "flag in the graph is not the record's (WEAVER.md \\u00a7 Reconcile), before it is"
+    ' healed: `{resourceId}` is the resource.","message":"Reconcile divergence: heali'
+    'ng from the record","fields":{"resourceId":"{resourceId}","reason":"archived-mis'
+    'match"},"carries":[]},{"name":"divergent-entity-types-mismatch","level":"warn","'
+    'situation":"A resource of the catalog whose entity types in the graph are not th'
+    "e record's (WEAVER.md \\u00a7 Reconcile), before it is healed: `{resourceId}` is "
+    'the resource.","message":"Reconcile divergence: healing from the record","fields'
+    '":{"resourceId":"{resourceId}","reason":"entity-types-mismatch"},"carries":[]},{'
+    '"name":"divergent-annotation-set-mismatch","level":"warn","situation":"A resourc'
+    "e of the catalog of which the graph and the record do not hold the same annotati"
+    "ons (WEAVER.md \\u00a7 Reconcile), before it is healed: `{resourceId}` is the res"
+    'ource.","message":"Reconcile divergence: healing from the record","fields":{"res'
+    'ourceId":"{resourceId}","reason":"annotation-set-mismatch"},"carries":[]},{"name'
+    '":"divergent-annotation-creator-unrecorded","level":"warn","situation":"A resour'
+    "ce of the catalog with an annotation in the graph whose creator the record does "
+    "not state (WEAVER.md \\u00a7 Reconcile), before it is healed: `{resourceId}` is t"
+    'he resource.","message":"Reconcile divergence: healing from the record","fields"'
+    ':{"resourceId":"{resourceId}","reason":"annotation-creator-unrecorded"},"carries'
+    '":[]},{"name":"divergent-annotation-content-mismatch","level":"warn","situation"'
+    ':"A resource of the catalog with an annotation in the graph that is not what the'
+    " graph is to hold of the record's (WEAVER.md \\u00a7 Reconcile), before it is hea"
+    'led: `{resourceId}` is the resource.","message":"Reconcile divergence: healing f'
+    'rom the record","fields":{"resourceId":"{resourceId}","reason":"annotation-conte'
+    'nt-mismatch"},"carries":[]},{"name":"divergent-missing-conversation","level":"wa'
+    'rn","situation":"A conversation of the knowledge base that the graph does not ha'
+    "ve (WEAVER.md \\u00a7 Reconcile), before it is healed: `{conversationId}` is the "
+    'conversation.","message":"Reconcile divergence: healing from the record","fields'
+    '":{"conversationId":"{conversationId}","reason":"missing-conversation"},"carries'
+    '":[]},{"name":"divergent-conversation-turns-mismatch","level":"warn","situation"'
+    ':"A conversation of the knowledge base of which the graph and the record do not '
+    "hold the same turns, each after the same one and with the same message (WEAVER.m"
+    "d \\u00a7 Reconcile), before it is healed: `{conversationId}` is the conversation"
+    '.","message":"Reconcile divergence: healing from the record","fields":{"conversa'
+    'tionId":"{conversationId}","reason":"conversation-turns-mismatch"},"carries":[]}'
+    ',{"name":"divergent-conversation-given-mismatch","level":"warn","situation":"A c'
+    "onversation of the knowledge base in which the graph and the record do not say a"
+    " model was given the same texts (WEAVER.md \\u00a7 Reconcile), before it is heale"
+    'd: `{conversationId}` is the conversation.","message":"Reconcile divergence: hea'
+    'ling from the record","fields":{"conversationId":"{conversationId}","reason":"co'
+    'nversation-given-mismatch"},"carries":[]},{"name":"rebuild-malformed","level":"e'
+    'rror","situation":"A `weave:rebuild` whose payload is not its channel\'s (WEAVER.'
+    "md \\u00a7 Rebuild): `{fault}` is the payload's first fault, in the words TRANSPO"
+    'RT-CONTRACT.md \\u00a7 Identity says a fault in.","message":"A weave:rebuild that'
+    ' is no rebuild command was passed by","fields":{"error":"{fault}"},"carries":[]}'
+    "]}"
 )
 """protocol/specs/src/weaver/messages.json, read as `WeaverMessages`."""
 
@@ -2124,38 +2277,39 @@ BUS_REPLY_BOUNDS: Final = BusReplyBounds.model_validate_json(
     "he compiler in compiler/ holds the registry to this table both ways: a list it n"
     "ames that is gone or bounded fails, and so does a reply's list it does not name."
     '","replies":{"browse:resources-requested":{"response.resources":{"grows":"with t'
-    'he knowledge base: a page whose `limit` states no maximum"}},"browse:annotation-'
-    'history-requested":{"response.events":{"grows":"with the annotation\'s history"}}'
-    ',"browse:events-requested":{"response.events":{"grows":"with the resource\'s hist'
-    'ory: the request\'s `limit` states no maximum"}},"browse:entity-types-requested":'
-    '{"response.entityTypes":{"grows":"with the knowledge base\'s entity types"}},"bro'
-    'wse:tag-schemas-requested":{"response.tagSchemas":{"grows":"with the knowledge b'
-    'ase\'s tag schemas"}},"browse:engines-requested":{"response.engines":{"grows":"wi'
-    'th the knowledge base\'s engines"}},"browse:profiles-requested":{"response.profil'
-    'es":{"by":"dids"}},"browse:directory-requested":{"response.entries":{"grows":"wi'
-    'th one directory of the working tree"}},"gather:requested":{"response.semanticCo'
-    'ntext.excludedEntityTypes":{"never":"since a gather around an annotation exclude'
-    's no entity type"}},"gather:resource-requested":{"response.semanticContext.exclu'
-    'dedEntityTypes":{"by":"options.excludeEntityTypes"}},"gather:referenced-by-reque'
-    'sted":{"response.referencedBy":{"by":"limit"}},"gather:limits-requested":{"respo'
-    'nse.limits":{"grows":"with the engines the service holds a client for"}},"job:li'
-    'mits-requested":{"response.limits":{"grows":"with the engines the service holds '
-    'a client for"}},"match:limits-requested":{"response.limits":{"grows":"with the e'
-    'ngines the service holds a client for"}},"job:status-requested":{"response.metad'
-    'ata.completedUnits":{"grows":"with the units the job has finished"},"response.me'
-    'tadata.unitCursors":{"grows":"with the units the job has begun"},"response.param'
-    's.schema.tags":{"grows":"with the tag schema\'s tags"},"response.progress.complet'
-    'edItems":{"grows":"with the items the job has finished"},"response.progress.requ'
-    'estParams":{"grows":"with the job\'s parameters"},"response.result.byCategory":{"'
-    'grows":"with the tagging job\'s categories"}},"job:list-requested":{"response.job'
-    's":{"by":"limit"}},"job:claim":{"response.metadata.completedUnits":{"grows":"wit'
-    'h the units the job has finished"},"response.metadata.unitCursors":{"grows":"wit'
-    'h the units the job has begun"},"response.params.schema.tags":{"grows":"with the'
-    ' tag schema\'s tags"},"response.progress.completedItems":{"grows":"with the items'
-    ' the job has finished"},"response.progress.requestParams":{"grows":"with the job'
-    '\'s parameters"}},"mark:commit":{"response.annotationIds":{"by":"annotations"}},"'
-    'match:search-requested":{"response":{"by":"limit"}},"match:resources-requested":'
-    '{"response.resources":{"by":"limit"}}}}'
+    'he knowledge base: a page whose `limit` states no maximum"}},"browse:conversatio'
+    'ns-requested":{"response.conversations":{"by":"limit"}},"browse:annotation-histo'
+    'ry-requested":{"response.events":{"grows":"with the annotation\'s history"}},"bro'
+    'wse:events-requested":{"response.events":{"grows":"with the resource\'s history: '
+    'the request\'s `limit` states no maximum"}},"browse:entity-types-requested":{"res'
+    'ponse.entityTypes":{"grows":"with the knowledge base\'s entity types"}},"browse:t'
+    'ag-schemas-requested":{"response.tagSchemas":{"grows":"with the knowledge base\'s'
+    ' tag schemas"}},"browse:engines-requested":{"response.engines":{"grows":"with th'
+    'e knowledge base\'s engines"}},"browse:profiles-requested":{"response.profiles":{'
+    '"by":"dids"}},"browse:directory-requested":{"response.entries":{"grows":"with on'
+    'e directory of the working tree"}},"gather:requested":{"response.semanticContext'
+    '.excludedEntityTypes":{"never":"since a gather around an annotation excludes no '
+    'entity type"}},"gather:resource-requested":{"response.semanticContext.excludedEn'
+    'tityTypes":{"by":"options.excludeEntityTypes"}},"gather:referenced-by-requested"'
+    ':{"response.referencedBy":{"by":"limit"}},"gather:limits-requested":{"response.l'
+    'imits":{"grows":"with the engines the service holds a client for"}},"job:limits-'
+    'requested":{"response.limits":{"grows":"with the engines the service holds a cli'
+    'ent for"}},"match:limits-requested":{"response.limits":{"grows":"with the engine'
+    's the service holds a client for"}},"job:status-requested":{"response.metadata.c'
+    'ompletedUnits":{"grows":"with the units the job has finished"},"response.metadat'
+    'a.unitCursors":{"grows":"with the units the job has begun"},"response.params.sch'
+    'ema.tags":{"grows":"with the tag schema\'s tags"},"response.progress.completedIte'
+    'ms":{"grows":"with the items the job has finished"},"response.progress.requestPa'
+    'rams":{"grows":"with the job\'s parameters"},"response.result.byCategory":{"grows'
+    '":"with the tagging job\'s categories"}},"job:list-requested":{"response.jobs":{"'
+    'by":"limit"}},"job:claim":{"response.metadata.completedUnits":{"grows":"with the'
+    ' units the job has finished"},"response.metadata.unitCursors":{"grows":"with the'
+    ' units the job has begun"},"response.params.schema.tags":{"grows":"with the tag '
+    'schema\'s tags"},"response.progress.completedItems":{"grows":"with the items the '
+    'job has finished"},"response.progress.requestParams":{"grows":"with the job\'s pa'
+    'rameters"}},"mark:commit":{"response.annotationIds":{"by":"annotations"}},"match'
+    ':search-requested":{"response":{"by":"limit"}},"match:resources-requested":{"res'
+    'ponse.resources":{"by":"limit"}}}}'
 )
 """protocol/specs/src/bus/reply-bounds.json, read as `BusReplyBounds`."""
 

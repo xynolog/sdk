@@ -42,6 +42,7 @@ public sealed class XynologClient : IDisposable
         var jobs = new JobNamespace(Wire, Bus, transport);
         Job = jobs;
         var follower = new JobFollower(Wire, Bus, jobs, transport.Clock, transport.Closed, timing);
+        Conversation = new ConversationNamespace(Wire);
         Mark = new MarkNamespace(Wire, Bus, follower);
         Yield = new YieldNamespace(follower, Wire, Bus, content);
         Frame = new FrameNamespace(Wire);
@@ -63,14 +64,18 @@ public sealed class XynologClient : IDisposable
     public IGatherNamespace Gather { get; }
     /// <summary>Searches for resources, by text or for a reference.</summary>
     public IMatchNamespace Match { get; }
-    /// <summary>Creates, deletes and archives annotations and resources, and delegates annotation jobs.</summary>
+    /// <summary>Creates, deletes and archives annotations and resources, names conversations, and delegates annotation
+    /// jobs.</summary>
     public IMarkNamespace Mark { get; }
-    /// <summary>Reads resources, annotations, events and the knowledge base's vocabularies, live and cached.</summary>
+    /// <summary>Reads resources, annotations, conversations, events and the knowledge base's vocabularies, live and
+    /// cached.</summary>
     public IBrowseNamespace Browse { get; }
-    /// <summary>Creates resources: uploads, clones and generation jobs.</summary>
+    /// <summary>Creates resources: uploads, clones and generation jobs. Adds to conversations.</summary>
     public IYieldNamespace Yield { get; }
     /// <summary>Claims, follows, lists and cancels jobs.</summary>
     public IJobNamespace Job { get; }
+    /// <summary>Records the runs of models over conversations.</summary>
+    public IConversationNamespace Conversation { get; }
     /// <summary>The connection to the gateway, which the client owns and closes.</summary>
     public HttpTransport Transport { get; }
     /// <summary>The gateway's address.</summary>

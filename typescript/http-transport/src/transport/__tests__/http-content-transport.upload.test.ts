@@ -29,7 +29,7 @@ import {
 } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, inject, test } from 'vitest';
 import {
   BRIDGED_CHANNELS,
   REQUEST_RETRY_PAUSE_MS,
@@ -37,15 +37,22 @@ import {
   AccessToken,
   baseUrl,
   byteSourceOf,
+  conversationId,
+  givenTextFormats,
   resourceId,
+  runId,
+  turnId,
   type ByteSource,
+  type GivenTextKind,
   type PutBinaryProgress,
   type PutBinaryRequest,
+  type PutMessageRequest,
   type PutRepresentationRequest,
   type TransportTiming,
   type XynologError,
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
+import * as protocolData from '@xynolog/core/protocol-data';
 import { HttpContentTransport } from '../http-content-transport';
 import { HttpTransport } from '../http-transport';
 
@@ -73,6 +80,29 @@ const accepts: Answer = (_request, response) => {
   response.writeHead(202, { 'content-type': 'application/json' });
   response.end(JSON.stringify({ resourceId: 'uploaded' }));
 };
+
+/** A refusal that promises recovery, as the gateway sends one. */
+const unavailable: Answer = (_request, response) => {
+  response.writeHead(503, { 'content-type': 'application/json' });
+  response.end(JSON.stringify({ error: 'The Archivist is not answering' }));
+};
+
+/** The credential refused, as the gateway refuses one that has expired. */
+const expired: Answer = (_request, response) => {
+  response.writeHead(401, { 'content-type': 'application/json' });
+  response.end(JSON.stringify({ error: 'The token has expired' }));
+};
+
+/** The whole upload taken, and the connection closed before any answer. */
+const unanswering: Answer = (request) => {
+  request.socket.destroy();
+};
+
+/** Does `first` to the first request, and accepts each after it. */
+const acceptsAfter =
+  (first: Answer): Answer =>
+  (request, response, received, nth) =>
+    (nth === 1 ? first : accepts)(request, response, received, nth);
 
 let server: Server | undefined;
 
@@ -242,6 +272,15 @@ const formOf = (received: Received): Promise<FormData> =>
   new Response(new Uint8Array(received.body!), {
     headers: { 'content-type': received.headers['content-type']! },
   }).formData();
+
+/** The members of the form Protocol names `schema`, in its order. */
+const membersOf = (schema: 'MessageUpload' | 'GivenTextUpload'): string[] => {
+  const { properties } = protocolData.schema(
+    inject('protocol'),
+    `https://xynolog.org/protocol/${schema}.json`,
+  ) as { properties: object };
+  return Object.keys(properties);
+};
 
 /** The head of each of an upload's file parts, as it was sent. */
 const headsOf = ({ headers, body }: Received): string[] =>
@@ -534,12 +573,6 @@ describe('an upload outside a browser', () => {
   });
 
   describe('sent once more, with the same key and the same bytes, when a repeat is answered as the first was', () => {
-    /** A refusal that promises recovery, as the gateway sends one. */
-    const unavailable: Answer = (_request, response) => {
-      response.writeHead(503, { 'content-type': 'application/json' });
-      response.end(JSON.stringify({ error: 'The Archivist is not answering' }));
-    };
-
     const keysOf = (received: Received[]) =>
       received.map((record) => record.headers['idempotency-key']);
 
@@ -1643,5 +1676,252 @@ describe('a file added to a resource, outside a browser', () => {
         'POST /resources/res-1/representations answered what is not its declared body: it has no `representation`',
     });
     expect(errors).toEqual([failure]);
+  });
+});
+
+describe('a message put to its turn, outside a browser', () => {
+  const TALK = conversationId('c-1');
+  const TURN = turnId('t-2');
+
+  const said = (
+    file: ByteSource,
+    more: Partial<PutMessageRequest> = {},
+  ): PutMessageRequest => ({
+    name: 'In the hills',
+    file,
+    format: 'text/markdown',
+    ...more,
+  });
+
+  test("is PUT to the turn's own path, each id one segment of it, with no key and every member of its schema, and resolves with the resource it is", async () => {
+    const { url, received } = await gateway(accepts);
+    const { content } = contentOf(url);
+    const file = bytes(1024);
+
+    // Not ids: their constructors refuse these. JavaScript does not ask.
+    const answer = await content.putMessage(
+      'what? 100% #1/x' as never,
+      'a turn/{turnId}' as never,
+      said(new Blob([new Uint8Array(file)]), {
+        priorTurnId: turnId('t-1'),
+        runId: runId('run-1'),
+        instrument: [{ name: 'gemma3:27b', settings: { temperature: 0.7 } }],
+      }),
+      { auth: TOKEN },
+    );
+
+    expect(answer).toEqual({ resourceId: 'uploaded' });
+    expect(received[0]!.asked).toBe(
+      'PUT /conversations/what%3F%20100%25%20%231%2Fx/turns/a%20turn%2F%7BturnId%7D',
+    );
+    expect(received[0]!.headers.authorization).toBe('Bearer first');
+    expect(received[0]!.headers).not.toHaveProperty('idempotency-key');
+    const form = await formOf(received[0]!);
+    expect([...form.keys()]).toEqual(membersOf('MessageUpload'));
+    expect(form.get('name')).toBe('In the hills');
+    expect(form.get('format')).toBe('text/markdown');
+    expect(form.get('priorTurnId')).toBe('t-1');
+    expect(form.get('runId')).toBe('run-1');
+    expect(form.get('instrument')).toBe(
+      '[{"name":"gemma3:27b","settings":{"temperature":0.7}}]',
+    );
+    expect((await fileOf(received[0]!)).equals(file)).toBe(true);
+  });
+
+  test("a first turn's states no turn before it, no run and no instrument", async () => {
+    const { url, received } = await gateway(accepts);
+    const { content } = contentOf(url);
+
+    await content.putMessage(TALK, TURN, said(new Blob(['x'])), {
+      auth: TOKEN,
+    });
+
+    expect([...(await formOf(received[0]!)).keys()]).toEqual([
+      'name',
+      'file',
+      'format',
+    ]);
+  });
+
+  for (const [what, file] of [
+    ['a source', byteSourceOf(new Uint8Array(4))],
+    [
+      'a File, which has a name and a type of its own',
+      new File(['x'], 'own.txt', { type: 'text/plain' }),
+    ],
+  ] as const) {
+    test(`of ${what} has a file part named by the message's name, which writes nothing else in its head, of the format it states`, async () => {
+      const { url, received } = await gateway(accepts);
+      const { content } = contentOf(url);
+
+      await content.putMessage(
+        TALK,
+        TURN,
+        said(file, { name: 'a "b"\\c\r\nX-Header: d é' }),
+        { auth: TOKEN },
+      );
+
+      expect(headsOf(received[0]!)).toEqual([
+        '\r\nContent-Disposition: form-data; name="file"; filename="a %22b%22\\c%0D%0AX-Header: d é"\r\nContent-Type: text/markdown',
+      ]);
+    });
+  }
+
+  for (const format of BROKEN_FORMATS) {
+    test(`whose format is ${JSON.stringify(format)} is refused with a TransportError coded error: its source is not opened, and nothing is sent`, async () => {
+      const { url, received } = await gateway(accepts);
+      const { content, errors } = contentOf(url);
+      const { source, tally } = counted(bytes(1024), 1024);
+
+      await expect(
+        content.putMessage(TALK, TURN, said(source, { format }), {
+          auth: TOKEN,
+        }),
+      ).rejects.toEqual(brokenFormat(format));
+
+      expect(received).toEqual([]);
+      expect(tally).toEqual({ opened: 0, released: 0 });
+      expect(errors).toEqual([]);
+    });
+  }
+
+  for (const [how, first, tokens] of [
+    ['answered 503', unavailable, ['Bearer first', 'Bearer first']],
+    ['given no answer', unanswering, ['Bearer first', 'Bearer first']],
+    ['refused its credential', expired, ['Bearer first', 'Bearer second']],
+  ] as const) {
+    test(`${how}, it is sent once more to the same turn, with no key and the same fields and bytes, and reports nothing`, async () => {
+      const { url, received } = await gateway(acceptsAfter(first));
+      const { content, errors } = contentOf(url, {
+        tokenRefresher: async () => 'second',
+      });
+      const { source, tally } = counted(bytes(200 * 1024), 200 * 1024);
+      const reports: Report[] = [];
+
+      await expect(
+        content.putMessage(TALK, TURN, said(source), {
+          auth: TOKEN,
+          onProgress: (report) => reports.push(report),
+        }),
+      ).resolves.toEqual({ resourceId: 'uploaded' });
+
+      expect(received.map(({ asked }) => asked)).toEqual([
+        'PUT /conversations/c-1/turns/t-2',
+        'PUT /conversations/c-1/turns/t-2',
+      ]);
+      expect(received.map(({ headers }) => headers.authorization)).toEqual(
+        tokens,
+      );
+      for (const { headers } of received)
+        expect(headers).not.toHaveProperty('idempotency-key');
+      expect(received[1]!.body!.equals(received[0]!.body!)).toBe(true);
+      expect(tally).toEqual({ opened: 2, released: 2 });
+      expect(errors).toEqual([]);
+      expect(reports.at(-1)).toEqual({
+        bytesUploaded: 200 * 1024,
+        totalBytes: 200 * 1024,
+      });
+    });
+  }
+
+  test('of a turn that is recorded otherwise is refused, reported once and not sent again', async () => {
+    const { url, received } = await gateway((_request, response) => {
+      response.writeHead(422, { 'content-type': 'application/json' });
+      response.end(
+        JSON.stringify({
+          error: 'Another turn is recorded under this id: t-2',
+        }),
+      );
+    });
+    const { content, errors } = contentOf(url);
+
+    const failure = await content
+      .putMessage(TALK, TURN, said(new Blob(['x'])), { auth: TOKEN })
+      .catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({ code: 'unprocessable', status: 422 });
+    expect(received).toHaveLength(1);
+    expect(errors).toEqual([failure]);
+  });
+});
+
+describe('a text a model is given, outside a browser', () => {
+  for (const [madeAs, format] of Object.entries(givenTextFormats) as [
+    GivenTextKind,
+    string,
+  ][]) {
+    for (const [what, file] of [
+      ['a source', byteSourceOf(new Uint8Array(4))],
+      [
+        'a File, which has a name and a type of its own',
+        new File(['x'], 'own.md', { type: 'text/markdown' }),
+      ],
+    ] as const) {
+      test(`${madeAs}, of ${what}: POSTed with no key and every member of its schema, its file part named ${madeAs} and of ${format}`, async () => {
+        const { url, received } = await gateway(accepts);
+        const { content } = contentOf(url);
+
+        await expect(
+          content.putGivenText({ madeAs, file }, { auth: TOKEN }),
+        ).resolves.toEqual({ resourceId: 'uploaded' });
+
+        expect(received[0]!.asked).toBe('POST /given-texts');
+        expect(received[0]!.headers).not.toHaveProperty('idempotency-key');
+        const form = await formOf(received[0]!);
+        expect([...form.keys()]).toEqual(membersOf('GivenTextUpload'));
+        expect(form.get('madeAs')).toBe(madeAs);
+        expect(headsOf(received[0]!)).toEqual([
+          `\r\nContent-Disposition: form-data; name="file"; filename="${madeAs}"\r\nContent-Type: ${format}`,
+        ]);
+      });
+    }
+  }
+
+  for (const [how, first] of [
+    ['answered 503', unavailable],
+    ['given no answer', unanswering],
+  ] as const) {
+    test(`${how}, it fails as unavailable, reported once, and is not sent again: nothing says a repeat is the same upload`, async () => {
+      const { url, received } = await gateway(acceptsAfter(first));
+      const { content, errors } = contentOf(url, {
+        tokenRefresher: async () => 'second',
+      });
+      const { source, tally } = counted(bytes(1024), 1024);
+
+      const failure = await content
+        .putGivenText({ madeAs: 'instructions', file: source }, { auth: TOKEN })
+        .catch((error: unknown) => error);
+
+      expect(failure).toMatchObject({ name: 'APIError', code: 'unavailable' });
+      await pause(REQUEST_RETRY_PAUSE_MS + 100);
+      expect(received).toHaveLength(1);
+      expect(tally).toEqual({ opened: 1, released: 1 });
+      expect(errors).toEqual([failure]);
+    });
+  }
+
+  test('refused its credential, it is sent again with a renewed token, no key, and the same fields and bytes', async () => {
+    const { url, received } = await gateway(acceptsAfter(expired));
+    const { content, errors } = contentOf(url, {
+      tokenRefresher: async () => 'second',
+    });
+    const { source, tally } = counted(bytes(1024), 1024);
+
+    await expect(
+      content.putGivenText(
+        { madeAs: 'instructions', file: source },
+        { auth: TOKEN },
+      ),
+    ).resolves.toEqual({ resourceId: 'uploaded' });
+
+    expect(received.map(({ headers }) => headers.authorization)).toEqual([
+      'Bearer first',
+      'Bearer second',
+    ]);
+    for (const { headers } of received)
+      expect(headers).not.toHaveProperty('idempotency-key');
+    expect(received[1]!.body!.equals(received[0]!.body!)).toBe(true);
+    expect(tally).toEqual({ opened: 2, released: 2 });
+    expect(errors).toEqual([]);
   });
 });

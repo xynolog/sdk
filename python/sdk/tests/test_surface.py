@@ -52,15 +52,19 @@ from xynolog.testing import (
     GetAnnotations,
     GetBinary,
     GetBinaryStream,
+    GetConversation,
+    GetConversationRun,
     GetResourceGraph,
     InMemoryContent,
     PutBinary,
+    PutGivenText,
+    PutMessage,
     PutRepresentation,
     StubGateway,
 )
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
-from xynolog.types import PutRepresentationRequest
+from xynolog.types import PutMessageRequest, PutRepresentationRequest
 
 TABLE: Final = protocol_data.client_surface(PROTOCOL)
 FIXTURES: Final[Mapping[str, JsonValue]] = TABLE.fixtures.model_dump(mode="json", by_alias=True)
@@ -103,6 +107,18 @@ def file_given(request: PutRepresentationRequest, data: bytes) -> JsonObject:
     return given
 
 
+def message_given(request: PutMessageRequest, data: bytes) -> JsonObject:
+    """A turn's message, as the table states what an upload was given of it."""
+    given: JsonObject = {"name": request.name, "content": data.decode(), "format": request.format}
+    if request.prior_turn_id is not None:
+        given["priorTurnId"] = request.prior_turn_id
+    if request.run_id is not None:
+        given["runId"] = request.run_id
+    if request.instrument is not None:
+        given["instrument"] = [written(thing) for thing in request.instrument]
+    return given
+
+
 def bytes_asked(resource_id: ResourceId, checksum: str | None) -> JsonObject:
     """What a read of a resource's bytes was given, as the table states it."""
     return {"resourceId": resource_id} if checksum is None else {"resourceId": resource_id, "checksum": checksum}
@@ -127,6 +143,10 @@ def content_call(call: ContentCall) -> tuple[str, JsonObject]:
             return "putBinary", given
         case PutRepresentation(resource_id=resource_id, request=file, data=data):
             return "putRepresentation", {"resourceId": resource_id, **file_given(file, data)}
+        case PutMessage(conversation_id=conversation_id, turn_id=turn_id, request=message, data=data):
+            return "putMessage", {"conversationId": conversation_id, "turnId": turn_id, **message_given(message, data)}
+        case PutGivenText(request=text, data=data):
+            return "putGivenText", {"madeAs": text.made_as, "content": data.decode()}
         case GetBinary(resource_id=resource_id, checksum=checksum):
             return "getBinary", bytes_asked(resource_id, checksum)
         case GetBinaryStream(resource_id=resource_id, checksum=checksum):
@@ -137,6 +157,10 @@ def content_call(call: ContentCall) -> tuple[str, JsonObject]:
             return "getAnnotations", {"resourceId": resource_id}
         case GetAnchoredText(resource_id=resource_id):
             return "getAnchoredText", {"resourceId": resource_id}
+        case GetConversation(conversation_id=conversation_id):
+            return "getConversation", {"conversationId": conversation_id}
+        case GetConversationRun(conversation_id=conversation_id, run_id=run_id):
+            return "getConversationRun", {"conversationId": conversation_id, "runId": run_id}
 
 
 GATEWAY: Final = {

@@ -130,6 +130,14 @@ public closed record GraphCodecCasesAnnotationUpdated
     public sealed record Refused(global::Xynolog.Protocol.GraphCodecCasesAnnotationUpdatedRefused Value) : GraphCodecCasesAnnotationUpdated;
 }
 
+[global::Xynolog.Serialization.WireEnum]
+public enum GraphCodecCasesMadeAs
+{
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("message")] Message,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("instructions")] Instructions,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("tool-definitions")] ToolDefinitions,
+}
+
 [global::Xynolog.Serialization.WireObject]
 public sealed record GraphCodecCasesStoredProperties
 {
@@ -141,6 +149,7 @@ public sealed record GraphCodecCasesStoredProperties
     [global::Xynolog.Serialization.Wire("created")] public required string Created { get; init; }
     [global::Xynolog.Serialization.Wire("contentChecksum")] public required string ContentChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("storageUri")] public string? StorageUri { get; init; }
+    [global::Xynolog.Serialization.Wire("madeAs")] public global::Xynolog.Protocol.GraphCodecCasesMadeAs? MadeAs { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]
@@ -184,6 +193,7 @@ public sealed record GraphCodecCasesResourceReadReadProperties
     [global::Xynolog.Serialization.Wire("created")] public string? Created { get; init; }
     [global::Xynolog.Serialization.Wire("contentChecksum")] public string? ContentChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("storageUri")] public required string StorageUri { get; init; }
+    [global::Xynolog.Serialization.Wire("madeAs")] public global::Xynolog.Protocol.GraphCodecCasesMadeAs? MadeAs { get; init; }
     [global::Xynolog.Serialization.Wire("creator")] public string? Creator { get; init; }
 }
 
@@ -210,6 +220,37 @@ public closed record GraphCodecCasesResourceRead
 }
 
 [global::Xynolog.Serialization.WireObject]
+public sealed record GraphCodecCasesConversationStoredProperties
+{
+    [global::Xynolog.Serialization.Wire("id")] public required string Id { get; init; }
+    [global::Xynolog.Serialization.Wire("created")] public required string Created { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record GraphCodecCasesConversationStored
+{
+    [global::Xynolog.Serialization.Wire("conversationId")] public required string ConversationId { get; init; }
+    [global::Xynolog.Serialization.Wire("began")] public required string Began { get; init; }
+    [global::Xynolog.Serialization.Wire("properties")] public required global::Xynolog.Protocol.GraphCodecCasesConversationStoredProperties Properties { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record GraphCodecCasesTurnStoredProperties
+{
+    [global::Xynolog.Serialization.Wire("id")] public required string Id { get; init; }
+    [global::Xynolog.Serialization.Wire("conversationId")] public required string ConversationId { get; init; }
+    [global::Xynolog.Serialization.Wire("turnId")] public required string TurnId { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record GraphCodecCasesTurnStored
+{
+    [global::Xynolog.Serialization.Wire("conversationId")] public required string ConversationId { get; init; }
+    [global::Xynolog.Serialization.Wire("turnId")] public required string TurnId { get; init; }
+    [global::Xynolog.Serialization.Wire("properties")] public required global::Xynolog.Protocol.GraphCodecCasesTurnStoredProperties Properties { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
 public sealed record GraphCodecCasesCasesItem
 {
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
@@ -218,6 +259,8 @@ public sealed record GraphCodecCasesCasesItem
     [global::Xynolog.Serialization.Wire("annotationUpdated")] public global::Xynolog.Protocol.GraphCodecCasesAnnotationUpdated? AnnotationUpdated { get; init; }
     [global::Xynolog.Serialization.Wire("resourceStored")] public global::Xynolog.Protocol.GraphCodecCasesResourceStored? ResourceStored { get; init; }
     [global::Xynolog.Serialization.Wire("resourceRead")] public global::Xynolog.Protocol.GraphCodecCasesResourceRead? ResourceRead { get; init; }
+    [global::Xynolog.Serialization.Wire("conversationStored")] public global::Xynolog.Protocol.GraphCodecCasesConversationStored? ConversationStored { get; init; }
+    [global::Xynolog.Serialization.Wire("turnStored")] public global::Xynolog.Protocol.GraphCodecCasesTurnStored? TurnStored { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]

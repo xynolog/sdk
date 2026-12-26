@@ -30,8 +30,7 @@ type way = string list (* The names of the members it is within, and its own. *)
 type row = {
   when_ : T.when_ option;
   reach : T.reach;
-  resource : way option;
-  annotation : way option;
+  names : (string * way option) list; (* Each of [named], in its order. *)
   carries : way option;
   refetches : string list;
   writes : string list;
@@ -102,6 +101,31 @@ let reach_of : T.refresh_item -> T.reach option = function
 let names_of : T.refresh_item -> T.names option = function
   | On { names; _ } -> names
   | Stream _ -> None
+
+(* What a row can say its event names, in the table's order: each by the
+   table's word for it, with the component its way ends at and the way, where
+   the row states one. Every writer writes what is here, so a name the table
+   gains does not compile until it is: warning 9, of a record pattern that
+   leaves a member out, is an error here. *)
+let[@ocaml.warning "@9"] ways_of names =
+  let { T.resource; annotation; conversation; run } =
+    Option.value names
+      ~default:
+        {
+          T.resource = None;
+          annotation = None;
+          conversation = None;
+          run = None;
+        }
+  in
+  [
+    ("resource", "ResourceId", resource);
+    ("annotation", "AnnotationId", annotation);
+    ("conversation", "ConversationId", conversation);
+    ("run", "RunId", run);
+  ]
+
+let named = List.map (fun (word, ends, _) -> (word, ends)) (ways_of None)
 
 let carries_of : T.refresh_item -> string option = function
   | On { carries; _ } -> carries
@@ -315,7 +339,15 @@ let derive context (table : T.t) =
         | Some (Filters | Resource_filters) when persisted ->
             refuse (at ^ "/persisted")
               "is true of a query per filters, which is not kept"
-        | Some (Resource | Annotation | Filters | Resource_filters) | None -> ());
+        | Some ((Conversation | Conversation_run) as per) when persisted ->
+            refuse (at ^ "/persisted")
+              (Printf.sprintf "is true of a query per %s, which is not kept"
+                 (T.per_value per))
+        | Some
+            ( Resource | Annotation | Filters | Resource_filters | Conversation
+            | Conversation_run )
+        | None ->
+            ());
         Option.map
           (fun value -> { name; docs; per; persisted; value })
           (value ~persisted reference))
@@ -411,28 +443,47 @@ let derive context (table : T.t) =
               (Printf.sprintf
                  "splits %s, which the registry does not say is enriched" name)
         | _ -> ());
-        let named slot text ~ends =
-          Option.bind text (fun text ->
-              Option.bind channel (fun c ->
-                  way ~at:(at ^ "/names/" ^ slot) ~on:name c text ~ends))
-        in
-        let resource, annotation =
-          match names_of r with
-          | None -> (None, None)
-          | Some names ->
-              if reach = Held then
-                refuse (at ^ "/names")
-                  "names a subject, on a row that reaches what is held";
-              (match (names.resource, channel) with
-              | Some _, Some { stream = Some (Vocabulary | Principal); _ } ->
-                  refuse (at ^ "/names/resource")
-                    (Printf.sprintf
-                       "names a resource, and the registry says %s is in no \
-                        resource's stream"
-                       name)
-              | _ -> ());
-              ( named "resource" names.resource ~ends:"ResourceId",
-                named "annotation" names.annotation ~ends:"AnnotationId" )
+        Option.iter
+          (fun (names : T.names) ->
+            if reach = Held then
+              refuse (at ^ "/names")
+                "names a subject, on a row that reaches what is held";
+            (match (names.resource, channel) with
+            | ( Some _,
+                Some
+                  { stream = Some (Vocabulary | Principal | Conversation); _ } )
+              ->
+                refuse (at ^ "/names/resource")
+                  (Printf.sprintf
+                     "names a resource, and the registry says %s is in no \
+                      resource's stream"
+                     name)
+            | _ -> ());
+            (match (names.conversation, channel) with
+            | ( Some _,
+                Some { stream = Some (Resource | Vocabulary | Principal); _ } )
+              ->
+                refuse
+                  (at ^ "/names/conversation")
+                  (Printf.sprintf
+                     "names a conversation, and the registry says %s is in no \
+                      conversation's stream"
+                     name)
+            | _ -> ());
+            if Option.is_some names.run && Option.is_none names.conversation
+            then
+              refuse (at ^ "/names/run")
+                "names a run, and not the conversation it is of")
+          (names_of r);
+        let names =
+          List.map
+            (fun (word, ends, text) ->
+              ( word,
+                Option.bind text (fun text ->
+                    Option.bind channel (fun c ->
+                        way ~at:(at ^ "/names/" ^ word) ~on:name c text ~ends))
+              ))
+            (ways_of (names_of r))
         in
         let carries =
           Option.bind (carries_of r) (fun text ->
@@ -493,8 +544,7 @@ let derive context (table : T.t) =
               {
                 when_ = when_of r;
                 reach;
-                resource;
-                annotation;
+                names;
                 carries;
                 refetches = list (refetches_of r);
                 writes = list (writes_of r);

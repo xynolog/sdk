@@ -22,6 +22,7 @@ __all__ = [
     "BIND_UPDATE_BODY",
     "BROWSE_ANNOTATION_HISTORY_REQUESTED",
     "BROWSE_ANNOTATION_REQUESTED",
+    "BROWSE_CONVERSATIONS_REQUESTED",
     "BROWSE_DIRECTORY_REQUESTED",
     "BROWSE_ENGINES_REQUESTED",
     "BROWSE_ENTITY_TYPES_REQUESTED",
@@ -31,6 +32,10 @@ __all__ = [
     "BROWSE_RESOURCES_REQUESTED",
     "BROWSE_RESOURCE_REQUESTED",
     "BROWSE_TAG_SCHEMAS_REQUESTED",
+    "CONVERSATION_CALL_TOOLS",
+    "CONVERSATION_END_RUN",
+    "CONVERSATION_RETURN_TOOL",
+    "CONVERSATION_START_RUN",
     "FRAME_ADD_ENTITY_TYPE",
     "FRAME_ADD_TAG_SCHEMA",
     "GATHER_LIMITS_REQUESTED",
@@ -48,6 +53,7 @@ __all__ = [
     "MARK_COMMIT",
     "MARK_CREATE_REQUEST",
     "MARK_DELETE",
+    "MARK_NAME_CONVERSATION",
     "MARK_UNARCHIVE",
     "MARK_UPDATE_ENTITY_TYPES",
     "MATCH_LIMITS_REQUESTED",
@@ -55,6 +61,7 @@ __all__ = [
     "MATCH_SEARCH_REQUESTED",
     "SMELT_REBUILD_ANCHORS",
     "WEAVE_REBUILD",
+    "YIELD_ADD_TURN",
     "YIELD_CLONE_CREATE",
     "YIELD_CLONE_PERSIST",
     "YIELD_CLONE_RESOURCE_REQUESTED",
@@ -135,6 +142,12 @@ BROWSE_DIRECTORY_REQUESTED: Final = Operation(
     failure=channels.BROWSE_DIRECTORY_FAILED,
     failure_names=("path",),
 )
+BROWSE_CONVERSATIONS_REQUESTED: Final = Operation(
+    request=channels.BROWSE_CONVERSATIONS_REQUESTED,
+    result=channels.BROWSE_CONVERSATIONS_RESULT,
+    failure=channels.BROWSE_CONVERSATIONS_FAILED,
+    failure_names=(),
+)
 FRAME_ADD_ENTITY_TYPE: Final = Operation(
     request=channels.FRAME_ADD_ENTITY_TYPE,
     result=channels.FRAME_ENTITY_TYPE_ADD_OK,
@@ -213,6 +226,30 @@ JOB_CLAIM: Final = Operation(
     failure=channels.JOB_CLAIM_FAILED,
     failure_names=(),
 )
+CONVERSATION_START_RUN: Final = Operation(
+    request=channels.CONVERSATION_START_RUN,
+    result=channels.CONVERSATION_START_RUN_OK,
+    failure=channels.CONVERSATION_START_RUN_FAILED,
+    failure_names=(),
+)
+CONVERSATION_CALL_TOOLS: Final = Operation(
+    request=channels.CONVERSATION_CALL_TOOLS,
+    result=channels.CONVERSATION_CALL_TOOLS_OK,
+    failure=channels.CONVERSATION_CALL_TOOLS_FAILED,
+    failure_names=(),
+)
+CONVERSATION_RETURN_TOOL: Final = Operation(
+    request=channels.CONVERSATION_RETURN_TOOL,
+    result=channels.CONVERSATION_RETURN_TOOL_OK,
+    failure=channels.CONVERSATION_RETURN_TOOL_FAILED,
+    failure_names=(),
+)
+CONVERSATION_END_RUN: Final = Operation(
+    request=channels.CONVERSATION_END_RUN,
+    result=channels.CONVERSATION_END_RUN_OK,
+    failure=channels.CONVERSATION_END_RUN_FAILED,
+    failure_names=(),
+)
 MARK_CREATE_REQUEST: Final = Operation(
     request=channels.MARK_CREATE_REQUEST,
     result=channels.MARK_CREATE_OK,
@@ -247,6 +284,12 @@ MARK_UPDATE_ENTITY_TYPES: Final = Operation(
     request=channels.MARK_UPDATE_ENTITY_TYPES,
     result=channels.MARK_UPDATE_ENTITY_TYPES_OK,
     failure=channels.MARK_UPDATE_ENTITY_TYPES_FAILED,
+    failure_names=(),
+)
+MARK_NAME_CONVERSATION: Final = Operation(
+    request=channels.MARK_NAME_CONVERSATION,
+    result=channels.MARK_NAME_CONVERSATION_OK,
+    failure=channels.MARK_NAME_CONVERSATION_FAILED,
     failure_names=(),
 )
 MATCH_SEARCH_REQUESTED: Final = Operation(
@@ -315,6 +358,12 @@ YIELD_CLONE_TOKEN_REQUESTED: Final = Operation(
     failure=channels.YIELD_CLONE_TOKEN_FAILED,
     failure_names=(),
 )
+YIELD_ADD_TURN: Final = Operation(
+    request=channels.YIELD_ADD_TURN,
+    result=channels.YIELD_ADD_TURN_OK,
+    failure=channels.YIELD_ADD_TURN_FAILED,
+    failure_names=(),
+)
 
 # Every operation, by the name of its request channel: for code that is given a name and not a constant.
 OPERATIONS: Final[Mapping[str, AnyOperation]] = MappingProxyType(
@@ -331,6 +380,7 @@ OPERATIONS: Final[Mapping[str, AnyOperation]] = MappingProxyType(
         "browse:profiles-requested": BROWSE_PROFILES_REQUESTED,
         "browse:kb-requested": BROWSE_KB_REQUESTED,
         "browse:directory-requested": BROWSE_DIRECTORY_REQUESTED,
+        "browse:conversations-requested": BROWSE_CONVERSATIONS_REQUESTED,
         "frame:add-entity-type": FRAME_ADD_ENTITY_TYPE,
         "frame:add-tag-schema": FRAME_ADD_TAG_SCHEMA,
         "gather:requested": GATHER_REQUESTED,
@@ -344,12 +394,17 @@ OPERATIONS: Final[Mapping[str, AnyOperation]] = MappingProxyType(
         "job:limits-requested": JOB_LIMITS_REQUESTED,
         "job:cancel-requested": JOB_CANCEL_REQUESTED,
         "job:claim": JOB_CLAIM,
+        "conversation:start-run": CONVERSATION_START_RUN,
+        "conversation:call-tools": CONVERSATION_CALL_TOOLS,
+        "conversation:return-tool": CONVERSATION_RETURN_TOOL,
+        "conversation:end-run": CONVERSATION_END_RUN,
         "mark:create-request": MARK_CREATE_REQUEST,
         "mark:commit": MARK_COMMIT,
         "mark:delete": MARK_DELETE,
         "mark:archive": MARK_ARCHIVE,
         "mark:unarchive": MARK_UNARCHIVE,
         "mark:update-entity-types": MARK_UPDATE_ENTITY_TYPES,
+        "mark:name-conversation": MARK_NAME_CONVERSATION,
         "match:search-requested": MATCH_SEARCH_REQUESTED,
         "match:resources-requested": MATCH_RESOURCES_REQUESTED,
         "match:limits-requested": MATCH_LIMITS_REQUESTED,
@@ -361,6 +416,7 @@ OPERATIONS: Final[Mapping[str, AnyOperation]] = MappingProxyType(
         "yield:clone-create": YIELD_CLONE_CREATE,
         "yield:clone-resource-requested": YIELD_CLONE_RESOURCE_REQUESTED,
         "yield:clone-token-requested": YIELD_CLONE_TOKEN_REQUESTED,
+        "yield:add-turn": YIELD_ADD_TURN,
     }
 )
 

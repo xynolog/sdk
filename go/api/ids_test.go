@@ -60,6 +60,26 @@ var kinds = map[string]kind{
 		decode: func(b []byte) error { var id api.KbDid; return json.Unmarshal(b, &id) },
 		zero:   api.KbDid{},
 	},
+	"ConversationId": {
+		parse:  func(s string) (fmt.Stringer, error) { return api.ParseConversationId(s) },
+		decode: func(b []byte) error { var id api.ConversationId; return json.Unmarshal(b, &id) },
+		zero:   api.ConversationId{},
+	},
+	"TurnId": {
+		parse:  func(s string) (fmt.Stringer, error) { return api.ParseTurnId(s) },
+		decode: func(b []byte) error { var id api.TurnId; return json.Unmarshal(b, &id) },
+		zero:   api.TurnId{},
+	},
+	"RunId": {
+		parse:  func(s string) (fmt.Stringer, error) { return api.ParseRunId(s) },
+		decode: func(b []byte) error { var id api.RunId; return json.Unmarshal(b, &id) },
+		zero:   api.RunId{},
+	},
+	"CallId": {
+		parse:  func(s string) (fmt.Stringer, error) { return api.ParseCallId(s) },
+		decode: func(b []byte) error { var id api.CallId; return json.Unmarshal(b, &id) },
+		zero:   api.CallId{},
+	},
 }
 
 func table(t *testing.T) []api.IdentifiersKindsKindsItem {

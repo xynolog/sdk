@@ -213,6 +213,11 @@ func TestAFormThatCannotBeWrittenEndsTheUploadBeforeItBegins(t *testing.T) {
 				fault.in(&request.Format, &request.Instrument)
 				return settled(t, content.PutRepresentation(context.Background(), resourceOf(t, "res-1"), request))
 			}},
+			{"a message's", func(t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
+				request := aMessage(t, file)
+				fault.in(&request.Format, &request.Instrument)
+				return settled(t, content.PutMessage(context.Background(), conversationIdOf(t, "c-1"), turnIdOf(t, "t-1"), request))
+			}},
 		} {
 			t.Run(fault.name+", "+of.name, func(t *testing.T) {
 				gateway := newUploadGateway(t, create)
@@ -304,7 +309,7 @@ func TestAnUploadOfSeveralFilesReportsThemAsOne(t *testing.T) {
 					counted[i].releasedAll(t, len(answers))
 				}
 				if len(answers) == 2 {
-					sentTwiceWithOneKey(t, gateway)
+					sentTwice(t, gateway, true)
 				}
 			})
 		}
@@ -409,8 +414,8 @@ func TestAnAddedFileIsSentToItsResourcesRepresentations(t *testing.T) {
 			if written, err := xynolog.WireJSON(added); err != nil || !sameJSON(t, written, []byte(`{"representation":`+anAddedRepresentation+`}`)) {
 				t.Errorf("the upload resolved with %s (%v), want the gateway's answer", written, err)
 			}
-			if !slices.Equal(gateway.paths, []string{"/resources/res-1/representations"}) {
-				t.Errorf("the file was sent to %q", gateway.paths)
+			if !slices.Equal(gateway.asked, []string{addsARepresentation}) {
+				t.Errorf("the file was sent as %q", gateway.asked)
 			}
 			want := slices.Concat([]formPart{
 				{name: "format", content: "application/vnd.apple.drawing"},

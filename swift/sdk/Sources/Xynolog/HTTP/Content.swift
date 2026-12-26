@@ -154,6 +154,30 @@ extension PutRepresentationRequest {
     }
   }
 }
+extension PutMessageRequest {
+  fileprivate func held(under member: MessageUploadField) throws -> FormMember {
+    switch member {
+    case .name: .text(name)
+    case .file: .files([FormFile(name: name, format: format, source: file)])
+    case .format: .text(format)
+    case .priorTurnId: .text(priorTurnId?.value)
+    case .runId: .text(runId?.value)
+    case .instrument: .text(try instrument.map { try jsonText($0) })
+    }
+  }
+}
+extension PutGivenTextRequest {
+  /// Its file is named by the word for which text it is, which is all it is known by.
+  fileprivate func held(under member: GivenTextUploadField) -> FormMember {
+    switch member {
+    case .madeAs: .text(madeAs.rawValue)
+    case .file:
+      .files([
+        FormFile(name: madeAs.rawValue, format: givenTextFormat(of: madeAs), source: file)
+      ])
+    }
+  }
+}
 /// An upload's multipart body: its texts, then each file, its part's header and then its bytes as
 /// its source gives them, then the closing boundary.
 private struct Multipart: Sendable {
@@ -223,6 +247,18 @@ extension GatewayRoute {
   /// keeps to one segment.
   fileprivate func path(for resource: ResourceId) -> String {
     path.replacingOccurrences(of: "{id}", with: resource.value)
+  }
+  /// The route's path for `conversation`: its `{conversationId}`.
+  fileprivate func path(for conversation: ConversationId) -> String {
+    path.replacingOccurrences(of: "{conversationId}", with: conversation.value)
+  }
+  /// The route's path for the turn `turn` of `conversation`.
+  fileprivate func path(for conversation: ConversationId, turn: TurnId) -> String {
+    path(for: conversation).replacingOccurrences(of: "{turnId}", with: turn.value)
+  }
+  /// The route's path for the run `run` of `conversation`.
+  fileprivate func path(for conversation: ConversationId, run: RunId) -> String {
+    path(for: conversation).replacingOccurrences(of: "{runId}", with: run.value)
   }
 }
 /// Where `resource`'s bytes are read: its display's, or, given a `checksum`, those of its
@@ -454,7 +490,8 @@ private struct UploadBytes: AsyncSequence, Sendable {
 }
 /// An upload as the transport sends it: where, its form, and what is said of it.
 private struct OutgoingUpload<Answer: Decodable & Sendable>: Sendable {
-  let method: String
+  let route: GatewayRoute
+  /// The route's path, its parameters filled.
   let path: String
   /// The media type of what it sends, which its form's boundary completes.
   let mediaType: String
@@ -469,7 +506,7 @@ extension HttpTransport: ContentTransport {
   public nonisolated func putBinary(_ request: PutBinaryRequest) -> Upload<CreateResourceResponse> {
     upload(
       OutgoingUpload(
-        method: GatewayRoute.uploadResource.method, path: GatewayRoute.uploadResource.path,
+        route: .uploadResource, path: GatewayRoute.uploadResource.path,
         mediaType: GatewayMedia.uploadResourceSends, format: request.format,
         logged: [
           "name": .string(request.name), "format": .string(request.format),
@@ -481,13 +518,37 @@ extension HttpTransport: ContentTransport {
   ) -> Upload<AddRepresentationResponse> {
     upload(
       OutgoingUpload(
-        method: GatewayRoute.uploadRepresentation.method,
+        route: .uploadRepresentation,
         path: GatewayRoute.uploadRepresentation.path(for: resource),
         mediaType: GatewayMedia.uploadRepresentationSends, format: request.format,
         logged: [
           "resourceId": .string(resource.value), "format": .string(request.format),
           "rel": .string(request.rel.rawValue), "storageUri": .string(request.storageUri),
         ], form: { try Multipart(request.held(under:)) }, resource: { _ in resource }))
+  }
+  public nonisolated func putMessage(
+    conversation: ConversationId, turn: TurnId, request: PutMessageRequest
+  ) -> Upload<CreateResourceResponse> {
+    upload(
+      OutgoingUpload(
+        route: .uploadMessage,
+        path: GatewayRoute.uploadMessage.path(for: conversation, turn: turn),
+        mediaType: GatewayMedia.uploadMessageSends, format: request.format,
+        logged: [
+          "conversationId": .string(conversation.value), "turnId": .string(turn.value),
+          "name": .string(request.name), "format": .string(request.format),
+        ], form: { try Multipart(request.held(under:)) }, resource: { $0.resourceId }))
+  }
+  public nonisolated func putGivenText(_ request: PutGivenTextRequest) -> Upload<
+    CreateResourceResponse
+  > {
+    let format = givenTextFormat(of: request.madeAs)
+    return upload(
+      OutgoingUpload(
+        route: .uploadGivenText, path: GatewayRoute.uploadGivenText.path,
+        mediaType: GatewayMedia.uploadGivenTextSends, format: format,
+        logged: ["madeAs": .string(request.madeAs.rawValue), "format": .string(format)],
+        form: { try Multipart(request.held(under:)) }, resource: { $0.resourceId }))
   }
   private nonisolated func upload<Answer>(_ outgoing: OutgoingUpload<Answer>) -> Upload<Answer> {
     let (stream, continuation) = AsyncThrowingStream<UploadProgress, any Error>.makeStream(
@@ -523,10 +584,11 @@ extension HttpTransport: ContentTransport {
     let highWater = Mutex(-1)
     /// The length each source states, once the upload's first sending has opened them.
     var stated: [Int64?]?
-    let idempotencyKey = UUID().uuidString
+    let idempotencyKey = outgoing.route.keyed ? UUID().uuidString : nil
     var credential = token
     var renewed = false
-    var resend = OneResend(method: outgoing.method, keyed: true, clock: clock)
+    var resend = OneResend(
+      method: outgoing.route.method, keyed: outgoing.route.keyed, clock: clock)
     while true {
       try Task.checkCancellation()
       if lifetime.ended { throw CancellationError() }
@@ -575,11 +637,13 @@ extension HttpTransport: ContentTransport {
         }
       }
       var wire = HTTPClientRequest(url: baseUrl + outgoing.path)
-      wire.method = .RAW(value: outgoing.method)
+      wire.method = .RAW(value: outgoing.route.method)
       for (key, value) in traceCarrier(upload) { wire.headers.add(name: key, value: value) }
       wire.headers.add(
         name: "Content-Type", value: outgoing.mediaType + "; boundary=" + form.boundary)
-      wire.headers.add(name: GatewayRequestHeader.idempotencyKey, value: idempotencyKey)
+      if let idempotencyKey {
+        wire.headers.add(name: GatewayRequestHeader.idempotencyKey, value: idempotencyKey)
+      }
       if let credential { wire.headers.add(name: "Authorization", value: "Bearer " + credential) }
       let failure = SourceFailure()
       wire.body = .stream(
@@ -597,7 +661,7 @@ extension HttpTransport: ContentTransport {
           if let met = failure.met { throw met }
           if try await resend.afterNoAnswer() { continue }
           throw TransportError(
-            .unavailable, "\(outgoing.method) \(outgoing.path) got no answer: \(error)")
+            .unavailable, "\(outgoing.route.method) \(outgoing.path) got no answer: \(error)")
         }
         if let met = failure.met { throw met }
         if !(200..<300).contains(Int(response.status.code)) {
@@ -730,5 +794,30 @@ extension HttpTransport: ContentTransport {
       AnchoredTextAnswer.self, method: GatewayRoute.getResourceAnchoredText.method,
       path: GatewayRoute.getResourceAnchoredText.path(for: resource),
       trace: traceCarrier(read))
+  }
+  public func getConversation(_ conversation: ConversationId) async throws -> Conversation {
+    try await readConversation(
+      Conversation.self, at: .getConversation,
+      path: GatewayRoute.getConversation.path(for: conversation),
+      logged: ["conversationId": .string(conversation.value)])
+  }
+  public func getConversationRun(conversation: ConversationId, run: RunId) async throws
+    -> ConversationRunDetail
+  {
+    try await readConversation(
+      ConversationRunDetail.self, at: .getConversationRun,
+      path: GatewayRoute.getConversationRun.path(for: conversation, run: run),
+      logged: ["conversationId": .string(conversation.value), "runId": .string(run.value)])
+  }
+  /// A read that has no span of its own: it is asked, and its line written, in the trace it is made
+  /// in.
+  private func readConversation<Value: Decodable & Sendable>(
+    _ type: Value.Type, at route: GatewayRoute, path: String, logged: [String: JSONValue]
+  ) async throws -> Value {
+    let trace = OpenTelemetry.instance.contextProvider.activeSpan.map(traceCarrier) ?? [:]
+    BusLog.line(
+      .get, channel: "content", payload: logged, scope: nil, correlationID: nil,
+      traceparent: trace["traceparent"])
+    return try await answer(type, method: route.method, path: path, trace: trace)
   }
 }

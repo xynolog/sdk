@@ -23,6 +23,7 @@ from aio import run, soon
 from checkout import PROTOCOL
 from gateway_server import GatewayServer
 from json_values import JsonObject, objects, text
+from kb import conversation, conversation_run
 from opentelemetry import metrics, trace
 from opentelemetry.baggage.propagation import W3CBaggagePropagator
 from opentelemetry.propagate import get_global_textmap, set_global_textmap
@@ -42,7 +43,7 @@ from xynolog.claims import JOB_CLAIM_CHANNELS
 from xynolog.client import XynologClient
 from xynolog.errors import TransportError
 from xynolog.http import HttpTransport
-from xynolog.identifiers import ResourceId
+from xynolog.identifiers import ConversationId, ResourceId, RunId, TurnId
 from xynolog.telemetry_table import (
     ATTR_CONTENT_FORMAT,
     ATTR_CONTENT_SIZE_BYTES,
@@ -57,7 +58,15 @@ from xynolog.telemetry_table import (
 from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Frame, byte_source_of
-from xynolog.types import ClaimOptions, ClaimRefusal, PutBinaryRequest, PutRepresentationRequest, TraceCarrier
+from xynolog.types import (
+    ClaimOptions,
+    ClaimRefusal,
+    PutBinaryRequest,
+    PutGivenTextRequest,
+    PutMessageRequest,
+    PutRepresentationRequest,
+    TraceCarrier,
+)
 from xynolog.watched import Variable, reached
 
 KINDS: dict[SpanKindName, SpanKind] = {"client": SpanKind.CLIENT, "consumer": SpanKind.CONSUMER, "producer": SpanKind.PRODUCER}
@@ -180,6 +189,33 @@ def test_what_is_exported_is_what_the_table_lists(exported: tuple[InMemorySpanEx
     assert sent.context is not None
     assert carried is not None
     assert carried.split("-")[1:3] == [f"{sent.context.trace_id:032x}", f"{sent.context.span_id:016x}"]
+
+
+def test_a_message_and_a_given_text_are_each_a_span_and_a_read_of_a_conversation_or_a_run_is_none(
+    exported: tuple[InMemorySpanExporter, InMemoryMetricReader],
+) -> None:
+    exporter, _ = exported
+    exporter.clear()
+
+    async def scenario() -> None:
+        async with (
+            GatewayServer() as gateway,
+            HttpTransport(
+                gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=TransportTiming()
+            ) as transport,
+        ):
+            gateway.conversations = {"c-1": conversation("c-1"), "c-1/runs/run-1": conversation_run("c-1", "run-1")}
+            asked = PutMessageRequest(name="Asked", file=byte_source_of(b"12345"), format="text/markdown")
+            await transport.content.put_message(ConversationId("c-1"), TurnId("t-1"), asked)
+            await transport.content.put_given_text(PutGivenTextRequest(made_as="tool-definitions", file=byte_source_of(b"[]")))
+            await transport.content.get_conversation(ConversationId("c-1"))
+            await transport.content.get_conversation_run(ConversationId("c-1"), RunId("run-1"))
+
+    run(scenario())
+    assert [(span.name, dict(span.attributes or {})) for span in exporter.get_finished_spans()] == [
+        (CONTENT_PUT.name, {ATTR_CONTENT_FORMAT: "text/markdown", ATTR_CONTENT_SIZE_BYTES: 5}),
+        (CONTENT_PUT.name, {ATTR_CONTENT_FORMAT: "application/json", ATTR_CONTENT_SIZE_BYTES: 2}),
+    ]
 
 
 def test_an_upload_s_span_has_the_size_of_all_its_files_and_none_when_one_states_none(

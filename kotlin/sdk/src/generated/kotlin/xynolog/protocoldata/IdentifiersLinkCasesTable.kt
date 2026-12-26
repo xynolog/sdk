@@ -72,6 +72,18 @@ public data class IdentifiersLinkCasesPrincipal(
     }
 }
 
+/** `conversation` of the model of IdentifiersLinkCases. */
+@Generated
+@Serializable
+public data class IdentifiersLinkCasesConversation(
+    public val kind: String,
+    public val conversationId: String,
+) {
+    init {
+        require(kind == "conversation") { "IdentifiersLinkCasesConversation states kind as \"conversation\"" }
+    }
+}
+
 /** `names` of the model of IdentifiersLinkCases: one of its cases, the one the value is. */
 @Generated
 @Serializable(with = IdentifiersLinkCasesNamesSerializer::class)
@@ -104,6 +116,12 @@ public sealed interface IdentifiersLinkCasesNames {
     @Serializable(with = IdentifiersLinkCasesNames.Principal.Serializer::class)
     public data class Principal(public val value: IdentifiersLinkCasesPrincipal) : IdentifiersLinkCasesNames {
         internal object Serializer : WrapperSerializer<IdentifiersLinkCasesNames.Principal, IdentifiersLinkCasesPrincipal>(IdentifiersLinkCasesNames.Principal::class, IdentifiersLinkCasesPrincipal.serializer(), { IdentifiersLinkCasesNames.Principal(it) }, IdentifiersLinkCasesNames.Principal::value)
+    }
+
+    /** The case Conversation: its payload, as `value`. */
+    @Serializable(with = IdentifiersLinkCasesNames.Conversation.Serializer::class)
+    public data class Conversation(public val value: IdentifiersLinkCasesConversation) : IdentifiersLinkCasesNames {
+        internal object Serializer : WrapperSerializer<IdentifiersLinkCasesNames.Conversation, IdentifiersLinkCasesConversation>(IdentifiersLinkCasesNames.Conversation::class, IdentifiersLinkCasesConversation.serializer(), { IdentifiersLinkCasesNames.Conversation(it) }, IdentifiersLinkCasesNames.Conversation::value)
     }
 }
 
@@ -155,6 +173,15 @@ internal object IdentifiersLinkCasesNamesSerializer : SignatureUnionSerializer<I
                 values = null,
             ),
         ),
+        listOf(
+            Signature(
+                kind = Kind.OBJECT,
+                required = listOf("kind", "conversationId"),
+                allowed = listOf("kind", "conversationId"),
+                fixed = listOf("kind" to listOf(Literal.Text("conversation"))),
+                values = null,
+            ),
+        ),
     ),
     variants = {
         listOf(
@@ -163,6 +190,7 @@ internal object IdentifiersLinkCasesNamesSerializer : SignatureUnionSerializer<I
             IdentifiersLinkCasesNames.Annotation.serializer(),
             IdentifiersLinkCasesNames.Vocabulary.serializer(),
             IdentifiersLinkCasesNames.Principal.serializer(),
+            IdentifiersLinkCasesNames.Conversation.serializer(),
         )
     },
 )

@@ -117,6 +117,37 @@ the coming release's, and gathers its changes as they land.
 - `servicetexts` gains a function for the path of a directory that the
   Archivist's storage cannot flush, which the Archivist logs when it starts,
   `ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory` (protocol#300).
+- Conversations are kept in the knowledge base (protocol#303). A conversation
+  is turns, each naming the one it comes after, and each turn's message is a
+  resource. `Yield.Message` uploads one as a turn, `Yield.Turn` makes a
+  resource the knowledge base has a turn, and `Mark.NameConversation` names the
+  conversation. Their ids are kinds of their own, `api.ConversationId`,
+  `api.TurnId`, `api.RunId` and `api.CallId`, and the caller makes them.
+- `Client.Conversation`, a `ConversationNamespace`: what is recorded of a model
+  run over a conversation (protocol#303). `StartRun` says what the model is
+  given and shown, `CallTools` each tool it calls, with its arguments, an
+  `api.ToolArguments` of any JSON, `ReturnTool` what came of one, and `EndRun`
+  that the run ended with no answer. `Yield.GivenText` keeps a text a model is
+  given, its instructions or the definitions of its tools: the same text is one
+  resource.
+- `Browse.Conversations`, `Browse.Conversation` and `Browse.ConversationRun`:
+  live queries of the conversations a knowledge base has, of one, as an
+  `api.Conversation`, and of one run over it, as an `api.ConversationRunDetail`
+  (protocol#303). They are asked again when a turn is added, a conversation is
+  named, and a run starts or ends.
+- `api.ResourceDescriptor` and `api.ResourceCreatedPayload` have a `MadeAs`,
+  which says that a resource was made as a `message`, as `instructions` or as
+  `tool-definitions`, and `Browse.Resources` takes `MadeForConversation`, which
+  admits those alone, or none of them (protocol#303).
+- A `GatewayRoute` says whether an operation takes an `Idempotency-Key`, as
+  `Keyed`. `GivenTextFormat` is the media type of each text a model is given.
+- `xynologtest.InMemoryContent` keeps a message and a given text as resources,
+  and gives a conversation and a run as `SeedConversation` and
+  `SeedConversationRun` stored them. An `xynologtest.ContentCall` states the
+  `Message` or the `GivenText` that was put, and the `Conversation`, the `Turn`
+  and the `Run` a call named.
+- The sdk conformance drivers take `put-message`, `put-given-text`,
+  `conversation` and `conversation-run`, and observe the three queries.
 
 ### Changed
 
@@ -193,6 +224,15 @@ the coming release's, and gathers its changes as they land.
   `protocoldata.AnnotationsSvgSizeCases`. The SDK draws no region, so it runs
   none of its cases. That GIF, WebP, SVG, BMP, TIFF and ICO are viewed and
   annotated as PNG is changes nothing the SDK does.
+- Protocol 869db68 (protocol#284):
+  `protocoldata.LoadAnnotationsMediaFragmentCases` reads Protocol's new
+  `annotations/media-fragment-cases.json`, the spans of a recording that a
+  `FragmentSelector` names, and how one is written, as
+  `protocoldata.AnnotationsMediaFragmentCases`. The SDK reads no span and writes
+  none, so it runs none of its cases. That audio and video have a viewer and can
+  be annotated changes nothing the SDK does.
+- Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`, which
+  `api.SupportedMediaType` gains as `api.SupportedMediaTypeAudioMp4`.
 - **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive
   name no file. `api.MarkArchiveCommand` has no `StorageUri` and no `KeepFile`,
   and `api.MarkUnarchiveCommand` has no `StorageUri`. `Mark.Archive` and
@@ -299,6 +339,21 @@ the coming release's, and gathers its changes as they land.
 - What `xynologtest.InMemoryContent` refuses says its status, 404 or 409, as a
   gateway's refusal does: a `TransportError`'s `Status` said there was none.
   `TransportErrorOfStatus` makes such a refusal.
+- **Breaking:** what refers to a resource is an annotation or a conversation
+  (protocol#303): the `ReferencedBy` of an `api.GetReferencedByResponse` is of
+  `api.IncomingReference`s, each an `api.AnnotationReference`, which takes the
+  place of `api.GetReferencedByResponseReferencedByItem`, or an
+  `api.ConversationReference`. Each says which it is by its `Kind`, and
+  `Member` reads it. A reply whose references have none is refused.
+- **Breaking:** the interface `ContentTransport` has `PutMessage`,
+  `PutGivenText`, `GetConversation` and `GetConversationRun`, and
+  `BrowseNamespace`, `MarkNamespace` and `YieldNamespace` have the methods
+  above. A type of a caller's own that implements one must have them too.
+  `CacheRefreshNames` has the way to a `Conversation` and to a `Run`.
+- An upload carries an `Idempotency-Key` where its route takes one. A message's
+  path names it, so it carries none and is sent again as any other; a text a
+  model is given carries none, and the client does not send it again but with a
+  renewed credential.
 
 ## 0.8.4
 

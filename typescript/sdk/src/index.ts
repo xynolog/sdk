@@ -112,8 +112,12 @@ export type {
   // Branded ID + URL types
   AnnotationId,
   BaseUrl,
+  CallId,
+  ConversationId,
   JobId,
   ResourceId,
+  RunId,
+  TurnId,
   UserId,
   // Verb / shape types
   Annotation,
@@ -162,9 +166,15 @@ export {
   AccessToken,
   annotationId,
   baseUrl,
+  callId,
+  conversationId,
   entityType,
   jobId,
   resourceId,
+  runId,
+  ToolArgument,
+  ToolArguments,
+  turnId,
   userId,
   // Unified error base — every Xynolog-thrown error extends this, and the
   // code of one that carries a code.
@@ -261,6 +271,8 @@ export type {
   ByteSource,
   DeviceCode,
   PutBinaryRequest,
+  PutGivenTextRequest,
+  PutMessageRequest,
   PutRepresentationRequest,
   UploadProgress,
 } from '@xynolog/core';

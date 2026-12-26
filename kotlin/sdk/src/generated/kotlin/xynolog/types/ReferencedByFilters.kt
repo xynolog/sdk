@@ -10,11 +10,11 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class ReferencedByFilters(
-    /** The one motivation the annotations answered have. Every annotation that refers to the resource is answered where none is stated. */
+    /** The one motivation the annotations answered have. A conversation has none, so where one is stated annotations alone are answered. Where none is, every annotation and every conversation that refers to the resource is. */
     public val motivation: Motivation? = null,
-    /** How many of the annotations that refer to the resource are passed over before the page begins. */
+    /** How many of what refers to the resource are passed over before the page begins. */
     public val offset: Long? = null,
-    /** The most annotations a page has. */
+    /** The most entries a page has. */
     public val limit: Long? = null,
 ) {
     /** How Java makes a `ReferencedByFilters`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

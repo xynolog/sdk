@@ -10,6 +10,9 @@ internal static class CacheQuery
     internal const string Annotation = "annotation";
     internal const string Events = "events";
     internal const string ReferencedBy = "referencedBy";
+    internal const string Conversations = "conversations";
+    internal const string Conversation = "conversation";
+    internal const string ConversationRun = "conversationRun";
     internal const string Resources = "resources";
     internal const string MatchedResources = "matchedResources";
     internal const string EntityTypes = "entityTypes";

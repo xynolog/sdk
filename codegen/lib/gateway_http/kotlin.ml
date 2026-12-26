@@ -34,7 +34,11 @@ let route (r : Model.route) =
     ~value:
       (K.Same_line
          (K.named_call (K.Name "GatewayRoute")
-            [ ("method", K.Str r.method_); ("path", K.Str r.path) ]))
+            [
+              ("method", K.Str r.method_);
+              ("path", K.Str r.path);
+              ("keyed", K.Bool r.keyed);
+            ]))
     (route_name r)
 
 let media (m : Model.t) =
@@ -106,6 +110,35 @@ let client_secret_form (m : Model.t) =
                | Filled name -> K.Binary (K.Str name, K.To, K.Name (param name)))
              m.client_secret_form)))
 
+let given_text_format (m : Model.t) =
+  K.function_
+    ?about:
+      (doc
+         "The media type a text a model is given is sent as, by which text it \
+          is: what the knowledge base keeps it as.")
+    ~visibility:K.Internal
+    ~params:[ K.param "madeAs" (K.Type Model.given_text_kind) ]
+    ~returns:string "givenTextFormat"
+    (K.Same_line
+       (K.When
+          {
+            subject = Some (K.Name "madeAs");
+            branches =
+              List.map
+                (fun (value, format) ->
+                  {
+                    K.conditions =
+                      [
+                        K.Equal
+                          (K.Member
+                             ( K.Name Model.given_text_kind,
+                               Kotlin_sdk.Names.variant_of value ));
+                      ];
+                    result = K.Str format;
+                  })
+                m.given_text_formats;
+          }))
+
 let file (m : Model.t) =
   Kotlin_sdk.data_file
     ~banner:
@@ -117,19 +150,22 @@ let file (m : Model.t) =
          (function
            | Model.Fixed { type_; _ } -> Some ("xynolog.types." ^ type_)
            | Filled _ -> None)
-         m.client_secret_form)
+         m.client_secret_form
+      @ [ "xynolog.types." ^ Model.given_text_kind ])
     ([
        K.class_
          ?about:
            (doc
-              "An operation of the gateway: its method, and its path, a \
-               `{name}` for each parameter, which the caller fills.")
+              "An operation of the gateway: its method, its path, a `{name}` \
+               for each parameter, which the caller fills, and whether it is \
+               asked with an `Idempotency-Key`.")
          ~visibility:K.Internal
          ~constructor:
            (K.constructor ~layout:K.Inline
               [
                 K.param ~binding:bound "method" string;
                 K.param ~binding:bound "path" string;
+                K.param ~binding:bound "keyed" (K.Type "Boolean");
               ])
          K.Data_class "GatewayRoute";
      ]
@@ -156,4 +192,5 @@ let file (m : Model.t) =
                constant ("BUS_FRAME_" ^ Text.upper_snake member) (K.Str member))
              m.bus_frame);
         client_secret_form m;
+        given_text_format m;
       ])

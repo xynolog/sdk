@@ -1,6 +1,6 @@
 -- Generated from protocol/specs/src/client/surface.json; do not edit.
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
-module Xynolog.Internal.Generated.Namespaces (FrameNamespaceAddEntityType, FrameNamespaceAddEntityTypes, FrameNamespaceAddTagSchema, BrowseNamespaceResource, BrowseNamespaceResources, BrowseNamespaceAnnotations, BrowseNamespaceAnnotation, BrowseNamespaceEntityTypes, BrowseNamespaceTagSchemas, BrowseNamespaceEngines, BrowseNamespaceEvents, BrowseNamespaceResourceContent, BrowseNamespaceResourceGraph, BrowseNamespaceResourceAnchoredText, BrowseNamespaceResourceRepresentation, BrowseNamespaceResourceRepresentationStream, BrowseNamespaceResourceEvents, BrowseNamespaceAnnotationHistory, BrowseNamespaceFiles, BrowseNamespaceKb, BrowseNamespaceClick, BrowseNamespaceOpenResource, BrowseNamespaceResourceViewed, MarkNamespaceAnnotation, MarkNamespaceDelete, MarkNamespaceArchive, MarkNamespaceUnarchive, MarkNamespaceUpdateEntityTypes, MarkNamespaceDelegate, MarkNamespaceRequest, MarkNamespaceSubmit, MarkNamespaceReportDeleteError, BindNamespaceBody, BindNamespaceInitiate, BindNamespaceReportBodyError, GatherNamespaceAnnotation, GatherNamespaceResource, GatherNamespaceReferencedBy, MatchNamespaceSearch, MatchNamespaceRequestSearch, MatchNamespaceResources, YieldNamespaceResource, YieldNamespaceRepresentation, YieldNamespaceDelegate, YieldNamespaceCloneToken, YieldNamespaceFromToken, YieldNamespaceCreateFromToken, YieldNamespaceClone, BeckonNamespaceAttention, BeckonNamespaceClick, BeckonNamespaceOpenResource, BeckonNamespaceSparkleAll, BeckonNamespaceHover, BeckonNamespaceSparkle, JobNamespaceQueued, JobNamespaceProgress, JobNamespaceComplete, JobNamespaceFail, JobNamespaceConclude, JobNamespaceAnnounce, JobNamespaceStatus, JobNamespacePollUntilComplete, JobNamespaceList, JobNamespaceCancel, JobNamespaceClaim, AuthNamespaceMe, AuthNamespaceMediaToken, AuthNamespaceProtectedResourceMetadata, SystemNamespaceHealthCheck, SystemNamespaceStatus) where
+module Xynolog.Internal.Generated.Namespaces (FrameNamespaceAddEntityType, FrameNamespaceAddEntityTypes, FrameNamespaceAddTagSchema, BrowseNamespaceResource, BrowseNamespaceResources, BrowseNamespaceAnnotations, BrowseNamespaceAnnotation, BrowseNamespaceConversations, BrowseNamespaceConversation, BrowseNamespaceConversationRun, BrowseNamespaceEntityTypes, BrowseNamespaceTagSchemas, BrowseNamespaceEngines, BrowseNamespaceEvents, BrowseNamespaceResourceContent, BrowseNamespaceResourceGraph, BrowseNamespaceResourceAnchoredText, BrowseNamespaceResourceRepresentation, BrowseNamespaceResourceRepresentationStream, BrowseNamespaceResourceEvents, BrowseNamespaceAnnotationHistory, BrowseNamespaceFiles, BrowseNamespaceKb, BrowseNamespaceClick, BrowseNamespaceOpenResource, BrowseNamespaceResourceViewed, MarkNamespaceAnnotation, MarkNamespaceDelete, MarkNamespaceArchive, MarkNamespaceUnarchive, MarkNamespaceUpdateEntityTypes, MarkNamespaceNameConversation, MarkNamespaceDelegate, MarkNamespaceRequest, MarkNamespaceSubmit, MarkNamespaceReportDeleteError, BindNamespaceBody, BindNamespaceInitiate, BindNamespaceReportBodyError, GatherNamespaceAnnotation, GatherNamespaceResource, GatherNamespaceReferencedBy, MatchNamespaceSearch, MatchNamespaceRequestSearch, MatchNamespaceResources, YieldNamespaceResource, YieldNamespaceRepresentation, YieldNamespaceMessage, YieldNamespaceTurn, YieldNamespaceGivenText, YieldNamespaceDelegate, YieldNamespaceCloneToken, YieldNamespaceFromToken, YieldNamespaceCreateFromToken, YieldNamespaceClone, BeckonNamespaceAttention, BeckonNamespaceClick, BeckonNamespaceOpenResource, BeckonNamespaceSparkleAll, BeckonNamespaceHover, BeckonNamespaceSparkle, JobNamespaceQueued, JobNamespaceProgress, JobNamespaceComplete, JobNamespaceFail, JobNamespaceConclude, JobNamespaceAnnounce, JobNamespaceStatus, JobNamespacePollUntilComplete, JobNamespaceList, JobNamespaceCancel, JobNamespaceClaim, ConversationNamespaceStartRun, ConversationNamespaceCallTools, ConversationNamespaceReturnTool, ConversationNamespaceEndRun, AuthNamespaceMe, AuthNamespaceMediaToken, AuthNamespaceProtectedResourceMetadata, SystemNamespaceHealthCheck, SystemNamespaceStatus) where
 
 import Control.Concurrent.STM (STM)
 import Data.Text (Text)
@@ -8,7 +8,7 @@ import Streaming (Of, Stream)
 import Xynolog.Internal.Bus (Heard)
 import Xynolog.Internal.Cache (Query)
 import Xynolog.Internal.Running (Running)
-import Xynolog.Types (AddRepresentationResponse, AnchorRect, AnchoredTextAnswer, Annotation, AnnotationId, AnnotationSelector, AttributedEvent, BindBodyOperation, BindInitiateCommand, BrowseDirectoryRequestSort, BrowseDirectoryResultResponse, BrowseResourcesRequest, ClaimOptions, CloneResourceWithTokenResponse, CreateAnnotationRequest, CreateFromTokenOptions, CreateResourceResponse, EnginesWithLimits, GatherAnnotationComplete, GatherAnnotationOptions, GatherResourceOptions, GatheredContext, GenerationJobParams, GetAnnotationHistoryResponse, GetReferencedByResponse, GetResourceResponse, HealthResponse, Instrument, Job, JobAnnouncement, JobCompleteCommand, JobConclusion, JobEvent, JobFailCommand, JobId, JobListRequest, JobListResponse, JobPollOptions, JobQueuedEvent, JobReportProgressCommand, KbDescription, ListResourcesResponse, MarkCreateOkResponse, MarkJobCompleteCommand, MarkJobParams, MarkSubmitEvent, MatchResourcesResponse, MatchSearchOptions, MatchSearchRequest, MatchSearchResult, MediaTokenResponse, Motivation, ProtectedResourceMetadata, PutBinaryRequest, PutRepresentationRequest, ReferencedByFilters, ResourceDescriptor, ResourceErrorEvent, ResourceId, ResourceRepresentation, ResourceRepresentationStream, ResourceSearchFilters, StatusResponse, TagSchema, UploadProgress, UserResponse, YieldJobCompleteCommand)
+import Xynolog.Types (AddRepresentationResponse, AnchorRect, AnchoredTextAnswer, Annotation, AnnotationId, AnnotationSelector, AttributedEvent, BindBodyOperation, BindInitiateCommand, BrowseConversationsRequest, BrowseDirectoryRequestSort, BrowseDirectoryResultResponse, BrowseResourcesRequest, CallId, ClaimOptions, CloneResourceWithTokenResponse, Conversation, ConversationId, ConversationRunDetail, CreateAnnotationRequest, CreateFromTokenOptions, CreateResourceResponse, EnginesWithLimits, GatherAnnotationComplete, GatherAnnotationOptions, GatherResourceOptions, GatheredContext, GenerationJobParams, GetAnnotationHistoryResponse, GetReferencedByResponse, GetResourceResponse, HealthResponse, Instrument, Job, JobAnnouncement, JobCompleteCommand, JobConclusion, JobEvent, JobFailCommand, JobId, JobListRequest, JobListResponse, JobPollOptions, JobQueuedEvent, JobReportProgressCommand, KbDescription, ListConversationsResponse, ListResourcesResponse, MarkCreateOkResponse, MarkJobCompleteCommand, MarkJobParams, MarkSubmitEvent, MatchResourcesResponse, MatchSearchOptions, MatchSearchRequest, MatchSearchResult, MediaTokenResponse, Motivation, ProtectedResourceMetadata, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ReferencedByFilters, ResourceDescriptor, ResourceErrorEvent, ResourceId, ResourceRepresentation, ResourceRepresentationStream, ResourceSearchFilters, RunEnd, RunId, StatusResponse, TagSchema, ToolCall, ToolCallOutcome, TurnId, UploadProgress, UserResponse, YieldJobCompleteCommand)
 import Xynolog.Worker (Claims)
 
 type FrameNamespaceAddEntityType = Text -> Maybe [Instrument] -> IO Bool
@@ -24,6 +24,12 @@ type BrowseNamespaceResources = Maybe BrowseResourcesRequest -> Query ListResour
 type BrowseNamespaceAnnotations = ResourceId -> Query [Annotation]
 
 type BrowseNamespaceAnnotation = ResourceId -> AnnotationId -> Query Annotation
+
+type BrowseNamespaceConversations = Maybe BrowseConversationsRequest -> Query ListConversationsResponse
+
+type BrowseNamespaceConversation = ConversationId -> Query Conversation
+
+type BrowseNamespaceConversationRun = ConversationId -> RunId -> Query ConversationRunDetail
 
 type BrowseNamespaceEntityTypes = Query [Text]
 
@@ -67,6 +73,8 @@ type MarkNamespaceUnarchive = ResourceId -> Maybe [Instrument] -> IO ()
 
 type MarkNamespaceUpdateEntityTypes = ResourceId -> [Text] -> [Text] -> Maybe [Instrument] -> IO ()
 
+type MarkNamespaceNameConversation = ConversationId -> Text -> Maybe [Instrument] -> IO ()
+
 type MarkNamespaceDelegate = ResourceId -> MarkJobParams -> IO (Running (JobEvent MarkJobCompleteCommand) MarkJobCompleteCommand)
 
 type MarkNamespaceRequest = ResourceId -> AnnotationSelector -> Motivation -> STM ()
@@ -96,6 +104,12 @@ type MatchNamespaceResources = Text -> Maybe ResourceSearchFilters -> Query Matc
 type YieldNamespaceResource = PutBinaryRequest -> IO (Running UploadProgress CreateResourceResponse)
 
 type YieldNamespaceRepresentation = ResourceId -> PutRepresentationRequest -> IO (Running UploadProgress AddRepresentationResponse)
+
+type YieldNamespaceMessage = ConversationId -> TurnId -> PutMessageRequest -> IO (Running UploadProgress CreateResourceResponse)
+
+type YieldNamespaceTurn = ConversationId -> TurnId -> ResourceId -> Maybe TurnId -> Maybe RunId -> Maybe [Instrument] -> IO ()
+
+type YieldNamespaceGivenText = PutGivenTextRequest -> IO (Running UploadProgress CreateResourceResponse)
 
 type YieldNamespaceDelegate = GenerationJobParams -> Maybe Integer -> IO (Running (JobEvent YieldJobCompleteCommand) YieldJobCompleteCommand)
 
@@ -140,6 +154,14 @@ type JobNamespaceList = JobListRequest -> IO JobListResponse
 type JobNamespaceCancel = JobId -> IO Bool
 
 type JobNamespaceClaim = ClaimOptions -> IO Claims
+
+type ConversationNamespaceStartRun = ConversationId -> RunId -> TurnId -> TurnId -> [ResourceId] -> Maybe TurnId -> Maybe [Instrument] -> IO ()
+
+type ConversationNamespaceCallTools = ConversationId -> RunId -> [ToolCall] -> Maybe Text -> Maybe [Instrument] -> IO ()
+
+type ConversationNamespaceReturnTool = ConversationId -> RunId -> CallId -> ToolCallOutcome -> Text -> Maybe [Instrument] -> IO ()
+
+type ConversationNamespaceEndRun = ConversationId -> RunId -> RunEnd -> Maybe Text -> Maybe [Instrument] -> IO ()
 
 type AuthNamespaceMe = IO UserResponse
 

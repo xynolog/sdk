@@ -377,6 +377,18 @@ export interface components {
      * one is made is no part of the rule.
      */
     AnnotationId: string & { readonly __brand: 'AnnotationId' };
+    /** An annotation elsewhere that refers to a resource. */
+    AnnotationReference: {
+      kind: 'annotation';
+      /** Reference annotation ID */
+      id: components['schemas']['AnnotationId'];
+      /**
+       * Name of the resource containing the reference. Absent where no
+       * description of that resource is held, and where its name is empty.
+       */
+      resourceName?: string;
+      target: AnnotationReferenceTarget;
+    };
     /** Payload for mark:removed domain event */
     AnnotationRemovedPayload: {
       annotationId: components['schemas']['AnnotationId'];
@@ -520,11 +532,12 @@ export interface components {
     };
     /**
      * What a stream of the record is called, by what it is of: `resources/` and
-     * a resource's id, `vocabulary`, or `principals/` and the DID of a person
-     * or an agent, as it is spelled. `xyno:`, the knowledge base's DID, `/` and
-     * this name are the link to what the stream is of. Its pattern is `streams`
-     * in definitions/tables/archivist/layout.ml: each kind's `name`, its id's
-     * own pattern in place of the id.
+     * a resource's id, `vocabulary`, `principals/` and the DID of a person or
+     * an agent, as it is spelled, or `conversations/` and a conversation's id.
+     * `xyno:`, the knowledge base's DID, `/` and this name are the link to what
+     * the stream is of. Its pattern is `streams` in
+     * definitions/tables/archivist/layout.ml: each kind's `name`, its id's own
+     * pattern in place of the id.
      */
     ArchivistStreamName: string & { readonly __brand: 'ArchivistStreamName' };
     /**
@@ -778,6 +791,27 @@ export interface components {
       anchorRect?: components['schemas']['AnchorRect'];
     };
     /**
+     * Request for a page of the knowledge base's conversations, the one with
+     * the latest turn first.
+     */
+    BrowseConversationsRequest: {
+      /**
+       * Which conversations to list. Absent for all of them. One the knowledge
+       * base does not hold is left out.
+       */
+      conversationIds?: components['schemas']['ConversationId'][];
+      /**
+       * How many of the conversations are passed over before the page begins.
+       */
+      offset?: number;
+      /** The most conversations a page has. */
+      limit?: number;
+    };
+    /** Result of browsing conversations */
+    BrowseConversationsResult: {
+      response: components['schemas']['ListConversationsResponse'];
+    };
+    /**
      * The payload of `browse:directory-failed`: a CommandError that names the
      * directory that could not be read.
      */
@@ -922,6 +956,12 @@ export interface components {
     BrowseResourcesRequest: {
       archived?: boolean;
       entityType?: string;
+      /**
+       * True for the resources that were made for a conversation alone, its
+       * messages and the texts models were given, and false for all the others.
+       * Absent for every resource.
+       */
+      madeForConversation?: boolean;
       /**
        * How many of the resources the filters admit are passed over before the
        * page begins.
@@ -1126,6 +1166,13 @@ export interface components {
        */
       clientId: string;
     };
+    /**
+     * The id of a tool call, which is its own within its run. 1 to 128 of the
+     * letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever records the
+     * call chooses it. A model's own id for a call may be one, where it is of
+     * this form.
+     */
+    CallId: string & { readonly __brand: 'CallId' };
     /**
      * The client gives up on one of its requests. The launcher answers that
      * request with control.cancelled, unless it has answered it already; a
@@ -1621,6 +1668,288 @@ export interface components {
      * notifications leave on its stdout (LAUNCHER-CONTROL.md F1).
      */
     ControlSender: 'client' | 'launcher';
+    /**
+     * A conversation, as its log adds it up: its turns, and the runs of a model
+     * over it with how each stands. The words of its messages are their
+     * resources', and what a run called is in ConversationRunDetail.
+     */
+    Conversation: {
+      conversationId: components['schemas']['ConversationId'];
+      /**
+       * What to call the conversation: the name it was given, or else the name
+       * of its first turn's message.
+       */
+      title: string;
+      /** The name it was given last. Absent when it was given none. */
+      name?: string;
+      /**
+       * Its turns, in the order they were recorded. Each says which it comes
+       * after, so two that come after one turn are two branches.
+       */
+      turns: components['schemas']['ConversationTurn'][];
+      /** Its runs, in the order they were started. */
+      runs: components['schemas']['ConversationRun'][];
+    };
+    /**
+     * Bus command to record the tool calls a model made at once. It is sent
+     * before any of them is run, and a call whose recording is refused is not
+     * made.
+     */
+    ConversationCallToolsCommand: {
+      conversationId: components['schemas']['ConversationId'];
+      runId: components['schemas']['RunId'];
+      /**
+       * What the model said beside its calls, in its own words. Absent when it
+       * said nothing.
+       */
+      said?: string;
+      /** Each call, in the order the model made them. */
+      calls: components['schemas']['ToolCall'][];
+      /**
+       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
+       * not set this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
+    };
+    /**
+     * Bus command to record that a run ended without an answer. An application
+     * that starts again sends one for each run it left open.
+     */
+    ConversationEndRunCommand: {
+      conversationId: components['schemas']['ConversationId'];
+      runId: components['schemas']['RunId'];
+      outcome: components['schemas']['RunEnd'];
+      /**
+       * Why, in words: a failure's message, or what cut the run off. Absent
+       * when there is nothing to say.
+       */
+      reason?: string;
+      /**
+       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
+       * not set this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
+    };
+    /**
+     * A conversation's id: a name, never a path. 1 to 128 of the letters
+     * `a`–`z`, the digits, `_` and `-`. It names the folder the conversation is
+     * kept in, and has no capital, since a file system may ignore case: two ids
+     * that differed in nothing else would name one folder. Whoever begins a
+     * conversation chooses it, and another conversation of the knowledge base
+     * has another.
+     */
+    ConversationId: string & { readonly __brand: 'ConversationId' };
+    /**
+     * Payload for mark:conversation-named domain event: a conversation was
+     * given a name, in place of any it had.
+     */
+    ConversationNamedPayload: {
+      conversationId: components['schemas']['ConversationId'];
+      /** What the conversation is called. */
+      name: string;
+    };
+    /**
+     * A conversation that refers to a resource: the resource is the message of
+     * one of its turns, or a text a model was given in it. It is one entry,
+     * however many of its turns and runs refer to the resource.
+     */
+    ConversationReference: {
+      kind: 'conversation';
+      conversationId: components['schemas']['ConversationId'];
+      /**
+       * What to call the conversation, as Conversation's `title` is. Absent
+       * where the Archivist did not say.
+       */
+      title?: string;
+    };
+    /**
+     * Bus command to record what became of one tool call, and what the model is
+     * told of it.
+     */
+    ConversationReturnToolCommand: {
+      conversationId: components['schemas']['ConversationId'];
+      runId: components['schemas']['RunId'];
+      callId: components['schemas']['CallId'];
+      outcome: components['schemas']['ToolCallOutcome'];
+      /**
+       * What the model was told of it, word for word: the tool's result, its
+       * failure, or that the person declined.
+       */
+      told: string;
+      /**
+       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
+       * not set this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
+    };
+    /**
+     * A run of a model over a conversation, as the conversation's log recorded
+     * it: what it was given, and how it stands. Its calls are in
+     * ConversationRunDetail.
+     */
+    ConversationRun: {
+      runId: components['schemas']['RunId'];
+      /** The turn the run answers. */
+      answersTurnId: components['schemas']['TurnId'];
+      /**
+       * Each text the model was given beside the conversation, its instructions
+       * and its tool definitions, in the order it was given them. Empty when it
+       * was given none.
+       */
+      given: components['schemas']['ResourceAtChecksum'][];
+      /**
+       * The oldest turn whose message the model was shown: a turn on the way
+       * back from the one it answers, or that one.
+       */
+      shownFromTurnId: components['schemas']['TurnId'];
+      /**
+       * The oldest turn from which on the model was also shown the tool calls
+       * and results of the runs that made the messages it was shown. Absent
+       * when it was shown none.
+       */
+      callsShownFromTurnId?: components['schemas']['TurnId'];
+      /** Who started the run: the event's `userId`. */
+      by: components['schemas']['Agent'];
+      /**
+       * What they ran, by their own account: the model and its settings, and
+       * the application. Absent when they said nothing.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      /** When the run's start was recorded. */
+      started: string;
+      state: components['schemas']['ConversationRunState'];
+      /**
+       * When what ended the run was recorded: its turn, or its end. Absent
+       * while it is open.
+       */
+      ended?: string;
+      /**
+       * Why, in words: a failure's message, or what cut the run off. Absent
+       * when there is nothing to say.
+       */
+      reason?: string;
+    };
+    /** A run of a model over a conversation, with each tool it called. */
+    ConversationRunDetail: {
+      conversationId: components['schemas']['ConversationId'];
+      run: components['schemas']['ConversationRun'];
+      /** Each time the model called tools, in order. */
+      steps: components['schemas']['ToolCallsMade'][];
+    };
+    /**
+     * How a run stands: `answered`, once a turn has its answer; `failed` or
+     * `stopped`, as it was ended; and `open` until then. An open run is under
+     * way, or was cut off, and nothing in the record tells the two apart.
+     */
+    ConversationRunState: 'open' | 'answered' | 'failed' | 'stopped';
+    /**
+     * Bus command to record that a model is being given a conversation to
+     * answer. It is sent before the model is asked.
+     */
+    ConversationStartRunCommand: {
+      conversationId: components['schemas']['ConversationId'];
+      runId: components['schemas']['RunId'];
+      /** The turn the run answers. */
+      answersTurnId: components['schemas']['TurnId'];
+      /**
+       * Each text the model is given beside the conversation, by the resource
+       * that holds it, in the order it is given them: one that `POST
+       * /given-texts` made. Empty when it is given none.
+       */
+      givenResourceIds: components['schemas']['ResourceId'][];
+      /**
+       * The oldest turn whose message the model was shown: a turn on the way
+       * back from the one it answers, or that one.
+       */
+      shownFromTurnId: components['schemas']['TurnId'];
+      /**
+       * The oldest turn from which on the model was also shown the tool calls
+       * and results of the runs that made the messages it was shown. Absent
+       * when it was shown none.
+       */
+      callsShownFromTurnId?: components['schemas']['TurnId'];
+      /**
+       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
+       * not set this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
+    };
+    /** A conversation, as a list of them shows it. */
+    ConversationSummary: {
+      conversationId: components['schemas']['ConversationId'];
+      /**
+       * What to call the conversation: the name it was given, or else the name
+       * of its first turn's message.
+       */
+      title: string;
+      /** When its first turn was recorded. */
+      began: string;
+      /**
+       * When its latest turn was recorded. Neither a run nor a new name moves
+       * it.
+       */
+      lastAddedTo: string;
+      /**
+       * Who has written in it: whoever added a turn, each once, in the order of
+       * their first.
+       */
+      writers: components['schemas']['Agent'][];
+    };
+    /** A turn of a conversation, as its log recorded it. */
+    ConversationTurn: {
+      turnId: components['schemas']['TurnId'];
+      /**
+       * The turn this one comes after. Absent for a turn that comes after none:
+       * the conversation's first, or a second beginning of it.
+       */
+      priorTurnId?: components['schemas']['TurnId'];
+      /**
+       * The resource that is the turn's message, and the content it then had.
+       */
+      message: components['schemas']['ResourceAtChecksum'];
+      /**
+       * The run of a model that made the message. The turn ends it. Absent when
+       * no run did.
+       */
+      runId?: components['schemas']['RunId'];
+      /** Who added the turn: the event's `userId`. */
+      by: components['schemas']['Agent'];
+      /**
+       * What they added it with, by their own account. Absent when they said
+       * nothing.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      /** When the turn was recorded. */
+      added: string;
+    };
     CreateAnnotationRequest: {
       motivation: components['schemas']['Motivation'];
       target: components['schemas']['AnnotationTarget'];
@@ -2151,14 +2480,16 @@ export interface components {
       streamDrops: number;
     };
     /**
-     * W3C Web Annotation FragmentSelector for media fragment identifiers (RFC
-     * 3778 for PDFs)
+     * W3C Web Annotation FragmentSelector: a part of a PDF, named by an RFC
+     * 3778 fragment, or of audio or video, named by a Media Fragments one. The
+     * resource's media type says which of the two its value is read as, whether
+     * or not `conformsTo` does.
      */
     FragmentSelector: {
       type: 'FragmentSelector';
       /**
-       * Media fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for
-       * PDF)
+       * The fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of
+       * a PDF, 't=12.5,17' of audio or video)
        */
       value: string;
       /** URI identifying the fragment syntax specification */
@@ -2320,22 +2651,24 @@ export interface components {
      */
     GatherFailed: components['schemas']['CommandError'] & GatherFailedValue;
     /**
-     * Request for a page of the annotations elsewhere that refer to a resource.
-     * The Librarian answers from the graph.
+     * Request for a page of the annotations elsewhere, and the conversations,
+     * that refer to a resource. The Librarian answers from the graph.
      */
     GatherReferencedByRequest: {
       resourceId: components['schemas']['ResourceId'];
       /**
-       * The one motivation the annotations answered have. Every annotation that
-       * refers to the resource is answered where none is stated.
+       * The one motivation the annotations answered have. A conversation has
+       * none, so where one is stated annotations alone are answered. Where none
+       * is, every annotation and every conversation that refers to the resource
+       * is.
        */
       motivation?: components['schemas']['Motivation'];
       /**
-       * How many of the annotations that refer to the resource are passed over
-       * before the page begins.
+       * How many of what refers to the resource are passed over before the page
+       * begins.
        */
       offset?: number;
-      /** The most annotations a page has. */
+      /** The most entries a page has. */
       limit?: number;
     };
     /** A page of the annotations elsewhere that refer to a resource */
@@ -2554,31 +2887,25 @@ export interface components {
       total: number;
       resourceId: components['schemas']['ResourceId'];
     };
-    /** One page of the annotations elsewhere that refer to a resource. */
+    /**
+     * One page of the annotations elsewhere, and the conversations, that refer
+     * to a resource.
+     */
     GetReferencedByResponse: {
-      referencedBy: components['schemas']['GetReferencedByResponseReferencedByItem'][];
+      referencedBy: components['schemas']['IncomingReference'][];
       /**
-       * How many annotations refer to the resource in all, of the motivation
-       * the request states where it states one, and not only on this page.
+       * How many annotations and conversations refer to the resource in all, or
+       * annotations alone, of the motivation the request states, where it
+       * states one, and not only on this page.
        */
       total: number;
       /**
-       * How many of the annotations that refer to the resource were passed over
-       * before this page, as the request stated.
+       * How many of what refers to the resource were passed over before this
+       * page, as the request stated.
        */
       offset: number;
       /** The limit the page was made with. */
       limit: number;
-    };
-    GetReferencedByResponseReferencedByItem: {
-      /** Reference annotation ID */
-      id: components['schemas']['AnnotationId'];
-      /**
-       * Name of the resource containing the reference. Absent where no
-       * description of that resource is held, and where its name is empty.
-       */
-      resourceName?: string;
-      target: GetReferencedByResponseReferencedByItemTarget;
     };
     GetResourceByTokenResponse: {
       sourceResource: components['schemas']['ResourceDescriptor'];
@@ -2595,6 +2922,28 @@ export interface components {
     };
     GetTagSchemasResponse: {
       tagSchemas: components['schemas']['TagSchema'][];
+    };
+    /**
+     * Which text a model is given beside a conversation: its `instructions`, or
+     * its `tool-definitions`. Each is what the text's resource was made as.
+     */
+    GivenTextKind: 'instructions' | 'tool-definitions';
+    /**
+     * The multipart upload of a text a model is given beside a conversation:
+     * its instructions, or the definitions of its tools. A client sends it to
+     * the gateway's `POST /given-texts`, which forwards it untouched to the
+     * Archivist's route of the same path. The same text is one resource,
+     * whoever sends it and for whichever conversation, so an upload says
+     * nothing else of it.
+     */
+    GivenTextUpload: {
+      madeAs: components['schemas']['GivenTextKind'];
+      /**
+       * The text, in UTF-8. Tool definitions are JSON, spelled in any way: the
+       * knowledge base keeps them as canonical JSON, so that the same tools are
+       * the same text.
+       */
+      file: components['schemas']['Binary'];
     };
     /**
      * An annotation's graph presence. The node IS the annotation as the graph
@@ -2804,6 +3153,13 @@ export interface components {
      * `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
      */
     Image: string & { readonly __brand: 'Image' };
+    /**
+     * What refers to a resource from elsewhere: an annotation, or a
+     * conversation. Tell them apart by `kind`.
+     */
+    IncomingReference:
+      | components['schemas']['AnnotationReference']
+      | components['schemas']['ConversationReference'];
     /**
      * The engines a machine uses for a knowledge base: the providers it
      * reaches, and the provider and model each job and each Librarian actor is
@@ -4273,6 +4629,23 @@ export interface components {
       /** The language of the resource being read. BCP 47. */
       sourceLanguage?: string;
     };
+    /** One page of the knowledge base's conversations. */
+    ListConversationsResponse: {
+      /**
+       * The conversation with the latest turn first, and by id where two were
+       * added to at one moment.
+       */
+      conversations: components['schemas']['ConversationSummary'][];
+      /**
+       * How many conversations the request asks for in all, and not only on
+       * this page.
+       */
+      total: number;
+      /** How many were passed over before this page, as the request stated. */
+      offset: number;
+      /** The limit the page was made with. */
+      limit: number;
+    };
     ListResourcesResponse: {
       resources: components['schemas']['ResourceDescriptor'][];
       total: number;
@@ -4422,6 +4795,14 @@ export interface components {
       /** The roles whose containers were followed. */
       services: components['schemas']['ServiceRole'][];
     };
+    /**
+     * What a resource was made as, when it was made for a conversation: a
+     * `message` of one, or a text a model was given, its `instructions` or its
+     * `tool-definitions`. It is the Archivist's word, written when the resource
+     * is made, and names no conversation: which one points to the resource is
+     * in the conversation's own log.
+     */
+    MadeAs: 'message' | 'instructions' | 'tool-definitions';
     /** Bus command to archive a resource. */
     MarkArchiveCommand: {
       /**
@@ -4677,6 +5058,24 @@ export interface components {
     MarkJobResult:
       | components['schemas']['MarkJobDone']
       | components['schemas']['JobDeclined'];
+    /** Bus command to name a conversation, in place of any name it has. */
+    MarkNameConversationCommand: {
+      conversationId: components['schemas']['ConversationId'];
+      /** What the conversation is called. */
+      name: string;
+      /**
+       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
+       * not set this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
+    };
     /** Emitted when the user requests a new mark (annotation) on a resource */
     MarkRequestedEvent: {
       /**
@@ -4906,6 +5305,42 @@ export interface components {
      */
     MemoryVectorsConfig: {
       type: 'memory';
+    };
+    /**
+     * The multipart upload of a turn with its message. A client sends it to the
+     * gateway's `PUT /conversations/{conversationId}/turns/{turnId}`, which
+     * forwards it untouched to the Archivist's route of the same path. The
+     * Archivist makes the message a resource, chooses where its file goes, and
+     * adds the turn. The two ids of the path name the turn, so an upload sent
+     * again under them is the same one.
+     */
+    MessageUpload: {
+      /**
+       * The message's name, as its resource has it. The first turn's is the
+       * conversation's title until the conversation is named.
+       */
+      name: string;
+      /** The message's bytes, as the part carries them. */
+      file: components['schemas']['Binary'];
+      /** Media type of the message (e.g. text/markdown) */
+      format: string;
+      /**
+       * The turn this one comes after. Absent for a turn that comes after none:
+       * the conversation's first, or a second beginning of it.
+       */
+      priorTurnId?: components['schemas']['TurnId'];
+      /**
+       * The run of a model that made the message. The turn ends it. Absent when
+       * no run did.
+       */
+      runId?: components['schemas']['RunId'];
+      /**
+       * What the message was written with, when the uploader says: a
+       * JSON-stringified array of Instrument, never empty. The knowledge base
+       * records it on the event that makes the resource and on the one that
+       * adds the turn, as the uploader's own word.
+       */
+      instrument?: string;
     };
     /**
      * What names a document, as Kubernetes names an object. Documents refer to
@@ -5427,6 +5862,15 @@ export interface components {
     ResourceArchivedPayload: {
       reason?: string;
     };
+    /**
+     * A resource, and the content it had when it was pointed to: the checksum
+     * of its display, as the Archivist read it from its record.
+     */
+    ResourceAtChecksum: {
+      resourceId: components['schemas']['ResourceId'];
+      /** SHA-256 of the content */
+      contentChecksum: string;
+    };
     /** Payload for yield:cloned domain event */
     ResourceClonedPayload: {
       name: string;
@@ -5495,6 +5939,12 @@ export interface components {
        * when the create stated none.
        */
       originatedFrom?: components['schemas']['ResourceOrigin'];
+      /**
+       * What this resource was made as, when it was made for a conversation.
+       * The Archivist's own word, of an upload that only it may make one by: no
+       * other command or upload carries it. Absent for any other resource.
+       */
+      madeAs?: components['schemas']['MadeAs'];
       /**
        * Who made this resource: the verified emitter of the create, a person or
        * software alike. Set by the knowledge base at write time, never sent by
@@ -5585,6 +6035,13 @@ export interface components {
       entityTypes?: string[];
       /** Application-specific: Whether this resource is a draft */
       isDraft?: boolean;
+      /**
+       * What the resource was made as, when it was made for a conversation, as
+       * its `yield:created` records it. Absent for any other: a clone of a
+       * message is a document of its own, and a document a turn points to stays
+       * one.
+       */
+      madeAs?: components['schemas']['MadeAs'];
       /** Application-specific: ID of annotation that triggered generation */
       sourceAnnotationId?: components['schemas']['AnnotationId'];
       /** Application-specific: ID of source resource for clones/derivatives */
@@ -5876,6 +6333,31 @@ export interface components {
       warnings?: string[];
     };
     /**
+     * How a run ended without an answer: it `failed`, or somebody `stopped` it.
+     * A run that answers is ended by its turn.
+     */
+    RunEnd: 'failed' | 'stopped';
+    /**
+     * Payload for conversation:run-ended domain event: a run ended without an
+     * answer.
+     */
+    RunEndedPayload: {
+      conversationId: components['schemas']['ConversationId'];
+      runId: components['schemas']['RunId'];
+      outcome: components['schemas']['RunEnd'];
+      /**
+       * Why, in words: a failure's message, or what cut the run off. Absent
+       * when there is nothing to say.
+       */
+      reason?: string;
+    };
+    /**
+     * The id of a run of a model, which is its own within its conversation. 1
+     * to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`.
+     * Whoever starts the run chooses it.
+     */
+    RunId: string & { readonly __brand: 'RunId' };
+    /**
      * A run's instance, by the name its caller gave it: unique among the
      * target's instances that run on this machine. A second dispatcher beside
      * the first is another instance. The launcher names the instance's
@@ -5895,6 +6377,35 @@ export interface components {
       | 'smelter'
       | 'weaver'
       | 'worker';
+    /**
+     * Payload for conversation:run-started domain event: a model was given a
+     * conversation to answer. With the texts it was given, the turns from the
+     * oldest it was shown to the one it answers, and the calls and results of
+     * their runs, what it read can be put together again.
+     */
+    RunStartedPayload: {
+      conversationId: components['schemas']['ConversationId'];
+      runId: components['schemas']['RunId'];
+      /** The turn the run answers. */
+      answersTurnId: components['schemas']['TurnId'];
+      /**
+       * Each text the model was given beside the conversation, its instructions
+       * and its tool definitions, in the order it was given them. Empty when it
+       * was given none.
+       */
+      given: components['schemas']['ResourceAtChecksum'][];
+      /**
+       * The oldest turn whose message the model was shown: a turn on the way
+       * back from the one it answers, or that one.
+       */
+      shownFromTurnId: components['schemas']['TurnId'];
+      /**
+       * The oldest turn from which on the model was also shown the tool calls
+       * and results of the runs that made the messages it was shown. Absent
+       * when it was shown none.
+       */
+      callsShownFromTurnId?: components['schemas']['TurnId'];
+    };
     /**
      * Who runs a daemon: the launcher, from `image` with `resources`, or
      * somebody else, reached at `external`. Exactly one of the two.
@@ -7039,6 +7550,7 @@ export interface components {
       | 'audio/webm'
       | 'audio/aac'
       | 'audio/flac'
+      | 'audio/mp4'
       | 'text/javascript'
       | 'application/javascript'
       | 'text/x-typescript'
@@ -7185,6 +7697,116 @@ export interface components {
       language?: string;
     };
     /**
+     * A value within a tool call's arguments: any JSON, with no member, at any
+     * depth, under a name a credential goes by.
+     */
+    ToolArgument: unknown & { readonly __brand: 'ToolArgument' };
+    /**
+     * A tool call's arguments, by name, as the model gave them, in no model
+     * API's shape. A member under a name a credential goes by is refused,
+     * however deep in them it is; a credential under any other name is recorded
+     * as any argument is.
+     */
+    ToolArguments: { [key: string]: components['schemas']['ToolArgument'] } & {
+      readonly __brand: 'ToolArguments';
+    };
+    /** A model's call of a tool: which tool, and with what. */
+    ToolCall: {
+      callId: components['schemas']['CallId'];
+      /** The tool's name, as the model was given it. */
+      tool: string;
+      arguments: components['schemas']['ToolArguments'];
+    };
+    /** A tool call of a run, with what became of it. */
+    ToolCallMade: {
+      callId: components['schemas']['CallId'];
+      /** The tool's name, as the model was given it. */
+      tool: string;
+      arguments: components['schemas']['ToolArguments'];
+      /**
+       * What became of it. Absent until that is recorded: the call was cut off,
+       * or is under way.
+       */
+      result?: components['schemas']['ToolCallResult'];
+    };
+    /**
+     * What became of a tool call: the tool `returned`, it `failed`, or the
+     * person `declined` the call, so that it was never made.
+     */
+    ToolCallOutcome: 'returned' | 'failed' | 'declined';
+    /**
+     * What became of a tool call, and what the model was told, as the
+     * conversation's log recorded it.
+     */
+    ToolCallResult: {
+      outcome: components['schemas']['ToolCallOutcome'];
+      /**
+       * What the model was told of it, word for word: the tool's result, its
+       * failure, or that the person declined.
+       */
+      told: string;
+      /** Who recorded it: the event's `userId`. */
+      by: components['schemas']['Agent'];
+      /**
+       * What they recorded it with, by their own account: the application, or
+       * the program that ran the tool. Absent when they said nothing.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      /** When it was recorded. */
+      returned: string;
+    };
+    /**
+     * The tools a model called at once in a run, and what it said beside them.
+     */
+    ToolCallsMade: {
+      /**
+       * What the model said beside its calls, in its own words. Absent when it
+       * said nothing.
+       */
+      said?: string;
+      /** Each call, in the order the model made them. */
+      calls: components['schemas']['ToolCallMade'][];
+      /** Who recorded the calls: the event's `userId`. */
+      by: components['schemas']['Agent'];
+      /**
+       * What the calls were made with, by their own account. Absent when they
+       * said nothing.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      /** When the calls were recorded, before any was run. */
+      called: string;
+    };
+    /**
+     * Payload for conversation:tool-returned domain event: what became of one
+     * tool call, and what the model was told.
+     */
+    ToolReturnedPayload: {
+      conversationId: components['schemas']['ConversationId'];
+      runId: components['schemas']['RunId'];
+      callId: components['schemas']['CallId'];
+      outcome: components['schemas']['ToolCallOutcome'];
+      /**
+       * What the model was told of it, word for word: the tool's result, its
+       * failure, or that the person declined.
+       */
+      told: string;
+    };
+    /**
+     * Payload for conversation:tools-called domain event: a model called tools,
+     * all at once. It is recorded before any of them is run.
+     */
+    ToolsCalledPayload: {
+      conversationId: components['schemas']['ConversationId'];
+      runId: components['schemas']['RunId'];
+      /**
+       * What the model said beside its calls, in its own words. Absent when it
+       * said nothing.
+       */
+      said?: string;
+      /** Each call, in the order the model made them. */
+      calls: components['schemas']['ToolCall'][];
+    };
+    /**
      * A W3C trace context, as a relayed frame's trace field carries it
      * (definitions/tables/bus/registry.ml `trace`) and a held job states it as
      * its `trace`: the trace a frame was sent under, so its reader's work is
@@ -7196,6 +7818,34 @@ export interface components {
       /** W3C `tracestate`, when the trace has one. */
       tracestate?: string;
     };
+    /**
+     * Payload for yield:turn-added domain event: a message joined a
+     * conversation.
+     */
+    TurnAddedPayload: {
+      conversationId: components['schemas']['ConversationId'];
+      turnId: components['schemas']['TurnId'];
+      /**
+       * The turn this one comes after. Absent for a turn that comes after none:
+       * the conversation's first, or a second beginning of it.
+       */
+      priorTurnId?: components['schemas']['TurnId'];
+      /**
+       * The resource that is the turn's message, and the content it then had.
+       */
+      message: components['schemas']['ResourceAtChecksum'];
+      /**
+       * The run of a model that made the message. The turn ends it. Absent when
+       * no run did.
+       */
+      runId?: components['schemas']['RunId'];
+    };
+    /**
+     * A turn's id, which is its own within its conversation. 1 to 128 of the
+     * letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever adds the
+     * turn chooses it, and sends it again with every attempt at that turn.
+     */
+    TurnId: string & { readonly __brand: 'TurnId' };
     /**
      * The furthest a single unit got, and what it had counted when it got
      * there. A unit left partway is resumed from its cursor rather than redone.
@@ -7644,6 +8294,39 @@ export interface components {
       queue?: WorkloadStatusQueue;
     };
     /**
+     * Bus command to add a turn whose message is a resource the knowledge base
+     * already holds. A message that is not there yet is uploaded with its turn,
+     * at `PUT /conversations/{conversationId}/turns/{turnId}`.
+     */
+    YieldAddTurnCommand: {
+      conversationId: components['schemas']['ConversationId'];
+      turnId: components['schemas']['TurnId'];
+      /**
+       * The turn this one comes after. Absent for a turn that comes after none:
+       * the conversation's first, or a second beginning of it.
+       */
+      priorTurnId?: components['schemas']['TurnId'];
+      /** The resource that is the turn's message. */
+      resourceId: components['schemas']['ResourceId'];
+      /**
+       * The run of a model that made the message. The turn ends it. Absent when
+       * no run did.
+       */
+      runId?: components['schemas']['RunId'];
+      /**
+       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
+       * not set this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
+    };
+    /**
      * Bus command to create a cloned resource from a clone token. The copy's
      * bytes are a file of the working tree BEFORE this command is emitted,
      * because bytes never travel over the bus — the command carries the storage
@@ -8036,6 +8719,7 @@ export interface records {
     | 'yield:moved'
     | 'yield:representation-added'
     | 'yield:representation-removed'
+    | 'yield:turn-added'
     | 'yield:create'
     | 'yield:clone-persist'
     | 'yield:update'
@@ -8055,6 +8739,9 @@ export interface records {
     | 'yield:clone-resource-failed'
     | 'yield:clone-created'
     | 'yield:clone-create-failed'
+    | 'yield:add-turn'
+    | 'yield:add-turn-ok'
+    | 'yield:add-turn-failed'
     | 'mark:added'
     | 'mark:removed'
     | 'mark:body-updated'
@@ -8062,6 +8749,7 @@ export interface records {
     | 'mark:entity-tag-removed'
     | 'mark:archived'
     | 'mark:unarchived'
+    | 'mark:conversation-named'
     | 'mark:create-request'
     | 'mark:delete'
     | 'mark:update-body'
@@ -8081,6 +8769,9 @@ export interface records {
     | 'mark:unarchive-failed'
     | 'mark:update-entity-types-ok'
     | 'mark:update-entity-types-failed'
+    | 'mark:name-conversation'
+    | 'mark:name-conversation-ok'
+    | 'mark:name-conversation-failed'
     | 'mark:body-update-failed'
     | 'mark:requested'
     | 'mark:submit'
@@ -8159,6 +8850,9 @@ export interface records {
     | 'browse:directory-requested'
     | 'browse:directory-result'
     | 'browse:directory-failed'
+    | 'browse:conversations-requested'
+    | 'browse:conversations-result'
+    | 'browse:conversations-failed'
     | 'browse:click'
     | 'browse:resource-open'
     | 'browse:resource-viewed'
@@ -8208,6 +8902,22 @@ export interface records {
     | 'job:claim-failed'
     | 'job:cancel-ok'
     | 'job:cancel-failed'
+    | 'conversation:run-started'
+    | 'conversation:tools-called'
+    | 'conversation:tool-returned'
+    | 'conversation:run-ended'
+    | 'conversation:start-run'
+    | 'conversation:start-run-ok'
+    | 'conversation:start-run-failed'
+    | 'conversation:call-tools'
+    | 'conversation:call-tools-ok'
+    | 'conversation:call-tools-failed'
+    | 'conversation:return-tool'
+    | 'conversation:return-tool-ok'
+    | 'conversation:return-tool-failed'
+    | 'conversation:end-run'
+    | 'conversation:end-run-ok'
+    | 'conversation:end-run-failed'
     | 'weave:applied'
     | 'smelt:settled'
     | 'weave:rebuild'
@@ -8751,6 +9461,7 @@ export interface records {
     | 'browse:profiles-requested'
     | 'browse:kb-requested'
     | 'browse:directory-requested'
+    | 'browse:conversations-requested'
     | 'frame:add-entity-type'
     | 'frame:add-tag-schema'
     | 'gather:requested'
@@ -8764,12 +9475,17 @@ export interface records {
     | 'job:limits-requested'
     | 'job:cancel-requested'
     | 'job:claim'
+    | 'conversation:start-run'
+    | 'conversation:call-tools'
+    | 'conversation:return-tool'
+    | 'conversation:end-run'
     | 'mark:create-request'
     | 'mark:commit'
     | 'mark:delete'
     | 'mark:archive'
     | 'mark:unarchive'
     | 'mark:update-entity-types'
+    | 'mark:name-conversation'
     | 'match:search-requested'
     | 'match:resources-requested'
     | 'match:limits-requested'
@@ -8780,7 +9496,8 @@ export interface records {
     | 'yield:update'
     | 'yield:clone-create'
     | 'yield:clone-resource-requested'
-    | 'yield:clone-token-requested';
+    | 'yield:clone-token-requested'
+    | 'yield:add-turn';
   /**
    * A rectangle on a page of a PDF, in PDF points, from the page's bottom-left
    * corner with y increasing upward: what an RFC 3778 fragment selector names.
@@ -8889,16 +9606,18 @@ export interface records {
    */
   ReferencedByFilters: {
     /**
-     * The one motivation the annotations answered have. Every annotation that
-     * refers to the resource is answered where none is stated.
+     * The one motivation the annotations answered have. A conversation has
+     * none, so where one is stated annotations alone are answered. Where none
+     * is, every annotation and every conversation that refers to the resource
+     * is.
      */
     motivation?: components['schemas']['Motivation'];
     /**
-     * How many of the annotations that refer to the resource are passed over
-     * before the page begins.
+     * How many of what refers to the resource are passed over before the page
+     * begins.
      */
     offset?: number;
-    /** The most annotations a page has. */
+    /** The most entries a page has. */
     limit?: number;
   };
   /**
@@ -9097,6 +9816,7 @@ export interface records {
     | 'yield:cloned'
     | 'yield:updated'
     | 'yield:moved'
+    | 'yield:turn-added'
     | 'yield:create'
     | 'yield:clone-persist'
     | 'yield:update'
@@ -9116,6 +9836,10 @@ export interface records {
     | 'yield:clone-resource-failed'
     | 'yield:clone-created'
     | 'yield:clone-create-failed'
+    | 'yield:add-turn'
+    | 'yield:add-turn-ok'
+    | 'yield:add-turn-failed'
+    | 'mark:conversation-named'
     | 'mark:create-request'
     | 'mark:delete'
     | 'mark:update-body'
@@ -9135,6 +9859,9 @@ export interface records {
     | 'mark:unarchive-failed'
     | 'mark:update-entity-types-ok'
     | 'mark:update-entity-types-failed'
+    | 'mark:name-conversation'
+    | 'mark:name-conversation-ok'
+    | 'mark:name-conversation-failed'
     | 'mark:body-update-failed'
     | 'mark:requested'
     | 'mark:submit'
@@ -9213,6 +9940,9 @@ export interface records {
     | 'browse:directory-requested'
     | 'browse:directory-result'
     | 'browse:directory-failed'
+    | 'browse:conversations-requested'
+    | 'browse:conversations-result'
+    | 'browse:conversations-failed'
     | 'browse:click'
     | 'browse:resource-open'
     | 'browse:resource-viewed'
@@ -9257,6 +9987,22 @@ export interface records {
     | 'job:claim-failed'
     | 'job:cancel-ok'
     | 'job:cancel-failed'
+    | 'conversation:run-started'
+    | 'conversation:tools-called'
+    | 'conversation:tool-returned'
+    | 'conversation:run-ended'
+    | 'conversation:start-run'
+    | 'conversation:start-run-ok'
+    | 'conversation:start-run-failed'
+    | 'conversation:call-tools'
+    | 'conversation:call-tools-ok'
+    | 'conversation:call-tools-failed'
+    | 'conversation:return-tool'
+    | 'conversation:return-tool-ok'
+    | 'conversation:return-tool-failed'
+    | 'conversation:end-run'
+    | 'conversation:end-run-ok'
+    | 'conversation:end-run-failed'
     | 'weave:applied'
     | 'smelt:settled'
     | 'weave:rebuild'
@@ -9332,6 +10078,11 @@ export interface tables {
      * directory.
      */
     streams: ArchivistLayoutStreams;
+    /**
+     * Where the file of a resource is, when the Archivist chooses its place and
+     * no sender names one.
+     */
+    chosenFiles: ArchivistLayoutChosenFiles;
     /** The files of a stream. */
     eventFile: ArchivistLayoutEventFile;
     /** The schema a stored event, one line of an event file, is. */
@@ -9518,9 +10269,9 @@ export interface tables {
     /** Each kind of relationship the graph holds. */
     relationships: GraphSchemaRelationships;
     /**
-     * A link's target the graph has not been given yet: a node of its kind that
-     * holds its key and the marker, `true`, and nothing else. A node without
-     * the marker is no stub.
+     * What a relationship goes to and the graph has not been given yet: a node
+     * of its kind that holds its key and the marker, `true`, and nothing else.
+     * A node without the marker is no stub.
      */
     stub: GraphSchemaStub;
   };
@@ -10038,6 +10789,9 @@ export type AnnotationBodyUpdatedPayload =
  */
 export type AnnotationId = components['schemas']['AnnotationId'];
 
+/** An annotation elsewhere that refers to a resource. */
+export type AnnotationReference = components['schemas']['AnnotationReference'];
+
 /** Payload for mark:removed domain event */
 export type AnnotationRemovedPayload =
   components['schemas']['AnnotationRemovedPayload'];
@@ -10229,6 +10983,17 @@ export type BrowseAnnotationResult =
  * annotation on another participant's screen.
  */
 export type BrowseClickEvent = components['schemas']['BrowseClickEvent'];
+
+/**
+ * Request for a page of the knowledge base's conversations, the one with the
+ * latest turn first.
+ */
+export type BrowseConversationsRequest =
+  components['schemas']['BrowseConversationsRequest'];
+
+/** Result of browsing conversations */
+export type BrowseConversationsResult =
+  components['schemas']['BrowseConversationsResult'];
 
 /**
  * The payload of `browse:directory-failed`: a CommandError that names the
@@ -10457,6 +11222,14 @@ export type BusStreamMessage = components['schemas']['BusStreamMessage'];
 export type BusSubscribeRequest = components['schemas']['BusSubscribeRequest'];
 
 /**
+ * The id of a tool call, which is its own within its run. 1 to 128 of the
+ * letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever records the
+ * call chooses it. A model's own id for a call may be one, where it is of this
+ * form.
+ */
+export type CallId = components['schemas']['CallId'];
+
+/**
  * The client gives up on one of its requests. The launcher answers that request
  * with control.cancelled, unless it has answered it already; a cancellation of
  * a request it does not know is ignored.
@@ -10629,6 +11402,89 @@ export type ControlRpcCodes = components['schemas']['ControlRpcCodes'];
  * notifications leave on its stdout (LAUNCHER-CONTROL.md F1).
  */
 export type ControlSender = components['schemas']['ControlSender'];
+
+/**
+ * A conversation, as its log adds it up: its turns, and the runs of a model
+ * over it with how each stands. The words of its messages are their resources',
+ * and what a run called is in ConversationRunDetail.
+ */
+export type Conversation = components['schemas']['Conversation'];
+
+/**
+ * Bus command to record the tool calls a model made at once. It is sent before
+ * any of them is run, and a call whose recording is refused is not made.
+ */
+export type ConversationCallToolsCommand =
+  components['schemas']['ConversationCallToolsCommand'];
+
+/**
+ * Bus command to record that a run ended without an answer. An application that
+ * starts again sends one for each run it left open.
+ */
+export type ConversationEndRunCommand =
+  components['schemas']['ConversationEndRunCommand'];
+
+/**
+ * A conversation's id: a name, never a path. 1 to 128 of the letters `a`–`z`,
+ * the digits, `_` and `-`. It names the folder the conversation is kept in, and
+ * has no capital, since a file system may ignore case: two ids that differed in
+ * nothing else would name one folder. Whoever begins a conversation chooses it,
+ * and another conversation of the knowledge base has another.
+ */
+export type ConversationId = components['schemas']['ConversationId'];
+
+/**
+ * Payload for mark:conversation-named domain event: a conversation was given a
+ * name, in place of any it had.
+ */
+export type ConversationNamedPayload =
+  components['schemas']['ConversationNamedPayload'];
+
+/**
+ * A conversation that refers to a resource: the resource is the message of one
+ * of its turns, or a text a model was given in it. It is one entry, however
+ * many of its turns and runs refer to the resource.
+ */
+export type ConversationReference =
+  components['schemas']['ConversationReference'];
+
+/**
+ * Bus command to record what became of one tool call, and what the model is
+ * told of it.
+ */
+export type ConversationReturnToolCommand =
+  components['schemas']['ConversationReturnToolCommand'];
+
+/**
+ * A run of a model over a conversation, as the conversation's log recorded it:
+ * what it was given, and how it stands. Its calls are in ConversationRunDetail.
+ */
+export type ConversationRun = components['schemas']['ConversationRun'];
+
+/** A run of a model over a conversation, with each tool it called. */
+export type ConversationRunDetail =
+  components['schemas']['ConversationRunDetail'];
+
+/**
+ * How a run stands: `answered`, once a turn has its answer; `failed` or
+ * `stopped`, as it was ended; and `open` until then. An open run is under way,
+ * or was cut off, and nothing in the record tells the two apart.
+ */
+export type ConversationRunState =
+  components['schemas']['ConversationRunState'];
+
+/**
+ * Bus command to record that a model is being given a conversation to answer.
+ * It is sent before the model is asked.
+ */
+export type ConversationStartRunCommand =
+  components['schemas']['ConversationStartRunCommand'];
+
+/** A conversation, as a list of them shows it. */
+export type ConversationSummary = components['schemas']['ConversationSummary'];
+
+/** A turn of a conversation, as its log recorded it. */
+export type ConversationTurn = components['schemas']['ConversationTurn'];
 
 export type CreateAnnotationRequest =
   components['schemas']['CreateAnnotationRequest'];
@@ -10860,8 +11716,10 @@ export type FileEntry = components['schemas']['FileEntry'];
 export type FollowerFollowing = components['schemas']['FollowerFollowing'];
 
 /**
- * W3C Web Annotation FragmentSelector for media fragment identifiers (RFC 3778
- * for PDFs)
+ * W3C Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778
+ * fragment, or of audio or video, named by a Media Fragments one. The
+ * resource's media type says which of the two its value is read as, whether or
+ * not `conformsTo` does.
  */
 export type FragmentSelector = components['schemas']['FragmentSelector'];
 
@@ -10937,8 +11795,8 @@ export type GatherAnnotationRequest =
 export type GatherFailed = components['schemas']['GatherFailed'];
 
 /**
- * Request for a page of the annotations elsewhere that refer to a resource. The
- * Librarian answers from the graph.
+ * Request for a page of the annotations elsewhere, and the conversations, that
+ * refer to a resource. The Librarian answers from the graph.
  */
 export type GatherReferencedByRequest =
   components['schemas']['GatherReferencedByRequest'];
@@ -11016,12 +11874,12 @@ export type GetEntityTypesResponse =
 
 export type GetEventsResponse = components['schemas']['GetEventsResponse'];
 
-/** One page of the annotations elsewhere that refer to a resource. */
+/**
+ * One page of the annotations elsewhere, and the conversations, that refer to a
+ * resource.
+ */
 export type GetReferencedByResponse =
   components['schemas']['GetReferencedByResponse'];
-
-export type GetReferencedByResponseReferencedByItem =
-  components['schemas']['GetReferencedByResponseReferencedByItem'];
 
 export type GetResourceByTokenResponse =
   components['schemas']['GetResourceByTokenResponse'];
@@ -11030,6 +11888,21 @@ export type GetResourceResponse = components['schemas']['GetResourceResponse'];
 
 export type GetTagSchemasResponse =
   components['schemas']['GetTagSchemasResponse'];
+
+/**
+ * Which text a model is given beside a conversation: its `instructions`, or its
+ * `tool-definitions`. Each is what the text's resource was made as.
+ */
+export type GivenTextKind = components['schemas']['GivenTextKind'];
+
+/**
+ * The multipart upload of a text a model is given beside a conversation: its
+ * instructions, or the definitions of its tools. A client sends it to the
+ * gateway's `POST /given-texts`, which forwards it untouched to the Archivist's
+ * route of the same path. The same text is one resource, whoever sends it and
+ * for whichever conversation, so an upload says nothing else of it.
+ */
+export type GivenTextUpload = components['schemas']['GivenTextUpload'];
 
 /**
  * An annotation's graph presence. The node IS the annotation as the graph holds
@@ -11127,6 +12000,12 @@ export type IdentityUsersListParams =
  */
 export type IdentityUsersListResult =
   components['schemas']['IdentityUsersListResult'];
+
+/**
+ * What refers to a resource from elsewhere: an annotation, or a conversation.
+ * Tell them apart by `kind`.
+ */
+export type IncomingReference = components['schemas']['IncomingReference'];
 
 /**
  * The engines a machine uses for a knowledge base: the providers it reaches,
@@ -11720,6 +12599,10 @@ export type LimitRefusal = components['schemas']['LimitRefusal'];
  */
 export type LinkingJobParams = components['schemas']['LinkingJobParams'];
 
+/** One page of the knowledge base's conversations. */
+export type ListConversationsResponse =
+  components['schemas']['ListConversationsResponse'];
+
 export type ListResourcesResponse =
   components['schemas']['ListResourcesResponse'];
 
@@ -11770,6 +12653,15 @@ export type LogsFollowParams = components['schemas']['LogsFollowParams'];
  * answered with control.cancelled.
  */
 export type LogsFollowResult = components['schemas']['LogsFollowResult'];
+
+/**
+ * What a resource was made as, when it was made for a conversation: a `message`
+ * of one, or a text a model was given, its `instructions` or its
+ * `tool-definitions`. It is the Archivist's word, written when the resource is
+ * made, and names no conversation: which one points to the resource is in the
+ * conversation's own log.
+ */
+export type MadeAs = components['schemas']['MadeAs'];
 
 /** Bus command to archive a resource. */
 export type MarkArchiveCommand = components['schemas']['MarkArchiveCommand'];
@@ -11858,6 +12750,10 @@ export type MarkJobQueuedEvent = components['schemas']['MarkJobQueuedEvent'];
  */
 export type MarkJobResult = components['schemas']['MarkJobResult'];
 
+/** Bus command to name a conversation, in place of any name it has. */
+export type MarkNameConversationCommand =
+  components['schemas']['MarkNameConversationCommand'];
+
 /** Emitted when the user requests a new mark (annotation) on a resource */
 export type MarkRequestedEvent = components['schemas']['MarkRequestedEvent'];
 
@@ -11939,6 +12835,16 @@ export type MemoryGraphConfig = components['schemas']['MemoryGraphConfig'];
  * index for another to search, or searches what another wrote, refuses it.
  */
 export type MemoryVectorsConfig = components['schemas']['MemoryVectorsConfig'];
+
+/**
+ * The multipart upload of a turn with its message. A client sends it to the
+ * gateway's `PUT /conversations/{conversationId}/turns/{turnId}`, which
+ * forwards it untouched to the Archivist's route of the same path. The
+ * Archivist makes the message a resource, chooses where its file goes, and adds
+ * the turn. The two ids of the path name the turn, so an upload sent again
+ * under them is the same one.
+ */
+export type MessageUpload = components['schemas']['MessageUpload'];
 
 /**
  * What names a document, as Kubernetes names an object. Documents refer to one
@@ -12160,6 +13066,12 @@ export type ResourceAnnotations = components['schemas']['ResourceAnnotations'];
 export type ResourceArchivedPayload =
   components['schemas']['ResourceArchivedPayload'];
 
+/**
+ * A resource, and the content it had when it was pointed to: the checksum of
+ * its display, as the Archivist read it from its record.
+ */
+export type ResourceAtChecksum = components['schemas']['ResourceAtChecksum'];
+
 /** Payload for yield:cloned domain event */
 export type ResourceClonedPayload =
   components['schemas']['ResourceClonedPayload'];
@@ -12281,11 +13193,38 @@ export type RootsListParams = components['schemas']['RootsListParams'];
 export type RootsListResult = components['schemas']['RootsListResult'];
 
 /**
+ * How a run ended without an answer: it `failed`, or somebody `stopped` it. A
+ * run that answers is ended by its turn.
+ */
+export type RunEnd = components['schemas']['RunEnd'];
+
+/**
+ * Payload for conversation:run-ended domain event: a run ended without an
+ * answer.
+ */
+export type RunEndedPayload = components['schemas']['RunEndedPayload'];
+
+/**
+ * The id of a run of a model, which is its own within its conversation. 1 to
+ * 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever
+ * starts the run chooses it.
+ */
+export type RunId = components['schemas']['RunId'];
+
+/**
  * One of a knowledge base's own services, which service.run runs: the seven
  * Xynolog services, as definitions/tables/service_telemetry/telemetry.ml names
  * them. The compiler holds the two lists to each other.
  */
 export type RunService = components['schemas']['RunService'];
+
+/**
+ * Payload for conversation:run-started domain event: a model was given a
+ * conversation to answer. With the texts it was given, the turns from the
+ * oldest it was shown to the one it answers, and the calls and results of their
+ * runs, what it read can be put together again.
+ */
+export type RunStartedPayload = components['schemas']['RunStartedPayload'];
 
 /**
  * Who runs a daemon: the launcher, from `image` with `resources`, or somebody
@@ -12736,6 +13675,39 @@ export type TextQuoteSelector = components['schemas']['TextQuoteSelector'];
 
 export type TextualBody = components['schemas']['TextualBody'];
 
+/** A model's call of a tool: which tool, and with what. */
+export type ToolCall = components['schemas']['ToolCall'];
+
+/** A tool call of a run, with what became of it. */
+export type ToolCallMade = components['schemas']['ToolCallMade'];
+
+/**
+ * What became of a tool call: the tool `returned`, it `failed`, or the person
+ * `declined` the call, so that it was never made.
+ */
+export type ToolCallOutcome = components['schemas']['ToolCallOutcome'];
+
+/**
+ * What became of a tool call, and what the model was told, as the
+ * conversation's log recorded it.
+ */
+export type ToolCallResult = components['schemas']['ToolCallResult'];
+
+/** The tools a model called at once in a run, and what it said beside them. */
+export type ToolCallsMade = components['schemas']['ToolCallsMade'];
+
+/**
+ * Payload for conversation:tool-returned domain event: what became of one tool
+ * call, and what the model was told.
+ */
+export type ToolReturnedPayload = components['schemas']['ToolReturnedPayload'];
+
+/**
+ * Payload for conversation:tools-called domain event: a model called tools, all
+ * at once. It is recorded before any of them is run.
+ */
+export type ToolsCalledPayload = components['schemas']['ToolsCalledPayload'];
+
 /**
  * A W3C trace context, as a relayed frame's trace field carries it
  * (definitions/tables/bus/registry.ml `trace`) and a held job states it as its
@@ -12743,6 +13715,18 @@ export type TextualBody = components['schemas']['TextualBody'];
  * in the same trace.
  */
 export type TraceCarrier = components['schemas']['TraceCarrier'];
+
+/**
+ * Payload for yield:turn-added domain event: a message joined a conversation.
+ */
+export type TurnAddedPayload = components['schemas']['TurnAddedPayload'];
+
+/**
+ * A turn's id, which is its own within its conversation. 1 to 128 of the
+ * letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever adds the turn
+ * chooses it, and sends it again with every attempt at that turn.
+ */
+export type TurnId = components['schemas']['TurnId'];
 
 /**
  * The furthest a single unit got, and what it had counted when it got there. A
@@ -12938,6 +13922,13 @@ export type WorkerPool = components['schemas']['WorkerPool'];
  * readings are unknown, never zero.
  */
 export type WorkloadStatus = components['schemas']['WorkloadStatus'];
+
+/**
+ * Bus command to add a turn whose message is a resource the knowledge base
+ * already holds. A message that is not there yet is uploaded with its turn, at
+ * `PUT /conversations/{conversationId}/turns/{turnId}`.
+ */
+export type YieldAddTurnCommand = components['schemas']['YieldAddTurnCommand'];
 
 /**
  * Bus command to create a cloned resource from a clone token. The copy's bytes
@@ -13636,6 +14627,55 @@ export type PutBinaryRequest = {
 };
 
 /**
+ * What uploading a text a model is given is handed: its bytes, and which text
+ * it is. GivenTextUpload is the multipart body the content transport sends of
+ * it.
+ */
+export type PutGivenTextRequest = {
+  madeAs: components['schemas']['GivenTextKind'];
+  /** The text's bytes, opened for each sending of the upload. */
+  file: ByteSource;
+};
+
+/**
+ * What uploading a turn with its message is handed beside the conversation's id
+ * and the turn's: the message's bytes, and what the upload states of them and
+ * of the turn. Each member is as a caller holds it; MessageUpload is the
+ * multipart body the content transport sends of it.
+ */
+export type PutMessageRequest = {
+  /**
+   * The message's name, as its resource has it. The first turn's is the
+   * conversation's title until the conversation is named.
+   */
+  name: string;
+  /**
+   * The message's bytes, opened for each sending of the upload: the multipart
+   * body's `file` part each time.
+   */
+  file: ByteSource;
+  /** Media type of the message (e.g. text/markdown) */
+  format: string;
+  /**
+   * The turn this one comes after. Absent for a turn that comes after none: the
+   * conversation's first, or a second beginning of it.
+   */
+  priorTurnId?: components['schemas']['TurnId'];
+  /**
+   * The run of a model that made the message. The turn ends it. Absent when no
+   * run did.
+   */
+  runId?: components['schemas']['RunId'];
+  /**
+   * What the emitter does this with, each thing by its name, when they say: a
+   * model, an application, a pen. The knowledge base records it on each event
+   * this command appends, beside the emitter's DID, as their own word. Unlike
+   * `_userId`, which the gateway sets, nothing checks it.
+   */
+  instrument?: components['schemas']['Instrument'][];
+};
+
+/**
  * What uploading one more file of a resource is handed: its bytes, and what the
  * upload states of them. RepresentationUpload is the multipart body the content
  * transport sends of it.
@@ -13761,6 +14801,12 @@ export type ArchivistLayoutStreams = {
   vocabulary: ArchivistLayoutStreamsVocabulary;
   /** A person's stream, or an agent's. */
   principal: ArchivistLayoutStreamsPrincipal;
+  /**
+   * A conversation's stream. Its directory also holds the files of the
+   * conversation's messages, each named by its resource's id, which is no event
+   * file's name.
+   */
+  conversation: ArchivistLayoutStreamsConversation;
 };
 
 /** A resource's stream. */
@@ -13803,6 +14849,56 @@ export type ArchivistLayoutStreamsVocabulary = {
 export type ArchivistLayoutStreamsPrincipal = {
   /** The stream's name, as a resource's is. */
   name: string;
+  /**
+   * The tree the file is in: `root`, the working tree, `stateHome`, the state
+   * directory, or `anchoredTextDir`, the anchored-text store.
+   */
+  tree: ArchivistLayoutStreamsResourceTree;
+  /** Its path in its tree, `/`-separated. */
+  path: string;
+};
+
+/**
+ * A conversation's stream. Its directory also holds the files of the
+ * conversation's messages, each named by its resource's id, which is no event
+ * file's name.
+ */
+export type ArchivistLayoutStreamsConversation = {
+  /** The stream's name, as a resource's is. */
+  name: string;
+  /**
+   * The tree the file is in: `root`, the working tree, `stateHome`, the state
+   * directory, or `anchoredTextDir`, the anchored-text store.
+   */
+  tree: ArchivistLayoutStreamsResourceTree;
+  /** Its path in its tree, `/`-separated. */
+  path: string;
+};
+
+/**
+ * Where the file of a resource is, when the Archivist chooses its place and no
+ * sender names one.
+ */
+export type ArchivistLayoutChosenFiles = {
+  /** A message of a conversation. */
+  message: ArchivistLayoutChosenFilesMessage;
+  /** A text given to a model: its instructions, or its tool definitions. */
+  givenText: ArchivistLayoutChosenFilesGivenText;
+};
+
+/** A message of a conversation. */
+export type ArchivistLayoutChosenFilesMessage = {
+  /**
+   * The tree the file is in: `root`, the working tree, `stateHome`, the state
+   * directory, or `anchoredTextDir`, the anchored-text store.
+   */
+  tree: ArchivistLayoutStreamsResourceTree;
+  /** Its path in its tree, `/`-separated. */
+  path: string;
+};
+
+/** A text given to a model: its instructions, or its tool definitions. */
+export type ArchivistLayoutChosenFilesGivenText = {
   /**
    * The tree the file is in: `root`, the working tree, `stateHome`, the state
    * directory, or `anchoredTextDir`, the anchored-text store.
@@ -14311,6 +15407,16 @@ export type GraphSchemaNodes = {
    * of its kind by, and the properties a reader finds one by.
    */
   entityType: GraphSchemaNodesResource;
+  /**
+   * A kind of node: its label, the codec row it holds, the property it is one
+   * of its kind by, and the properties a reader finds one by.
+   */
+  conversation: GraphSchemaNodesResource;
+  /**
+   * A kind of node: its label, the codec row it holds, the property it is one
+   * of its kind by, and the properties a reader finds one by.
+   */
+  turn: GraphSchemaNodesResource;
 };
 
 /**
@@ -14351,6 +15457,26 @@ export type GraphSchemaRelationships = {
    * kind it goes to, and what it says.
    */
   taggedAs: GraphSchemaRelationshipsBelongsTo;
+  /**
+   * A kind of relationship: its type, the kind of node it goes from and the
+   * kind it goes to, and what it says.
+   */
+  partOf: GraphSchemaRelationshipsBelongsTo;
+  /**
+   * A kind of relationship: its type, the kind of node it goes from and the
+   * kind it goes to, and what it says.
+   */
+  comesAfter: GraphSchemaRelationshipsBelongsTo;
+  /**
+   * A kind of relationship: its type, the kind of node it goes from and the
+   * kind it goes to, and what it says.
+   */
+  hasMessage: GraphSchemaRelationshipsBelongsTo;
+  /**
+   * A kind of relationship: its type, the kind of node it goes from and the
+   * kind it goes to, and what it says.
+   */
+  wasGiven: GraphSchemaRelationshipsBelongsTo;
 };
 
 /**
@@ -14369,9 +15495,9 @@ export type GraphSchemaRelationshipsBelongsTo = {
 };
 
 /**
- * A link's target the graph has not been given yet: a node of its kind that
- * holds its key and the marker, `true`, and nothing else. A node without the
- * marker is no stub.
+ * What a relationship goes to and the graph has not been given yet: a node of
+ * its kind that holds its key and the marker, `true`, and nothing else. A node
+ * without the marker is no stub.
  */
 export type GraphSchemaStub = {
   /** The kind of node a stub is, by its name under `nodes`. */
@@ -14794,7 +15920,8 @@ export type ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem =
  * What the stream is of. `streams` in definitions/tables/archivist/layout.ml
  * says what a stream of each kind is called and where it is kept.
  */
-export type SmelterAppliedFollowsItem = 'resource' | 'vocabulary' | 'principal';
+export type SmelterAppliedFollowsItem =
+  'resource' | 'vocabulary' | 'principal' | 'conversation';
 
 export type SmelterMessagesRefusalsItem = {
   /** The situation's name. */
@@ -14817,7 +15944,8 @@ export type SmelterMessagesRefusalsItem = {
  * What the stream is of. `streams` in definitions/tables/archivist/layout.ml
  * says what a stream of each kind is called and where it is kept.
  */
-export type WeaverFoldedFollowsItem = 'resource' | 'vocabulary' | 'principal';
+export type WeaverFoldedFollowsItem =
+  'resource' | 'vocabulary' | 'principal' | 'conversation';
 
 export type WorkerAnswerFormatsFormatsItem = {
   /** A motivation a `mark` job takes, or `count`. */
@@ -15169,6 +16297,17 @@ export type AnchoredTextExtractedEntryLinesItem = {
 export type AnnotationTargetValue =
   | components['schemas']['ResourceId']
   | components['schemas']['AnnotationTarget'];
+
+export type AnnotationReferenceTarget = {
+  /** ID of resource containing the reference */
+  source: components['schemas']['ResourceId'];
+  selector: AnnotationReferenceTargetSelector;
+};
+
+export type AnnotationReferenceTargetSelector = {
+  /** The selected text that references this resource */
+  exact: string;
+};
 
 /**
  * The bounds on how far the staging driver may run behind the working tree, in
@@ -15535,7 +16674,12 @@ export type ClientRefreshQueriesItemAsks = {
 
 /** What one is kept per; absent, the knowledge base has one. */
 export type ClientRefreshQueriesItemAsksPer =
-  'resource' | 'annotation' | 'filters' | 'resource-filters';
+  | 'resource'
+  | 'annotation'
+  | 'filters'
+  | 'resource-filters'
+  | 'conversation'
+  | 'conversation-run';
 
 /** A reference to the schema of its value. */
 export type ClientRefreshQueriesItemAsksValue = {
@@ -15564,7 +16708,12 @@ export type ClientRefreshQueriesItemReads = {
 
 /** What one is kept per; absent, the knowledge base has one. */
 export type ClientRefreshQueriesItemReadsPer =
-  'resource' | 'annotation' | 'filters' | 'resource-filters';
+  | 'resource'
+  | 'annotation'
+  | 'filters'
+  | 'resource-filters'
+  | 'conversation'
+  | 'conversation-run';
 
 /** A reference to the schema of its value. */
 export type ClientRefreshQueriesItemReadsValue = {
@@ -15586,10 +16735,7 @@ export type ClientRefreshRefreshItemOn = {
   when?: ClientRefreshRefreshItemOnWhen;
   /** Which keys the row reaches: the event's subject, or every key held. */
   reach?: ClientRefreshRefreshItemOnReach;
-  /**
-   * Where in the event a subject row finds the resource and the annotation it
-   * names.
-   */
+  /** Where in the event a subject row finds what it names. */
   names?: ClientRefreshRefreshItemOnNames;
   /**
    * A way into the event's payload: the names of the members it passes through
@@ -15612,10 +16758,7 @@ export type ClientRefreshRefreshItemOnWhen = 'enriched' | 'unenriched';
 /** Which keys the row reaches: the event's subject, or every key held. */
 export type ClientRefreshRefreshItemOnReach = 'subject' | 'held';
 
-/**
- * Where in the event a subject row finds the resource and the annotation it
- * names.
- */
+/** Where in the event a subject row finds what it names. */
 export type ClientRefreshRefreshItemOnNames = {
   /**
    * A way into the event's payload: the names of the members it passes through
@@ -15627,6 +16770,16 @@ export type ClientRefreshRefreshItemOnNames = {
    * and of its own, joined by dots.
    */
   annotation?: string;
+  /**
+   * A way into the event's payload: the names of the members it passes through
+   * and of its own, joined by dots.
+   */
+  conversation?: string;
+  /**
+   * A way into the event's payload: the names of the members it passes through
+   * and of its own, joined by dots.
+   */
+  run?: string;
 };
 
 /** A row for what befalls the stream itself. */
@@ -16133,6 +17286,8 @@ export type ConformanceStepBackendBackend =
   | 'description'
   | 'annotations'
   | 'anchored-text'
+  | 'conversation'
+  | 'conversation-run'
   | 'uploaded'
   | 'added'
   | 'refuse'
@@ -16184,6 +17339,8 @@ export type ConformanceStepObserveObserve = {
   query: string;
   resource?: unknown;
   annotation?: unknown;
+  conversation?: unknown;
+  run?: unknown;
   search?: unknown;
   filters?: unknown;
 };
@@ -16820,17 +17977,6 @@ export type GenerationJobParamsValue = {
    * the only valid citation targets.
    */
   context: components['schemas']['GatheredContext'];
-};
-
-export type GetReferencedByResponseReferencedByItemTarget = {
-  /** ID of resource containing the reference */
-  source: components['schemas']['ResourceId'];
-  selector: GetReferencedByResponseReferencedByItemTargetSelector;
-};
-
-export type GetReferencedByResponseReferencedByItemTargetSelector = {
-  /** The selected text that references this resource */
-  exact: string;
 };
 
 /** What the gateway is reached over. */
@@ -18062,12 +19208,14 @@ export type WeaverHealthReconcilePhase =
 export type WeaverHealthReconcileSummary = {
   /** How many resources it checked. */
   resourcesChecked: number;
+  /** How many conversations it checked. */
+  conversationsChecked: number;
   /**
-   * How many of them were divergent: the graph held them otherwise than the
+   * How many of either were divergent: the graph held them otherwise than the
    * record.
    */
   divergent: number;
-  /** How many divergent resources it rebuilt. */
+  /** How many of the divergent it rebuilt. */
   healed: number;
   /**
    * How many it did not heal, because the rebuild stopped at an event it could

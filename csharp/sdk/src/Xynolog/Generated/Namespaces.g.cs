@@ -17,6 +17,9 @@ public interface IBrowseNamespace
     public global::Xynolog.Cached<global::Xynolog.Types.ListResourcesResponse> Resources(global::Xynolog.Types.BrowseResourcesRequest? filters = null);
     public global::Xynolog.Cached<global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Annotation>> Annotations(global::Xynolog.Identifiers.ResourceId resourceId);
     public global::Xynolog.Cached<global::Xynolog.Types.Annotation> Annotation(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Identifiers.AnnotationId annotationId);
+    public global::Xynolog.Cached<global::Xynolog.Types.ListConversationsResponse> Conversations(global::Xynolog.Types.BrowseConversationsRequest? filters = null);
+    public global::Xynolog.Cached<global::Xynolog.Types.Conversation> Conversation(global::Xynolog.Identifiers.ConversationId conversationId);
+    public global::Xynolog.Cached<global::Xynolog.Types.ConversationRunDetail> ConversationRun(global::Xynolog.Identifiers.ConversationId conversationId, global::Xynolog.Identifiers.RunId runId);
     public global::Xynolog.Cached<global::System.Collections.Generic.IReadOnlyList<string>> EntityTypes();
     public global::Xynolog.Cached<global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.TagSchema>> TagSchemas();
     public global::Xynolog.Cached<global::Xynolog.Types.EnginesWithLimits> Engines();
@@ -42,6 +45,7 @@ public interface IMarkNamespace
     public global::System.Threading.Tasks.Task ArchiveAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task UnarchiveAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task UpdateEntityTypesAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Collections.Generic.IReadOnlyList<string> current, global::System.Collections.Generic.IReadOnlyList<string> updated, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task NameConversationAsync(global::Xynolog.Identifiers.ConversationId conversationId, string name, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
     public global::Xynolog.Delegation<global::Xynolog.Types.MarkJobCompleteCommand> Delegate(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Types.MarkJobParams params_);
     public void Request(global::Xynolog.Identifiers.ResourceId source, global::Xynolog.Types.AnnotationSelector selector, global::Xynolog.Types.Motivation motivation);
     public void Submit(global::Xynolog.Types.MarkSubmitEvent input);
@@ -73,6 +77,9 @@ public interface IYieldNamespace
 {
     public global::Xynolog.Upload<global::Xynolog.Types.CreateResourceResponse> Resource(global::Xynolog.Types.PutBinaryRequest data, global::System.Threading.CancellationToken cancellation = default);
     public global::Xynolog.Upload<global::Xynolog.Types.AddRepresentationResponse> Representation(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Types.PutRepresentationRequest data, global::System.Threading.CancellationToken cancellation = default);
+    public global::Xynolog.Upload<global::Xynolog.Types.CreateResourceResponse> Message(global::Xynolog.Identifiers.ConversationId conversationId, global::Xynolog.Identifiers.TurnId turnId, global::Xynolog.Types.PutMessageRequest data, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task TurnAsync(global::Xynolog.Identifiers.ConversationId conversationId, global::Xynolog.Identifiers.TurnId turnId, global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Identifiers.TurnId? priorTurnId = null, global::Xynolog.Identifiers.RunId? runId = null, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::Xynolog.Upload<global::Xynolog.Types.CreateResourceResponse> GivenText(global::Xynolog.Types.PutGivenTextRequest data, global::System.Threading.CancellationToken cancellation = default);
     public global::Xynolog.Delegation<global::Xynolog.Types.YieldJobCompleteCommand> Delegate(global::Xynolog.Types.GenerationJobParams params_, long? stallDeadlineMs = null);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.CloneResourceWithTokenResponse> CloneTokenAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.ResourceDescriptor> FromTokenAsync(string token, global::System.Threading.CancellationToken cancellation = default);
@@ -103,6 +110,14 @@ public interface IJobNamespace
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.JobListResponse> ListAsync(global::Xynolog.Types.JobListRequest page, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<bool> CancelAsync(global::Xynolog.Identifiers.JobId jobId, global::System.Threading.CancellationToken cancellation = default);
     public global::Xynolog.Claims Claim(global::Xynolog.Types.ClaimOptions options);
+}
+
+public interface IConversationNamespace
+{
+    public global::System.Threading.Tasks.Task StartRunAsync(global::Xynolog.Identifiers.ConversationId conversationId, global::Xynolog.Identifiers.RunId runId, global::Xynolog.Identifiers.TurnId answersTurnId, global::Xynolog.Identifiers.TurnId shownFromTurnId, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Identifiers.ResourceId> givenResourceIds, global::Xynolog.Identifiers.TurnId? callsShownFromTurnId = null, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task CallToolsAsync(global::Xynolog.Identifiers.ConversationId conversationId, global::Xynolog.Identifiers.RunId runId, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.ToolCall> calls, string? said = null, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task ReturnToolAsync(global::Xynolog.Identifiers.ConversationId conversationId, global::Xynolog.Identifiers.RunId runId, global::Xynolog.Identifiers.CallId callId, global::Xynolog.Types.ToolCallOutcome outcome, string told, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task EndRunAsync(global::Xynolog.Identifiers.ConversationId conversationId, global::Xynolog.Identifiers.RunId runId, global::Xynolog.Types.RunEnd outcome, string? reason = null, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
 }
 
 public interface IAuthNamespace

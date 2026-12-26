@@ -1,8 +1,9 @@
 // Generated from protocol/specs/src/media-types/registry.json; do not edit.
 // Regenerate: make generate (codegen/lib/media_types/media_types.ml)
 
-export type RenderMode = 'text' | 'image' | 'pdf' | 'none';
-export type AnchoringModel = 'text-selector' | 'spatial' | 'none';
+export type RenderMode = 'text' | 'image' | 'pdf' | 'audio' | 'video' | 'none';
+export type AnchoringModel =
+  'text-selector' | 'spatial' | 'media-fragment' | 'none';
 export type TextSource = 'decode' | 'pdf-text-layer' | 'none';
 
 /** What the system can do with a media type: a row of the registry. */
@@ -513,8 +514,8 @@ export const MEDIA_TYPE_ROWS = {
   'video/mp4': {
     extension: '.mp4',
     label: 'MP4 video',
-    render: 'none',
-    anchoring: 'none',
+    render: 'video',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,
@@ -523,8 +524,8 @@ export const MEDIA_TYPE_ROWS = {
   'video/mpeg': {
     extension: '.mpeg',
     label: 'MPEG video',
-    render: 'none',
-    anchoring: 'none',
+    render: 'video',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,
@@ -533,8 +534,8 @@ export const MEDIA_TYPE_ROWS = {
   'video/webm': {
     extension: '.webm',
     label: 'WebM video',
-    render: 'none',
-    anchoring: 'none',
+    render: 'video',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,
@@ -543,8 +544,8 @@ export const MEDIA_TYPE_ROWS = {
   'video/ogg': {
     extension: '.ogv',
     label: 'Ogg video',
-    render: 'none',
-    anchoring: 'none',
+    render: 'video',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,
@@ -553,8 +554,8 @@ export const MEDIA_TYPE_ROWS = {
   'video/quicktime': {
     extension: '.mov',
     label: 'QuickTime video',
-    render: 'none',
-    anchoring: 'none',
+    render: 'video',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,
@@ -563,8 +564,8 @@ export const MEDIA_TYPE_ROWS = {
   'video/x-msvideo': {
     extension: '.avi',
     label: 'AVI video',
-    render: 'none',
-    anchoring: 'none',
+    render: 'video',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,
@@ -573,8 +574,8 @@ export const MEDIA_TYPE_ROWS = {
   'audio/mpeg': {
     extension: '.mp3',
     label: 'MP3 audio',
-    render: 'none',
-    anchoring: 'none',
+    render: 'audio',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,
@@ -583,8 +584,8 @@ export const MEDIA_TYPE_ROWS = {
   'audio/wav': {
     extension: '.wav',
     label: 'WAV audio',
-    render: 'none',
-    anchoring: 'none',
+    render: 'audio',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,
@@ -593,8 +594,8 @@ export const MEDIA_TYPE_ROWS = {
   'audio/ogg': {
     extension: '.ogg',
     label: 'Ogg audio',
-    render: 'none',
-    anchoring: 'none',
+    render: 'audio',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,
@@ -603,8 +604,8 @@ export const MEDIA_TYPE_ROWS = {
   'audio/webm': {
     extension: '.webm',
     label: 'WebM audio',
-    render: 'none',
-    anchoring: 'none',
+    render: 'audio',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,
@@ -613,8 +614,8 @@ export const MEDIA_TYPE_ROWS = {
   'audio/aac': {
     extension: '.aac',
     label: 'AAC audio',
-    render: 'none',
-    anchoring: 'none',
+    render: 'audio',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,
@@ -623,8 +624,18 @@ export const MEDIA_TYPE_ROWS = {
   'audio/flac': {
     extension: '.flac',
     label: 'FLAC audio',
-    render: 'none',
-    anchoring: 'none',
+    render: 'audio',
+    anchoring: 'media-fragment',
+    textSource: 'none',
+    authorable: false,
+    uploadable: true,
+    generatable: false,
+  },
+  'audio/mp4': {
+    extension: '.m4a',
+    label: 'M4A audio',
+    render: 'audio',
+    anchoring: 'media-fragment',
     textSource: 'none',
     authorable: false,
     uploadable: true,

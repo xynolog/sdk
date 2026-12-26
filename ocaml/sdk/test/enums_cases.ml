@@ -101,6 +101,26 @@ let () =
     (Model.of_string "launcher" = Some Model.Launcher);
   Alcotest.check Alcotest.bool "Control_sender rejects unknown values" true
     (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Conversation_run_state in
+  Alcotest.check Alcotest.string "Conversation_run_state encode" "open"
+    (Model.to_string Model.Open);
+  Alcotest.check Alcotest.bool "Conversation_run_state decode" true
+    (Model.of_string "open" = Some Model.Open);
+  Alcotest.check Alcotest.string "Conversation_run_state encode" "answered"
+    (Model.to_string Model.Answered);
+  Alcotest.check Alcotest.bool "Conversation_run_state decode" true
+    (Model.of_string "answered" = Some Model.Answered);
+  Alcotest.check Alcotest.string "Conversation_run_state encode" "failed"
+    (Model.to_string Model.Failed);
+  Alcotest.check Alcotest.bool "Conversation_run_state decode" true
+    (Model.of_string "failed" = Some Model.Failed);
+  Alcotest.check Alcotest.string "Conversation_run_state encode" "stopped"
+    (Model.to_string Model.Stopped);
+  Alcotest.check Alcotest.bool "Conversation_run_state decode" true
+    (Model.of_string "stopped" = Some Model.Stopped);
+  Alcotest.check Alcotest.bool "Conversation_run_state rejects unknown values"
+    true
+    (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Extraction_declined_reason in
   Alcotest.check Alcotest.string "Extraction_declined_reason encode"
     "no-text-layer"
@@ -159,6 +179,17 @@ let () =
   Alcotest.check Alcotest.bool "Failure_class decode" true
     (Model.of_string "withheld" = Some Model.Withheld);
   Alcotest.check Alcotest.bool "Failure_class rejects unknown values" true
+    (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Given_text_kind in
+  Alcotest.check Alcotest.string "Given_text_kind encode" "instructions"
+    (Model.to_string Model.Instructions);
+  Alcotest.check Alcotest.bool "Given_text_kind decode" true
+    (Model.of_string "instructions" = Some Model.Instructions);
+  Alcotest.check Alcotest.string "Given_text_kind encode" "tool-definitions"
+    (Model.to_string Model.Tool_definitions);
+  Alcotest.check Alcotest.bool "Given_text_kind decode" true
+    (Model.of_string "tool-definitions" = Some Model.Tool_definitions);
+  Alcotest.check Alcotest.bool "Given_text_kind rejects unknown values" true
     (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Inference_provider in
   Alcotest.check Alcotest.string "Inference_provider encode" "anthropic"
@@ -275,6 +306,21 @@ let () =
     (Model.of_string "debug" = Some Model.Debug);
   Alcotest.check Alcotest.bool "Log_level rejects unknown values" true
     (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Made_as in
+  Alcotest.check Alcotest.string "Made_as encode" "message"
+    (Model.to_string Model.Message);
+  Alcotest.check Alcotest.bool "Made_as decode" true
+    (Model.of_string "message" = Some Model.Message);
+  Alcotest.check Alcotest.string "Made_as encode" "instructions"
+    (Model.to_string Model.Instructions);
+  Alcotest.check Alcotest.bool "Made_as decode" true
+    (Model.of_string "instructions" = Some Model.Instructions);
+  Alcotest.check Alcotest.string "Made_as encode" "tool-definitions"
+    (Model.to_string Model.Tool_definitions);
+  Alcotest.check Alcotest.bool "Made_as decode" true
+    (Model.of_string "tool-definitions" = Some Model.Tool_definitions);
+  Alcotest.check Alcotest.bool "Made_as rejects unknown values" true
+    (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Motivation in
   Alcotest.check Alcotest.string "Motivation encode" "assessing"
     (Model.to_string Model.Assessing);
@@ -354,6 +400,17 @@ let () =
   Alcotest.check Alcotest.bool "Pdf_class decode" true
     (Model.of_string "G" = Some Model.G);
   Alcotest.check Alcotest.bool "Pdf_class rejects unknown values" true
+    (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Run_end in
+  Alcotest.check Alcotest.string "Run_end encode" "failed"
+    (Model.to_string Model.Failed);
+  Alcotest.check Alcotest.bool "Run_end decode" true
+    (Model.of_string "failed" = Some Model.Failed);
+  Alcotest.check Alcotest.string "Run_end encode" "stopped"
+    (Model.to_string Model.Stopped);
+  Alcotest.check Alcotest.bool "Run_end decode" true
+    (Model.of_string "stopped" = Some Model.Stopped);
+  Alcotest.check Alcotest.bool "Run_end rejects unknown values" true
     (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Run_service in
   Alcotest.check Alcotest.string "Run_service encode" "archivist"
@@ -742,6 +799,10 @@ let () =
     (Model.to_string Model.Audio_flac);
   Alcotest.check Alcotest.bool "Supported_media_type decode" true
     (Model.of_string "audio/flac" = Some Model.Audio_flac);
+  Alcotest.check Alcotest.string "Supported_media_type encode" "audio/mp4"
+    (Model.to_string Model.Audio_mp4);
+  Alcotest.check Alcotest.bool "Supported_media_type decode" true
+    (Model.of_string "audio/mp4" = Some Model.Audio_mp4);
   Alcotest.check Alcotest.string "Supported_media_type encode" "text/javascript"
     (Model.to_string Model.Text_javascript);
   Alcotest.check Alcotest.bool "Supported_media_type decode" true
@@ -845,6 +906,21 @@ let () =
     (Model.of_string "other" = Some Model.Other);
   Alcotest.check Alcotest.bool "System rejects unknown values" true
     (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Tool_call_outcome in
+  Alcotest.check Alcotest.string "Tool_call_outcome encode" "returned"
+    (Model.to_string Model.Returned);
+  Alcotest.check Alcotest.bool "Tool_call_outcome decode" true
+    (Model.of_string "returned" = Some Model.Returned);
+  Alcotest.check Alcotest.string "Tool_call_outcome encode" "failed"
+    (Model.to_string Model.Failed);
+  Alcotest.check Alcotest.bool "Tool_call_outcome decode" true
+    (Model.of_string "failed" = Some Model.Failed);
+  Alcotest.check Alcotest.string "Tool_call_outcome encode" "declined"
+    (Model.to_string Model.Declined);
+  Alcotest.check Alcotest.bool "Tool_call_outcome decode" true
+    (Model.of_string "declined" = Some Model.Declined);
+  Alcotest.check Alcotest.bool "Tool_call_outcome rejects unknown values" true
+    (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Anchor_method in
   Alcotest.check Alcotest.string "Anchor_method encode" "unique-match"
     (Model.to_string Model.Unique_match);
@@ -908,6 +984,10 @@ let () =
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "yield:representation-removed"
     = Some Model.Yield_representation_removed);
+  Alcotest.check Alcotest.string "Channel_name encode" "yield:turn-added"
+    (Model.to_string Model.Yield_turn_added);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "yield:turn-added" = Some Model.Yield_turn_added);
   Alcotest.check Alcotest.string "Channel_name encode" "yield:create"
     (Model.to_string Model.Yield_create);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1001,6 +1081,18 @@ let () =
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "yield:clone-create-failed"
     = Some Model.Yield_clone_create_failed);
+  Alcotest.check Alcotest.string "Channel_name encode" "yield:add-turn"
+    (Model.to_string Model.Yield_add_turn);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "yield:add-turn" = Some Model.Yield_add_turn);
+  Alcotest.check Alcotest.string "Channel_name encode" "yield:add-turn-ok"
+    (Model.to_string Model.Yield_add_turn_ok);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "yield:add-turn-ok" = Some Model.Yield_add_turn_ok);
+  Alcotest.check Alcotest.string "Channel_name encode" "yield:add-turn-failed"
+    (Model.to_string Model.Yield_add_turn_failed);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "yield:add-turn-failed" = Some Model.Yield_add_turn_failed);
   Alcotest.check Alcotest.string "Channel_name encode" "mark:added"
     (Model.to_string Model.Mark_added);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1030,6 +1122,11 @@ let () =
     (Model.to_string Model.Mark_unarchived);
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "mark:unarchived" = Some Model.Mark_unarchived);
+  Alcotest.check Alcotest.string "Channel_name encode" "mark:conversation-named"
+    (Model.to_string Model.Mark_conversation_named);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "mark:conversation-named"
+    = Some Model.Mark_conversation_named);
   Alcotest.check Alcotest.string "Channel_name encode" "mark:create-request"
     (Model.to_string Model.Mark_create_request);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1112,6 +1209,23 @@ let () =
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "mark:update-entity-types-failed"
     = Some Model.Mark_update_entity_types_failed);
+  Alcotest.check Alcotest.string "Channel_name encode" "mark:name-conversation"
+    (Model.to_string Model.Mark_name_conversation);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "mark:name-conversation"
+    = Some Model.Mark_name_conversation);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "mark:name-conversation-ok"
+    (Model.to_string Model.Mark_name_conversation_ok);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "mark:name-conversation-ok"
+    = Some Model.Mark_name_conversation_ok);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "mark:name-conversation-failed"
+    (Model.to_string Model.Mark_name_conversation_failed);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "mark:name-conversation-failed"
+    = Some Model.Mark_name_conversation_failed);
   Alcotest.check Alcotest.string "Channel_name encode" "mark:body-update-failed"
     (Model.to_string Model.Mark_body_update_failed);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1498,6 +1612,24 @@ let () =
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "browse:directory-failed"
     = Some Model.Browse_directory_failed);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "browse:conversations-requested"
+    (Model.to_string Model.Browse_conversations_requested);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "browse:conversations-requested"
+    = Some Model.Browse_conversations_requested);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "browse:conversations-result"
+    (Model.to_string Model.Browse_conversations_result);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "browse:conversations-result"
+    = Some Model.Browse_conversations_result);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "browse:conversations-failed"
+    (Model.to_string Model.Browse_conversations_failed);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "browse:conversations-failed"
+    = Some Model.Browse_conversations_failed);
   Alcotest.check Alcotest.string "Channel_name encode" "browse:click"
     (Model.to_string Model.Browse_click);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1697,6 +1829,96 @@ let () =
     (Model.to_string Model.Job_cancel_failed);
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "job:cancel-failed" = Some Model.Job_cancel_failed);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "conversation:run-started"
+    (Model.to_string Model.Conversation_run_started);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:run-started"
+    = Some Model.Conversation_run_started);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "conversation:tools-called"
+    (Model.to_string Model.Conversation_tools_called);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:tools-called"
+    = Some Model.Conversation_tools_called);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "conversation:tool-returned"
+    (Model.to_string Model.Conversation_tool_returned);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:tool-returned"
+    = Some Model.Conversation_tool_returned);
+  Alcotest.check Alcotest.string "Channel_name encode" "conversation:run-ended"
+    (Model.to_string Model.Conversation_run_ended);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:run-ended"
+    = Some Model.Conversation_run_ended);
+  Alcotest.check Alcotest.string "Channel_name encode" "conversation:start-run"
+    (Model.to_string Model.Conversation_start_run);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:start-run"
+    = Some Model.Conversation_start_run);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "conversation:start-run-ok"
+    (Model.to_string Model.Conversation_start_run_ok);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:start-run-ok"
+    = Some Model.Conversation_start_run_ok);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "conversation:start-run-failed"
+    (Model.to_string Model.Conversation_start_run_failed);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:start-run-failed"
+    = Some Model.Conversation_start_run_failed);
+  Alcotest.check Alcotest.string "Channel_name encode" "conversation:call-tools"
+    (Model.to_string Model.Conversation_call_tools);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:call-tools"
+    = Some Model.Conversation_call_tools);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "conversation:call-tools-ok"
+    (Model.to_string Model.Conversation_call_tools_ok);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:call-tools-ok"
+    = Some Model.Conversation_call_tools_ok);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "conversation:call-tools-failed"
+    (Model.to_string Model.Conversation_call_tools_failed);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:call-tools-failed"
+    = Some Model.Conversation_call_tools_failed);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "conversation:return-tool"
+    (Model.to_string Model.Conversation_return_tool);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:return-tool"
+    = Some Model.Conversation_return_tool);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "conversation:return-tool-ok"
+    (Model.to_string Model.Conversation_return_tool_ok);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:return-tool-ok"
+    = Some Model.Conversation_return_tool_ok);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "conversation:return-tool-failed"
+    (Model.to_string Model.Conversation_return_tool_failed);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:return-tool-failed"
+    = Some Model.Conversation_return_tool_failed);
+  Alcotest.check Alcotest.string "Channel_name encode" "conversation:end-run"
+    (Model.to_string Model.Conversation_end_run);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:end-run" = Some Model.Conversation_end_run);
+  Alcotest.check Alcotest.string "Channel_name encode" "conversation:end-run-ok"
+    (Model.to_string Model.Conversation_end_run_ok);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:end-run-ok"
+    = Some Model.Conversation_end_run_ok);
+  Alcotest.check Alcotest.string "Channel_name encode"
+    "conversation:end-run-failed"
+    (Model.to_string Model.Conversation_end_run_failed);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "conversation:end-run-failed"
+    = Some Model.Conversation_end_run_failed);
   Alcotest.check Alcotest.string "Channel_name encode" "weave:applied"
     (Model.to_string Model.Weave_applied);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1944,6 +2166,12 @@ let () =
   Alcotest.check Alcotest.bool "Operation_name decode" true
     (Model.of_string "browse:directory-requested"
     = Some Model.Browse_directory_requested);
+  Alcotest.check Alcotest.string "Operation_name encode"
+    "browse:conversations-requested"
+    (Model.to_string Model.Browse_conversations_requested);
+  Alcotest.check Alcotest.bool "Operation_name decode" true
+    (Model.of_string "browse:conversations-requested"
+    = Some Model.Browse_conversations_requested);
   Alcotest.check Alcotest.string "Operation_name encode" "frame:add-entity-type"
     (Model.to_string Model.Frame_add_entity_type);
   Alcotest.check Alcotest.bool "Operation_name decode" true
@@ -2004,6 +2232,28 @@ let () =
     (Model.to_string Model.Job_claim);
   Alcotest.check Alcotest.bool "Operation_name decode" true
     (Model.of_string "job:claim" = Some Model.Job_claim);
+  Alcotest.check Alcotest.string "Operation_name encode"
+    "conversation:start-run"
+    (Model.to_string Model.Conversation_start_run);
+  Alcotest.check Alcotest.bool "Operation_name decode" true
+    (Model.of_string "conversation:start-run"
+    = Some Model.Conversation_start_run);
+  Alcotest.check Alcotest.string "Operation_name encode"
+    "conversation:call-tools"
+    (Model.to_string Model.Conversation_call_tools);
+  Alcotest.check Alcotest.bool "Operation_name decode" true
+    (Model.of_string "conversation:call-tools"
+    = Some Model.Conversation_call_tools);
+  Alcotest.check Alcotest.string "Operation_name encode"
+    "conversation:return-tool"
+    (Model.to_string Model.Conversation_return_tool);
+  Alcotest.check Alcotest.bool "Operation_name decode" true
+    (Model.of_string "conversation:return-tool"
+    = Some Model.Conversation_return_tool);
+  Alcotest.check Alcotest.string "Operation_name encode" "conversation:end-run"
+    (Model.to_string Model.Conversation_end_run);
+  Alcotest.check Alcotest.bool "Operation_name decode" true
+    (Model.of_string "conversation:end-run" = Some Model.Conversation_end_run);
   Alcotest.check Alcotest.string "Operation_name encode" "mark:create-request"
     (Model.to_string Model.Mark_create_request);
   Alcotest.check Alcotest.bool "Operation_name decode" true
@@ -2030,6 +2280,12 @@ let () =
   Alcotest.check Alcotest.bool "Operation_name decode" true
     (Model.of_string "mark:update-entity-types"
     = Some Model.Mark_update_entity_types);
+  Alcotest.check Alcotest.string "Operation_name encode"
+    "mark:name-conversation"
+    (Model.to_string Model.Mark_name_conversation);
+  Alcotest.check Alcotest.bool "Operation_name decode" true
+    (Model.of_string "mark:name-conversation"
+    = Some Model.Mark_name_conversation);
   Alcotest.check Alcotest.string "Operation_name encode"
     "match:search-requested"
     (Model.to_string Model.Match_search_requested);
@@ -2084,6 +2340,10 @@ let () =
   Alcotest.check Alcotest.bool "Operation_name decode" true
     (Model.of_string "yield:clone-token-requested"
     = Some Model.Yield_clone_token_requested);
+  Alcotest.check Alcotest.string "Operation_name encode" "yield:add-turn"
+    (Model.to_string Model.Yield_add_turn);
+  Alcotest.check Alcotest.bool "Operation_name decode" true
+    (Model.of_string "yield:add-turn" = Some Model.Yield_add_turn);
   Alcotest.check Alcotest.bool "Operation_name rejects unknown values" true
     (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Scoped_channel_name in
@@ -2170,6 +2430,11 @@ let () =
     (Model.to_string Model.Yield_moved);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "yield:moved" = Some Model.Yield_moved);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "yield:turn-added"
+    (Model.to_string Model.Yield_turn_added);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "yield:turn-added" = Some Model.Yield_turn_added);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode" "yield:create"
     (Model.to_string Model.Yield_create);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
@@ -2271,6 +2536,26 @@ let () =
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "yield:clone-create-failed"
     = Some Model.Yield_clone_create_failed);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode" "yield:add-turn"
+    (Model.to_string Model.Yield_add_turn);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "yield:add-turn" = Some Model.Yield_add_turn);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "yield:add-turn-ok"
+    (Model.to_string Model.Yield_add_turn_ok);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "yield:add-turn-ok" = Some Model.Yield_add_turn_ok);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "yield:add-turn-failed"
+    (Model.to_string Model.Yield_add_turn_failed);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "yield:add-turn-failed" = Some Model.Yield_add_turn_failed);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "mark:conversation-named"
+    (Model.to_string Model.Mark_conversation_named);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "mark:conversation-named"
+    = Some Model.Mark_conversation_named);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode"
     "mark:create-request"
     (Model.to_string Model.Mark_create_request);
@@ -2362,6 +2647,24 @@ let () =
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "mark:update-entity-types-failed"
     = Some Model.Mark_update_entity_types_failed);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "mark:name-conversation"
+    (Model.to_string Model.Mark_name_conversation);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "mark:name-conversation"
+    = Some Model.Mark_name_conversation);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "mark:name-conversation-ok"
+    (Model.to_string Model.Mark_name_conversation_ok);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "mark:name-conversation-ok"
+    = Some Model.Mark_name_conversation_ok);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "mark:name-conversation-failed"
+    (Model.to_string Model.Mark_name_conversation_failed);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "mark:name-conversation-failed"
+    = Some Model.Mark_name_conversation_failed);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode"
     "mark:body-update-failed"
     (Model.to_string Model.Mark_body_update_failed);
@@ -2795,6 +3098,24 @@ let () =
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "browse:directory-failed"
     = Some Model.Browse_directory_failed);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "browse:conversations-requested"
+    (Model.to_string Model.Browse_conversations_requested);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "browse:conversations-requested"
+    = Some Model.Browse_conversations_requested);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "browse:conversations-result"
+    (Model.to_string Model.Browse_conversations_result);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "browse:conversations-result"
+    = Some Model.Browse_conversations_result);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "browse:conversations-failed"
+    (Model.to_string Model.Browse_conversations_failed);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "browse:conversations-failed"
+    = Some Model.Browse_conversations_failed);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode" "browse:click"
     (Model.to_string Model.Browse_click);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
@@ -2992,6 +3313,101 @@ let () =
     (Model.to_string Model.Job_cancel_failed);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "job:cancel-failed" = Some Model.Job_cancel_failed);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:run-started"
+    (Model.to_string Model.Conversation_run_started);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:run-started"
+    = Some Model.Conversation_run_started);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:tools-called"
+    (Model.to_string Model.Conversation_tools_called);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:tools-called"
+    = Some Model.Conversation_tools_called);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:tool-returned"
+    (Model.to_string Model.Conversation_tool_returned);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:tool-returned"
+    = Some Model.Conversation_tool_returned);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:run-ended"
+    (Model.to_string Model.Conversation_run_ended);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:run-ended"
+    = Some Model.Conversation_run_ended);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:start-run"
+    (Model.to_string Model.Conversation_start_run);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:start-run"
+    = Some Model.Conversation_start_run);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:start-run-ok"
+    (Model.to_string Model.Conversation_start_run_ok);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:start-run-ok"
+    = Some Model.Conversation_start_run_ok);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:start-run-failed"
+    (Model.to_string Model.Conversation_start_run_failed);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:start-run-failed"
+    = Some Model.Conversation_start_run_failed);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:call-tools"
+    (Model.to_string Model.Conversation_call_tools);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:call-tools"
+    = Some Model.Conversation_call_tools);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:call-tools-ok"
+    (Model.to_string Model.Conversation_call_tools_ok);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:call-tools-ok"
+    = Some Model.Conversation_call_tools_ok);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:call-tools-failed"
+    (Model.to_string Model.Conversation_call_tools_failed);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:call-tools-failed"
+    = Some Model.Conversation_call_tools_failed);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:return-tool"
+    (Model.to_string Model.Conversation_return_tool);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:return-tool"
+    = Some Model.Conversation_return_tool);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:return-tool-ok"
+    (Model.to_string Model.Conversation_return_tool_ok);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:return-tool-ok"
+    = Some Model.Conversation_return_tool_ok);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:return-tool-failed"
+    (Model.to_string Model.Conversation_return_tool_failed);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:return-tool-failed"
+    = Some Model.Conversation_return_tool_failed);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:end-run"
+    (Model.to_string Model.Conversation_end_run);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:end-run" = Some Model.Conversation_end_run);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:end-run-ok"
+    (Model.to_string Model.Conversation_end_run_ok);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:end-run-ok"
+    = Some Model.Conversation_end_run_ok);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "conversation:end-run-failed"
+    (Model.to_string Model.Conversation_end_run_failed);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "conversation:end-run-failed"
+    = Some Model.Conversation_end_run_failed);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode" "weave:applied"
     (Model.to_string Model.Weave_applied);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true

@@ -16,6 +16,7 @@ from typing import Final, final, override
 import pytest
 from aio import pass_time, run, soon, turns
 from json_values import JsonObject
+from kb import conversation, conversation_run
 from pydantic import JsonValue
 from tokens import token
 
@@ -24,7 +25,7 @@ from xynolog.bus import request
 from xynolog.channels import BECKON_FOCUS, BRIDGED_CHANNELS
 from xynolog.client import CachePersistence, ClientTiming, XynologClient
 from xynolog.errors import BusRequestError, TransportError, XynologError
-from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId, TurnId
 from xynolog.model import written
 from xynolog.operations import BROWSE_RESOURCE_REQUESTED, GATHER_REQUESTED, GATHER_RESOURCE_REQUESTED, MARK_DELETE, MATCH_SEARCH_REQUESTED
 from xynolog.session import MemorySignIn, XynologSession
@@ -40,9 +41,13 @@ from xynolog.testing import (
     GetAnnotations,
     GetBinary,
     GetBinaryStream,
+    GetConversation,
+    GetConversationRun,
     GetResourceGraph,
     InMemoryContent,
     PutBinary,
+    PutGivenText,
+    PutMessage,
     PutRepresentation,
     RejectEmit,
     RequestLogEntry,
@@ -61,6 +66,8 @@ from xynolog.types import (
     ByteSource,
     CacheStatePending,
     CacheStateReady,
+    Conversation,
+    ConversationRunDetail,
     Delivered,
     FrameRefusal,
     GatheredContext,
@@ -73,6 +80,8 @@ from xynolog.types import (
     MediaTokenResponse,
     ProducedBytes,
     PutBinaryRequest,
+    PutGivenTextRequest,
+    PutMessageRequest,
     PutRepresentationRequest,
     ResourceRepresentation,
     StatusResponse,
@@ -603,6 +612,97 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
             PutBinary(put, b"some notes", ()),
             GetBinary(ResourceId("test-content-2"), None),
             PutBinary(elsewhere, b"some notes", ()),
+        ]
+
+    run(scenario())
+
+
+def test_content_in_memory_makes_one_resource_of_a_turn_s_message_and_one_of_a_text_however_often_each_is_put() -> None:
+    async def scenario() -> None:
+        content = InMemoryContent()
+        content.seed(RESOURCE, ResourceRepresentation(data=b"# A page", content_type="text/markdown"))
+        here, there = ConversationId("c-1"), ConversationId("c-2")
+        asked = PutMessageRequest(
+            name="Asked", file=byte_source_of(b"Where?"), format="text/plain", instrument=[Instrument(name="notes-app")]
+        )
+        upload = content.put_message(here, TurnId("t-1"), asked)
+        reports = [progress async for progress in upload]
+        made = (await upload).resource_id
+        assert made == "test-content-2"
+        assert reports == [
+            UploadProgressStarted(phase="started", total_bytes=6),
+            UploadProgressProgress(phase="progress", bytes_uploaded=6, total_bytes=6),
+            UploadProgressFinished(phase="finished", resource_id=made),
+        ]
+        # A turn is named by its conversation and its own id: sent again it is the same one, and another turn is another.
+        assert [
+            (await content.put_message(of, TurnId(turn), asked)).resource_id for of, turn in ((here, "t-1"), (here, "t-2"), (there, "t-1"))
+        ] == ["test-content-2", "test-content-3", "test-content-4"]
+
+        briefly = PutGivenTextRequest(made_as="instructions", file=byte_source_of(b"Answer briefly."))
+        tools = PutGivenTextRequest(made_as="tool-definitions", file=byte_source_of(b"[]"))
+        given = [(await content.put_given_text(text)).resource_id for text in (briefly, briefly, tools)]
+        assert given == ["test-content-5", "test-content-5", "test-content-6"]
+
+        # Each is read as any resource is, and a resource uploaded after them is another.
+        for resource, data, content_type in (
+            (made, b"Where?", "text/plain"),
+            (given[0], b"Answer briefly.", "text/plain"),
+            (given[2], b"[]", "application/json"),
+        ):
+            assert await content.get_binary(resource) == ResourceRepresentation(data=data, content_type=content_type)
+        put = PutBinaryRequest(name="Notes", file=byte_source_of(b"some notes"), format="text/plain", storage_uri="file://notes.txt")
+        assert (await content.put_binary(put)).resource_id == "test-content-7"
+
+        # Every sending is a call, whether or not it made anything.
+        assert content.calls[:4] == [
+            PutMessage(here, TurnId("t-1"), asked, b"Where?"),
+            PutMessage(here, TurnId("t-1"), asked, b"Where?"),
+            PutMessage(here, TurnId("t-2"), asked, b"Where?"),
+            PutMessage(there, TurnId("t-1"), asked, b"Where?"),
+        ]
+        assert content.calls[4:7] == [
+            PutGivenText(briefly, b"Answer briefly."),
+            PutGivenText(briefly, b"Answer briefly."),
+            PutGivenText(tools, b"[]"),
+        ]
+
+    run(scenario())
+
+
+def test_content_in_memory_gives_a_conversation_and_a_run_as_each_was_seeded_and_refuses_one_nobody_seeded() -> None:
+    async def scenario() -> None:
+        content = InMemoryContent()
+        held = Conversation.model_validate(conversation("c-1"))
+        made = ConversationRunDetail.model_validate(conversation_run("c-1", "run-1"))
+        for read, what in (
+            (content.get_conversation(ConversationId("c-1")), "conversation stored for c-1"),
+            (content.get_conversation_run(ConversationId("c-1"), RunId("run-1")), "run stored for c-1/run-1"),
+        ):
+            with pytest.raises(TransportError) as missing:
+                await read
+            assert (missing.value.code, missing.value.status) == ("not-found", 404)
+            assert str(missing.value) == f"InMemoryContent: no {what}"
+
+        content.seed_conversation(held)
+        content.seed_conversation_run(made)
+        assert await content.get_conversation(ConversationId("c-1")) is held
+        assert await content.get_conversation_run(ConversationId("c-1"), RunId("run-1")) is made
+        # A run's id is its own within its conversation: another conversation's is another.
+        with pytest.raises(TransportError):
+            await content.get_conversation_run(ConversationId("c-2"), RunId("run-1"))
+        # A message put to a turn is no part of a conversation a test seeded.
+        asked = PutMessageRequest(name="Asked", file=byte_source_of(b"Where?"), format="text/plain")
+        await content.put_message(ConversationId("c-1"), TurnId("t-1"), asked)
+        assert await content.get_conversation(ConversationId("c-1")) is held
+        assert content.calls == [
+            GetConversation(ConversationId("c-1")),
+            GetConversationRun(ConversationId("c-1"), RunId("run-1")),
+            GetConversation(ConversationId("c-1")),
+            GetConversationRun(ConversationId("c-1"), RunId("run-1")),
+            GetConversationRun(ConversationId("c-2"), RunId("run-1")),
+            PutMessage(ConversationId("c-1"), TurnId("t-1"), asked, b"Where?"),
+            GetConversation(ConversationId("c-1")),
         ]
 
     run(scenario())

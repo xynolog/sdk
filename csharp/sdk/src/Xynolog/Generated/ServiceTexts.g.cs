@@ -17,6 +17,18 @@ public static class ServiceTexts
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/principal/path.</summary>
     public static string ArchivistLayoutStreamsPrincipalPath(string shard, string didHash) => global::System.String.Concat(".xynolog/principals/", shard, "/", didHash);
 
+    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/conversation/name.</summary>
+    public static string ArchivistLayoutStreamsConversationName(string conversationId) => global::System.String.Concat("conversations/", conversationId);
+
+    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/conversation/path.</summary>
+    public static string ArchivistLayoutStreamsConversationPath(string shard, string conversationId) => global::System.String.Concat(".xynolog/conversations/", shard, "/", conversationId);
+
+    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.</summary>
+    public static string ArchivistLayoutChosenFilesMessagePath(string shard, string conversationId, string resourceId) => global::System.String.Concat(".xynolog/conversations/", shard, "/", conversationId, "/", resourceId);
+
+    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.</summary>
+    public static string ArchivistLayoutChosenFilesGivenTextPath(string contentChecksum) => global::System.String.Concat(".xynolog/conversations/given/", contentChecksum);
+
     /// <summary>The files of a stream. A file's name, `{number}` its number in `digits` decimal digits. protocol/specs/src/archivist/layout.json, /eventFile/name.</summary>
     public static string ArchivistLayoutEventFileName(ulong number) => global::System.String.Concat("events-", number.ToString("D6", global::System.Globalization.CultureInfo.InvariantCulture), ".jsonl");
 
@@ -119,6 +131,39 @@ public static class ServiceTexts
     /// <summary>A token whose resource is no longer held. protocol/specs/src/archivist/messages.json, /refusals/22/message.</summary>
     public static string ArchivistMessagesRefusalsTokenSourceNotFound() => "Source resource not found";
 
+    /// <summary>A conversation that has no turn: only a turn begins one. protocol/specs/src/archivist/messages.json, /refusals/23/message.</summary>
+    public static string ArchivistMessagesRefusalsConversationNotFound() => "Conversation not found";
+
+    /// <summary>A run the conversation does not have: `{runId}` is the run. protocol/specs/src/archivist/messages.json, /refusals/24/message.</summary>
+    public static string ArchivistMessagesRefusalsRunNotFound(string runId) => global::System.String.Concat("Run ", runId, " is not in the conversation");
+
+    /// <summary>A turn to come after, to answer or to show from that the conversation does not have: `{turnId}` is the turn. A conversation that has no turn yet has none to come after. protocol/specs/src/archivist/messages.json, /refusals/25/message.</summary>
+    public static string ArchivistMessagesRefusalsTurnNotFound(string turnId) => global::System.String.Concat("Turn ", turnId, " is not in the conversation");
+
+    /// <summary>A turn whose message is a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/26/message.</summary>
+    public static string ArchivistMessagesRefusalsMessageNotFound() => "Resource not found";
+
+    /// <summary>An id the conversation has for something else, or for what another principal sent: `{kind}` is `turn`, `run` or `call`, and `{id}` the id. For `conversation:return-tool` it is a call that has another result. For `conversation:call-tools` it is the first call, in the command's order, whose id its run has, where the command is not the very one recorded; or whose id the command has twice. protocol/specs/src/archivist/messages.json, /refusals/27/message.</summary>
+    public static string ArchivistMessagesRefusalsIdTaken(string kind, string id) => global::System.String.Concat("Another ", kind, " is recorded under this id: ", id);
+
+    /// <summary>A run that is over, by its turn or by its end, and whose ending is not this command: `{runId}` is the run. protocol/specs/src/archivist/messages.json, /refusals/28/message.</summary>
+    public static string ArchivistMessagesRefusalsRunOver(string runId) => global::System.String.Concat("Run ", runId, " is over");
+
+    /// <summary>A turn made by a run that does not come after the turn the run answers, next or further on: `{turnId}` is the turn the run answers, and `{runId}` the run. protocol/specs/src/archivist/messages.json, /refusals/29/message.</summary>
+    public static string ArchivistMessagesRefusalsAnswerElsewhere(string turnId, string runId) => global::System.String.Concat("The turn does not come after turn ", turnId, ", which run ", runId, " answers");
+
+    /// <summary>A turn to show from that is not the turn the run answers, nor on the way back from it: `{turnId}` is the turn to show from, and `{answersTurnId}` the one the run answers. protocol/specs/src/archivist/messages.json, /refusals/30/message.</summary>
+    public static string ArchivistMessagesRefusalsShownElsewhere(string turnId, string answersTurnId) => global::System.String.Concat("Turn ", turnId, " is not on the way back from turn ", answersTurnId);
+
+    /// <summary>A text the model is given by a resource that is not there, or was made as neither instructions nor tool definitions: `{resourceId}` is the resource. protocol/specs/src/archivist/messages.json, /refusals/31/message.</summary>
+    public static string ArchivistMessagesRefusalsNotAGivenText(string resourceId) => global::System.String.Concat("Resource ", resourceId, " holds no text given to a model");
+
+    /// <summary>A result of a call the run did not make: `{callId}` is the call, and `{runId}` the run. protocol/specs/src/archivist/messages.json, /refusals/32/message.</summary>
+    public static string ArchivistMessagesRefusalsCallNotFound(string runId, string callId) => global::System.String.Concat("Run ", runId, " made no call ", callId);
+
+    /// <summary>New content for a resource made for a conversation: `{resourceId}` is the resource, and `{madeAs}` what it was made as. protocol/specs/src/archivist/messages.json, /refusals/33/message.</summary>
+    public static string ArchivistMessagesRefusalsContentFixed(string resourceId, string madeAs) => global::System.String.Concat("The content of resource ", resourceId, " does not change: it was made as ", madeAs);
+
     /// <summary>A listing of the log's streams that failed. protocol/specs/src/archivist/messages.json, /http/0/error.</summary>
     public static string ArchivistMessagesHttpStreamListingFailed() => "stream listing failed";
 
@@ -140,88 +185,142 @@ public static class ServiceTexts
     /// <summary>A read of the stream that failed. protocol/specs/src/archivist/messages.json, /http/6/error.</summary>
     public static string ArchivistMessagesHttpPrincipalEventsReadFailed() => "event read failed";
 
-    /// <summary>A file missing from the working tree. protocol/specs/src/archivist/messages.json, /http/7/error.</summary>
+    /// <summary>A `fromSequence` that is not an integer of at least 1 in decimal digits, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/7/error.</summary>
+    public static string ArchivistMessagesHttpConversationEventsBadRequest() => "conversationId path segment and integer fromSequence >= 1 are required";
+
+    /// <summary>A read of the stream that failed. protocol/specs/src/archivist/messages.json, /http/8/error.</summary>
+    public static string ArchivistMessagesHttpConversationEventsReadFailed() => "event read failed";
+
+    /// <summary>A file missing from the working tree. protocol/specs/src/archivist/messages.json, /http/9/error.</summary>
     public static string ArchivistMessagesHttpContentReadFailed() => "content read failed";
 
-    /// <summary>No view of the resource: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/8/error.</summary>
+    /// <summary>No view of the resource: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/10/error.</summary>
     public static string ArchivistMessagesHttpContentNoResource(string id) => global::System.String.Concat("Resource not found: ", id);
 
-    /// <summary>A view with no display, or one with no storage URI: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/9/error.</summary>
+    /// <summary>A view with no display, or one with no storage URI: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/11/error.</summary>
     public static string ArchivistMessagesHttpContentNoRepresentation(string id) => global::System.String.Concat("Resource representation not found: no storageUri for ", id);
 
-    /// <summary>A `checksum` that none of the resource's representations has: `{id}` is the path's id, and `{checksum}` the checksum as it was asked. protocol/specs/src/archivist/messages.json, /http/10/error.</summary>
+    /// <summary>A `checksum` that none of the resource's representations has: `{id}` is the path's id, and `{checksum}` the checksum as it was asked. protocol/specs/src/archivist/messages.json, /http/12/error.</summary>
     public static string ArchivistMessagesHttpContentNoChecksum(string id, string checksum) => global::System.String.Concat("Resource representation not found: ", id, " holds none with checksum ", checksum);
 
-    /// <summary>A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds. protocol/specs/src/archivist/messages.json, /http/11/error.</summary>
+    /// <summary>A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds. protocol/specs/src/archivist/messages.json, /http/13/error.</summary>
     public static string ArchivistMessagesHttpContentRangeNotSatisfiable(string length) => global::System.String.Concat("Range not satisfiable: the representation holds ", length, " bytes");
 
-    /// <summary>A resource with no events. protocol/specs/src/archivist/messages.json, /http/12/error.</summary>
+    /// <summary>A resource with no events. protocol/specs/src/archivist/messages.json, /http/14/error.</summary>
     public static string ArchivistMessagesHttpJsonldNotFound() => "Resource not found";
 
-    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/13/error.</summary>
+    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/15/error.</summary>
     public static string ArchivistMessagesHttpAnnotationsNotFound() => "Resource not found";
 
-    /// <summary>A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/14/error.</summary>
+    /// <summary>A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/16/error.</summary>
     public static string ArchivistMessagesHttpAnchoredTextReadFailed() => "anchored-text read failed";
 
-    /// <summary>A body that is not an AnchoredTextWrite: `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /http/15/error.</summary>
+    /// <summary>A body that is not an AnchoredTextWrite: `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /http/17/error.</summary>
     public static string ArchivistMessagesHttpAnchoredTextNotAWrite(string why) => global::System.String.Concat("The body is no AnchoredTextWrite: ", why);
 
-    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/16/error.</summary>
+    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/18/error.</summary>
     public static string ArchivistMessagesHttpAnchoredTextWriteNotFound() => "Resource not found";
 
-    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/17/error.</summary>
+    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/19/error.</summary>
     public static string ArchivistMessagesHttpAnchoredTextStoredNotFound() => "Resource not found";
 
-    /// <summary>No entry stored for the resource's content under the stamp stated. protocol/specs/src/archivist/messages.json, /http/18/error.</summary>
+    /// <summary>No entry stored for the resource's content under the stamp stated. protocol/specs/src/archivist/messages.json, /http/20/error.</summary>
     public static string ArchivistMessagesHttpAnchoredTextNoEntry() => "No entry is stored for this content";
 
-    /// <summary>An upload without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/19/error.</summary>
+    /// <summary>An upload without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/21/error.</summary>
     public static string ArchivistMessagesHttpUploadUnattributed() => "Xynolog-Principal is required: the record attributes every resource to someone";
 
-    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/20/error.</summary>
+    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/22/error.</summary>
     public static string ArchivistMessagesHttpUploadNotMultipart() => "The body is not multipart/form-data";
 
-    /// <summary>A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/21/error.</summary>
+    /// <summary>A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/23/error.</summary>
     public static string ArchivistMessagesHttpUploadUnsupportedMedia(string type) => global::System.String.Concat("Unsupported media type: ", type);
 
-    /// <summary>An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one. protocol/specs/src/archivist/messages.json, /http/22/error.</summary>
+    /// <summary>An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one. protocol/specs/src/archivist/messages.json, /http/24/error.</summary>
     public static string ArchivistMessagesHttpUploadKeyReused() => "This Idempotency-Key names a resource recorded from other fields or other bytes";
 
-    /// <summary>Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json, /http/23/error.</summary>
+    /// <summary>Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json, /http/25/error.</summary>
     public static string ArchivistMessagesHttpUploadRefused(string refusal) => refusal;
 
-    /// <summary>A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/24/error.</summary>
+    /// <summary>A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/26/error.</summary>
     public static string ArchivistMessagesHttpRepresentationUnattributed() => "Xynolog-Principal is required: the record attributes every resource to someone";
 
-    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/25/error.</summary>
+    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/27/error.</summary>
     public static string ArchivistMessagesHttpRepresentationNotMultipart() => "The body is not multipart/form-data";
 
-    /// <summary>A `format` whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/26/error.</summary>
+    /// <summary>A `format` whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/28/error.</summary>
     public static string ArchivistMessagesHttpRepresentationUnsupportedMedia(string type) => global::System.String.Concat("Unsupported media type: ", type);
 
-    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/27/error.</summary>
+    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/29/error.</summary>
     public static string ArchivistMessagesHttpRepresentationNoResource() => "Resource not found";
 
-    /// <summary>Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored. protocol/specs/src/archivist/messages.json, /http/28/error.</summary>
+    /// <summary>Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored. protocol/specs/src/archivist/messages.json, /http/30/error.</summary>
     public static string ArchivistMessagesHttpRepresentationRefused(string refusal) => refusal;
 
-    /// <summary>The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/29/error.</summary>
+    /// <summary>A message without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/31/error.</summary>
+    public static string ArchivistMessagesHttpMessageUnattributed() => "Xynolog-Principal is required: the record attributes every resource to someone";
+
+    /// <summary>An id of the path that is not one: `{name}` is the path's parameter, `conversationId` or `turnId`. protocol/specs/src/archivist/messages.json, /http/32/error.</summary>
+    public static string ArchivistMessagesHttpMessageNotAnId(string name) => global::System.String.Concat(name, " is not an id");
+
+    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/33/error.</summary>
+    public static string ArchivistMessagesHttpMessageNotMultipart() => "The body is not multipart/form-data";
+
+    /// <summary>A `format` whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/34/error.</summary>
+    public static string ArchivistMessagesHttpMessageUnsupportedMedia(string type) => global::System.String.Concat("Unsupported media type: ", type);
+
+    /// <summary>A turn the conversation cannot take: `{refusal}` is as `refusals` states it for `yield:add-turn`, where that is `turn-not-found`, `run-not-found`, `run-over` or `answer-elsewhere`. protocol/specs/src/archivist/messages.json, /http/35/error.</summary>
+    public static string ArchivistMessagesHttpMessageMisplaced(string refusal) => refusal;
+
+    /// <summary>A turn the conversation has, sent by another principal, with other fields or with other bytes: `{turnId}` is the turn. What was sent with the same two ids and recorded without its turn is held to the same. protocol/specs/src/archivist/messages.json, /http/36/error.</summary>
+    public static string ArchivistMessagesHttpMessageAnother(string turnId) => global::System.String.Concat("Another turn is recorded under this id: ", turnId);
+
+    /// <summary>Bytes that could not be stored, or a record that is refused: `{refusal}` says why. protocol/specs/src/archivist/messages.json, /http/37/error.</summary>
+    public static string ArchivistMessagesHttpMessageRefused(string refusal) => refusal;
+
+    /// <summary>A text without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/38/error.</summary>
+    public static string ArchivistMessagesHttpGivenUnattributed() => "Xynolog-Principal is required: the record attributes every resource to someone";
+
+    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/39/error.</summary>
+    public static string ArchivistMessagesHttpGivenNotMultipart() => "The body is not multipart/form-data";
+
+    /// <summary>A text that is empty or not UTF-8. protocol/specs/src/archivist/messages.json, /http/40/error.</summary>
+    public static string ArchivistMessagesHttpGivenNoText() => "The text is empty, or is not UTF-8";
+
+    /// <summary>Tool definitions that are not JSON. protocol/specs/src/archivist/messages.json, /http/41/error.</summary>
+    public static string ArchivistMessagesHttpGivenNotJson() => "The tool definitions are not JSON";
+
+    /// <summary>A text the record holds as the other kind: `{madeAs}` is what it was made as. protocol/specs/src/archivist/messages.json, /http/42/error.</summary>
+    public static string ArchivistMessagesHttpGivenMadeOtherwise(string madeAs) => global::System.String.Concat("This text is recorded as another kind: ", madeAs);
+
+    /// <summary>A text that could not be stored, or a record that is refused: `{refusal}` says why. protocol/specs/src/archivist/messages.json, /http/43/error.</summary>
+    public static string ArchivistMessagesHttpGivenRefused(string refusal) => refusal;
+
+    /// <summary>A conversation that has no turn, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/44/error.</summary>
+    public static string ArchivistMessagesHttpConversationReadNotFound() => "Conversation not found";
+
+    /// <summary>A conversation that has no turn, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/45/error.</summary>
+    public static string ArchivistMessagesHttpRunReadNoConversation() => "Conversation not found";
+
+    /// <summary>A run the conversation does not have, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/46/error.</summary>
+    public static string ArchivistMessagesHttpRunReadNotFound() => "Run not found";
+
+    /// <summary>The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/47/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceInvalid(string refusal) => refusal;
 
-    /// <summary>The display's, or a `representation` part's, `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/30/error.</summary>
+    /// <summary>The display's, or a `representation` part's, `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/48/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
 
-    /// <summary>The display's, or a `representation` part's, `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/31/error.</summary>
+    /// <summary>The display's, or a `representation` part's, `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/49/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceEmpty(string uri) => global::System.String.Concat("An empty file is at this storage URI: ", uri);
 
-    /// <summary>A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/32/error.</summary>
+    /// <summary>A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/50/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceInvalid(string refusal) => refusal;
 
-    /// <summary>A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/33/error.</summary>
+    /// <summary>A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/51/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
 
-    /// <summary>A `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/34/error.</summary>
+    /// <summary>A `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/52/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceEmpty(string uri) => global::System.String.Concat("An empty file is at this storage URI: ", uri);
 
     /// <summary>A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what.</summary>
@@ -293,64 +392,73 @@ public static class ServiceTexts
     /// <summary>An `Idempotency-Key` shorter or longer than its parameter allows: `{minLength}` and `{maxLength}` are its schema's. protocol/specs/src/gateway/messages.json, /messages/7/error.</summary>
     public static string GatewayMessagesMessagesIdempotencyKeyLength(string minLength, string maxLength) => global::System.String.Concat("The Idempotency-Key must be ", minLength, " to ", maxLength, " characters");
 
-    /// <summary>An emit on a channel the bus registry does not register: `{channel}` is the one it named. protocol/specs/src/gateway/messages.json, /messages/8/error.</summary>
+    /// <summary>An upload to a conversation or a turn whose id in the path is not one: `{name}` is the path's parameter, `conversationId` or `turnId`. The Archivist is not asked. protocol/specs/src/gateway/messages.json, /messages/8/error.</summary>
+    public static string GatewayMessagesMessagesNotAnId(string name) => global::System.String.Concat(name, " is not an id");
+
+    /// <summary>An emit on a channel the bus registry does not register: `{channel}` is the one it named. protocol/specs/src/gateway/messages.json, /messages/9/error.</summary>
     public static string GatewayMessagesMessagesUnknownChannel(string channel) => global::System.String.Concat("Unknown channel: ", channel);
 
-    /// <summary>An emit on a channel no principal may emit through the gateway: one that never leaves a process, or one the gateway publishes itself (the bus registry's `mayEmit`). `{channel}` is the one it named. protocol/specs/src/gateway/messages.json, /messages/9/error.</summary>
+    /// <summary>An emit on a channel no principal may emit through the gateway: one that never leaves a process, or one the gateway publishes itself (the bus registry's `mayEmit`). `{channel}` is the one it named. protocol/specs/src/gateway/messages.json, /messages/10/error.</summary>
     public static string GatewayMessagesMessagesNotEmitted(string channel) => global::System.String.Concat(channel, " is not emitted through the gateway");
 
-    /// <summary>An emit on a channel only a principal holding a role may emit, by one whose token does not carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and `{role}` the role. protocol/specs/src/gateway/messages.json, /messages/10/error.</summary>
+    /// <summary>An emit on a channel only a principal holding a role may emit, by one whose token does not carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and `{role}` the role. protocol/specs/src/gateway/messages.json, /messages/11/error.</summary>
     public static string GatewayMessagesMessagesEmitForbidden(string role, string channel) => global::System.String.Concat("Only a principal holding ", role, " may emit ", channel);
 
-    /// <summary>An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `&lt;the JSON Pointer of what is refused, or root&gt;: &lt;the refusal&gt;`, joined by `; `. A member that is missing, or that its object may not have, is refused of the object, and the refusal names the member. Where a schema is one of several, the refusals are those of the one the value says it is. An object says it by the member the schema's `discriminator` names; where that member is missing, or says none of them, that is the one refusal. Any other value says it by what it is and holds: one of the several is ruled out by the value's JSON type, by a member of the value that it has not and another has, and by what a member holds, where it refuses that and another takes it. Where none is left, or more than one, the one refusal is that the value is none of them. protocol/specs/src/gateway/messages.json, /messages/11/error.</summary>
+    /// <summary>An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `&lt;the JSON Pointer of what is refused, or root&gt;: &lt;the refusal&gt;`, joined by `; `. A member that is missing, or that its object may not have, is refused of the object, and the refusal names the member. Where a schema is one of several, the refusals are those of the one the value says it is. An object says it by the member the schema's `discriminator` names; where that member is missing, or says none of them, that is the one refusal. Any other value says it by what it is and holds: one of the several is ruled out by the value's JSON type, by a member of the value that it has not and another has, and by what a member holds, where it refuses that and another takes it. Where none is left, or more than one, the one refusal is that the value is none of them. protocol/specs/src/gateway/messages.json, /messages/12/error.</summary>
     public static string GatewayMessagesMessagesInvalidPayload(string channel, string problems) => global::System.String.Concat("Invalid payload for ", channel, ": ", problems);
 
-    /// <summary>An emit that carries a `correlationId` and no `clientId`: `{channel}` is its channel. protocol/specs/src/gateway/messages.json, /messages/12/error.</summary>
+    /// <summary>An emit that carries a `correlationId` and no `clientId`: `{channel}` is its channel. protocol/specs/src/gateway/messages.json, /messages/13/error.</summary>
     public static string GatewayMessagesMessagesCorrelationWithoutClient(string channel) => global::System.String.Concat("clientId is required to emit ", channel, " with a correlationId");
 
-    /// <summary>A subscription with no global channel and no scoped entry. protocol/specs/src/gateway/messages.json, /messages/13/error.</summary>
+    /// <summary>A subscription with no global channel and no scoped entry. protocol/specs/src/gateway/messages.json, /messages/14/error.</summary>
     public static string GatewayMessagesMessagesNoSubscription() => "At least one global channel or scoped entry is required";
 
-    /// <summary>A subscription whose `scoped` names one scope twice: `{scope}` is that scope. protocol/specs/src/gateway/messages.json, /messages/14/error.</summary>
+    /// <summary>A subscription whose `scoped` names one scope twice: `{scope}` is that scope. protocol/specs/src/gateway/messages.json, /messages/15/error.</summary>
     public static string GatewayMessagesMessagesDuplicateScope(string scope) => global::System.String.Concat("duplicate scope \"", scope, "\" in matrix");
 
-    /// <summary>A path the gateway does not serve, or a method a path it serves does not take. protocol/specs/src/gateway/messages.json, /messages/15/error.</summary>
+    /// <summary>A path the gateway does not serve, or a method a path it serves does not take. protocol/specs/src/gateway/messages.json, /messages/16/error.</summary>
     public static string GatewayMessagesMessagesNotFound() => "Not found";
 
-    /// <summary>A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of. protocol/specs/src/gateway/messages.json, /messages/16/error.</summary>
+    /// <summary>A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of. protocol/specs/src/gateway/messages.json, /messages/17/error.</summary>
     public static string GatewayMessagesMessagesResourceNotFound() => "Resource not found";
 
-    /// <summary>A resource the knowledge base holds, whose bytes the Archivist answers it does not hold, or which has no representation with the `checksum` asked for. protocol/specs/src/gateway/messages.json, /messages/17/error.</summary>
+    /// <summary>A conversation the knowledge base does not hold: a `{conversationId}` that is no ConversationId, or one the Archivist answers it does not hold. protocol/specs/src/gateway/messages.json, /messages/18/error.</summary>
+    public static string GatewayMessagesMessagesConversationNotFound() => "Conversation not found";
+
+    /// <summary>A run a conversation the knowledge base holds does not have: a `{runId}` that is no RunId, or one the Archivist answers the conversation does not have. protocol/specs/src/gateway/messages.json, /messages/19/error.</summary>
+    public static string GatewayMessagesMessagesRunNotFound() => "Run not found";
+
+    /// <summary>A resource the knowledge base holds, whose bytes the Archivist answers it does not hold, or which has no representation with the `checksum` asked for. protocol/specs/src/gateway/messages.json, /messages/20/error.</summary>
     public static string GatewayMessagesMessagesRepresentationNotFound() => "Resource representation not found";
 
-    /// <summary>An emit whose `correlationId` another client has claimed: `{correlationId}` is it. protocol/specs/src/gateway/messages.json, /messages/18/error.</summary>
+    /// <summary>An emit whose `correlationId` another client has claimed: `{correlationId}` is it. protocol/specs/src/gateway/messages.json, /messages/21/error.</summary>
     public static string GatewayMessagesMessagesCorrelationClaimed(string correlationId) => global::System.String.Concat("correlationId ", correlationId, " is already claimed");
 
-    /// <summary>A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is. protocol/specs/src/gateway/messages.json, /messages/19/error.</summary>
+    /// <summary>A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is. protocol/specs/src/gateway/messages.json, /messages/22/error.</summary>
     public static string GatewayMessagesMessagesTooLarge(string maxBodyBytes) => global::System.String.Concat("The body is larger than ", maxBodyBytes, " bytes, this operation's maxBodyBytes");
 
-    /// <summary>An emit sent again under its `Idempotency-Key` with another body. protocol/specs/src/gateway/messages.json, /messages/20/error.</summary>
+    /// <summary>An emit sent again under its `Idempotency-Key` with another body. protocol/specs/src/gateway/messages.json, /messages/23/error.</summary>
     public static string GatewayMessagesMessagesIdempotencyKeyReused() => "This Idempotency-Key was first sent with another body";
 
-    /// <summary>An emit past its principal's emit-rate bucket. protocol/specs/src/gateway/messages.json, /messages/21/error.</summary>
+    /// <summary>An emit past its principal's emit-rate bucket. protocol/specs/src/gateway/messages.json, /messages/24/error.</summary>
     public static string GatewayMessagesMessagesEmitRate() => "This principal's emits have used its bucket";
 
-    /// <summary>A request on the bus past its client's unanswered requests: `{max}` is the most it may hold. protocol/specs/src/gateway/messages.json, /messages/22/error.</summary>
+    /// <summary>A request on the bus past its client's unanswered requests: `{max}` is the most it may hold. protocol/specs/src/gateway/messages.json, /messages/25/error.</summary>
     public static string GatewayMessagesMessagesUnansweredRequests(string max) => global::System.String.Concat("client has ", max, " unanswered requests; retry when one settles");
 
-    /// <summary>A subscription past the streams its principal may hold. protocol/specs/src/gateway/messages.json, /messages/23/error.</summary>
+    /// <summary>A subscription past the streams its principal may hold. protocol/specs/src/gateway/messages.json, /messages/26/error.</summary>
     public static string GatewayMessagesMessagesStreams() => "This principal holds as many streams as it may";
 
-    /// <summary>A fault of the gateway's own; its log says what. protocol/specs/src/gateway/messages.json, /messages/24/error.</summary>
+    /// <summary>A fault of the gateway's own; its log says what. protocol/specs/src/gateway/messages.json, /messages/27/error.</summary>
     public static string GatewayMessagesMessagesInternal() => "Internal server error";
 
-    /// <summary>A read or an upload the Archivist did not answer as its API states: it could not be reached, it did not answer in time, it refused the gateway, or it answered what its API does not; or the gateway could not get its own service token to ask it with. protocol/specs/src/gateway/messages.json, /messages/25/error.</summary>
+    /// <summary>A read or an upload the Archivist did not answer as its API states: it could not be reached, it did not answer in time, it refused the gateway, or it answered what its API does not; or the gateway could not get its own service token to ask it with. protocol/specs/src/gateway/messages.json, /messages/28/error.</summary>
     public static string GatewayMessagesMessagesContentStoreUnavailable() => "Content store unavailable";
 
-    /// <summary>An emit, or anything that reads or writes a table the replicas share, while the signal plane's broker is not connected. protocol/specs/src/gateway/messages.json, /messages/26/error.</summary>
+    /// <summary>An emit, or anything that reads or writes a table the replicas share, while the signal plane's broker is not connected. protocol/specs/src/gateway/messages.json, /messages/29/error.</summary>
     public static string GatewayMessagesMessagesPlaneUnavailable() => "The signal plane is unavailable: its broker is not connected";
 
-    /// <summary>A subscription past the queued bytes the gateway can hold. protocol/specs/src/gateway/messages.json, /messages/27/error.</summary>
+    /// <summary>A subscription past the queued bytes the gateway can hold. protocol/specs/src/gateway/messages.json, /messages/30/error.</summary>
     public static string GatewayMessagesMessagesCapacity() => "The gateway holds as many queued bytes as it can";
 
     /// <summary>A request on the bus that no subscriber answers: `{channel}` is the request's channel. Its payload carries no stamp. protocol/specs/src/gateway/messages.json, /failures/0/message.</summary>
@@ -464,6 +572,9 @@ public static class ServiceTexts
     /// <summary>A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged too. protocol/specs/src/librarian/messages.json, /logged/19/fields/resourceId.</summary>
     public static string LibrarianMessagesLoggedCitingUndescribedFieldsResourceId(string resourceId) => resourceId;
 
+    /// <summary>What a page's conversations are called could not be read from the Archivist, so that their entries state no title (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource they refer to. `error` says why. protocol/specs/src/librarian/messages.json, /logged/20/fields/resourceId.</summary>
+    public static string LibrarianMessagesLoggedConversationsUntitledFieldsResourceId(string resourceId) => resourceId;
+
     /// <summary>The one line the service writes to stderr, its refusal in place of `{refusal}`, before it exits. protocol/specs/src/service-environment/boot-refusals.json, /line.</summary>
     public static string ServiceEnvironmentBootRefusalsLine(string refusal) => global::System.String.Concat("[fatal] ", refusal);
 
@@ -554,7 +665,16 @@ public static class ServiceTexts
     /// <summary>A resource of the catalog with an annotation in the graph that is not what the graph is to hold of the record's (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource. protocol/specs/src/weaver/messages.json, /logged/6/fields/resourceId.</summary>
     public static string WeaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId(string resourceId) => resourceId;
 
-    /// <summary>A `weave:rebuild` whose payload is not its channel's (WEAVER.md § Rebuild): `{fault}` is the payload's first fault, in the words TRANSPORT-CONTRACT.md § Identity says a fault in. protocol/specs/src/weaver/messages.json, /logged/7/fields/error.</summary>
+    /// <summary>A conversation of the knowledge base that the graph does not have (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is the conversation. protocol/specs/src/weaver/messages.json, /logged/7/fields/conversationId.</summary>
+    public static string WeaverMessagesLoggedDivergentMissingConversationFieldsConversationId(string conversationId) => conversationId;
+
+    /// <summary>A conversation of the knowledge base of which the graph and the record do not hold the same turns, each after the same one and with the same message (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is the conversation. protocol/specs/src/weaver/messages.json, /logged/8/fields/conversationId.</summary>
+    public static string WeaverMessagesLoggedDivergentConversationTurnsMismatchFieldsConversationId(string conversationId) => conversationId;
+
+    /// <summary>A conversation of the knowledge base in which the graph and the record do not say a model was given the same texts (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is the conversation. protocol/specs/src/weaver/messages.json, /logged/9/fields/conversationId.</summary>
+    public static string WeaverMessagesLoggedDivergentConversationGivenMismatchFieldsConversationId(string conversationId) => conversationId;
+
+    /// <summary>A `weave:rebuild` whose payload is not its channel's (WEAVER.md § Rebuild): `{fault}` is the payload's first fault, in the words TRANSPORT-CONTRACT.md § Identity says a fault in. protocol/specs/src/weaver/messages.json, /logged/10/fields/error.</summary>
     public static string WeaverMessagesLoggedRebuildMalformedFieldsError(string fault) => fault;
 
     /// <summary>`XYNOLOG_OIDC_CLIENT_KEY` is unset or empty. protocol/specs/src/worker/messages.json, /boot/4/refusal.</summary>

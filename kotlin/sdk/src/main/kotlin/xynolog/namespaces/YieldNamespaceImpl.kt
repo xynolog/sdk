@@ -6,7 +6,10 @@ import xynolog.Delegation
 import xynolog.Timings
 import xynolog.bus.Operations
 import xynolog.channels.Channels
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
 import xynolog.mediatypes.cloneFormat
 import xynolog.resources.primaryMediaType
 import xynolog.transport.ContentTransport
@@ -17,9 +20,13 @@ import xynolog.types.CreateFromTokenOptions
 import xynolog.types.CreateResourceResponse
 import xynolog.types.EmptyObject
 import xynolog.types.GenerationJobParams
+import xynolog.types.Instrument
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.ResourceDescriptor
+import xynolog.types.YieldAddTurnCommand
 import xynolog.types.YieldCloneResourceRequest
 import xynolog.types.YieldCloneTokenRequest
 import xynolog.types.YieldJobCompleteCommand
@@ -36,7 +43,7 @@ import java.util.concurrent.CompletableFuture
 internal fun generationStallDeadlineMs(maxTokens: Long?): Long =
     maxOf(Timings.GENERATION_STALL_FLOOR_MS, Timings.GENERATION_STALL_PER_TOKEN_MS * (maxTokens ?: Timings.GENERATION_STALL_ASSUMED_TOKENS_COUNT))
 
-/** Creating resources, by upload, by a generation delegated as a job or by cloning, and adding files to them. */
+/** Creating resources, by upload, by a generation delegated as a job or by cloning, and adding files to them; and a conversation's turns, each with its message. */
 public class YieldNamespaceImpl internal constructor(private val links: Links, private val content: ContentTransport) : YieldNamespace {
     /** Upload a resource, and its further files with it: it began when this returns, and reports its size, what it has sent as it sends it, and the resource made. */
     override fun resource(data: PutBinaryRequest): Upload<CreateResourceResponse> = content.putBinary(data)
@@ -44,6 +51,57 @@ public class YieldNamespaceImpl internal constructor(private val links: Links, p
     /** Upload one more file of a resource, beside its display: it reports as `resource` does, and is answered with the representation as the resource holds it. */
     @JvmExposeBoxed
     override fun representation(resourceId: ResourceId, data: PutRepresentationRequest): Upload<AddRepresentationResponse> = content.putRepresentation(resourceId, data)
+
+    /**
+     * Upload a message and add it to a conversation as the turn `turnId`: it
+     * reports as `resource` does, and is answered with the resource the
+     * message is. The caller makes the turn's id, and the conversation's
+     * before its first turn. An upload sent again under them is the same turn.
+     */
+    @JvmExposeBoxed
+    override fun message(conversationId: ConversationId, turnId: TurnId, data: PutMessageRequest): Upload<CreateResourceResponse> =
+        content.putMessage(conversationId, turnId, data)
+
+    /** Add a resource the knowledge base has to a conversation as a turn: the resource is the turn's message. */
+    override suspend fun turn(
+        conversationId: ConversationId,
+        turnId: TurnId,
+        resourceId: ResourceId,
+        priorTurnId: TurnId?,
+        runId: RunId?,
+        instrument: List<Instrument>?,
+    ) {
+        links.request(
+            Operations.YIELD_ADD_TURN,
+            YieldAddTurnCommand(
+                conversationId = conversationId,
+                turnId = turnId,
+                priorTurnId = priorTurnId,
+                resourceId = resourceId,
+                runId = runId,
+                instrument = instrument,
+            ),
+        )
+    }
+
+    /** `turn`, for Java. */
+    @JvmExposeBoxed
+    override fun turnFuture(
+        conversationId: ConversationId,
+        turnId: TurnId,
+        resourceId: ResourceId,
+        priorTurnId: TurnId?,
+        runId: RunId?,
+        instrument: List<Instrument>?,
+    ): CompletableFuture<Unit> = links.future { turn(conversationId, turnId, resourceId, priorTurnId, runId, instrument) }
+
+    /**
+     * Upload a text a model is given beside a conversation, its instructions
+     * or the definitions of its tools: it reports as `resource` does, and is
+     * answered with the resource that holds the text, which
+     * `conversation.startRun` takes.
+     */
+    override fun givenText(data: PutGivenTextRequest): Upload<CreateResourceResponse> = content.putGivenText(data)
 
     /**
      * Delegate the making of a resource from a gathered context, as a `yield`

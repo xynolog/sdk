@@ -11,7 +11,8 @@ using Xynolog.Types;
 
 namespace Xynolog.Http;
 
-/// <summary>Uploads and reads resources' content over a transport's HTTP connection to its gateway.</summary>
+/// <summary>Uploads and reads content over a transport's HTTP connection to its gateway: resources', the messages of
+/// conversations, and the texts a model is given beside one. Reads conversations and their runs.</summary>
 public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
 {
     private readonly CancellationTokenSource lifetime = new();
@@ -80,6 +81,40 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
                 new JsonObject { ["resourceId"] = resource.Value, ["format"] = request.Format, ["rel"] = WireEnumConverter<AddedRepresentationRole>.Wire(request.Rel), ["storageUri"] = request.StorageUri }),
             _ => resource, progress, cancellation);
 
+    /// <summary>Uploads a message as a turn of a conversation, reporting its progress, and returns the id of the resource
+    /// the message is. The turn's ids name the upload, so one sent again is the same turn.</summary>
+    public async Task<ResourceId> PutMessageAsync(ConversationId conversation, TurnId turn, PutMessageRequest request, IProgress<UploadProgress>? progress = null, CancellationToken cancellation = default) =>
+        (await UploadAsync(conversation, turn, request, progress, cancellation).ConfigureAwait(Spawning.Captures)).ResourceId;
+
+    internal Task<CreateResourceResponse> UploadAsync(ConversationId conversation, TurnId turn, PutMessageRequest request, IProgress<UploadProgress>? progress, CancellationToken cancellation) =>
+        UploadAsync<CreateResourceResponse>(
+            new UploadForm(
+                GatewayRoute.UploadMessage with { Path = PathOf(GatewayRoute.UploadMessage, ("conversationId", conversation.Value), ("turnId", turn.Value)) },
+                [.. Fields(request)],
+                [new FilePart(MessageUploadField.File, request.File, request.Name, request.Format)],
+                new JsonObject { ["conversationId"] = conversation.Value, ["turnId"] = turn.Value, ["name"] = request.Name, ["format"] = request.Format }),
+            created => created.ResourceId, progress, cancellation);
+
+    /// <summary>Uploads a text a model is given beside a conversation, reporting its progress, and returns the id of the
+    /// resource that holds the text. The same text is one resource, whoever sends it.</summary>
+    public async Task<ResourceId> PutGivenTextAsync(PutGivenTextRequest request, IProgress<UploadProgress>? progress = null, CancellationToken cancellation = default) =>
+        (await UploadAsync(request, progress, cancellation).ConfigureAwait(Spawning.Captures)).ResourceId;
+
+    // The upload names no file and states no format: its part is named by which text it is, and has the media type the
+    // knowledge base keeps that text as.
+    internal Task<CreateResourceResponse> UploadAsync(PutGivenTextRequest request, IProgress<UploadProgress>? progress, CancellationToken cancellation)
+    {
+        var madeAs = WireEnumConverter<GivenTextKind>.Wire(request.MadeAs);
+        var format = GivenTextFormat.Of(request.MadeAs);
+        return UploadAsync<CreateResourceResponse>(
+            new UploadForm(
+                GatewayRoute.UploadGivenText,
+                [(GivenTextUploadField.MadeAs, madeAs)],
+                [new FilePart(GivenTextUploadField.File, request.File, madeAs, format)],
+                new JsonObject { ["madeAs"] = madeAs, ["format"] = format }),
+            created => created.ResourceId, progress, cancellation);
+    }
+
     private async Task<T> UploadAsync<T>(UploadForm form, Func<T, ResourceId> resourceOf, IProgress<UploadProgress>? progress, CancellationToken cancellation) where T : class
     {
         using var linked = Link(cancellation);
@@ -117,7 +152,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
                 most = sent;
                 progress?.Report(new UploadProgress.Progress(new UploadProgressProgress { BytesUploaded = sent, TotalBytes = total }));
             }
-            using var response = await transport.ExchangeAsync(form.Route.Method, form.Route.Path, () => Opened(form, sources, Sent), upload: true, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+            using var response = await transport.ExchangeAsync(form.Route.Method, form.Route.Path, () => Opened(form, sources, Sent), upload: true, keyed: form.Route.Keyed, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
             var answer = await transport.ReplyAsync<T>(response, form.Route.Path, cancellation).ConfigureAwait(Spawning.Captures);
             progress?.Report(new UploadProgress.Finished(new UploadProgressFinished { ResourceId = resourceOf(answer) }));
             return answer;
@@ -209,14 +244,35 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
             (ResourceUploadField.CloneToken, request.CloneToken),
             (ResourceUploadField.ArchiveOriginal, Json(request.ArchiveOriginal)),
         ];
-        foreach (var (field, value) in stated)
-            if (value is not null) yield return (field, value);
+        return Stated(stated);
     }
 
     /// <summary>Each member of an added file's form but its bytes, which are those of its
     /// <see cref="RepresentationFields"/>: text as it is, any other value as its JSON.</summary>
     private static IEnumerable<(string Field, string Value)> Fields(PutRepresentationRequest request) =>
         JsonSerializer.SerializeToElement(Described(request)).EnumerateObject().Select(member => (member.Name, member.Value.ToString()));
+
+    /// <summary>Each member of a message but its bytes, under its own name, in the order the form states them: text as it
+    /// is, its instrument as JSON. A member the request has no value for is not sent.</summary>
+    private static IEnumerable<(string Field, string Value)> Fields(PutMessageRequest request)
+    {
+        (string Field, string? Value)[] stated =
+        [
+            (MessageUploadField.Name, request.Name),
+            (MessageUploadField.Format, request.Format),
+            (MessageUploadField.PriorTurnId, request.PriorTurnId?.Value),
+            (MessageUploadField.RunId, request.RunId?.Value),
+            (MessageUploadField.Instrument, Json(request.Instrument)),
+        ];
+        return Stated(stated);
+    }
+
+    /// <summary>The members a form sends: those that have a value.</summary>
+    private static IEnumerable<(string Field, string Value)> Stated((string Field, string? Value)[] members)
+    {
+        foreach (var (field, value) in members)
+            if (value is not null) yield return (field, value);
+    }
 
     /// <summary>What an upload states of a file beside the display. An empty language is none.</summary>
     private static RepresentationFields Described(PutRepresentationRequest request) =>
@@ -293,6 +349,26 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "anchoredText", null), Activity.Current?.Context ?? default);
         return await transport.AnswerAsync<AnchoredTextAnswer>(GatewayRoute.GetResourceAnchoredText.Method, PathOf(GatewayRoute.GetResourceAnchoredText, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
+    /// <summary>Reads a conversation: its turns, and the runs of models over it.</summary>
+    public async Task<Conversation> GetConversationAsync(ConversationId conversation, CancellationToken cancellation = default)
+    {
+        using var linked = Link(cancellation);
+        cancellation = linked.Token;
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null,
+            JsonSerializer.SerializeToElement(new JsonObject { ["conversationId"] = conversation.Value }), Activity.Current?.Context ?? default);
+        return await transport.AnswerAsync<Conversation>(GatewayRoute.GetConversation.Method,
+            PathOf(GatewayRoute.GetConversation, ("conversationId", conversation.Value)), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+    }
+    /// <summary>Reads one run over a conversation, with each tool it called and what came of the call.</summary>
+    public async Task<ConversationRunDetail> GetConversationRunAsync(ConversationId conversation, RunId run, CancellationToken cancellation = default)
+    {
+        using var linked = Link(cancellation);
+        cancellation = linked.Token;
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null,
+            JsonSerializer.SerializeToElement(new JsonObject { ["conversationId"] = conversation.Value, ["runId"] = run.Value }), Activity.Current?.Context ?? default);
+        return await transport.AnswerAsync<ConversationRunDetail>(GatewayRoute.GetConversationRun.Method,
+            PathOf(GatewayRoute.GetConversationRun, ("conversationId", conversation.Value), ("runId", run.Value)), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+    }
     /// <summary>What a bus log line of a read of <paramref name="resource"/> shows: the resource, the checksum its
     /// representation is asked for by, when it is, and which of its reads it is, when it is not of its bytes whole.</summary>
     private static JsonElement Asked(ResourceId resource, string? read, string? checksum)
@@ -307,7 +383,16 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         (content.Headers.NonValidated.TryGetValues("Content-Type", out var values) ? values.FirstOrDefault() : null)
         ?? throw new TransportError(TransportErrorCode.Error, "The content response has no media type");
 
-    private static string PathOf(GatewayRoute route, ResourceId resource) => route.Path.Replace("{id}", Uri.EscapeDataString(resource.Value), StringComparison.Ordinal);
+    private static string PathOf(GatewayRoute route, ResourceId resource) => PathOf(route, ("id", resource.Value));
+
+    /// <summary>The route's path with each parameter it names filled from <paramref name="values"/>. A path that names
+    /// another fails.</summary>
+    private static string PathOf(GatewayRoute route, params ReadOnlySpan<(string Parameter, string Value)> values)
+    {
+        var path = route.Path;
+        foreach (var (parameter, value) in values) path = path.Replace("{" + parameter + "}", Uri.EscapeDataString(value), StringComparison.Ordinal);
+        return path.Contains('{', StringComparison.Ordinal) ? throw new InvalidOperationException(path + " has a parameter with no value.") : path;
+    }
 
     /// <summary>Where a resource's bytes are read: its display's, or those of the representation that has
     /// <paramref name="checksum"/>.</summary>

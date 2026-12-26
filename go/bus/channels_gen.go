@@ -15,6 +15,7 @@ var (
 	YieldMoved                    = Recorded[api.StoredEventResponse, api.ResourceMovedPayload]{"yield:moved"}
 	YieldRepresentationAdded      = Scoped[api.StoredEventResponse, api.RepresentationAddedPayload]{"yield:representation-added"}
 	YieldRepresentationRemoved    = Scoped[api.StoredEventResponse, api.RepresentationRemovedPayload]{"yield:representation-removed"}
+	YieldTurnAdded                = Recorded[api.StoredEventResponse, api.TurnAddedPayload]{"yield:turn-added"}
 	YieldClone                    = Of[Empty]{"yield:clone"}
 	YieldCreateOk                 = Emittable[api.YieldCreateOk]{"yield:create-ok"}
 	YieldCreateFailed             = Emittable[api.CommandError]{"yield:create-failed"}
@@ -28,6 +29,8 @@ var (
 	YieldCloneResourceFailed      = Of[api.CommandError]{"yield:clone-resource-failed"}
 	YieldCloneCreated             = Emittable[api.YieldCloneCreated]{"yield:clone-created"}
 	YieldCloneCreateFailed        = Of[api.CommandError]{"yield:clone-create-failed"}
+	YieldAddTurnOk                = Of[Empty]{"yield:add-turn-ok"}
+	YieldAddTurnFailed            = Emittable[api.CommandError]{"yield:add-turn-failed"}
 	MarkAdded                     = Scoped[api.EnrichedResourceEvent, api.AnnotationAddedPayload]{"mark:added"}
 	MarkRemoved                   = Scoped[api.StoredEventResponse, api.AnnotationRemovedPayload]{"mark:removed"}
 	MarkBodyUpdated               = Scoped[api.EnrichedResourceEvent, api.AnnotationBodyUpdatedPayload]{"mark:body-updated"}
@@ -35,6 +38,7 @@ var (
 	MarkEntityTagRemoved          = Scoped[api.StoredEventResponse, api.EntityTagChangedPayload]{"mark:entity-tag-removed"}
 	MarkArchived                  = Scoped[api.StoredEventResponse, api.ResourceArchivedPayload]{"mark:archived"}
 	MarkUnarchived                = Scoped[api.StoredEventResponse, api.ResourceUnarchivedPayload]{"mark:unarchived"}
+	MarkConversationNamed         = Recorded[api.StoredEventResponse, api.ConversationNamedPayload]{"mark:conversation-named"}
 	MarkUpdateBody                = Emittable[api.MarkUpdateBodyCommand]{"mark:update-body"}
 	MarkCreateOk                  = Emittable[api.MarkCreateOk]{"mark:create-ok"}
 	MarkCreateFailed              = Emittable[api.CommandError]{"mark:create-failed"}
@@ -48,6 +52,8 @@ var (
 	MarkUnarchiveFailed           = Emittable[api.CommandError]{"mark:unarchive-failed"}
 	MarkUpdateEntityTypesOk       = Of[Empty]{"mark:update-entity-types-ok"}
 	MarkUpdateEntityTypesFailed   = Emittable[api.CommandError]{"mark:update-entity-types-failed"}
+	MarkNameConversationOk        = Of[Empty]{"mark:name-conversation-ok"}
+	MarkNameConversationFailed    = Emittable[api.CommandError]{"mark:name-conversation-failed"}
 	MarkBodyUpdateFailed          = Emittable[api.CommandError]{"mark:body-update-failed"}
 	MarkRequested                 = Emittable[api.MarkRequestedEvent]{"mark:requested"}
 	MarkSubmit                    = Emittable[api.MarkSubmitEvent]{"mark:submit"}
@@ -104,6 +110,8 @@ var (
 	BrowseKbFailed                = Of[api.CommandError]{"browse:kb-failed"}
 	BrowseDirectoryResult         = Emittable[api.BrowseDirectoryResult]{"browse:directory-result"}
 	BrowseDirectoryFailed         = Of[api.BrowseDirectoryFailed]{"browse:directory-failed"}
+	BrowseConversationsResult     = Emittable[api.BrowseConversationsResult]{"browse:conversations-result"}
+	BrowseConversationsFailed     = Emittable[api.CommandError]{"browse:conversations-failed"}
 	BrowseClick                   = Emittable[api.BrowseClickEvent]{"browse:click"}
 	BrowseResourceOpen            = Emittable[api.BrowseResourceOpenEvent]{"browse:resource-open"}
 	BrowseResourceViewed          = Emittable[api.BrowseResourceViewedEvent]{"browse:resource-viewed"}
@@ -147,6 +155,18 @@ var (
 	JobClaimFailed                = Of[api.CommandError]{"job:claim-failed"}
 	JobCancelOk                   = Of[Response[api.JobCancelResult]]{"job:cancel-ok"}
 	JobCancelFailed               = Emittable[api.CommandError]{"job:cancel-failed"}
+	ConversationRunStarted        = Recorded[api.StoredEventResponse, api.RunStartedPayload]{"conversation:run-started"}
+	ConversationToolsCalled       = Recorded[api.StoredEventResponse, api.ToolsCalledPayload]{"conversation:tools-called"}
+	ConversationToolReturned      = Recorded[api.StoredEventResponse, api.ToolReturnedPayload]{"conversation:tool-returned"}
+	ConversationRunEnded          = Recorded[api.StoredEventResponse, api.RunEndedPayload]{"conversation:run-ended"}
+	ConversationStartRunOk        = Of[Empty]{"conversation:start-run-ok"}
+	ConversationStartRunFailed    = Emittable[api.CommandError]{"conversation:start-run-failed"}
+	ConversationCallToolsOk       = Of[Empty]{"conversation:call-tools-ok"}
+	ConversationCallToolsFailed   = Emittable[api.CommandError]{"conversation:call-tools-failed"}
+	ConversationReturnToolOk      = Of[Empty]{"conversation:return-tool-ok"}
+	ConversationReturnToolFailed  = Emittable[api.CommandError]{"conversation:return-tool-failed"}
+	ConversationEndRunOk          = Of[Empty]{"conversation:end-run-ok"}
+	ConversationEndRunFailed      = Emittable[api.CommandError]{"conversation:end-run-failed"}
 	WeaveApplied                  = Of[api.WeaveApplied]{"weave:applied"}
 	SmeltSettled                  = Of[api.SmeltSettled]{"smelt:settled"}
 	WeaveRebuildOk                = Of[Empty]{"weave:rebuild-ok"}
@@ -172,6 +192,7 @@ var ChannelSchemas = map[Channel]*string{
 	"yield:moved":                         nil,
 	"yield:representation-added":          nil,
 	"yield:representation-removed":        nil,
+	"yield:turn-added":                    nil,
 	"yield:create":                        new("YieldCreateCommand"),
 	"yield:clone-persist":                 new("YieldClonePersistCommand"),
 	"yield:update":                        new("YieldUpdateCommand"),
@@ -191,6 +212,9 @@ var ChannelSchemas = map[Channel]*string{
 	"yield:clone-resource-failed":         nil,
 	"yield:clone-created":                 new("YieldCloneCreated"),
 	"yield:clone-create-failed":           nil,
+	"yield:add-turn":                      new("YieldAddTurnCommand"),
+	"yield:add-turn-ok":                   nil,
+	"yield:add-turn-failed":               new("CommandError"),
 	"mark:added":                          nil,
 	"mark:removed":                        nil,
 	"mark:body-updated":                   nil,
@@ -200,6 +224,7 @@ var ChannelSchemas = map[Channel]*string{
 	"frame:tag-schema-added":              nil,
 	"mark:archived":                       nil,
 	"mark:unarchived":                     nil,
+	"mark:conversation-named":             nil,
 	"mark:create-request":                 new("MarkCreateRequest"),
 	"mark:delete":                         new("MarkDeleteCommand"),
 	"mark:update-body":                    new("MarkUpdateBodyCommand"),
@@ -221,6 +246,9 @@ var ChannelSchemas = map[Channel]*string{
 	"mark:unarchive-failed":               new("CommandError"),
 	"mark:update-entity-types-ok":         nil,
 	"mark:update-entity-types-failed":     new("CommandError"),
+	"mark:name-conversation":              new("MarkNameConversationCommand"),
+	"mark:name-conversation-ok":           nil,
+	"mark:name-conversation-failed":       new("CommandError"),
 	"mark:body-update-failed":             new("CommandError"),
 	"frame:entity-type-add-ok":            new("FrameAddOk"),
 	"frame:entity-type-add-failed":        new("CommandError"),
@@ -295,6 +323,9 @@ var ChannelSchemas = map[Channel]*string{
 	"browse:directory-requested":          new("BrowseDirectoryRequest"),
 	"browse:directory-result":             new("BrowseDirectoryResult"),
 	"browse:directory-failed":             nil,
+	"browse:conversations-requested":      new("BrowseConversationsRequest"),
+	"browse:conversations-result":         new("BrowseConversationsResult"),
+	"browse:conversations-failed":         new("CommandError"),
 	"browse:click":                        new("BrowseClickEvent"),
 	"browse:resource-open":                new("BrowseResourceOpenEvent"),
 	"browse:resource-viewed":              new("BrowseResourceViewedEvent"),
@@ -344,6 +375,22 @@ var ChannelSchemas = map[Channel]*string{
 	"job:claim-failed":                    nil,
 	"job:cancel-ok":                       nil,
 	"job:cancel-failed":                   new("CommandError"),
+	"conversation:run-started":            nil,
+	"conversation:tools-called":           nil,
+	"conversation:tool-returned":          nil,
+	"conversation:run-ended":              nil,
+	"conversation:start-run":              new("ConversationStartRunCommand"),
+	"conversation:start-run-ok":           nil,
+	"conversation:start-run-failed":       new("CommandError"),
+	"conversation:call-tools":             new("ConversationCallToolsCommand"),
+	"conversation:call-tools-ok":          nil,
+	"conversation:call-tools-failed":      new("CommandError"),
+	"conversation:return-tool":            new("ConversationReturnToolCommand"),
+	"conversation:return-tool-ok":         nil,
+	"conversation:return-tool-failed":     new("CommandError"),
+	"conversation:end-run":                new("ConversationEndRunCommand"),
+	"conversation:end-run-ok":             nil,
+	"conversation:end-run-failed":         new("CommandError"),
 	"settings:theme-changed":              new("SettingsThemeChangedEvent"),
 	"settings:line-numbers-toggled":       nil,
 	"settings:locale-changed":             new("SettingsLocaleChangedEvent"),

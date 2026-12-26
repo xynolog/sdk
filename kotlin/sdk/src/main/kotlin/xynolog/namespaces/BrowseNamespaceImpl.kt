@@ -20,7 +20,9 @@ import xynolog.cache.Source
 import xynolog.cache.shown
 import xynolog.channels.Channels
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
 import xynolog.registry.WHOLE_KEY
 import xynolog.resources.decodeRepresentation
 import xynolog.transport.ContentTransport
@@ -31,6 +33,7 @@ import xynolog.types.Annotation
 import xynolog.types.AttributedEvent
 import xynolog.types.BrowseAnnotationHistoryRequest
 import xynolog.types.BrowseClickEvent
+import xynolog.types.BrowseConversationsRequest
 import xynolog.types.BrowseDirectoryRequest
 import xynolog.types.BrowseDirectoryRequestSort
 import xynolog.types.BrowseDirectoryResultResponse
@@ -40,6 +43,8 @@ import xynolog.types.BrowseResourceOpenEvent
 import xynolog.types.BrowseResourceViewedEvent
 import xynolog.types.BrowseResourcesRequest
 import xynolog.types.CacheState
+import xynolog.types.Conversation
+import xynolog.types.ConversationRunDetail
 import xynolog.types.EngineEntry
 import xynolog.types.EngineLimits
 import xynolog.types.EngineWithLimits
@@ -47,6 +52,7 @@ import xynolog.types.EnginesWithLimits
 import xynolog.types.GetAnnotationHistoryResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.KbDescription
+import xynolog.types.ListConversationsResponse
 import xynolog.types.ListResourcesResponse
 import xynolog.types.ResourceDescriptor
 import xynolog.types.ResourceRepresentation
@@ -118,6 +124,27 @@ public class BrowseNamespaceImpl internal constructor(private val links: Links, 
         live.annotationOf[annotationId] = resourceId
         return of(resourceId, live.annotation, annotationId) { it }
     }
+
+    /**
+     * A page of the conversations the filters admit, the one last added to
+     * first: the page they state, and the service's own when they state none.
+     * A live query.
+     */
+    override fun conversations(filters: BrowseConversationsRequest?): Cached<ListConversationsResponse> =
+        live.query(Keyed(live.conversations, filters ?: BrowseConversationsRequest(), { it }))
+
+    /** A conversation: its turns, each naming the one it comes after, and the runs of models over it. A live query, read as content is, and not over the bus. */
+    @JvmExposeBoxed
+    override fun conversation(conversationId: ConversationId): Cached<Conversation> = live.query(Keyed(live.conversation, conversationId, { it }))
+
+    /**
+     * One run over a conversation: what the model was given and shown, each
+     * tool it called, what came of the call, and how the run ended. A live
+     * query, read as content is, and not over the bus.
+     */
+    @JvmExposeBoxed
+    override fun conversationRun(conversationId: ConversationId, runId: RunId): Cached<ConversationRunDetail> =
+        live.query(Keyed(live.conversationRun, conversationId to runId, { it }))
 
     /** The knowledge base's entity types: a live query. */
     override fun entityTypes(): Cached<List<String>> = live.query(Keyed(live.entityTypes, WHOLE_KEY, { it }))

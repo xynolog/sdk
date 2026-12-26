@@ -43,7 +43,7 @@ let row on (r : Table.row) =
         Name (match r.reach with Subject -> "Subject" | Held -> "Held");
         Apply
           ( Name "Ways",
-            List.map (optional way) [ r.resource; r.annotation; r.carries ] );
+            List.map (optional way) (List.map snd r.names @ [ r.carries ]) );
         List (names r.refetches);
         List (names r.writes);
         List (names r.removes);
@@ -94,13 +94,17 @@ let text (t : Table.t) =
             H.data "Ways"
               ~about:
                 [
-                  "Where in its event a row finds the resource it names, the \
-                   annotation it names, and the value it carries.";
+                  Printf.sprintf
+                    "Where in its event a row finds the %s it names, and the \
+                     value it carries."
+                    (Text.series (List.map fst Table.named));
                 ]
               [
                 H.constructor "Ways"
                   ~fields:
-                    (List.init 3 (fun _ -> H.T_apply ("Maybe", [ words ])));
+                    (List.map
+                       (fun _ -> H.T_apply ("Maybe", [ words ]))
+                       (List.map fst Table.named @ [ "carries" ]));
               ]
               ~deriving;
             H.data "Row"

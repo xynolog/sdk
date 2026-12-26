@@ -31,6 +31,7 @@ public sealed record ScoredResource
     [global::Xynolog.Serialization.Wire("archived")] public bool? Archived { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public global::System.Collections.Generic.IReadOnlyList<string>? EntityTypes { get; init; }
     [global::Xynolog.Serialization.Wire("isDraft")] public bool? IsDraft { get; init; }
+    [global::Xynolog.Serialization.Wire("madeAs")] public global::Xynolog.Types.MadeAs? MadeAs { get; init; }
     [global::Xynolog.Serialization.Wire("sourceAnnotationId")] public global::Xynolog.Identifiers.AnnotationId? SourceAnnotationId { get; init; }
     [global::Xynolog.Serialization.Wire("sourceResourceId")] public global::Xynolog.Identifiers.ResourceId? SourceResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("originatedFrom")] public global::Xynolog.Types.ResourceOrigin? OriginatedFrom { get; init; }

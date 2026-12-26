@@ -58,8 +58,11 @@ import {
   baseUrl,
   busLogTagOf,
   byteSourceOf,
+  conversationId,
   isObject,
   resourceId,
+  runId,
+  turnId,
   type EventMap,
   type TraceCarrier,
 } from '@xynolog/core';
@@ -459,6 +462,45 @@ describe('the trace a bus log line shows', () => {
     transport.dispose();
   });
 
+  it('of a message and of a text a model is given, and their spans, state what each is of and how many bytes its source states', async () => {
+    installTracer(new AlwaysOnSampler());
+    const transport = new HttpTransport({
+      baseUrl: baseUrl('http://localhost:4000'),
+      channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
+      fetch: async () =>
+        Response.json({ resourceId: 'uploaded' }, { status: 202 }),
+    });
+    const content = new HttpContentTransport(transport);
+    const five = byteSourceOf(new Uint8Array(5));
+
+    for (const file of [five, { open: five.open }]) {
+      await content.putMessage(conversationId('c-1'), turnId('t-1'), {
+        name: 'Asked',
+        file,
+        format: 'text/markdown',
+      });
+      await content.putGivenText({ madeAs: 'tool-definitions', file });
+    }
+
+    expect(shown('PUT')).toHaveLength(4);
+    expect(payloads()).toEqual([
+      '{"conversationId":"c-1","turnId":"t-1","name":"Asked","format":"text/markdown","sizeBytes":5}',
+      '{"madeAs":"tool-definitions","format":"application/json","sizeBytes":5}',
+      '{"conversationId":"c-1","turnId":"t-1","name":"Asked","format":"text/markdown"}',
+      '{"madeAs":"tool-definitions","format":"application/json"}',
+    ]);
+    expect(
+      spansNamed(SPAN_CONTENT_PUT).map(({ attributes }) => attributes),
+    ).toEqual([
+      { 'content.format': 'text/markdown', 'content.size_bytes': 5 },
+      { 'content.format': 'application/json', 'content.size_bytes': 5 },
+      { 'content.format': 'text/markdown' },
+      { 'content.format': 'application/json' },
+    ]);
+    transport.dispose();
+  });
+
   it('is not written of an upload refused before it is sent', async () => {
     const transport = new HttpTransport({
       baseUrl: baseUrl('http://localhost:4000'),
@@ -505,6 +547,40 @@ describe('the trace a bus log line shows', () => {
       '{"resourceId":"res-1","checksum":"9f86d081"}',
       '{"resourceId":"res-1","checksum":"9f86d081","stream":true}',
     ]);
+    transport.dispose();
+  });
+
+  it('of a read of a conversation and of a run says whose it is, held by the gateway or not; one it does not hold fails as not-found and is reported; and neither read has a span', async () => {
+    installTracer(new AlwaysOnSampler());
+    const transport = new HttpTransport({
+      baseUrl: baseUrl('http://localhost:4000'),
+      channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
+      fetch: async () =>
+        Response.json({ error: 'No such conversation' }, { status: 404 }),
+    });
+    const errors: unknown[] = [];
+    transport.errors$.subscribe((error) => errors.push(error));
+    const content = new HttpContentTransport(transport);
+
+    const failures = [
+      await content
+        .getConversation(conversationId('c-1'))
+        .catch((error: unknown) => error),
+      await content
+        .getConversationRun(conversationId('c-1'), runId('run-1'))
+        .catch((error: unknown) => error),
+    ];
+
+    for (const failure of failures)
+      expect(failure).toMatchObject({ code: 'not-found', status: 404 });
+    expect(errors).toEqual(failures);
+    expect(shown('GET')).toHaveLength(2);
+    expect(payloads()).toEqual([
+      '{"conversationId":"c-1"}',
+      '{"conversationId":"c-1","runId":"run-1"}',
+    ]);
+    expect(exporter.getFinishedSpans()).toEqual([]);
     transport.dispose();
   });
 });

@@ -40,7 +40,7 @@ const eType = entityType('Person');
 
 Each schema that holds a text, a number, a list or a map is a type of its own, generated from the spec (`AccessToken`, `ArchivistStreamName`, `Binary`, `ContentFormat`, `CursorsPath`, `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`, `Image`, `LastEventIds`, `PersistedEventId`, `ReplyEventId`, `RunInstance`), made by its one constructor of the type's own name, as every SDK makes one. The constructor checks nothing: a value is held to its schema where it is read.
 
-The kinds of id are types of their own, generated from the spec ([`protocol/definitions/tables/identifiers/kinds.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/identifiers/kinds.ml) and each kind's schema): `ResourceId`, `AnnotationId`, `JobId`, `UserId`, `PrincipalDid`, `KbDid`. The spec's types carry them, so a property that holds an id is of its kind and one kind is not assignable to another. Each is made by its constructor (`resourceId`, `annotationId`, `jobId`, `userId`, `principalDid`, and `kbDid` of a knowledge base's domain), which holds text to the kind's rule and throws a `TypeError` for text the rule refuses:
+The kinds of id are types of their own, generated from the spec ([`protocol/definitions/tables/identifiers/kinds.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/identifiers/kinds.ml) and each kind's schema): `ResourceId`, `AnnotationId`, `JobId`, `ConversationId`, `TurnId`, `RunId`, `CallId`, `UserId`, `PrincipalDid`, `KbDid`. The spec's types carry them, so a property that holds an id is of its kind and one kind is not assignable to another. Each is made by its constructor (`resourceId`, `annotationId`, `jobId`, `conversationId`, `turnId`, `runId`, `callId`, `userId`, `principalDid`, and `kbDid` of a knowledge base's domain), which holds text to the kind's rule and throws a `TypeError` for text the rule refuses:
 
 ```typescript
 import { resourceId, annotationId } from '@xynolog/core';
@@ -51,7 +51,7 @@ const annotation = annotationId('a-1');
 // client.mark.delete(annotation, resource) does not compile
 ```
 
-Each kind also has a guard (`isResourceId`, `isAnnotationId`, `isJobId`, `isUserId`, `isPrincipalDid`, `isKbDid`) that asks the same rule without throwing and narrows the text to the kind. Use it where text that is not an id is an ordinary answer, such as an address typed into a browser:
+Each kind also has a guard (`isResourceId`, `isAnnotationId`, `isJobId`, `isConversationId`, `isTurnId`, `isRunId`, `isCallId`, `isUserId`, `isPrincipalDid`, `isKbDid`) that asks the same rule without throwing and narrows the text to the kind. Use it where text that is not an id is an ordinary answer, such as an address typed into a browser:
 
 ```typescript
 import { isResourceId } from '@xynolog/core';

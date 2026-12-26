@@ -1,7 +1,8 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Yield (YieldNamespace, newYield, resource, representation, delegate, cloneToken, fromToken, createFromToken, clone) where
+module Xynolog.Internal.Yield (YieldNamespace, newYield, resource, representation, message, turn, givenText, delegate, cloneToken, fromToken, createFromToken, clone) where
 
+import Control.Monad (void)
 import Data.Maybe (fromMaybe)
 import Data.Text.Encoding (encodeUtf8)
 import Xynolog.Bus qualified as Bus
@@ -9,7 +10,7 @@ import Xynolog.Channels
 import Xynolog.Content qualified as Content
 import Xynolog.Internal.DelegatedVerbs qualified as Verb
 import Xynolog.Internal.Delegation qualified as Delegation
-import Xynolog.Internal.Generated.Namespaces (YieldNamespaceClone, YieldNamespaceCloneToken, YieldNamespaceCreateFromToken, YieldNamespaceDelegate, YieldNamespaceFromToken, YieldNamespaceRepresentation, YieldNamespaceResource)
+import Xynolog.Internal.Generated.Namespaces (YieldNamespaceClone, YieldNamespaceCloneToken, YieldNamespaceCreateFromToken, YieldNamespaceDelegate, YieldNamespaceFromToken, YieldNamespaceGivenText, YieldNamespaceMessage, YieldNamespaceRepresentation, YieldNamespaceResource, YieldNamespaceTurn)
 import Xynolog.Internal.Local qualified as Local
 import Xynolog.Internal.Running qualified as Running
 import Xynolog.Internal.Transport qualified as LocalBus
@@ -27,6 +28,21 @@ resource (YieldNamespace _ _ content follower) upload = Running.newRunning (Dele
 
 representation :: YieldNamespace -> YieldNamespaceRepresentation
 representation (YieldNamespace _ _ content follower) identity upload = Running.newRunning (Delegation.run follower . Content.putRepresentation content identity upload)
+
+-- | A message becomes a resource, and is added to its conversation as a turn.
+-- The conversation's first turn begins it.
+message :: YieldNamespace -> YieldNamespaceMessage
+message (YieldNamespace _ _ content follower) conversation identity upload = Running.newRunning (Delegation.run follower . Content.putMessage content conversation identity upload)
+
+-- | A turn whose message is a resource already there.
+turn :: YieldNamespace -> YieldNamespaceTurn
+turn (YieldNamespace wire _ _ _) conversation identity said prior run instrument =
+  void (Bus.request wire YieldAddTurnOperation (YieldAddTurnCommand {yieldAddTurnCommandUserId = Nothing, yieldAddTurnCommandInstrument = instrument, yieldAddTurnCommandConversationId = conversation, yieldAddTurnCommandPriorTurnId = prior, yieldAddTurnCommandResourceId = said, yieldAddTurnCommandRunId = run, yieldAddTurnCommandTurnId = identity}) Nothing)
+
+-- | A text a model is given becomes a resource. The same text is one resource,
+-- however often it is given.
+givenText :: YieldNamespace -> YieldNamespaceGivenText
+givenText (YieldNamespace _ _ content follower) upload = Running.newRunning (Delegation.run follower . Content.putGivenText content upload)
 
 delegate :: YieldNamespace -> YieldNamespaceDelegate
 delegate (YieldNamespace _ _ _ follower) params stall =

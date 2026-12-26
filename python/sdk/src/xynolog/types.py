@@ -13,7 +13,7 @@ from xynolog._binary_text import StandardBase64
 from typing import Annotated, Literal, NewType, final
 from pydantic import JsonValue, Field
 from xynolog.model import WireModel
-from xynolog.identifiers import AnnotationId, JobId, KbDid, ResourceId, UserId
+from xynolog.identifiers import AnnotationId, CallId, ConversationId, JobId, KbDid, ResourceId, RunId, TurnId, UserId
 from xynolog.error_codes import BusRequestErrorCode, ControlErrorCode, JobErrorCode, TransportErrorCode
 
 __all__ = [
@@ -43,6 +43,9 @@ __all__ = [
     "AnnotationBody",
     "AnnotationBodyUpdatedPayload",
     "AnnotationContext",
+    "AnnotationReference",
+    "AnnotationReferenceTarget",
+    "AnnotationReferenceTargetSelector",
     "AnnotationRemovedPayload",
     "AnnotationSelector",
     "AnnotationTarget",
@@ -63,11 +66,15 @@ __all__ = [
     "ArchivistLayout",
     "ArchivistLayoutAnchoredTextEntry",
     "ArchivistLayoutAnchoredTextStamp",
+    "ArchivistLayoutChosenFiles",
+    "ArchivistLayoutChosenFilesGivenText",
+    "ArchivistLayoutChosenFilesMessage",
     "ArchivistLayoutEventFile",
     "ArchivistLayoutProjections",
     "ArchivistLayoutProjectionsFilesItem",
     "ArchivistLayoutStorageUriIndex",
     "ArchivistLayoutStreams",
+    "ArchivistLayoutStreamsConversation",
     "ArchivistLayoutStreamsPrincipal",
     "ArchivistLayoutStreamsResource",
     "ArchivistLayoutStreamsResourceTree",
@@ -114,6 +121,8 @@ __all__ = [
     "BrowseAnnotationRequest",
     "BrowseAnnotationResult",
     "BrowseClickEvent",
+    "BrowseConversationsRequest",
+    "BrowseConversationsResult",
     "BrowseDirectoryFailed",
     "BrowseDirectoryRequest",
     "BrowseDirectoryRequestSort",
@@ -319,6 +328,18 @@ __all__ = [
     "ControlSender",
     "ControlServiceGroups",
     "ControlServiceGroupsGroupsItem",
+    "Conversation",
+    "ConversationCallToolsCommand",
+    "ConversationEndRunCommand",
+    "ConversationNamedPayload",
+    "ConversationReference",
+    "ConversationReturnToolCommand",
+    "ConversationRun",
+    "ConversationRunDetail",
+    "ConversationRunState",
+    "ConversationStartRunCommand",
+    "ConversationSummary",
+    "ConversationTurn",
     "CreateAnnotationRequest",
     "CreateFromTokenOptions",
     "CreateResourceResponse",
@@ -449,12 +470,11 @@ __all__ = [
     "GetEntityTypesResponse",
     "GetEventsResponse",
     "GetReferencedByResponse",
-    "GetReferencedByResponseReferencedByItem",
-    "GetReferencedByResponseReferencedByItemTarget",
-    "GetReferencedByResponseReferencedByItemTargetSelector",
     "GetResourceByTokenResponse",
     "GetResourceResponse",
     "GetTagSchemasResponse",
+    "GivenTextKind",
+    "GivenTextUpload",
     "GraphAnnotationNode",
     "GraphCiter",
     "GraphConfig",
@@ -484,6 +504,7 @@ __all__ = [
     "IdentityUsersListParams",
     "IdentityUsersListResult",
     "Image",
+    "IncomingReference",
     "Inference",
     "InferenceKind",
     "InferenceLimits",
@@ -643,6 +664,7 @@ __all__ = [
     "LimitRefusalCode",
     "LimitRefusalValueCode",
     "LinkingJobParams",
+    "ListConversationsResponse",
     "ListResourcesResponse",
     "LocalEndpoint",
     "LocalRoot",
@@ -654,6 +676,7 @@ __all__ = [
     "LogRecord",
     "LogsFollowParams",
     "LogsFollowResult",
+    "MadeAs",
     "MarkArchiveCommand",
     "MarkCommitCommand",
     "MarkCommitOk",
@@ -673,6 +696,7 @@ __all__ = [
     "MarkJobParams",
     "MarkJobQueuedEvent",
     "MarkJobResult",
+    "MarkNameConversationCommand",
     "MarkRequestedEvent",
     "MarkSubmitEvent",
     "MarkUnarchiveCommand",
@@ -709,6 +733,7 @@ __all__ = [
     "MemoryGraphConfig",
     "MemoryLimit",
     "MemoryVectorsConfig",
+    "MessageUpload",
     "Metadata",
     "Motivation",
     "Neo4jGraphConfig",
@@ -748,6 +773,8 @@ __all__ = [
     "ProtectedResourceMetadataBearerMethodsSupportedItem",
     "Provider",
     "PutBinaryRequest",
+    "PutGivenTextRequest",
+    "PutMessageRequest",
     "PutRepresentationRequest",
     "QdrantVectorsConfig",
     "QuotedText",
@@ -770,6 +797,7 @@ __all__ = [
     "RequestId",
     "ResourceAnnotations",
     "ResourceArchivedPayload",
+    "ResourceAtChecksum",
     "ResourceClonedPayload",
     "ResourceCreatedPayload",
     "ResourceCreatedPayloadGeneratedFrom",
@@ -803,8 +831,11 @@ __all__ = [
     "RootsInitResult",
     "RootsListParams",
     "RootsListResult",
+    "RunEnd",
+    "RunEndedPayload",
     "RunInstance",
     "RunService",
+    "RunStartedPayload",
     "Runner",
     "Runtime",
     "RuntimeStartParams",
@@ -969,7 +1000,17 @@ __all__ = [
     "TextQuoteSelector",
     "TextSpan",
     "TextualBody",
+    "ToolArgument",
+    "ToolArguments",
+    "ToolCall",
+    "ToolCallMade",
+    "ToolCallOutcome",
+    "ToolCallResult",
+    "ToolCallsMade",
+    "ToolReturnedPayload",
+    "ToolsCalledPayload",
     "TraceCarrier",
+    "TurnAddedPayload",
     "UnitCursor",
     "UnscopedChannelName",
     "UpdateAnnotationBodyRequest",
@@ -1029,6 +1070,7 @@ __all__ = [
     "WorkloadStatus",
     "WorkloadStatusLedger",
     "WorkloadStatusQueue",
+    "YieldAddTurnCommand",
     "YieldCloneCreateCommand",
     "YieldCloneCreated",
     "YieldClonePersistCommand",
@@ -1514,11 +1556,14 @@ class SvgSelector(WireModel, frozen=True):
 
 class FragmentSelector(WireModel, frozen=True):
     """
-    W3C Web Annotation FragmentSelector for media fragment identifiers (RFC 3778 for PDFs)
+    W3C Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 fragment, or of audio or video, named by a Media Fragments one. The resource's media type says which of the two its value is read as, whether or not `conformsTo` does.
     """
 
     type: Literal["FragmentSelector"]
-    value: Annotated[str, Field(description="Media fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for PDF)")]
+    value: Annotated[
+        str,
+        Field(description="The fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, 't=12.5,17' of audio or video)"),
+    ]
     conforms_to: Annotated[str | None, Field(alias="conformsTo", description="URI identifying the fragment syntax specification")] = None
 
 
@@ -1713,6 +1758,32 @@ class AnnotationBodyUpdatedPayload(WireModel, frozen=True):
 
     annotation_id: Annotated[AnnotationId, Field(alias="annotationId")]
     operations: list[BodyOperation]
+
+
+class AnnotationReferenceTargetSelector(WireModel, frozen=True):
+    exact: Annotated[str, Field(description="The selected text that references this resource")]
+
+
+class AnnotationReferenceTarget(WireModel, frozen=True):
+    source: Annotated[ResourceId, Field(description="ID of resource containing the reference")]
+    selector: AnnotationReferenceTargetSelector
+
+
+class AnnotationReference(WireModel, frozen=True):
+    """
+    An annotation elsewhere that refers to a resource.
+    """
+
+    kind: Literal["annotation"]
+    id: Annotated[AnnotationId, Field(description="Reference annotation ID")]
+    resource_name: Annotated[
+        str | None,
+        Field(
+            alias="resourceName",
+            description="Name of the resource containing the reference. Absent where no description of that resource is held, and where its name is empty.",
+        ),
+    ] = None
+    target: AnnotationReferenceTarget
 
 
 class AnnotationRemovedPayload(WireModel, frozen=True):
@@ -1988,6 +2059,21 @@ class ArchivistLayoutStreamsPrincipal(WireModel, frozen=True, extra="forbid"):
     path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
 
 
+class ArchivistLayoutStreamsConversation(WireModel, frozen=True, extra="forbid"):
+    """
+    A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name.
+    """
+
+    name: Annotated[str, Field(description="The stream's name, as a resource's is.")]
+    tree: Annotated[
+        ArchivistLayoutStreamsResourceTree,
+        Field(
+            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
+        ),
+    ]
+    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
+
+
 class ArchivistLayoutStreams(WireModel, frozen=True, extra="forbid"):
     """
     Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory.
@@ -1996,6 +2082,44 @@ class ArchivistLayoutStreams(WireModel, frozen=True, extra="forbid"):
     resource: ArchivistLayoutStreamsResource
     vocabulary: ArchivistLayoutStreamsVocabulary
     principal: ArchivistLayoutStreamsPrincipal
+    conversation: ArchivistLayoutStreamsConversation
+
+
+class ArchivistLayoutChosenFilesMessage(WireModel, frozen=True, extra="forbid"):
+    """
+    A message of a conversation.
+    """
+
+    tree: Annotated[
+        ArchivistLayoutStreamsResourceTree,
+        Field(
+            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
+        ),
+    ]
+    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
+
+
+class ArchivistLayoutChosenFilesGivenText(WireModel, frozen=True, extra="forbid"):
+    """
+    A text given to a model: its instructions, or its tool definitions.
+    """
+
+    tree: Annotated[
+        ArchivistLayoutStreamsResourceTree,
+        Field(
+            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
+        ),
+    ]
+    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
+
+
+class ArchivistLayoutChosenFiles(WireModel, frozen=True, extra="forbid"):
+    """
+    Where the file of a resource is, when the Archivist chooses its place and no sender names one.
+    """
+
+    message: ArchivistLayoutChosenFilesMessage
+    given_text: Annotated[ArchivistLayoutChosenFilesGivenText, Field(alias="givenText")]
 
 
 class ArchivistLayoutEventFile(WireModel, frozen=True, extra="forbid"):
@@ -2095,6 +2219,7 @@ class ArchivistLayout(WireModel, frozen=True, extra="forbid"):
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
     streams: ArchivistLayoutStreams
+    chosen_files: Annotated[ArchivistLayoutChosenFiles, Field(alias="chosenFiles")]
     event_file: Annotated[ArchivistLayoutEventFile, Field(alias="eventFile")]
     stored_event: Annotated[JsonValue, Field(alias="storedEvent", description="The schema a stored event, one line of an event file, is.")]
     view: ArchivistLayoutView
@@ -2228,7 +2353,7 @@ class ArchivistMessages(WireModel, frozen=True, extra="forbid"):
 
 ArchivistStreamName = NewType("ArchivistStreamName", str)
 """
-What a stream of the record is called, by what it is of: `resources/` and a resource's id, `vocabulary`, or `principals/` and the DID of a person or an agent, as it is spelled. `xyno:`, the knowledge base's DID, `/` and this name are the link to what the stream is of. Its pattern is `streams` in definitions/tables/archivist/layout.ml: each kind's `name`, its id's own pattern in place of the id.
+What a stream of the record is called, by what it is of: `resources/` and a resource's id, `vocabulary`, `principals/` and the DID of a person or an agent, as it is spelled, or `conversations/` and a conversation's id. `xyno:`, the knowledge base's DID, `/` and this name are the link to what the stream is of. Its pattern is `streams` in definitions/tables/archivist/layout.ml: each kind's `name`, its id's own pattern in place of the id.
 """
 
 
@@ -2540,6 +2665,13 @@ class ResourceDescriptorIdentifierObject(WireModel, frozen=True, extra="allow"):
     scheme: str | None = None
 
 
+type MadeAs = Annotated[
+    Literal["message", "instructions", "tool-definitions"],
+    Field(
+        description="What a resource was made as, when it was made for a conversation: a `message` of one, or a text a model was given, its `instructions` or its `tool-definitions`. It is the Archivist's word, written when the resource is made, and names no conversation: which one points to the resource is in the conversation's own log."
+    ),
+]
+
 type OriginLearned = Annotated[
     Literal["given", "read", "stated"],
     Field(
@@ -2626,6 +2758,13 @@ class ResourceDescriptor(WireModel, frozen=True, extra="allow"):
         list[str] | None, Field(alias="entityTypes", description="Application-specific: Entity types for this resource")
     ] = None
     is_draft: Annotated[bool | None, Field(alias="isDraft", description="Application-specific: Whether this resource is a draft")] = None
+    made_as: Annotated[
+        MadeAs | None,
+        Field(
+            alias="madeAs",
+            description="What the resource was made as, when it was made for a conversation, as its `yield:created` records it. Absent for any other: a clone of a message is a document of its own, and a document a turn points to stays one.",
+        ),
+    ] = None
     source_annotation_id: Annotated[
         AnnotationId | None,
         Field(alias="sourceAnnotationId", description="Application-specific: ID of annotation that triggered generation"),
@@ -2663,6 +2802,62 @@ class BrowseClickEvent(WireModel, frozen=True):
 
     annotation_id: Annotated[AnnotationId, Field(alias="annotationId")]
     anchor_rect: Annotated[AnchorRect | None, Field(alias="anchorRect")] = None
+
+
+class BrowseConversationsRequest(WireModel, frozen=True):
+    """
+    Request for a page of the knowledge base's conversations, the one with the latest turn first.
+    """
+
+    conversation_ids: Annotated[
+        list[ConversationId] | None,
+        Field(
+            alias="conversationIds",
+            description="Which conversations to list. Absent for all of them. One the knowledge base does not hold is left out.",
+        ),
+    ] = None
+    offset: Annotated[int | None, Field(description="How many of the conversations are passed over before the page begins.")] = None
+    limit: Annotated[int | None, Field(description="The most conversations a page has.")] = None
+
+
+class ConversationSummary(WireModel, frozen=True, extra="forbid"):
+    """
+    A conversation, as a list of them shows it.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    title: Annotated[
+        str, Field(description="What to call the conversation: the name it was given, or else the name of its first turn's message.")
+    ]
+    began: Annotated[str, Field(description="When its first turn was recorded.")]
+    last_added_to: Annotated[
+        str, Field(alias="lastAddedTo", description="When its latest turn was recorded. Neither a run nor a new name moves it.")
+    ]
+    writers: Annotated[
+        list[Agent], Field(description="Who has written in it: whoever added a turn, each once, in the order of their first.")
+    ]
+
+
+class ListConversationsResponse(WireModel, frozen=True):
+    """
+    One page of the knowledge base's conversations.
+    """
+
+    conversations: Annotated[
+        list[ConversationSummary],
+        Field(description="The conversation with the latest turn first, and by id where two were added to at one moment."),
+    ]
+    total: Annotated[int, Field(description="How many conversations the request asks for in all, and not only on this page.")]
+    offset: Annotated[int, Field(description="How many were passed over before this page, as the request stated.")]
+    limit: Annotated[int, Field(description="The limit the page was made with.")]
+
+
+class BrowseConversationsResult(WireModel, frozen=True):
+    """
+    Result of browsing conversations
+    """
+
+    response: ListConversationsResponse
 
 
 class CommandError(WireModel, frozen=True):
@@ -3039,6 +3234,13 @@ class BrowseResourcesRequest(WireModel, frozen=True):
 
     archived: bool | None = None
     entity_type: Annotated[str | None, Field(alias="entityType")] = None
+    made_for_conversation: Annotated[
+        bool | None,
+        Field(
+            alias="madeForConversation",
+            description="True for the resources that were made for a conversation alone, its messages and the texts models were given, and false for all the others. Absent for every resource.",
+        ),
+    ] = None
     offset: Annotated[
         int | None, Field(description="How many of the resources the filters admit are passed over before the page begins.")
     ] = None
@@ -3536,6 +3738,7 @@ type ChannelName = Annotated[
         "yield:moved",
         "yield:representation-added",
         "yield:representation-removed",
+        "yield:turn-added",
         "yield:create",
         "yield:clone-persist",
         "yield:update",
@@ -3555,6 +3758,9 @@ type ChannelName = Annotated[
         "yield:clone-resource-failed",
         "yield:clone-created",
         "yield:clone-create-failed",
+        "yield:add-turn",
+        "yield:add-turn-ok",
+        "yield:add-turn-failed",
         "mark:added",
         "mark:removed",
         "mark:body-updated",
@@ -3562,6 +3768,7 @@ type ChannelName = Annotated[
         "mark:entity-tag-removed",
         "mark:archived",
         "mark:unarchived",
+        "mark:conversation-named",
         "mark:create-request",
         "mark:delete",
         "mark:update-body",
@@ -3581,6 +3788,9 @@ type ChannelName = Annotated[
         "mark:unarchive-failed",
         "mark:update-entity-types-ok",
         "mark:update-entity-types-failed",
+        "mark:name-conversation",
+        "mark:name-conversation-ok",
+        "mark:name-conversation-failed",
         "mark:body-update-failed",
         "mark:requested",
         "mark:submit",
@@ -3659,6 +3869,9 @@ type ChannelName = Annotated[
         "browse:directory-requested",
         "browse:directory-result",
         "browse:directory-failed",
+        "browse:conversations-requested",
+        "browse:conversations-result",
+        "browse:conversations-failed",
         "browse:click",
         "browse:resource-open",
         "browse:resource-viewed",
@@ -3708,6 +3921,22 @@ type ChannelName = Annotated[
         "job:claim-failed",
         "job:cancel-ok",
         "job:cancel-failed",
+        "conversation:run-started",
+        "conversation:tools-called",
+        "conversation:tool-returned",
+        "conversation:run-ended",
+        "conversation:start-run",
+        "conversation:start-run-ok",
+        "conversation:start-run-failed",
+        "conversation:call-tools",
+        "conversation:call-tools-ok",
+        "conversation:call-tools-failed",
+        "conversation:return-tool",
+        "conversation:return-tool-ok",
+        "conversation:return-tool-failed",
+        "conversation:end-run",
+        "conversation:end-run-ok",
+        "conversation:end-run-failed",
         "weave:applied",
         "smelt:settled",
         "weave:rebuild",
@@ -4024,7 +4253,7 @@ class ClientOptionDefaults(WireModel, frozen=True, extra="forbid"):
 
 
 type ClientRefreshQueriesItemAsksPer = Annotated[
-    Literal["resource", "annotation", "filters", "resource-filters"],
+    Literal["resource", "annotation", "filters", "resource-filters", "conversation", "conversation-run"],
     Field(description="What one is kept per; absent, the knowledge base has one."),
 ]
 
@@ -4054,7 +4283,7 @@ class ClientRefreshQueriesItemAsks(WireModel, frozen=True, extra="forbid"):
 
 
 type ClientRefreshQueriesItemReadsPer = Annotated[
-    Literal["resource", "annotation", "filters", "resource-filters"],
+    Literal["resource", "annotation", "filters", "resource-filters", "conversation", "conversation-run"],
     Field(description="What one is kept per; absent, the knowledge base has one."),
 ]
 
@@ -4096,7 +4325,7 @@ type ClientRefreshRefreshItemOnReach = Annotated[
 
 class ClientRefreshRefreshItemOnNames(WireModel, frozen=True, extra="forbid"):
     """
-    Where in the event a subject row finds the resource and the annotation it names.
+    Where in the event a subject row finds what it names.
     """
 
     resource: Annotated[
@@ -4104,6 +4333,14 @@ class ClientRefreshRefreshItemOnNames(WireModel, frozen=True, extra="forbid"):
         Field(description="A way into the event's payload: the names of the members it passes through and of its own, joined by dots."),
     ] = None
     annotation: Annotated[
+        str | None,
+        Field(description="A way into the event's payload: the names of the members it passes through and of its own, joined by dots."),
+    ] = None
+    conversation: Annotated[
+        str | None,
+        Field(description="A way into the event's payload: the names of the members it passes through and of its own, joined by dots."),
+    ] = None
+    run: Annotated[
         str | None,
         Field(description="A way into the event's payload: the names of the members it passes through and of its own, joined by dots."),
     ] = None
@@ -4460,6 +4697,8 @@ type ConformanceStepBackendBackend = Annotated[
         "description",
         "annotations",
         "anchored-text",
+        "conversation",
+        "conversation-run",
         "uploaded",
         "added",
         "refuse",
@@ -4524,6 +4763,8 @@ class ConformanceStepObserveObserve(WireModel, frozen=True, extra="forbid"):
     query: Annotated[str, Field(description="The live query, by its name in definitions/tables/client/refresh.ml.")]
     resource: JsonValue | None = None
     annotation: JsonValue | None = None
+    conversation: JsonValue | None = None
+    run: JsonValue | None = None
     search: JsonValue | None = None
     filters: JsonValue | None = None
 
@@ -5047,6 +5288,7 @@ type SupportedMediaType = Annotated[
         "audio/webm",
         "audio/aac",
         "audio/flac",
+        "audio/mp4",
         "text/javascript",
         "application/javascript",
         "text/x-typescript",
@@ -5779,6 +6021,337 @@ class ControlServiceGroups(WireModel, frozen=True, extra="forbid"):
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
     groups: list[ControlServiceGroupsGroupsItem]
+
+
+class ResourceAtChecksum(WireModel, frozen=True, extra="forbid"):
+    """
+    A resource, and the content it had when it was pointed to: the checksum of its display, as the Archivist read it from its record.
+    """
+
+    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
+    content_checksum: Annotated[str, Field(alias="contentChecksum", description="SHA-256 of the content")]
+
+
+class ConversationTurn(WireModel, frozen=True, extra="forbid"):
+    """
+    A turn of a conversation, as its log recorded it.
+    """
+
+    turn_id: Annotated[TurnId, Field(alias="turnId")]
+    prior_turn_id: Annotated[
+        TurnId | None,
+        Field(
+            alias="priorTurnId",
+            description="The turn this one comes after. Absent for a turn that comes after none: the conversation's first, or a second beginning of it.",
+        ),
+    ] = None
+    message: Annotated[ResourceAtChecksum, Field(description="The resource that is the turn's message, and the content it then had.")]
+    run_id: Annotated[
+        RunId | None,
+        Field(alias="runId", description="The run of a model that made the message. The turn ends it. Absent when no run did."),
+    ] = None
+    by: Annotated[Agent, Field(description="Who added the turn: the event's `userId`.")]
+    instrument: Annotated[
+        list[Instrument] | None, Field(description="What they added it with, by their own account. Absent when they said nothing.")
+    ] = None
+    added: Annotated[str, Field(description="When the turn was recorded.")]
+
+
+type ConversationRunState = Annotated[
+    Literal["open", "answered", "failed", "stopped"],
+    Field(
+        description="How a run stands: `answered`, once a turn has its answer; `failed` or `stopped`, as it was ended; and `open` until then. An open run is under way, or was cut off, and nothing in the record tells the two apart."
+    ),
+]
+
+
+class ConversationRun(WireModel, frozen=True, extra="forbid"):
+    """
+    A run of a model over a conversation, as the conversation's log recorded it: what it was given, and how it stands. Its calls are in ConversationRunDetail.
+    """
+
+    run_id: Annotated[RunId, Field(alias="runId")]
+    answers_turn_id: Annotated[TurnId, Field(alias="answersTurnId", description="The turn the run answers.")]
+    given: Annotated[
+        list[ResourceAtChecksum],
+        Field(
+            description="Each text the model was given beside the conversation, its instructions and its tool definitions, in the order it was given them. Empty when it was given none."
+        ),
+    ]
+    shown_from_turn_id: Annotated[
+        TurnId,
+        Field(
+            alias="shownFromTurnId",
+            description="The oldest turn whose message the model was shown: a turn on the way back from the one it answers, or that one.",
+        ),
+    ]
+    calls_shown_from_turn_id: Annotated[
+        TurnId | None,
+        Field(
+            alias="callsShownFromTurnId",
+            description="The oldest turn from which on the model was also shown the tool calls and results of the runs that made the messages it was shown. Absent when it was shown none.",
+        ),
+    ] = None
+    by: Annotated[Agent, Field(description="Who started the run: the event's `userId`.")]
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What they ran, by their own account: the model and its settings, and the application. Absent when they said nothing."
+        ),
+    ] = None
+    started: Annotated[str, Field(description="When the run's start was recorded.")]
+    state: ConversationRunState
+    ended: Annotated[
+        str | None, Field(description="When what ended the run was recorded: its turn, or its end. Absent while it is open.")
+    ] = None
+    reason: Annotated[
+        str | None, Field(description="Why, in words: a failure's message, or what cut the run off. Absent when there is nothing to say.")
+    ] = None
+
+
+class Conversation(WireModel, frozen=True, extra="forbid"):
+    """
+    A conversation, as its log adds it up: its turns, and the runs of a model over it with how each stands. The words of its messages are their resources', and what a run called is in ConversationRunDetail.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    title: Annotated[
+        str, Field(description="What to call the conversation: the name it was given, or else the name of its first turn's message.")
+    ]
+    name: Annotated[str | None, Field(description="The name it was given last. Absent when it was given none.")] = None
+    turns: Annotated[
+        list[ConversationTurn],
+        Field(
+            description="Its turns, in the order they were recorded. Each says which it comes after, so two that come after one turn are two branches."
+        ),
+    ]
+    runs: Annotated[list[ConversationRun], Field(description="Its runs, in the order they were started.")]
+
+
+type ToolArgument = Annotated[
+    JsonValue,
+    Field(description="A value within a tool call's arguments: any JSON, with no member, at any depth, under a name a credential goes by."),
+]
+
+ToolArguments = NewType("ToolArguments", dict[str, ToolArgument])
+"""
+A tool call's arguments, by name, as the model gave them, in no model API's shape. A member under a name a credential goes by is refused, however deep in them it is; a credential under any other name is recorded as any argument is.
+"""
+
+
+class ToolCall(WireModel, frozen=True, extra="forbid"):
+    """
+    A model's call of a tool: which tool, and with what.
+    """
+
+    call_id: Annotated[CallId, Field(alias="callId")]
+    tool: Annotated[str, Field(description="The tool's name, as the model was given it.")]
+    arguments: ToolArguments
+
+
+class ConversationCallToolsCommand(WireModel, frozen=True):
+    """
+    Bus command to record the tool calls a model made at once. It is sent before any of them is run, and a call whose recording is refused is not made.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    run_id: Annotated[RunId, Field(alias="runId")]
+    said: Annotated[
+        str | None, Field(description="What the model said beside its calls, in its own words. Absent when it said nothing.")
+    ] = None
+    calls: Annotated[list[ToolCall], Field(description="Each call, in the order the model made them.")]
+    user_id: Annotated[
+        UserId | None,
+        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
+
+
+type RunEnd = Annotated[
+    Literal["failed", "stopped"],
+    Field(description="How a run ended without an answer: it `failed`, or somebody `stopped` it. A run that answers is ended by its turn."),
+]
+
+
+class ConversationEndRunCommand(WireModel, frozen=True):
+    """
+    Bus command to record that a run ended without an answer. An application that starts again sends one for each run it left open.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    run_id: Annotated[RunId, Field(alias="runId")]
+    outcome: RunEnd
+    reason: Annotated[
+        str | None, Field(description="Why, in words: a failure's message, or what cut the run off. Absent when there is nothing to say.")
+    ] = None
+    user_id: Annotated[
+        UserId | None,
+        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
+
+
+class ConversationNamedPayload(WireModel, frozen=True):
+    """
+    Payload for mark:conversation-named domain event: a conversation was given a name, in place of any it had.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    name: Annotated[str, Field(description="What the conversation is called.")]
+
+
+class ConversationReference(WireModel, frozen=True):
+    """
+    A conversation that refers to a resource: the resource is the message of one of its turns, or a text a model was given in it. It is one entry, however many of its turns and runs refer to the resource.
+    """
+
+    kind: Literal["conversation"]
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    title: Annotated[
+        str | None,
+        Field(description="What to call the conversation, as Conversation's `title` is. Absent where the Archivist did not say."),
+    ] = None
+
+
+type ToolCallOutcome = Annotated[
+    Literal["returned", "failed", "declined"],
+    Field(
+        description="What became of a tool call: the tool `returned`, it `failed`, or the person `declined` the call, so that it was never made."
+    ),
+]
+
+
+class ConversationReturnToolCommand(WireModel, frozen=True):
+    """
+    Bus command to record what became of one tool call, and what the model is told of it.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    run_id: Annotated[RunId, Field(alias="runId")]
+    call_id: Annotated[CallId, Field(alias="callId")]
+    outcome: ToolCallOutcome
+    told: Annotated[
+        str, Field(description="What the model was told of it, word for word: the tool's result, its failure, or that the person declined.")
+    ]
+    user_id: Annotated[
+        UserId | None,
+        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
+
+
+class ToolCallResult(WireModel, frozen=True, extra="forbid"):
+    """
+    What became of a tool call, and what the model was told, as the conversation's log recorded it.
+    """
+
+    outcome: ToolCallOutcome
+    told: Annotated[
+        str, Field(description="What the model was told of it, word for word: the tool's result, its failure, or that the person declined.")
+    ]
+    by: Annotated[Agent, Field(description="Who recorded it: the event's `userId`.")]
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What they recorded it with, by their own account: the application, or the program that ran the tool. Absent when they said nothing."
+        ),
+    ] = None
+    returned: Annotated[str, Field(description="When it was recorded.")]
+
+
+class ToolCallMade(WireModel, frozen=True, extra="forbid"):
+    """
+    A tool call of a run, with what became of it.
+    """
+
+    call_id: Annotated[CallId, Field(alias="callId")]
+    tool: Annotated[str, Field(description="The tool's name, as the model was given it.")]
+    arguments: ToolArguments
+    result: Annotated[
+        ToolCallResult | None, Field(description="What became of it. Absent until that is recorded: the call was cut off, or is under way.")
+    ] = None
+
+
+class ToolCallsMade(WireModel, frozen=True, extra="forbid"):
+    """
+    The tools a model called at once in a run, and what it said beside them.
+    """
+
+    said: Annotated[
+        str | None, Field(description="What the model said beside its calls, in its own words. Absent when it said nothing.")
+    ] = None
+    calls: Annotated[list[ToolCallMade], Field(description="Each call, in the order the model made them.")]
+    by: Annotated[Agent, Field(description="Who recorded the calls: the event's `userId`.")]
+    instrument: Annotated[
+        list[Instrument] | None, Field(description="What the calls were made with, by their own account. Absent when they said nothing.")
+    ] = None
+    called: Annotated[str, Field(description="When the calls were recorded, before any was run.")]
+
+
+class ConversationRunDetail(WireModel, frozen=True, extra="forbid"):
+    """
+    A run of a model over a conversation, with each tool it called.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    run: ConversationRun
+    steps: Annotated[list[ToolCallsMade], Field(description="Each time the model called tools, in order.")]
+
+
+class ConversationStartRunCommand(WireModel, frozen=True):
+    """
+    Bus command to record that a model is being given a conversation to answer. It is sent before the model is asked.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    run_id: Annotated[RunId, Field(alias="runId")]
+    answers_turn_id: Annotated[TurnId, Field(alias="answersTurnId", description="The turn the run answers.")]
+    given_resource_ids: Annotated[
+        list[ResourceId],
+        Field(
+            alias="givenResourceIds",
+            description="Each text the model is given beside the conversation, by the resource that holds it, in the order it is given them: one that `POST /given-texts` made. Empty when it is given none.",
+        ),
+    ]
+    shown_from_turn_id: Annotated[
+        TurnId,
+        Field(
+            alias="shownFromTurnId",
+            description="The oldest turn whose message the model was shown: a turn on the way back from the one it answers, or that one.",
+        ),
+    ]
+    calls_shown_from_turn_id: Annotated[
+        TurnId | None,
+        Field(
+            alias="callsShownFromTurnId",
+            description="The oldest turn from which on the model was also shown the tool calls and results of the runs that made the messages it was shown. Absent when it was shown none.",
+        ),
+    ] = None
+    user_id: Annotated[
+        UserId | None,
+        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
 
 
 class CreateAnnotationRequest(WireModel, frozen=True):
@@ -6964,60 +7537,45 @@ class GatherFailed(CommandError, frozen=True):
 
 class GatherReferencedByRequest(WireModel, frozen=True):
     """
-    Request for a page of the annotations elsewhere that refer to a resource. The Librarian answers from the graph.
+    Request for a page of the annotations elsewhere, and the conversations, that refer to a resource. The Librarian answers from the graph.
     """
 
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
     motivation: Annotated[
         Motivation | None,
         Field(
-            description="The one motivation the annotations answered have. Every annotation that refers to the resource is answered where none is stated."
+            description="The one motivation the annotations answered have. A conversation has none, so where one is stated annotations alone are answered. Where none is, every annotation and every conversation that refers to the resource is."
         ),
     ] = None
-    offset: Annotated[
-        int | None, Field(description="How many of the annotations that refer to the resource are passed over before the page begins.")
-    ] = None
-    limit: Annotated[int | None, Field(description="The most annotations a page has.")] = None
+    offset: Annotated[int | None, Field(description="How many of what refers to the resource are passed over before the page begins.")] = (
+        None
+    )
+    limit: Annotated[int | None, Field(description="The most entries a page has.")] = None
 
 
-class GetReferencedByResponseReferencedByItemTargetSelector(WireModel, frozen=True):
-    exact: Annotated[str, Field(description="The selected text that references this resource")]
-
-
-class GetReferencedByResponseReferencedByItemTarget(WireModel, frozen=True):
-    source: Annotated[ResourceId, Field(description="ID of resource containing the reference")]
-    selector: GetReferencedByResponseReferencedByItemTargetSelector
-
-
-class GetReferencedByResponseReferencedByItem(WireModel, frozen=True):
-    id: Annotated[AnnotationId, Field(description="Reference annotation ID")]
-    resource_name: Annotated[
-        str | None,
-        Field(
-            alias="resourceName",
-            description="Name of the resource containing the reference. Absent where no description of that resource is held, and where its name is empty.",
-        ),
-    ] = None
-    target: GetReferencedByResponseReferencedByItemTarget
+type IncomingReference = Annotated[
+    AnnotationReference | ConversationReference,
+    Field(
+        description="What refers to a resource from elsewhere: an annotation, or a conversation. Tell them apart by `kind`.",
+        discriminator="kind",
+    ),
+]
 
 
 class GetReferencedByResponse(WireModel, frozen=True):
     """
-    One page of the annotations elsewhere that refer to a resource.
+    One page of the annotations elsewhere, and the conversations, that refer to a resource.
     """
 
-    referenced_by: Annotated[list[GetReferencedByResponseReferencedByItem], Field(alias="referencedBy")]
+    referenced_by: Annotated[list[IncomingReference], Field(alias="referencedBy")]
     total: Annotated[
         int,
         Field(
-            description="How many annotations refer to the resource in all, of the motivation the request states where it states one, and not only on this page."
+            description="How many annotations and conversations refer to the resource in all, or annotations alone, of the motivation the request states, where it states one, and not only on this page."
         ),
     ]
     offset: Annotated[
-        int,
-        Field(
-            description="How many of the annotations that refer to the resource were passed over before this page, as the request stated."
-        ),
+        int, Field(description="How many of what refers to the resource were passed over before this page, as the request stated.")
     ]
     limit: Annotated[int, Field(description="The limit the page was made with.")]
 
@@ -7153,6 +7711,28 @@ class GetResourceResponse(WireModel, frozen=True):
     ]
 
 
+type GivenTextKind = Annotated[
+    Literal["instructions", "tool-definitions"],
+    Field(
+        description="Which text a model is given beside a conversation: its `instructions`, or its `tool-definitions`. Each is what the text's resource was made as."
+    ),
+]
+
+
+class GivenTextUpload(WireModel, frozen=True):
+    """
+    The multipart upload of a text a model is given beside a conversation: its instructions, or the definitions of its tools. A client sends it to the gateway's `POST /given-texts`, which forwards it untouched to the Archivist's route of the same path. The same text is one resource, whoever sends it and for whichever conversation, so an upload says nothing else of it.
+    """
+
+    made_as: Annotated[GivenTextKind, Field(alias="madeAs")]
+    file: Annotated[
+        Binary,
+        Field(
+            description="The text, in UTF-8. Tool definitions are JSON, spelled in any way: the knowledge base keeps them as canonical JSON, so that the same tools are the same text."
+        ),
+    ]
+
+
 class GraphCiter(WireModel, frozen=True, extra="forbid"):
     """
     A resource an annotation on which cites a knowledge graph's main resource.
@@ -7269,6 +7849,18 @@ class GraphSchemaNodes(WireModel, frozen=True, extra="forbid"):
             description="A kind of node: its label, the codec row it holds, the property it is one of its kind by, and the properties a reader finds one by.",
         ),
     ]
+    conversation: Annotated[
+        GraphSchemaNodesResource,
+        Field(
+            description="A kind of node: its label, the codec row it holds, the property it is one of its kind by, and the properties a reader finds one by."
+        ),
+    ]
+    turn: Annotated[
+        GraphSchemaNodesResource,
+        Field(
+            description="A kind of node: its label, the codec row it holds, the property it is one of its kind by, and the properties a reader finds one by."
+        ),
+    ]
 
 
 class GraphSchemaRelationshipsBelongsTo(WireModel, frozen=True, extra="forbid"):
@@ -7299,11 +7891,39 @@ class GraphSchemaRelationships(WireModel, frozen=True, extra="forbid"):
             description="A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.",
         ),
     ]
+    part_of: Annotated[
+        GraphSchemaRelationshipsBelongsTo,
+        Field(
+            alias="partOf",
+            description="A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.",
+        ),
+    ]
+    comes_after: Annotated[
+        GraphSchemaRelationshipsBelongsTo,
+        Field(
+            alias="comesAfter",
+            description="A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.",
+        ),
+    ]
+    has_message: Annotated[
+        GraphSchemaRelationshipsBelongsTo,
+        Field(
+            alias="hasMessage",
+            description="A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.",
+        ),
+    ]
+    was_given: Annotated[
+        GraphSchemaRelationshipsBelongsTo,
+        Field(
+            alias="wasGiven",
+            description="A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.",
+        ),
+    ]
 
 
 class GraphSchemaStub(WireModel, frozen=True, extra="forbid"):
     """
-    A link's target the graph has not been given yet: a node of its kind that holds its key and the marker, `true`, and nothing else. A node without the marker is no stub.
+    What a relationship goes to and the graph has not been given yet: a node of its kind that holds its key and the marker, `true`, and nothing else. A node without the marker is no stub.
     """
 
     node: Annotated[str, Field(description="The kind of node a stub is, by its name under `nodes`.")]
@@ -10086,6 +10706,25 @@ class MarkDeleteOk(WireModel, frozen=True):
     response: MarkDeleteOkResponse
 
 
+class MarkNameConversationCommand(WireModel, frozen=True):
+    """
+    Bus command to name a conversation, in place of any name it has.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    name: Annotated[str, Field(description="What the conversation is called.")]
+    user_id: Annotated[
+        UserId | None,
+        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
+
+
 class MarkRequestedEvent(WireModel, frozen=True):
     """
     Emitted when the user requests a new mark (annotation) on a resource
@@ -10493,6 +11132,38 @@ class MediaTypesRegistry(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+class MessageUpload(WireModel, frozen=True):
+    """
+    The multipart upload of a turn with its message. A client sends it to the gateway's `PUT /conversations/{conversationId}/turns/{turnId}`, which forwards it untouched to the Archivist's route of the same path. The Archivist makes the message a resource, chooses where its file goes, and adds the turn. The two ids of the path name the turn, so an upload sent again under them is the same one.
+    """
+
+    name: Annotated[
+        str,
+        Field(
+            description="The message's name, as its resource has it. The first turn's is the conversation's title until the conversation is named."
+        ),
+    ]
+    file: Annotated[Binary, Field(description="The message's bytes, as the part carries them.")]
+    format: Annotated[str, Field(description="Media type of the message (e.g. text/markdown)")]
+    prior_turn_id: Annotated[
+        TurnId | None,
+        Field(
+            alias="priorTurnId",
+            description="The turn this one comes after. Absent for a turn that comes after none: the conversation's first, or a second beginning of it.",
+        ),
+    ] = None
+    run_id: Annotated[
+        RunId | None,
+        Field(alias="runId", description="The run of a model that made the message. The turn ends it. Absent when no run did."),
+    ] = None
+    instrument: Annotated[
+        str | None,
+        Field(
+            description="What the message was written with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that makes the resource and on the one that adds the turn, as the uploader's own word."
+        ),
+    ] = None
+
+
 class OpenResource(WireModel, frozen=True):
     """
     A resource open in a knowledge base: which resource, the name it is shown by, when it was opened and its place among the others open there. A registry shows them by their places, and two in one place by when each was opened, first first.
@@ -10540,6 +11211,7 @@ type OperationName = Annotated[
         "browse:profiles-requested",
         "browse:kb-requested",
         "browse:directory-requested",
+        "browse:conversations-requested",
         "frame:add-entity-type",
         "frame:add-tag-schema",
         "gather:requested",
@@ -10553,12 +11225,17 @@ type OperationName = Annotated[
         "job:limits-requested",
         "job:cancel-requested",
         "job:claim",
+        "conversation:start-run",
+        "conversation:call-tools",
+        "conversation:return-tool",
+        "conversation:end-run",
         "mark:create-request",
         "mark:commit",
         "mark:delete",
         "mark:archive",
         "mark:unarchive",
         "mark:update-entity-types",
+        "mark:name-conversation",
         "match:search-requested",
         "match:resources-requested",
         "match:limits-requested",
@@ -10570,6 +11247,7 @@ type OperationName = Annotated[
         "yield:clone-create",
         "yield:clone-resource-requested",
         "yield:clone-token-requested",
+        "yield:add-turn",
     ],
     Field(
         description="A request/reply operation of the bus, by its request channel: each of definitions/tables/bus/registry.ml's operations, in its order. Which an operation is decides what its request, its result and its failure carry."
@@ -10853,6 +11531,39 @@ class PutBinaryRequest:
     archive_original: bool | None = None
 
 
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PutGivenTextRequest:
+    """
+    What uploading a text a model is given is handed: its bytes, and which text it is. GivenTextUpload is the multipart body the content transport sends of it.
+    """
+
+    made_as: GivenTextKind
+    file: ByteSource
+    """The text's bytes, opened for each sending of the upload."""
+
+
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PutMessageRequest:
+    """
+    What uploading a turn with its message is handed beside the conversation's id and the turn's: the message's bytes, and what the upload states of them and of the turn. Each member is as a caller holds it; MessageUpload is the multipart body the content transport sends of it.
+    """
+
+    name: str
+    """The message's name, as its resource has it. The first turn's is the conversation's title until the conversation is named."""
+    file: ByteSource
+    """The message's bytes, opened for each sending of the upload: the multipart body's `file` part each time."""
+    format: str
+    """Media type of the message (e.g. text/markdown)"""
+    prior_turn_id: TurnId | None = None
+    """The turn this one comes after. Absent for a turn that comes after none: the conversation's first, or a second beginning of it."""
+    run_id: RunId | None = None
+    """The run of a model that made the message. The turn ends it. Absent when no run did."""
+    instrument: list[Instrument] | None = None
+    """What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."""
+
+
 class QuotedText(WireModel, frozen=True, extra="forbid"):
     """
     Words of a text, as a selection quotes them: the words themselves, and maybe the text just before and just after them, which tell apart the places they occur.
@@ -10933,13 +11644,13 @@ class ReferencedByFilters(WireModel, frozen=True, extra="forbid"):
     motivation: Annotated[
         Motivation | None,
         Field(
-            description="The one motivation the annotations answered have. Every annotation that refers to the resource is answered where none is stated."
+            description="The one motivation the annotations answered have. A conversation has none, so where one is stated annotations alone are answered. Where none is, every annotation and every conversation that refers to the resource is."
         ),
     ] = None
-    offset: Annotated[
-        int | None, Field(description="How many of the annotations that refer to the resource are passed over before the page begins.")
-    ] = None
-    limit: Annotated[int | None, Field(description="The most annotations a page has.")] = None
+    offset: Annotated[int | None, Field(description="How many of what refers to the resource are passed over before the page begins.")] = (
+        None
+    )
+    limit: Annotated[int | None, Field(description="The most entries a page has.")] = None
 
 
 class RepresentationAddedPayload(WireModel, frozen=True):
@@ -11121,6 +11832,13 @@ class ResourceCreatedPayload(WireModel, frozen=True):
         Field(
             alias="originatedFrom",
             description="The address this resource came from and how it was learned, as the create stated them. The resource's descriptor carries the same. Absent when the create stated none.",
+        ),
+    ] = None
+    made_as: Annotated[
+        MadeAs | None,
+        Field(
+            alias="madeAs",
+            description="What this resource was made as, when it was made for a conversation. The Archivist's own word, of an upload that only it may make one by: no other command or upload carries it. Absent for any other resource.",
         ),
     ] = None
     generator: Annotated[
@@ -11491,6 +12209,19 @@ class RootsListResult(WireModel, frozen=True, extra="forbid"):
     ] = None
 
 
+class RunEndedPayload(WireModel, frozen=True):
+    """
+    Payload for conversation:run-ended domain event: a run ended without an answer.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    run_id: Annotated[RunId, Field(alias="runId")]
+    outcome: RunEnd
+    reason: Annotated[
+        str | None, Field(description="Why, in words: a failure's message, or what cut the run off. Absent when there is nothing to say.")
+    ] = None
+
+
 RunInstance = NewType("RunInstance", str)
 """
 A run's instance, by the name its caller gave it: unique among the target's instances that run on this machine. A second dispatcher beside the first is another instance. The launcher names the instance's container from the target's key and this name.
@@ -11502,6 +12233,36 @@ type RunService = Annotated[
         description="One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as definitions/tables/service_telemetry/telemetry.ml names them. The compiler holds the two lists to each other."
     ),
 ]
+
+
+class RunStartedPayload(WireModel, frozen=True):
+    """
+    Payload for conversation:run-started domain event: a model was given a conversation to answer. With the texts it was given, the turns from the oldest it was shown to the one it answers, and the calls and results of their runs, what it read can be put together again.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    run_id: Annotated[RunId, Field(alias="runId")]
+    answers_turn_id: Annotated[TurnId, Field(alias="answersTurnId", description="The turn the run answers.")]
+    given: Annotated[
+        list[ResourceAtChecksum],
+        Field(
+            description="Each text the model was given beside the conversation, its instructions and its tool definitions, in the order it was given them. Empty when it was given none."
+        ),
+    ]
+    shown_from_turn_id: Annotated[
+        TurnId,
+        Field(
+            alias="shownFromTurnId",
+            description="The oldest turn whose message the model was shown: a turn on the way back from the one it answers, or that one.",
+        ),
+    ]
+    calls_shown_from_turn_id: Annotated[
+        TurnId | None,
+        Field(
+            alias="callsShownFromTurnId",
+            description="The oldest turn from which on the model was also shown the tool calls and results of the runs that made the messages it was shown. Absent when it was shown none.",
+        ),
+    ] = None
 
 
 class RuntimeStartParams(WireModel, frozen=True, extra="forbid"):
@@ -12482,7 +13243,7 @@ class SmeltSettled(WireModel, frozen=True):
 
 
 type SmelterAppliedFollowsItem = Annotated[
-    Literal["resource", "vocabulary", "principal"],
+    Literal["resource", "vocabulary", "principal", "conversation"],
     Field(
         description="What the stream is of. `streams` in definitions/tables/archivist/layout.ml says what a stream of each kind is called and where it is kept."
     ),
@@ -13123,12 +13884,61 @@ class TextSpan(WireModel, frozen=True, extra="forbid"):
     suffix: Annotated[str | None, Field(description="The text just after them.")] = None
 
 
+class ToolReturnedPayload(WireModel, frozen=True):
+    """
+    Payload for conversation:tool-returned domain event: what became of one tool call, and what the model was told.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    run_id: Annotated[RunId, Field(alias="runId")]
+    call_id: Annotated[CallId, Field(alias="callId")]
+    outcome: ToolCallOutcome
+    told: Annotated[
+        str, Field(description="What the model was told of it, word for word: the tool's result, its failure, or that the person declined.")
+    ]
+
+
+class ToolsCalledPayload(WireModel, frozen=True):
+    """
+    Payload for conversation:tools-called domain event: a model called tools, all at once. It is recorded before any of them is run.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    run_id: Annotated[RunId, Field(alias="runId")]
+    said: Annotated[
+        str | None, Field(description="What the model said beside its calls, in its own words. Absent when it said nothing.")
+    ] = None
+    calls: Annotated[list[ToolCall], Field(description="Each call, in the order the model made them.")]
+
+
+class TurnAddedPayload(WireModel, frozen=True):
+    """
+    Payload for yield:turn-added domain event: a message joined a conversation.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    turn_id: Annotated[TurnId, Field(alias="turnId")]
+    prior_turn_id: Annotated[
+        TurnId | None,
+        Field(
+            alias="priorTurnId",
+            description="The turn this one comes after. Absent for a turn that comes after none: the conversation's first, or a second beginning of it.",
+        ),
+    ] = None
+    message: Annotated[ResourceAtChecksum, Field(description="The resource that is the turn's message, and the content it then had.")]
+    run_id: Annotated[
+        RunId | None,
+        Field(alias="runId", description="The run of a model that made the message. The turn ends it. Absent when no run did."),
+    ] = None
+
+
 type UnscopedChannelName = Annotated[
     Literal[
         "yield:created",
         "yield:cloned",
         "yield:updated",
         "yield:moved",
+        "yield:turn-added",
         "yield:create",
         "yield:clone-persist",
         "yield:update",
@@ -13148,6 +13958,10 @@ type UnscopedChannelName = Annotated[
         "yield:clone-resource-failed",
         "yield:clone-created",
         "yield:clone-create-failed",
+        "yield:add-turn",
+        "yield:add-turn-ok",
+        "yield:add-turn-failed",
+        "mark:conversation-named",
         "mark:create-request",
         "mark:delete",
         "mark:update-body",
@@ -13167,6 +13981,9 @@ type UnscopedChannelName = Annotated[
         "mark:unarchive-failed",
         "mark:update-entity-types-ok",
         "mark:update-entity-types-failed",
+        "mark:name-conversation",
+        "mark:name-conversation-ok",
+        "mark:name-conversation-failed",
         "mark:body-update-failed",
         "mark:requested",
         "mark:submit",
@@ -13245,6 +14062,9 @@ type UnscopedChannelName = Annotated[
         "browse:directory-requested",
         "browse:directory-result",
         "browse:directory-failed",
+        "browse:conversations-requested",
+        "browse:conversations-result",
+        "browse:conversations-failed",
         "browse:click",
         "browse:resource-open",
         "browse:resource-viewed",
@@ -13289,6 +14109,22 @@ type UnscopedChannelName = Annotated[
         "job:claim-failed",
         "job:cancel-ok",
         "job:cancel-failed",
+        "conversation:run-started",
+        "conversation:tools-called",
+        "conversation:tool-returned",
+        "conversation:run-ended",
+        "conversation:start-run",
+        "conversation:start-run-ok",
+        "conversation:start-run-failed",
+        "conversation:call-tools",
+        "conversation:call-tools-ok",
+        "conversation:call-tools-failed",
+        "conversation:return-tool",
+        "conversation:return-tool-ok",
+        "conversation:return-tool-failed",
+        "conversation:end-run",
+        "conversation:end-run-ok",
+        "conversation:end-run-failed",
         "weave:applied",
         "smelt:settled",
         "weave:rebuild",
@@ -13482,7 +14318,7 @@ class WeaverConfig(WireModel, frozen=True, extra="forbid"):
 
 
 type WeaverFoldedFollowsItem = Annotated[
-    Literal["resource", "vocabulary", "principal"],
+    Literal["resource", "vocabulary", "principal", "conversation"],
     Field(
         description="What the stream is of. `streams` in definitions/tables/archivist/layout.ml says what a stream of each kind is called and where it is kept."
     ),
@@ -13513,8 +14349,9 @@ class WeaverHealthReconcileSummary(WireModel, frozen=True, extra="forbid"):
     """
 
     resources_checked: Annotated[int, Field(alias="resourcesChecked", description="How many resources it checked.")]
-    divergent: Annotated[int, Field(description="How many of them were divergent: the graph held them otherwise than the record.")]
-    healed: Annotated[int, Field(description="How many divergent resources it rebuilt.")]
+    conversations_checked: Annotated[int, Field(alias="conversationsChecked", description="How many conversations it checked.")]
+    divergent: Annotated[int, Field(description="How many of either were divergent: the graph held them otherwise than the record.")]
+    healed: Annotated[int, Field(description="How many of the divergent it rebuilt.")]
     heal_failures: Annotated[
         int,
         Field(alias="healFailures", description="How many it did not heal, because the rebuild stopped at an event it could not apply."),
@@ -13922,6 +14759,37 @@ class WorkerVitals(WireModel, frozen=True, extra="forbid"):
     last_activity_at: Annotated[str | None, Field(alias="lastActivityAt", description="When it was last active, or null.")]
     active_job: Annotated[WorkerActiveJob | None, Field(alias="activeJob", description="The job it holds, or null.")]
     jobs_completed: Annotated[int, Field(alias="jobsCompleted", description="How many jobs it has completed since the service started.")]
+
+
+class YieldAddTurnCommand(WireModel, frozen=True):
+    """
+    Bus command to add a turn whose message is a resource the knowledge base already holds. A message that is not there yet is uploaded with its turn, at `PUT /conversations/{conversationId}/turns/{turnId}`.
+    """
+
+    conversation_id: Annotated[ConversationId, Field(alias="conversationId")]
+    turn_id: Annotated[TurnId, Field(alias="turnId")]
+    prior_turn_id: Annotated[
+        TurnId | None,
+        Field(
+            alias="priorTurnId",
+            description="The turn this one comes after. Absent for a turn that comes after none: the conversation's first, or a second beginning of it.",
+        ),
+    ] = None
+    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource that is the turn's message.")]
+    run_id: Annotated[
+        RunId | None,
+        Field(alias="runId", description="The run of a model that made the message. The turn ends it. Absent when no run did."),
+    ] = None
+    user_id: Annotated[
+        UserId | None,
+        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
 
 
 class YieldCloneCreateCommand(WireModel, frozen=True):

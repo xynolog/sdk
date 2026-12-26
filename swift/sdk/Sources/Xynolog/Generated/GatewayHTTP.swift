@@ -2,48 +2,67 @@
 // Regenerate: make generate (codegen/lib/gateway_http/swift.ml)
 import Foundation
 
-/// An operation of the gateway: its method, and its path, a `{name}` for each parameter, which the
-/// caller fills.
+/// An operation of the gateway: its method, its path, a `{name}` for each parameter, which the
+/// caller fills, and whether it is asked with an `Idempotency-Key`.
 public struct GatewayRoute: Sendable {
   public let method: String
   public let path: String
+  public let keyed: Bool
   /// `getHealth`.
-  public static let getHealth = GatewayRoute(method: "GET", path: "/api/health")
+  public static let getHealth = GatewayRoute(method: "GET", path: "/api/health", keyed: false)
   /// `getHealthAtRoot`.
-  public static let getHealthAtRoot = GatewayRoute(method: "GET", path: "/")
+  public static let getHealthAtRoot = GatewayRoute(method: "GET", path: "/", keyed: false)
   /// `getOpenApiDocument`.
-  public static let getOpenApiDocument = GatewayRoute(method: "GET", path: "/api/openapi.json")
+  public static let getOpenApiDocument = GatewayRoute(
+    method: "GET", path: "/api/openapi.json", keyed: false)
   /// `getProtectedResourceMetadata`.
   public static let getProtectedResourceMetadata = GatewayRoute(
-    method: "GET", path: "/.well-known/oauth-protected-resource")
+    method: "GET", path: "/.well-known/oauth-protected-resource", keyed: false)
   /// `createMediaToken`.
-  public static let createMediaToken = GatewayRoute(method: "POST", path: "/api/tokens/media")
+  public static let createMediaToken = GatewayRoute(
+    method: "POST", path: "/api/tokens/media", keyed: false)
   /// `getCurrentUser`.
-  public static let getCurrentUser = GatewayRoute(method: "GET", path: "/api/users/me")
+  public static let getCurrentUser = GatewayRoute(
+    method: "GET", path: "/api/users/me", keyed: false)
   /// `getStatus`.
-  public static let getStatus = GatewayRoute(method: "GET", path: "/api/status")
+  public static let getStatus = GatewayRoute(method: "GET", path: "/api/status", keyed: false)
   /// `subscribeToBus`.
-  public static let subscribeToBus = GatewayRoute(method: "POST", path: "/bus/subscribe")
+  public static let subscribeToBus = GatewayRoute(
+    method: "POST", path: "/bus/subscribe", keyed: false)
   /// `emitOnBus`.
-  public static let emitOnBus = GatewayRoute(method: "POST", path: "/bus/emit")
+  public static let emitOnBus = GatewayRoute(method: "POST", path: "/bus/emit", keyed: true)
   /// `uploadResource`.
-  public static let uploadResource = GatewayRoute(method: "POST", path: "/resources")
+  public static let uploadResource = GatewayRoute(method: "POST", path: "/resources", keyed: true)
   /// `getResourceRepresentation`.
-  public static let getResourceRepresentation = GatewayRoute(method: "GET", path: "/resources/{id}")
+  public static let getResourceRepresentation = GatewayRoute(
+    method: "GET", path: "/resources/{id}", keyed: false)
   /// `uploadRepresentation`.
   public static let uploadRepresentation = GatewayRoute(
-    method: "POST", path: "/resources/{id}/representations")
+    method: "POST", path: "/resources/{id}/representations", keyed: true)
   /// `getResourceJsonLd`.
-  public static let getResourceJsonLd = GatewayRoute(method: "GET", path: "/resources/{id}/jsonld")
+  public static let getResourceJsonLd = GatewayRoute(
+    method: "GET", path: "/resources/{id}/jsonld", keyed: false)
   /// `getResourceAnnotations`.
   public static let getResourceAnnotations = GatewayRoute(
-    method: "GET", path: "/resources/{id}/annotations")
+    method: "GET", path: "/resources/{id}/annotations", keyed: false)
   /// `getResourceAnchoredText`.
   public static let getResourceAnchoredText = GatewayRoute(
-    method: "GET", path: "/resources/{id}/anchored-text")
+    method: "GET", path: "/resources/{id}/anchored-text", keyed: false)
   /// `getResourceRepresentationWithMediaToken`.
   public static let getResourceRepresentationWithMediaToken = GatewayRoute(
-    method: "GET", path: "/api/resources/{id}")
+    method: "GET", path: "/api/resources/{id}", keyed: false)
+  /// `getConversation`.
+  public static let getConversation = GatewayRoute(
+    method: "GET", path: "/conversations/{conversationId}", keyed: false)
+  /// `uploadMessage`.
+  public static let uploadMessage = GatewayRoute(
+    method: "PUT", path: "/conversations/{conversationId}/turns/{turnId}", keyed: false)
+  /// `getConversationRun`.
+  public static let getConversationRun = GatewayRoute(
+    method: "GET", path: "/conversations/{conversationId}/runs/{runId}", keyed: false)
+  /// `uploadGivenText`.
+  public static let uploadGivenText = GatewayRoute(
+    method: "POST", path: "/given-texts", keyed: false)
 }
 
 /// An operation of the archivist: its method, and its path, a `{name}` for each parameter, which
@@ -63,6 +82,9 @@ public struct ArchivistRoute: Sendable {
   /// `getPrincipalEvents`.
   public static let getPrincipalEvents = ArchivistRoute(
     method: "GET", path: "/events/principals/{principalDid}")
+  /// `getConversationEvents`.
+  public static let getConversationEvents = ArchivistRoute(
+    method: "GET", path: "/events/conversations/{conversationId}")
   /// `storeResource`.
   public static let storeResource = ArchivistRoute(method: "POST", path: "/resources")
   /// `getResourceContent`.
@@ -83,6 +105,17 @@ public struct ArchivistRoute: Sendable {
   /// `putResourceAnchoredText`.
   public static let putResourceAnchoredText = ArchivistRoute(
     method: "PUT", path: "/resources/{id}/anchored-text")
+  /// `getConversation`.
+  public static let getConversation = ArchivistRoute(
+    method: "GET", path: "/conversations/{conversationId}")
+  /// `storeMessage`.
+  public static let storeMessage = ArchivistRoute(
+    method: "PUT", path: "/conversations/{conversationId}/turns/{turnId}")
+  /// `getConversationRun`.
+  public static let getConversationRun = ArchivistRoute(
+    method: "GET", path: "/conversations/{conversationId}/runs/{runId}")
+  /// `storeGivenText`.
+  public static let storeGivenText = ArchivistRoute(method: "POST", path: "/given-texts")
   /// `listAnchoredTextEntries`.
   public static let listAnchoredTextEntries = ArchivistRoute(
     method: "GET", path: "/anchored-text/entries")
@@ -123,6 +156,12 @@ public enum GatewayMedia {
   public static let getResourceAnnotationsAnswers = "application/json"
   public static let getResourceAnchoredTextAnswers = "application/json"
   public static let getResourceRepresentationWithMediaTokenAnswers = "*/*"
+  public static let getConversationAnswers = "application/json"
+  public static let uploadMessageSends = "multipart/form-data"
+  public static let uploadMessageAnswers = "application/json"
+  public static let getConversationRunAnswers = "application/json"
+  public static let uploadGivenTextSends = "multipart/form-data"
+  public static let uploadGivenTextAnswers = "application/json"
 }
 
 /// Each header the gateway's operations are asked with.
@@ -181,6 +220,22 @@ public enum RepresentationUploadField: String, Sendable, CaseIterable {
   case file
 }
 
+/// A member of a `MessageUpload`, by the name it is sent under.
+public enum MessageUploadField: String, Sendable, CaseIterable {
+  case name
+  case file
+  case format
+  case priorTurnId
+  case runId
+  case instrument
+}
+
+/// A member of a `GivenTextUpload`, by the name it is sent under.
+public enum GivenTextUploadField: String, Sendable, CaseIterable {
+  case madeAs
+  case file
+}
+
 /// The form a service account posts with a client secret, each member by its name, in the schema's
 /// order.
 public func clientSecretForm(clientId: String, clientSecret: String) -> [(String, String)] {
@@ -188,4 +243,13 @@ public func clientSecretForm(clientId: String, clientSecret: String) -> [(String
     ("grant_type", ClientSecretFormGrantType.clientCredentials.rawValue), ("client_id", clientId),
     ("client_secret", clientSecret),
   ]
+}
+
+/// The media type a text a model is given is sent as, by which text it is: what the knowledge base
+/// keeps it as.
+func givenTextFormat(of madeAs: GivenTextKind) -> String {
+  switch madeAs {
+  case .instructions: return "text/plain"
+  case .toolDefinitions: return "application/json"
+  }
 }

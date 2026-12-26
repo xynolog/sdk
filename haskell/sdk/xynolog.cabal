@@ -48,7 +48,7 @@ common crypto
 library
   default-language: GHC2021
   build-depends: base >=4.20 && <4.22, xynolog:internal
-  reexported-modules: Xynolog.Types, Xynolog.Channels, Xynolog.Running, Xynolog.ErrorCodes, Xynolog.Timing, Xynolog.Timing.Settings, Xynolog.Retry, Xynolog.Discovery, Xynolog.Transport, Xynolog.Transport.Facts, Xynolog.StateValue, Xynolog.Errors, Xynolog.EventBus, Xynolog.Bus, Xynolog.Http, Xynolog.Http.Discovery, Xynolog.Content, Xynolog.Gateway, Xynolog.Frame, Xynolog.Auth, Xynolog.System, Xynolog.Client, Xynolog.JobFilter, Xynolog.Claims, Xynolog.HostName, Xynolog.Worker, Xynolog.Telemetry, Xynolog.Bind, Xynolog.Beckon, Xynolog.Job, Xynolog.Cache, Xynolog.Resources, Xynolog.MediaTypes, Xynolog.Browse, Xynolog.Gather, Xynolog.Match, Xynolog.Delegation, Xynolog.Mark, Xynolog.Yield, Xynolog.Tokens, Xynolog.SessionStorage, Xynolog.Session, Xynolog.Issuer, Xynolog.Registry.Stored, Xynolog.ClientAssertion, Xynolog.ServiceToken, Xynolog.SignIn, Xynolog.SignInStore, Xynolog.Annotations, Xynolog.KnowledgeGraphViews, Xynolog.Refusals, Xynolog.Identity, Xynolog.StoragePersister, Xynolog.State.SessionSignals, Xynolog.Registry.Identity, Xynolog.Registry.Factory, Xynolog.Registry.Resources, Xynolog.Registry, Xynolog.State.HoverDwell, Xynolog.State.Search, Xynolog.State.Beckon, Xynolog.State.Match, Xynolog.State.Gather, Xynolog.State.Mark, Xynolog.State.Yield, Xynolog.State.Jobs, Xynolog.Testing, Xynolog.Testing.Client, Xynolog.Testing.Transport, Xynolog.Testing.Storage, Xynolog.Testing.Sessions, Xynolog.Testing.Liveness, Xynolog.Archivist.Routes, Xynolog.Control, Xynolog.ServiceEnvironment, Xynolog.ServiceTables, Xynolog.ServiceTexts, Xynolog.SchemaTexts, Xynolog.McpTools, Xynolog.Tables, Xynolog.WireJson, Xynolog.ProtocolData
+  reexported-modules: Xynolog.Types, Xynolog.Channels, Xynolog.Running, Xynolog.ErrorCodes, Xynolog.Timing, Xynolog.Timing.Settings, Xynolog.Retry, Xynolog.Discovery, Xynolog.Transport, Xynolog.Transport.Facts, Xynolog.StateValue, Xynolog.Errors, Xynolog.EventBus, Xynolog.Bus, Xynolog.Http, Xynolog.Http.Discovery, Xynolog.Content, Xynolog.Gateway, Xynolog.Frame, Xynolog.Auth, Xynolog.System, Xynolog.Client, Xynolog.JobFilter, Xynolog.Claims, Xynolog.HostName, Xynolog.Worker, Xynolog.Telemetry, Xynolog.Bind, Xynolog.Beckon, Xynolog.Job, Xynolog.Conversation, Xynolog.Cache, Xynolog.Resources, Xynolog.MediaTypes, Xynolog.Browse, Xynolog.Gather, Xynolog.Match, Xynolog.Delegation, Xynolog.Mark, Xynolog.Yield, Xynolog.Tokens, Xynolog.SessionStorage, Xynolog.Session, Xynolog.Issuer, Xynolog.Registry.Stored, Xynolog.ClientAssertion, Xynolog.ServiceToken, Xynolog.SignIn, Xynolog.SignInStore, Xynolog.Annotations, Xynolog.KnowledgeGraphViews, Xynolog.Refusals, Xynolog.Identity, Xynolog.StoragePersister, Xynolog.State.SessionSignals, Xynolog.Registry.Identity, Xynolog.Registry.Factory, Xynolog.Registry.Resources, Xynolog.Registry, Xynolog.State.HoverDwell, Xynolog.State.Search, Xynolog.State.Beckon, Xynolog.State.Match, Xynolog.State.Gather, Xynolog.State.Mark, Xynolog.State.Yield, Xynolog.State.Jobs, Xynolog.Testing, Xynolog.Testing.Client, Xynolog.Testing.Transport, Xynolog.Testing.Storage, Xynolog.Testing.Sessions, Xynolog.Testing.Liveness, Xynolog.Archivist.Routes, Xynolog.Control, Xynolog.ServiceEnvironment, Xynolog.ServiceTables, Xynolog.ServiceTexts, Xynolog.SchemaTexts, Xynolog.McpTools, Xynolog.Tables, Xynolog.WireJson, Xynolog.ProtocolData
 
 library internal
   import: settings, context-propagation, crypto
@@ -90,6 +90,7 @@ library internal
     Xynolog.Internal.Delegation
     Xynolog.Internal.DelegatedVerbs
     Xynolog.Internal.Job
+    Xynolog.Internal.Conversation
     Xynolog.Internal.Mark
     Xynolog.Internal.Yield
     Xynolog.Internal.Browse
@@ -167,6 +168,7 @@ library internal
     Xynolog.Bind
     Xynolog.Beckon
     Xynolog.Job
+    Xynolog.Conversation
     Xynolog.Cache
     Xynolog.Resources
     Xynolog.MediaTypes
@@ -219,6 +221,7 @@ library internal
     Xynolog.Internal.Stored
     Xynolog.Internal.Generated.ClientAssertion
     Xynolog.Internal.Generated.ServiceProof
+    Xynolog.Internal.Generated.GivenTextFormat
     Xynolog.Internal.Issuer
     Xynolog.Internal.Digest
     Xynolog.Internal.Generated.HeldJob
@@ -250,6 +253,7 @@ library internal
     Xynolog.Internal.Generated.Models.AnnotationBody
     Xynolog.Internal.Generated.Models.AnnotationBodyUpdatedPayload
     Xynolog.Internal.Generated.Models.AnnotationId
+    Xynolog.Internal.Generated.Models.AnnotationReference
     Xynolog.Internal.Generated.Models.AnnotationRemovedPayload
     Xynolog.Internal.Generated.Models.AnnotationSelector
     Xynolog.Internal.Generated.Models.AnnotationTarget
@@ -289,6 +293,8 @@ library internal
     Xynolog.Internal.Generated.Models.BrowseAnnotationRequest
     Xynolog.Internal.Generated.Models.BrowseAnnotationResult
     Xynolog.Internal.Generated.Models.BrowseClickEvent
+    Xynolog.Internal.Generated.Models.BrowseConversationsRequest
+    Xynolog.Internal.Generated.Models.BrowseConversationsResult
     Xynolog.Internal.Generated.Models.BrowseDirectoryFailed
     Xynolog.Internal.Generated.Models.BrowseDirectoryRequest
     Xynolog.Internal.Generated.Models.BrowseDirectoryResult
@@ -333,6 +339,7 @@ library internal
     Xynolog.Internal.Generated.Models.ByteStream
     Xynolog.Internal.Generated.Models.CacheState
     Xynolog.Internal.Generated.Models.CacheStatus
+    Xynolog.Internal.Generated.Models.CallId
     Xynolog.Internal.Generated.Models.Cancelled
     Xynolog.Internal.Generated.Models.CancelledJobConclusion
     Xynolog.Internal.Generated.Models.ChannelName
@@ -366,6 +373,19 @@ library internal
     Xynolog.Internal.Generated.Models.ControlRpcCodes
     Xynolog.Internal.Generated.Models.ControlSender
     Xynolog.Internal.Generated.Models.ControlServiceGroups
+    Xynolog.Internal.Generated.Models.Conversation
+    Xynolog.Internal.Generated.Models.ConversationCallToolsCommand
+    Xynolog.Internal.Generated.Models.ConversationEndRunCommand
+    Xynolog.Internal.Generated.Models.ConversationId
+    Xynolog.Internal.Generated.Models.ConversationNamedPayload
+    Xynolog.Internal.Generated.Models.ConversationReference
+    Xynolog.Internal.Generated.Models.ConversationReturnToolCommand
+    Xynolog.Internal.Generated.Models.ConversationRun
+    Xynolog.Internal.Generated.Models.ConversationRunDetail
+    Xynolog.Internal.Generated.Models.ConversationRunState
+    Xynolog.Internal.Generated.Models.ConversationStartRunCommand
+    Xynolog.Internal.Generated.Models.ConversationSummary
+    Xynolog.Internal.Generated.Models.ConversationTurn
     Xynolog.Internal.Generated.Models.CreateAnnotationRequest
     Xynolog.Internal.Generated.Models.CreateFromTokenOptions
     Xynolog.Internal.Generated.Models.CreateResourceResponse
@@ -450,11 +470,12 @@ library internal
     Xynolog.Internal.Generated.Models.GetEventsResponse
     Xynolog.Internal.Generated.Models.GetOpenApiDocumentResponse
     Xynolog.Internal.Generated.Models.GetReferencedByResponse
-    Xynolog.Internal.Generated.Models.GetReferencedByResponseReferencedByItem
     Xynolog.Internal.Generated.Models.GetResourceByTokenResponse
     Xynolog.Internal.Generated.Models.GetResourceByTokenResponseBusEnvelope
     Xynolog.Internal.Generated.Models.GetResourceResponse
     Xynolog.Internal.Generated.Models.GetTagSchemasResponse
+    Xynolog.Internal.Generated.Models.GivenTextKind
+    Xynolog.Internal.Generated.Models.GivenTextUpload
     Xynolog.Internal.Generated.Models.GraphAnnotationNode
     Xynolog.Internal.Generated.Models.GraphCiter
     Xynolog.Internal.Generated.Models.GraphConfig
@@ -475,6 +496,7 @@ library internal
     Xynolog.Internal.Generated.Models.IdentityUsersListParams
     Xynolog.Internal.Generated.Models.IdentityUsersListResult
     Xynolog.Internal.Generated.Models.Image
+    Xynolog.Internal.Generated.Models.IncomingReference
     Xynolog.Internal.Generated.Models.Inference
     Xynolog.Internal.Generated.Models.InferenceLimits
     Xynolog.Internal.Generated.Models.InferenceLimitsRequest
@@ -581,6 +603,7 @@ library internal
     Xynolog.Internal.Generated.Models.LibrarianStoreAsked
     Xynolog.Internal.Generated.Models.LimitRefusal
     Xynolog.Internal.Generated.Models.LinkingJobParams
+    Xynolog.Internal.Generated.Models.ListConversationsResponse
     Xynolog.Internal.Generated.Models.ListResourcesResponse
     Xynolog.Internal.Generated.Models.LocalEndpoint
     Xynolog.Internal.Generated.Models.LocalRoot
@@ -591,6 +614,7 @@ library internal
     Xynolog.Internal.Generated.Models.LogRecord
     Xynolog.Internal.Generated.Models.LogsFollowParams
     Xynolog.Internal.Generated.Models.LogsFollowResult
+    Xynolog.Internal.Generated.Models.MadeAs
     Xynolog.Internal.Generated.Models.MarkArchiveCommand
     Xynolog.Internal.Generated.Models.MarkCommitCommand
     Xynolog.Internal.Generated.Models.MarkCommitOk
@@ -607,6 +631,7 @@ library internal
     Xynolog.Internal.Generated.Models.MarkJobParams
     Xynolog.Internal.Generated.Models.MarkJobQueuedEvent
     Xynolog.Internal.Generated.Models.MarkJobResult
+    Xynolog.Internal.Generated.Models.MarkNameConversationCommand
     Xynolog.Internal.Generated.Models.MarkRequestedEvent
     Xynolog.Internal.Generated.Models.MarkSubmitEvent
     Xynolog.Internal.Generated.Models.MarkUnarchiveCommand
@@ -627,6 +652,7 @@ library internal
     Xynolog.Internal.Generated.Models.MemoryGraphConfig
     Xynolog.Internal.Generated.Models.MemoryLimit
     Xynolog.Internal.Generated.Models.MemoryVectorsConfig
+    Xynolog.Internal.Generated.Models.MessageUpload
     Xynolog.Internal.Generated.Models.Metadata
     Xynolog.Internal.Generated.Models.Motivation
     Xynolog.Internal.Generated.Models.Neo4jGraphConfig
@@ -659,6 +685,8 @@ library internal
     Xynolog.Internal.Generated.Models.ProtectedResourceMetadata
     Xynolog.Internal.Generated.Models.Provider
     Xynolog.Internal.Generated.Models.PutBinaryRequest
+    Xynolog.Internal.Generated.Models.PutGivenTextRequest
+    Xynolog.Internal.Generated.Models.PutMessageRequest
     Xynolog.Internal.Generated.Models.PutRepresentationRequest
     Xynolog.Internal.Generated.Models.QdrantVectorsConfig
     Xynolog.Internal.Generated.Models.QuotedText
@@ -675,6 +703,7 @@ library internal
     Xynolog.Internal.Generated.Models.RequestId
     Xynolog.Internal.Generated.Models.ResourceAnnotations
     Xynolog.Internal.Generated.Models.ResourceArchivedPayload
+    Xynolog.Internal.Generated.Models.ResourceAtChecksum
     Xynolog.Internal.Generated.Models.ResourceClonedPayload
     Xynolog.Internal.Generated.Models.ResourceCreatedPayload
     Xynolog.Internal.Generated.Models.ResourceDescriptor
@@ -700,8 +729,12 @@ library internal
     Xynolog.Internal.Generated.Models.RootsInitResult
     Xynolog.Internal.Generated.Models.RootsListParams
     Xynolog.Internal.Generated.Models.RootsListResult
+    Xynolog.Internal.Generated.Models.RunEnd
+    Xynolog.Internal.Generated.Models.RunEndedPayload
+    Xynolog.Internal.Generated.Models.RunId
     Xynolog.Internal.Generated.Models.RunInstance
     Xynolog.Internal.Generated.Models.RunService
+    Xynolog.Internal.Generated.Models.RunStartedPayload
     Xynolog.Internal.Generated.Models.Runner
     Xynolog.Internal.Generated.Models.Runtime
     Xynolog.Internal.Generated.Models.RuntimeStartParams
@@ -795,7 +828,18 @@ library internal
     Xynolog.Internal.Generated.Models.TextQuoteSelector
     Xynolog.Internal.Generated.Models.TextSpan
     Xynolog.Internal.Generated.Models.TextualBody
+    Xynolog.Internal.Generated.Models.ToolArgument
+    Xynolog.Internal.Generated.Models.ToolArguments
+    Xynolog.Internal.Generated.Models.ToolCall
+    Xynolog.Internal.Generated.Models.ToolCallMade
+    Xynolog.Internal.Generated.Models.ToolCallOutcome
+    Xynolog.Internal.Generated.Models.ToolCallResult
+    Xynolog.Internal.Generated.Models.ToolCallsMade
+    Xynolog.Internal.Generated.Models.ToolReturnedPayload
+    Xynolog.Internal.Generated.Models.ToolsCalledPayload
     Xynolog.Internal.Generated.Models.TraceCarrier
+    Xynolog.Internal.Generated.Models.TurnAddedPayload
+    Xynolog.Internal.Generated.Models.TurnId
     Xynolog.Internal.Generated.Models.UnitCursor
     Xynolog.Internal.Generated.Models.UnscopedChannelName
     Xynolog.Internal.Generated.Models.UpdateAnnotationBodyRequest
@@ -825,6 +869,7 @@ library internal
     Xynolog.Internal.Generated.Models.WorkerPool
     Xynolog.Internal.Generated.Models.WorkerVitals
     Xynolog.Internal.Generated.Models.WorkloadStatus
+    Xynolog.Internal.Generated.Models.YieldAddTurnCommand
     Xynolog.Internal.Generated.Models.YieldCloneCreateCommand
     Xynolog.Internal.Generated.Models.YieldCloneCreated
     Xynolog.Internal.Generated.Models.YieldClonePersistCommand

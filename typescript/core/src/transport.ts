@@ -14,9 +14,10 @@
  *                         Optional on `XynologClient` — passed only when
  *                         the host has a gateway that supports them.
  *   IContentTransport   — binary I/O (putBinary / putRepresentation /
- *                         getBinary). Narrow by design because binary has
- *                         different backpressure and streaming
- *                         characteristics.
+ *                         putMessage / putGivenText / getBinary), and the
+ *                         reads as large as what they are of. Narrow by
+ *                         design because binary has different backpressure
+ *                         and streaming characteristics.
  *
  * The behavioral guarantees every implementation must honor are documented
  * in `protocol/contract/TRANSPORT-CONTRACT.md`.
@@ -26,7 +27,13 @@ import type { Observable } from 'rxjs';
 
 import type {
   AddRepresentationResponse,
+  Conversation,
+  ConversationId,
+  ConversationRunDetail,
+  CreateResourceResponse,
   PutBinaryRequest,
+  PutGivenTextRequest,
+  PutMessageRequest,
   PutRepresentationRequest,
   ResourceRepresentationStream,
   UploadProgressProgress,
@@ -40,8 +47,10 @@ import type {
   AnchoredTextAnswer,
   ResourceId,
   ResourceRepresentation,
+  RunId,
   Envelope,
   TraceCarrier,
+  TurnId,
 } from './types';
 import type { BaseUrl } from './branded-types';
 import type { AccessToken } from './held-kinds';
@@ -233,9 +242,9 @@ export interface IGatewayOperations {
 // ── IContentTransport ───────────────────────────────────────────────────
 
 /**
- * Optional byte-progress hook for `putBinary` and `putRepresentation`: how
- * many of the bytes of the upload's files are sent so far, and how many their
- * sources state there are, as `UploadProgress`'s `progress` phase says them.
+ * Optional byte-progress hook of an upload: how many of the bytes of its
+ * files are sent so far, and how many their sources state there are, as
+ * `UploadProgress`'s `progress` phase says them.
  * Several files are one count. Derived shapes (percentage, ETA) are the
  * caller's responsibility. An upload with a source that states no length is
  * reported with no `totalBytes`.
@@ -244,7 +253,7 @@ export type PutBinaryProgress = (
   event: Omit<UploadProgressProgress, 'phase'>,
 ) => void;
 
-/** How a file is uploaded: with a resource (`putBinary`), or added to one (`putRepresentation`). */
+/** How an upload is sent, whatever it makes. */
 export interface PutBinaryOptions {
   auth?: AccessToken;
   /**
@@ -291,6 +300,27 @@ export interface IContentTransport {
     options?: PutBinaryOptions,
   ): Promise<AddRepresentationResponse>;
 
+  /**
+   * Make a message, and add it to the conversation as the turn. The answer
+   * names the resource the message is. The two ids are the upload's name, so
+   * the same message put to the same turn again is that turn.
+   */
+  putMessage(
+    conversationId: ConversationId,
+    turnId: TurnId,
+    request: PutMessageRequest,
+    options?: PutBinaryOptions,
+  ): Promise<CreateResourceResponse>;
+
+  /**
+   * Keep a text a model is given. The answer names the resource it is: of a
+   * text kept already, the one that has it.
+   */
+  putGivenText(
+    request: PutGivenTextRequest,
+    options?: PutBinaryOptions,
+  ): Promise<CreateResourceResponse>;
+
   getBinary(
     resourceId: ResourceId,
     options?: GetBinaryOptions,
@@ -335,6 +365,27 @@ export interface IContentTransport {
     resourceId: ResourceId,
     options?: { auth?: AccessToken },
   ): Promise<AnchoredTextAnswer>;
+
+  /**
+   * Fetch a conversation: its turns, and the runs over it. It grows without a
+   * bound and so is never a bus message. The HTTP transport asks the
+   * gateway's `GET /conversations/:conversationId`.
+   */
+  getConversation(
+    conversationId: ConversationId,
+    options?: { auth?: AccessToken },
+  ): Promise<Conversation>;
+
+  /**
+   * Fetch a run over a conversation, with each tool it called. The HTTP
+   * transport asks the gateway's
+   * `GET /conversations/:conversationId/runs/:runId`.
+   */
+  getConversationRun(
+    conversationId: ConversationId,
+    runId: RunId,
+    options?: { auth?: AccessToken },
+  ): Promise<ConversationRunDetail>;
 
   dispose(): void;
 }

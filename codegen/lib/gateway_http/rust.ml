@@ -6,7 +6,8 @@
    constant; each query parameter as a constant; the members of each upload,
    a variant each, with the name each is sent under and whether every upload sends it; and
    the client secret form, its fixed members as they are and the others the
-   account's, in the schema's order. Sending a form is the SDK's own. And
+   account's, in the schema's order; and the media type of each text a model
+   is given. Sending a form is the SDK's own. And
    the Archivist's (rust/sdk/src/generated/archivist_http.rs, which
    rust/sdk/src/archivist_http.rs includes): the methods its operations use,
    each operation as an ArchivistRoute constant named for its operationId,
@@ -47,6 +48,7 @@ let route (r : Model.route) =
             [
               ("method", R.Path [ "Method"; method_variant r.method_ ]);
               ("path", R.Str r.path);
+              ("keyed", R.Bool r.keyed);
               ("sends", some_str r.sends);
               ("answers", some_str r.answers);
             ],
@@ -177,6 +179,33 @@ let client_secret_form (m : Model.t) =
                  m.client_secret_form));
        ])
 
+let given_text_format (m : Model.t) =
+  let kind value =
+    R.Path [ "crate"; "types"; Model.given_text_kind; Naming.variant value ]
+  in
+  R.Fn
+    (R.fn_
+       ~doc:
+         [
+           "The media type a text a model is given is sent as, by which text it";
+           "is: what the knowledge base keeps it as.";
+         ]
+       ~vis:Pub ~const:true "given_text_format"
+       ~params:
+         [
+           R.Param
+             ("made_as", R.named ("crate::types::" ^ Model.given_text_kind));
+         ]
+       ~ret:R.static_str
+       [
+         R.Tail
+           (R.Match
+              ( R.p "made_as",
+                List.map
+                  (fun (value, format) -> (kind value, R.Str format))
+                  m.given_text_formats ));
+       ])
+
 let file (m : Model.t) =
   {
     Output.path;
@@ -204,9 +233,11 @@ let file (m : Model.t) =
                  [
                    "An operation of the gateway: its method, its path (a \
                     `{name}` for each";
-                   "parameter, which the caller fills), and the media types it \
-                    sends and";
-                   "answers with, if it has a body.";
+                   "parameter, which the caller fills), whether it is asked \
+                    with an";
+                   "`Idempotency-Key`, and the media types it sends and \
+                    answers with, if it";
+                   "has a body.";
                  ];
                attrs = [ derive [ "Clone"; "Copy"; "Debug" ] ];
                vis = Pub;
@@ -217,6 +248,7 @@ let file (m : Model.t) =
                    [
                      R.field "method" (R.named "Method");
                      R.field "path" R.static_str;
+                     R.field "keyed" (R.named "bool");
                      R.field "sends" (R.named ~args:[ R.static_str ] "Option");
                      R.field "answers" (R.named ~args:[ R.static_str ] "Option");
                    ];
@@ -228,7 +260,7 @@ let file (m : Model.t) =
         @ List.map (header "RESPONSE") m.answered
         @ List.map query m.queried
         @ List.concat_map (fun u -> R.Blank :: upload_fields u) m.uploads
-        @ [ R.Blank; client_secret_form m ]);
+        @ [ R.Blank; client_secret_form m; R.Blank; given_text_format m ]);
   }
 
 let archivist (spec : Spec.t) =

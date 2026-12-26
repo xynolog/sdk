@@ -127,6 +127,34 @@ the coming release's, and gathers its changes as they land.
 - `ServiceTexts` gains a function for the path of a directory that the
   Archivist's storage cannot flush, which the Archivist logs when it starts,
   `ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory` (protocol#300).
+- Conversations are kept in the knowledge base (protocol#303). A conversation
+  is turns, each naming the one it comes after, and each turn's message is a
+  resource. `Yield.Message` uploads one as a turn, `Yield.TurnAsync` makes a
+  resource the knowledge base has a turn, and `Mark.NameConversationAsync` names
+  the conversation. Their ids are kinds of their own, `ConversationId`,
+  `TurnId`, `RunId` and `CallId`, and the caller makes them.
+- `client.Conversation`, an `IConversationNamespace`: what is recorded of a
+  model run over a conversation (protocol#303). `StartRunAsync` says what the
+  model is given and shown, `CallToolsAsync` each tool it calls, with its
+  arguments, a `ToolArguments` of any JSON, `ReturnToolAsync` what came of one,
+  and `EndRunAsync` that the run ended with no answer. `Yield.GivenText` keeps a
+  text a model is given, its instructions or the definitions of its tools: the
+  same text is one resource.
+- `Browse.Conversations`, `Browse.Conversation` and `Browse.ConversationRun`:
+  live queries of the conversations a knowledge base has, of one, as a
+  `Xynolog.Types.Conversation`, and of one run over it, as a
+  `ConversationRunDetail` (protocol#303). A turn that is added asks again for
+  all three, a name for the first two, and a run that starts or ends for the
+  last two.
+- `HttpContentTransport` has `PutMessageAsync`, `PutGivenTextAsync`,
+  `GetConversationAsync` and `GetConversationRunAsync`, which send and read them
+  (protocol#303).
+- `ResourceDescriptor` and `ResourceCreatedPayload` have `MadeAs`, which says
+  that a resource was made as a message, as instructions or as tool definitions,
+  and `BrowseResourcesRequest` takes `MadeForConversation`, which admits those
+  alone, or none of them (protocol#303).
+- The sdk conformance drivers take `put-message`, `put-given-text`,
+  `conversation` and `conversation-run`, and observe the three queries.
 
 ### Changed
 
@@ -211,6 +239,14 @@ the coming release's, and gathers its changes as they land.
   pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The SDK
   draws no region, so it runs none of its cases. That GIF, WebP, SVG, BMP, TIFF
   and ICO are viewed and annotated as PNG is changes nothing the SDK does.
+- Protocol 869db68 (protocol#284): `ProtocolData.AnnotationsMediaFragmentCases`
+  reads Protocol's new `annotations/media-fragment-cases.json`, the spans of a
+  recording that a `FragmentSelector` names, and how one is written, as
+  `AnnotationsMediaFragmentCasesTable`. The SDK reads no span and writes none,
+  so it runs none of its cases. That audio and video have a viewer and can be
+  annotated changes nothing the SDK does.
+- Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`, which
+  `SupportedMediaType` gains as `AudioMp4`.
 - **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive
   name no file. `MarkArchiveCommand` has no `StorageUri` and no `KeepFile`, and
   `MarkUnarchiveCommand` has no `StorageUri`. `Mark.ArchiveAsync` and
@@ -303,6 +339,21 @@ the coming release's, and gathers its changes as they land.
   `ArchivistMessagesRefusalsStorageUriTaken`,
   `ArchivistMessagesHttpUploadPlaceEmpty` and
   `ArchivistMessagesHttpRepresentationPlaceEmpty`.
+- **Breaking:** what refers to a resource is an annotation or a conversation
+  (protocol#303): the `ReferencedBy` of a `GetReferencedByResponse` is of
+  `IncomingReference`s, each an `IncomingReference.AnnotationReference`, whose
+  `AnnotationReference` takes the place of
+  `GetReferencedByResponseReferencedByItem`, or an
+  `IncomingReference.ConversationReference`. Each says which it is by its
+  `Kind`, and a reply whose references have none is refused.
+- **Breaking:** `IYieldNamespace` has `Message`, `TurnAsync` and `GivenText`,
+  `IMarkNamespace` has `NameConversationAsync`, and `IBrowseNamespace` has
+  `Conversations`, `Conversation` and `ConversationRun`, which a class of a
+  caller's own that implements one must have too (protocol#303).
+- An upload carries an `Idempotency-Key` where its route takes one. A message's
+  path names it, so it carries none and is sent again as any other. A text a
+  model is given carries none, and the client does not send it again but with a
+  renewed credential (protocol#303).
 
 ## 0.8.4
 

@@ -8,7 +8,8 @@
  *
  * The one-shot `.fresh()` path acquires NO scope: it fetches fresh and
  * returns. Global queries (`entityTypes`, `tagSchemas`, `resources`) acquire
- * no scope either — they aren't resource-bound.
+ * no scope either — they aren't resource-bound. Nor do the queries of
+ * conversations: a conversation's events are of no resource's scope.
  *
  * Many scopes at once: the SDK calls `subscribeToResource(rId)` once per
  * resource-scoped subscription; the transport ref-counts per resource and
@@ -19,7 +20,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   EventBus,
+  conversationId,
   resourceId as makeResourceId,
+  runId,
   DEFAULT_CLIENT_TIMING,
   Bus,
 } from '@xynolog/core';
@@ -172,6 +175,17 @@ describe('browse live-query subscription acquires the resource scope', () => {
     const sub = browse.entityTypes().subscribe(() => {});
     expect(subscribeToResource).not.toHaveBeenCalled();
     sub.unsubscribe();
+  });
+
+  it('the conversations, one of them and a run over it acquire no scope', () => {
+    const talk = conversationId('c-1');
+    const subs = [
+      browse.conversations().subscribe(() => {}),
+      browse.conversation(talk).subscribe(() => {}),
+      browse.conversationRun(talk, runId('run-1')).subscribe(() => {}),
+    ];
+    expect(subscribeToResource).not.toHaveBeenCalled();
+    for (const sub of subs) sub.unsubscribe();
   });
 });
 

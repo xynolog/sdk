@@ -28,16 +28,24 @@ import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.errors.XynologError
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
 import xynolog.types.AddRepresentationResponse
 import xynolog.types.AddedRepresentationRole
 import xynolog.types.ByteSource
+import xynolog.types.Conversation
+import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
+import xynolog.types.GivenTextKind
 import xynolog.types.Instrument
 import xynolog.types.InstrumentSettingsValue
 import xynolog.types.OriginLearned
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.Representation
 import xynolog.types.RepresentationFields
@@ -49,6 +57,7 @@ import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
 import xynolog.types.byteSourceOf
 import xynolog.types.jsonOf
+import xynolog.types.wireJson
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.FilterInputStream
@@ -95,7 +104,7 @@ private class ChangedUnanswered(val change: () -> Unit) : UploadReply
 /** One part of a form: its head as it was sent, its name, the file name and media type it states, which a file's part does, and its bytes. */
 private class Part(val head: String, val name: String, val filename: String?, val format: String?, val bytes: ByteArray)
 
-/** One attempt at a request under `/resources` as the gateway read it: what it asked, the key it carried, the length it stated, and its bytes. */
+/** One attempt at a request as the gateway read it: what it asked, the key it carried, the length it stated, and its bytes. */
 private class UploadAttempt(val asked: String, val key: String?, val length: String?, val body: ByteArray) {
     /** Whether `bytes` came in it whole. */
     fun carries(bytes: ByteArray): Boolean = String(body, Charsets.ISO_8859_1).contains(String(bytes, Charsets.ISO_8859_1))
@@ -121,7 +130,7 @@ private class UploadAttempt(val asked: String, val key: String?, val length: Str
     fun files(): List<Part> = parts().filter { it.filename != null }
 }
 
-/** A gateway of resources' bytes: it reads each attempt at an upload, or a read, whole, keeps it, and replies as the test scripted, in order. */
+/** A gateway of resources' bytes and of conversations: it reads each attempt at an upload, or a read, whole, keeps it, and replies as the test scripted, in order. */
 private class UploadGateway(vararg replies: UploadReply) : AutoCloseable {
     private val script = ConcurrentLinkedDeque(replies.toList())
     private val handling = Executors.newCachedThreadPool()
@@ -131,41 +140,43 @@ private class UploadGateway(vararg replies: UploadReply) : AutoCloseable {
     val attempts = CopyOnWriteArrayList<UploadAttempt>()
 
     init {
-        server.createContext("/resources") { exchange ->
-            val reply = checkNotNull(script.pollFirst()) { "attempt ${attempts.size + 1} at the upload was not scripted" }
-            val body = when (reply) {
-                Stalled -> ByteArray(0)
-                is Changing -> {
-                    reply.change()
-                    try {
-                        exchange.requestBody.readAllBytes()
-                    } catch (_: IOException) {
-                        ByteArray(0)
-                    }
-                }
-                else -> exchange.requestBody.readAllBytes()
-            }
-            attempts += UploadAttempt(
-                "${exchange.requestMethod} ${exchange.requestURI}",
-                exchange.requestHeaders.getFirst("Idempotency-Key"),
-                exchange.requestHeaders.getFirst("Content-Length"),
-                body,
-            )
-            when (reply) {
-                is Answered -> answer(exchange, reply)
-                // Closed before any response was begun, the exchange closes its connection.
-                Unanswered -> exchange.close()
-                is ChangedUnanswered -> {
-                    reply.change()
-                    exchange.close()
-                }
-                Holding, Stalled -> closing.await()
-                is Changing -> exchange.close()
-            }
-        }
+        for (root in listOf("/resources", "/conversations", "/given-texts")) server.createContext(root, ::replied)
         // Each attempt on a thread of its own: one held does not keep the next from being read.
         server.executor = handling
         server.start()
+    }
+
+    private fun replied(exchange: HttpExchange) {
+        val reply = checkNotNull(script.pollFirst()) { "attempt ${attempts.size + 1} at the upload was not scripted" }
+        val body = when (reply) {
+            Stalled -> ByteArray(0)
+            is Changing -> {
+                reply.change()
+                try {
+                    exchange.requestBody.readAllBytes()
+                } catch (_: IOException) {
+                    ByteArray(0)
+                }
+            }
+            else -> exchange.requestBody.readAllBytes()
+        }
+        attempts += UploadAttempt(
+            "${exchange.requestMethod} ${exchange.requestURI}",
+            exchange.requestHeaders.getFirst("Idempotency-Key"),
+            exchange.requestHeaders.getFirst("Content-Length"),
+            body,
+        )
+        when (reply) {
+            is Answered -> answer(exchange, reply)
+            // Closed before any response was begun, the exchange closes its connection.
+            Unanswered -> exchange.close()
+            is ChangedUnanswered -> {
+                reply.change()
+                exchange.close()
+            }
+            Holding, Stalled -> closing.await()
+            is Changing -> exchange.close()
+        }
     }
 
     private fun answer(exchange: HttpExchange, reply: Answered) {
@@ -176,14 +187,26 @@ private class UploadGateway(vararg replies: UploadReply) : AutoCloseable {
         exchange.close()
     }
 
-    /** Two attempts, as one: to one route, under one key, and with the same bytes. */
-    fun sentTwiceAsOne() {
+    /** Two attempts at one request: to one route, and with the same bytes. */
+    private fun sentTwice(): Pair<UploadAttempt, UploadAttempt> {
         assertEquals(2, attempts.size)
         val (first, second) = attempts
         assertEquals(first.asked, second.asked)
+        assertArrayEquals(first.body, second.body)
+        return first to second
+    }
+
+    /** Two attempts, as one: under one key. */
+    fun sentTwiceAsOne() {
+        val (first, second) = sentTwice()
         assertNotNull(first.key)
         assertEquals(first.key, second.key)
-        assertArrayEquals(first.body, second.body)
+    }
+
+    /** Two attempts at a request to a route that takes no key: under none. */
+    fun sentTwiceUnderNoKey() {
+        val (first, second) = sentTwice()
+        assertEquals(null to null, first.key to second.key)
     }
 
     override fun close() {
@@ -281,6 +304,22 @@ private const val CHECKSUM = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd1
 
 /** What a gateway answers a further file with, here a drawing it held already: neither its `rel` nor where it is are the upload's. */
 private const val ADDED = """{"representation":{"mediaType":"application/vnd.apple.drawing","storageUri":"file://held/first.drawing","byteSize":262,"checksum":"$CHECKSUM","rel":"other"}}"""
+
+private val CONVERSATION = ConversationId("c-1")
+private val ANSWER = TurnId("t-2")
+private val RUN = RunId("run-1")
+
+/** A turn that comes after none, and one that a run made after another. */
+private val question = PutMessageRequest(name = "Where does it begin?", file = byteSourceOf(words), format = "text/markdown")
+private val answer = question.copy(name = "In the hills", priorTurnId = TurnId("t-1"), runId = RUN, instrument = written)
+
+private val instructions = PutGivenTextRequest(GivenTextKind.Instructions, byteSourceOf(words))
+
+/** A conversation and a run over it, as a gateway answers a read of each. */
+private const val A_CONVERSATION = """{"conversationId":"c-1","title":"Where does it begin?","turns":[{"turnId":"t-1","message":{"resourceId":"res-1","contentChecksum":"$CHECKSUM"},""" +
+    """"by":{"@type":"Person","@id":"did:web:example.org:users:alice"},"added":"2026-10-06T00:00:00.000Z"}],"runs":[]}"""
+private const val A_RUN = """{"conversationId":"c-1","run":{"runId":"run-1","answersTurnId":"t-1","given":[],"shownFromTurnId":"t-1",""" +
+    """"by":{"@type":"Person","@id":"did:web:example.org:users:alice"},"started":"2026-10-06T00:00:00.000Z","state":"open"},"steps":[]}"""
 
 /** Where a file goes, and the filename its part's head states for it: what would end the value, or the line, is written as `%XX`. */
 private val FILENAMES = listOf(
@@ -409,6 +448,14 @@ class HttpContentTransportTest {
     private suspend fun added(gateway: UploadGateway, sent: PutRepresentationRequest = drawing, refresher: TokenRefresher? = null): AddRepresentationResponse =
         through(gateway, refresher) { content -> content.putRepresentation(RESOURCE, sent).use { it.await() } }
 
+    /** The resource a message put to the turn [ANSWER] through `gateway` is. */
+    private suspend fun put(gateway: UploadGateway, sent: PutMessageRequest = question, refresher: TokenRefresher? = null): CreateResourceResponse =
+        through(gateway, refresher) { content -> content.putMessage(CONVERSATION, ANSWER, sent).use { it.await() } }
+
+    /** The resource that holds a text a model is given, uploaded through `gateway`. */
+    private suspend fun given(gateway: UploadGateway, sent: PutGivenTextRequest = instructions, refresher: TokenRefresher? = null): CreateResourceResponse =
+        through(gateway, refresher) { content -> content.putGivenText(sent).use { it.await() } }
+
     /** What an upload of `sent` through `gateway` reported, read to its end, and then what awaiting it gave or threw. */
     private suspend fun reported(gateway: UploadGateway, sent: PutBinaryRequest = request): Pair<List<UploadProgress>, Result<CreateResourceResponse>> =
         through(gateway) { content -> content.putBinary(sent).use { upload -> upload.progress.toList() to runCatching { upload.await() } } }
@@ -451,13 +498,19 @@ class HttpContentTransportTest {
         )
         statesAll(whole)
         statesAll(further)
-        UploadGateway(Answered(202, CREATED), Answered(202, ADDED)).use { gateway ->
+        statesAll(answer)
+        statesAll(instructions)
+        UploadGateway(Answered(202, CREATED), Answered(202, ADDED), Answered(202, CREATED), Answered(202, CREATED)).use { gateway ->
             uploaded(gateway, whole)
             added(gateway, further)
-            val (resource, representation) = gateway.attempts
+            put(gateway, answer)
+            given(gateway)
+            val (resource, representation, message, text) = gateway.attempts
             // The generated forms' members, so one a form gains fails here until its upload sends it.
             assertEquals(ResourceUploadField.entries.map { it.wire }.toSet(), resource.parts().map { it.name }.toSet())
             assertEquals(RepresentationUploadField.entries.map { it.wire }.toSet(), representation.parts().map { it.name }.toSet())
+            assertEquals(MessageUploadField.entries.map { it.wire }.toSet(), message.parts().map { it.name }.toSet())
+            assertEquals(GivenTextUploadField.entries.map { it.wire }.toSet(), text.parts().map { it.name }.toSet())
             val stated = jsonOf(resource.fields().getValue(ResourceUploadField.RepresentationFields.wire)).jsonArray.single().jsonObject
             assertEquals(RepresentationFields.serializer().descriptor.elementNames.toSet(), stated.keys)
         }
@@ -465,15 +518,17 @@ class HttpContentTransportTest {
 
     @Test
     fun aFormCarriesOnlyWhatItMustOfARequestThatStatesNothingMore() = runBlocking {
-        UploadGateway(Answered(202, CREATED), Answered(202, CREATED), Answered(202, ADDED)).use { gateway ->
+        UploadGateway(Answered(202, CREATED), Answered(202, CREATED), Answered(202, ADDED), Answered(202, CREATED)).use { gateway ->
             uploaded(gateway)
             uploaded(gateway, request.copy(representations = emptyList()))
             added(gateway)
-            val (none, empty, representation) = gateway.attempts.map { attempt -> attempt.parts().map { it.name } }
+            put(gateway)
+            val (none, empty, representation, message) = gateway.attempts.map { attempt -> attempt.parts().map { it.name } }
             val required = ResourceUploadField.entries.filter { it.required }.map { it.wire }.sorted()
             assertEquals(required, none.sorted())
             assertEquals(required, empty.sorted())
             assertEquals(RepresentationUploadField.entries.filter { it.required }.map { it.wire }.sorted(), representation.sorted())
+            assertEquals(MessageUploadField.entries.filter { it.required }.map { it.wire }.sorted(), message.sorted())
         }
     }
 
@@ -629,6 +684,106 @@ class HttpContentTransportTest {
     }
 
     @Test
+    fun aMessageIsPutToItsTurnUnderNoKeyWithWhatIsStatedOfItBeforeItsFileAndGivesTheResourceItIs() = runBlocking {
+        UploadGateway(Answered(202, CREATED)).use { gateway ->
+            val (reports, made) = through(gateway) { content ->
+                content.putMessage(CONVERSATION, ANSWER, answer).use { upload -> upload.progress.toList() to upload.await() }
+            }
+            val attempt = gateway.attempts.single()
+            assertEquals("PUT /conversations/c-1/turns/t-2", attempt.asked)
+            assertNull(attempt.key)
+            assertEquals(attempt.body.size.toString(), attempt.length)
+            assertEquals(
+                mapOf("name" to "In the hills", "format" to "text/markdown", "priorTurnId" to "t-1", "runId" to "run-1", "instrument" to WRITTEN),
+                attempt.fields(),
+            )
+            val file = attempt.parts().last()
+            assertEquals(listOf("file", "In the hills", "text/markdown"), listOf(file.name, file.filename, file.format))
+            assertArrayEquals(words, file.bytes)
+            assertEquals(ResourceId("res-2"), made.resourceId)
+            val size = words.size.toLong()
+            assertEquals(
+                listOf(UploadProgressStarted(totalBytes = size), UploadProgressProgress(bytesUploaded = size, totalBytes = size), UploadProgressFinished(resourceId = made.resourceId)),
+                reports,
+            )
+        }
+    }
+
+    @Test
+    fun aMessageThatWasAnswered503OrGotNoAnswerIsSentOnceMoreToItsTurnUnderNoKey() = runBlocking {
+        for (failed in listOf(Answered(503, """{"error":"not now"}"""), Unanswered)) {
+            UploadGateway(failed, Answered(202, CREATED)).use { gateway ->
+                assertEquals(ResourceId("res-2"), put(gateway).resourceId)
+                gateway.sentTwiceUnderNoKey()
+            }
+        }
+    }
+
+    @Test
+    fun aMessageIsSentAgainToItsTurnUnderNoKeyWithARenewedCredential() = runBlocking {
+        UploadGateway(Answered(401, """{"error":"expired"}"""), Answered(202, CREATED)).use { gateway ->
+            assertEquals(ResourceId("res-2"), put(gateway, refresher = renewed).resourceId)
+            gateway.sentTwiceUnderNoKey()
+        }
+    }
+
+    @Test
+    fun aGivenTextIsPostedUnderNoKeyAsWhichTextItIsAndThenItsFileInThatTextsFormat() = runBlocking {
+        UploadGateway(*Array(GivenTextKind.entries.size) { Answered(202, CREATED) }).use { gateway ->
+            for (kind in GivenTextKind.entries) assertEquals(ResourceId("res-2"), given(gateway, instructions.copy(madeAs = kind)).resourceId)
+            assertEquals(List(GivenTextKind.entries.size) { "POST /given-texts" to null }, gateway.attempts.map { it.asked to it.key })
+            assertEquals(
+                listOf(
+                    listOf("instructions", "file", "instructions", "text/plain"),
+                    listOf("tool-definitions", "file", "tool-definitions", "application/json"),
+                ),
+                gateway.attempts.map { attempt -> attempt.parts().last().let { listOf(attempt.fields()["madeAs"], it.name, it.filename, it.format) } },
+            )
+            for (attempt in gateway.attempts) assertArrayEquals(words, attempt.files().single().bytes)
+        }
+    }
+
+    @Test
+    fun aGivenTextThatWasAnswered503OrGotNoAnswerIsNotSentAgain() = runBlocking {
+        for (failed in listOf(Answered(503, """{"error":"not now"}"""), Unanswered)) {
+            UploadGateway(failed, Answered(202, CREATED)).use { gateway ->
+                val failure = runCatching { given(gateway) }.exceptionOrNull()
+                assertEquals(TransportErrorCode.Unavailable, (failure as? TransportError)?.reason, "it ended with $failure")
+                assertEquals(1, gateway.attempts.size)
+            }
+        }
+    }
+
+    @Test
+    fun aGivenTextIsSentAgainUnderNoKeyWithARenewedCredential() = runBlocking {
+        UploadGateway(Answered(401, """{"error":"expired"}"""), Answered(202, CREATED)).use { gateway ->
+            assertEquals(ResourceId("res-2"), given(gateway, refresher = renewed).resourceId)
+            gateway.sentTwiceUnderNoKey()
+        }
+    }
+
+    @Test
+    fun aConversationAndARunOverItAreReadWhereTheirIdsSayAndOneTheGatewayLacksIsNotFound() = runBlocking {
+        val lacking = Answered(404, """{"error":"no such conversation"}""")
+        UploadGateway(Answered(200, A_CONVERSATION), Answered(200, A_RUN), lacking, lacking).use { gateway ->
+            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
+                val failures = transport.failures()
+                HttpContentTransport(transport).use { content ->
+                    withTimeout(10_000) {
+                        assertEquals(wireJson.decodeFromJsonElement(Conversation.serializer(), jsonOf(A_CONVERSATION)), content.getConversation(CONVERSATION))
+                        assertEquals(wireJson.decodeFromJsonElement(ConversationRunDetail.serializer(), jsonOf(A_RUN)), content.getConversationRun(CONVERSATION, RUN))
+                        val missing = listOf(runCatching { content.getConversation(CONVERSATION) }, runCatching { content.getConversationRun(CONVERSATION, RUN) }).map { it.exceptionOrNull() }
+                        assertEquals(List(2) { TransportErrorCode.NotFound to 404 }, missing.map { (it as? TransportError)?.let { failed -> failed.reason to failed.status } }, "they ended with $missing")
+                        assertEquals(missing, failures.firstOf(2))
+                    }
+                }
+            }
+            val (conversation, run) = "GET /conversations/c-1" to "GET /conversations/c-1/runs/run-1"
+            assertEquals(listOf(conversation, run, conversation, run), gateway.attempts.map { it.asked })
+        }
+    }
+
+    @Test
     fun aFurtherFilesFilenameIsTheLastSegmentOfWhereItGoesAndWritesNothingElseInItsPartsHead() = runBlocking {
         UploadGateway(Answered(202, CREATED), *Array(FILENAMES.size) { Answered(202, ADDED) }).use { gateway ->
             uploaded(gateway, request.copy(representations = FILENAMES.map { (storageUri, _) -> thumbnail.copy(storageUri = storageUri) }))
@@ -653,6 +808,7 @@ class HttpContentTransportTest {
                         content.putBinary(request.copy(file = display.source, format = format, representations = listOf(beside))),
                         content.putBinary(request.copy(file = display.source, representations = listOf(beside.copy(format = format)))),
                         content.putRepresentation(RESOURCE, beside.copy(format = format)),
+                        content.putMessage(CONVERSATION, ANSWER, question.copy(file = display.source, format = format)),
                     )
                     for (upload in uploads) {
                         val (reports, answer) = upload.use { it.progress.toList() to runCatching { it.await() } }
@@ -735,6 +891,7 @@ class HttpContentTransportTest {
                         { content.putBinary(request.copy(instrument = notFinite)) },
                         { content.putBinary(request.copy(representations = listOf(drawing.copy(instrument = notFinite)))) },
                         { content.putRepresentation(RESOURCE, drawing.copy(instrument = notFinite)) },
+                        { content.putMessage(CONVERSATION, ANSWER, question.copy(instrument = notFinite)) },
                     )
                     for (call in calls) assertEquals("$number is no JSON number", assertThrows(SerializationException::class.java) { call() }.message)
                 }

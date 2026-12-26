@@ -26,6 +26,9 @@ type BrowseNamespace interface {
 	Resources(filters *api.BrowseResourcesRequest) *Cached[api.ListResourcesResponse]
 	Annotations(resourceId api.ResourceId) *Cached[[]api.Annotation]
 	Annotation(resourceId api.ResourceId, annotationId api.AnnotationId) *Cached[api.Annotation]
+	Conversations(filters *api.BrowseConversationsRequest) *Cached[api.ListConversationsResponse]
+	Conversation(conversationId api.ConversationId) *Cached[api.Conversation]
+	ConversationRun(conversationId api.ConversationId, runId api.RunId) *Cached[api.ConversationRunDetail]
 	EntityTypes() *Cached[[]string]
 	TagSchemas() *Cached[[]api.TagSchema]
 	Engines() *Cached[api.EnginesWithLimits]
@@ -52,6 +55,7 @@ type MarkNamespace interface {
 	Archive(ctx context.Context, resourceId api.ResourceId, instrument *[]api.Instrument) error
 	Unarchive(ctx context.Context, resourceId api.ResourceId, instrument *[]api.Instrument) error
 	UpdateEntityTypes(ctx context.Context, resourceId api.ResourceId, current []string, updated []string, instrument *[]api.Instrument) error
+	NameConversation(ctx context.Context, conversationId api.ConversationId, name string, instrument *[]api.Instrument) error
 	Delegate(resourceId api.ResourceId, params api.MarkJobParams) *Delegation[api.MarkJobCompleteCommand]
 	Request(source api.ResourceId, selector api.AnnotationSelector, motivation api.Motivation) error
 	Submit(input api.MarkSubmitEvent) error
@@ -82,10 +86,14 @@ type MatchNamespace interface {
 }
 
 // YieldNamespace: Creating resources: by upload, by a generation delegated as
-// a job, by cloning.
+// a job, by cloning; and adding to a conversation, whose messages are
+// resources.
 type YieldNamespace interface {
 	Resource(ctx context.Context, data api.PutBinaryRequest) *Upload[api.CreateResourceResponse]
 	Representation(ctx context.Context, resourceId api.ResourceId, data api.PutRepresentationRequest) *Upload[api.AddRepresentationResponse]
+	Message(ctx context.Context, conversationId api.ConversationId, turnId api.TurnId, data api.PutMessageRequest) *Upload[api.CreateResourceResponse]
+	Turn(ctx context.Context, conversationId api.ConversationId, turnId api.TurnId, resourceId api.ResourceId, priorTurnId *api.TurnId, runId *api.RunId, instrument *[]api.Instrument) error
+	GivenText(ctx context.Context, data api.PutGivenTextRequest) *Upload[api.CreateResourceResponse]
 	Delegate(params api.GenerationJobParams, stallDeadlineMs *int) *Delegation[api.YieldJobCompleteCommand]
 	CloneToken(ctx context.Context, resourceId api.ResourceId) (api.CloneResourceWithTokenResponse, error)
 	FromToken(ctx context.Context, token string) (api.ResourceDescriptor, error)
@@ -119,6 +127,17 @@ type JobNamespace interface {
 	List(ctx context.Context, page api.JobListRequest) (api.JobListResponse, error)
 	Cancel(ctx context.Context, jobId api.JobId) (bool, error)
 	Claim(options api.ClaimOptions) *Claims
+}
+
+// ConversationNamespace: Running a model over a conversation: what is
+// recorded of a run before the model is asked, of each tool it calls before
+// that is run, and of a run that ends with no answer. A run that answers is
+// ended by its turn (`yield.message`).
+type ConversationNamespace interface {
+	StartRun(ctx context.Context, conversationId api.ConversationId, runId api.RunId, answersTurnId api.TurnId, shownFromTurnId api.TurnId, givenResourceIds []api.ResourceId, callsShownFromTurnId *api.TurnId, instrument *[]api.Instrument) error
+	CallTools(ctx context.Context, conversationId api.ConversationId, runId api.RunId, calls []api.ToolCall, said *string, instrument *[]api.Instrument) error
+	ReturnTool(ctx context.Context, conversationId api.ConversationId, runId api.RunId, callId api.CallId, outcome api.ToolCallOutcome, told string, instrument *[]api.Instrument) error
+	EndRun(ctx context.Context, conversationId api.ConversationId, runId api.RunId, outcome api.RunEnd, reason *string, instrument *[]api.Instrument) error
 }
 
 // AuthNamespace: The gateway's view of who is signed in. Present when the

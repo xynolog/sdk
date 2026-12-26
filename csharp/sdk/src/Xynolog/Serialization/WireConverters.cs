@@ -409,6 +409,9 @@ internal sealed class WireValueConverter<T> : JsonConverter<T>
     private static readonly ConstructorInfo Made = typeof(T).GetConstructor([Value.PropertyType])
         ?? throw new InvalidOperationException(Schema + " is made of no " + Value.PropertyType.Name + ".");
 
+    // Any JSON is a value of such a model, null too, which the serializer would read as no model.
+    public override bool HandleNull => Value.PropertyType == typeof(JsonElement);
+
     public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);

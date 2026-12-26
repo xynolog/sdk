@@ -146,6 +146,9 @@ public enum class SupportedMediaType(
     @SerialName("audio/flac")
     AudioFlac("audio/flac"),
 
+    @SerialName("audio/mp4")
+    AudioMp4("audio/mp4"),
+
     @SerialName("text/javascript")
     TextJavascript("text/javascript"),
 

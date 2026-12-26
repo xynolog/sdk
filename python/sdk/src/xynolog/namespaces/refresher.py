@@ -5,10 +5,10 @@ cannot be read, asks again for the queries its row names, writes the ones
 whose new value the event carries, and ends the ones whose entity is gone.
 
 A client has one refresher. What an event names (its resource, its
-annotation, the value it carries) is read by the ways its row states. Which
-cache answers each query of the table is a `match` over the table's own
-names, so a query added to the table does not pass a type checker until it
-is answered here.
+annotation, its conversation and run, the value it carries) is read by the
+ways its row states. Which cache answers each query of the table is a `match`
+over the table's own names, so a query added to the table does not pass a type
+checker until it is answered here.
 
 An event acts only on a key its cache holds, and the refetches one key is
 asked for inside a window are one refetch (`protocol/contract/CACHE-SEMANTICS.md`
@@ -28,7 +28,7 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from xynolog.bus import decoded
 from xynolog.cache import Cache
 from xynolog.channels import CHANNELS
-from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId
 from xynolog.namespaces.links import Links
 from xynolog.namespaces.live import Live, Subject
 from xynolog.refresh import (
@@ -53,6 +53,8 @@ _CHANNELS: Final[Mapping[str, CacheRefreshChannel]] = {channel: channel for chan
 
 _RESOURCE_ID: Final = TypeAdapter(ResourceId)
 _ANNOTATION_ID: Final = TypeAdapter(AnnotationId)
+_CONVERSATION_ID: Final = TypeAdapter(ConversationId)
+_RUN_ID: Final = TypeAdapter(RunId)
 _ANNOTATION: Final = TypeAdapter(Annotation)
 
 
@@ -157,6 +159,8 @@ def _named(channel: CacheRefreshChannel, payload: Mapping[str, JsonValue]) -> Su
         when=row.when,
         resource=_read(payload, row.names_resource, _RESOURCE_ID),
         annotation=_read(payload, row.names_annotation, _ANNOTATION_ID),
+        conversation=_read(payload, row.names_conversation, _CONVERSATION_ID),
+        run=_read(payload, row.names_run, _RUN_ID),
         written=_read(payload, row.carries, _ANNOTATION),
     )
 
@@ -277,7 +281,22 @@ class Refresher:
                     annotations = [annotation for annotation, of in live.annotation_of.items() if of == subject.resource]
                 for annotation in annotations:
                     self._again(live.annotation, annotation, f"annotation/{annotation}")
+            case "conversation":
+                if reach == "held":
+                    conversations = live.conversation.keys()
+                else:
+                    conversations = [] if subject.conversation is None else [subject.conversation]
+                for conversation in conversations:
+                    self._again(live.conversation, conversation, f"conversation/{conversation}")
+            case "conversationRun":
+                # The run the event names; when it names none, each one held of the conversation it names.
+                runs = live.conversation_run.keys()
+                for conversation, run in runs:
+                    if reach == "held" or (conversation == subject.conversation and subject.run in (None, run)):
+                        self._again(live.conversation_run, (conversation, run), f"conversation-run/{conversation}/{run}")
             # An event does not say which lists it changes, nor which searches would now find its resource.
+            case "conversations":
+                self._windows.run("conversation-lists", live.conversations.invalidate_all)
             case "resources":
                 self._windows.run("resource-lists", live.lists.invalidate_all)
             case "matchedResources":

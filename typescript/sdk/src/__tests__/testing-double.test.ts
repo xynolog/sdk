@@ -15,9 +15,15 @@ import {
   DEFAULT_TRANSPORT_TIMING,
   TransportError,
   byteSourceOf,
+  conversationId,
+  givenTextFormats,
   resourceId,
+  runId,
+  turnId,
   type ByteSource,
+  type GivenTextKind,
   type PutBinaryRequest,
+  type PutMessageRequest,
   type PutRepresentationRequest,
 } from '@xynolog/core';
 import {
@@ -25,6 +31,7 @@ import {
   createTestSession,
   inMemoryContent,
 } from '../testing';
+import { mockConversation, mockConversationRun } from './fixtures/conversation';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -424,6 +431,89 @@ describe('inMemoryContent', () => {
     ).toBe('file://a.drawing');
   });
 
+  it('holds the message of a turn as one resource, however often it is sent, and that of another turn as another', async () => {
+    const content = inMemoryContent();
+    const talk = conversationId('c-1');
+    const reports: unknown[] = [];
+    const message = (): PutMessageRequest => ({
+      name: 'Asked',
+      file: byteSourceOf(bytes('Where does it begin?')),
+      format: 'text/markdown',
+    });
+
+    const { resourceId: asked } = await content.putMessage(
+      talk,
+      turnId('t-1'),
+      message(),
+      { onProgress: (report) => reports.push(report) },
+    );
+    const again = await content.putMessage(talk, turnId('t-1'), message());
+    const others = [
+      await content.putMessage(talk, turnId('t-2'), message()),
+      await content.putMessage(conversationId('c-2'), turnId('t-1'), message()),
+    ];
+
+    expect(again.resourceId).toBe(asked);
+    expect(
+      new Set([asked, ...others.map((other) => other.resourceId)]).size,
+    ).toBe(3);
+    expect(await content.getBinary(asked)).toEqual({
+      data: bytes('Where does it begin?'),
+      contentType: 'text/markdown',
+    });
+    expect(reports).toEqual([{ bytesUploaded: 20, totalBytes: 20 }]);
+  });
+
+  it('holds a text a model is given as one resource, however often it is sent, as the media type of that text', async () => {
+    const content = inMemoryContent();
+    const give = (madeAs: GivenTextKind, text: string) =>
+      content.putGivenText({ madeAs, file: byteSourceOf(bytes(text)) });
+
+    const { resourceId: told } = await give('instructions', 'Be brief.');
+    const { resourceId: tools } = await give('tool-definitions', '[]');
+
+    expect((await give('instructions', 'Be brief.')).resourceId).toBe(told);
+    expect((await give('instructions', 'Be exact.')).resourceId).not.toBe(told);
+    expect(await content.getBinary(told)).toEqual({
+      data: bytes('Be brief.'),
+      contentType: givenTextFormats.instructions,
+    });
+    expect(await content.getBinary(tools)).toEqual({
+      data: bytes('[]'),
+      contentType: givenTextFormats['tool-definitions'],
+    });
+  });
+
+  it('gives a conversation and a run as a test seeded them, to a client that asks nothing of the bus', async () => {
+    const content = inMemoryContent();
+    const { client, transport } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
+      content,
+    });
+    const talk = conversationId('c-1');
+    const run = runId('run-1');
+
+    await expect(client.browse.conversation(talk).fresh()).rejects.toThrow(
+      'no conversation stored for c-1',
+    );
+    await expect(
+      client.browse.conversationRun(talk, run).fresh(),
+    ).rejects.toThrow('no run stored for c-1/run-1');
+
+    content.seedConversation(mockConversation('c-1'));
+    content.seedConversationRun(mockConversationRun('c-1', 'run-1'));
+
+    expect(await client.browse.conversation(talk).fresh()).toEqual(
+      mockConversation('c-1'),
+    );
+    expect(await client.browse.conversationRun(talk, run).fresh()).toEqual(
+      mockConversationRun('c-1', 'run-1'),
+    );
+    expect(transport.requestLog).toHaveLength(0);
+
+    client.dispose();
+  });
+
   it('fails what it does not hold as a real transport fails a 404, and reads nothing of a file for a resource it does not hold', async () => {
     const content = inMemoryContent();
     const { resourceId: stored } = await content.putBinary(
@@ -439,6 +529,8 @@ describe('inMemoryContent', () => {
       () => content.putRepresentation(unknown, { ...DRAWING, file: source }),
       () => content.getAnnotations(stored),
       () => content.getAnchoredText(stored),
+      () => content.getConversation(conversationId('c-1')),
+      () => content.getConversationRun(conversationId('c-1'), runId('run-1')),
     ]) {
       const failure = await asked().catch((error: unknown) => error);
 

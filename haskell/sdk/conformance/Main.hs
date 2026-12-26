@@ -333,6 +333,23 @@ perform driver identifier operation args = case operation of
     resource <- need args "resource"
     added <- furtherFile args
     toJSON <$> Content.putRepresentation contents resource added (const (pure ()))
+  "put-message" -> Just $ do
+    contents <- Http.content <$> opened driver
+    within <- need args "conversation"
+    turn <- need args "turn"
+    asked <-
+      PutMessageRequest
+        <$> need args "name"
+        <*> (Content.byteSourceOf <$> bytesArgument args)
+        <*> need args "format"
+        <*> optional args "priorTurnId"
+        <*> optional args "runId"
+        <*> optional args "instrument"
+    toJSON <$> Content.putMessage contents within turn asked (const (pure ()))
+  "put-given-text" -> Just $ do
+    contents <- Http.content <$> opened driver
+    asked <- PutGivenTextRequest <$> need args "madeAs" <*> (Content.byteSourceOf <$> bytesArgument args)
+    toJSON <$> Content.putGivenText contents asked (const (pure ()))
   "get" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"
@@ -346,6 +363,15 @@ perform driver identifier operation args = case operation of
   "graph" -> Just $ contentRead Content.getResourceGraph
   "annotations" -> Just $ contentRead Content.getAnnotations
   "anchored-text" -> Just $ contentRead Content.getAnchoredText
+  "conversation" -> Just $ do
+    contents <- Http.content <$> opened driver
+    within <- need args "conversation"
+    toJSON <$> Content.getConversation contents within
+  "conversation-run" -> Just $ do
+    contents <- Http.content <$> opened driver
+    within <- need args "conversation"
+    identity <- need args "run"
+    toJSON <$> Content.getConversationRun contents within identity
   "health" -> Just $ gatewayRead Gateway.healthCheck
   "status" -> Just $ gatewayRead Gateway.getStatus
   "current-user" -> Just $ gatewayRead (\operations -> Gateway.getCurrentUser operations Nothing)

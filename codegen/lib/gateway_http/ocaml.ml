@@ -1,6 +1,7 @@
 (* The gateway's HTTP surface as the OCaml SDK reads it
    (ocaml/sdk/lib/gateway_http.ml): each operation as its method and path,
-   named for its operationId in snake case; the media types each sends and
+   named for its operationId in snake case, and [keyed], each that is asked
+   with an [Idempotency-Key]; the media types each sends and
    answers with, in [Media], stated only where it has a body; each header it
    is asked with, in [Request_header], and each it answers with, in
    [Response_header]; each query parameter, in [Query_parameter]; the members
@@ -86,6 +87,21 @@ let client_secret_form (m : Model.t) =
                | Filled name -> O.tuple [ O.string name; O.ident name ])
              m.client_secret_form)))
 
+let given_text_format (m : Model.t) =
+  let module_ = "Enums." ^ Ocaml_sdk.Enums.module_name Model.given_text_kind in
+  O.let_ "given_text_format"
+    ~about:
+      "The media type a text a model is given is sent as, by which text it is: \
+       what the knowledge base keeps it as."
+    (O.function_
+       (List.map
+          (fun (value, format) ->
+            O.case
+              (O.Pattern.construct
+                 (module_ ^ "." ^ Ocaml_sdk.Enums.constructor value))
+              (O.string format))
+          m.given_text_formats))
+
 let file (m : Model.t) =
   O.implementation ~path
     ~banner:
@@ -93,6 +109,12 @@ let file (m : Model.t) =
          __FILE__)
     (List.map route m.routes
     @ [
+        O.let_ "keyed"
+          (O.list
+             (List.filter_map
+                (fun (r : Model.route) ->
+                  if r.keyed then Some (O.ident (route_name r)) else None)
+                m.routes));
         media m;
         O.module_ "Request_header"
           (List.map (fun h -> O.let_ (header_name h) (O.string h)) m.asked);
@@ -108,6 +130,7 @@ let file (m : Model.t) =
              (fun member -> O.let_ (Text.snake member) (O.string member))
              m.bus_frame);
         client_secret_form m;
+        given_text_format m;
       ])
 
 (* The Archivist's HTTP operations as the OCaml SDK states them

@@ -13,8 +13,20 @@ from typing import Final
 from pydantic import TypeAdapter
 
 from json_values import JsonObject
-from surface_arguments import PUT_BINARY_REQUEST, PUT_REPRESENTATION_REQUEST, Args, Client, first_payload, fresh, given, maybe, member
-from xynolog.identifiers import AnnotationId, JobId, ResourceId
+from surface_arguments import (
+    PUT_BINARY_REQUEST,
+    PUT_GIVEN_TEXT_REQUEST,
+    PUT_MESSAGE_REQUEST,
+    PUT_REPRESENTATION_REQUEST,
+    Args,
+    Client,
+    first_payload,
+    fresh,
+    given,
+    maybe,
+    member,
+)
+from xynolog.identifiers import AnnotationId, CallId, ConversationId, JobId, ResourceId, RunId, TurnId
 from xynolog.types import (
     AnchorRect,
     AnnotationSelector,
@@ -33,7 +45,10 @@ from xynolog.types import (
     MatchSearchRequest,
     Motivation,
     ResourceErrorEvent,
+    RunEnd,
     TagSchema,
+    ToolCall,
+    ToolCallOutcome,
 )
 
 ANCHOR_RECT: Final = TypeAdapter[AnchorRect](AnchorRect)
@@ -43,7 +58,9 @@ ANNOTATION_SELECTOR: Final = TypeAdapter[AnnotationSelector](AnnotationSelector)
 BIND_INITIATE_COMMAND: Final = TypeAdapter[BindInitiateCommand](BindInitiateCommand)
 BOOL: Final = TypeAdapter[bool](bool)
 BROWSE_DIRECTORY_REQUEST_SORT: Final = TypeAdapter[BrowseDirectoryRequestSort](BrowseDirectoryRequestSort)
+CALL_ID: Final = TypeAdapter[CallId](CallId)
 CLAIM_OPTIONS: Final = TypeAdapter[ClaimOptions](ClaimOptions)
+CONVERSATION_ID: Final = TypeAdapter[ConversationId](ConversationId)
 CREATE_ANNOTATION_REQUEST: Final = TypeAdapter[CreateAnnotationRequest](CreateAnnotationRequest)
 CREATE_FROM_TOKEN_OPTIONS: Final = TypeAdapter[CreateFromTokenOptions](CreateFromTokenOptions)
 GATHERED_CONTEXT: Final = TypeAdapter[GatheredContext](GatheredContext)
@@ -52,16 +69,23 @@ INT: Final = TypeAdapter[int](int)
 JOB_ID: Final = TypeAdapter[JobId](JobId)
 JOB_LIST_REQUEST: Final = TypeAdapter[JobListRequest](JobListRequest)
 LIST_OF_BIND_BODY_OPERATION: Final = TypeAdapter[list[BindBodyOperation]](list[BindBodyOperation])
+LIST_OF_CONVERSATION_ID: Final = TypeAdapter[list[ConversationId]](list[ConversationId])
 LIST_OF_INSTRUMENT: Final = TypeAdapter[list[Instrument]](list[Instrument])
+LIST_OF_RESOURCE_ID: Final = TypeAdapter[list[ResourceId]](list[ResourceId])
 LIST_OF_STR: Final = TypeAdapter[list[str]](list[str])
+LIST_OF_TOOL_CALL: Final = TypeAdapter[list[ToolCall]](list[ToolCall])
 MARK_JOB_PARAMS: Final = TypeAdapter[MarkJobParams](MarkJobParams)
 MARK_SUBMIT_EVENT: Final = TypeAdapter[MarkSubmitEvent](MarkSubmitEvent)
 MATCH_SEARCH_REQUEST: Final = TypeAdapter[MatchSearchRequest](MatchSearchRequest)
 MOTIVATION: Final = TypeAdapter[Motivation](Motivation)
 RESOURCE_ERROR_EVENT: Final = TypeAdapter[ResourceErrorEvent](ResourceErrorEvent)
 RESOURCE_ID: Final = TypeAdapter[ResourceId](ResourceId)
+RUN_END: Final = TypeAdapter[RunEnd](RunEnd)
+RUN_ID: Final = TypeAdapter[RunId](RunId)
 STR: Final = TypeAdapter[str](str)
 TAG_SCHEMA: Final = TypeAdapter[TagSchema](TagSchema)
+TOOL_CALL_OUTCOME: Final = TypeAdapter[ToolCallOutcome](ToolCallOutcome)
+TURN_ID: Final = TypeAdapter[TurnId](TurnId)
 
 
 def frame_add_entity_type(client: Client, args: Args) -> Awaitable[object] | None:
@@ -85,6 +109,7 @@ def browse_resources(client: Client, args: Args) -> Awaitable[object] | None:
         client.browse.resources(
             archived=member(args, "filters", "archived", BOOL),
             entity_type=member(args, "filters", "entityType", STR),
+            made_for_conversation=member(args, "filters", "madeForConversation", BOOL),
             offset=member(args, "filters", "offset", INT),
             limit=member(args, "filters", "limit", INT),
         )
@@ -100,6 +125,26 @@ def browse_annotation(client: Client, args: Args) -> Awaitable[object] | None:
         client.browse.annotation(
             resource_id=given(args, "resourceId", RESOURCE_ID), annotation_id=given(args, "annotationId", ANNOTATION_ID)
         )
+    )
+
+
+def browse_conversations(client: Client, args: Args) -> Awaitable[object] | None:
+    return fresh(
+        client.browse.conversations(
+            conversation_ids=member(args, "filters", "conversationIds", LIST_OF_CONVERSATION_ID),
+            offset=member(args, "filters", "offset", INT),
+            limit=member(args, "filters", "limit", INT),
+        )
+    )
+
+
+def browse_conversation(client: Client, args: Args) -> Awaitable[object] | None:
+    return fresh(client.browse.conversation(conversation_id=given(args, "conversationId", CONVERSATION_ID)))
+
+
+def browse_conversation_run(client: Client, args: Args) -> Awaitable[object] | None:
+    return fresh(
+        client.browse.conversation_run(conversation_id=given(args, "conversationId", CONVERSATION_ID), run_id=given(args, "runId", RUN_ID))
     )
 
 
@@ -203,6 +248,14 @@ def mark_update_entity_types(client: Client, args: Args) -> Awaitable[object] | 
         resource_id=given(args, "resourceId", RESOURCE_ID),
         current=given(args, "current", LIST_OF_STR),
         updated=given(args, "updated", LIST_OF_STR),
+        instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
+    )
+
+
+def mark_name_conversation(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.mark.name_conversation(
+        conversation_id=given(args, "conversationId", CONVERSATION_ID),
+        name=given(args, "name", STR),
         instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
     )
 
@@ -318,6 +371,29 @@ def yield_representation(client: Client, args: Args) -> Awaitable[object] | None
     )
 
 
+def yield_message(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.yield_.message(
+        conversation_id=given(args, "conversationId", CONVERSATION_ID),
+        turn_id=given(args, "turnId", TURN_ID),
+        data=given(args, "data", PUT_MESSAGE_REQUEST),
+    )
+
+
+def yield_turn(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.yield_.turn(
+        conversation_id=given(args, "conversationId", CONVERSATION_ID),
+        turn_id=given(args, "turnId", TURN_ID),
+        resource_id=given(args, "resourceId", RESOURCE_ID),
+        prior_turn_id=maybe(args, "priorTurnId", TURN_ID),
+        run_id=maybe(args, "runId", RUN_ID),
+        instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
+    )
+
+
+def yield_given_text(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.yield_.given_text(data=given(args, "data", PUT_GIVEN_TEXT_REQUEST))
+
+
 def yield_delegate(client: Client, args: Args) -> Awaitable[object] | None:
     return client.yield_.delegate(
         params=given(args, "params", GENERATION_JOB_PARAMS), stall_deadline_ms=maybe(args, "stallDeadlineMs", INT)
@@ -417,6 +493,49 @@ def job_claim(client: Client, args: Args) -> Awaitable[object] | None:
     return anext(client.job.claim(options=given(args, "options", CLAIM_OPTIONS)))
 
 
+def conversation_start_run(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.conversation.start_run(
+        conversation_id=given(args, "conversationId", CONVERSATION_ID),
+        run_id=given(args, "runId", RUN_ID),
+        answers_turn_id=given(args, "answersTurnId", TURN_ID),
+        shown_from_turn_id=given(args, "shownFromTurnId", TURN_ID),
+        given_resource_ids=given(args, "givenResourceIds", LIST_OF_RESOURCE_ID),
+        calls_shown_from_turn_id=maybe(args, "callsShownFromTurnId", TURN_ID),
+        instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
+    )
+
+
+def conversation_call_tools(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.conversation.call_tools(
+        conversation_id=given(args, "conversationId", CONVERSATION_ID),
+        run_id=given(args, "runId", RUN_ID),
+        calls=given(args, "calls", LIST_OF_TOOL_CALL),
+        said=maybe(args, "said", STR),
+        instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
+    )
+
+
+def conversation_return_tool(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.conversation.return_tool(
+        conversation_id=given(args, "conversationId", CONVERSATION_ID),
+        run_id=given(args, "runId", RUN_ID),
+        call_id=given(args, "callId", CALL_ID),
+        outcome=given(args, "outcome", TOOL_CALL_OUTCOME),
+        told=given(args, "told", STR),
+        instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
+    )
+
+
+def conversation_end_run(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.conversation.end_run(
+        conversation_id=given(args, "conversationId", CONVERSATION_ID),
+        run_id=given(args, "runId", RUN_ID),
+        outcome=given(args, "outcome", RUN_END),
+        reason=maybe(args, "reason", STR),
+        instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
+    )
+
+
 def auth_me(client: Client, args: Args) -> Awaitable[object] | None:
     return client.auth.me()
 
@@ -445,6 +564,9 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("browse", "resources"): browse_resources,
     ("browse", "annotations"): browse_annotations,
     ("browse", "annotation"): browse_annotation,
+    ("browse", "conversations"): browse_conversations,
+    ("browse", "conversation"): browse_conversation,
+    ("browse", "conversationRun"): browse_conversation_run,
     ("browse", "entityTypes"): browse_entity_types,
     ("browse", "tagSchemas"): browse_tag_schemas,
     ("browse", "engines"): browse_engines,
@@ -466,6 +588,7 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("mark", "archive"): mark_archive,
     ("mark", "unarchive"): mark_unarchive,
     ("mark", "updateEntityTypes"): mark_update_entity_types,
+    ("mark", "nameConversation"): mark_name_conversation,
     ("mark", "delegate"): mark_delegate,
     ("mark", "request"): mark_request,
     ("mark", "submit"): mark_submit,
@@ -481,6 +604,9 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("match", "resources"): match_resources,
     ("yield", "resource"): yield_resource,
     ("yield", "representation"): yield_representation,
+    ("yield", "message"): yield_message,
+    ("yield", "turn"): yield_turn,
+    ("yield", "givenText"): yield_given_text,
     ("yield", "delegate"): yield_delegate,
     ("yield", "cloneToken"): yield_clone_token,
     ("yield", "fromToken"): yield_from_token,
@@ -497,6 +623,10 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("job", "list"): job_list,
     ("job", "cancel"): job_cancel,
     ("job", "claim"): job_claim,
+    ("conversation", "startRun"): conversation_start_run,
+    ("conversation", "callTools"): conversation_call_tools,
+    ("conversation", "returnTool"): conversation_return_tool,
+    ("conversation", "endRun"): conversation_end_run,
     ("auth", "me"): auth_me,
     ("auth", "mediaToken"): auth_media_token,
     ("auth", "protectedResourceMetadata"): auth_protected_resource_metadata,

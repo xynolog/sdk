@@ -928,6 +928,75 @@ extension AnnotationId: Held {
   public static var heldShape: Shape { Shape(ref: "AnnotationId") }
 }
 
+public struct AnnotationReference: Codable, Sendable, Hashable {
+  public let kind: AnnotationReferenceKind
+  public var id: AnnotationId
+  public var resourceName: String?
+  public var target: AnnotationReferenceTarget
+  public init(id: AnnotationId, resourceName: String? = nil, target: AnnotationReferenceTarget) {
+    self.kind = .annotation
+    self.id = id
+    self.resourceName = resourceName
+    self.target = target
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.kind = try c.value("kind")
+    self.id = try c.value("id")
+    self.resourceName = try c.ifPresent("resourceName")
+    self.target = try c.value("target")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.kind, as: "kind")
+    try c.encode(self.id, as: "id")
+    try c.encodeIfPresent(self.resourceName, as: "resourceName")
+    try c.encode(self.target, as: "target")
+  }
+}
+
+extension AnnotationReference: Held {
+  public static var heldShape: Shape { Shape(ref: "AnnotationReference") }
+}
+
+public enum AnnotationReferenceKind: String, Codable, Sendable, CaseIterable {
+  case annotation = "annotation"
+}
+
+public struct AnnotationReferenceTarget: Codable, Sendable, Hashable {
+  public var source: ResourceId
+  public var selector: AnnotationReferenceTargetSelector
+  public init(source: ResourceId, selector: AnnotationReferenceTargetSelector) {
+    self.source = source
+    self.selector = selector
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.source = try c.value("source")
+    self.selector = try c.value("selector")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.source, as: "source")
+    try c.encode(self.selector, as: "selector")
+  }
+}
+
+public struct AnnotationReferenceTargetSelector: Codable, Sendable, Hashable {
+  public var exact: String
+  public init(exact: String) {
+    self.exact = exact
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.exact = try c.value("exact")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.exact, as: "exact")
+  }
+}
+
 public struct AnnotationRemovedPayload: Codable, Sendable, Hashable {
   public var annotationId: AnnotationId
   public init(annotationId: AnnotationId) {
@@ -1334,6 +1403,7 @@ public enum ArchivistHealthStatus: String, Codable, Sendable, CaseIterable {
 public struct ArchivistLayout: Codable, Sendable, Hashable {
   public var comment: String
   public var streams: ArchivistLayoutStreams
+  public var chosenFiles: ArchivistLayoutChosenFiles
   public var eventFile: ArchivistLayoutEventFile
   public var storedEvent: JSONValue
   public var view: ArchivistLayoutView
@@ -1342,14 +1412,15 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
   public var anchoredTextEntry: ArchivistLayoutAnchoredTextEntry
   public var anchoredTextStamp: ArchivistLayoutAnchoredTextStamp
   public init(
-    comment: String, streams: ArchivistLayoutStreams, eventFile: ArchivistLayoutEventFile,
-    storedEvent: JSONValue, view: ArchivistLayoutView, projections: ArchivistLayoutProjections,
-    storageUriIndex: ArchivistLayoutStorageUriIndex,
+    comment: String, streams: ArchivistLayoutStreams, chosenFiles: ArchivistLayoutChosenFiles,
+    eventFile: ArchivistLayoutEventFile, storedEvent: JSONValue, view: ArchivistLayoutView,
+    projections: ArchivistLayoutProjections, storageUriIndex: ArchivistLayoutStorageUriIndex,
     anchoredTextEntry: ArchivistLayoutAnchoredTextEntry,
     anchoredTextStamp: ArchivistLayoutAnchoredTextStamp
   ) {
     self.comment = comment
     self.streams = streams
+    self.chosenFiles = chosenFiles
     self.eventFile = eventFile
     self.storedEvent = storedEvent
     self.view = view
@@ -1362,11 +1433,12 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "$comment", "streams", "eventFile", "storedEvent", "view", "projections", "storageUriIndex",
-        "anchoredTextEntry", "anchoredTextStamp",
+        "$comment", "streams", "chosenFiles", "eventFile", "storedEvent", "view", "projections",
+        "storageUriIndex", "anchoredTextEntry", "anchoredTextStamp",
       ], in: "ArchivistLayout")
     self.comment = try c.value("$comment")
     self.streams = try c.value("streams")
+    self.chosenFiles = try c.value("chosenFiles")
     self.eventFile = try c.value("eventFile")
     self.storedEvent = try c.value("storedEvent")
     self.view = try c.value("view")
@@ -1379,6 +1451,7 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
     try c.encode(self.streams, as: "streams")
+    try c.encode(self.chosenFiles, as: "chosenFiles")
     try c.encode(self.eventFile, as: "eventFile")
     try c.encode(self.storedEvent, as: "storedEvent")
     try c.encode(self.view, as: "view")
@@ -1423,6 +1496,68 @@ public struct ArchivistLayoutAnchoredTextStamp: Codable, Sendable, Hashable {
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(["tree", "path"], in: "ArchivistLayoutAnchoredTextStamp")
+    self.tree = try c.value("tree")
+    self.path = try c.value("path")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.tree, as: "tree")
+    try c.encode(self.path, as: "path")
+  }
+}
+
+public struct ArchivistLayoutChosenFiles: Codable, Sendable, Hashable {
+  public var message: ArchivistLayoutChosenFilesMessage
+  public var givenText: ArchivistLayoutChosenFilesGivenText
+  public init(
+    message: ArchivistLayoutChosenFilesMessage, givenText: ArchivistLayoutChosenFilesGivenText
+  ) {
+    self.message = message
+    self.givenText = givenText
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["message", "givenText"], in: "ArchivistLayoutChosenFiles")
+    self.message = try c.value("message")
+    self.givenText = try c.value("givenText")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.message, as: "message")
+    try c.encode(self.givenText, as: "givenText")
+  }
+}
+
+public struct ArchivistLayoutChosenFilesGivenText: Codable, Sendable, Hashable {
+  public var tree: ArchivistLayoutStreamsResourceTree
+  public var path: String
+  public init(tree: ArchivistLayoutStreamsResourceTree, path: String) {
+    self.tree = tree
+    self.path = path
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["tree", "path"], in: "ArchivistLayoutChosenFilesGivenText")
+    self.tree = try c.value("tree")
+    self.path = try c.value("path")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.tree, as: "tree")
+    try c.encode(self.path, as: "path")
+  }
+}
+
+public struct ArchivistLayoutChosenFilesMessage: Codable, Sendable, Hashable {
+  public var tree: ArchivistLayoutStreamsResourceTree
+  public var path: String
+  public init(tree: ArchivistLayoutStreamsResourceTree, path: String) {
+    self.tree = tree
+    self.path = path
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["tree", "path"], in: "ArchivistLayoutChosenFilesMessage")
     self.tree = try c.value("tree")
     self.path = try c.value("path")
   }
@@ -1536,26 +1671,55 @@ public struct ArchivistLayoutStreams: Codable, Sendable, Hashable {
   public var resource: ArchivistLayoutStreamsResource
   public var vocabulary: ArchivistLayoutStreamsVocabulary
   public var principal: ArchivistLayoutStreamsPrincipal
+  public var conversation: ArchivistLayoutStreamsConversation
   public init(
     resource: ArchivistLayoutStreamsResource, vocabulary: ArchivistLayoutStreamsVocabulary,
-    principal: ArchivistLayoutStreamsPrincipal
+    principal: ArchivistLayoutStreamsPrincipal, conversation: ArchivistLayoutStreamsConversation
   ) {
     self.resource = resource
     self.vocabulary = vocabulary
     self.principal = principal
+    self.conversation = conversation
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["resource", "vocabulary", "principal"], in: "ArchivistLayoutStreams")
+    try c.refuseUnknown(
+      ["resource", "vocabulary", "principal", "conversation"], in: "ArchivistLayoutStreams")
     self.resource = try c.value("resource")
     self.vocabulary = try c.value("vocabulary")
     self.principal = try c.value("principal")
+    self.conversation = try c.value("conversation")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.resource, as: "resource")
     try c.encode(self.vocabulary, as: "vocabulary")
     try c.encode(self.principal, as: "principal")
+    try c.encode(self.conversation, as: "conversation")
+  }
+}
+
+public struct ArchivistLayoutStreamsConversation: Codable, Sendable, Hashable {
+  public var name: String
+  public var tree: ArchivistLayoutStreamsResourceTree
+  public var path: String
+  public init(name: String, tree: ArchivistLayoutStreamsResourceTree, path: String) {
+    self.name = name
+    self.tree = tree
+    self.path = path
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "tree", "path"], in: "ArchivistLayoutStreamsConversation")
+    self.name = try c.value("name")
+    self.tree = try c.value("tree")
+    self.path = try c.value("path")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.tree, as: "tree")
+    try c.encode(self.path, as: "path")
   }
 }
 
@@ -2703,6 +2867,52 @@ extension BrowseClickEvent: Held {
   public static var heldShape: Shape { Shape(ref: "BrowseClickEvent") }
 }
 
+public struct BrowseConversationsRequest: Codable, Sendable, Hashable {
+  public var conversationIds: [ConversationId]?
+  public var offset: Int?
+  public var limit: Int?
+  public init(conversationIds: [ConversationId]? = nil, offset: Int? = nil, limit: Int? = nil) {
+    self.conversationIds = conversationIds
+    self.offset = offset
+    self.limit = limit
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationIds = try c.ifPresent("conversationIds")
+    self.offset = try c.ifPresent("offset")
+    self.limit = try c.ifPresent("limit")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self.conversationIds, as: "conversationIds")
+    try c.encodeIfPresent(self.offset, as: "offset")
+    try c.encodeIfPresent(self.limit, as: "limit")
+  }
+}
+
+extension BrowseConversationsRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseConversationsRequest") }
+}
+
+public struct BrowseConversationsResult: Codable, Sendable, Hashable {
+  public var response: ListConversationsResponse
+  public init(response: ListConversationsResponse) {
+    self.response = response
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.response = try c.value("response")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.response, as: "response")
+  }
+}
+
+extension BrowseConversationsResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseConversationsResult") }
+}
+
 public struct BrowseDirectoryFailed: Codable, Sendable, Hashable {
   public var code: CommandErrorCode?
   public var message: String
@@ -3289,13 +3499,16 @@ extension BrowseResourceViewedEvent: Held {
 public struct BrowseResourcesRequest: Codable, Sendable, Hashable {
   public var archived: Bool?
   public var entityType: String?
+  public var madeForConversation: Bool?
   public var offset: Int?
   public var limit: Int?
   public init(
-    archived: Bool? = nil, entityType: String? = nil, offset: Int? = nil, limit: Int? = nil
+    archived: Bool? = nil, entityType: String? = nil, madeForConversation: Bool? = nil,
+    offset: Int? = nil, limit: Int? = nil
   ) {
     self.archived = archived
     self.entityType = entityType
+    self.madeForConversation = madeForConversation
     self.offset = offset
     self.limit = limit
   }
@@ -3303,6 +3516,7 @@ public struct BrowseResourcesRequest: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.archived = try c.ifPresent("archived")
     self.entityType = try c.ifPresent("entityType")
+    self.madeForConversation = try c.ifPresent("madeForConversation")
     self.offset = try c.ifPresent("offset")
     self.limit = try c.ifPresent("limit")
   }
@@ -3310,6 +3524,7 @@ public struct BrowseResourcesRequest: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self.archived, as: "archived")
     try c.encodeIfPresent(self.entityType, as: "entityType")
+    try c.encodeIfPresent(self.madeForConversation, as: "madeForConversation")
     try c.encodeIfPresent(self.offset, as: "offset")
     try c.encodeIfPresent(self.limit, as: "limit")
   }
@@ -3886,6 +4101,37 @@ extension CacheStatus: Held {
   public static var heldShape: Shape { Shape(ref: "CacheStatus") }
 }
 
+public struct CallId: Identifier {
+  public let value: String
+  public var description: String { value }
+  public init(_ value: String) throws {
+    guard isID("CallId", value) else {
+      throw InvalidIdentifier(kind: "CallId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
+    }
+    self.value = value
+  }
+  public static func parse(_ value: String) -> Self? { try? Self(value) }
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.value.utf8.elementsEqual(rhs.value.utf8)
+  }
+  public func hash(into hasher: inout Hasher) { for byte in value.utf8 { hasher.combine(byte) } }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    let value = try c.decode(String.self)
+    do { try self.init(value) } catch {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: String(describing: error))
+    }
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension CallId: Held {
+  public static var heldShape: Shape { Shape(ref: "CallId") }
+}
+
 public struct Cancelled: Codable, Sendable, Hashable {
   public var requestId: RequestId
   public var reason: String?
@@ -3967,6 +4213,7 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case yieldMoved = "yield:moved"
   case yieldRepresentationAdded = "yield:representation-added"
   case yieldRepresentationRemoved = "yield:representation-removed"
+  case yieldTurnAdded = "yield:turn-added"
   case yieldCreate = "yield:create"
   case yieldClonePersist = "yield:clone-persist"
   case yieldUpdate = "yield:update"
@@ -3986,6 +4233,9 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case yieldCloneResourceFailed = "yield:clone-resource-failed"
   case yieldCloneCreated = "yield:clone-created"
   case yieldCloneCreateFailed = "yield:clone-create-failed"
+  case yieldAddTurn = "yield:add-turn"
+  case yieldAddTurnOk = "yield:add-turn-ok"
+  case yieldAddTurnFailed = "yield:add-turn-failed"
   case markAdded = "mark:added"
   case markRemoved = "mark:removed"
   case markBodyUpdated = "mark:body-updated"
@@ -3993,6 +4243,7 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case markEntityTagRemoved = "mark:entity-tag-removed"
   case markArchived = "mark:archived"
   case markUnarchived = "mark:unarchived"
+  case markConversationNamed = "mark:conversation-named"
   case markCreateRequest = "mark:create-request"
   case markDelete = "mark:delete"
   case markUpdateBody = "mark:update-body"
@@ -4012,6 +4263,9 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case markUnarchiveFailed = "mark:unarchive-failed"
   case markUpdateEntityTypesOk = "mark:update-entity-types-ok"
   case markUpdateEntityTypesFailed = "mark:update-entity-types-failed"
+  case markNameConversation = "mark:name-conversation"
+  case markNameConversationOk = "mark:name-conversation-ok"
+  case markNameConversationFailed = "mark:name-conversation-failed"
   case markBodyUpdateFailed = "mark:body-update-failed"
   case markRequested = "mark:requested"
   case markSubmit = "mark:submit"
@@ -4090,6 +4344,9 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case browseDirectoryRequested = "browse:directory-requested"
   case browseDirectoryResult = "browse:directory-result"
   case browseDirectoryFailed = "browse:directory-failed"
+  case browseConversationsRequested = "browse:conversations-requested"
+  case browseConversationsResult = "browse:conversations-result"
+  case browseConversationsFailed = "browse:conversations-failed"
   case browseClick = "browse:click"
   case browseResourceOpen = "browse:resource-open"
   case browseResourceViewed = "browse:resource-viewed"
@@ -4139,6 +4396,22 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case jobClaimFailed = "job:claim-failed"
   case jobCancelOk = "job:cancel-ok"
   case jobCancelFailed = "job:cancel-failed"
+  case conversationRunStarted = "conversation:run-started"
+  case conversationToolsCalled = "conversation:tools-called"
+  case conversationToolReturned = "conversation:tool-returned"
+  case conversationRunEnded = "conversation:run-ended"
+  case conversationStartRun = "conversation:start-run"
+  case conversationStartRunOk = "conversation:start-run-ok"
+  case conversationStartRunFailed = "conversation:start-run-failed"
+  case conversationCallTools = "conversation:call-tools"
+  case conversationCallToolsOk = "conversation:call-tools-ok"
+  case conversationCallToolsFailed = "conversation:call-tools-failed"
+  case conversationReturnTool = "conversation:return-tool"
+  case conversationReturnToolOk = "conversation:return-tool-ok"
+  case conversationReturnToolFailed = "conversation:return-tool-failed"
+  case conversationEndRun = "conversation:end-run"
+  case conversationEndRunOk = "conversation:end-run-ok"
+  case conversationEndRunFailed = "conversation:end-run-failed"
   case weaveApplied = "weave:applied"
   case smeltSettled = "smelt:settled"
   case weaveRebuild = "weave:rebuild"
@@ -4951,6 +5224,7 @@ public indirect enum ClientRefreshQueriesItem: Codable, Sendable, Hashable {
             property: "per",
             values: [
               .text("resource"), .text("annotation"), .text("filters"), .text("resource-filters"),
+              .text("conversation"), .text("conversation-run"),
             ]), .init(property: "persisted", values: [.boolean(true)]),
         ], values: nil)
     ],
@@ -4963,6 +5237,7 @@ public indirect enum ClientRefreshQueriesItem: Codable, Sendable, Hashable {
             property: "per",
             values: [
               .text("resource"), .text("annotation"), .text("filters"), .text("resource-filters"),
+              .text("conversation"), .text("conversation-run"),
             ]), .init(property: "persisted", values: [.boolean(true)]),
         ], values: nil)
     ],
@@ -5029,6 +5304,8 @@ public enum ClientRefreshQueriesItemAsksPer: String, Codable, Sendable, CaseIter
   case annotation = "annotation"
   case filters = "filters"
   case resourceFilters = "resource-filters"
+  case conversation = "conversation"
+  case conversationRun = "conversation-run"
 }
 
 public enum ClientRefreshQueriesItemAsksPersisted: Codable, Sendable, Hashable {
@@ -5109,6 +5386,8 @@ public enum ClientRefreshQueriesItemReadsPer: String, Codable, Sendable, CaseIte
   case annotation = "annotation"
   case filters = "filters"
   case resourceFilters = "resource-filters"
+  case conversation = "conversation"
+  case conversationRun = "conversation-run"
 }
 
 public enum ClientRefreshQueriesItemReadsPersisted: Codable, Sendable, Hashable {
@@ -5242,20 +5521,32 @@ public struct ClientRefreshRefreshItemOn: Codable, Sendable, Hashable {
 public struct ClientRefreshRefreshItemOnNames: Codable, Sendable, Hashable {
   public var resource: String?
   public var annotation: String?
-  public init(resource: String? = nil, annotation: String? = nil) {
+  public var conversation: String?
+  public var run: String?
+  public init(
+    resource: String? = nil, annotation: String? = nil, conversation: String? = nil,
+    run: String? = nil
+  ) {
     self.resource = resource
     self.annotation = annotation
+    self.conversation = conversation
+    self.run = run
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["resource", "annotation"], in: "ClientRefreshRefreshItemOnNames")
+    try c.refuseUnknown(
+      ["resource", "annotation", "conversation", "run"], in: "ClientRefreshRefreshItemOnNames")
     self.resource = try c.ifPresent("resource")
     self.annotation = try c.ifPresent("annotation")
+    self.conversation = try c.ifPresent("conversation")
+    self.run = try c.ifPresent("run")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self.resource, as: "resource")
     try c.encodeIfPresent(self.annotation, as: "annotation")
+    try c.encodeIfPresent(self.conversation, as: "conversation")
+    try c.encodeIfPresent(self.run, as: "run")
   }
 }
 
@@ -6641,10 +6932,11 @@ public indirect enum ConformanceHeldJobDescription: Codable, Sendable, Hashable 
               .text("video/mp4"), .text("video/mpeg"), .text("video/webm"), .text("video/ogg"),
               .text("video/quicktime"), .text("video/x-msvideo"), .text("audio/mpeg"),
               .text("audio/wav"), .text("audio/ogg"), .text("audio/webm"), .text("audio/aac"),
-              .text("audio/flac"), .text("text/javascript"), .text("application/javascript"),
-              .text("text/x-typescript"), .text("application/typescript"), .text("text/x-python"),
-              .text("text/x-java"), .text("text/x-c"), .text("text/x-c++"), .text("text/x-csharp"),
-              .text("text/x-go"), .text("text/x-rust"), .text("text/x-ruby"), .text("text/x-php"),
+              .text("audio/flac"), .text("audio/mp4"), .text("text/javascript"),
+              .text("application/javascript"), .text("text/x-typescript"),
+              .text("application/typescript"), .text("text/x-python"), .text("text/x-java"),
+              .text("text/x-c"), .text("text/x-c++"), .text("text/x-csharp"), .text("text/x-go"),
+              .text("text/x-rust"), .text("text/x-ruby"), .text("text/x-php"),
               .text("text/x-swift"), .text("text/x-kotlin"), .text("text/x-shell"),
               .text("font/woff"), .text("font/woff2"), .text("font/ttf"), .text("font/otf"),
             ])
@@ -6897,10 +7189,11 @@ public indirect enum ConformanceStep: Codable, Sendable, Hashable {
             property: "backend",
             values: [
               .text("listen"), .text("emit"), .text("record"), .text("content"),
-              .text("description"), .text("annotations"), .text("anchored-text"), .text("uploaded"),
-              .text("added"), .text("refuse"), .text("unanswered"), .text("answer-lost"),
-              .text("hold"), .text("release"), .text("rechunk"), .text("carry"), .text("cut"),
-              .text("down"), .text("up"), .text("archivist"),
+              .text("description"), .text("annotations"), .text("anchored-text"),
+              .text("conversation"), .text("conversation-run"), .text("uploaded"), .text("added"),
+              .text("refuse"), .text("unanswered"), .text("answer-lost"), .text("hold"),
+              .text("release"), .text("rechunk"), .text("carry"), .text("cut"), .text("down"),
+              .text("up"), .text("archivist"),
             ])
         ], values: nil)
     ],
@@ -7092,6 +7385,8 @@ public enum ConformanceStepBackendBackend: String, Codable, Sendable, CaseIterab
   case description = "description"
   case annotations = "annotations"
   case anchoredText = "anchored-text"
+  case conversation = "conversation"
+  case conversationRun = "conversation-run"
   case uploaded = "uploaded"
   case added = "added"
   case refuse = "refuse"
@@ -7448,25 +7743,33 @@ public struct ConformanceStepObserveObserve: Codable, Sendable, Hashable {
   public var query: String
   public var resource: JSONValue?
   public var annotation: JSONValue?
+  public var conversation: JSONValue?
+  public var run: JSONValue?
   public var search: JSONValue?
   public var filters: JSONValue?
   public init(
     query: String, resource: JSONValue? = nil, annotation: JSONValue? = nil,
-    search: JSONValue? = nil, filters: JSONValue? = nil
+    conversation: JSONValue? = nil, run: JSONValue? = nil, search: JSONValue? = nil,
+    filters: JSONValue? = nil
   ) {
     self.query = query
     self.resource = resource
     self.annotation = annotation
+    self.conversation = conversation
+    self.run = run
     self.search = search
     self.filters = filters
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["query", "resource", "annotation", "search", "filters"], in: "ConformanceStepObserveObserve")
+      ["query", "resource", "annotation", "conversation", "run", "search", "filters"],
+      in: "ConformanceStepObserveObserve")
     self.query = try c.value("query")
     self.resource = try c.ifPresent("resource")
     self.annotation = try c.ifPresent("annotation")
+    self.conversation = try c.ifPresent("conversation")
+    self.run = try c.ifPresent("run")
     self.search = try c.ifPresent("search")
     self.filters = try c.ifPresent("filters")
   }
@@ -7475,6 +7778,8 @@ public struct ConformanceStepObserveObserve: Codable, Sendable, Hashable {
     try c.encode(self.query, as: "query")
     try c.encodeIfPresent(self.resource, as: "resource")
     try c.encodeIfPresent(self.annotation, as: "annotation")
+    try c.encodeIfPresent(self.conversation, as: "conversation")
+    try c.encodeIfPresent(self.run, as: "run")
     try c.encodeIfPresent(self.search, as: "search")
     try c.encodeIfPresent(self.filters, as: "filters")
   }
@@ -8211,6 +8516,507 @@ public struct ControlServiceGroupsGroupsItem: Codable, Sendable, Hashable {
     try c.encode(self.group, as: "group")
     try c.encode(self.roles, as: "roles")
   }
+}
+
+public struct Conversation: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var title: String
+  public var name: String?
+  public var turns: [ConversationTurn]
+  public var runs: [ConversationRun]
+  public init(
+    conversationId: ConversationId, title: String, name: String? = nil, turns: [ConversationTurn],
+    runs: [ConversationRun]
+  ) {
+    self.conversationId = conversationId
+    self.title = title
+    self.name = name
+    self.turns = turns
+    self.runs = runs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["conversationId", "title", "name", "turns", "runs"], in: "Conversation")
+    self.conversationId = try c.value("conversationId")
+    self.title = try c.value("title")
+    self.name = try c.ifPresent("name")
+    self.turns = try c.value("turns")
+    self.runs = try c.value("runs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.title, as: "title")
+    try c.encodeIfPresent(self.name, as: "name")
+    try c.encode(self.turns, as: "turns")
+    try c.encode(self.runs, as: "runs")
+  }
+}
+
+extension Conversation: Held {
+  public static var heldShape: Shape { Shape(ref: "Conversation") }
+}
+
+public struct ConversationCallToolsCommand: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var runId: RunId
+  public var said: String?
+  public var calls: [ToolCall]
+  public var _userId: UserId?
+  public var instrument: [Instrument]?
+  public init(
+    conversationId: ConversationId, runId: RunId, said: String? = nil, calls: [ToolCall],
+    _userId: UserId? = nil, instrument: [Instrument]? = nil
+  ) {
+    self.conversationId = conversationId
+    self.runId = runId
+    self.said = said
+    self.calls = calls
+    self._userId = _userId
+    self.instrument = instrument
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.runId = try c.value("runId")
+    self.said = try c.ifPresent("said")
+    self.calls = try c.value("calls")
+    self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.runId, as: "runId")
+    try c.encodeIfPresent(self.said, as: "said")
+    try c.encode(self.calls, as: "calls")
+    try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+  }
+}
+
+extension ConversationCallToolsCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationCallToolsCommand") }
+}
+
+public struct ConversationEndRunCommand: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var runId: RunId
+  public var outcome: RunEnd
+  public var reason: String?
+  public var _userId: UserId?
+  public var instrument: [Instrument]?
+  public init(
+    conversationId: ConversationId, runId: RunId, outcome: RunEnd, reason: String? = nil,
+    _userId: UserId? = nil, instrument: [Instrument]? = nil
+  ) {
+    self.conversationId = conversationId
+    self.runId = runId
+    self.outcome = outcome
+    self.reason = reason
+    self._userId = _userId
+    self.instrument = instrument
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.runId = try c.value("runId")
+    self.outcome = try c.value("outcome")
+    self.reason = try c.ifPresent("reason")
+    self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.runId, as: "runId")
+    try c.encode(self.outcome, as: "outcome")
+    try c.encodeIfPresent(self.reason, as: "reason")
+    try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+  }
+}
+
+extension ConversationEndRunCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationEndRunCommand") }
+}
+
+public struct ConversationId: Identifier {
+  public let value: String
+  public var description: String { value }
+  public init(_ value: String) throws {
+    guard isID("ConversationId", value) else {
+      throw InvalidIdentifier(kind: "ConversationId", pattern: "^[a-z0-9_-]{1,128}$", value: value)
+    }
+    self.value = value
+  }
+  public static func parse(_ value: String) -> Self? { try? Self(value) }
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.value.utf8.elementsEqual(rhs.value.utf8)
+  }
+  public func hash(into hasher: inout Hasher) { for byte in value.utf8 { hasher.combine(byte) } }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    let value = try c.decode(String.self)
+    do { try self.init(value) } catch {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: String(describing: error))
+    }
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension ConversationId: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationId") }
+}
+
+public struct ConversationNamedPayload: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var name: String
+  public init(conversationId: ConversationId, name: String) {
+    self.conversationId = conversationId
+    self.name = name
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.name = try c.value("name")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.name, as: "name")
+  }
+}
+
+extension ConversationNamedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationNamedPayload") }
+}
+
+public struct ConversationReference: Codable, Sendable, Hashable {
+  public let kind: ConversationReferenceKind
+  public var conversationId: ConversationId
+  public var title: String?
+  public init(conversationId: ConversationId, title: String? = nil) {
+    self.kind = .conversation
+    self.conversationId = conversationId
+    self.title = title
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.kind = try c.value("kind")
+    self.conversationId = try c.value("conversationId")
+    self.title = try c.ifPresent("title")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.kind, as: "kind")
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encodeIfPresent(self.title, as: "title")
+  }
+}
+
+extension ConversationReference: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationReference") }
+}
+
+public enum ConversationReferenceKind: String, Codable, Sendable, CaseIterable {
+  case conversation = "conversation"
+}
+
+public struct ConversationReturnToolCommand: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var runId: RunId
+  public var callId: CallId
+  public var outcome: ToolCallOutcome
+  public var told: String
+  public var _userId: UserId?
+  public var instrument: [Instrument]?
+  public init(
+    conversationId: ConversationId, runId: RunId, callId: CallId, outcome: ToolCallOutcome,
+    told: String, _userId: UserId? = nil, instrument: [Instrument]? = nil
+  ) {
+    self.conversationId = conversationId
+    self.runId = runId
+    self.callId = callId
+    self.outcome = outcome
+    self.told = told
+    self._userId = _userId
+    self.instrument = instrument
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.runId = try c.value("runId")
+    self.callId = try c.value("callId")
+    self.outcome = try c.value("outcome")
+    self.told = try c.value("told")
+    self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.runId, as: "runId")
+    try c.encode(self.callId, as: "callId")
+    try c.encode(self.outcome, as: "outcome")
+    try c.encode(self.told, as: "told")
+    try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+  }
+}
+
+extension ConversationReturnToolCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationReturnToolCommand") }
+}
+
+public struct ConversationRun: Codable, Sendable, Hashable {
+  public var runId: RunId
+  public var answersTurnId: TurnId
+  public var given: [ResourceAtChecksum]
+  public var shownFromTurnId: TurnId
+  public var callsShownFromTurnId: TurnId?
+  public var by: Agent
+  public var instrument: [Instrument]?
+  public var started: String
+  public var state: ConversationRunState
+  public var ended: String?
+  public var reason: String?
+  public init(
+    runId: RunId, answersTurnId: TurnId, given: [ResourceAtChecksum], shownFromTurnId: TurnId,
+    callsShownFromTurnId: TurnId? = nil, by: Agent, instrument: [Instrument]? = nil,
+    started: String, state: ConversationRunState, ended: String? = nil, reason: String? = nil
+  ) {
+    self.runId = runId
+    self.answersTurnId = answersTurnId
+    self.given = given
+    self.shownFromTurnId = shownFromTurnId
+    self.callsShownFromTurnId = callsShownFromTurnId
+    self.by = by
+    self.instrument = instrument
+    self.started = started
+    self.state = state
+    self.ended = ended
+    self.reason = reason
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      [
+        "runId", "answersTurnId", "given", "shownFromTurnId", "callsShownFromTurnId", "by",
+        "instrument", "started", "state", "ended", "reason",
+      ], in: "ConversationRun")
+    self.runId = try c.value("runId")
+    self.answersTurnId = try c.value("answersTurnId")
+    self.given = try c.value("given")
+    self.shownFromTurnId = try c.value("shownFromTurnId")
+    self.callsShownFromTurnId = try c.ifPresent("callsShownFromTurnId")
+    self.by = try c.value("by")
+    self.instrument = try c.ifPresent("instrument")
+    self.started = try c.value("started")
+    self.state = try c.value("state")
+    self.ended = try c.ifPresent("ended")
+    self.reason = try c.ifPresent("reason")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.runId, as: "runId")
+    try c.encode(self.answersTurnId, as: "answersTurnId")
+    try c.encode(self.given, as: "given")
+    try c.encode(self.shownFromTurnId, as: "shownFromTurnId")
+    try c.encodeIfPresent(self.callsShownFromTurnId, as: "callsShownFromTurnId")
+    try c.encode(self.by, as: "by")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+    try c.encode(self.started, as: "started")
+    try c.encode(self.state, as: "state")
+    try c.encodeIfPresent(self.ended, as: "ended")
+    try c.encodeIfPresent(self.reason, as: "reason")
+  }
+}
+
+extension ConversationRun: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationRun") }
+}
+
+public struct ConversationRunDetail: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var run: ConversationRun
+  public var steps: [ToolCallsMade]
+  public init(conversationId: ConversationId, run: ConversationRun, steps: [ToolCallsMade]) {
+    self.conversationId = conversationId
+    self.run = run
+    self.steps = steps
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["conversationId", "run", "steps"], in: "ConversationRunDetail")
+    self.conversationId = try c.value("conversationId")
+    self.run = try c.value("run")
+    self.steps = try c.value("steps")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.run, as: "run")
+    try c.encode(self.steps, as: "steps")
+  }
+}
+
+extension ConversationRunDetail: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationRunDetail") }
+}
+
+public enum ConversationRunState: String, Codable, Sendable, CaseIterable {
+  case `open` = "open"
+  case answered = "answered"
+  case failed = "failed"
+  case stopped = "stopped"
+}
+
+extension ConversationRunState: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationRunState") }
+}
+
+public struct ConversationStartRunCommand: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var runId: RunId
+  public var answersTurnId: TurnId
+  public var givenResourceIds: [ResourceId]
+  public var shownFromTurnId: TurnId
+  public var callsShownFromTurnId: TurnId?
+  public var _userId: UserId?
+  public var instrument: [Instrument]?
+  public init(
+    conversationId: ConversationId, runId: RunId, answersTurnId: TurnId,
+    givenResourceIds: [ResourceId], shownFromTurnId: TurnId, callsShownFromTurnId: TurnId? = nil,
+    _userId: UserId? = nil, instrument: [Instrument]? = nil
+  ) {
+    self.conversationId = conversationId
+    self.runId = runId
+    self.answersTurnId = answersTurnId
+    self.givenResourceIds = givenResourceIds
+    self.shownFromTurnId = shownFromTurnId
+    self.callsShownFromTurnId = callsShownFromTurnId
+    self._userId = _userId
+    self.instrument = instrument
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.runId = try c.value("runId")
+    self.answersTurnId = try c.value("answersTurnId")
+    self.givenResourceIds = try c.value("givenResourceIds")
+    self.shownFromTurnId = try c.value("shownFromTurnId")
+    self.callsShownFromTurnId = try c.ifPresent("callsShownFromTurnId")
+    self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.runId, as: "runId")
+    try c.encode(self.answersTurnId, as: "answersTurnId")
+    try c.encode(self.givenResourceIds, as: "givenResourceIds")
+    try c.encode(self.shownFromTurnId, as: "shownFromTurnId")
+    try c.encodeIfPresent(self.callsShownFromTurnId, as: "callsShownFromTurnId")
+    try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+  }
+}
+
+extension ConversationStartRunCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationStartRunCommand") }
+}
+
+public struct ConversationSummary: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var title: String
+  public var began: String
+  public var lastAddedTo: String
+  public var writers: [Agent]
+  public init(
+    conversationId: ConversationId, title: String, began: String, lastAddedTo: String,
+    writers: [Agent]
+  ) {
+    self.conversationId = conversationId
+    self.title = title
+    self.began = began
+    self.lastAddedTo = lastAddedTo
+    self.writers = writers
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["conversationId", "title", "began", "lastAddedTo", "writers"], in: "ConversationSummary")
+    self.conversationId = try c.value("conversationId")
+    self.title = try c.value("title")
+    self.began = try c.value("began")
+    self.lastAddedTo = try c.value("lastAddedTo")
+    self.writers = try c.value("writers")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.title, as: "title")
+    try c.encode(self.began, as: "began")
+    try c.encode(self.lastAddedTo, as: "lastAddedTo")
+    try c.encode(self.writers, as: "writers")
+  }
+}
+
+extension ConversationSummary: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationSummary") }
+}
+
+public struct ConversationTurn: Codable, Sendable, Hashable {
+  public var turnId: TurnId
+  public var priorTurnId: TurnId?
+  public var message: ResourceAtChecksum
+  public var runId: RunId?
+  public var by: Agent
+  public var instrument: [Instrument]?
+  public var added: String
+  public init(
+    turnId: TurnId, priorTurnId: TurnId? = nil, message: ResourceAtChecksum, runId: RunId? = nil,
+    by: Agent, instrument: [Instrument]? = nil, added: String
+  ) {
+    self.turnId = turnId
+    self.priorTurnId = priorTurnId
+    self.message = message
+    self.runId = runId
+    self.by = by
+    self.instrument = instrument
+    self.added = added
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["turnId", "priorTurnId", "message", "runId", "by", "instrument", "added"],
+      in: "ConversationTurn")
+    self.turnId = try c.value("turnId")
+    self.priorTurnId = try c.ifPresent("priorTurnId")
+    self.message = try c.value("message")
+    self.runId = try c.ifPresent("runId")
+    self.by = try c.value("by")
+    self.instrument = try c.ifPresent("instrument")
+    self.added = try c.value("added")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.turnId, as: "turnId")
+    try c.encodeIfPresent(self.priorTurnId, as: "priorTurnId")
+    try c.encode(self.message, as: "message")
+    try c.encodeIfPresent(self.runId, as: "runId")
+    try c.encode(self.by, as: "by")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+    try c.encode(self.added, as: "added")
+  }
+}
+
+extension ConversationTurn: Held {
+  public static var heldShape: Shape { Shape(ref: "ConversationTurn") }
 }
 
 public struct CreateAnnotationRequest: Codable, Sendable, Hashable {
@@ -11950,13 +12756,11 @@ extension GetEventsResponse: Held {
 }
 
 public struct GetReferencedByResponse: Codable, Sendable, Hashable {
-  public var referencedBy: [GetReferencedByResponseReferencedByItem]
+  public var referencedBy: [IncomingReference]
   public var total: Int
   public var offset: Int
   public var limit: Int
-  public init(
-    referencedBy: [GetReferencedByResponseReferencedByItem], total: Int, offset: Int, limit: Int
-  ) {
+  public init(referencedBy: [IncomingReference], total: Int, offset: Int, limit: Int) {
     self.referencedBy = referencedBy
     self.total = total
     self.offset = offset
@@ -11980,70 +12784,6 @@ public struct GetReferencedByResponse: Codable, Sendable, Hashable {
 
 extension GetReferencedByResponse: Held {
   public static var heldShape: Shape { Shape(ref: "GetReferencedByResponse") }
-}
-
-public struct GetReferencedByResponseReferencedByItem: Codable, Sendable, Hashable {
-  public var id: AnnotationId
-  public var resourceName: String?
-  public var target: GetReferencedByResponseReferencedByItemTarget
-  public init(
-    id: AnnotationId, resourceName: String? = nil,
-    target: GetReferencedByResponseReferencedByItemTarget
-  ) {
-    self.id = id
-    self.resourceName = resourceName
-    self.target = target
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    self.id = try c.value("id")
-    self.resourceName = try c.ifPresent("resourceName")
-    self.target = try c.value("target")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.id, as: "id")
-    try c.encodeIfPresent(self.resourceName, as: "resourceName")
-    try c.encode(self.target, as: "target")
-  }
-}
-
-extension GetReferencedByResponseReferencedByItem: Held {
-  public static var heldShape: Shape { Shape(ref: "GetReferencedByResponseReferencedByItem") }
-}
-
-public struct GetReferencedByResponseReferencedByItemTarget: Codable, Sendable, Hashable {
-  public var source: ResourceId
-  public var selector: GetReferencedByResponseReferencedByItemTargetSelector
-  public init(source: ResourceId, selector: GetReferencedByResponseReferencedByItemTargetSelector) {
-    self.source = source
-    self.selector = selector
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    self.source = try c.value("source")
-    self.selector = try c.value("selector")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.source, as: "source")
-    try c.encode(self.selector, as: "selector")
-  }
-}
-
-public struct GetReferencedByResponseReferencedByItemTargetSelector: Codable, Sendable, Hashable {
-  public var exact: String
-  public init(exact: String) {
-    self.exact = exact
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    self.exact = try c.value("exact")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.exact, as: "exact")
-  }
 }
 
 public struct GetResourceByTokenResponse: Codable, Sendable, Hashable {
@@ -12109,6 +12849,38 @@ public struct GetTagSchemasResponse: Codable, Sendable, Hashable {
 
 extension GetTagSchemasResponse: Held {
   public static var heldShape: Shape { Shape(ref: "GetTagSchemasResponse") }
+}
+
+public enum GivenTextKind: String, Codable, Sendable, CaseIterable {
+  case instructions = "instructions"
+  case toolDefinitions = "tool-definitions"
+}
+
+extension GivenTextKind: Held {
+  public static var heldShape: Shape { Shape(ref: "GivenTextKind") }
+}
+
+public struct GivenTextUpload: Codable, Sendable, Hashable {
+  public var madeAs: GivenTextKind
+  public var file: Binary
+  public init(madeAs: GivenTextKind, file: Binary) {
+    self.madeAs = madeAs
+    self.file = file
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.madeAs = try c.value("madeAs")
+    self.file = try c.value("file")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.madeAs, as: "madeAs")
+    try c.encode(self.file, as: "file")
+  }
+}
+
+extension GivenTextUpload: Held {
+  public static var heldShape: Shape { Shape(ref: "GivenTextUpload") }
 }
 
 public struct GraphAnnotationNode: Codable, Sendable, Hashable {
@@ -12346,26 +13118,36 @@ public struct GraphSchemaNodes: Codable, Sendable, Hashable {
   public var resource: GraphSchemaNodesResource
   public var annotation: GraphSchemaNodesResource
   public var entityType: GraphSchemaNodesResource
+  public var conversation: GraphSchemaNodesResource
+  public var turn: GraphSchemaNodesResource
   public init(
     resource: GraphSchemaNodesResource, annotation: GraphSchemaNodesResource,
-    entityType: GraphSchemaNodesResource
+    entityType: GraphSchemaNodesResource, conversation: GraphSchemaNodesResource,
+    turn: GraphSchemaNodesResource
   ) {
     self.resource = resource
     self.annotation = annotation
     self.entityType = entityType
+    self.conversation = conversation
+    self.turn = turn
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["resource", "annotation", "entityType"], in: "GraphSchemaNodes")
+    try c.refuseUnknown(
+      ["resource", "annotation", "entityType", "conversation", "turn"], in: "GraphSchemaNodes")
     self.resource = try c.value("resource")
     self.annotation = try c.value("annotation")
     self.entityType = try c.value("entityType")
+    self.conversation = try c.value("conversation")
+    self.turn = try c.value("turn")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.resource, as: "resource")
     try c.encode(self.annotation, as: "annotation")
     try c.encode(self.entityType, as: "entityType")
+    try c.encode(self.conversation, as: "conversation")
+    try c.encode(self.turn, as: "turn")
   }
 }
 
@@ -12401,26 +13183,46 @@ public struct GraphSchemaRelationships: Codable, Sendable, Hashable {
   public var belongsTo: GraphSchemaRelationshipsBelongsTo
   public var references: GraphSchemaRelationshipsBelongsTo
   public var taggedAs: GraphSchemaRelationshipsBelongsTo
+  public var partOf: GraphSchemaRelationshipsBelongsTo
+  public var comesAfter: GraphSchemaRelationshipsBelongsTo
+  public var hasMessage: GraphSchemaRelationshipsBelongsTo
+  public var wasGiven: GraphSchemaRelationshipsBelongsTo
   public init(
     belongsTo: GraphSchemaRelationshipsBelongsTo, references: GraphSchemaRelationshipsBelongsTo,
-    taggedAs: GraphSchemaRelationshipsBelongsTo
+    taggedAs: GraphSchemaRelationshipsBelongsTo, partOf: GraphSchemaRelationshipsBelongsTo,
+    comesAfter: GraphSchemaRelationshipsBelongsTo, hasMessage: GraphSchemaRelationshipsBelongsTo,
+    wasGiven: GraphSchemaRelationshipsBelongsTo
   ) {
     self.belongsTo = belongsTo
     self.references = references
     self.taggedAs = taggedAs
+    self.partOf = partOf
+    self.comesAfter = comesAfter
+    self.hasMessage = hasMessage
+    self.wasGiven = wasGiven
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["belongsTo", "references", "taggedAs"], in: "GraphSchemaRelationships")
+    try c.refuseUnknown(
+      ["belongsTo", "references", "taggedAs", "partOf", "comesAfter", "hasMessage", "wasGiven"],
+      in: "GraphSchemaRelationships")
     self.belongsTo = try c.value("belongsTo")
     self.references = try c.value("references")
     self.taggedAs = try c.value("taggedAs")
+    self.partOf = try c.value("partOf")
+    self.comesAfter = try c.value("comesAfter")
+    self.hasMessage = try c.value("hasMessage")
+    self.wasGiven = try c.value("wasGiven")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.belongsTo, as: "belongsTo")
     try c.encode(self.references, as: "references")
     try c.encode(self.taggedAs, as: "taggedAs")
+    try c.encode(self.partOf, as: "partOf")
+    try c.encode(self.comesAfter, as: "comesAfter")
+    try c.encode(self.hasMessage, as: "hasMessage")
+    try c.encode(self.wasGiven, as: "wasGiven")
   }
 }
 
@@ -12984,6 +13786,47 @@ public struct Image: Codable, Sendable, Hashable {
 
 extension Image: Held {
   public static var heldShape: Shape { Shape(ref: "Image") }
+}
+
+public indirect enum IncomingReference: Codable, Sendable, Hashable {
+  case annotationReference(AnnotationReference)
+  case conversationReference(ConversationReference)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["kind", "id", "target"], allowed: nil,
+        fixed: [.init(property: "kind", values: [.text("annotation")])], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["kind", "conversationId"], allowed: nil,
+        fixed: [.init(property: "kind", values: [.text("conversation")])], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "IncomingReference", members: Self.members,
+      variants: [
+        (
+          "annotationReference",
+          { decoder in try Self.annotationReference(AnnotationReference(from: decoder)) }
+        ),
+        (
+          "conversationReference",
+          { decoder in try Self.conversationReference(ConversationReference(from: decoder)) }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .annotationReference(let value): try value.encode(to: encoder)
+    case .conversationReference(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+extension IncomingReference: Held {
+  public static var heldShape: Shape { Shape(ref: "IncomingReference") }
 }
 
 public struct Inference: Codable, Sendable, Hashable {
@@ -17546,6 +18389,37 @@ public enum LinkingJobParamsMotivation: String, Codable, Sendable, CaseIterable 
   case linking = "linking"
 }
 
+public struct ListConversationsResponse: Codable, Sendable, Hashable {
+  public var conversations: [ConversationSummary]
+  public var total: Int
+  public var offset: Int
+  public var limit: Int
+  public init(conversations: [ConversationSummary], total: Int, offset: Int, limit: Int) {
+    self.conversations = conversations
+    self.total = total
+    self.offset = offset
+    self.limit = limit
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversations = try c.value("conversations")
+    self.total = try c.value("total")
+    self.offset = try c.value("offset")
+    self.limit = try c.value("limit")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversations, as: "conversations")
+    try c.encode(self.total, as: "total")
+    try c.encode(self.offset, as: "offset")
+    try c.encode(self.limit, as: "limit")
+  }
+}
+
+extension ListConversationsResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "ListConversationsResponse") }
+}
+
 public struct ListResourcesResponse: Codable, Sendable, Hashable {
   public var resources: [ResourceDescriptor]
   public var total: Int
@@ -17825,6 +18699,16 @@ public struct LogsFollowResult: Codable, Sendable, Hashable {
 
 extension LogsFollowResult: Held {
   public static var heldShape: Shape { Shape(ref: "LogsFollowResult") }
+}
+
+public enum MadeAs: String, Codable, Sendable, CaseIterable {
+  case message = "message"
+  case instructions = "instructions"
+  case toolDefinitions = "tool-definitions"
+}
+
+extension MadeAs: Held {
+  public static var heldShape: Shape { Shape(ref: "MadeAs") }
 }
 
 public struct MarkArchiveCommand: Codable, Sendable, Hashable {
@@ -18450,6 +19334,40 @@ public indirect enum MarkJobResult: Codable, Sendable, Hashable {
 
 extension MarkJobResult: Held {
   public static var heldShape: Shape { Shape(ref: "MarkJobResult") }
+}
+
+public struct MarkNameConversationCommand: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var name: String
+  public var _userId: UserId?
+  public var instrument: [Instrument]?
+  public init(
+    conversationId: ConversationId, name: String, _userId: UserId? = nil,
+    instrument: [Instrument]? = nil
+  ) {
+    self.conversationId = conversationId
+    self.name = name
+    self._userId = _userId
+    self.instrument = instrument
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.name = try c.value("name")
+    self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.name, as: "name")
+    try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+  }
+}
+
+extension MarkNameConversationCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkNameConversationCommand") }
 }
 
 public struct MarkRequestedEvent: Codable, Sendable, Hashable {
@@ -19666,6 +20584,48 @@ public enum MemoryVectorsConfigType: String, Codable, Sendable, CaseIterable {
   case memory = "memory"
 }
 
+public struct MessageUpload: Codable, Sendable, Hashable {
+  public var name: String
+  public var file: Binary
+  public var format: String
+  public var priorTurnId: TurnId?
+  public var runId: RunId?
+  public var instrument: String?
+  public init(
+    name: String, file: Binary, format: String, priorTurnId: TurnId? = nil, runId: RunId? = nil,
+    instrument: String? = nil
+  ) {
+    self.name = name
+    self.file = file
+    self.format = format
+    self.priorTurnId = priorTurnId
+    self.runId = runId
+    self.instrument = instrument
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.name = try c.value("name")
+    self.file = try c.value("file")
+    self.format = try c.value("format")
+    self.priorTurnId = try c.ifPresent("priorTurnId")
+    self.runId = try c.ifPresent("runId")
+    self.instrument = try c.ifPresent("instrument")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.file, as: "file")
+    try c.encode(self.format, as: "format")
+    try c.encodeIfPresent(self.priorTurnId, as: "priorTurnId")
+    try c.encodeIfPresent(self.runId, as: "runId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+  }
+}
+
+extension MessageUpload: Held {
+  public static var heldShape: Shape { Shape(ref: "MessageUpload") }
+}
+
 public struct Metadata: Codable, Sendable, Hashable {
   public var name: String
   public var namespace: String?
@@ -20014,6 +20974,7 @@ public enum OperationName: String, Codable, Sendable, CaseIterable {
   case browseProfilesRequested = "browse:profiles-requested"
   case browseKbRequested = "browse:kb-requested"
   case browseDirectoryRequested = "browse:directory-requested"
+  case browseConversationsRequested = "browse:conversations-requested"
   case frameAddEntityType = "frame:add-entity-type"
   case frameAddTagSchema = "frame:add-tag-schema"
   case gatherRequested = "gather:requested"
@@ -20027,12 +20988,17 @@ public enum OperationName: String, Codable, Sendable, CaseIterable {
   case jobLimitsRequested = "job:limits-requested"
   case jobCancelRequested = "job:cancel-requested"
   case jobClaim = "job:claim"
+  case conversationStartRun = "conversation:start-run"
+  case conversationCallTools = "conversation:call-tools"
+  case conversationReturnTool = "conversation:return-tool"
+  case conversationEndRun = "conversation:end-run"
   case markCreateRequest = "mark:create-request"
   case markCommit = "mark:commit"
   case markDelete = "mark:delete"
   case markArchive = "mark:archive"
   case markUnarchive = "mark:unarchive"
   case markUpdateEntityTypes = "mark:update-entity-types"
+  case markNameConversation = "mark:name-conversation"
   case matchSearchRequested = "match:search-requested"
   case matchResourcesRequested = "match:resources-requested"
   case matchLimitsRequested = "match:limits-requested"
@@ -20044,6 +21010,7 @@ public enum OperationName: String, Codable, Sendable, CaseIterable {
   case yieldCloneCreate = "yield:clone-create"
   case yieldCloneResourceRequested = "yield:clone-resource-requested"
   case yieldCloneTokenRequested = "yield:clone-token-requested"
+  case yieldAddTurn = "yield:add-turn"
 }
 
 extension OperationName: Held {
@@ -20724,6 +21691,35 @@ public struct PutBinaryRequest: Sendable {
     self.isDraft = isDraft
     self.cloneToken = cloneToken
     self.archiveOriginal = archiveOriginal
+  }
+}
+
+public struct PutGivenTextRequest: Sendable {
+  public var madeAs: GivenTextKind
+  public var file: ByteSource
+  public init(madeAs: GivenTextKind, file: ByteSource) {
+    self.madeAs = madeAs
+    self.file = file
+  }
+}
+
+public struct PutMessageRequest: Sendable {
+  public var name: String
+  public var file: ByteSource
+  public var format: String
+  public var priorTurnId: TurnId?
+  public var runId: RunId?
+  public var instrument: [Instrument]?
+  public init(
+    name: String, file: ByteSource, format: String, priorTurnId: TurnId? = nil, runId: RunId? = nil,
+    instrument: [Instrument]? = nil
+  ) {
+    self.name = name
+    self.file = file
+    self.format = format
+    self.priorTurnId = priorTurnId
+    self.runId = runId
+    self.instrument = instrument
   }
 }
 
@@ -21529,6 +22525,30 @@ extension ResourceArchivedPayload: Held {
   public static var heldShape: Shape { Shape(ref: "ResourceArchivedPayload") }
 }
 
+public struct ResourceAtChecksum: Codable, Sendable, Hashable {
+  public var resourceId: ResourceId
+  public var contentChecksum: String
+  public init(resourceId: ResourceId, contentChecksum: String) {
+    self.resourceId = resourceId
+    self.contentChecksum = contentChecksum
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["resourceId", "contentChecksum"], in: "ResourceAtChecksum")
+    self.resourceId = try c.value("resourceId")
+    self.contentChecksum = try c.value("contentChecksum")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.resourceId, as: "resourceId")
+    try c.encode(self.contentChecksum, as: "contentChecksum")
+  }
+}
+
+extension ResourceAtChecksum: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceAtChecksum") }
+}
+
 public struct ResourceClonedPayload: Codable, Sendable, Hashable {
   public var name: String
   public var format: ContentFormat
@@ -21605,6 +22625,7 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
   public var generatedFrom: ResourceCreatedPayloadGeneratedFrom?
   public var generationPrompt: String?
   public var originatedFrom: ResourceOrigin?
+  public var madeAs: MadeAs?
   public var generator: Agent
   public var creator: Agent
   public var wasAttributedTo: OneOrMoreAgents
@@ -21613,7 +22634,7 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
     entityTypes: [String]? = nil, storageUri: String? = nil, language: String? = nil,
     isDraft: Bool? = nil, jobId: JobId? = nil,
     generatedFrom: ResourceCreatedPayloadGeneratedFrom? = nil, generationPrompt: String? = nil,
-    originatedFrom: ResourceOrigin? = nil, generator: Agent, creator: Agent,
+    originatedFrom: ResourceOrigin? = nil, madeAs: MadeAs? = nil, generator: Agent, creator: Agent,
     wasAttributedTo: OneOrMoreAgents
   ) {
     self.name = name
@@ -21628,6 +22649,7 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
     self.generatedFrom = generatedFrom
     self.generationPrompt = generationPrompt
     self.originatedFrom = originatedFrom
+    self.madeAs = madeAs
     self.generator = generator
     self.creator = creator
     self.wasAttributedTo = wasAttributedTo
@@ -21646,6 +22668,7 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
     self.generatedFrom = try c.ifPresent("generatedFrom")
     self.generationPrompt = try c.ifPresent("generationPrompt")
     self.originatedFrom = try c.ifPresent("originatedFrom")
+    self.madeAs = try c.ifPresent("madeAs")
     self.generator = try c.value("generator")
     self.creator = try c.value("creator")
     self.wasAttributedTo = try c.value("wasAttributedTo")
@@ -21664,6 +22687,7 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.generatedFrom, as: "generatedFrom")
     try c.encodeIfPresent(self.generationPrompt, as: "generationPrompt")
     try c.encodeIfPresent(self.originatedFrom, as: "originatedFrom")
+    try c.encodeIfPresent(self.madeAs, as: "madeAs")
     try c.encode(self.generator, as: "generator")
     try c.encode(self.creator, as: "creator")
     try c.encode(self.wasAttributedTo, as: "wasAttributedTo")
@@ -21718,6 +22742,7 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
   public var archived: Bool?
   public var entityTypes: [String]?
   public var isDraft: Bool?
+  public var madeAs: MadeAs?
   public var sourceAnnotationId: AnnotationId?
   public var sourceResourceId: ResourceId?
   public var originatedFrom: ResourceOrigin?
@@ -21733,8 +22758,9 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
     instrument: [Instrument]? = nil, conformsTo: OneOrMoreUris? = nil,
     availableFormats: [String]? = nil, representations: ResourceDescriptorRepresentations,
     archived: Bool? = nil, entityTypes: [String]? = nil, isDraft: Bool? = nil,
-    sourceAnnotationId: AnnotationId? = nil, sourceResourceId: ResourceId? = nil,
-    originatedFrom: ResourceOrigin? = nil, rest: [String: JSONValue] = [:]
+    madeAs: MadeAs? = nil, sourceAnnotationId: AnnotationId? = nil,
+    sourceResourceId: ResourceId? = nil, originatedFrom: ResourceOrigin? = nil,
+    rest: [String: JSONValue] = [:]
   ) {
     self.context = context
     self.id = id
@@ -21760,6 +22786,7 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
     self.archived = archived
     self.entityTypes = entityTypes
     self.isDraft = isDraft
+    self.madeAs = madeAs
     self.sourceAnnotationId = sourceAnnotationId
     self.sourceResourceId = sourceResourceId
     self.originatedFrom = originatedFrom
@@ -21791,6 +22818,7 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
     self.archived = try c.ifPresent("archived")
     self.entityTypes = try c.ifPresent("entityTypes")
     self.isDraft = try c.ifPresent("isDraft")
+    self.madeAs = try c.ifPresent("madeAs")
     self.sourceAnnotationId = try c.ifPresent("sourceAnnotationId")
     self.sourceResourceId = try c.ifPresent("sourceResourceId")
     self.originatedFrom = try c.ifPresent("originatedFrom")
@@ -21798,7 +22826,7 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
       "@context", "@id", "@type", "name", "description", "identifier", "about", "sameAs",
       "isPartOf", "hasPart", "license", "version", "dateCreated", "dateModified", "wasDerivedFrom",
       "wasAttributedTo", "generator", "instrument", "conformsTo", "availableFormats",
-      "representations", "archived", "entityTypes", "isDraft", "sourceAnnotationId",
+      "representations", "archived", "entityTypes", "isDraft", "madeAs", "sourceAnnotationId",
       "sourceResourceId", "originatedFrom",
     ])
   }
@@ -21810,7 +22838,7 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
         "@context", "@id", "@type", "name", "description", "identifier", "about", "sameAs",
         "isPartOf", "hasPart", "license", "version", "dateCreated", "dateModified",
         "wasDerivedFrom", "wasAttributedTo", "generator", "instrument", "conformsTo",
-        "availableFormats", "representations", "archived", "entityTypes", "isDraft",
+        "availableFormats", "representations", "archived", "entityTypes", "isDraft", "madeAs",
         "sourceAnnotationId", "sourceResourceId", "originatedFrom",
       ], of: "ResourceDescriptor")
     try c.encode(self.context, as: "@context")
@@ -21837,6 +22865,7 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.archived, as: "archived")
     try c.encodeIfPresent(self.entityTypes, as: "entityTypes")
     try c.encodeIfPresent(self.isDraft, as: "isDraft")
+    try c.encodeIfPresent(self.madeAs, as: "madeAs")
     try c.encodeIfPresent(self.sourceAnnotationId, as: "sourceAnnotationId")
     try c.encodeIfPresent(self.sourceResourceId, as: "sourceResourceId")
     try c.encodeIfPresent(self.originatedFrom, as: "originatedFrom")
@@ -22803,6 +23832,78 @@ extension RootsListResult: Held {
   public static var heldShape: Shape { Shape(ref: "RootsListResult") }
 }
 
+public enum RunEnd: String, Codable, Sendable, CaseIterable {
+  case failed = "failed"
+  case stopped = "stopped"
+}
+
+extension RunEnd: Held {
+  public static var heldShape: Shape { Shape(ref: "RunEnd") }
+}
+
+public struct RunEndedPayload: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var runId: RunId
+  public var outcome: RunEnd
+  public var reason: String?
+  public init(conversationId: ConversationId, runId: RunId, outcome: RunEnd, reason: String? = nil)
+  {
+    self.conversationId = conversationId
+    self.runId = runId
+    self.outcome = outcome
+    self.reason = reason
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.runId = try c.value("runId")
+    self.outcome = try c.value("outcome")
+    self.reason = try c.ifPresent("reason")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.runId, as: "runId")
+    try c.encode(self.outcome, as: "outcome")
+    try c.encodeIfPresent(self.reason, as: "reason")
+  }
+}
+
+extension RunEndedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "RunEndedPayload") }
+}
+
+public struct RunId: Identifier {
+  public let value: String
+  public var description: String { value }
+  public init(_ value: String) throws {
+    guard isID("RunId", value) else {
+      throw InvalidIdentifier(kind: "RunId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
+    }
+    self.value = value
+  }
+  public static func parse(_ value: String) -> Self? { try? Self(value) }
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.value.utf8.elementsEqual(rhs.value.utf8)
+  }
+  public func hash(into hasher: inout Hasher) { for byte in value.utf8 { hasher.combine(byte) } }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    let value = try c.decode(String.self)
+    do { try self.init(value) } catch {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: String(describing: error))
+    }
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension RunId: Held {
+  public static var heldShape: Shape { Shape(ref: "RunId") }
+}
+
 public struct RunInstance: Codable, Sendable, Hashable {
   public var value: String
   public init(_ value: String) { self.value = value }
@@ -22832,6 +23933,48 @@ public enum RunService: String, Codable, Sendable, CaseIterable {
 
 extension RunService: Held {
   public static var heldShape: Shape { Shape(ref: "RunService") }
+}
+
+public struct RunStartedPayload: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var runId: RunId
+  public var answersTurnId: TurnId
+  public var given: [ResourceAtChecksum]
+  public var shownFromTurnId: TurnId
+  public var callsShownFromTurnId: TurnId?
+  public init(
+    conversationId: ConversationId, runId: RunId, answersTurnId: TurnId,
+    given: [ResourceAtChecksum], shownFromTurnId: TurnId, callsShownFromTurnId: TurnId? = nil
+  ) {
+    self.conversationId = conversationId
+    self.runId = runId
+    self.answersTurnId = answersTurnId
+    self.given = given
+    self.shownFromTurnId = shownFromTurnId
+    self.callsShownFromTurnId = callsShownFromTurnId
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.runId = try c.value("runId")
+    self.answersTurnId = try c.value("answersTurnId")
+    self.given = try c.value("given")
+    self.shownFromTurnId = try c.value("shownFromTurnId")
+    self.callsShownFromTurnId = try c.ifPresent("callsShownFromTurnId")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.runId, as: "runId")
+    try c.encode(self.answersTurnId, as: "answersTurnId")
+    try c.encode(self.given, as: "given")
+    try c.encode(self.shownFromTurnId, as: "shownFromTurnId")
+    try c.encodeIfPresent(self.callsShownFromTurnId, as: "callsShownFromTurnId")
+  }
+}
+
+extension RunStartedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "RunStartedPayload") }
 }
 
 public struct Runner: Codable, Sendable, Hashable {
@@ -23035,6 +24178,7 @@ public struct ScoredResource: Codable, Sendable, Hashable {
   public var archived: Bool?
   public var entityTypes: [String]?
   public var isDraft: Bool?
+  public var madeAs: MadeAs?
   public var sourceAnnotationId: AnnotationId?
   public var sourceResourceId: ResourceId?
   public var originatedFrom: ResourceOrigin?
@@ -23052,9 +24196,9 @@ public struct ScoredResource: Codable, Sendable, Hashable {
     instrument: [Instrument]? = nil, conformsTo: OneOrMoreUris? = nil,
     availableFormats: [String]? = nil, representations: ResourceDescriptorRepresentations,
     archived: Bool? = nil, entityTypes: [String]? = nil, isDraft: Bool? = nil,
-    sourceAnnotationId: AnnotationId? = nil, sourceResourceId: ResourceId? = nil,
-    originatedFrom: ResourceOrigin? = nil, score: Double? = nil, matchReason: String? = nil,
-    rest: [String: JSONValue] = [:]
+    madeAs: MadeAs? = nil, sourceAnnotationId: AnnotationId? = nil,
+    sourceResourceId: ResourceId? = nil, originatedFrom: ResourceOrigin? = nil,
+    score: Double? = nil, matchReason: String? = nil, rest: [String: JSONValue] = [:]
   ) {
     self.context = context
     self.id = id
@@ -23080,6 +24224,7 @@ public struct ScoredResource: Codable, Sendable, Hashable {
     self.archived = archived
     self.entityTypes = entityTypes
     self.isDraft = isDraft
+    self.madeAs = madeAs
     self.sourceAnnotationId = sourceAnnotationId
     self.sourceResourceId = sourceResourceId
     self.originatedFrom = originatedFrom
@@ -23113,6 +24258,7 @@ public struct ScoredResource: Codable, Sendable, Hashable {
     self.archived = try c.ifPresent("archived")
     self.entityTypes = try c.ifPresent("entityTypes")
     self.isDraft = try c.ifPresent("isDraft")
+    self.madeAs = try c.ifPresent("madeAs")
     self.sourceAnnotationId = try c.ifPresent("sourceAnnotationId")
     self.sourceResourceId = try c.ifPresent("sourceResourceId")
     self.originatedFrom = try c.ifPresent("originatedFrom")
@@ -23122,7 +24268,7 @@ public struct ScoredResource: Codable, Sendable, Hashable {
       "@context", "@id", "@type", "name", "description", "identifier", "about", "sameAs",
       "isPartOf", "hasPart", "license", "version", "dateCreated", "dateModified", "wasDerivedFrom",
       "wasAttributedTo", "generator", "instrument", "conformsTo", "availableFormats",
-      "representations", "archived", "entityTypes", "isDraft", "sourceAnnotationId",
+      "representations", "archived", "entityTypes", "isDraft", "madeAs", "sourceAnnotationId",
       "sourceResourceId", "originatedFrom", "score", "matchReason",
     ])
   }
@@ -23134,7 +24280,7 @@ public struct ScoredResource: Codable, Sendable, Hashable {
         "@context", "@id", "@type", "name", "description", "identifier", "about", "sameAs",
         "isPartOf", "hasPart", "license", "version", "dateCreated", "dateModified",
         "wasDerivedFrom", "wasAttributedTo", "generator", "instrument", "conformsTo",
-        "availableFormats", "representations", "archived", "entityTypes", "isDraft",
+        "availableFormats", "representations", "archived", "entityTypes", "isDraft", "madeAs",
         "sourceAnnotationId", "sourceResourceId", "originatedFrom", "score", "matchReason",
       ], of: "ScoredResource")
     try c.encode(self.context, as: "@context")
@@ -23161,6 +24307,7 @@ public struct ScoredResource: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.archived, as: "archived")
     try c.encodeIfPresent(self.entityTypes, as: "entityTypes")
     try c.encodeIfPresent(self.isDraft, as: "isDraft")
+    try c.encodeIfPresent(self.madeAs, as: "madeAs")
     try c.encodeIfPresent(self.sourceAnnotationId, as: "sourceAnnotationId")
     try c.encodeIfPresent(self.sourceResourceId, as: "sourceResourceId")
     try c.encodeIfPresent(self.originatedFrom, as: "originatedFrom")
@@ -25651,6 +26798,7 @@ public enum SmelterAppliedFollowsItem: String, Codable, Sendable, CaseIterable {
   case resource = "resource"
   case vocabulary = "vocabulary"
   case principal = "principal"
+  case conversation = "conversation"
 }
 
 public struct SmelterChunking: Codable, Sendable, Hashable {
@@ -27159,6 +28307,7 @@ public enum SupportedMediaType: String, Codable, Sendable, CaseIterable {
   case audioWebm = "audio/webm"
   case audioAac = "audio/aac"
   case audioFlac = "audio/flac"
+  case audioMp4 = "audio/mp4"
   case textJavascript = "text/javascript"
   case applicationJavascript = "application/javascript"
   case textXTypescript = "text/x-typescript"
@@ -27653,6 +28802,259 @@ public enum TextualBodyType: String, Codable, Sendable, CaseIterable {
   case textualBody = "TextualBody"
 }
 
+public struct ToolArgument: Codable, Sendable, Hashable {
+  public var value: JSONValue
+  public init(_ value: JSONValue) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(JSONValue.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension ToolArgument: Held {
+  public static var heldShape: Shape { Shape(ref: "ToolArgument") }
+}
+
+public struct ToolArguments: Codable, Sendable, Hashable {
+  public var value: [String: ToolArgument]
+  public init(_ value: [String: ToolArgument]) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode([String: ToolArgument].self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension ToolArguments: Held {
+  public static var heldShape: Shape { Shape(ref: "ToolArguments") }
+}
+
+public struct ToolCall: Codable, Sendable, Hashable {
+  public var callId: CallId
+  public var tool: String
+  public var arguments: ToolArguments
+  public init(callId: CallId, tool: String, arguments: ToolArguments) {
+    self.callId = callId
+    self.tool = tool
+    self.arguments = arguments
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["callId", "tool", "arguments"], in: "ToolCall")
+    self.callId = try c.value("callId")
+    self.tool = try c.value("tool")
+    self.arguments = try c.value("arguments")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.callId, as: "callId")
+    try c.encode(self.tool, as: "tool")
+    try c.encode(self.arguments, as: "arguments")
+  }
+}
+
+extension ToolCall: Held {
+  public static var heldShape: Shape { Shape(ref: "ToolCall") }
+}
+
+public struct ToolCallMade: Codable, Sendable, Hashable {
+  public var callId: CallId
+  public var tool: String
+  public var arguments: ToolArguments
+  public var result: ToolCallResult?
+  public init(callId: CallId, tool: String, arguments: ToolArguments, result: ToolCallResult? = nil)
+  {
+    self.callId = callId
+    self.tool = tool
+    self.arguments = arguments
+    self.result = result
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["callId", "tool", "arguments", "result"], in: "ToolCallMade")
+    self.callId = try c.value("callId")
+    self.tool = try c.value("tool")
+    self.arguments = try c.value("arguments")
+    self.result = try c.ifPresent("result")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.callId, as: "callId")
+    try c.encode(self.tool, as: "tool")
+    try c.encode(self.arguments, as: "arguments")
+    try c.encodeIfPresent(self.result, as: "result")
+  }
+}
+
+extension ToolCallMade: Held {
+  public static var heldShape: Shape { Shape(ref: "ToolCallMade") }
+}
+
+public enum ToolCallOutcome: String, Codable, Sendable, CaseIterable {
+  case returned = "returned"
+  case failed = "failed"
+  case declined = "declined"
+}
+
+extension ToolCallOutcome: Held {
+  public static var heldShape: Shape { Shape(ref: "ToolCallOutcome") }
+}
+
+public struct ToolCallResult: Codable, Sendable, Hashable {
+  public var outcome: ToolCallOutcome
+  public var told: String
+  public var by: Agent
+  public var instrument: [Instrument]?
+  public var returned: String
+  public init(
+    outcome: ToolCallOutcome, told: String, by: Agent, instrument: [Instrument]? = nil,
+    returned: String
+  ) {
+    self.outcome = outcome
+    self.told = told
+    self.by = by
+    self.instrument = instrument
+    self.returned = returned
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["outcome", "told", "by", "instrument", "returned"], in: "ToolCallResult")
+    self.outcome = try c.value("outcome")
+    self.told = try c.value("told")
+    self.by = try c.value("by")
+    self.instrument = try c.ifPresent("instrument")
+    self.returned = try c.value("returned")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.outcome, as: "outcome")
+    try c.encode(self.told, as: "told")
+    try c.encode(self.by, as: "by")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+    try c.encode(self.returned, as: "returned")
+  }
+}
+
+extension ToolCallResult: Held {
+  public static var heldShape: Shape { Shape(ref: "ToolCallResult") }
+}
+
+public struct ToolCallsMade: Codable, Sendable, Hashable {
+  public var said: String?
+  public var calls: [ToolCallMade]
+  public var by: Agent
+  public var instrument: [Instrument]?
+  public var called: String
+  public init(
+    said: String? = nil, calls: [ToolCallMade], by: Agent, instrument: [Instrument]? = nil,
+    called: String
+  ) {
+    self.said = said
+    self.calls = calls
+    self.by = by
+    self.instrument = instrument
+    self.called = called
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["said", "calls", "by", "instrument", "called"], in: "ToolCallsMade")
+    self.said = try c.ifPresent("said")
+    self.calls = try c.value("calls")
+    self.by = try c.value("by")
+    self.instrument = try c.ifPresent("instrument")
+    self.called = try c.value("called")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self.said, as: "said")
+    try c.encode(self.calls, as: "calls")
+    try c.encode(self.by, as: "by")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+    try c.encode(self.called, as: "called")
+  }
+}
+
+extension ToolCallsMade: Held {
+  public static var heldShape: Shape { Shape(ref: "ToolCallsMade") }
+}
+
+public struct ToolReturnedPayload: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var runId: RunId
+  public var callId: CallId
+  public var outcome: ToolCallOutcome
+  public var told: String
+  public init(
+    conversationId: ConversationId, runId: RunId, callId: CallId, outcome: ToolCallOutcome,
+    told: String
+  ) {
+    self.conversationId = conversationId
+    self.runId = runId
+    self.callId = callId
+    self.outcome = outcome
+    self.told = told
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.runId = try c.value("runId")
+    self.callId = try c.value("callId")
+    self.outcome = try c.value("outcome")
+    self.told = try c.value("told")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.runId, as: "runId")
+    try c.encode(self.callId, as: "callId")
+    try c.encode(self.outcome, as: "outcome")
+    try c.encode(self.told, as: "told")
+  }
+}
+
+extension ToolReturnedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "ToolReturnedPayload") }
+}
+
+public struct ToolsCalledPayload: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var runId: RunId
+  public var said: String?
+  public var calls: [ToolCall]
+  public init(conversationId: ConversationId, runId: RunId, said: String? = nil, calls: [ToolCall])
+  {
+    self.conversationId = conversationId
+    self.runId = runId
+    self.said = said
+    self.calls = calls
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.runId = try c.value("runId")
+    self.said = try c.ifPresent("said")
+    self.calls = try c.value("calls")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.runId, as: "runId")
+    try c.encodeIfPresent(self.said, as: "said")
+    try c.encode(self.calls, as: "calls")
+  }
+}
+
+extension ToolsCalledPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "ToolsCalledPayload") }
+}
+
 public struct TraceCarrier: Codable, Sendable, Hashable {
   public var traceparent: String
   public var tracestate: String?
@@ -27675,6 +29077,75 @@ public struct TraceCarrier: Codable, Sendable, Hashable {
 
 extension TraceCarrier: Held {
   public static var heldShape: Shape { Shape(ref: "TraceCarrier") }
+}
+
+public struct TurnAddedPayload: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var turnId: TurnId
+  public var priorTurnId: TurnId?
+  public var message: ResourceAtChecksum
+  public var runId: RunId?
+  public init(
+    conversationId: ConversationId, turnId: TurnId, priorTurnId: TurnId? = nil,
+    message: ResourceAtChecksum, runId: RunId? = nil
+  ) {
+    self.conversationId = conversationId
+    self.turnId = turnId
+    self.priorTurnId = priorTurnId
+    self.message = message
+    self.runId = runId
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.turnId = try c.value("turnId")
+    self.priorTurnId = try c.ifPresent("priorTurnId")
+    self.message = try c.value("message")
+    self.runId = try c.ifPresent("runId")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.turnId, as: "turnId")
+    try c.encodeIfPresent(self.priorTurnId, as: "priorTurnId")
+    try c.encode(self.message, as: "message")
+    try c.encodeIfPresent(self.runId, as: "runId")
+  }
+}
+
+extension TurnAddedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "TurnAddedPayload") }
+}
+
+public struct TurnId: Identifier {
+  public let value: String
+  public var description: String { value }
+  public init(_ value: String) throws {
+    guard isID("TurnId", value) else {
+      throw InvalidIdentifier(kind: "TurnId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
+    }
+    self.value = value
+  }
+  public static func parse(_ value: String) -> Self? { try? Self(value) }
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.value.utf8.elementsEqual(rhs.value.utf8)
+  }
+  public func hash(into hasher: inout Hasher) { for byte in value.utf8 { hasher.combine(byte) } }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    let value = try c.decode(String.self)
+    do { try self.init(value) } catch {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: String(describing: error))
+    }
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension TurnId: Held {
+  public static var heldShape: Shape { Shape(ref: "TurnId") }
 }
 
 public struct UnitCursor: Codable, Sendable, Hashable {
@@ -27717,6 +29188,7 @@ public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
   case yieldCloned = "yield:cloned"
   case yieldUpdated = "yield:updated"
   case yieldMoved = "yield:moved"
+  case yieldTurnAdded = "yield:turn-added"
   case yieldCreate = "yield:create"
   case yieldClonePersist = "yield:clone-persist"
   case yieldUpdate = "yield:update"
@@ -27736,6 +29208,10 @@ public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
   case yieldCloneResourceFailed = "yield:clone-resource-failed"
   case yieldCloneCreated = "yield:clone-created"
   case yieldCloneCreateFailed = "yield:clone-create-failed"
+  case yieldAddTurn = "yield:add-turn"
+  case yieldAddTurnOk = "yield:add-turn-ok"
+  case yieldAddTurnFailed = "yield:add-turn-failed"
+  case markConversationNamed = "mark:conversation-named"
   case markCreateRequest = "mark:create-request"
   case markDelete = "mark:delete"
   case markUpdateBody = "mark:update-body"
@@ -27755,6 +29231,9 @@ public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
   case markUnarchiveFailed = "mark:unarchive-failed"
   case markUpdateEntityTypesOk = "mark:update-entity-types-ok"
   case markUpdateEntityTypesFailed = "mark:update-entity-types-failed"
+  case markNameConversation = "mark:name-conversation"
+  case markNameConversationOk = "mark:name-conversation-ok"
+  case markNameConversationFailed = "mark:name-conversation-failed"
   case markBodyUpdateFailed = "mark:body-update-failed"
   case markRequested = "mark:requested"
   case markSubmit = "mark:submit"
@@ -27833,6 +29312,9 @@ public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
   case browseDirectoryRequested = "browse:directory-requested"
   case browseDirectoryResult = "browse:directory-result"
   case browseDirectoryFailed = "browse:directory-failed"
+  case browseConversationsRequested = "browse:conversations-requested"
+  case browseConversationsResult = "browse:conversations-result"
+  case browseConversationsFailed = "browse:conversations-failed"
   case browseClick = "browse:click"
   case browseResourceOpen = "browse:resource-open"
   case browseResourceViewed = "browse:resource-viewed"
@@ -27877,6 +29359,22 @@ public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
   case jobClaimFailed = "job:claim-failed"
   case jobCancelOk = "job:cancel-ok"
   case jobCancelFailed = "job:cancel-failed"
+  case conversationRunStarted = "conversation:run-started"
+  case conversationToolsCalled = "conversation:tools-called"
+  case conversationToolReturned = "conversation:tool-returned"
+  case conversationRunEnded = "conversation:run-ended"
+  case conversationStartRun = "conversation:start-run"
+  case conversationStartRunOk = "conversation:start-run-ok"
+  case conversationStartRunFailed = "conversation:start-run-failed"
+  case conversationCallTools = "conversation:call-tools"
+  case conversationCallToolsOk = "conversation:call-tools-ok"
+  case conversationCallToolsFailed = "conversation:call-tools-failed"
+  case conversationReturnTool = "conversation:return-tool"
+  case conversationReturnToolOk = "conversation:return-tool-ok"
+  case conversationReturnToolFailed = "conversation:return-tool-failed"
+  case conversationEndRun = "conversation:end-run"
+  case conversationEndRunOk = "conversation:end-run-ok"
+  case conversationEndRunFailed = "conversation:end-run-failed"
   case weaveApplied = "weave:applied"
   case smeltSettled = "smelt:settled"
   case weaveRebuild = "weave:rebuild"
@@ -28424,6 +29922,7 @@ public enum WeaverFoldedFollowsItem: String, Codable, Sendable, CaseIterable {
   case resource = "resource"
   case vocabulary = "vocabulary"
   case principal = "principal"
+  case conversation = "conversation"
 }
 
 public struct WeaverHealth: Codable, Sendable, Hashable {
@@ -28494,13 +29993,17 @@ public enum WeaverHealthReconcilePhase: String, Codable, Sendable, CaseIterable 
 
 public struct WeaverHealthReconcileSummary: Codable, Sendable, Hashable {
   public var resourcesChecked: Int
+  public var conversationsChecked: Int
   public var divergent: Int
   public var healed: Int
   public var healFailures: Int
   public var orphaned: Int
-  public init(resourcesChecked: Int, divergent: Int, healed: Int, healFailures: Int, orphaned: Int)
-  {
+  public init(
+    resourcesChecked: Int, conversationsChecked: Int, divergent: Int, healed: Int,
+    healFailures: Int, orphaned: Int
+  ) {
     self.resourcesChecked = resourcesChecked
+    self.conversationsChecked = conversationsChecked
     self.divergent = divergent
     self.healed = healed
     self.healFailures = healFailures
@@ -28509,9 +30012,12 @@ public struct WeaverHealthReconcileSummary: Codable, Sendable, Hashable {
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["resourcesChecked", "divergent", "healed", "healFailures", "orphaned"],
-      in: "WeaverHealthReconcileSummary")
+      [
+        "resourcesChecked", "conversationsChecked", "divergent", "healed", "healFailures",
+        "orphaned",
+      ], in: "WeaverHealthReconcileSummary")
     self.resourcesChecked = try c.value("resourcesChecked")
+    self.conversationsChecked = try c.value("conversationsChecked")
     self.divergent = try c.value("divergent")
     self.healed = try c.value("healed")
     self.healFailures = try c.value("healFailures")
@@ -28520,6 +30026,7 @@ public struct WeaverHealthReconcileSummary: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.resourcesChecked, as: "resourcesChecked")
+    try c.encode(self.conversationsChecked, as: "conversationsChecked")
     try c.encode(self.divergent, as: "divergent")
     try c.encode(self.healed, as: "healed")
     try c.encode(self.healFailures, as: "healFailures")
@@ -29470,6 +30977,53 @@ public struct WorkloadStatusQueue: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.completed, as: "completed")
     try c.encodeIfPresent(self.failed, as: "failed")
   }
+}
+
+public struct YieldAddTurnCommand: Codable, Sendable, Hashable {
+  public var conversationId: ConversationId
+  public var turnId: TurnId
+  public var priorTurnId: TurnId?
+  public var resourceId: ResourceId
+  public var runId: RunId?
+  public var _userId: UserId?
+  public var instrument: [Instrument]?
+  public init(
+    conversationId: ConversationId, turnId: TurnId, priorTurnId: TurnId? = nil,
+    resourceId: ResourceId, runId: RunId? = nil, _userId: UserId? = nil,
+    instrument: [Instrument]? = nil
+  ) {
+    self.conversationId = conversationId
+    self.turnId = turnId
+    self.priorTurnId = priorTurnId
+    self.resourceId = resourceId
+    self.runId = runId
+    self._userId = _userId
+    self.instrument = instrument
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.conversationId = try c.value("conversationId")
+    self.turnId = try c.value("turnId")
+    self.priorTurnId = try c.ifPresent("priorTurnId")
+    self.resourceId = try c.value("resourceId")
+    self.runId = try c.ifPresent("runId")
+    self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.conversationId, as: "conversationId")
+    try c.encode(self.turnId, as: "turnId")
+    try c.encodeIfPresent(self.priorTurnId, as: "priorTurnId")
+    try c.encode(self.resourceId, as: "resourceId")
+    try c.encodeIfPresent(self.runId, as: "runId")
+    try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+  }
+}
+
+extension YieldAddTurnCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldAddTurnCommand") }
 }
 
 public struct YieldCloneCreateCommand: Codable, Sendable, Hashable {
@@ -30774,46 +32328,57 @@ public let mediaTypes: [SpecMediaTypesItem] = [
     label: "Apple Pencil drawing", mediaType: "application/vnd.apple.drawing", render: "none",
     textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".mp4", generatable: false, label: "MP4 video",
-    mediaType: "video/mp4", render: "none", textSource: .none, uploadable: true),
+    anchoring: "media-fragment", authorable: false, extension: ".mp4", generatable: false,
+    label: "MP4 video", mediaType: "video/mp4", render: "video", textSource: .none, uploadable: true
+  ),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".mpeg", generatable: false,
-    label: "MPEG video", mediaType: "video/mpeg", render: "none", textSource: .none,
+    anchoring: "media-fragment", authorable: false, extension: ".mpeg", generatable: false,
+    label: "MPEG video", mediaType: "video/mpeg", render: "video", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".webm", generatable: false,
-    label: "WebM video", mediaType: "video/webm", render: "none", textSource: .none,
+    anchoring: "media-fragment", authorable: false, extension: ".webm", generatable: false,
+    label: "WebM video", mediaType: "video/webm", render: "video", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".ogv", generatable: false, label: "Ogg video",
-    mediaType: "video/ogg", render: "none", textSource: .none, uploadable: true),
+    anchoring: "media-fragment", authorable: false, extension: ".ogv", generatable: false,
+    label: "Ogg video", mediaType: "video/ogg", render: "video", textSource: .none, uploadable: true
+  ),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".mov", generatable: false,
-    label: "QuickTime video", mediaType: "video/quicktime", render: "none", textSource: .none,
+    anchoring: "media-fragment", authorable: false, extension: ".mov", generatable: false,
+    label: "QuickTime video", mediaType: "video/quicktime", render: "video", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".avi", generatable: false, label: "AVI video",
-    mediaType: "video/x-msvideo", render: "none", textSource: .none, uploadable: true),
-  SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".mp3", generatable: false, label: "MP3 audio",
-    mediaType: "audio/mpeg", render: "none", textSource: .none, uploadable: true),
-  SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".wav", generatable: false, label: "WAV audio",
-    mediaType: "audio/wav", render: "none", textSource: .none, uploadable: true),
-  SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".ogg", generatable: false, label: "Ogg audio",
-    mediaType: "audio/ogg", render: "none", textSource: .none, uploadable: true),
-  SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".webm", generatable: false,
-    label: "WebM audio", mediaType: "audio/webm", render: "none", textSource: .none,
+    anchoring: "media-fragment", authorable: false, extension: ".avi", generatable: false,
+    label: "AVI video", mediaType: "video/x-msvideo", render: "video", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".aac", generatable: false, label: "AAC audio",
-    mediaType: "audio/aac", render: "none", textSource: .none, uploadable: true),
-  SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".flac", generatable: false,
-    label: "FLAC audio", mediaType: "audio/flac", render: "none", textSource: .none,
+    anchoring: "media-fragment", authorable: false, extension: ".mp3", generatable: false,
+    label: "MP3 audio", mediaType: "audio/mpeg", render: "audio", textSource: .none,
     uploadable: true),
+  SpecMediaTypesItem(
+    anchoring: "media-fragment", authorable: false, extension: ".wav", generatable: false,
+    label: "WAV audio", mediaType: "audio/wav", render: "audio", textSource: .none, uploadable: true
+  ),
+  SpecMediaTypesItem(
+    anchoring: "media-fragment", authorable: false, extension: ".ogg", generatable: false,
+    label: "Ogg audio", mediaType: "audio/ogg", render: "audio", textSource: .none, uploadable: true
+  ),
+  SpecMediaTypesItem(
+    anchoring: "media-fragment", authorable: false, extension: ".webm", generatable: false,
+    label: "WebM audio", mediaType: "audio/webm", render: "audio", textSource: .none,
+    uploadable: true),
+  SpecMediaTypesItem(
+    anchoring: "media-fragment", authorable: false, extension: ".aac", generatable: false,
+    label: "AAC audio", mediaType: "audio/aac", render: "audio", textSource: .none, uploadable: true
+  ),
+  SpecMediaTypesItem(
+    anchoring: "media-fragment", authorable: false, extension: ".flac", generatable: false,
+    label: "FLAC audio", mediaType: "audio/flac", render: "audio", textSource: .none,
+    uploadable: true),
+  SpecMediaTypesItem(
+    anchoring: "media-fragment", authorable: false, extension: ".m4a", generatable: false,
+    label: "M4A audio", mediaType: "audio/mp4", render: "audio", textSource: .none, uploadable: true
+  ),
   SpecMediaTypesItem(
     anchoring: "none", authorable: false, extension: ".woff", generatable: false,
     label: "WOFF font", mediaType: "font/woff", render: "none", textSource: .none, uploadable: true),
@@ -31069,10 +32634,27 @@ public let cacheQueries: [SpecCacheQueriesItem] = [
   SpecCacheQueriesItem(
     asks: "gather:referenced-by-requested",
     docs:
-      "A page of the annotations elsewhere that refer to a resource, one per resource and set of filters asked for.",
+      "A page of what elsewhere refers to a resource, annotations and conversations, one per resource and set of filters asked for.",
     name: "referencedBy", per: "resource-filters",
     value: SpecCacheQueriesItemValue(
       ref: "https://xynolog.org/protocol/GetReferencedByResponse.json")),
+  SpecCacheQueriesItem(
+    asks: "browse:conversations-requested",
+    docs: "A list of the knowledge base's conversations, one per set of filters asked for.",
+    name: "conversations", per: "filters",
+    value: SpecCacheQueriesItemValue(
+      ref: "https://xynolog.org/protocol/ListConversationsResponse.json")),
+  SpecCacheQueriesItem(
+    docs: "A conversation: its turns, and the runs over it with how each stands.",
+    name: "conversation", per: "conversation", reads: "GET /conversations/{conversationId}",
+    value: SpecCacheQueriesItemValue(ref: "https://xynolog.org/protocol/Conversation.json")),
+  SpecCacheQueriesItem(
+    docs:
+      "A run of a model over a conversation, with each tool it called. No event says that it called one: whoever is running it knows, and the run is asked for again when it ends.",
+    name: "conversationRun", per: "conversation-run",
+    reads: "GET /conversations/{conversationId}/runs/{runId}",
+    value: SpecCacheQueriesItemValue(ref: "https://xynolog.org/protocol/ConversationRunDetail.json")
+  ),
   SpecCacheQueriesItem(
     asks: "browse:resources-requested",
     docs:
@@ -31184,6 +32766,8 @@ public enum Channels {
     name: "yield:representation-added", stamps: Set([]))
   public static let yieldRepresentationRemoved: ScopedChannel<StoredEventResponse> = .init(
     name: "yield:representation-removed", stamps: Set([]))
+  public static let yieldTurnAdded: Channel<StoredEventResponse> = .init(
+    name: "yield:turn-added", stamps: Set([]))
   public static let yieldCreate: Channel<YieldCreateCommand> = .init(
     name: "yield:create", stamps: Set(["_roles", "_userId"]))
   public static let yieldClonePersist: Channel<YieldClonePersistCommand> = .init(
@@ -31224,6 +32808,12 @@ public enum Channels {
     name: "yield:clone-created", stamps: Set([]))
   public static let yieldCloneCreateFailed: Channel<CommandError> = .init(
     name: "yield:clone-create-failed", stamps: Set([]))
+  public static let yieldAddTurn: Channel<YieldAddTurnCommand> = .init(
+    name: "yield:add-turn", stamps: Set(["_userId"]))
+  public static let yieldAddTurnOk: Channel<BusEmptyPayload> = .init(
+    name: "yield:add-turn-ok", stamps: Set([]))
+  public static let yieldAddTurnFailed: Channel<CommandError> = .init(
+    name: "yield:add-turn-failed", stamps: Set([]))
   public static let markAdded: ScopedChannel<EnrichedResourceEvent> = .init(
     name: "mark:added", stamps: Set([]))
   public static let markRemoved: ScopedChannel<StoredEventResponse> = .init(
@@ -31238,6 +32828,8 @@ public enum Channels {
     name: "mark:archived", stamps: Set([]))
   public static let markUnarchived: ScopedChannel<StoredEventResponse> = .init(
     name: "mark:unarchived", stamps: Set([]))
+  public static let markConversationNamed: Channel<StoredEventResponse> = .init(
+    name: "mark:conversation-named", stamps: Set([]))
   public static let markCreateRequest: Channel<MarkCreateRequest> = .init(
     name: "mark:create-request", stamps: Set([]))
   public static let markDelete: Channel<MarkDeleteCommand> = .init(
@@ -31276,6 +32868,12 @@ public enum Channels {
     name: "mark:update-entity-types-ok", stamps: Set([]))
   public static let markUpdateEntityTypesFailed: Channel<CommandError> = .init(
     name: "mark:update-entity-types-failed", stamps: Set([]))
+  public static let markNameConversation: Channel<MarkNameConversationCommand> = .init(
+    name: "mark:name-conversation", stamps: Set(["_userId"]))
+  public static let markNameConversationOk: Channel<BusEmptyPayload> = .init(
+    name: "mark:name-conversation-ok", stamps: Set([]))
+  public static let markNameConversationFailed: Channel<CommandError> = .init(
+    name: "mark:name-conversation-failed", stamps: Set([]))
   public static let markBodyUpdateFailed: Channel<CommandError> = .init(
     name: "mark:body-update-failed", stamps: Set([]))
   public static let markRequested: Channel<MarkRequestedEvent> = .init(
@@ -31432,6 +33030,12 @@ public enum Channels {
     name: "browse:directory-result", stamps: Set([]))
   public static let browseDirectoryFailed: Channel<BrowseDirectoryFailed> = .init(
     name: "browse:directory-failed", stamps: Set([]))
+  public static let browseConversationsRequested: Channel<BrowseConversationsRequest> = .init(
+    name: "browse:conversations-requested", stamps: Set([]))
+  public static let browseConversationsResult: Channel<BrowseConversationsResult> = .init(
+    name: "browse:conversations-result", stamps: Set([]))
+  public static let browseConversationsFailed: Channel<CommandError> = .init(
+    name: "browse:conversations-failed", stamps: Set([]))
   public static let browseClick: Channel<BrowseClickEvent> = .init(
     name: "browse:click", stamps: Set([]))
   public static let browseResourceOpen: Channel<BrowseResourceOpenEvent> = .init(
@@ -31529,6 +33133,38 @@ public enum Channels {
     name: "job:cancel-ok", stamps: Set([]))
   public static let jobCancelFailed: Channel<CommandError> = .init(
     name: "job:cancel-failed", stamps: Set([]))
+  public static let conversationRunStarted: Channel<StoredEventResponse> = .init(
+    name: "conversation:run-started", stamps: Set([]))
+  public static let conversationToolsCalled: Channel<StoredEventResponse> = .init(
+    name: "conversation:tools-called", stamps: Set([]))
+  public static let conversationToolReturned: Channel<StoredEventResponse> = .init(
+    name: "conversation:tool-returned", stamps: Set([]))
+  public static let conversationRunEnded: Channel<StoredEventResponse> = .init(
+    name: "conversation:run-ended", stamps: Set([]))
+  public static let conversationStartRun: Channel<ConversationStartRunCommand> = .init(
+    name: "conversation:start-run", stamps: Set(["_userId"]))
+  public static let conversationStartRunOk: Channel<BusEmptyPayload> = .init(
+    name: "conversation:start-run-ok", stamps: Set([]))
+  public static let conversationStartRunFailed: Channel<CommandError> = .init(
+    name: "conversation:start-run-failed", stamps: Set([]))
+  public static let conversationCallTools: Channel<ConversationCallToolsCommand> = .init(
+    name: "conversation:call-tools", stamps: Set(["_userId"]))
+  public static let conversationCallToolsOk: Channel<BusEmptyPayload> = .init(
+    name: "conversation:call-tools-ok", stamps: Set([]))
+  public static let conversationCallToolsFailed: Channel<CommandError> = .init(
+    name: "conversation:call-tools-failed", stamps: Set([]))
+  public static let conversationReturnTool: Channel<ConversationReturnToolCommand> = .init(
+    name: "conversation:return-tool", stamps: Set(["_userId"]))
+  public static let conversationReturnToolOk: Channel<BusEmptyPayload> = .init(
+    name: "conversation:return-tool-ok", stamps: Set([]))
+  public static let conversationReturnToolFailed: Channel<CommandError> = .init(
+    name: "conversation:return-tool-failed", stamps: Set([]))
+  public static let conversationEndRun: Channel<ConversationEndRunCommand> = .init(
+    name: "conversation:end-run", stamps: Set(["_userId"]))
+  public static let conversationEndRunOk: Channel<BusEmptyPayload> = .init(
+    name: "conversation:end-run-ok", stamps: Set([]))
+  public static let conversationEndRunFailed: Channel<CommandError> = .init(
+    name: "conversation:end-run-failed", stamps: Set([]))
   public static let weaveApplied: Channel<WeaveApplied> = .init(
     name: "weave:applied", stamps: Set([]))
   public static let smeltSettled: Channel<SmeltSettled> = .init(
@@ -31610,6 +33246,10 @@ public enum Operations {
     Operation<BrowseDirectoryRequest, BrowseDirectoryResult, BrowseDirectoryFailed> = .init(
       request: Channels.browseDirectoryRequested, result: Channels.browseDirectoryResult,
       failure: Channels.browseDirectoryFailed, replyNames: [], failureNames: ["path"])
+  public static let browseConversationsRequested:
+    Operation<BrowseConversationsRequest, BrowseConversationsResult, CommandError> = .init(
+      request: Channels.browseConversationsRequested, result: Channels.browseConversationsResult,
+      failure: Channels.browseConversationsFailed, replyNames: [], failureNames: [])
   public static let frameAddEntityType:
     Operation<FrameAddEntityTypeCommand, FrameAddOk, CommandError> = .init(
       request: Channels.frameAddEntityType, result: Channels.frameEntityTypeAddOk,
@@ -31662,6 +33302,22 @@ public enum Operations {
   public static let jobClaim: Operation<JobClaimCommand, JobClaimedResult, CommandError> = .init(
     request: Channels.jobClaim, result: Channels.jobClaimed, failure: Channels.jobClaimFailed,
     replyNames: [], failureNames: [])
+  public static let conversationStartRun:
+    Operation<ConversationStartRunCommand, BusEmptyPayload, CommandError> = .init(
+      request: Channels.conversationStartRun, result: Channels.conversationStartRunOk,
+      failure: Channels.conversationStartRunFailed, replyNames: [], failureNames: [])
+  public static let conversationCallTools:
+    Operation<ConversationCallToolsCommand, BusEmptyPayload, CommandError> = .init(
+      request: Channels.conversationCallTools, result: Channels.conversationCallToolsOk,
+      failure: Channels.conversationCallToolsFailed, replyNames: [], failureNames: [])
+  public static let conversationReturnTool:
+    Operation<ConversationReturnToolCommand, BusEmptyPayload, CommandError> = .init(
+      request: Channels.conversationReturnTool, result: Channels.conversationReturnToolOk,
+      failure: Channels.conversationReturnToolFailed, replyNames: [], failureNames: [])
+  public static let conversationEndRun:
+    Operation<ConversationEndRunCommand, BusEmptyPayload, CommandError> = .init(
+      request: Channels.conversationEndRun, result: Channels.conversationEndRunOk,
+      failure: Channels.conversationEndRunFailed, replyNames: [], failureNames: [])
   public static let markCreateRequest: Operation<MarkCreateRequest, MarkCreateOk, CommandError> =
     .init(
       request: Channels.markCreateRequest, result: Channels.markCreateOk,
@@ -31684,6 +33340,10 @@ public enum Operations {
     Operation<MarkUpdateEntityTypesCommand, BusEmptyPayload, CommandError> = .init(
       request: Channels.markUpdateEntityTypes, result: Channels.markUpdateEntityTypesOk,
       failure: Channels.markUpdateEntityTypesFailed, replyNames: [], failureNames: [])
+  public static let markNameConversation:
+    Operation<MarkNameConversationCommand, BusEmptyPayload, CommandError> = .init(
+      request: Channels.markNameConversation, result: Channels.markNameConversationOk,
+      failure: Channels.markNameConversationFailed, replyNames: [], failureNames: [])
   public static let matchSearchRequested:
     Operation<MatchSearchRequest, MatchSearchResult, MatchSearchFailed> = .init(
       request: Channels.matchSearchRequested, result: Channels.matchSearchResults,
@@ -31730,6 +33390,10 @@ public enum Operations {
     > = .init(
       request: Channels.yieldCloneTokenRequested, result: Channels.yieldCloneTokenGenerated,
       failure: Channels.yieldCloneTokenFailed, replyNames: [], failureNames: [])
+  public static let yieldAddTurn: Operation<YieldAddTurnCommand, BusEmptyPayload, CommandError> =
+    .init(
+      request: Channels.yieldAddTurn, result: Channels.yieldAddTurnOk,
+      failure: Channels.yieldAddTurnFailed, replyNames: [], failureNames: [])
   public static let limits:
     [Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError>] = [
       gatherLimitsRequested, jobLimitsRequested, matchLimitsRequested,
@@ -31857,6 +33521,18 @@ internal let wireOperations: [String: WireOperation] = [
     response: {
       try projectWire(BrowseDirectoryResult.self, $0, stamps: Channels.browseDirectoryResult.stamps)
     }),
+  "browse:conversations-requested": WireOperation(
+    result: "browse:conversations-result", resultStamps: Channels.browseConversationsResult.stamps,
+    failure: "browse:conversations-failed",
+    failureStamps: Channels.browseConversationsFailed.stamps,
+    request: {
+      try projectWire(
+        BrowseConversationsRequest.self, $0, stamps: Channels.browseConversationsRequested.stamps)
+    },
+    response: {
+      try projectWire(
+        BrowseConversationsResult.self, $0, stamps: Channels.browseConversationsResult.stamps)
+    }),
   "frame:add-entity-type": WireOperation(
     result: "frame:entity-type-add-ok", resultStamps: Channels.frameEntityTypeAddOk.stamps,
     failure: "frame:entity-type-add-failed",
@@ -31968,6 +33644,49 @@ internal let wireOperations: [String: WireOperation] = [
     failureStamps: Channels.jobClaimFailed.stamps,
     request: { try projectWire(JobClaimCommand.self, $0, stamps: Channels.jobClaim.stamps) },
     response: { try projectWire(JobClaimedResult.self, $0, stamps: Channels.jobClaimed.stamps) }),
+  "conversation:start-run": WireOperation(
+    result: "conversation:start-run-ok", resultStamps: Channels.conversationStartRunOk.stamps,
+    failure: "conversation:start-run-failed",
+    failureStamps: Channels.conversationStartRunFailed.stamps,
+    request: {
+      try projectWire(
+        ConversationStartRunCommand.self, $0, stamps: Channels.conversationStartRun.stamps)
+    },
+    response: {
+      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.conversationStartRunOk.stamps)
+    }),
+  "conversation:call-tools": WireOperation(
+    result: "conversation:call-tools-ok", resultStamps: Channels.conversationCallToolsOk.stamps,
+    failure: "conversation:call-tools-failed",
+    failureStamps: Channels.conversationCallToolsFailed.stamps,
+    request: {
+      try projectWire(
+        ConversationCallToolsCommand.self, $0, stamps: Channels.conversationCallTools.stamps)
+    },
+    response: {
+      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.conversationCallToolsOk.stamps)
+    }),
+  "conversation:return-tool": WireOperation(
+    result: "conversation:return-tool-ok", resultStamps: Channels.conversationReturnToolOk.stamps,
+    failure: "conversation:return-tool-failed",
+    failureStamps: Channels.conversationReturnToolFailed.stamps,
+    request: {
+      try projectWire(
+        ConversationReturnToolCommand.self, $0, stamps: Channels.conversationReturnTool.stamps)
+    },
+    response: {
+      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.conversationReturnToolOk.stamps)
+    }),
+  "conversation:end-run": WireOperation(
+    result: "conversation:end-run-ok", resultStamps: Channels.conversationEndRunOk.stamps,
+    failure: "conversation:end-run-failed", failureStamps: Channels.conversationEndRunFailed.stamps,
+    request: {
+      try projectWire(
+        ConversationEndRunCommand.self, $0, stamps: Channels.conversationEndRun.stamps)
+    },
+    response: {
+      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.conversationEndRunOk.stamps)
+    }),
   "mark:create-request": WireOperation(
     result: "mark:create-ok", resultStamps: Channels.markCreateOk.stamps,
     failure: "mark:create-failed", failureStamps: Channels.markCreateFailed.stamps,
@@ -32007,6 +33726,17 @@ internal let wireOperations: [String: WireOperation] = [
     },
     response: {
       try projectWire(BusEmptyPayload.self, $0, stamps: Channels.markUpdateEntityTypesOk.stamps)
+    }),
+  "mark:name-conversation": WireOperation(
+    result: "mark:name-conversation-ok", resultStamps: Channels.markNameConversationOk.stamps,
+    failure: "mark:name-conversation-failed",
+    failureStamps: Channels.markNameConversationFailed.stamps,
+    request: {
+      try projectWire(
+        MarkNameConversationCommand.self, $0, stamps: Channels.markNameConversation.stamps)
+    },
+    response: {
+      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.markNameConversationOk.stamps)
     }),
   "match:search-requested": WireOperation(
     result: "match:search-results", resultStamps: Channels.matchSearchResults.stamps,
@@ -32106,19 +33836,30 @@ internal let wireOperations: [String: WireOperation] = [
         ResponseEnvelope<CloneResourceWithTokenResponse>.self, $0,
         stamps: Channels.yieldCloneTokenGenerated.stamps)
     }),
+  "yield:add-turn": WireOperation(
+    result: "yield:add-turn-ok", resultStamps: Channels.yieldAddTurnOk.stamps,
+    failure: "yield:add-turn-failed", failureStamps: Channels.yieldAddTurnFailed.stamps,
+    request: {
+      try projectWire(YieldAddTurnCommand.self, $0, stamps: Channels.yieldAddTurn.stamps)
+    },
+    response: { try projectWire(BusEmptyPayload.self, $0, stamps: Channels.yieldAddTurnOk.stamps) }),
 ]
 /// The global channels a full client's transport is given: every channel delivered to everyone, and every operation's reply channels.
 public let bridgedChannels = [
   "beckon:focus", "beckon:sparkle", "bind:body-update-failed", "bind:body-updated",
   "browse:annotation-failed", "browse:annotation-history-failed",
   "browse:annotation-history-result", "browse:annotation-result", "browse:click",
-  "browse:directory-failed", "browse:directory-result", "browse:engines-failed",
-  "browse:engines-result", "browse:entity-types-failed", "browse:entity-types-result",
-  "browse:events-failed", "browse:events-result", "browse:kb-failed", "browse:kb-result",
-  "browse:profiles-failed", "browse:profiles-result", "browse:resource-failed",
-  "browse:resource-open", "browse:resource-result", "browse:resource-viewed",
-  "browse:resources-failed", "browse:resources-result", "browse:tag-schemas-failed",
-  "browse:tag-schemas-result", "bus:resume-gap", "frame:entity-type-add-failed",
+  "browse:conversations-failed", "browse:conversations-result", "browse:directory-failed",
+  "browse:directory-result", "browse:engines-failed", "browse:engines-result",
+  "browse:entity-types-failed", "browse:entity-types-result", "browse:events-failed",
+  "browse:events-result", "browse:kb-failed", "browse:kb-result", "browse:profiles-failed",
+  "browse:profiles-result", "browse:resource-failed", "browse:resource-open",
+  "browse:resource-result", "browse:resource-viewed", "browse:resources-failed",
+  "browse:resources-result", "browse:tag-schemas-failed", "browse:tag-schemas-result",
+  "bus:resume-gap", "conversation:call-tools-failed", "conversation:call-tools-ok",
+  "conversation:end-run-failed", "conversation:end-run-ok", "conversation:return-tool-failed",
+  "conversation:return-tool-ok", "conversation:run-ended", "conversation:run-started",
+  "conversation:start-run-failed", "conversation:start-run-ok", "frame:entity-type-add-failed",
   "frame:entity-type-add-ok", "frame:entity-type-added", "frame:tag-schema-add-failed",
   "frame:tag-schema-add-ok", "frame:tag-schema-added", "gather:complete", "gather:failed",
   "gather:limits-failed", "gather:limits-result", "gather:referenced-by-failed",
@@ -32128,16 +33869,18 @@ public let bridgedChannels = [
   "job:create-failed", "job:created", "job:fail", "job:limits-failed", "job:limits-result",
   "job:list-failed", "job:list-result", "job:report-progress", "job:status-failed",
   "job:status-result", "mark:archive-failed", "mark:archive-ok", "mark:commit-failed",
-  "mark:commit-ok", "mark:create-failed", "mark:create-ok", "mark:delete-failed", "mark:delete-ok",
-  "mark:unarchive-failed", "mark:unarchive-ok", "mark:update-entity-types-failed",
-  "mark:update-entity-types-ok", "match:limits-failed", "match:limits-result",
-  "match:resources-failed", "match:resources-result", "match:search-failed", "match:search-results",
-  "session:joined", "session:left", "smelt:rebuild-anchors-failed", "smelt:rebuild-anchors-ok",
-  "smelt:settled", "weave:rebuild-failed", "weave:rebuild-ok", "yield:clone-create-failed",
-  "yield:clone-created", "yield:clone-persist-failed", "yield:clone-persist-ok",
-  "yield:clone-resource-failed", "yield:clone-resource-result", "yield:clone-token-failed",
-  "yield:clone-token-generated", "yield:cloned", "yield:create-failed", "yield:create-ok",
-  "yield:created", "yield:moved", "yield:update-failed", "yield:update-ok", "yield:updated",
+  "mark:commit-ok", "mark:conversation-named", "mark:create-failed", "mark:create-ok",
+  "mark:delete-failed", "mark:delete-ok", "mark:name-conversation-failed",
+  "mark:name-conversation-ok", "mark:unarchive-failed", "mark:unarchive-ok",
+  "mark:update-entity-types-failed", "mark:update-entity-types-ok", "match:limits-failed",
+  "match:limits-result", "match:resources-failed", "match:resources-result", "match:search-failed",
+  "match:search-results", "session:joined", "session:left", "smelt:rebuild-anchors-failed",
+  "smelt:rebuild-anchors-ok", "smelt:settled", "weave:rebuild-failed", "weave:rebuild-ok",
+  "yield:add-turn-failed", "yield:add-turn-ok", "yield:clone-create-failed", "yield:clone-created",
+  "yield:clone-persist-failed", "yield:clone-persist-ok", "yield:clone-resource-failed",
+  "yield:clone-resource-result", "yield:clone-token-failed", "yield:clone-token-generated",
+  "yield:cloned", "yield:create-failed", "yield:create-ok", "yield:created", "yield:moved",
+  "yield:turn-added", "yield:update-failed", "yield:update-ok", "yield:updated",
 ]
 /// The channels delivered to a transport for each resource whose scope it holds, as the registry orders them.
 public let resourceScopedChannels = [
@@ -32147,10 +33890,12 @@ public let resourceScopedChannels = [
 ]
 public let persistedEventTypes = [
   "yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added",
-  "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated",
-  "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived",
-  "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started",
-  "job:assigned", "job:completed", "job:failed", "job:cancelled",
+  "yield:representation-removed", "yield:turn-added", "mark:added", "mark:removed",
+  "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived",
+  "mark:unarchived", "mark:conversation-named", "frame:entity-type-added", "frame:tag-schema-added",
+  "principal:profiled", "job:started", "job:assigned", "job:completed", "job:failed",
+  "job:cancelled", "conversation:run-started", "conversation:tools-called",
+  "conversation:tool-returned", "conversation:run-ended",
 ]
 /// Each event of the record, by its type, and the component schema of the payload it carries.
 public let persistedEventPayloads: [String: String] = [
@@ -32160,6 +33905,7 @@ public let persistedEventPayloads: [String: String] = [
   "yield:moved": "ResourceMovedPayload",
   "yield:representation-added": "RepresentationAddedPayload",
   "yield:representation-removed": "RepresentationRemovedPayload",
+  "yield:turn-added": "TurnAddedPayload",
   "mark:added": "AnnotationAddedPayload",
   "mark:removed": "AnnotationRemovedPayload",
   "mark:body-updated": "AnnotationBodyUpdatedPayload",
@@ -32167,6 +33913,7 @@ public let persistedEventPayloads: [String: String] = [
   "mark:entity-tag-removed": "EntityTagChangedPayload",
   "mark:archived": "ResourceArchivedPayload",
   "mark:unarchived": "ResourceUnarchivedPayload",
+  "mark:conversation-named": "ConversationNamedPayload",
   "frame:entity-type-added": "EntityTypeAddedPayload",
   "frame:tag-schema-added": "TagSchemaAddedPayload",
   "principal:profiled": "PrincipalProfiledPayload",
@@ -32175,6 +33922,10 @@ public let persistedEventPayloads: [String: String] = [
   "job:completed": "JobCompletedPayload",
   "job:failed": "JobFailedPayload",
   "job:cancelled": "JobCancelledPayload",
+  "conversation:run-started": "RunStartedPayload",
+  "conversation:tools-called": "ToolsCalledPayload",
+  "conversation:tool-returned": "ToolReturnedPayload",
+  "conversation:run-ended": "RunEndedPayload",
 ]
 /// Each channel, by its name, and the component schema the gateway validates a payload emitted on it against: nil where it validates none.
 public let channelSchemas: [String: String?] = [
@@ -32184,6 +33935,7 @@ public let channelSchemas: [String: String?] = [
   "yield:moved": nil,
   "yield:representation-added": nil,
   "yield:representation-removed": nil,
+  "yield:turn-added": nil,
   "yield:create": "YieldCreateCommand",
   "yield:clone-persist": "YieldClonePersistCommand",
   "yield:update": "YieldUpdateCommand",
@@ -32203,6 +33955,9 @@ public let channelSchemas: [String: String?] = [
   "yield:clone-resource-failed": nil,
   "yield:clone-created": "YieldCloneCreated",
   "yield:clone-create-failed": nil,
+  "yield:add-turn": "YieldAddTurnCommand",
+  "yield:add-turn-ok": nil,
+  "yield:add-turn-failed": "CommandError",
   "mark:added": nil,
   "mark:removed": nil,
   "mark:body-updated": nil,
@@ -32212,6 +33967,7 @@ public let channelSchemas: [String: String?] = [
   "frame:tag-schema-added": nil,
   "mark:archived": nil,
   "mark:unarchived": nil,
+  "mark:conversation-named": nil,
   "mark:create-request": "MarkCreateRequest",
   "mark:delete": "MarkDeleteCommand",
   "mark:update-body": "MarkUpdateBodyCommand",
@@ -32233,6 +33989,9 @@ public let channelSchemas: [String: String?] = [
   "mark:unarchive-failed": "CommandError",
   "mark:update-entity-types-ok": nil,
   "mark:update-entity-types-failed": "CommandError",
+  "mark:name-conversation": "MarkNameConversationCommand",
+  "mark:name-conversation-ok": nil,
+  "mark:name-conversation-failed": "CommandError",
   "mark:body-update-failed": "CommandError",
   "frame:entity-type-add-ok": "FrameAddOk",
   "frame:entity-type-add-failed": "CommandError",
@@ -32307,6 +34066,9 @@ public let channelSchemas: [String: String?] = [
   "browse:directory-requested": "BrowseDirectoryRequest",
   "browse:directory-result": "BrowseDirectoryResult",
   "browse:directory-failed": nil,
+  "browse:conversations-requested": "BrowseConversationsRequest",
+  "browse:conversations-result": "BrowseConversationsResult",
+  "browse:conversations-failed": "CommandError",
   "browse:click": "BrowseClickEvent",
   "browse:resource-open": "BrowseResourceOpenEvent",
   "browse:resource-viewed": "BrowseResourceViewedEvent",
@@ -32356,6 +34118,22 @@ public let channelSchemas: [String: String?] = [
   "job:claim-failed": nil,
   "job:cancel-ok": nil,
   "job:cancel-failed": "CommandError",
+  "conversation:run-started": nil,
+  "conversation:tools-called": nil,
+  "conversation:tool-returned": nil,
+  "conversation:run-ended": nil,
+  "conversation:start-run": "ConversationStartRunCommand",
+  "conversation:start-run-ok": nil,
+  "conversation:start-run-failed": "CommandError",
+  "conversation:call-tools": "ConversationCallToolsCommand",
+  "conversation:call-tools-ok": nil,
+  "conversation:call-tools-failed": "CommandError",
+  "conversation:return-tool": "ConversationReturnToolCommand",
+  "conversation:return-tool-ok": nil,
+  "conversation:return-tool-failed": "CommandError",
+  "conversation:end-run": "ConversationEndRunCommand",
+  "conversation:end-run-ok": nil,
+  "conversation:end-run-failed": "CommandError",
   "settings:theme-changed": "SettingsThemeChangedEvent",
   "settings:line-numbers-toggled": nil,
   "settings:locale-changed": "SettingsLocaleChangedEvent",
@@ -32551,6 +34329,20 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["AnnotationId"] = Shape(
     kinds: [.string],
     pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
+  shapes["AnnotationReference"] = Shape(
+    kinds: [.object], required: ["kind", "id", "target"],
+    members: [
+      "id": Shape(ref: "AnnotationId"),
+      "kind": Shape(kinds: [.string], enumeration: [.string("annotation")]),
+      "resourceName": Shape(kinds: [.string], minLength: 1),
+      "target": Shape(
+        kinds: [.object], required: ["source", "selector"],
+        members: [
+          "selector": Shape(
+            kinds: [.object], required: ["exact"], members: ["exact": Shape(kinds: [.string])]),
+          "source": Shape(ref: "ResourceId"),
+        ]),
+    ])
   shapes["AnnotationRemovedPayload"] = Shape(
     kinds: [.object], required: ["annotationId"],
     members: ["annotationId": Shape(ref: "AnnotationId")])
@@ -32908,6 +34700,23 @@ internal let requiredSchemas: [String: Shape] = {
                     ]
                   ], min: 0, max: nil)),
             ],
+            [
+              .step(Step(of: [99...99], min: 1, max: 1)),
+              .step(Step(of: [111...111], min: 1, max: 1)),
+              .step(Step(of: [110...110], min: 1, max: 1)),
+              .step(Step(of: [118...118], min: 1, max: 1)),
+              .step(Step(of: [101...101], min: 1, max: 1)),
+              .step(Step(of: [114...114], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+              .step(Step(of: [97...97], min: 1, max: 1)),
+              .step(Step(of: [116...116], min: 1, max: 1)),
+              .step(Step(of: [105...105], min: 1, max: 1)),
+              .step(Step(of: [111...111], min: 1, max: 1)),
+              .step(Step(of: [110...110], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+              .step(Step(of: [47...47], min: 1, max: 1)),
+              .step(Step(of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 128)),
+            ],
           ], min: 1, max: 1))
     ])
   shapes["ArchivistStreamsResponse"] = Shape(
@@ -33074,6 +34883,17 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["BrowseClickEvent"] = Shape(
     kinds: [.object], required: ["annotationId"],
     members: ["anchorRect": Shape(ref: "AnchorRect"), "annotationId": Shape(ref: "AnnotationId")])
+  shapes["BrowseConversationsRequest"] = Shape(
+    kinds: [.object],
+    members: [
+      "conversationIds": Shape(
+        kinds: [.array], minItems: 1, maxItems: 200, items: Shape(ref: "ConversationId")),
+      "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+    ])
+  shapes["BrowseConversationsResult"] = Shape(
+    kinds: [.object], required: ["response"],
+    members: ["response": Shape(ref: "ListConversationsResponse")])
   shapes["BrowseDirectoryFailed"] = Shape(
     kinds: [.object],
     allOf: [
@@ -33180,6 +35000,7 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "archived": Shape(kinds: [.boolean]), "entityType": Shape(kinds: [.string]),
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "madeForConversation": Shape(kinds: [.boolean]),
       "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
   shapes["BrowseResourcesResult"] = Shape(
@@ -33273,6 +35094,9 @@ internal let requiredSchemas: [String: Shape] = {
     ], closed: ["clientId", "global", "pendingReplies", "scoped"])
   shapes["CacheStatus"] = Shape(
     kinds: [.string], enumeration: [.string("pending"), .string("ready"), .string("failed")])
+  shapes["CallId"] = Shape(
+    kinds: [.string],
+    pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
   shapes["Cancelled"] = Shape(
     kinds: [.object], required: ["requestId"],
     members: ["reason": Shape(kinds: [.string]), "requestId": Shape(ref: "RequestId")],
@@ -33290,7 +35114,7 @@ internal let requiredSchemas: [String: Shape] = {
     enumeration: [
       .string("yield:created"), .string("yield:cloned"), .string("yield:updated"),
       .string("yield:moved"), .string("yield:representation-added"),
-      .string("yield:representation-removed"), .string("yield:create"),
+      .string("yield:representation-removed"), .string("yield:turn-added"), .string("yield:create"),
       .string("yield:clone-persist"), .string("yield:update"), .string("yield:clone"),
       .string("yield:clone-token-requested"), .string("yield:clone-resource-requested"),
       .string("yield:clone-create"), .string("yield:create-ok"), .string("yield:create-failed"),
@@ -33298,9 +35122,11 @@ internal let requiredSchemas: [String: Shape] = {
       .string("yield:update-ok"), .string("yield:update-failed"),
       .string("yield:clone-token-generated"), .string("yield:clone-token-failed"),
       .string("yield:clone-resource-result"), .string("yield:clone-resource-failed"),
-      .string("yield:clone-created"), .string("yield:clone-create-failed"), .string("mark:added"),
-      .string("mark:removed"), .string("mark:body-updated"), .string("mark:entity-tag-added"),
-      .string("mark:entity-tag-removed"), .string("mark:archived"), .string("mark:unarchived"),
+      .string("yield:clone-created"), .string("yield:clone-create-failed"),
+      .string("yield:add-turn"), .string("yield:add-turn-ok"), .string("yield:add-turn-failed"),
+      .string("mark:added"), .string("mark:removed"), .string("mark:body-updated"),
+      .string("mark:entity-tag-added"), .string("mark:entity-tag-removed"),
+      .string("mark:archived"), .string("mark:unarchived"), .string("mark:conversation-named"),
       .string("mark:create-request"), .string("mark:delete"), .string("mark:update-body"),
       .string("mark:archive"), .string("mark:unarchive"), .string("mark:update-entity-types"),
       .string("mark:create-ok"), .string("mark:create-failed"), .string("mark:commit"),
@@ -33308,15 +35134,16 @@ internal let requiredSchemas: [String: Shape] = {
       .string("mark:delete-failed"), .string("mark:archive-ok"), .string("mark:archive-failed"),
       .string("mark:unarchive-ok"), .string("mark:unarchive-failed"),
       .string("mark:update-entity-types-ok"), .string("mark:update-entity-types-failed"),
-      .string("mark:body-update-failed"), .string("mark:requested"), .string("mark:submit"),
-      .string("mark:delegate-timeout"), .string("mark:create-error"), .string("mark:delete-error"),
-      .string("bind:body-error"), .string("frame:entity-type-added"),
-      .string("frame:tag-schema-added"), .string("frame:add-entity-type"),
-      .string("frame:add-tag-schema"), .string("frame:entity-type-add-ok"),
-      .string("frame:entity-type-add-failed"), .string("frame:tag-schema-add-ok"),
-      .string("frame:tag-schema-add-failed"), .string("principal:profiled"),
-      .string("principal:profile"), .string("bind:initiate"), .string("bind:update-body"),
-      .string("bind:body-updated"), .string("bind:body-update-failed"),
+      .string("mark:name-conversation"), .string("mark:name-conversation-ok"),
+      .string("mark:name-conversation-failed"), .string("mark:body-update-failed"),
+      .string("mark:requested"), .string("mark:submit"), .string("mark:delegate-timeout"),
+      .string("mark:create-error"), .string("mark:delete-error"), .string("bind:body-error"),
+      .string("frame:entity-type-added"), .string("frame:tag-schema-added"),
+      .string("frame:add-entity-type"), .string("frame:add-tag-schema"),
+      .string("frame:entity-type-add-ok"), .string("frame:entity-type-add-failed"),
+      .string("frame:tag-schema-add-ok"), .string("frame:tag-schema-add-failed"),
+      .string("principal:profiled"), .string("principal:profile"), .string("bind:initiate"),
+      .string("bind:update-body"), .string("bind:body-updated"), .string("bind:body-update-failed"),
       .string("match:search-requested"), .string("match:search-results"),
       .string("match:search-failed"), .string("match:resources-requested"),
       .string("match:resources-result"), .string("match:resources-failed"),
@@ -33344,29 +35171,39 @@ internal let requiredSchemas: [String: Shape] = {
       .string("browse:profiles-result"), .string("browse:profiles-failed"),
       .string("browse:kb-requested"), .string("browse:kb-result"), .string("browse:kb-failed"),
       .string("browse:directory-requested"), .string("browse:directory-result"),
-      .string("browse:directory-failed"), .string("browse:click"), .string("browse:resource-open"),
-      .string("browse:resource-viewed"), .string("browse:entity-type-clicked"),
-      .string("panel:toggle"), .string("panel:open"), .string("panel:close"),
-      .string("shell:sidebar-toggle"), .string("tabs:close"), .string("tabs:reorder"),
-      .string("nav:link-clicked"), .string("nav:push"), .string("nav:external"),
-      .string("beckon:hover"), .string("beckon:focus"), .string("beckon:sparkle"),
-      .string("job:started"), .string("job:assigned"), .string("job:completed"),
-      .string("job:failed"), .string("job:cancelled"), .string("job:start"), .string("job:assign"),
-      .string("job:report-progress"), .string("job:complete"), .string("job:fail"),
-      .string("job:checkpoint"), .string("job:queued"), .string("job:cancel-requested"),
-      .string("job:cancel"), .string("job:conclude"), .string("job:announce"),
-      .string("job:limits-requested"), .string("job:limits-result"), .string("job:limits-failed"),
-      .string("job:status-requested"), .string("job:list-requested"), .string("job:create"),
-      .string("job:claim"), .string("job:status-result"), .string("job:status-failed"),
-      .string("job:list-result"), .string("job:list-failed"), .string("job:created"),
-      .string("job:create-failed"), .string("job:claimed"), .string("job:claim-failed"),
-      .string("job:cancel-ok"), .string("job:cancel-failed"), .string("weave:applied"),
-      .string("smelt:settled"), .string("weave:rebuild"), .string("weave:rebuild-ok"),
-      .string("weave:rebuild-failed"), .string("smelt:rebuild-anchors"),
-      .string("smelt:rebuild-anchors-ok"), .string("smelt:rebuild-anchors-failed"),
-      .string("settings:theme-changed"), .string("settings:line-numbers-toggled"),
-      .string("settings:locale-changed"), .string("settings:hover-delay-changed"),
-      .string("bus:resume-gap"), .string("session:joined"), .string("session:left"),
+      .string("browse:directory-failed"), .string("browse:conversations-requested"),
+      .string("browse:conversations-result"), .string("browse:conversations-failed"),
+      .string("browse:click"), .string("browse:resource-open"), .string("browse:resource-viewed"),
+      .string("browse:entity-type-clicked"), .string("panel:toggle"), .string("panel:open"),
+      .string("panel:close"), .string("shell:sidebar-toggle"), .string("tabs:close"),
+      .string("tabs:reorder"), .string("nav:link-clicked"), .string("nav:push"),
+      .string("nav:external"), .string("beckon:hover"), .string("beckon:focus"),
+      .string("beckon:sparkle"), .string("job:started"), .string("job:assigned"),
+      .string("job:completed"), .string("job:failed"), .string("job:cancelled"),
+      .string("job:start"), .string("job:assign"), .string("job:report-progress"),
+      .string("job:complete"), .string("job:fail"), .string("job:checkpoint"),
+      .string("job:queued"), .string("job:cancel-requested"), .string("job:cancel"),
+      .string("job:conclude"), .string("job:announce"), .string("job:limits-requested"),
+      .string("job:limits-result"), .string("job:limits-failed"), .string("job:status-requested"),
+      .string("job:list-requested"), .string("job:create"), .string("job:claim"),
+      .string("job:status-result"), .string("job:status-failed"), .string("job:list-result"),
+      .string("job:list-failed"), .string("job:created"), .string("job:create-failed"),
+      .string("job:claimed"), .string("job:claim-failed"), .string("job:cancel-ok"),
+      .string("job:cancel-failed"), .string("conversation:run-started"),
+      .string("conversation:tools-called"), .string("conversation:tool-returned"),
+      .string("conversation:run-ended"), .string("conversation:start-run"),
+      .string("conversation:start-run-ok"), .string("conversation:start-run-failed"),
+      .string("conversation:call-tools"), .string("conversation:call-tools-ok"),
+      .string("conversation:call-tools-failed"), .string("conversation:return-tool"),
+      .string("conversation:return-tool-ok"), .string("conversation:return-tool-failed"),
+      .string("conversation:end-run"), .string("conversation:end-run-ok"),
+      .string("conversation:end-run-failed"), .string("weave:applied"), .string("smelt:settled"),
+      .string("weave:rebuild"), .string("weave:rebuild-ok"), .string("weave:rebuild-failed"),
+      .string("smelt:rebuild-anchors"), .string("smelt:rebuild-anchors-ok"),
+      .string("smelt:rebuild-anchors-failed"), .string("settings:theme-changed"),
+      .string("settings:line-numbers-toggled"), .string("settings:locale-changed"),
+      .string("settings:hover-delay-changed"), .string("bus:resume-gap"), .string("session:joined"),
+      .string("session:left"),
     ])
   shapes["ClaimOptions"] = Shape(
     kinds: [.object], required: ["accepts"],
@@ -33726,7 +35563,8 @@ internal let requiredSchemas: [String: Shape] = {
                   kinds: [.string],
                   enumeration: [
                     .string("resource"), .string("annotation"), .string("filters"),
-                    .string("resource-filters"),
+                    .string("resource-filters"), .string("conversation"),
+                    .string("conversation-run"),
                   ]), "persisted": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
                 "value": Shape(
                   kinds: [.object], required: ["$ref"],
@@ -33814,7 +35652,8 @@ internal let requiredSchemas: [String: Shape] = {
                   kinds: [.string],
                   enumeration: [
                     .string("resource"), .string("annotation"), .string("filters"),
-                    .string("resource-filters"),
+                    .string("resource-filters"), .string("conversation"),
+                    .string("conversation-run"),
                   ]), "persisted": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
                 "reads": Shape(
                   kinds: [.string],
@@ -33940,6 +35779,21 @@ internal let requiredSchemas: [String: Shape] = {
                               ]
                             ], min: 0, max: nil)),
                       ]),
+                    "conversation": Shape(
+                      kinds: [.string],
+                      pattern: [
+                        .step(Step(of: [97...122], min: 1, max: 1)),
+                        .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                        .group(
+                          Group(
+                            either: [
+                              [
+                                .step(Step(of: [46...46], min: 1, max: 1)),
+                                .step(Step(of: [97...122], min: 1, max: 1)),
+                                .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                              ]
+                            ], min: 0, max: nil)),
+                      ]),
                     "resource": Shape(
                       kinds: [.string],
                       pattern: [
@@ -33955,7 +35809,22 @@ internal let requiredSchemas: [String: Shape] = {
                               ]
                             ], min: 0, max: nil)),
                       ]),
-                  ], closed: ["annotation", "resource"]),
+                    "run": Shape(
+                      kinds: [.string],
+                      pattern: [
+                        .step(Step(of: [97...122], min: 1, max: 1)),
+                        .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                        .group(
+                          Group(
+                            either: [
+                              [
+                                .step(Step(of: [46...46], min: 1, max: 1)),
+                                .step(Step(of: [97...122], min: 1, max: 1)),
+                                .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                              ]
+                            ], min: 0, max: nil)),
+                      ]),
+                  ], closed: ["annotation", "conversation", "resource", "run"]),
                 "on": Shape(
                   kinds: [.string],
                   pattern: [
@@ -34532,10 +36401,10 @@ internal let requiredSchemas: [String: Shape] = {
             enumeration: [
               .string("listen"), .string("emit"), .string("record"), .string("content"),
               .string("description"), .string("annotations"), .string("anchored-text"),
-              .string("uploaded"), .string("added"), .string("refuse"), .string("unanswered"),
-              .string("answer-lost"), .string("hold"), .string("release"), .string("rechunk"),
-              .string("carry"), .string("cut"), .string("down"), .string("up"),
-              .string("archivist"),
+              .string("conversation"), .string("conversation-run"), .string("uploaded"),
+              .string("added"), .string("refuse"), .string("unanswered"), .string("answer-lost"),
+              .string("hold"), .string("release"), .string("rechunk"), .string("carry"),
+              .string("cut"), .string("down"), .string("up"), .string("archivist"),
             ]),
           "turnedAway": Shape(
             kinds: [.object, .string],
@@ -34581,7 +36450,7 @@ internal let requiredSchemas: [String: Shape] = {
           "observe": Shape(
             kinds: [.object], required: ["query"],
             members: ["query": Shape(kinds: [.string], minLength: 1)],
-            closed: ["annotation", "filters", "query", "resource", "search"]),
+            closed: ["annotation", "conversation", "filters", "query", "resource", "run", "search"]),
         ], closed: ["as", "observe"]),
       Shape(
         kinds: [.object], required: ["leave"],
@@ -34839,6 +36708,105 @@ internal let requiredSchemas: [String: Shape] = {
     ], closed: ["$comment", "codes"])
   shapes["ControlSender"] = Shape(
     kinds: [.string], enumeration: [.string("client"), .string("launcher")])
+  shapes["Conversation"] = Shape(
+    kinds: [.object], required: ["conversationId", "title", "turns", "runs"],
+    members: [
+      "conversationId": Shape(ref: "ConversationId"), "name": Shape(kinds: [.string], minLength: 1),
+      "runs": Shape(kinds: [.array], items: Shape(ref: "ConversationRun")),
+      "title": Shape(kinds: [.string]),
+      "turns": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "ConversationTurn")),
+    ], closed: ["conversationId", "name", "runs", "title", "turns"])
+  shapes["ConversationCallToolsCommand"] = Shape(
+    kinds: [.object], required: ["conversationId", "runId", "calls"],
+    members: [
+      "_userId": Shape(ref: "UserId"),
+      "calls": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "ToolCall")),
+      "conversationId": Shape(ref: "ConversationId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "runId": Shape(ref: "RunId"), "said": Shape(kinds: [.string], minLength: 1),
+    ])
+  shapes["ConversationEndRunCommand"] = Shape(
+    kinds: [.object], required: ["conversationId", "runId", "outcome"],
+    members: [
+      "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "outcome": Shape(ref: "RunEnd"), "reason": Shape(kinds: [.string], minLength: 1),
+      "runId": Shape(ref: "RunId"),
+    ])
+  shapes["ConversationId"] = Shape(
+    kinds: [.string],
+    pattern: [.step(Step(of: [45...45, 48...57, 95...95, 97...122], min: 1, max: 128))])
+  shapes["ConversationNamedPayload"] = Shape(
+    kinds: [.object], required: ["conversationId", "name"],
+    members: [
+      "conversationId": Shape(ref: "ConversationId"), "name": Shape(kinds: [.string], minLength: 1),
+    ])
+  shapes["ConversationReference"] = Shape(
+    kinds: [.object], required: ["kind", "conversationId"],
+    members: [
+      "conversationId": Shape(ref: "ConversationId"),
+      "kind": Shape(kinds: [.string], enumeration: [.string("conversation")]),
+      "title": Shape(kinds: [.string], minLength: 1),
+    ])
+  shapes["ConversationReturnToolCommand"] = Shape(
+    kinds: [.object], required: ["conversationId", "runId", "callId", "outcome", "told"],
+    members: [
+      "_userId": Shape(ref: "UserId"), "callId": Shape(ref: "CallId"),
+      "conversationId": Shape(ref: "ConversationId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "outcome": Shape(ref: "ToolCallOutcome"), "runId": Shape(ref: "RunId"),
+      "told": Shape(kinds: [.string]),
+    ])
+  shapes["ConversationRun"] = Shape(
+    kinds: [.object],
+    required: ["runId", "answersTurnId", "given", "shownFromTurnId", "by", "started", "state"],
+    members: [
+      "answersTurnId": Shape(ref: "TurnId"), "by": Shape(ref: "Agent"),
+      "callsShownFromTurnId": Shape(ref: "TurnId"), "ended": Shape(kinds: [.string]),
+      "given": Shape(kinds: [.array], items: Shape(ref: "ResourceAtChecksum")),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "reason": Shape(kinds: [.string], minLength: 1), "runId": Shape(ref: "RunId"),
+      "shownFromTurnId": Shape(ref: "TurnId"), "started": Shape(kinds: [.string]),
+      "state": Shape(ref: "ConversationRunState"),
+    ],
+    closed: [
+      "answersTurnId", "by", "callsShownFromTurnId", "ended", "given", "instrument", "reason",
+      "runId", "shownFromTurnId", "started", "state",
+    ])
+  shapes["ConversationRunDetail"] = Shape(
+    kinds: [.object], required: ["conversationId", "run", "steps"],
+    members: [
+      "conversationId": Shape(ref: "ConversationId"), "run": Shape(ref: "ConversationRun"),
+      "steps": Shape(kinds: [.array], items: Shape(ref: "ToolCallsMade")),
+    ], closed: ["conversationId", "run", "steps"])
+  shapes["ConversationRunState"] = Shape(
+    kinds: [.string],
+    enumeration: [.string("open"), .string("answered"), .string("failed"), .string("stopped")])
+  shapes["ConversationStartRunCommand"] = Shape(
+    kinds: [.object],
+    required: ["conversationId", "runId", "answersTurnId", "givenResourceIds", "shownFromTurnId"],
+    members: [
+      "_userId": Shape(ref: "UserId"), "answersTurnId": Shape(ref: "TurnId"),
+      "callsShownFromTurnId": Shape(ref: "TurnId"), "conversationId": Shape(ref: "ConversationId"),
+      "givenResourceIds": Shape(kinds: [.array], items: Shape(ref: "ResourceId")),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "runId": Shape(ref: "RunId"), "shownFromTurnId": Shape(ref: "TurnId"),
+    ])
+  shapes["ConversationSummary"] = Shape(
+    kinds: [.object], required: ["conversationId", "title", "began", "lastAddedTo", "writers"],
+    members: [
+      "began": Shape(kinds: [.string]), "conversationId": Shape(ref: "ConversationId"),
+      "lastAddedTo": Shape(kinds: [.string]), "title": Shape(kinds: [.string]),
+      "writers": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Agent")),
+    ], closed: ["began", "conversationId", "lastAddedTo", "title", "writers"])
+  shapes["ConversationTurn"] = Shape(
+    kinds: [.object], required: ["turnId", "message", "by", "added"],
+    members: [
+      "added": Shape(kinds: [.string]), "by": Shape(ref: "Agent"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "message": Shape(ref: "ResourceAtChecksum"), "priorTurnId": Shape(ref: "TurnId"),
+      "runId": Shape(ref: "RunId"), "turnId": Shape(ref: "TurnId"),
+    ], closed: ["added", "by", "instrument", "message", "priorTurnId", "runId", "turnId"])
   shapes["CreateAnnotationRequest"] = Shape(
     kinds: [.object], required: ["target", "motivation"],
     members: [
@@ -35956,21 +37924,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-      "referencedBy": Shape(
-        kinds: [.array], items: Shape(ref: "GetReferencedByResponseReferencedByItem")),
+      "referencedBy": Shape(kinds: [.array], items: Shape(ref: "IncomingReference")),
       "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-    ])
-  shapes["GetReferencedByResponseReferencedByItem"] = Shape(
-    kinds: [.object], required: ["id", "target"],
-    members: [
-      "id": Shape(ref: "AnnotationId"), "resourceName": Shape(kinds: [.string], minLength: 1),
-      "target": Shape(
-        kinds: [.object], required: ["source", "selector"],
-        members: [
-          "selector": Shape(
-            kinds: [.object], required: ["exact"], members: ["exact": Shape(kinds: [.string])]),
-          "source": Shape(ref: "ResourceId"),
-        ]),
     ])
   shapes["GetResourceByTokenResponse"] = Shape(
     kinds: [.object], required: ["sourceResource", "expiresAt"],
@@ -35986,6 +37941,11 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["GetTagSchemasResponse"] = Shape(
     kinds: [.object], required: ["tagSchemas"],
     members: ["tagSchemas": Shape(kinds: [.array], items: Shape(ref: "TagSchema"))])
+  shapes["GivenTextKind"] = Shape(
+    kinds: [.string], enumeration: [.string("instructions"), .string("tool-definitions")])
+  shapes["GivenTextUpload"] = Shape(
+    kinds: [.object], required: ["madeAs", "file"],
+    members: ["file": Shape(ref: "Binary"), "madeAs": Shape(ref: "GivenTextKind")])
   shapes["GraphAnnotationNode"] = Shape(
     kinds: [.object], required: ["id", "type", "label", "annotation"],
     members: [
@@ -36211,6 +38171,10 @@ internal let requiredSchemas: [String: Shape] = {
     members: ["users": Shape(kinds: [.array], items: Shape(ref: "IdentityUser"))], closed: ["users"]
   )
   shapes["Image"] = Shape(kinds: [.string], minLength: 1)
+  shapes["IncomingReference"] = Shape(
+    kinds: [.object],
+    oneOf: [Shape(ref: "AnnotationReference"), Shape(ref: "ConversationReference")],
+    discriminator: Discriminator(property: "kind", mapping: ["annotation": 0, "conversation": 1]))
   shapes["Inference"] = Shape(
     kinds: [.object], required: ["apiVersion", "kind", "metadata", "spec"],
     members: [
@@ -37405,6 +39369,14 @@ internal let requiredSchemas: [String: Shape] = {
     closed: [
       "entityTypes", "includeDescriptiveReferences", "language", "motivation", "sourceLanguage",
     ])
+  shapes["ListConversationsResponse"] = Shape(
+    kinds: [.object], required: ["conversations", "total", "offset", "limit"],
+    members: [
+      "conversations": Shape(kinds: [.array], items: Shape(ref: "ConversationSummary")),
+      "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+    ])
   shapes["ListResourcesResponse"] = Shape(
     kinds: [.object], required: ["resources", "total", "offset", "limit"],
     members: [
@@ -37464,6 +39436,9 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["services"],
     members: ["services": Shape(kinds: [.array], items: Shape(ref: "ServiceRole"))],
     closed: ["services"])
+  shapes["MadeAs"] = Shape(
+    kinds: [.string],
+    enumeration: [.string("message"), .string("instructions"), .string("tool-definitions")])
   shapes["MarkArchiveCommand"] = Shape(
     kinds: [.object], required: ["resourceId"],
     members: [
@@ -37580,6 +39555,13 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["MarkJobResult"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "MarkJobDone"), Shape(ref: "JobDeclined")])
+  shapes["MarkNameConversationCommand"] = Shape(
+    kinds: [.object], required: ["conversationId", "name"],
+    members: [
+      "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "name": Shape(kinds: [.string], minLength: 1),
+    ])
   shapes["MarkRequestedEvent"] = Shape(
     kinds: [.object], required: ["source", "selector", "motivation"],
     members: [
@@ -38063,6 +40045,13 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["MemoryVectorsConfig"] = Shape(
     kinds: [.object], required: ["type"],
     members: ["type": Shape(kinds: [.string], enumeration: [.string("memory")])], closed: ["type"])
+  shapes["MessageUpload"] = Shape(
+    kinds: [.object], required: ["name", "file", "format"],
+    members: [
+      "file": Shape(ref: "Binary"), "format": Shape(kinds: [.string]),
+      "instrument": Shape(kinds: [.string]), "name": Shape(kinds: [.string], minLength: 1),
+      "priorTurnId": Shape(ref: "TurnId"), "runId": Shape(ref: "RunId"),
+    ])
   shapes["Metadata"] = Shape(
     kinds: [.object], required: ["name"],
     members: [
@@ -38202,19 +40191,22 @@ internal let requiredSchemas: [String: Shape] = {
       .string("browse:entity-types-requested"), .string("browse:tag-schemas-requested"),
       .string("browse:engines-requested"), .string("browse:profiles-requested"),
       .string("browse:kb-requested"), .string("browse:directory-requested"),
-      .string("frame:add-entity-type"), .string("frame:add-tag-schema"),
-      .string("gather:requested"), .string("gather:resource-requested"),
-      .string("gather:summary-requested"), .string("gather:referenced-by-requested"),
-      .string("gather:limits-requested"), .string("job:create"), .string("job:status-requested"),
-      .string("job:list-requested"), .string("job:limits-requested"),
-      .string("job:cancel-requested"), .string("job:claim"), .string("mark:create-request"),
-      .string("mark:commit"), .string("mark:delete"), .string("mark:archive"),
-      .string("mark:unarchive"), .string("mark:update-entity-types"),
-      .string("match:search-requested"), .string("match:resources-requested"),
-      .string("match:limits-requested"), .string("weave:rebuild"), .string("smelt:rebuild-anchors"),
-      .string("yield:create"), .string("yield:clone-persist"), .string("yield:update"),
-      .string("yield:clone-create"), .string("yield:clone-resource-requested"),
-      .string("yield:clone-token-requested"),
+      .string("browse:conversations-requested"), .string("frame:add-entity-type"),
+      .string("frame:add-tag-schema"), .string("gather:requested"),
+      .string("gather:resource-requested"), .string("gather:summary-requested"),
+      .string("gather:referenced-by-requested"), .string("gather:limits-requested"),
+      .string("job:create"), .string("job:status-requested"), .string("job:list-requested"),
+      .string("job:limits-requested"), .string("job:cancel-requested"), .string("job:claim"),
+      .string("conversation:start-run"), .string("conversation:call-tools"),
+      .string("conversation:return-tool"), .string("conversation:end-run"),
+      .string("mark:create-request"), .string("mark:commit"), .string("mark:delete"),
+      .string("mark:archive"), .string("mark:unarchive"), .string("mark:update-entity-types"),
+      .string("mark:name-conversation"), .string("match:search-requested"),
+      .string("match:resources-requested"), .string("match:limits-requested"),
+      .string("weave:rebuild"), .string("smelt:rebuild-anchors"), .string("yield:create"),
+      .string("yield:clone-persist"), .string("yield:update"), .string("yield:clone-create"),
+      .string("yield:clone-resource-requested"), .string("yield:clone-token-requested"),
+      .string("yield:add-turn"),
     ])
   shapes["OriginLearned"] = Shape(
     kinds: [.string], enumeration: [.string("given"), .string("read"), .string("stated")])
@@ -38931,6 +40923,10 @@ internal let requiredSchemas: [String: Shape] = {
     ], closed: ["annotations", "resourceId", "updatedAt", "version"])
   shapes["ResourceArchivedPayload"] = Shape(
     kinds: [.object], members: ["reason": Shape(kinds: [.string])])
+  shapes["ResourceAtChecksum"] = Shape(
+    kinds: [.object], required: ["resourceId", "contentChecksum"],
+    members: ["contentChecksum": Shape(kinds: [.string]), "resourceId": Shape(ref: "ResourceId")],
+    closed: ["contentChecksum", "resourceId"])
   shapes["ResourceClonedPayload"] = Shape(
     kinds: [.object],
     required: [
@@ -38960,9 +40956,9 @@ internal let requiredSchemas: [String: Shape] = {
           "annotationId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId"),
         ]), "generationPrompt": Shape(kinds: [.string]), "generator": Shape(ref: "Agent"),
       "isDraft": Shape(kinds: [.boolean]), "jobId": Shape(ref: "JobId"),
-      "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
-      "originatedFrom": Shape(ref: "ResourceOrigin"), "storageUri": Shape(kinds: [.string]),
-      "wasAttributedTo": Shape(ref: "OneOrMoreAgents"),
+      "language": Shape(kinds: [.string]), "madeAs": Shape(ref: "MadeAs"),
+      "name": Shape(kinds: [.string]), "originatedFrom": Shape(ref: "ResourceOrigin"),
+      "storageUri": Shape(kinds: [.string]), "wasAttributedTo": Shape(ref: "OneOrMoreAgents"),
     ])
   shapes["ResourceDescriptor"] = Shape(
     kinds: [.object], required: ["@context", "@id", "name", "representations"],
@@ -38997,8 +40993,8 @@ internal let requiredSchemas: [String: Shape] = {
         ]), "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "isDraft": Shape(kinds: [.boolean]),
       "isPartOf": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "license": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
-      "originatedFrom": Shape(ref: "ResourceOrigin"),
+      "license": Shape(kinds: [.string]), "madeAs": Shape(ref: "MadeAs"),
+      "name": Shape(kinds: [.string]), "originatedFrom": Shape(ref: "ResourceOrigin"),
       "representations": Shape(
         kinds: [.object, .array],
         oneOf: [
@@ -39323,6 +41319,16 @@ internal let requiredSchemas: [String: Shape] = {
       "roots": Shape(kinds: [.array], items: Shape(ref: "Root")),
       "warnings": Shape(kinds: [.array], items: Shape(kinds: [.string])),
     ], closed: ["roots", "warnings"])
+  shapes["RunEnd"] = Shape(kinds: [.string], enumeration: [.string("failed"), .string("stopped")])
+  shapes["RunEndedPayload"] = Shape(
+    kinds: [.object], required: ["conversationId", "runId", "outcome"],
+    members: [
+      "conversationId": Shape(ref: "ConversationId"), "outcome": Shape(ref: "RunEnd"),
+      "reason": Shape(kinds: [.string], minLength: 1), "runId": Shape(ref: "RunId"),
+    ])
+  shapes["RunId"] = Shape(
+    kinds: [.string],
+    pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
   shapes["RunInstance"] = Shape(
     kinds: [.string],
     pattern: [
@@ -39341,6 +41347,15 @@ internal let requiredSchemas: [String: Shape] = {
     enumeration: [
       .string("archivist"), .string("dispatcher"), .string("gateway"), .string("librarian"),
       .string("smelter"), .string("weaver"), .string("worker"),
+    ])
+  shapes["RunStartedPayload"] = Shape(
+    kinds: [.object],
+    required: ["conversationId", "runId", "answersTurnId", "given", "shownFromTurnId"],
+    members: [
+      "answersTurnId": Shape(ref: "TurnId"), "callsShownFromTurnId": Shape(ref: "TurnId"),
+      "conversationId": Shape(ref: "ConversationId"),
+      "given": Shape(kinds: [.array], items: Shape(ref: "ResourceAtChecksum")),
+      "runId": Shape(ref: "RunId"), "shownFromTurnId": Shape(ref: "TurnId"),
     ])
   shapes["Runner"] = Shape(
     kinds: [.object],
@@ -40305,10 +42320,11 @@ internal let requiredSchemas: [String: Shape] = {
       .string("video/mp4"), .string("video/mpeg"), .string("video/webm"), .string("video/ogg"),
       .string("video/quicktime"), .string("video/x-msvideo"), .string("audio/mpeg"),
       .string("audio/wav"), .string("audio/ogg"), .string("audio/webm"), .string("audio/aac"),
-      .string("audio/flac"), .string("text/javascript"), .string("application/javascript"),
-      .string("text/x-typescript"), .string("application/typescript"), .string("text/x-python"),
-      .string("text/x-java"), .string("text/x-c"), .string("text/x-c++"), .string("text/x-csharp"),
-      .string("text/x-go"), .string("text/x-rust"), .string("text/x-ruby"), .string("text/x-php"),
+      .string("audio/flac"), .string("audio/mp4"), .string("text/javascript"),
+      .string("application/javascript"), .string("text/x-typescript"),
+      .string("application/typescript"), .string("text/x-python"), .string("text/x-java"),
+      .string("text/x-c"), .string("text/x-c++"), .string("text/x-csharp"), .string("text/x-go"),
+      .string("text/x-rust"), .string("text/x-ruby"), .string("text/x-php"),
       .string("text/x-swift"), .string("text/x-kotlin"), .string("text/x-shell"),
       .string("font/woff"), .string("font/woff2"), .string("font/ttf"), .string("font/otf"),
     ])
@@ -40436,12 +42452,80 @@ internal let requiredSchemas: [String: Shape] = {
       "type": Shape(kinds: [.string], enumeration: [.string("TextualBody")]),
       "value": Shape(kinds: [.string]),
     ])
+  shapes["ToolArgument"] = Shape(
+    items: Shape(ref: "ToolArgument"), values: Shape(ref: "ToolArgument"),
+    notAll: [
+      ["token"], ["cloneToken"], ["accessToken"], ["access_token"], ["refreshToken"],
+      ["refresh_token"], ["apiKey"], ["api_key"], ["clientSecret"], ["client_secret"], ["secret"],
+      ["password"], ["authorization"], ["Authorization"], ["x-api-key"], ["x-goog-api-key"],
+    ])
+  shapes["ToolArguments"] = Shape(
+    kinds: [.object], values: Shape(ref: "ToolArgument"),
+    notAll: [
+      ["token"], ["cloneToken"], ["accessToken"], ["access_token"], ["refreshToken"],
+      ["refresh_token"], ["apiKey"], ["api_key"], ["clientSecret"], ["client_secret"], ["secret"],
+      ["password"], ["authorization"], ["Authorization"], ["x-api-key"], ["x-goog-api-key"],
+    ])
+  shapes["ToolCall"] = Shape(
+    kinds: [.object], required: ["callId", "tool", "arguments"],
+    members: [
+      "arguments": Shape(ref: "ToolArguments"), "callId": Shape(ref: "CallId"),
+      "tool": Shape(kinds: [.string], minLength: 1),
+    ], closed: ["arguments", "callId", "tool"])
+  shapes["ToolCallMade"] = Shape(
+    kinds: [.object], required: ["callId", "tool", "arguments"],
+    members: [
+      "arguments": Shape(ref: "ToolArguments"), "callId": Shape(ref: "CallId"),
+      "result": Shape(ref: "ToolCallResult"), "tool": Shape(kinds: [.string], minLength: 1),
+    ], closed: ["arguments", "callId", "result", "tool"])
+  shapes["ToolCallOutcome"] = Shape(
+    kinds: [.string], enumeration: [.string("returned"), .string("failed"), .string("declined")])
+  shapes["ToolCallResult"] = Shape(
+    kinds: [.object], required: ["outcome", "told", "by", "returned"],
+    members: [
+      "by": Shape(ref: "Agent"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "outcome": Shape(ref: "ToolCallOutcome"), "returned": Shape(kinds: [.string]),
+      "told": Shape(kinds: [.string]),
+    ], closed: ["by", "instrument", "outcome", "returned", "told"])
+  shapes["ToolCallsMade"] = Shape(
+    kinds: [.object], required: ["calls", "by", "called"],
+    members: [
+      "by": Shape(ref: "Agent"), "called": Shape(kinds: [.string]),
+      "calls": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "ToolCallMade")),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "said": Shape(kinds: [.string], minLength: 1),
+    ], closed: ["by", "called", "calls", "instrument", "said"])
+  shapes["ToolReturnedPayload"] = Shape(
+    kinds: [.object], required: ["conversationId", "runId", "callId", "outcome", "told"],
+    members: [
+      "callId": Shape(ref: "CallId"), "conversationId": Shape(ref: "ConversationId"),
+      "outcome": Shape(ref: "ToolCallOutcome"), "runId": Shape(ref: "RunId"),
+      "told": Shape(kinds: [.string]),
+    ])
+  shapes["ToolsCalledPayload"] = Shape(
+    kinds: [.object], required: ["conversationId", "runId", "calls"],
+    members: [
+      "calls": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "ToolCall")),
+      "conversationId": Shape(ref: "ConversationId"), "runId": Shape(ref: "RunId"),
+      "said": Shape(kinds: [.string], minLength: 1),
+    ])
   shapes["TraceCarrier"] = Shape(
     kinds: [.object], required: ["traceparent"],
     members: [
       "traceparent": Shape(kinds: [.string], minLength: 1),
       "tracestate": Shape(kinds: [.string], minLength: 1),
     ], closed: ["traceparent", "tracestate"])
+  shapes["TurnAddedPayload"] = Shape(
+    kinds: [.object], required: ["conversationId", "turnId", "message"],
+    members: [
+      "conversationId": Shape(ref: "ConversationId"), "message": Shape(ref: "ResourceAtChecksum"),
+      "priorTurnId": Shape(ref: "TurnId"), "runId": Shape(ref: "RunId"),
+      "turnId": Shape(ref: "TurnId"),
+    ])
+  shapes["TurnId"] = Shape(
+    kinds: [.string],
+    pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
   shapes["UnitCursor"] = Shape(
     kinds: [.object], required: ["next", "size", "found", "emitted", "errors"],
     members: [
@@ -40455,30 +42539,34 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.string],
     enumeration: [
       .string("yield:created"), .string("yield:cloned"), .string("yield:updated"),
-      .string("yield:moved"), .string("yield:create"), .string("yield:clone-persist"),
-      .string("yield:update"), .string("yield:clone"), .string("yield:clone-token-requested"),
-      .string("yield:clone-resource-requested"), .string("yield:clone-create"),
-      .string("yield:create-ok"), .string("yield:create-failed"), .string("yield:clone-persist-ok"),
-      .string("yield:clone-persist-failed"), .string("yield:update-ok"),
-      .string("yield:update-failed"), .string("yield:clone-token-generated"),
-      .string("yield:clone-token-failed"), .string("yield:clone-resource-result"),
-      .string("yield:clone-resource-failed"), .string("yield:clone-created"),
-      .string("yield:clone-create-failed"), .string("mark:create-request"), .string("mark:delete"),
+      .string("yield:moved"), .string("yield:turn-added"), .string("yield:create"),
+      .string("yield:clone-persist"), .string("yield:update"), .string("yield:clone"),
+      .string("yield:clone-token-requested"), .string("yield:clone-resource-requested"),
+      .string("yield:clone-create"), .string("yield:create-ok"), .string("yield:create-failed"),
+      .string("yield:clone-persist-ok"), .string("yield:clone-persist-failed"),
+      .string("yield:update-ok"), .string("yield:update-failed"),
+      .string("yield:clone-token-generated"), .string("yield:clone-token-failed"),
+      .string("yield:clone-resource-result"), .string("yield:clone-resource-failed"),
+      .string("yield:clone-created"), .string("yield:clone-create-failed"),
+      .string("yield:add-turn"), .string("yield:add-turn-ok"), .string("yield:add-turn-failed"),
+      .string("mark:conversation-named"), .string("mark:create-request"), .string("mark:delete"),
       .string("mark:update-body"), .string("mark:archive"), .string("mark:unarchive"),
       .string("mark:update-entity-types"), .string("mark:create-ok"), .string("mark:create-failed"),
       .string("mark:commit"), .string("mark:commit-ok"), .string("mark:commit-failed"),
       .string("mark:delete-ok"), .string("mark:delete-failed"), .string("mark:archive-ok"),
       .string("mark:archive-failed"), .string("mark:unarchive-ok"),
       .string("mark:unarchive-failed"), .string("mark:update-entity-types-ok"),
-      .string("mark:update-entity-types-failed"), .string("mark:body-update-failed"),
-      .string("mark:requested"), .string("mark:submit"), .string("mark:delegate-timeout"),
-      .string("mark:create-error"), .string("mark:delete-error"), .string("bind:body-error"),
-      .string("frame:entity-type-added"), .string("frame:tag-schema-added"),
-      .string("frame:add-entity-type"), .string("frame:add-tag-schema"),
-      .string("frame:entity-type-add-ok"), .string("frame:entity-type-add-failed"),
-      .string("frame:tag-schema-add-ok"), .string("frame:tag-schema-add-failed"),
-      .string("principal:profiled"), .string("principal:profile"), .string("bind:initiate"),
-      .string("bind:update-body"), .string("bind:body-updated"), .string("bind:body-update-failed"),
+      .string("mark:update-entity-types-failed"), .string("mark:name-conversation"),
+      .string("mark:name-conversation-ok"), .string("mark:name-conversation-failed"),
+      .string("mark:body-update-failed"), .string("mark:requested"), .string("mark:submit"),
+      .string("mark:delegate-timeout"), .string("mark:create-error"), .string("mark:delete-error"),
+      .string("bind:body-error"), .string("frame:entity-type-added"),
+      .string("frame:tag-schema-added"), .string("frame:add-entity-type"),
+      .string("frame:add-tag-schema"), .string("frame:entity-type-add-ok"),
+      .string("frame:entity-type-add-failed"), .string("frame:tag-schema-add-ok"),
+      .string("frame:tag-schema-add-failed"), .string("principal:profiled"),
+      .string("principal:profile"), .string("bind:initiate"), .string("bind:update-body"),
+      .string("bind:body-updated"), .string("bind:body-update-failed"),
       .string("match:search-requested"), .string("match:search-results"),
       .string("match:search-failed"), .string("match:resources-requested"),
       .string("match:resources-result"), .string("match:resources-failed"),
@@ -40506,22 +42594,31 @@ internal let requiredSchemas: [String: Shape] = {
       .string("browse:profiles-result"), .string("browse:profiles-failed"),
       .string("browse:kb-requested"), .string("browse:kb-result"), .string("browse:kb-failed"),
       .string("browse:directory-requested"), .string("browse:directory-result"),
-      .string("browse:directory-failed"), .string("browse:click"), .string("browse:resource-open"),
-      .string("browse:resource-viewed"), .string("browse:entity-type-clicked"),
-      .string("panel:toggle"), .string("panel:open"), .string("panel:close"),
-      .string("shell:sidebar-toggle"), .string("tabs:close"), .string("tabs:reorder"),
-      .string("nav:link-clicked"), .string("nav:push"), .string("nav:external"),
-      .string("beckon:hover"), .string("beckon:focus"), .string("beckon:sparkle"),
-      .string("job:start"), .string("job:assign"), .string("job:report-progress"),
-      .string("job:complete"), .string("job:fail"), .string("job:checkpoint"),
-      .string("job:queued"), .string("job:cancel-requested"), .string("job:cancel"),
-      .string("job:conclude"), .string("job:announce"), .string("job:limits-requested"),
-      .string("job:limits-result"), .string("job:limits-failed"), .string("job:status-requested"),
-      .string("job:list-requested"), .string("job:create"), .string("job:claim"),
-      .string("job:status-result"), .string("job:status-failed"), .string("job:list-result"),
-      .string("job:list-failed"), .string("job:created"), .string("job:create-failed"),
-      .string("job:claimed"), .string("job:claim-failed"), .string("job:cancel-ok"),
-      .string("job:cancel-failed"), .string("weave:applied"), .string("smelt:settled"),
+      .string("browse:directory-failed"), .string("browse:conversations-requested"),
+      .string("browse:conversations-result"), .string("browse:conversations-failed"),
+      .string("browse:click"), .string("browse:resource-open"), .string("browse:resource-viewed"),
+      .string("browse:entity-type-clicked"), .string("panel:toggle"), .string("panel:open"),
+      .string("panel:close"), .string("shell:sidebar-toggle"), .string("tabs:close"),
+      .string("tabs:reorder"), .string("nav:link-clicked"), .string("nav:push"),
+      .string("nav:external"), .string("beckon:hover"), .string("beckon:focus"),
+      .string("beckon:sparkle"), .string("job:start"), .string("job:assign"),
+      .string("job:report-progress"), .string("job:complete"), .string("job:fail"),
+      .string("job:checkpoint"), .string("job:queued"), .string("job:cancel-requested"),
+      .string("job:cancel"), .string("job:conclude"), .string("job:announce"),
+      .string("job:limits-requested"), .string("job:limits-result"), .string("job:limits-failed"),
+      .string("job:status-requested"), .string("job:list-requested"), .string("job:create"),
+      .string("job:claim"), .string("job:status-result"), .string("job:status-failed"),
+      .string("job:list-result"), .string("job:list-failed"), .string("job:created"),
+      .string("job:create-failed"), .string("job:claimed"), .string("job:claim-failed"),
+      .string("job:cancel-ok"), .string("job:cancel-failed"), .string("conversation:run-started"),
+      .string("conversation:tools-called"), .string("conversation:tool-returned"),
+      .string("conversation:run-ended"), .string("conversation:start-run"),
+      .string("conversation:start-run-ok"), .string("conversation:start-run-failed"),
+      .string("conversation:call-tools"), .string("conversation:call-tools-ok"),
+      .string("conversation:call-tools-failed"), .string("conversation:return-tool"),
+      .string("conversation:return-tool-ok"), .string("conversation:return-tool-failed"),
+      .string("conversation:end-run"), .string("conversation:end-run-ok"),
+      .string("conversation:end-run-failed"), .string("weave:applied"), .string("smelt:settled"),
       .string("weave:rebuild"), .string("weave:rebuild-ok"), .string("weave:rebuild-failed"),
       .string("smelt:rebuild-anchors"), .string("smelt:rebuild-anchors-ok"),
       .string("smelt:rebuild-anchors-failed"), .string("settings:theme-changed"),
@@ -40657,15 +42754,24 @@ internal let requiredSchemas: [String: Shape] = {
             ]),
           "summary": Shape(
             kinds: [.object],
-            required: ["resourcesChecked", "divergent", "healed", "healFailures", "orphaned"],
+            required: [
+              "resourcesChecked", "conversationsChecked", "divergent", "healed", "healFailures",
+              "orphaned",
+            ],
             members: [
+              "conversationsChecked": Shape(
+                kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
               "divergent": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
               "healFailures": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
               "healed": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
               "orphaned": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
               "resourcesChecked": Shape(
                 kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-            ], closed: ["divergent", "healFailures", "healed", "orphaned", "resourcesChecked"]),
+            ],
+            closed: [
+              "conversationsChecked", "divergent", "healFailures", "healed", "orphaned",
+              "resourcesChecked",
+            ]),
         ], closed: ["error", "phase", "summary"]),
       "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
     ], closed: ["following", "kb", "reconcile", "status"])
@@ -40794,6 +42900,14 @@ internal let requiredSchemas: [String: Shape] = {
           "running": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
         ], closed: ["completed", "failed", "pending", "running"]),
     ], closed: ["ledger", "queue"])
+  shapes["YieldAddTurnCommand"] = Shape(
+    kinds: [.object], required: ["conversationId", "turnId", "resourceId"],
+    members: [
+      "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "priorTurnId": Shape(ref: "TurnId"), "resourceId": Shape(ref: "ResourceId"),
+      "runId": Shape(ref: "RunId"), "turnId": Shape(ref: "TurnId"),
+    ])
   shapes["YieldCloneCreateCommand"] = Shape(
     kinds: [.object],
     required: ["token", "name", "storageUri", "contentChecksum", "byteSize", "format"],
@@ -40920,6 +43034,9 @@ internal let requiredPayloadShapes: [String: Shape] = {
   shapes["browse:annotation-requested"] = Shape(ref: "BrowseAnnotationRequest")
   shapes["browse:annotation-result"] = Shape(ref: "BrowseAnnotationResult")
   shapes["browse:click"] = Shape(ref: "BrowseClickEvent")
+  shapes["browse:conversations-failed"] = Shape(ref: "CommandError")
+  shapes["browse:conversations-requested"] = Shape(ref: "BrowseConversationsRequest")
+  shapes["browse:conversations-result"] = Shape(ref: "BrowseConversationsResult")
   shapes["browse:directory-failed"] = Shape(ref: "BrowseDirectoryFailed")
   shapes["browse:directory-requested"] = Shape(ref: "BrowseDirectoryRequest")
   shapes["browse:directory-result"] = Shape(ref: "BrowseDirectoryResult")
@@ -40951,6 +43068,22 @@ internal let requiredPayloadShapes: [String: Shape] = {
   shapes["browse:tag-schemas-requested"] = Shape(ref: "BrowseTagSchemasRequest")
   shapes["browse:tag-schemas-result"] = Shape(ref: "BrowseTagSchemasResult")
   shapes["bus:resume-gap"] = Shape(ref: "BusResumeGap")
+  shapes["conversation:call-tools"] = Shape(ref: "ConversationCallToolsCommand")
+  shapes["conversation:call-tools-failed"] = Shape(ref: "CommandError")
+  shapes["conversation:call-tools-ok"] = Shape(kinds: [.object])
+  shapes["conversation:end-run"] = Shape(ref: "ConversationEndRunCommand")
+  shapes["conversation:end-run-failed"] = Shape(ref: "CommandError")
+  shapes["conversation:end-run-ok"] = Shape(kinds: [.object])
+  shapes["conversation:return-tool"] = Shape(ref: "ConversationReturnToolCommand")
+  shapes["conversation:return-tool-failed"] = Shape(ref: "CommandError")
+  shapes["conversation:return-tool-ok"] = Shape(kinds: [.object])
+  shapes["conversation:run-ended"] = Shape(ref: "StoredEventResponse")
+  shapes["conversation:run-started"] = Shape(ref: "StoredEventResponse")
+  shapes["conversation:start-run"] = Shape(ref: "ConversationStartRunCommand")
+  shapes["conversation:start-run-failed"] = Shape(ref: "CommandError")
+  shapes["conversation:start-run-ok"] = Shape(kinds: [.object])
+  shapes["conversation:tool-returned"] = Shape(ref: "StoredEventResponse")
+  shapes["conversation:tools-called"] = Shape(ref: "StoredEventResponse")
   shapes["frame:add-entity-type"] = Shape(ref: "FrameAddEntityTypeCommand")
   shapes["frame:add-tag-schema"] = Shape(ref: "FrameAddTagSchemaCommand")
   shapes["frame:entity-type-add-failed"] = Shape(ref: "CommandError")
@@ -41020,6 +43153,7 @@ internal let requiredPayloadShapes: [String: Shape] = {
   shapes["mark:commit"] = Shape(ref: "MarkCommitCommand")
   shapes["mark:commit-failed"] = Shape(ref: "CommandError")
   shapes["mark:commit-ok"] = Shape(ref: "MarkCommitOk")
+  shapes["mark:conversation-named"] = Shape(ref: "StoredEventResponse")
   shapes["mark:create-error"] = Shape(ref: "ResourceErrorEvent")
   shapes["mark:create-failed"] = Shape(ref: "CommandError")
   shapes["mark:create-ok"] = Shape(ref: "MarkCreateOk")
@@ -41031,6 +43165,9 @@ internal let requiredPayloadShapes: [String: Shape] = {
   shapes["mark:delete-ok"] = Shape(ref: "MarkDeleteOk")
   shapes["mark:entity-tag-added"] = Shape(ref: "StoredEventResponse")
   shapes["mark:entity-tag-removed"] = Shape(ref: "StoredEventResponse")
+  shapes["mark:name-conversation"] = Shape(ref: "MarkNameConversationCommand")
+  shapes["mark:name-conversation-failed"] = Shape(ref: "CommandError")
+  shapes["mark:name-conversation-ok"] = Shape(kinds: [.object])
   shapes["mark:removed"] = Shape(ref: "StoredEventResponse")
   shapes["mark:requested"] = Shape(ref: "MarkRequestedEvent")
   shapes["mark:submit"] = Shape(ref: "MarkSubmitEvent")
@@ -41076,6 +43213,9 @@ internal let requiredPayloadShapes: [String: Shape] = {
   shapes["weave:rebuild"] = Shape(ref: "WeaveRebuildCommand")
   shapes["weave:rebuild-failed"] = Shape(ref: "CommandError")
   shapes["weave:rebuild-ok"] = Shape(kinds: [.object])
+  shapes["yield:add-turn"] = Shape(ref: "YieldAddTurnCommand")
+  shapes["yield:add-turn-failed"] = Shape(ref: "CommandError")
+  shapes["yield:add-turn-ok"] = Shape(kinds: [.object])
   shapes["yield:clone"] = Shape(kinds: [.object])
   shapes["yield:clone-create"] = Shape(ref: "YieldCloneCreateCommand")
   shapes["yield:clone-create-failed"] = Shape(ref: "CommandError")
@@ -41101,6 +43241,7 @@ internal let requiredPayloadShapes: [String: Shape] = {
   shapes["yield:moved"] = Shape(ref: "StoredEventResponse")
   shapes["yield:representation-added"] = Shape(ref: "StoredEventResponse")
   shapes["yield:representation-removed"] = Shape(ref: "StoredEventResponse")
+  shapes["yield:turn-added"] = Shape(ref: "StoredEventResponse")
   shapes["yield:update"] = Shape(ref: "YieldUpdateCommand")
   shapes["yield:update-failed"] = Shape(ref: "CommandError")
   shapes["yield:update-ok"] = Shape(ref: "YieldUpdateOk")
@@ -41113,6 +43254,9 @@ internal enum CacheQuery: String, Codable, Sendable, CaseIterable {
   case annotation = "annotation"
   case events = "events"
   case referencedBy = "referencedBy"
+  case conversations = "conversations"
+  case conversation = "conversation"
+  case conversationRun = "conversationRun"
   case resources = "resources"
   case matchedResources = "matchedResources"
   case entityTypes = "entityTypes"
@@ -41137,6 +43281,10 @@ internal enum CacheRefreshTrigger: String, Codable, Sendable, CaseIterable {
   case yieldMoved = "yield:moved"
   case yieldRepresentationAdded = "yield:representation-added"
   case yieldRepresentationRemoved = "yield:representation-removed"
+  case yieldTurnAdded = "yield:turn-added"
+  case markConversationNamed = "mark:conversation-named"
+  case conversationRunStarted = "conversation:run-started"
+  case conversationRunEnded = "conversation:run-ended"
   case frameEntityTypeAdded = "frame:entity-type-added"
   case frameTagSchemaAdded = "frame:tag-schema-added"
 }
@@ -41148,15 +43296,17 @@ internal enum CacheRefreshReach: String, Codable, Sendable, CaseIterable {
   case subject = "subject"
   case held = "held"
 }
-/// What one trigger does to the cache. `resource` and `annotation` are the ways into its
-/// event's payload to the keys a `subject` row reaches, and `carries` the way to the value
-/// it writes: each the names of the members it is within, and its own.
+/// What one trigger does to the cache. Each way is into its event's payload, the names of the
+/// members it is within and its own: `carries` to the value the row writes, and every other to
+/// a key a `subject` row reaches, by what it is.
 internal struct CacheRefreshRow: Sendable {
   let trigger: CacheRefreshTrigger
   let when: CacheRefreshWhen?
   let reach: CacheRefreshReach
   let resource: [String]?
   let annotation: [String]?
+  let conversation: [String]?
+  let run: [String]?
   let carries: [String]?
   let refetches: [CacheQuery]
   let writes: [CacheQuery]
@@ -41164,78 +43314,106 @@ internal struct CacheRefreshRow: Sendable {
 }
 internal let cacheRefresh: [CacheRefreshRow] = [
   CacheRefreshRow(
-    trigger: .reopened, when: nil, reach: .held, resource: nil, annotation: nil, carries: nil,
-    refetches: [.resources, .matchedResources, .resource, .entityTypes, .tagSchemas, .engines],
-    writes: [], removes: []),
-  CacheRefreshRow(
-    trigger: .unreadable, when: nil, reach: .held, resource: nil, annotation: nil, carries: nil,
+    trigger: .reopened, when: nil, reach: .held, resource: nil, annotation: nil, conversation: nil,
+    run: nil, carries: nil,
     refetches: [
-      .resource, .annotations, .annotation, .events, .referencedBy, .resources, .matchedResources,
+      .resources, .matchedResources, .resource, .conversations, .conversation, .conversationRun,
       .entityTypes, .tagSchemas, .engines,
     ], writes: [], removes: []),
   CacheRefreshRow(
+    trigger: .unreadable, when: nil, reach: .held, resource: nil, annotation: nil,
+    conversation: nil, run: nil, carries: nil,
+    refetches: [
+      .resource, .annotations, .annotation, .events, .referencedBy, .conversations, .conversation,
+      .conversationRun, .resources, .matchedResources, .entityTypes, .tagSchemas, .engines,
+    ], writes: [], removes: []),
+  CacheRefreshRow(
     trigger: .busResumeGap, when: nil, reach: .subject, resource: ["scope"], annotation: nil,
-    carries: nil, refetches: [.annotations, .annotation, .resource, .events, .referencedBy],
-    writes: [], removes: []),
+    conversation: nil, run: nil, carries: nil,
+    refetches: [.annotations, .annotation, .resource, .events, .referencedBy], writes: [],
+    removes: []),
   CacheRefreshRow(
     trigger: .markAdded, when: nil, reach: .subject, resource: ["resourceId"], annotation: nil,
-    carries: nil, refetches: [.annotations, .events], writes: [], removes: []),
+    conversation: nil, run: nil, carries: nil, refetches: [.annotations, .events], writes: [],
+    removes: []),
   CacheRefreshRow(
     trigger: .markRemoved, when: nil, reach: .subject, resource: ["resourceId"],
-    annotation: ["payload", "annotationId"], carries: nil, refetches: [.annotations, .events],
-    writes: [], removes: [.annotation]),
+    annotation: ["payload", "annotationId"], conversation: nil, run: nil, carries: nil,
+    refetches: [.annotations, .events], writes: [], removes: [.annotation]),
   CacheRefreshRow(
     trigger: .markDeleteOk, when: nil, reach: .subject, resource: nil,
-    annotation: ["response", "annotationId"], carries: nil, refetches: [], writes: [],
-    removes: [.annotation]),
+    annotation: ["response", "annotationId"], conversation: nil, run: nil, carries: nil,
+    refetches: [], writes: [], removes: [.annotation]),
   CacheRefreshRow(
     trigger: .markBodyUpdated, when: .enriched, reach: .subject, resource: ["resourceId"],
-    annotation: ["annotation", "id"], carries: ["annotation"], refetches: [.events],
-    writes: [.annotations, .annotation], removes: []),
+    annotation: ["annotation", "id"], conversation: nil, run: nil, carries: ["annotation"],
+    refetches: [.events], writes: [.annotations, .annotation], removes: []),
   CacheRefreshRow(
     trigger: .markBodyUpdated, when: .unenriched, reach: .subject, resource: ["resourceId"],
-    annotation: ["payload", "annotationId"], carries: nil,
+    annotation: ["payload", "annotationId"], conversation: nil, run: nil, carries: nil,
     refetches: [.annotations, .annotation, .events], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .markEntityTagAdded, when: nil, reach: .subject, resource: ["resourceId"],
-    annotation: nil, carries: nil, refetches: [.annotations, .resource, .events], writes: [],
-    removes: []),
+    annotation: nil, conversation: nil, run: nil, carries: nil,
+    refetches: [.annotations, .resource, .events], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .markEntityTagRemoved, when: nil, reach: .subject, resource: ["resourceId"],
-    annotation: nil, carries: nil, refetches: [.annotations, .resource, .events], writes: [],
-    removes: []),
+    annotation: nil, conversation: nil, run: nil, carries: nil,
+    refetches: [.annotations, .resource, .events], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .markArchived, when: nil, reach: .subject, resource: ["resourceId"], annotation: nil,
-    carries: nil, refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
+    conversation: nil, run: nil, carries: nil,
+    refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .markUnarchived, when: nil, reach: .subject, resource: ["resourceId"], annotation: nil,
-    carries: nil, refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
+    conversation: nil, run: nil, carries: nil,
+    refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .yieldCreated, when: nil, reach: .subject, resource: ["resourceId"], annotation: nil,
-    carries: nil, refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
+    conversation: nil, run: nil, carries: nil,
+    refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .yieldUpdated, when: nil, reach: .subject, resource: ["resourceId"], annotation: nil,
-    carries: nil, refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
+    conversation: nil, run: nil, carries: nil,
+    refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .yieldCloned, when: nil, reach: .subject, resource: ["resourceId"], annotation: nil,
-    carries: nil, refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
+    conversation: nil, run: nil, carries: nil,
+    refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .yieldMoved, when: nil, reach: .subject, resource: ["resourceId"], annotation: nil,
-    carries: nil, refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
+    conversation: nil, run: nil, carries: nil,
+    refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .yieldRepresentationAdded, when: nil, reach: .subject, resource: ["resourceId"],
-    annotation: nil, carries: nil, refetches: [.resource, .resources, .matchedResources],
-    writes: [], removes: []),
+    annotation: nil, conversation: nil, run: nil, carries: nil,
+    refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .yieldRepresentationRemoved, when: nil, reach: .subject, resource: ["resourceId"],
-    annotation: nil, carries: nil, refetches: [.resource, .resources, .matchedResources],
-    writes: [], removes: []),
+    annotation: nil, conversation: nil, run: nil, carries: nil,
+    refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
+  CacheRefreshRow(
+    trigger: .yieldTurnAdded, when: nil, reach: .subject, resource: nil, annotation: nil,
+    conversation: ["payload", "conversationId"], run: ["payload", "runId"], carries: nil,
+    refetches: [.conversations, .conversation, .conversationRun], writes: [], removes: []),
+  CacheRefreshRow(
+    trigger: .markConversationNamed, when: nil, reach: .subject, resource: nil, annotation: nil,
+    conversation: ["payload", "conversationId"], run: nil, carries: nil,
+    refetches: [.conversations, .conversation], writes: [], removes: []),
+  CacheRefreshRow(
+    trigger: .conversationRunStarted, when: nil, reach: .subject, resource: nil, annotation: nil,
+    conversation: ["payload", "conversationId"], run: ["payload", "runId"], carries: nil,
+    refetches: [.conversation, .conversationRun], writes: [], removes: []),
+  CacheRefreshRow(
+    trigger: .conversationRunEnded, when: nil, reach: .subject, resource: nil, annotation: nil,
+    conversation: ["payload", "conversationId"], run: ["payload", "runId"], carries: nil,
+    refetches: [.conversation, .conversationRun], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .frameEntityTypeAdded, when: nil, reach: .subject, resource: nil, annotation: nil,
-    carries: nil, refetches: [.entityTypes], writes: [], removes: []),
+    conversation: nil, run: nil, carries: nil, refetches: [.entityTypes], writes: [], removes: []),
   CacheRefreshRow(
     trigger: .frameTagSchemaAdded, when: nil, reach: .subject, resource: nil, annotation: nil,
-    carries: nil, refetches: [.tagSchemas], writes: [], removes: []),
+    conversation: nil, run: nil, carries: nil, refetches: [.tagSchemas], writes: [], removes: []),
 ]
 /// The triggers that are channels of the bus, with the stamps each payload declares.
 internal let cacheRefreshChannels: [CacheRefreshTrigger: Set<String>] = [
@@ -41254,6 +43432,10 @@ internal let cacheRefreshChannels: [CacheRefreshTrigger: Set<String>] = [
   .yieldMoved: Channels.yieldMoved.stamps,
   .yieldRepresentationAdded: Channels.yieldRepresentationAdded.stamps,
   .yieldRepresentationRemoved: Channels.yieldRepresentationRemoved.stamps,
+  .yieldTurnAdded: Channels.yieldTurnAdded.stamps,
+  .markConversationNamed: Channels.markConversationNamed.stamps,
+  .conversationRunStarted: Channels.conversationRunStarted.stamps,
+  .conversationRunEnded: Channels.conversationRunEnded.stamps,
   .frameEntityTypeAdded: Channels.frameEntityTypeAdded.stamps,
   .frameTagSchemaAdded: Channels.frameTagSchemaAdded.stamps,
 ]

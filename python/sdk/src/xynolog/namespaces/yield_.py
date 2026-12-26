@@ -1,14 +1,20 @@
-"""Yield: creating resources, by upload, by a generation delegated as a job, and by cloning, and adding files to them."""
+"""Yield: creating resources, by upload, by a generation delegated as a job, and by cloning, and adding files to them.
 
+And a conversation's turns, each with its message, and the texts a model is
+given beside one.
+"""
+
+from collections.abc import Sequence
 from typing import Final, final
 
+from xynolog._instrument import carried
 from xynolog.channels import YIELD_CLONE
-from xynolog.identifiers import ResourceId
+from xynolog.identifiers import ConversationId, ResourceId, RunId, TurnId
 from xynolog.media_types import clone_format
 from xynolog.model import Empty, stated
 from xynolog.namespaces.follow import Delegation, follow
 from xynolog.namespaces.links import Links
-from xynolog.operations import YIELD_CLONE_RESOURCE_REQUESTED, YIELD_CLONE_TOKEN_REQUESTED
+from xynolog.operations import YIELD_ADD_TURN, YIELD_CLONE_RESOURCE_REQUESTED, YIELD_CLONE_TOKEN_REQUESTED
 from xynolog.resources import primary_media_type
 from xynolog.timing import GENERATION_STALL_ASSUMED_TOKENS_COUNT, GENERATION_STALL_FLOOR_MS, GENERATION_STALL_PER_TOKEN_MS
 from xynolog.transport import ContentTransport, Upload, byte_source_of
@@ -18,9 +24,13 @@ from xynolog.types import (
     CreateFromTokenOptions,
     CreateResourceResponse,
     GenerationJobParams,
+    Instrument,
     PutBinaryRequest,
+    PutGivenTextRequest,
+    PutMessageRequest,
     PutRepresentationRequest,
     ResourceDescriptor,
+    YieldAddTurnCommand,
     YieldCloneResourceRequest,
     YieldCloneTokenRequest,
     YieldJobCompleteCommand,
@@ -56,6 +66,44 @@ class YieldNamespace:
     def representation(self, resource_id: ResourceId, data: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
         """Upload one more file of a resource: the upload's progress, and the representation as the resource holds it."""
         return self._content.put_representation(resource_id, data)
+
+    def message(self, conversation_id: ConversationId, turn_id: TurnId, data: PutMessageRequest) -> Upload[CreateResourceResponse]:
+        """Upload a message and add it to a conversation as the turn `turn_id`: the upload's progress, and the resource the message is.
+
+        The caller makes the turn's id, and the conversation's before its
+        first turn. An upload sent again under them is the same turn.
+        """
+        return self._content.put_message(conversation_id, turn_id, data)
+
+    async def turn(
+        self,
+        conversation_id: ConversationId,
+        turn_id: TurnId,
+        resource_id: ResourceId,
+        prior_turn_id: TurnId | None = None,
+        run_id: RunId | None = None,
+        instrument: Sequence[Instrument] | None = None,
+    ) -> None:
+        """Add a resource the knowledge base has to a conversation as a turn: the resource is the turn's message."""
+        await self._links.request(
+            YIELD_ADD_TURN,
+            YieldAddTurnCommand(
+                conversation_id=conversation_id,
+                turn_id=turn_id,
+                resource_id=resource_id,
+                prior_turn_id=prior_turn_id,
+                run_id=run_id,
+                instrument=carried(instrument),
+            ),
+        )
+
+    def given_text(self, data: PutGivenTextRequest) -> Upload[CreateResourceResponse]:
+        """Upload a text a model is given beside a conversation, its instructions or the definitions of its tools.
+
+        The upload's progress, and the resource that holds the text, which
+        `conversation.start_run` takes.
+        """
+        return self._content.put_given_text(data)
 
     def delegate(self, params: GenerationJobParams, stall_deadline_ms: int | None = None) -> Delegation[YieldJobCompleteCommand]:
         """Delegate the making of a resource from a gathered context, as a `yield` job: its progress and its completion.

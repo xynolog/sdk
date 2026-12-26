@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from xynolog.namespaces.follow import Delegation
     from xynolog.running import Running
     from xynolog.transport import Upload
-    from xynolog.identifiers import AnnotationId, JobId, ResourceId
+    from xynolog.identifiers import AnnotationId, CallId, ConversationId, JobId, ResourceId, RunId, TurnId
     from xynolog.types import (
         AddRepresentationResponse,
         AnchorRect,
@@ -31,6 +31,8 @@ if TYPE_CHECKING:
         BrowseDirectoryResultResponse,
         ClaimOptions,
         CloneResourceWithTokenResponse,
+        Conversation,
+        ConversationRunDetail,
         CreateAnnotationRequest,
         CreateFromTokenOptions,
         CreateResourceResponse,
@@ -53,6 +55,7 @@ if TYPE_CHECKING:
         JobQueuedEvent,
         JobReportProgressCommand,
         KbDescription,
+        ListConversationsResponse,
         ListResourcesResponse,
         MarkCreateOkResponse,
         MarkJobCompleteCommand,
@@ -65,13 +68,18 @@ if TYPE_CHECKING:
         Motivation,
         ProtectedResourceMetadata,
         PutBinaryRequest,
+        PutGivenTextRequest,
+        PutMessageRequest,
         PutRepresentationRequest,
         ResourceDescriptor,
         ResourceErrorEvent,
         ResourceRepresentation,
         ResourceRepresentationStream,
+        RunEnd,
         StatusResponse,
         TagSchema,
+        ToolCall,
+        ToolCallOutcome,
         UserResponse,
         YieldJobCompleteCommand,
     )
@@ -97,6 +105,7 @@ class BrowseNamespace(Protocol):
         *,
         archived: bool | None = ...,
         entity_type: str | None = ...,
+        made_for_conversation: bool | None = ...,
         offset: int | None = ...,
         limit: int | None = ...,
     ) -> Cached[ListResourcesResponse]: ...
@@ -104,6 +113,18 @@ class BrowseNamespace(Protocol):
     def annotations(self, resource_id: ResourceId) -> Cached[list[Annotation]]: ...
 
     def annotation(self, resource_id: ResourceId, annotation_id: AnnotationId) -> Cached[Annotation]: ...
+
+    def conversations(
+        self,
+        *,
+        conversation_ids: Sequence[ConversationId] | None = ...,
+        offset: int | None = ...,
+        limit: int | None = ...,
+    ) -> Cached[ListConversationsResponse]: ...
+
+    def conversation(self, conversation_id: ConversationId) -> Cached[Conversation]: ...
+
+    def conversation_run(self, conversation_id: ConversationId, run_id: RunId) -> Cached[ConversationRunDetail]: ...
 
     def entity_types(self) -> Cached[list[str]]: ...
 
@@ -156,6 +177,13 @@ class MarkNamespace(Protocol):
         resource_id: ResourceId,
         current: Sequence[str],
         updated: Sequence[str],
+        instrument: Sequence[Instrument] | None = ...,
+    ) -> None: ...
+
+    async def name_conversation(
+        self,
+        conversation_id: ConversationId,
+        name: str,
         instrument: Sequence[Instrument] | None = ...,
     ) -> None: ...
 
@@ -245,11 +273,27 @@ class MatchNamespace(Protocol):
 
 
 class YieldNamespace(Protocol):
-    """Creating resources: by upload, by a generation delegated as a job, by cloning."""
+    """Creating resources: by upload, by a generation delegated as a job, by cloning; and adding to
+    a conversation, whose messages are resources.
+    """
 
     def resource(self, data: PutBinaryRequest) -> Upload[CreateResourceResponse]: ...
 
     def representation(self, resource_id: ResourceId, data: PutRepresentationRequest) -> Upload[AddRepresentationResponse]: ...
+
+    def message(self, conversation_id: ConversationId, turn_id: TurnId, data: PutMessageRequest) -> Upload[CreateResourceResponse]: ...
+
+    async def turn(
+        self,
+        conversation_id: ConversationId,
+        turn_id: TurnId,
+        resource_id: ResourceId,
+        prior_turn_id: TurnId | None = ...,
+        run_id: RunId | None = ...,
+        instrument: Sequence[Instrument] | None = ...,
+    ) -> None: ...
+
+    def given_text(self, data: PutGivenTextRequest) -> Upload[CreateResourceResponse]: ...
 
     def delegate(self, params: GenerationJobParams, stall_deadline_ms: int | None = ...) -> Delegation[YieldJobCompleteCommand]: ...
 
@@ -311,6 +355,52 @@ class JobNamespace(Protocol):
     async def cancel(self, job_id: JobId) -> bool: ...
 
     def claim(self, options: ClaimOptions) -> Claims: ...
+
+
+class ConversationNamespace(Protocol):
+    """Running a model over a conversation: what is recorded of a run before the model is asked, of
+    each tool it calls before that is run, and of a run that ends with no answer. A run that
+    answers is ended by its turn (`yield.message`).
+    """
+
+    async def start_run(
+        self,
+        conversation_id: ConversationId,
+        run_id: RunId,
+        answers_turn_id: TurnId,
+        shown_from_turn_id: TurnId,
+        given_resource_ids: Sequence[ResourceId],
+        calls_shown_from_turn_id: TurnId | None = ...,
+        instrument: Sequence[Instrument] | None = ...,
+    ) -> None: ...
+
+    async def call_tools(
+        self,
+        conversation_id: ConversationId,
+        run_id: RunId,
+        calls: Sequence[ToolCall],
+        said: str | None = ...,
+        instrument: Sequence[Instrument] | None = ...,
+    ) -> None: ...
+
+    async def return_tool(
+        self,
+        conversation_id: ConversationId,
+        run_id: RunId,
+        call_id: CallId,
+        outcome: ToolCallOutcome,
+        told: str,
+        instrument: Sequence[Instrument] | None = ...,
+    ) -> None: ...
+
+    async def end_run(
+        self,
+        conversation_id: ConversationId,
+        run_id: RunId,
+        outcome: RunEnd,
+        reason: str | None = ...,
+        instrument: Sequence[Instrument] | None = ...,
+    ) -> None: ...
 
 
 class AuthNamespace(Protocol):

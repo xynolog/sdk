@@ -149,25 +149,75 @@ The client's namespaces follow the [eight protocol verbs][flows].
 
 | Verb | What it does | Example methods |
 | --- | --- | --- |
-| Browse | Navigate, read, and observe the knowledge base | `browse.resource`, `browse.annotations` |
+| Browse | Navigate, read, and observe the knowledge base and its conversations | `browse.resource`, `browse.annotations`, `browse.conversations` |
 | Frame | Define and extend the vocabulary | `frame.addEntityTypes`, `frame.addTagSchema` |
-| Mark | Annotate a resource | `mark.annotation`, `mark.delegate` |
+| Mark | Annotate a resource, and name a conversation | `mark.annotation`, `mark.delegate` |
 | Bind | Resolve a reference | `bind.body`, `bind.initiate` |
-| Gather | Assemble grounding context | `gather.resource`, `gather.annotation` |
+| Gather | Assemble grounding context, and list what refers to a resource | `gather.resource`, `gather.annotation`, `gather.referencedBy` |
 | Match | Search for resources and reference candidates | `match.resources`, `match.search` |
-| Yield | Upload or generate a resource, or add a file to one | `yield.resource`, `yield.representation`, `yield.delegate` |
+| Yield | Upload or generate a resource, add a file to one, or add a turn to a conversation | `yield.resource`, `yield.representation`, `yield.message`, `yield.delegate` |
 | Beckon | Direct attention across participants | `beckon.hover`, `beckon.sparkle` |
 
-The client also exposes `job`, plus `auth` and `system` when it has gateway
-operations.
+The client also exposes `job` and `conversation`, plus `auth` and `system` when
+it has gateway operations.
 
-The calls of `frame`, `mark` and `bind` that record something take an
-`instrument`, last and optional: what it was done with, in the caller's own word.
+The calls of `frame`, `mark`, `bind` and `conversation` that record something,
+and `yield.turn`, take an `instrument`, last and optional: what it was done with,
+in the caller's own word.
 It is a list of `Instrument`s, each with a `name`, and maybe a `provider`, a
 `version` and `settings`. Who did it is never sent: the knowledge base names the
 maker, a person or software alike, from the account that made the call. A file
 that also imports `OpenTelemetrySdk`, which has an `Instrument` of its own, writes
 `Xynolog.Instrument`.
+
+## Conversations
+
+A conversation is turns, each a message and the turn it comes after, so two
+turns after one are two branches. A message is a resource, which people and
+software annotate and refer to as any other. The caller makes the ids: a
+conversation begins with its first turn, and a message sent again under one
+turn's id is that turn.
+
+```swift
+func converse(
+  in conversation: ConversationId, asked: TurnId, answered: TurnId, run: RunId,
+  question: ByteSource, instructions: ByteSource, answer: ByteSource, using client: XynologClient
+) async throws {
+  // A conversation begins with its first turn.
+  _ = try await client.yield.message(
+    conversationId: conversation, turnId: asked,
+    data: PutMessageRequest(name: "Where does it begin?", file: question, format: "text/markdown")
+  ).completed()
+
+  // What a model is given is recorded before the model is asked.
+  let given = try await client.yield.givenText(
+    PutGivenTextRequest(madeAs: .instructions, file: instructions)
+  ).completed()
+  let model = [Instrument(name: "gemma3:27b")]
+  try await client.conversation.startRun(
+    conversationId: conversation, runId: run, answersTurnId: asked, shownFromTurnId: asked,
+    givenResourceIds: [given.resourceId], instrument: model)
+
+  // Its answer is a turn after the question, and ends the run.
+  _ = try await client.yield.message(
+    conversationId: conversation, turnId: answered,
+    data: PutMessageRequest(
+      name: "In the hills", file: answer, format: "text/markdown", priorTurnId: asked, runId: run,
+      instrument: model)
+  ).completed()
+}
+```
+
+A run is one time a model is asked. `conversation.startRun` records what it is
+given and shown before it is asked, `conversation.callTools` each tool it calls
+before that is run, and `conversation.returnTool` what came of the call. The turn
+that has its answer ends the run, and `conversation.endRun` ends one that has
+none. A call's `ToolArguments` are any JSON its tool takes, sent as they are.
+`yield.turn` adds a turn whose message is a resource the knowledge base has
+already, and `mark.nameConversation` names the conversation.
+`browse.conversations`, `browse.conversation` and `browse.conversationRun` are
+[live queries](#live-queries) as the others are. No event says that a run called
+a tool, so a run is read again when it ends.
 
 ## Live queries
 
@@ -424,17 +474,22 @@ created or the representation added, and iterated for its `UploadProgress`: `sta
 as its files' bytes are sent, all in one count, each with their size when every source states its
 length, and `finished` with the resource. An upload that fails throws to its awaiter and reports no
 `finished`; one with a source that fails, or gives other than the length it states, is not sent
-again and throws `TransportError` `.error` with the source's error as `cause`.
+again and throws `TransportError` `.error` with the source's error as `cause`. An upload that got no
+answer, or a status that promises recovery, is sent once more when sending it twice does no more
+than sending it once: one of a resource or of a file carries an `Idempotency-Key`, and a message's
+path names its turn. A text a model is given has neither, so it is not sent again: a program that
+wants it sent again uploads it again, and the same text is one resource.
 
-Custom content transports supply `getAnnotations(_:)` for the live annotation list. The client
-implements all 69 namespace methods: vocabulary writes, binding,
+Custom content transports supply `getAnnotations(_:)` for the live annotation list, and
+`getConversation(_:)` and `getConversationRun(conversation:run:)` for the live conversation and run.
+The client implements every namespace method: vocabulary writes, binding,
 attention, authentication/status, annotation writes, job events/status/lists/cancellation,
-gather/search operations, delegation, uploads and cloning, and Browse history,
-directory, knowledge-base, navigation, graph, decoded and anchored text, and
+gather/search operations, delegation, uploads and cloning, conversation turns and runs, and Browse
+history, directory, knowledge-base, navigation, graph, decoded and anchored text, and
 binary reads. Browse also offers live resource details, annotations, event
-history, resource lists, engines with limits, entity types and tag schemas.
-Match offers live resource search results, and Gather offers live incoming
-references.
+history, resource lists, conversations and their runs, engines with limits, entity types and tag
+schemas. Match offers live resource search results, and Gather offers live incoming
+references, each an annotation's or a conversation's.
 
 `client.wire` sends typed generated `Channels` and `Operations`. A request
 has, from the call, its emit included, `busRequestTimeoutMs` (of the

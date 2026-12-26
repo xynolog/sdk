@@ -196,6 +196,11 @@
  (libraries xynolog served_body upload_request eio.mock eio_main unix yojson alcotest))
 
 (test
+ (name conversation_behavior)
+ (modules conversation_behavior)
+ (libraries xynolog served_body eio.mock yojson alcotest))
+
+(test
  (name bus_log_behavior)
  (modules bus_log_behavior)
  (libraries xynolog served_body recorded_tracer eio.mock mtime yojson opentelemetry alcotest unix str))

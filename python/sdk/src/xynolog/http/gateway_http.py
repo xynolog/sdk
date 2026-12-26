@@ -7,10 +7,12 @@ answers with, the headers they name, their query parameters, a bus frame's
 members, and the client secret form.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Final, final
 
-from xynolog.types import ClientSecretFormGrantType
+from xynolog.types import ClientSecretFormGrantType, GivenTextKind
 
 __all__ = [
     "BUS_FRAME_CHANNEL",
@@ -23,6 +25,10 @@ __all__ = [
     "EMIT_ON_BUS",
     "EMIT_ON_BUS_ANSWERS",
     "EMIT_ON_BUS_SENDS",
+    "GET_CONVERSATION",
+    "GET_CONVERSATION_ANSWERS",
+    "GET_CONVERSATION_RUN",
+    "GET_CONVERSATION_RUN_ANSWERS",
     "GET_CURRENT_USER",
     "GET_CURRENT_USER_ANSWERS",
     "GET_HEALTH",
@@ -45,6 +51,7 @@ __all__ = [
     "GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_ANSWERS",
     "GET_STATUS",
     "GET_STATUS_ANSWERS",
+    "GIVEN_TEXT_FORMATS",
     "GatewayRoute",
     "QUERY_CHECKSUM",
     "REQUEST_HEADER_IDEMPOTENCY_KEY",
@@ -62,6 +69,12 @@ __all__ = [
     "SUBSCRIBE_TO_BUS",
     "SUBSCRIBE_TO_BUS_ANSWERS",
     "SUBSCRIBE_TO_BUS_SENDS",
+    "UPLOAD_GIVEN_TEXT",
+    "UPLOAD_GIVEN_TEXT_ANSWERS",
+    "UPLOAD_GIVEN_TEXT_SENDS",
+    "UPLOAD_MESSAGE",
+    "UPLOAD_MESSAGE_ANSWERS",
+    "UPLOAD_MESSAGE_SENDS",
     "UPLOAD_REPRESENTATION",
     "UPLOAD_REPRESENTATION_ANSWERS",
     "UPLOAD_REPRESENTATION_SENDS",
@@ -75,60 +88,74 @@ __all__ = [
 @final
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GatewayRoute:
-    """An operation of the gateway: its method, and its path, a `{name}` for each
-    parameter, which the caller fills."""
+    """An operation of the gateway: its method, its path, a `{name}` for each
+    parameter, which the caller fills, and whether it is asked with an
+    `Idempotency-Key`."""
 
     method: str
     path: str
+    keyed: bool
 
 
 # `getHealth`.
-GET_HEALTH: Final = GatewayRoute(method="GET", path="/api/health")
+GET_HEALTH: Final = GatewayRoute(method="GET", path="/api/health", keyed=False)
 
 # `getHealthAtRoot`.
-GET_HEALTH_AT_ROOT: Final = GatewayRoute(method="GET", path="/")
+GET_HEALTH_AT_ROOT: Final = GatewayRoute(method="GET", path="/", keyed=False)
 
 # `getOpenApiDocument`.
-GET_OPEN_API_DOCUMENT: Final = GatewayRoute(method="GET", path="/api/openapi.json")
+GET_OPEN_API_DOCUMENT: Final = GatewayRoute(method="GET", path="/api/openapi.json", keyed=False)
 
 # `getProtectedResourceMetadata`.
-GET_PROTECTED_RESOURCE_METADATA: Final = GatewayRoute(method="GET", path="/.well-known/oauth-protected-resource")
+GET_PROTECTED_RESOURCE_METADATA: Final = GatewayRoute(method="GET", path="/.well-known/oauth-protected-resource", keyed=False)
 
 # `createMediaToken`.
-CREATE_MEDIA_TOKEN: Final = GatewayRoute(method="POST", path="/api/tokens/media")
+CREATE_MEDIA_TOKEN: Final = GatewayRoute(method="POST", path="/api/tokens/media", keyed=False)
 
 # `getCurrentUser`.
-GET_CURRENT_USER: Final = GatewayRoute(method="GET", path="/api/users/me")
+GET_CURRENT_USER: Final = GatewayRoute(method="GET", path="/api/users/me", keyed=False)
 
 # `getStatus`.
-GET_STATUS: Final = GatewayRoute(method="GET", path="/api/status")
+GET_STATUS: Final = GatewayRoute(method="GET", path="/api/status", keyed=False)
 
 # `subscribeToBus`.
-SUBSCRIBE_TO_BUS: Final = GatewayRoute(method="POST", path="/bus/subscribe")
+SUBSCRIBE_TO_BUS: Final = GatewayRoute(method="POST", path="/bus/subscribe", keyed=False)
 
 # `emitOnBus`.
-EMIT_ON_BUS: Final = GatewayRoute(method="POST", path="/bus/emit")
+EMIT_ON_BUS: Final = GatewayRoute(method="POST", path="/bus/emit", keyed=True)
 
 # `uploadResource`.
-UPLOAD_RESOURCE: Final = GatewayRoute(method="POST", path="/resources")
+UPLOAD_RESOURCE: Final = GatewayRoute(method="POST", path="/resources", keyed=True)
 
 # `getResourceRepresentation`.
-GET_RESOURCE_REPRESENTATION: Final = GatewayRoute(method="GET", path="/resources/{id}")
+GET_RESOURCE_REPRESENTATION: Final = GatewayRoute(method="GET", path="/resources/{id}", keyed=False)
 
 # `uploadRepresentation`.
-UPLOAD_REPRESENTATION: Final = GatewayRoute(method="POST", path="/resources/{id}/representations")
+UPLOAD_REPRESENTATION: Final = GatewayRoute(method="POST", path="/resources/{id}/representations", keyed=True)
 
 # `getResourceJsonLd`.
-GET_RESOURCE_JSON_LD: Final = GatewayRoute(method="GET", path="/resources/{id}/jsonld")
+GET_RESOURCE_JSON_LD: Final = GatewayRoute(method="GET", path="/resources/{id}/jsonld", keyed=False)
 
 # `getResourceAnnotations`.
-GET_RESOURCE_ANNOTATIONS: Final = GatewayRoute(method="GET", path="/resources/{id}/annotations")
+GET_RESOURCE_ANNOTATIONS: Final = GatewayRoute(method="GET", path="/resources/{id}/annotations", keyed=False)
 
 # `getResourceAnchoredText`.
-GET_RESOURCE_ANCHORED_TEXT: Final = GatewayRoute(method="GET", path="/resources/{id}/anchored-text")
+GET_RESOURCE_ANCHORED_TEXT: Final = GatewayRoute(method="GET", path="/resources/{id}/anchored-text", keyed=False)
 
 # `getResourceRepresentationWithMediaToken`.
-GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN: Final = GatewayRoute(method="GET", path="/api/resources/{id}")
+GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN: Final = GatewayRoute(method="GET", path="/api/resources/{id}", keyed=False)
+
+# `getConversation`.
+GET_CONVERSATION: Final = GatewayRoute(method="GET", path="/conversations/{conversationId}", keyed=False)
+
+# `uploadMessage`.
+UPLOAD_MESSAGE: Final = GatewayRoute(method="PUT", path="/conversations/{conversationId}/turns/{turnId}", keyed=False)
+
+# `getConversationRun`.
+GET_CONVERSATION_RUN: Final = GatewayRoute(method="GET", path="/conversations/{conversationId}/runs/{runId}", keyed=False)
+
+# `uploadGivenText`.
+UPLOAD_GIVEN_TEXT: Final = GatewayRoute(method="POST", path="/given-texts", keyed=False)
 
 GET_HEALTH_ANSWERS: Final = "application/json"
 GET_HEALTH_AT_ROOT_ANSWERS: Final = "application/json"
@@ -151,6 +178,12 @@ GET_RESOURCE_JSON_LD_ANSWERS: Final = "application/ld+json"
 GET_RESOURCE_ANNOTATIONS_ANSWERS: Final = "application/json"
 GET_RESOURCE_ANCHORED_TEXT_ANSWERS: Final = "application/json"
 GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_ANSWERS: Final = "*/*"
+GET_CONVERSATION_ANSWERS: Final = "application/json"
+UPLOAD_MESSAGE_SENDS: Final = "multipart/form-data"
+UPLOAD_MESSAGE_ANSWERS: Final = "application/json"
+GET_CONVERSATION_RUN_ANSWERS: Final = "application/json"
+UPLOAD_GIVEN_TEXT_SENDS: Final = "multipart/form-data"
+UPLOAD_GIVEN_TEXT_ANSWERS: Final = "application/json"
 
 REQUEST_HEADER_IDEMPOTENCY_KEY: Final = "Idempotency-Key"
 REQUEST_HEADER_IF_RANGE: Final = "If-Range"
@@ -181,3 +214,13 @@ def client_secret_form(client_id: str, client_secret: str) -> list[tuple[str, st
         ("client_id", client_id),
         ("client_secret", client_secret),
     ]
+
+
+GIVEN_TEXT_FORMATS: Final[Mapping[GivenTextKind, str]] = MappingProxyType(
+    {
+        "instructions": "text/plain",
+        "tool-definitions": "application/json",
+    }
+)
+"""The media type a text a model is given is sent as, by which text it is: what the
+knowledge base keeps it as."""

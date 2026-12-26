@@ -230,6 +230,9 @@ public enum class BusRegistryKind(
 
     @SerialName("principal")
     Principal("principal"),
+
+    @SerialName("conversation")
+    Conversation("conversation"),
 }
 
 /** `stream` of the model of BusRegistry. */

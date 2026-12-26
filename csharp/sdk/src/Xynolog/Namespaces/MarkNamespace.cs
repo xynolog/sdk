@@ -3,8 +3,8 @@ using Xynolog.Types;
 
 namespace Xynolog.Namespaces;
 
-/// <summary>Annotations: their creation and removal, a resource's own metadata, and the annotating of a resource
-/// delegated as a job.</summary>
+/// <summary>Annotations: their creation and removal, a resource's own metadata, a conversation's name, and the annotating
+/// of a resource delegated as a job.</summary>
 internal sealed class MarkNamespace : IMarkNamespace
 {
     private readonly Bus wire;
@@ -53,6 +53,15 @@ internal sealed class MarkNamespace : IMarkNamespace
             ResourceId = resourceId,
             CurrentEntityTypes = current,
             UpdatedEntityTypes = updated,
+            Instrument = instrument,
+        }, cancellation: cancellation);
+
+    /// <summary>Names the conversation: its title from now on. The last name given it is its name.</summary>
+    public Task NameConversationAsync(ConversationId conversationId, string name, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
+        wire.RequestAsync(BusOperations.MarkNameConversation, new MarkNameConversationCommand
+        {
+            ConversationId = conversationId,
+            Name = name,
             Instrument = instrument,
         }, cancellation: cancellation);
 

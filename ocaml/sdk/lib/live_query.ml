@@ -312,7 +312,7 @@ let written_into annotation = function
 let refetch t ~on ~payload =
   let known =
     List.exists
-      (fun (channel, _, _, _, _, _, _, _, _) -> channel = on)
+      (fun (channel, _, _, _, _, _, _, _) -> channel = on)
       Live_facts.refresh
   in
   if known && not (Promise.is_resolved t.stopped) then
@@ -322,16 +322,16 @@ let refetch t ~on ~payload =
     in
     let valid_payload payload =
       List.for_all
-        (fun (trigger, _, _, resource, annotation, _, _, _, _) ->
+        (fun (trigger, _, _, ways, _, _, _, _) ->
+          let resource, annotation, conversation, run = ways in
+          let names of_string way =
+            way = [] || valid_way (valid_id of_string) way payload
+          in
           trigger <> on
-          || (resource = []
-             || valid_way
-                  (valid_id Identifiers.Resource_id.of_string)
-                  resource payload)
-             && (annotation = []
-                || valid_way
-                     (valid_id Identifiers.Annotation_id.of_string)
-                     annotation payload))
+          || names Identifiers.Resource_id.of_string resource
+             && names Identifiers.Annotation_id.of_string annotation
+             && names Identifiers.Conversation_id.of_string conversation
+             && names Identifiers.Run_id.of_string run)
         Live_facts.refresh
     in
     let trigger, payload =
@@ -343,12 +343,12 @@ let refetch t ~on ~payload =
     in
     let rules =
       List.filter
-        (fun (channel, _, _, _, _, _, _, _, _) -> channel = trigger)
+        (fun (channel, _, _, _, _, _, _, _) -> channel = trigger)
         Live_facts.refresh
     in
     let enriched =
       List.exists
-        (fun (_, when_, _, _, _, carries, _, _, _) ->
+        (fun (_, when_, _, _, carries, _, _, _) ->
           when_ = Some "enriched" && at carries payload <> `Null)
         rules
     in
@@ -358,34 +358,38 @@ let refetch t ~on ~payload =
     let entries = Hashtbl.to_seq t.entries |> List.of_seq in
     List.iter
       (fun (key, entry) ->
-        let query, resource, argument = key in
+        let query, subject, argument = key in
         if held entry then
           List.iter
-            (fun ( _,
-                   when_,
-                   held,
-                   resource_way,
-                   annotation_way,
-                   carries,
-                   queries,
-                   writes,
-                   removes ) ->
+            (fun (_, when_, held, ways, carries, queries, writes, removes) ->
+              let resource_way, annotation_way, conversation_way, run_way =
+                ways
+              in
+              (* An event that names nothing by [way] reaches whatever is
+                 held. *)
+              let reaches way held =
+                Option.fold ~none:true
+                  ~some:(fun value -> held = Some value)
+                  (name way)
+              in
               let applies =
                 (match when_ with
                   | Some "enriched" -> enriched
                   | Some "unenriched" -> not enriched
                   | _ -> true)
                 && (held
-                   || Option.fold ~none:true
-                        ~some:(fun value ->
-                          resource = None || resource = Some value)
-                        (name resource_way)
-                      && (List.mem query
-                            Live_facts.Query.
-                              [ annotations; events; referenced_by ]
-                         || Option.fold ~none:true
-                              ~some:(fun value -> argument = Some value)
-                              (name annotation_way)))
+                   ||
+                   if query = Live_facts.Query.conversation then
+                     reaches conversation_way subject
+                   else if query = Live_facts.Query.conversation_run then
+                     reaches conversation_way subject
+                     && reaches run_way argument
+                   else
+                     (subject = None || reaches resource_way subject)
+                     && (List.mem query
+                           Live_facts.Query.
+                             [ annotations; events; referenced_by ]
+                        || reaches annotation_way argument))
               in
               if applies then (
                 if List.mem query removes then

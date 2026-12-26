@@ -12,7 +12,7 @@ const (
 	TextSourceNone         TextSource = "none"
 )
 
-// Rows is the registry, in its own order: 64 media types. The order is
+// Rows is the registry, in its own order: 65 media types. The order is
 // read: two types that share an extension resolve, from the extension, to the
 // first row that states it.
 var Rows = []Row{
@@ -76,6 +76,7 @@ var Rows = []Row{
 	{MediaType: "audio/webm", Extension: ".webm", TextSource: TextSourceNone, Authorable: false},
 	{MediaType: "audio/aac", Extension: ".aac", TextSource: TextSourceNone, Authorable: false},
 	{MediaType: "audio/flac", Extension: ".flac", TextSource: TextSourceNone, Authorable: false},
+	{MediaType: "audio/mp4", Extension: ".m4a", TextSource: TextSourceNone, Authorable: false},
 	{MediaType: "font/woff", Extension: ".woff", TextSource: TextSourceNone, Authorable: false},
 	{MediaType: "font/woff2", Extension: ".woff2", TextSource: TextSourceNone, Authorable: false},
 	{MediaType: "font/ttf", Extension: ".ttf", TextSource: TextSourceNone, Authorable: false},

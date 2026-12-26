@@ -424,6 +424,16 @@ func TestALineThatNamesNoChannelIsToldToTheFailureReportAndTheStreamGoesOn(t *te
 }
 
 // mustResource is a test's resource id, made through the kind's rule.
+// mustID is text as an id of the kind parse makes.
+func mustID[ID any](t *testing.T, parse func(string) (ID, error), text string) ID {
+	t.Helper()
+	id, err := parse(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
 func mustResource(t *testing.T, text string) api.ResourceId {
 	t.Helper()
 	id, err := api.ParseResourceId(text)

@@ -1,8 +1,10 @@
 //! Yield: creating resources, by upload, by a generation delegated as a
-//! job, and by cloning.
+//! job, and by cloning; and a conversation's turns, each with its message.
 
 use super::follow::{Delegation, Following, follow};
-use crate::channels::{Empty, YieldClone, YieldCloneResourceRequested, YieldCloneTokenRequested};
+use crate::channels::{
+    Empty, YieldAddTurn, YieldClone, YieldCloneResourceRequested, YieldCloneTokenRequested,
+};
 use crate::client::Links;
 use crate::errors::XynologError;
 use crate::media_types::clone_format;
@@ -12,13 +14,17 @@ use crate::timing::{
     GENERATION_STALL_ASSUMED_TOKENS_COUNT, GENERATION_STALL_FLOOR, GENERATION_STALL_PER_TOKEN,
 };
 use crate::transport::{ContentTransport, Upload};
-use crate::types::ResourceId;
 use crate::types::{
     AddRepresentationResponse, CloneResourceWithTokenResponse, CreateFromTokenOptions,
-    CreateResourceResponse, GenerationJobParams, ResourceDescriptor, YieldCloneResourceRequest,
-    YieldCloneTokenRequest, YieldJobCompleteCommand, YieldJobCreateCommand,
+    CreateResourceResponse, GenerationJobParams, Instrument, ResourceDescriptor,
+    YieldAddTurnCommand, YieldCloneResourceRequest, YieldCloneTokenRequest,
+    YieldJobCompleteCommand, YieldJobCreateCommand,
 };
-use crate::types::{Envelope, PutBinaryRequest, PutRepresentationRequest, byte_source_of};
+use crate::types::{ConversationId, ResourceId, RunId, TurnId};
+use crate::types::{
+    Envelope, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest,
+    byte_source_of,
+};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -58,6 +64,51 @@ impl YieldNamespace for Yield {
         data: PutRepresentationRequest,
     ) -> Upload<AddRepresentationResponse> {
         self.content.put_representation(resource_id, data)
+    }
+
+    /// Upload a message and add it to a conversation as the turn `turn_id`:
+    /// the upload's progress, and the id of the resource the message is. The
+    /// caller makes the turn's id, and the conversation's before its first
+    /// turn. An upload sent again under them is the same turn.
+    fn message(
+        &self,
+        conversation_id: &ConversationId,
+        turn_id: &TurnId,
+        data: PutMessageRequest,
+    ) -> Upload<CreateResourceResponse> {
+        self.content.put_message(conversation_id, turn_id, data)
+    }
+
+    /// Add a resource the knowledge base has to a conversation as a turn: the
+    /// resource is the turn's message.
+    async fn turn(
+        &self,
+        conversation_id: &ConversationId,
+        turn_id: &TurnId,
+        resource_id: &ResourceId,
+        prior_turn_id: Option<&TurnId>,
+        run_id: Option<&RunId>,
+        instrument: Option<Vec<Instrument>>,
+    ) -> Result<(), XynologError> {
+        self.links
+            .request::<YieldAddTurn>(&YieldAddTurnCommand {
+                conversation_id: conversation_id.clone(),
+                turn_id: turn_id.clone(),
+                prior_turn_id: prior_turn_id.cloned(),
+                resource_id: resource_id.clone(),
+                run_id: run_id.cloned(),
+                _user_id: None,
+                instrument,
+            })
+            .await?;
+        Ok(())
+    }
+
+    /// Upload a text a model is given beside a conversation, its instructions
+    /// or the definitions of its tools: the upload's progress, and the id of
+    /// the resource that holds the text, which `conversation.start_run` takes.
+    fn given_text(&self, data: PutGivenTextRequest) -> Upload<CreateResourceResponse> {
+        self.content.put_given_text(data)
     }
 
     /// Delegate the making of a resource from a gathered context as a `yield`

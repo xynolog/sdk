@@ -11,6 +11,7 @@ module Match : Namespace_types.Match
 module Yield : Namespace_types.Yield
 module Beckon : Namespace_types.Beckon
 module Job : Namespace_types.Job
+module Conversation : Namespace_types.Conversation
 module Auth : Namespace_types.Auth
 module System : Namespace_types.System
 

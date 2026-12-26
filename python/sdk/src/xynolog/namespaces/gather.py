@@ -104,11 +104,11 @@ class GatherNamespace:
         offset: int | None = None,
         limit: int | None = None,
     ) -> Cached[GetReferencedByResponse]:
-        """A page of the annotations elsewhere that refer to a resource, as stated: the Librarian's own page when none is.
+        """A page of what refers to a resource, annotations elsewhere and conversations, as stated: the Librarian's own page when none is.
 
-        Only those of `motivation` are answered, and `offset` of them are
-        passed over before the page begins. The answer's `total` counts them
-        all. Watching it holds the resource's scope.
+        Given a `motivation`, only the annotations of it are answered.
+        `offset` of them are passed over before the page begins. The answer's
+        `total` counts them all. Watching it holds the resource's scope.
         """
         return self._live.query(
             Keyed(

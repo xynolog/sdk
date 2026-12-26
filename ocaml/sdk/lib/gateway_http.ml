@@ -20,6 +20,14 @@ let get_resource_json_ld = ("GET", "/resources/{id}/jsonld")
 let get_resource_annotations = ("GET", "/resources/{id}/annotations")
 let get_resource_anchored_text = ("GET", "/resources/{id}/anchored-text")
 let get_resource_representation_with_media_token = ("GET", "/api/resources/{id}")
+let get_conversation = ("GET", "/conversations/{conversationId}")
+let upload_message = ("PUT", "/conversations/{conversationId}/turns/{turnId}")
+
+let get_conversation_run =
+  ("GET", "/conversations/{conversationId}/runs/{runId}")
+
+let upload_given_text = ("POST", "/given-texts")
+let keyed = [ emit_on_bus; upload_resource; upload_representation ]
 
 module Media = struct
   let get_health_answers = "application/json"
@@ -43,6 +51,12 @@ module Media = struct
   let get_resource_annotations_answers = "application/json"
   let get_resource_anchored_text_answers = "application/json"
   let get_resource_representation_with_media_token_answers = "*/*"
+  let get_conversation_answers = "application/json"
+  let upload_message_sends = "multipart/form-data"
+  let upload_message_answers = "application/json"
+  let get_conversation_run_answers = "application/json"
+  let upload_given_text_sends = "multipart/form-data"
+  let upload_given_text_answers = "application/json"
 end
 
 module Request_header = struct
@@ -118,6 +132,22 @@ module Representation_upload_field = struct
   let all = [ format; rel; storage_uri; language; instrument; file ]
 end
 
+module Message_upload_field = struct
+  let name = "name"
+  let file = "file"
+  let format = "format"
+  let prior_turn_id = "priorTurnId"
+  let run_id = "runId"
+  let instrument = "instrument"
+  let all = [ name; file; format; prior_turn_id; run_id; instrument ]
+end
+
+module Given_text_upload_field = struct
+  let made_as = "madeAs"
+  let file = "file"
+  let all = [ made_as; file ]
+end
+
 module Bus_frame = struct
   let channel = "channel"
   let correlation_id = "correlationId"
@@ -133,3 +163,10 @@ let client_secret_form ~client_id ~client_secret =
     ("client_id", client_id);
     ("client_secret", client_secret);
   ]
+
+let given_text_format = function
+  | Enums.Given_text_kind.Instructions -> "text/plain"
+  | Enums.Given_text_kind.Tool_definitions -> "application/json"
+[@@ocaml.doc
+  "The media type a text a model is given is sent as, by which text it is: \
+   what the knowledge base keeps it as."]

@@ -30,7 +30,7 @@ let row (r : Table.row) =
           (inline
              (List.filter_map
                 (fun (slot, w) -> Option.map (fun w -> field slot (list w)) w)
-                [ ("resource", r.resource); ("annotation", r.annotation) ]));
+                r.names));
       ]
     @ Option.to_list (Option.map (fun w -> field "carries" (list w)) r.carries)
     @ [
@@ -48,21 +48,14 @@ let words ~about name type_name values =
         (T_index (T_paren (T_typeof name), T_name "number"));
     ]
 
-let spelled (per : Tables.Client_refresh.per option) =
-  match per with
-  | Some Resource -> "resource"
-  | Some Annotation -> "annotation"
-  | Some Filters -> "filters"
-  | Some Resource_filters -> "resource-filters"
-  | None -> "whole"
+let whole = "whole"
 
-let per (q : Table.query) = spelled q.per
+let per (q : Table.query) =
+  Option.fold ~none:whole ~some:Tables.Client_refresh.per_value q.per
 
 let pers =
-  List.map spelled
-    [
-      Some Resource; Some Annotation; Some Filters; Some Resource_filters; None;
-    ]
+  List.map Tables.Client_refresh.per_value Tables.Client_refresh.per_all
+  @ [ whole ]
 
 let interface ~about name members =
   T.Interface { about = [ Doc about ]; export = true; name; members }
@@ -95,10 +88,10 @@ let text (t : Table.t) =
                 ~about:
                   [
                     Doc
-                      "What each live query is asked for per: a resource, an \
-                       annotation, the filters it is asked with, or a resource \
-                       and the filters it is asked with; `whole` for one asked \
-                       for whole, whose one answer is kept under `wholeKey`.";
+                      "What each live query is asked for per, a hyphen between \
+                       two it is asked with together: a run is a \
+                       conversation's. `whole` is one asked for whole, whose \
+                       one answer is kept under `wholeKey`.";
                   ]
                 ~satisfies:
                   (T_mapped
@@ -190,18 +183,23 @@ let text (t : Table.t) =
                 ~about:
                   [
                     Doc
-                      "Where in the event the keys a `subject` row reaches \
-                       are: the way to the resource it names (a ResourceId), \
-                       and to the annotation (an AnnotationId).";
+                      (Printf.sprintf
+                         "Where in the event the keys a `subject` row reaches \
+                          are: the way to the %s it names."
+                         (Text.series
+                            (List.map
+                               (fun (word, ends) ->
+                                 Printf.sprintf "%s (%s)" word
+                                   (Text.with_article ends))
+                               Table.named)));
                   ]
                 (T_object
                    ( Inline,
-                     [
-                       T.member ~readonly ~optional:true (Ident "resource")
-                         (T_name "CacheRefreshWay");
-                       T.member ~readonly ~optional:true (Ident "annotation")
-                         (T_name "CacheRefreshWay");
-                     ] ));
+                     List.map
+                       (fun (word, _) ->
+                         T.member ~readonly ~optional:true (Ident word)
+                           (T_name "CacheRefreshWay"))
+                       Table.named ));
               T.member ~readonly ~optional:true (Ident "carries")
                 ~about:
                   [

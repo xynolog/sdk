@@ -45,6 +45,46 @@ func ArchivistLayoutStreamsPrincipalPath(shard string, didHash string) string {
 	return ".xynolog/principals/" + shard + "/" + didHash
 }
 
+// ArchivistLayoutStreamsConversationName fills
+// protocol/specs/src/archivist/layout.json, /streams/conversation/name. Each
+// kind of stream the record has, as definitions/tables/bus/registry.ml says
+// which kind an event is in: what a stream of it is called, and its
+// directory. A conversation's stream. Its directory also holds the files of
+// the conversation's messages, each named by its resource's id, which is no
+// event file's name. The stream's name, as a resource's is.
+func ArchivistLayoutStreamsConversationName(conversationId string) string {
+	return "conversations/" + conversationId
+}
+
+// ArchivistLayoutStreamsConversationPath fills
+// protocol/specs/src/archivist/layout.json, /streams/conversation/path. Each
+// kind of stream the record has, as definitions/tables/bus/registry.ml says
+// which kind an event is in: what a stream of it is called, and its
+// directory. A conversation's stream. Its directory also holds the files of
+// the conversation's messages, each named by its resource's id, which is no
+// event file's name. Its path in its tree, `/`-separated.
+func ArchivistLayoutStreamsConversationPath(shard string, conversationId string) string {
+	return ".xynolog/conversations/" + shard + "/" + conversationId
+}
+
+// ArchivistLayoutChosenFilesMessagePath fills
+// protocol/specs/src/archivist/layout.json, /chosenFiles/message/path. Where
+// the file of a resource is, when the Archivist chooses its place and no
+// sender names one. A message of a conversation. Its path in its tree,
+// `/`-separated.
+func ArchivistLayoutChosenFilesMessagePath(shard string, conversationId string, resourceId string) string {
+	return ".xynolog/conversations/" + shard + "/" + conversationId + "/" + resourceId
+}
+
+// ArchivistLayoutChosenFilesGivenTextPath fills
+// protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.
+// Where the file of a resource is, when the Archivist chooses its place and
+// no sender names one. A text given to a model: its instructions, or its tool
+// definitions. Its path in its tree, `/`-separated.
+func ArchivistLayoutChosenFilesGivenTextPath(contentChecksum string) string {
+	return ".xynolog/conversations/given/" + contentChecksum
+}
+
 // ArchivistLayoutEventFileName fills
 // protocol/specs/src/archivist/layout.json, /eventFile/name. The files of a
 // stream. A file's name, `{number}` its number in `digits` decimal digits.
@@ -322,6 +362,97 @@ func ArchivistMessagesRefusalsTokenSourceNotFound() string {
 	return "Source resource not found"
 }
 
+// ArchivistMessagesRefusalsConversationNotFound fills
+// protocol/specs/src/archivist/messages.json, /refusals/23/message. A
+// conversation that has no turn: only a turn begins one.
+func ArchivistMessagesRefusalsConversationNotFound() string {
+	return "Conversation not found"
+}
+
+// ArchivistMessagesRefusalsRunNotFound fills
+// protocol/specs/src/archivist/messages.json, /refusals/24/message. A run the
+// conversation does not have: `{runId}` is the run.
+func ArchivistMessagesRefusalsRunNotFound(runId string) string {
+	return "Run " + runId + " is not in the conversation"
+}
+
+// ArchivistMessagesRefusalsTurnNotFound fills
+// protocol/specs/src/archivist/messages.json, /refusals/25/message. A turn to
+// come after, to answer or to show from that the conversation does not have:
+// `{turnId}` is the turn. A conversation that has no turn yet has none to
+// come after.
+func ArchivistMessagesRefusalsTurnNotFound(turnId string) string {
+	return "Turn " + turnId + " is not in the conversation"
+}
+
+// ArchivistMessagesRefusalsMessageNotFound fills
+// protocol/specs/src/archivist/messages.json, /refusals/26/message. A turn
+// whose message is a resource with no view.
+func ArchivistMessagesRefusalsMessageNotFound() string {
+	return "Resource not found"
+}
+
+// ArchivistMessagesRefusalsIdTaken fills
+// protocol/specs/src/archivist/messages.json, /refusals/27/message. An id the
+// conversation has for something else, or for what another principal sent:
+// `{kind}` is `turn`, `run` or `call`, and `{id}` the id. For
+// `conversation:return-tool` it is a call that has another result. For
+// `conversation:call-tools` it is the first call, in the command's order,
+// whose id its run has, where the command is not the very one recorded; or
+// whose id the command has twice.
+func ArchivistMessagesRefusalsIdTaken(kind string, id string) string {
+	return "Another " + kind + " is recorded under this id: " + id
+}
+
+// ArchivistMessagesRefusalsRunOver fills
+// protocol/specs/src/archivist/messages.json, /refusals/28/message. A run
+// that is over, by its turn or by its end, and whose ending is not this
+// command: `{runId}` is the run.
+func ArchivistMessagesRefusalsRunOver(runId string) string {
+	return "Run " + runId + " is over"
+}
+
+// ArchivistMessagesRefusalsAnswerElsewhere fills
+// protocol/specs/src/archivist/messages.json, /refusals/29/message. A turn
+// made by a run that does not come after the turn the run answers, next or
+// further on: `{turnId}` is the turn the run answers, and `{runId}` the run.
+func ArchivistMessagesRefusalsAnswerElsewhere(turnId string, runId string) string {
+	return "The turn does not come after turn " + turnId + ", which run " + runId + " answers"
+}
+
+// ArchivistMessagesRefusalsShownElsewhere fills
+// protocol/specs/src/archivist/messages.json, /refusals/30/message. A turn to
+// show from that is not the turn the run answers, nor on the way back from
+// it: `{turnId}` is the turn to show from, and `{answersTurnId}` the one the
+// run answers.
+func ArchivistMessagesRefusalsShownElsewhere(turnId string, answersTurnId string) string {
+	return "Turn " + turnId + " is not on the way back from turn " + answersTurnId
+}
+
+// ArchivistMessagesRefusalsNotAGivenText fills
+// protocol/specs/src/archivist/messages.json, /refusals/31/message. A text
+// the model is given by a resource that is not there, or was made as neither
+// instructions nor tool definitions: `{resourceId}` is the resource.
+func ArchivistMessagesRefusalsNotAGivenText(resourceId string) string {
+	return "Resource " + resourceId + " holds no text given to a model"
+}
+
+// ArchivistMessagesRefusalsCallNotFound fills
+// protocol/specs/src/archivist/messages.json, /refusals/32/message. A result
+// of a call the run did not make: `{callId}` is the call, and `{runId}` the
+// run.
+func ArchivistMessagesRefusalsCallNotFound(runId string, callId string) string {
+	return "Run " + runId + " made no call " + callId
+}
+
+// ArchivistMessagesRefusalsContentFixed fills
+// protocol/specs/src/archivist/messages.json, /refusals/33/message. New
+// content for a resource made for a conversation: `{resourceId}` is the
+// resource, and `{madeAs}` what it was made as.
+func ArchivistMessagesRefusalsContentFixed(resourceId string, madeAs string) string {
+	return "The content of resource " + resourceId + " does not change: it was made as " + madeAs
+}
+
 // ArchivistMessagesHttpStreamListingFailed fills
 // protocol/specs/src/archivist/messages.json, /http/0/error. A listing of the
 // log's streams that failed.
@@ -373,29 +504,44 @@ func ArchivistMessagesHttpPrincipalEventsReadFailed() string {
 	return "event read failed"
 }
 
+// ArchivistMessagesHttpConversationEventsBadRequest fills
+// protocol/specs/src/archivist/messages.json, /http/7/error. A `fromSequence`
+// that is not an integer of at least 1 in decimal digits, or an id that is
+// not one.
+func ArchivistMessagesHttpConversationEventsBadRequest() string {
+	return "conversationId path segment and integer fromSequence >= 1 are required"
+}
+
+// ArchivistMessagesHttpConversationEventsReadFailed fills
+// protocol/specs/src/archivist/messages.json, /http/8/error. A read of the
+// stream that failed.
+func ArchivistMessagesHttpConversationEventsReadFailed() string {
+	return "event read failed"
+}
+
 // ArchivistMessagesHttpContentReadFailed fills
-// protocol/specs/src/archivist/messages.json, /http/7/error. A file missing
+// protocol/specs/src/archivist/messages.json, /http/9/error. A file missing
 // from the working tree.
 func ArchivistMessagesHttpContentReadFailed() string {
 	return "content read failed"
 }
 
 // ArchivistMessagesHttpContentNoResource fills
-// protocol/specs/src/archivist/messages.json, /http/8/error. No view of the
+// protocol/specs/src/archivist/messages.json, /http/10/error. No view of the
 // resource: `{id}` is the path's id.
 func ArchivistMessagesHttpContentNoResource(id string) string {
 	return "Resource not found: " + id
 }
 
 // ArchivistMessagesHttpContentNoRepresentation fills
-// protocol/specs/src/archivist/messages.json, /http/9/error. A view with no
+// protocol/specs/src/archivist/messages.json, /http/11/error. A view with no
 // display, or one with no storage URI: `{id}` is the path's id.
 func ArchivistMessagesHttpContentNoRepresentation(id string) string {
 	return "Resource representation not found: no storageUri for " + id
 }
 
 // ArchivistMessagesHttpContentNoChecksum fills
-// protocol/specs/src/archivist/messages.json, /http/10/error. A `checksum`
+// protocol/specs/src/archivist/messages.json, /http/12/error. A `checksum`
 // that none of the resource's representations has: `{id}` is the path's id,
 // and `{checksum}` the checksum as it was asked.
 func ArchivistMessagesHttpContentNoChecksum(id string, checksum string) string {
@@ -403,7 +549,7 @@ func ArchivistMessagesHttpContentNoChecksum(id string, checksum string) string {
 }
 
 // ArchivistMessagesHttpContentRangeNotSatisfiable fills
-// protocol/specs/src/archivist/messages.json, /http/11/error. A `Range` that
+// protocol/specs/src/archivist/messages.json, /http/13/error. A `Range` that
 // is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's
 // bytes: `{length}` is how many bytes the representation holds.
 func ArchivistMessagesHttpContentRangeNotSatisfiable(length string) string {
@@ -411,70 +557,70 @@ func ArchivistMessagesHttpContentRangeNotSatisfiable(length string) string {
 }
 
 // ArchivistMessagesHttpJsonldNotFound fills
-// protocol/specs/src/archivist/messages.json, /http/12/error. A resource with
+// protocol/specs/src/archivist/messages.json, /http/14/error. A resource with
 // no events.
 func ArchivistMessagesHttpJsonldNotFound() string {
 	return "Resource not found"
 }
 
 // ArchivistMessagesHttpAnnotationsNotFound fills
-// protocol/specs/src/archivist/messages.json, /http/13/error. No view of the
+// protocol/specs/src/archivist/messages.json, /http/15/error. No view of the
 // resource, or an id that is not one.
 func ArchivistMessagesHttpAnnotationsNotFound() string {
 	return "Resource not found"
 }
 
 // ArchivistMessagesHttpAnchoredTextReadFailed fills
-// protocol/specs/src/archivist/messages.json, /http/14/error. A read of the
+// protocol/specs/src/archivist/messages.json, /http/16/error. A read of the
 // store that failed.
 func ArchivistMessagesHttpAnchoredTextReadFailed() string {
 	return "anchored-text read failed"
 }
 
 // ArchivistMessagesHttpAnchoredTextNotAWrite fills
-// protocol/specs/src/archivist/messages.json, /http/15/error. A body that is
+// protocol/specs/src/archivist/messages.json, /http/17/error. A body that is
 // not an AnchoredTextWrite: `{why}` is why, which varies.
 func ArchivistMessagesHttpAnchoredTextNotAWrite(why string) string {
 	return "The body is no AnchoredTextWrite: " + why
 }
 
 // ArchivistMessagesHttpAnchoredTextWriteNotFound fills
-// protocol/specs/src/archivist/messages.json, /http/16/error. No view of the
+// protocol/specs/src/archivist/messages.json, /http/18/error. No view of the
 // resource, or an id that is not one.
 func ArchivistMessagesHttpAnchoredTextWriteNotFound() string {
 	return "Resource not found"
 }
 
 // ArchivistMessagesHttpAnchoredTextStoredNotFound fills
-// protocol/specs/src/archivist/messages.json, /http/17/error. No view of the
+// protocol/specs/src/archivist/messages.json, /http/19/error. No view of the
 // resource, or an id that is not one.
 func ArchivistMessagesHttpAnchoredTextStoredNotFound() string {
 	return "Resource not found"
 }
 
 // ArchivistMessagesHttpAnchoredTextNoEntry fills
-// protocol/specs/src/archivist/messages.json, /http/18/error. No entry stored
+// protocol/specs/src/archivist/messages.json, /http/20/error. No entry stored
 // for the resource's content under the stamp stated.
 func ArchivistMessagesHttpAnchoredTextNoEntry() string {
 	return "No entry is stored for this content"
 }
 
 // ArchivistMessagesHttpUploadUnattributed fills
-// protocol/specs/src/archivist/messages.json, /http/19/error. An upload
+// protocol/specs/src/archivist/messages.json, /http/21/error. An upload
 // without `Xynolog-Principal`.
 func ArchivistMessagesHttpUploadUnattributed() string {
 	return "Xynolog-Principal is required: the record attributes every resource to someone"
 }
 
 // ArchivistMessagesHttpUploadNotMultipart fills
-// protocol/specs/src/archivist/messages.json, /http/20/error. A body that is
+// protocol/specs/src/archivist/messages.json, /http/22/error. A body that is
 // not `multipart/form-data`.
 func ArchivistMessagesHttpUploadNotMultipart() string {
 	return "The body is not multipart/form-data"
 }
 
 // ArchivistMessagesHttpUploadUnsupportedMedia fills
-// protocol/specs/src/archivist/messages.json, /http/21/error. A `format`, the
+// protocol/specs/src/archivist/messages.json, /http/23/error. A `format`, the
 // display's or a further file's, whose media type is not one Xynolog knows:
 // `{type}` is the media type.
 func ArchivistMessagesHttpUploadUnsupportedMedia(type_ string) string {
@@ -482,7 +628,7 @@ func ArchivistMessagesHttpUploadUnsupportedMedia(type_ string) string {
 }
 
 // ArchivistMessagesHttpUploadKeyReused fills
-// protocol/specs/src/archivist/messages.json, /http/22/error. An
+// protocol/specs/src/archivist/messages.json, /http/24/error. An
 // `Idempotency-Key` whose resource was recorded from other fields or other
 // bytes of the display, a copy's key sent with no clone token, or a new
 // resource's sent with one.
@@ -491,7 +637,7 @@ func ArchivistMessagesHttpUploadKeyReused() string {
 }
 
 // ArchivistMessagesHttpUploadRefused fills
-// protocol/specs/src/archivist/messages.json, /http/23/error. Bytes that
+// protocol/specs/src/archivist/messages.json, /http/25/error. Bytes that
 // could not be stored, the display's or a further file's, or a record that is
 // refused: `{refusal}` says why. For a file that could not be stored it has
 // the file's `storageUri`, and for a refused resource it is as `refusals`
@@ -501,43 +647,160 @@ func ArchivistMessagesHttpUploadRefused(refusal string) string {
 }
 
 // ArchivistMessagesHttpRepresentationUnattributed fills
-// protocol/specs/src/archivist/messages.json, /http/24/error. A file added
+// protocol/specs/src/archivist/messages.json, /http/26/error. A file added
 // without `Xynolog-Principal`.
 func ArchivistMessagesHttpRepresentationUnattributed() string {
 	return "Xynolog-Principal is required: the record attributes every resource to someone"
 }
 
 // ArchivistMessagesHttpRepresentationNotMultipart fills
-// protocol/specs/src/archivist/messages.json, /http/25/error. A body that is
+// protocol/specs/src/archivist/messages.json, /http/27/error. A body that is
 // not `multipart/form-data`.
 func ArchivistMessagesHttpRepresentationNotMultipart() string {
 	return "The body is not multipart/form-data"
 }
 
 // ArchivistMessagesHttpRepresentationUnsupportedMedia fills
-// protocol/specs/src/archivist/messages.json, /http/26/error. A `format`
+// protocol/specs/src/archivist/messages.json, /http/28/error. A `format`
 // whose media type is not one Xynolog knows: `{type}` is the media type.
 func ArchivistMessagesHttpRepresentationUnsupportedMedia(type_ string) string {
 	return "Unsupported media type: " + type_
 }
 
 // ArchivistMessagesHttpRepresentationNoResource fills
-// protocol/specs/src/archivist/messages.json, /http/27/error. No view of the
+// protocol/specs/src/archivist/messages.json, /http/29/error. No view of the
 // resource, or an id that is not one.
 func ArchivistMessagesHttpRepresentationNoResource() string {
 	return "Resource not found"
 }
 
 // ArchivistMessagesHttpRepresentationRefused fills
-// protocol/specs/src/archivist/messages.json, /http/28/error. Bytes that
+// protocol/specs/src/archivist/messages.json, /http/30/error. Bytes that
 // could not be stored, or a record that is refused: `{refusal}` says why, and
 // has the `storageUri` of a file that could not be stored.
 func ArchivistMessagesHttpRepresentationRefused(refusal string) string {
 	return refusal
 }
 
+// ArchivistMessagesHttpMessageUnattributed fills
+// protocol/specs/src/archivist/messages.json, /http/31/error. A message
+// without `Xynolog-Principal`.
+func ArchivistMessagesHttpMessageUnattributed() string {
+	return "Xynolog-Principal is required: the record attributes every resource to someone"
+}
+
+// ArchivistMessagesHttpMessageNotAnId fills
+// protocol/specs/src/archivist/messages.json, /http/32/error. An id of the
+// path that is not one: `{name}` is the path's parameter, `conversationId` or
+// `turnId`.
+func ArchivistMessagesHttpMessageNotAnId(name string) string {
+	return name + " is not an id"
+}
+
+// ArchivistMessagesHttpMessageNotMultipart fills
+// protocol/specs/src/archivist/messages.json, /http/33/error. A body that is
+// not `multipart/form-data`.
+func ArchivistMessagesHttpMessageNotMultipart() string {
+	return "The body is not multipart/form-data"
+}
+
+// ArchivistMessagesHttpMessageUnsupportedMedia fills
+// protocol/specs/src/archivist/messages.json, /http/34/error. A `format`
+// whose media type is not one Xynolog knows: `{type}` is the media type.
+func ArchivistMessagesHttpMessageUnsupportedMedia(type_ string) string {
+	return "Unsupported media type: " + type_
+}
+
+// ArchivistMessagesHttpMessageMisplaced fills
+// protocol/specs/src/archivist/messages.json, /http/35/error. A turn the
+// conversation cannot take: `{refusal}` is as `refusals` states it for
+// `yield:add-turn`, where that is `turn-not-found`, `run-not-found`,
+// `run-over` or `answer-elsewhere`.
+func ArchivistMessagesHttpMessageMisplaced(refusal string) string {
+	return refusal
+}
+
+// ArchivistMessagesHttpMessageAnother fills
+// protocol/specs/src/archivist/messages.json, /http/36/error. A turn the
+// conversation has, sent by another principal, with other fields or with
+// other bytes: `{turnId}` is the turn. What was sent with the same two ids
+// and recorded without its turn is held to the same.
+func ArchivistMessagesHttpMessageAnother(turnId string) string {
+	return "Another turn is recorded under this id: " + turnId
+}
+
+// ArchivistMessagesHttpMessageRefused fills
+// protocol/specs/src/archivist/messages.json, /http/37/error. Bytes that
+// could not be stored, or a record that is refused: `{refusal}` says why.
+func ArchivistMessagesHttpMessageRefused(refusal string) string {
+	return refusal
+}
+
+// ArchivistMessagesHttpGivenUnattributed fills
+// protocol/specs/src/archivist/messages.json, /http/38/error. A text without
+// `Xynolog-Principal`.
+func ArchivistMessagesHttpGivenUnattributed() string {
+	return "Xynolog-Principal is required: the record attributes every resource to someone"
+}
+
+// ArchivistMessagesHttpGivenNotMultipart fills
+// protocol/specs/src/archivist/messages.json, /http/39/error. A body that is
+// not `multipart/form-data`.
+func ArchivistMessagesHttpGivenNotMultipart() string {
+	return "The body is not multipart/form-data"
+}
+
+// ArchivistMessagesHttpGivenNoText fills
+// protocol/specs/src/archivist/messages.json, /http/40/error. A text that is
+// empty or not UTF-8.
+func ArchivistMessagesHttpGivenNoText() string {
+	return "The text is empty, or is not UTF-8"
+}
+
+// ArchivistMessagesHttpGivenNotJson fills
+// protocol/specs/src/archivist/messages.json, /http/41/error. Tool
+// definitions that are not JSON.
+func ArchivistMessagesHttpGivenNotJson() string {
+	return "The tool definitions are not JSON"
+}
+
+// ArchivistMessagesHttpGivenMadeOtherwise fills
+// protocol/specs/src/archivist/messages.json, /http/42/error. A text the
+// record holds as the other kind: `{madeAs}` is what it was made as.
+func ArchivistMessagesHttpGivenMadeOtherwise(madeAs string) string {
+	return "This text is recorded as another kind: " + madeAs
+}
+
+// ArchivistMessagesHttpGivenRefused fills
+// protocol/specs/src/archivist/messages.json, /http/43/error. A text that
+// could not be stored, or a record that is refused: `{refusal}` says why.
+func ArchivistMessagesHttpGivenRefused(refusal string) string {
+	return refusal
+}
+
+// ArchivistMessagesHttpConversationReadNotFound fills
+// protocol/specs/src/archivist/messages.json, /http/44/error. A conversation
+// that has no turn, or an id that is not one.
+func ArchivistMessagesHttpConversationReadNotFound() string {
+	return "Conversation not found"
+}
+
+// ArchivistMessagesHttpRunReadNoConversation fills
+// protocol/specs/src/archivist/messages.json, /http/45/error. A conversation
+// that has no turn, or an id that is not one.
+func ArchivistMessagesHttpRunReadNoConversation() string {
+	return "Conversation not found"
+}
+
+// ArchivistMessagesHttpRunReadNotFound fills
+// protocol/specs/src/archivist/messages.json, /http/46/error. A run the
+// conversation does not have, or an id that is not one.
+func ArchivistMessagesHttpRunReadNotFound() string {
+	return "Run not found"
+}
+
 // ArchivistMessagesHttpUploadPlaceInvalid fills
-// protocol/specs/src/archivist/messages.json, /http/29/error. The display's,
+// protocol/specs/src/archivist/messages.json, /http/47/error. The display's,
 // or a `representation` part's, `storageUri` that names no place an upload
 // may: `{refusal}` is the refusal's message, as `refusals` states it for
 // `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
@@ -546,7 +809,7 @@ func ArchivistMessagesHttpUploadPlaceInvalid(refusal string) string {
 }
 
 // ArchivistMessagesHttpUploadPlaceTaken fills
-// protocol/specs/src/archivist/messages.json, /http/30/error. The display's,
+// protocol/specs/src/archivist/messages.json, /http/48/error. The display's,
 // or a `representation` part's, `storageUri` where another file is, by
 // whatever name of the place: the storage-uri index has an entry for it, or
 // the working tree has something there that is neither a file of these bytes
@@ -558,7 +821,7 @@ func ArchivistMessagesHttpUploadPlaceTaken(uri string) string {
 }
 
 // ArchivistMessagesHttpUploadPlaceEmpty fills
-// protocol/specs/src/archivist/messages.json, /http/31/error. The display's,
+// protocol/specs/src/archivist/messages.json, /http/49/error. The display's,
 // or a `representation` part's, `storageUri` where an empty file is that no
 // resource holds, and the bytes sent are not empty. `{uri}` is the URI.
 func ArchivistMessagesHttpUploadPlaceEmpty(uri string) string {
@@ -566,7 +829,7 @@ func ArchivistMessagesHttpUploadPlaceEmpty(uri string) string {
 }
 
 // ArchivistMessagesHttpRepresentationPlaceInvalid fills
-// protocol/specs/src/archivist/messages.json, /http/32/error. A `storageUri`
+// protocol/specs/src/archivist/messages.json, /http/50/error. A `storageUri`
 // that names no place an upload may: `{refusal}` is the refusal's message, as
 // `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or
 // `storage-uri-hidden`.
@@ -575,7 +838,7 @@ func ArchivistMessagesHttpRepresentationPlaceInvalid(refusal string) string {
 }
 
 // ArchivistMessagesHttpRepresentationPlaceTaken fills
-// protocol/specs/src/archivist/messages.json, /http/33/error. A `storageUri`
+// protocol/specs/src/archivist/messages.json, /http/51/error. A `storageUri`
 // where another file is, by whatever name of the place: the storage-uri index
 // has an entry for it, or the working tree has something there that is
 // neither a file of these bytes nor an empty one, or a file or a link to
@@ -585,7 +848,7 @@ func ArchivistMessagesHttpRepresentationPlaceTaken(uri string) string {
 }
 
 // ArchivistMessagesHttpRepresentationPlaceEmpty fills
-// protocol/specs/src/archivist/messages.json, /http/34/error. A `storageUri`
+// protocol/specs/src/archivist/messages.json, /http/52/error. A `storageUri`
 // where an empty file is that no resource holds, and the bytes sent are not
 // empty. `{uri}` is the URI.
 func ArchivistMessagesHttpRepresentationPlaceEmpty(uri string) string {
@@ -779,8 +1042,16 @@ func GatewayMessagesMessagesIdempotencyKeyLength(minLength string, maxLength str
 	return "The Idempotency-Key must be " + minLength + " to " + maxLength + " characters"
 }
 
+// GatewayMessagesMessagesNotAnId fills
+// protocol/specs/src/gateway/messages.json, /messages/8/error. An upload to a
+// conversation or a turn whose id in the path is not one: `{name}` is the
+// path's parameter, `conversationId` or `turnId`. The Archivist is not asked.
+func GatewayMessagesMessagesNotAnId(name string) string {
+	return name + " is not an id"
+}
+
 // GatewayMessagesMessagesUnknownChannel fills
-// protocol/specs/src/gateway/messages.json, /messages/8/error. An emit on a
+// protocol/specs/src/gateway/messages.json, /messages/9/error. An emit on a
 // channel the bus registry does not register: `{channel}` is the one it
 // named.
 func GatewayMessagesMessagesUnknownChannel(channel string) string {
@@ -788,7 +1059,7 @@ func GatewayMessagesMessagesUnknownChannel(channel string) string {
 }
 
 // GatewayMessagesMessagesNotEmitted fills
-// protocol/specs/src/gateway/messages.json, /messages/9/error. An emit on a
+// protocol/specs/src/gateway/messages.json, /messages/10/error. An emit on a
 // channel no principal may emit through the gateway: one that never leaves a
 // process, or one the gateway publishes itself (the bus registry's
 // `mayEmit`). `{channel}` is the one it named.
@@ -797,7 +1068,7 @@ func GatewayMessagesMessagesNotEmitted(channel string) string {
 }
 
 // GatewayMessagesMessagesEmitForbidden fills
-// protocol/specs/src/gateway/messages.json, /messages/10/error. An emit on a
+// protocol/specs/src/gateway/messages.json, /messages/11/error. An emit on a
 // channel only a principal holding a role may emit, by one whose token does
 // not carry it (the bus registry's `mayEmit`): `{channel}` is the channel,
 // and `{role}` the role.
@@ -806,7 +1077,7 @@ func GatewayMessagesMessagesEmitForbidden(role string, channel string) string {
 }
 
 // GatewayMessagesMessagesInvalidPayload fills
-// protocol/specs/src/gateway/messages.json, /messages/11/error. An emit whose
+// protocol/specs/src/gateway/messages.json, /messages/12/error. An emit whose
 // payload its channel's schema refuses: `{channel}` is the channel, and
 // `{problems}` each refusal, as `<the JSON Pointer of what is refused, or
 // root>: <the refusal>`, joined by `; `. A member that is missing, or that
@@ -824,35 +1095,35 @@ func GatewayMessagesMessagesInvalidPayload(channel string, problems string) stri
 }
 
 // GatewayMessagesMessagesCorrelationWithoutClient fills
-// protocol/specs/src/gateway/messages.json, /messages/12/error. An emit that
+// protocol/specs/src/gateway/messages.json, /messages/13/error. An emit that
 // carries a `correlationId` and no `clientId`: `{channel}` is its channel.
 func GatewayMessagesMessagesCorrelationWithoutClient(channel string) string {
 	return "clientId is required to emit " + channel + " with a correlationId"
 }
 
 // GatewayMessagesMessagesNoSubscription fills
-// protocol/specs/src/gateway/messages.json, /messages/13/error. A
+// protocol/specs/src/gateway/messages.json, /messages/14/error. A
 // subscription with no global channel and no scoped entry.
 func GatewayMessagesMessagesNoSubscription() string {
 	return "At least one global channel or scoped entry is required"
 }
 
 // GatewayMessagesMessagesDuplicateScope fills
-// protocol/specs/src/gateway/messages.json, /messages/14/error. A
+// protocol/specs/src/gateway/messages.json, /messages/15/error. A
 // subscription whose `scoped` names one scope twice: `{scope}` is that scope.
 func GatewayMessagesMessagesDuplicateScope(scope string) string {
 	return "duplicate scope \"" + scope + "\" in matrix"
 }
 
 // GatewayMessagesMessagesNotFound fills
-// protocol/specs/src/gateway/messages.json, /messages/15/error. A path the
+// protocol/specs/src/gateway/messages.json, /messages/16/error. A path the
 // gateway does not serve, or a method a path it serves does not take.
 func GatewayMessagesMessagesNotFound() string {
 	return "Not found"
 }
 
 // GatewayMessagesMessagesResourceNotFound fills
-// protocol/specs/src/gateway/messages.json, /messages/16/error. A resource
+// protocol/specs/src/gateway/messages.json, /messages/17/error. A resource
 // the knowledge base does not hold: an `{id}` that is no ResourceId, one the
 // Archivist holds no view of, or one whose bytes the Archivist answers it
 // does not hold the resource of.
@@ -860,8 +1131,24 @@ func GatewayMessagesMessagesResourceNotFound() string {
 	return "Resource not found"
 }
 
+// GatewayMessagesMessagesConversationNotFound fills
+// protocol/specs/src/gateway/messages.json, /messages/18/error. A
+// conversation the knowledge base does not hold: a `{conversationId}` that is
+// no ConversationId, or one the Archivist answers it does not hold.
+func GatewayMessagesMessagesConversationNotFound() string {
+	return "Conversation not found"
+}
+
+// GatewayMessagesMessagesRunNotFound fills
+// protocol/specs/src/gateway/messages.json, /messages/19/error. A run a
+// conversation the knowledge base holds does not have: a `{runId}` that is no
+// RunId, or one the Archivist answers the conversation does not have.
+func GatewayMessagesMessagesRunNotFound() string {
+	return "Run not found"
+}
+
 // GatewayMessagesMessagesRepresentationNotFound fills
-// protocol/specs/src/gateway/messages.json, /messages/17/error. A resource
+// protocol/specs/src/gateway/messages.json, /messages/20/error. A resource
 // the knowledge base holds, whose bytes the Archivist answers it does not
 // hold, or which has no representation with the `checksum` asked for.
 func GatewayMessagesMessagesRepresentationNotFound() string {
@@ -869,35 +1156,35 @@ func GatewayMessagesMessagesRepresentationNotFound() string {
 }
 
 // GatewayMessagesMessagesCorrelationClaimed fills
-// protocol/specs/src/gateway/messages.json, /messages/18/error. An emit whose
+// protocol/specs/src/gateway/messages.json, /messages/21/error. An emit whose
 // `correlationId` another client has claimed: `{correlationId}` is it.
 func GatewayMessagesMessagesCorrelationClaimed(correlationId string) string {
 	return "correlationId " + correlationId + " is already claimed"
 }
 
 // GatewayMessagesMessagesTooLarge fills
-// protocol/specs/src/gateway/messages.json, /messages/19/error. A body larger
+// protocol/specs/src/gateway/messages.json, /messages/22/error. A body larger
 // than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is.
 func GatewayMessagesMessagesTooLarge(maxBodyBytes string) string {
 	return "The body is larger than " + maxBodyBytes + " bytes, this operation's maxBodyBytes"
 }
 
 // GatewayMessagesMessagesIdempotencyKeyReused fills
-// protocol/specs/src/gateway/messages.json, /messages/20/error. An emit sent
+// protocol/specs/src/gateway/messages.json, /messages/23/error. An emit sent
 // again under its `Idempotency-Key` with another body.
 func GatewayMessagesMessagesIdempotencyKeyReused() string {
 	return "This Idempotency-Key was first sent with another body"
 }
 
 // GatewayMessagesMessagesEmitRate fills
-// protocol/specs/src/gateway/messages.json, /messages/21/error. An emit past
+// protocol/specs/src/gateway/messages.json, /messages/24/error. An emit past
 // its principal's emit-rate bucket.
 func GatewayMessagesMessagesEmitRate() string {
 	return "This principal's emits have used its bucket"
 }
 
 // GatewayMessagesMessagesUnansweredRequests fills
-// protocol/specs/src/gateway/messages.json, /messages/22/error. A request on
+// protocol/specs/src/gateway/messages.json, /messages/25/error. A request on
 // the bus past its client's unanswered requests: `{max}` is the most it may
 // hold.
 func GatewayMessagesMessagesUnansweredRequests(max string) string {
@@ -905,21 +1192,21 @@ func GatewayMessagesMessagesUnansweredRequests(max string) string {
 }
 
 // GatewayMessagesMessagesStreams fills
-// protocol/specs/src/gateway/messages.json, /messages/23/error. A
+// protocol/specs/src/gateway/messages.json, /messages/26/error. A
 // subscription past the streams its principal may hold.
 func GatewayMessagesMessagesStreams() string {
 	return "This principal holds as many streams as it may"
 }
 
 // GatewayMessagesMessagesInternal fills
-// protocol/specs/src/gateway/messages.json, /messages/24/error. A fault of
+// protocol/specs/src/gateway/messages.json, /messages/27/error. A fault of
 // the gateway's own; its log says what.
 func GatewayMessagesMessagesInternal() string {
 	return "Internal server error"
 }
 
 // GatewayMessagesMessagesContentStoreUnavailable fills
-// protocol/specs/src/gateway/messages.json, /messages/25/error. A read or an
+// protocol/specs/src/gateway/messages.json, /messages/28/error. A read or an
 // upload the Archivist did not answer as its API states: it could not be
 // reached, it did not answer in time, it refused the gateway, or it answered
 // what its API does not; or the gateway could not get its own service token
@@ -929,7 +1216,7 @@ func GatewayMessagesMessagesContentStoreUnavailable() string {
 }
 
 // GatewayMessagesMessagesPlaneUnavailable fills
-// protocol/specs/src/gateway/messages.json, /messages/26/error. An emit, or
+// protocol/specs/src/gateway/messages.json, /messages/29/error. An emit, or
 // anything that reads or writes a table the replicas share, while the signal
 // plane's broker is not connected.
 func GatewayMessagesMessagesPlaneUnavailable() string {
@@ -937,7 +1224,7 @@ func GatewayMessagesMessagesPlaneUnavailable() string {
 }
 
 // GatewayMessagesMessagesCapacity fills
-// protocol/specs/src/gateway/messages.json, /messages/27/error. A
+// protocol/specs/src/gateway/messages.json, /messages/30/error. A
 // subscription past the queued bytes the gateway can hold.
 func GatewayMessagesMessagesCapacity() string {
 	return "The gateway holds as many queued bytes as it can"
@@ -1305,6 +1592,16 @@ func LibrarianMessagesLoggedCitingUndescribedFieldsResourceId(resourceId string)
 	return resourceId
 }
 
+// LibrarianMessagesLoggedConversationsUntitledFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/20/fields/resourceId.
+// What a page's conversations are called could not be read from the
+// Archivist, so that their entries state no title (LIBRARIAN.md § What refers
+// to a resource): `{resourceId}` is the resource they refer to. `error` says
+// why.
+func LibrarianMessagesLoggedConversationsUntitledFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
 // ServiceEnvironmentBootRefusalsLine fills
 // protocol/specs/src/service-environment/boot-refusals.json, /line. The one
 // line the service writes to stderr, its refusal in place of `{refusal}`,
@@ -1583,8 +1880,36 @@ func WeaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId(reso
 	return resourceId
 }
 
+// WeaverMessagesLoggedDivergentMissingConversationFieldsConversationId fills
+// protocol/specs/src/weaver/messages.json, /logged/7/fields/conversationId. A
+// conversation of the knowledge base that the graph does not have (WEAVER.md
+// § Reconcile), before it is healed: `{conversationId}` is the conversation.
+func WeaverMessagesLoggedDivergentMissingConversationFieldsConversationId(conversationId string) string {
+	return conversationId
+}
+
+// WeaverMessagesLoggedDivergentConversationTurnsMismatchFieldsConversationId
+// fills protocol/specs/src/weaver/messages.json,
+// /logged/8/fields/conversationId. A conversation of the knowledge base of
+// which the graph and the record do not hold the same turns, each after the
+// same one and with the same message (WEAVER.md § Reconcile), before it is
+// healed: `{conversationId}` is the conversation.
+func WeaverMessagesLoggedDivergentConversationTurnsMismatchFieldsConversationId(conversationId string) string {
+	return conversationId
+}
+
+// WeaverMessagesLoggedDivergentConversationGivenMismatchFieldsConversationId
+// fills protocol/specs/src/weaver/messages.json,
+// /logged/9/fields/conversationId. A conversation of the knowledge base in
+// which the graph and the record do not say a model was given the same texts
+// (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is the
+// conversation.
+func WeaverMessagesLoggedDivergentConversationGivenMismatchFieldsConversationId(conversationId string) string {
+	return conversationId
+}
+
 // WeaverMessagesLoggedRebuildMalformedFieldsError fills
-// protocol/specs/src/weaver/messages.json, /logged/7/fields/error. A
+// protocol/specs/src/weaver/messages.json, /logged/10/fields/error. A
 // `weave:rebuild` whose payload is not its channel's (WEAVER.md § Rebuild):
 // `{fault}` is the payload's first fault, in the words TRANSPORT-CONTRACT.md
 // § Identity says a fault in.

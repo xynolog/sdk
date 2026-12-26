@@ -383,6 +383,81 @@ pub fn annotations_id_cases(root: &Path) -> Result<AnnotationsIdCases, Error> {
     read(root, "specs/src/annotations/id-cases.json")
 }
 
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum AnnotationsMediaFragmentCasesUnit {
+    #[serde(rename = "pixel")]
+    Pixel,
+    #[serde(rename = "percent")]
+    Percent,
+}
+
+impl AnnotationsMediaFragmentCasesUnit {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            AnnotationsMediaFragmentCasesUnit::Pixel => "pixel",
+            AnnotationsMediaFragmentCasesUnit::Percent => "percent",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsMediaFragmentCasesRegion {
+    pub unit: AnnotationsMediaFragmentCasesUnit,
+    pub x: i64,
+    pub y: i64,
+    pub width: i64,
+    pub height: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsMediaFragmentCasesFound {
+    pub start: f64,
+    #[serde(deserialize_with = "nullable")]
+    pub end: Option<f64>,
+    #[serde(deserialize_with = "nullable")]
+    pub region: Option<AnnotationsMediaFragmentCasesRegion>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsMediaFragmentCasesReadItem {
+    pub why: String,
+    pub fragment: String,
+    #[serde(deserialize_with = "nullable")]
+    pub found: Option<AnnotationsMediaFragmentCasesFound>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsMediaFragmentCasesWrittenItem {
+    pub why: String,
+    pub start: f64,
+    pub end: f64,
+    #[serde(deserialize_with = "nullable")]
+    pub fragment: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsMediaFragmentCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub read: Vec<AnnotationsMediaFragmentCasesReadItem>,
+    pub written: Vec<AnnotationsMediaFragmentCasesWrittenItem>,
+}
+
+/// `specs/src/annotations/media-fragment-cases.json`, read as `AnnotationsMediaFragmentCases`.
+pub fn annotations_media_fragment_cases(
+    root: &Path,
+) -> Result<AnnotationsMediaFragmentCases, Error> {
+    read(root, "specs/src/annotations/media-fragment-cases.json")
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct AnnotationsPdfLocateCasesSpan {
@@ -699,6 +774,70 @@ pub fn annotations_svg_size_cases(root: &Path) -> Result<AnnotationsSvgSizeCases
     read(root, "specs/src/annotations/svg-size-cases.json")
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistConversationFileCasesMessagesItem {
+    pub why: String,
+    #[serde(rename = "conversationId")]
+    pub conversation_id: String,
+    #[serde(rename = "turnId")]
+    pub turn_id: String,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ArchivistConversationFileCasesGivenTextKind {
+    #[serde(rename = "instructions")]
+    Instructions,
+    #[serde(rename = "tool-definitions")]
+    ToolDefinitions,
+}
+
+impl ArchivistConversationFileCasesGivenTextKind {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ArchivistConversationFileCasesGivenTextKind::Instructions => "instructions",
+            ArchivistConversationFileCasesGivenTextKind::ToolDefinitions => "tool-definitions",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistConversationFileCasesGivenItem {
+    pub why: String,
+    #[serde(rename = "madeAs")]
+    pub made_as: ArchivistConversationFileCasesGivenTextKind,
+    pub sent: String,
+    pub kept: String,
+    pub name: String,
+    pub format: String,
+    #[serde(rename = "contentChecksum")]
+    pub content_checksum: String,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistConversationFileCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub messages: Vec<ArchivistConversationFileCasesMessagesItem>,
+    pub given: Vec<ArchivistConversationFileCasesGivenItem>,
+}
+
+/// `specs/src/archivist/conversation-file-cases.json`, read as `ArchivistConversationFileCases`.
+pub fn archivist_conversation_file_cases(
+    root: &Path,
+) -> Result<ArchivistConversationFileCases, Error> {
+    read(root, "specs/src/archivist/conversation-file-cases.json")
+}
+
 /// `specs/src/archivist/default-entity-types.json`, read as `types::ArchivistDefaultEntityTypes`.
 pub fn archivist_default_entity_types(
     root: &Path,
@@ -765,6 +904,8 @@ pub enum BusAnswerCasesOperationName {
     BrowseKbRequested,
     #[serde(rename = "browse:directory-requested")]
     BrowseDirectoryRequested,
+    #[serde(rename = "browse:conversations-requested")]
+    BrowseConversationsRequested,
     #[serde(rename = "frame:add-entity-type")]
     FrameAddEntityType,
     #[serde(rename = "frame:add-tag-schema")]
@@ -791,6 +932,14 @@ pub enum BusAnswerCasesOperationName {
     JobCancelRequested,
     #[serde(rename = "job:claim")]
     JobClaim,
+    #[serde(rename = "conversation:start-run")]
+    ConversationStartRun,
+    #[serde(rename = "conversation:call-tools")]
+    ConversationCallTools,
+    #[serde(rename = "conversation:return-tool")]
+    ConversationReturnTool,
+    #[serde(rename = "conversation:end-run")]
+    ConversationEndRun,
     #[serde(rename = "mark:create-request")]
     MarkCreateRequest,
     #[serde(rename = "mark:commit")]
@@ -803,6 +952,8 @@ pub enum BusAnswerCasesOperationName {
     MarkUnarchive,
     #[serde(rename = "mark:update-entity-types")]
     MarkUpdateEntityTypes,
+    #[serde(rename = "mark:name-conversation")]
+    MarkNameConversation,
     #[serde(rename = "match:search-requested")]
     MatchSearchRequested,
     #[serde(rename = "match:resources-requested")]
@@ -825,6 +976,8 @@ pub enum BusAnswerCasesOperationName {
     YieldCloneResourceRequested,
     #[serde(rename = "yield:clone-token-requested")]
     YieldCloneTokenRequested,
+    #[serde(rename = "yield:add-turn")]
+    YieldAddTurn,
 }
 
 impl BusAnswerCasesOperationName {
@@ -849,6 +1002,9 @@ impl BusAnswerCasesOperationName {
             BusAnswerCasesOperationName::BrowseProfilesRequested => "browse:profiles-requested",
             BusAnswerCasesOperationName::BrowseKbRequested => "browse:kb-requested",
             BusAnswerCasesOperationName::BrowseDirectoryRequested => "browse:directory-requested",
+            BusAnswerCasesOperationName::BrowseConversationsRequested => {
+                "browse:conversations-requested"
+            }
             BusAnswerCasesOperationName::FrameAddEntityType => "frame:add-entity-type",
             BusAnswerCasesOperationName::FrameAddTagSchema => "frame:add-tag-schema",
             BusAnswerCasesOperationName::GatherRequested => "gather:requested",
@@ -864,12 +1020,17 @@ impl BusAnswerCasesOperationName {
             BusAnswerCasesOperationName::JobLimitsRequested => "job:limits-requested",
             BusAnswerCasesOperationName::JobCancelRequested => "job:cancel-requested",
             BusAnswerCasesOperationName::JobClaim => "job:claim",
+            BusAnswerCasesOperationName::ConversationStartRun => "conversation:start-run",
+            BusAnswerCasesOperationName::ConversationCallTools => "conversation:call-tools",
+            BusAnswerCasesOperationName::ConversationReturnTool => "conversation:return-tool",
+            BusAnswerCasesOperationName::ConversationEndRun => "conversation:end-run",
             BusAnswerCasesOperationName::MarkCreateRequest => "mark:create-request",
             BusAnswerCasesOperationName::MarkCommit => "mark:commit",
             BusAnswerCasesOperationName::MarkDelete => "mark:delete",
             BusAnswerCasesOperationName::MarkArchive => "mark:archive",
             BusAnswerCasesOperationName::MarkUnarchive => "mark:unarchive",
             BusAnswerCasesOperationName::MarkUpdateEntityTypes => "mark:update-entity-types",
+            BusAnswerCasesOperationName::MarkNameConversation => "mark:name-conversation",
             BusAnswerCasesOperationName::MatchSearchRequested => "match:search-requested",
             BusAnswerCasesOperationName::MatchResourcesRequested => "match:resources-requested",
             BusAnswerCasesOperationName::MatchLimitsRequested => "match:limits-requested",
@@ -883,6 +1044,7 @@ impl BusAnswerCasesOperationName {
                 "yield:clone-resource-requested"
             }
             BusAnswerCasesOperationName::YieldCloneTokenRequested => "yield:clone-token-requested",
+            BusAnswerCasesOperationName::YieldAddTurn => "yield:add-turn",
         }
     }
 }
@@ -1563,6 +1725,8 @@ pub enum BusRegistryKind {
     Vocabulary,
     #[serde(rename = "principal")]
     Principal,
+    #[serde(rename = "conversation")]
+    Conversation,
 }
 
 impl BusRegistryKind {
@@ -1572,6 +1736,7 @@ impl BusRegistryKind {
             BusRegistryKind::Resource => "resource",
             BusRegistryKind::Vocabulary => "vocabulary",
             BusRegistryKind::Principal => "principal",
+            BusRegistryKind::Conversation => "conversation",
         }
     }
 }
@@ -4439,6 +4604,8 @@ pub enum FollowerFollowCasesBusRegistryKind {
     Vocabulary,
     #[serde(rename = "principal")]
     Principal,
+    #[serde(rename = "conversation")]
+    Conversation,
 }
 
 impl FollowerFollowCasesBusRegistryKind {
@@ -4448,6 +4615,7 @@ impl FollowerFollowCasesBusRegistryKind {
             FollowerFollowCasesBusRegistryKind::Resource => "resource",
             FollowerFollowCasesBusRegistryKind::Vocabulary => "vocabulary",
             FollowerFollowCasesBusRegistryKind::Principal => "principal",
+            FollowerFollowCasesBusRegistryKind::Conversation => "conversation",
         }
     }
 }
@@ -4972,6 +5140,29 @@ impl GraphCodecCasesAnnotationUpdated {
 
 union!(GraphCodecCasesAnnotationUpdated, Updated, Refused);
 
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum GraphCodecCasesMadeAs {
+    #[serde(rename = "message")]
+    Message,
+    #[serde(rename = "instructions")]
+    Instructions,
+    #[serde(rename = "tool-definitions")]
+    ToolDefinitions,
+}
+
+impl GraphCodecCasesMadeAs {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            GraphCodecCasesMadeAs::Message => "message",
+            GraphCodecCasesMadeAs::Instructions => "instructions",
+            GraphCodecCasesMadeAs::ToolDefinitions => "tool-definitions",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GraphCodecCasesStoredProperties {
@@ -4991,6 +5182,13 @@ pub struct GraphCodecCasesStoredProperties {
         skip_serializing_if = "Option::is_none"
     )]
     pub storage_uri: Option<String>,
+    #[serde(rename = "madeAs")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub made_as: Option<GraphCodecCasesMadeAs>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -5093,6 +5291,13 @@ pub struct GraphCodecCasesResourceReadReadProperties {
     pub content_checksum: Option<String>,
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
+    #[serde(rename = "madeAs")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub made_as: Option<GraphCodecCasesMadeAs>,
     #[serde(
         default,
         deserialize_with = "stated",
@@ -5146,6 +5351,42 @@ union!(GraphCodecCasesResourceRead, Read, Refused);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct GraphCodecCasesConversationStoredProperties {
+    pub id: String,
+    pub created: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphCodecCasesConversationStored {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: String,
+    pub began: String,
+    pub properties: GraphCodecCasesConversationStoredProperties,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphCodecCasesTurnStoredProperties {
+    pub id: String,
+    #[serde(rename = "conversationId")]
+    pub conversation_id: String,
+    #[serde(rename = "turnId")]
+    pub turn_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphCodecCasesTurnStored {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: String,
+    #[serde(rename = "turnId")]
+    pub turn_id: String,
+    pub properties: GraphCodecCasesTurnStoredProperties,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct GraphCodecCasesCasesItem {
     pub why: String,
     #[serde(rename = "annotationStored")]
@@ -5183,6 +5424,20 @@ pub struct GraphCodecCasesCasesItem {
         skip_serializing_if = "Option::is_none"
     )]
     pub resource_read: Option<GraphCodecCasesResourceRead>,
+    #[serde(rename = "conversationStored")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub conversation_stored: Option<GraphCodecCasesConversationStored>,
+    #[serde(rename = "turnStored")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub turn_stored: Option<GraphCodecCasesTurnStored>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -5404,6 +5659,89 @@ pub struct GraphStoreCasesAnnotationDeleted {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesTurnStoredWrite {
+    #[serde(rename = "turnStored")]
+    Value,
+}
+
+impl GraphStoreCasesTurnStoredWrite {
+    /// The one value it is.
+    pub const VALUE: &'static str = "turnStored";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesTurnStored {
+    pub write: GraphStoreCasesTurnStoredWrite,
+    #[serde(rename = "conversationId")]
+    pub conversation_id: String,
+    #[serde(rename = "turnId")]
+    pub turn_id: String,
+    #[serde(rename = "priorTurnId")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub prior_turn_id: Option<String>,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    pub created: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub refused: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesTextsGivenWrite {
+    #[serde(rename = "textsGiven")]
+    Value,
+}
+
+impl GraphStoreCasesTextsGivenWrite {
+    /// The one value it is.
+    pub const VALUE: &'static str = "textsGiven";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesTextsGiven {
+    pub write: GraphStoreCasesTextsGivenWrite,
+    #[serde(rename = "conversationId")]
+    pub conversation_id: String,
+    #[serde(rename = "resourceIds")]
+    pub resource_ids: Vec<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub refused: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesConversationDeletedWrite {
+    #[serde(rename = "conversationDeleted")]
+    Value,
+}
+
+impl GraphStoreCasesConversationDeletedWrite {
+    /// The one value it is.
+    pub const VALUE: &'static str = "conversationDeleted";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesConversationDeleted {
+    pub write: GraphStoreCasesConversationDeletedWrite,
+    #[serde(rename = "conversationId")]
+    pub conversation_id: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum GraphStoreCasesClearedWrite {
     #[serde(rename = "cleared")]
     Value,
@@ -5429,6 +5767,9 @@ pub enum GraphStoreCasesWritesItem {
     AnnotationStored(GraphStoreCasesAnnotationStored),
     AnnotationUpdated(GraphStoreCasesAnnotationUpdated),
     AnnotationDeleted(GraphStoreCasesAnnotationDeleted),
+    TurnStored(GraphStoreCasesTurnStored),
+    TextsGiven(GraphStoreCasesTextsGiven),
+    ConversationDeleted(GraphStoreCasesConversationDeleted),
     Cleared(GraphStoreCasesCleared),
 }
 
@@ -5479,6 +5820,35 @@ impl GraphStoreCasesWritesItem {
         }],
         &[Signature {
             kind: Kind::Object,
+            required: &["write", "conversationId", "turnId", "resourceId", "created"],
+            allowed: Some(&[
+                "write",
+                "conversationId",
+                "turnId",
+                "priorTurnId",
+                "resourceId",
+                "created",
+                "refused",
+            ]),
+            fixed: &[("write", &[Literal::Text("turnStored")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["write", "conversationId", "resourceIds"],
+            allowed: Some(&["write", "conversationId", "resourceIds", "refused"]),
+            fixed: &[("write", &[Literal::Text("textsGiven")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["write", "conversationId"],
+            allowed: Some(&["write", "conversationId"]),
+            fixed: &[("write", &[Literal::Text("conversationDeleted")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
             required: &["write"],
             allowed: Some(&["write"]),
             fixed: &[("write", &[Literal::Text("cleared")])],
@@ -5495,6 +5865,9 @@ union!(
     AnnotationStored,
     AnnotationUpdated,
     AnnotationDeleted,
+    TurnStored,
+    TextsGiven,
+    ConversationDeleted,
     Cleared,
 );
 
@@ -5638,6 +6011,33 @@ impl GraphStoreCasesMotivation {
     }
 }
 
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum GraphStoreCasesKind {
+    #[serde(rename = "annotation")]
+    Annotation,
+    #[serde(rename = "conversation")]
+    Conversation,
+}
+
+impl GraphStoreCasesKind {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            GraphStoreCasesKind::Annotation => "annotation",
+            GraphStoreCasesKind::Conversation => "conversation",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesAnswersItem {
+    pub kind: GraphStoreCasesKind,
+    pub id: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum GraphStoreCasesReferencedByRead {
     #[serde(rename = "referencedBy")]
@@ -5661,7 +6061,58 @@ pub struct GraphStoreCasesReferencedBy {
         skip_serializing_if = "Option::is_none"
     )]
     pub motivation: Option<GraphStoreCasesMotivation>,
-    pub answers: Vec<String>,
+    pub answers: Vec<GraphStoreCasesAnswersItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesTurnsItem {
+    #[serde(rename = "turnId")]
+    pub turn_id: String,
+    #[serde(rename = "priorTurnId")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub prior_turn_id: Option<String>,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesConversationReadAnswers {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: String,
+    pub created: String,
+    pub turns: Vec<GraphStoreCasesTurnsItem>,
+    pub given: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesConversationReadRead {
+    #[serde(rename = "conversationRead")]
+    Value,
+}
+
+impl GraphStoreCasesConversationReadRead {
+    /// The one value it is.
+    pub const VALUE: &'static str = "conversationRead";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesConversationRead {
+    pub read: GraphStoreCasesConversationReadRead,
+    #[serde(rename = "conversationId")]
+    pub conversation_id: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub answers: Option<GraphStoreCasesConversationReadAnswers>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -5693,7 +6144,7 @@ pub struct GraphStoreCasesConnections {
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct GraphStoreCasesAnswersItem {
+pub struct GraphStoreCasesEntityTypesCountedAnswersItem {
     pub r#type: String,
     pub count: i64,
 }
@@ -5713,7 +6164,7 @@ impl GraphStoreCasesEntityTypesCountedRead {
 #[serde(deny_unknown_fields)]
 pub struct GraphStoreCasesEntityTypesCounted {
     pub read: GraphStoreCasesEntityTypesCountedRead,
-    pub answers: Vec<GraphStoreCasesAnswersItem>,
+    pub answers: Vec<GraphStoreCasesEntityTypesCountedAnswersItem>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -5724,6 +6175,7 @@ pub enum GraphStoreCasesReadsItem {
     AnnotationRead(GraphStoreCasesAnnotationRead),
     AnnotationsOfResource(GraphStoreCasesAnnotationsOfResource),
     ReferencedBy(GraphStoreCasesReferencedBy),
+    ConversationRead(GraphStoreCasesConversationRead),
     Connections(GraphStoreCasesConnections),
     EntityTypesCounted(GraphStoreCasesEntityTypesCounted),
 }
@@ -5776,6 +6228,13 @@ impl GraphStoreCasesReadsItem {
         }],
         &[Signature {
             kind: Kind::Object,
+            required: &["read", "conversationId"],
+            allowed: Some(&["read", "conversationId", "answers"]),
+            fixed: &[("read", &[Literal::Text("conversationRead")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
             required: &["read", "resourceId", "answers"],
             allowed: Some(&["read", "resourceId", "answers"]),
             fixed: &[("read", &[Literal::Text("connections")])],
@@ -5798,6 +6257,7 @@ union!(
     AnnotationRead,
     AnnotationsOfResource,
     ReferencedBy,
+    ConversationRead,
     Connections,
     EntityTypesCounted,
 );
@@ -5921,6 +6381,25 @@ pub struct IdentifiersLinkCasesPrincipal {
     pub principal_did: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum IdentifiersLinkCasesConversationKind {
+    #[serde(rename = "conversation")]
+    Value,
+}
+
+impl IdentifiersLinkCasesConversationKind {
+    /// The one value it is.
+    pub const VALUE: &'static str = "conversation";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiersLinkCasesConversation {
+    pub kind: IdentifiersLinkCasesConversationKind,
+    #[serde(rename = "conversationId")]
+    pub conversation_id: String,
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum IdentifiersLinkCasesNames {
@@ -5929,6 +6408,7 @@ pub enum IdentifiersLinkCasesNames {
     Annotation(IdentifiersLinkCasesAnnotation),
     Vocabulary(IdentifiersLinkCasesVocabulary),
     Principal(IdentifiersLinkCasesPrincipal),
+    Conversation(IdentifiersLinkCasesConversation),
 }
 
 impl IdentifiersLinkCasesNames {
@@ -5969,6 +6449,13 @@ impl IdentifiersLinkCasesNames {
             fixed: &[("kind", &[Literal::Text("principal")])],
             values: None,
         }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["kind", "conversationId"],
+            allowed: Some(&["kind", "conversationId"]),
+            fixed: &[("kind", &[Literal::Text("conversation")])],
+            values: None,
+        }],
     ];
 }
 
@@ -5979,6 +6466,7 @@ union!(
     Annotation,
     Vocabulary,
     Principal,
+    Conversation,
 );
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -13921,9 +14409,36 @@ pub fn vectors_token_cases(root: &Path) -> Result<VectorsTokenCases, Error> {
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct WeaverFoldCasesTurnsItem {
+    #[serde(rename = "turnId")]
+    pub turn_id: String,
+    #[serde(rename = "priorTurnId")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub prior_turn_id: Option<String>,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WeaverFoldCasesConversationsItem {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: String,
+    pub created: String,
+    pub turns: Vec<WeaverFoldCasesTurnsItem>,
+    pub given: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct WeaverFoldCasesGraph {
     pub resources: Vec<Value>,
     pub annotations: Vec<Value>,
+    pub conversations: Vec<WeaverFoldCasesConversationsItem>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -15564,6 +16079,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/annotations/AnnotationsIdCases.json",
     ),
     (
+        "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json",
+        "specs/src/annotations/AnnotationsMediaFragmentCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json",
         "specs/src/annotations/AnnotationsPdfLocateCases.json",
     ),
@@ -15610,6 +16129,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ArchivistConfig.json",
         "specs/src/archivist/ArchivistConfig.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ArchivistConversationFileCases.json",
+        "specs/src/archivist/ArchivistConversationFileCases.json",
     ),
     (
         "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
@@ -15928,6 +16451,14 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/client/types/PutBinaryRequest.json",
     ),
     (
+        "https://xynolog.org/protocol/PutGivenTextRequest.json",
+        "specs/src/client/types/PutGivenTextRequest.json",
+    ),
+    (
+        "https://xynolog.org/protocol/PutMessageRequest.json",
+        "specs/src/client/types/PutMessageRequest.json",
+    ),
+    (
         "https://xynolog.org/protocol/PutRepresentationRequest.json",
         "specs/src/client/types/PutRepresentationRequest.json",
     ),
@@ -16052,6 +16583,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/AnnotationId.json",
     ),
     (
+        "https://xynolog.org/protocol/AnnotationReference.json",
+        "specs/src/components/schemas/AnnotationReference.json",
+    ),
+    (
         "https://xynolog.org/protocol/AnnotationRemovedPayload.json",
         "specs/src/components/schemas/AnnotationRemovedPayload.json",
     ),
@@ -16146,6 +16681,14 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/BrowseClickEvent.json",
         "specs/src/components/schemas/BrowseClickEvent.json",
+    ),
+    (
+        "https://xynolog.org/protocol/BrowseConversationsRequest.json",
+        "specs/src/components/schemas/BrowseConversationsRequest.json",
+    ),
+    (
+        "https://xynolog.org/protocol/BrowseConversationsResult.json",
+        "specs/src/components/schemas/BrowseConversationsResult.json",
     ),
     (
         "https://xynolog.org/protocol/BrowseDirectoryFailed.json",
@@ -16300,6 +16843,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/BusSubscribeRequest.json",
     ),
     (
+        "https://xynolog.org/protocol/CallId.json",
+        "specs/src/components/schemas/CallId.json",
+    ),
+    (
         "https://xynolog.org/protocol/CancelledJobConclusion.json",
         "specs/src/components/schemas/CancelledJobConclusion.json",
     ),
@@ -16322,6 +16869,58 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ContextualSummaryResponse.json",
         "specs/src/components/schemas/ContextualSummaryResponse.json",
+    ),
+    (
+        "https://xynolog.org/protocol/Conversation.json",
+        "specs/src/components/schemas/Conversation.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationCallToolsCommand.json",
+        "specs/src/components/schemas/ConversationCallToolsCommand.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationEndRunCommand.json",
+        "specs/src/components/schemas/ConversationEndRunCommand.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationId.json",
+        "specs/src/components/schemas/ConversationId.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationNamedPayload.json",
+        "specs/src/components/schemas/ConversationNamedPayload.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationReference.json",
+        "specs/src/components/schemas/ConversationReference.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationReturnToolCommand.json",
+        "specs/src/components/schemas/ConversationReturnToolCommand.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationRun.json",
+        "specs/src/components/schemas/ConversationRun.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationRunDetail.json",
+        "specs/src/components/schemas/ConversationRunDetail.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationRunState.json",
+        "specs/src/components/schemas/ConversationRunState.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationStartRunCommand.json",
+        "specs/src/components/schemas/ConversationStartRunCommand.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationSummary.json",
+        "specs/src/components/schemas/ConversationSummary.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ConversationTurn.json",
+        "specs/src/components/schemas/ConversationTurn.json",
     ),
     (
         "https://xynolog.org/protocol/CreateAnnotationRequest.json",
@@ -16516,10 +17115,6 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/GetReferencedByResponse.json",
     ),
     (
-        "https://xynolog.org/protocol/GetReferencedByResponseReferencedByItem.json",
-        "specs/src/components/schemas/GetReferencedByResponseReferencedByItem.json",
-    ),
-    (
         "https://xynolog.org/protocol/GetResourceByTokenResponse.json",
         "specs/src/components/schemas/GetResourceByTokenResponse.json",
     ),
@@ -16530,6 +17125,14 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/GetTagSchemasResponse.json",
         "specs/src/components/schemas/GetTagSchemasResponse.json",
+    ),
+    (
+        "https://xynolog.org/protocol/GivenTextKind.json",
+        "specs/src/components/schemas/GivenTextKind.json",
+    ),
+    (
+        "https://xynolog.org/protocol/GivenTextUpload.json",
+        "specs/src/components/schemas/GivenTextUpload.json",
     ),
     (
         "https://xynolog.org/protocol/GraphAnnotationNode.json",
@@ -16558,6 +17161,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/HttpEndpoint.json",
         "specs/src/components/schemas/HttpEndpoint.json",
+    ),
+    (
+        "https://xynolog.org/protocol/IncomingReference.json",
+        "specs/src/components/schemas/IncomingReference.json",
     ),
     (
         "https://xynolog.org/protocol/InferenceLimits.json",
@@ -16848,6 +17455,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/LinkingJobParams.json",
     ),
     (
+        "https://xynolog.org/protocol/ListConversationsResponse.json",
+        "specs/src/components/schemas/ListConversationsResponse.json",
+    ),
+    (
         "https://xynolog.org/protocol/ListResourcesResponse.json",
         "specs/src/components/schemas/ListResourcesResponse.json",
     ),
@@ -16862,6 +17473,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/LogLevel.json",
         "specs/src/components/schemas/LogLevel.json",
+    ),
+    (
+        "https://xynolog.org/protocol/MadeAs.json",
+        "specs/src/components/schemas/MadeAs.json",
     ),
     (
         "https://xynolog.org/protocol/MarkArchiveCommand.json",
@@ -16928,6 +17543,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/MarkJobResult.json",
     ),
     (
+        "https://xynolog.org/protocol/MarkNameConversationCommand.json",
+        "specs/src/components/schemas/MarkNameConversationCommand.json",
+    ),
+    (
         "https://xynolog.org/protocol/MarkRequestedEvent.json",
         "specs/src/components/schemas/MarkRequestedEvent.json",
     ),
@@ -16978,6 +17597,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/MediaTokenResponse.json",
         "specs/src/components/schemas/MediaTokenResponse.json",
+    ),
+    (
+        "https://xynolog.org/protocol/MessageUpload.json",
+        "specs/src/components/schemas/MessageUpload.json",
     ),
     (
         "https://xynolog.org/protocol/Motivation.json",
@@ -17076,6 +17699,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/ResourceArchivedPayload.json",
     ),
     (
+        "https://xynolog.org/protocol/ResourceAtChecksum.json",
+        "specs/src/components/schemas/ResourceAtChecksum.json",
+    ),
+    (
         "https://xynolog.org/protocol/ResourceClonedPayload.json",
         "specs/src/components/schemas/ResourceClonedPayload.json",
     ),
@@ -17118,6 +17745,22 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ResourceView.json",
         "specs/src/components/schemas/ResourceView.json",
+    ),
+    (
+        "https://xynolog.org/protocol/RunEnd.json",
+        "specs/src/components/schemas/RunEnd.json",
+    ),
+    (
+        "https://xynolog.org/protocol/RunEndedPayload.json",
+        "specs/src/components/schemas/RunEndedPayload.json",
+    ),
+    (
+        "https://xynolog.org/protocol/RunId.json",
+        "specs/src/components/schemas/RunId.json",
+    ),
+    (
+        "https://xynolog.org/protocol/RunStartedPayload.json",
+        "specs/src/components/schemas/RunStartedPayload.json",
     ),
     (
         "https://xynolog.org/protocol/ScoredResource.json",
@@ -17224,6 +17867,50 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/TextualBody.json",
     ),
     (
+        "https://xynolog.org/protocol/ToolArgument.json",
+        "specs/src/components/schemas/ToolArgument.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ToolArguments.json",
+        "specs/src/components/schemas/ToolArguments.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ToolCall.json",
+        "specs/src/components/schemas/ToolCall.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ToolCallMade.json",
+        "specs/src/components/schemas/ToolCallMade.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ToolCallOutcome.json",
+        "specs/src/components/schemas/ToolCallOutcome.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ToolCallResult.json",
+        "specs/src/components/schemas/ToolCallResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ToolCallsMade.json",
+        "specs/src/components/schemas/ToolCallsMade.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ToolReturnedPayload.json",
+        "specs/src/components/schemas/ToolReturnedPayload.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ToolsCalledPayload.json",
+        "specs/src/components/schemas/ToolsCalledPayload.json",
+    ),
+    (
+        "https://xynolog.org/protocol/TurnAddedPayload.json",
+        "specs/src/components/schemas/TurnAddedPayload.json",
+    ),
+    (
+        "https://xynolog.org/protocol/TurnId.json",
+        "specs/src/components/schemas/TurnId.json",
+    ),
+    (
         "https://xynolog.org/protocol/UnitCursor.json",
         "specs/src/components/schemas/UnitCursor.json",
     ),
@@ -17246,6 +17933,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/WeaveRebuildCommand.json",
         "specs/src/components/schemas/WeaveRebuildCommand.json",
+    ),
+    (
+        "https://xynolog.org/protocol/YieldAddTurnCommand.json",
+        "specs/src/components/schemas/YieldAddTurnCommand.json",
     ),
     (
         "https://xynolog.org/protocol/YieldCloneCreateCommand.json",
@@ -18263,6 +18954,10 @@ const SDK_SUITE: &[(&str, &str)] = &[
         "content-upload-representations",
         "conformance/sdk/wire/content-upload-representations.json",
     ),
+    (
+        "conversation-read",
+        "conformance/sdk/wire/conversation-read.json",
+    ),
     ("dedup-window", "conformance/sdk/wire/dedup-window.json"),
     (
         "emit-answer-lost",
@@ -18311,10 +19006,19 @@ const SDK_SUITE: &[(&str, &str)] = &[
         "conformance/sdk/wire/gateway-operations.json",
     ),
     (
+        "given-text-upload",
+        "conformance/sdk/wire/given-text-upload.json",
+    ),
+    (
         "job-cancel-outcomes",
         "conformance/sdk/wire/job-cancel-outcomes.json",
     ),
     ("job-create", "conformance/sdk/wire/job-create.json"),
+    ("message-upload", "conformance/sdk/wire/message-upload.json"),
+    (
+        "message-upload-answer-lost",
+        "conformance/sdk/wire/message-upload-answer-lost.json",
+    ),
     ("number-written", "conformance/sdk/wire/number-written.json"),
     ("outage", "conformance/sdk/wire/outage.json"),
     ("overlap-dedup", "conformance/sdk/wire/overlap-dedup.json"),
@@ -18682,11 +19386,13 @@ pub fn worker_suite(root: &Path) -> Result<Vec<Case>, Error> {
 pub const TABLES: &[&str] = &[
     "annotations_builder_cases",
     "annotations_id_cases",
+    "annotations_media_fragment_cases",
     "annotations_pdf_locate_cases",
     "annotations_reader_cases",
     "annotations_reconcile_cases",
     "annotations_region_cases",
     "annotations_svg_size_cases",
+    "archivist_conversation_file_cases",
     "archivist_default_entity_types",
     "archivist_layout",
     "archivist_messages",
@@ -18807,11 +19513,17 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
     match table {
         "annotations_builder_cases" => Some(annotations_builder_cases(root).map(drop)),
         "annotations_id_cases" => Some(annotations_id_cases(root).map(drop)),
+        "annotations_media_fragment_cases" => {
+            Some(annotations_media_fragment_cases(root).map(drop))
+        }
         "annotations_pdf_locate_cases" => Some(annotations_pdf_locate_cases(root).map(drop)),
         "annotations_reader_cases" => Some(annotations_reader_cases(root).map(drop)),
         "annotations_reconcile_cases" => Some(annotations_reconcile_cases(root).map(drop)),
         "annotations_region_cases" => Some(annotations_region_cases(root).map(drop)),
         "annotations_svg_size_cases" => Some(annotations_svg_size_cases(root).map(drop)),
+        "archivist_conversation_file_cases" => {
+            Some(archivist_conversation_file_cases(root).map(drop))
+        }
         "archivist_default_entity_types" => Some(archivist_default_entity_types(root).map(drop)),
         "archivist_layout" => Some(archivist_layout(root).map(drop)),
         "archivist_messages" => Some(archivist_messages(root).map(drop)),

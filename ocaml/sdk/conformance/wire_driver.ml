@@ -149,6 +149,16 @@ let resource_of_name value =
   | Ok value -> value
   | Error _ -> raise (Misuse "invalid resource ID")
 
+(* The id of a [name] an operation's arguments, or a live query, state. *)
+let named of_string name input =
+  match of_string (string name input) with
+  | Ok value -> value
+  | Error _ -> raise (Misuse ("invalid " ^ name ^ " ID"))
+
+let conversation_in =
+  named Xynolog.Identifiers.Conversation_id.of_string "conversation"
+
+let run_in = named Xynolog.Identifiers.Run_id.of_string "run"
 let state = Xynolog.Enums.Connection_state.to_string
 
 let http_status =
@@ -571,6 +581,26 @@ let run mode env =
                    argument)
               (resource ()),
             written R.Get_referenced_by_response.to_json )
+    | "conversations" ->
+        Observed
+          ( Browse.conversations client
+              ?filters:
+                (optional
+                   (fun filters ->
+                     R.Browse_conversations_request.of_model
+                       (model Xynolog.Models.browse_conversations_request
+                          filters))
+                   "filters" value)
+              (),
+            written R.List_conversations_response.to_json )
+    | "conversation" ->
+        Observed
+          ( Browse.conversation client (conversation_in value),
+            written R.Conversation.to_json )
+    | "conversationRun" ->
+        Observed
+          ( Browse.conversation_run client (conversation_in value) (run_in value),
+            written R.Conversation_run_detail.to_json )
     | "entityTypes" ->
         Observed
           ( Browse.entity_types client,
@@ -1083,6 +1113,15 @@ let run mode env =
           (received
              (H.anchored_text (get_client ()).http
                 (resource_of_name (string "resource" input))))
+    | "conversation" ->
+        ok
+          (received
+             (H.conversation (get_client ()).http (conversation_in input)))
+    | "conversation-run" ->
+        ok
+          (received
+             (H.conversation_run (get_client ()).http (conversation_in input)
+                (run_in input)))
     | ("get" | "get-stream") as op ->
         H.with_content (get_client ()).http ~streaming:(op = "get-stream")
           ?checksum:(optional J.to_string "checksum" input)
@@ -1127,6 +1166,23 @@ let run mode env =
              (H.put_representation (get_client ()).http
                 (resource_of_name (string "resource" input))
                 (Upload_request.representation_of_json input
+                   ~file:
+                     (Xynolog.Byte_source.byte_source_of (given_bytes input)))
+                ~on_progress:ignore))
+    | "put-message" ->
+        ok
+          (received
+             (H.put_message (get_client ()).http (conversation_in input)
+                (named Xynolog.Identifiers.Turn_id.of_string "turn" input)
+                (Upload_request.message_of_json input
+                   ~file:
+                     (Xynolog.Byte_source.byte_source_of (given_bytes input)))
+                ~on_progress:ignore))
+    | "put-given-text" ->
+        ok
+          (received
+             (H.put_given_text (get_client ()).http
+                (Upload_request.given_text_of_json input
                    ~file:
                      (Xynolog.Byte_source.byte_source_of (given_bytes input)))
                 ~on_progress:ignore))

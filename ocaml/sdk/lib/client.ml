@@ -8,6 +8,7 @@ module Match = Match
 module Yield = Yield
 module Beckon = Beckon
 module Job = Job
+module Conversation = Conversation
 module Auth = Auth
 module System = System
 

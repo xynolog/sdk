@@ -1,6 +1,7 @@
 import type {
   ResourceId,
   AnnotationId,
+  ConversationId,
   Motivation,
   EventBus,
   EventMap,
@@ -120,6 +121,22 @@ export class Mark implements MarkNamespace {
       resourceId,
       currentEntityTypes: current,
       updatedEntityTypes: updated,
+      ...doneWith(instrument),
+    });
+  }
+
+  /**
+   * Name a conversation, in place of what it is called when nobody has named
+   * it. A confirmed write: it rejects when the conversation was not named.
+   */
+  async nameConversation(
+    conversationId: ConversationId,
+    name: string,
+    instrument?: Instrument[],
+  ): Promise<void> {
+    await this.wire.request('mark:name-conversation', {
+      conversationId,
+      name,
       ...doneWith(instrument),
     });
   }

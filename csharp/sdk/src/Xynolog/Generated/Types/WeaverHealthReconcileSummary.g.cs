@@ -8,6 +8,7 @@ namespace Xynolog.Types;
 public sealed record WeaverHealthReconcileSummary
 {
     [global::Xynolog.Serialization.Wire("resourcesChecked")] public required long ResourcesChecked { get; init; }
+    [global::Xynolog.Serialization.Wire("conversationsChecked")] public required long ConversationsChecked { get; init; }
     [global::Xynolog.Serialization.Wire("divergent")] public required long Divergent { get; init; }
     [global::Xynolog.Serialization.Wire("healed")] public required long Healed { get; init; }
     [global::Xynolog.Serialization.Wire("healFailures")] public required long HealFailures { get; init; }

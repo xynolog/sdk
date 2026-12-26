@@ -347,6 +347,125 @@ export function annotationsIdCases(root: string): AnnotationsIdCasesTable {
   );
 }
 
+export type AnnotationsMediaFragmentCasesUnit = 'pixel' | 'percent';
+
+export type AnnotationsMediaFragmentCasesRegion = {
+  unit: AnnotationsMediaFragmentCasesUnit;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type AnnotationsMediaFragmentCasesFound = {
+  start: number;
+  end: number | null;
+  region: AnnotationsMediaFragmentCasesRegion | null;
+};
+
+export type AnnotationsMediaFragmentCasesReadItem = {
+  why: string;
+  fragment: string;
+  found: AnnotationsMediaFragmentCasesFound | null;
+};
+
+export type AnnotationsMediaFragmentCasesWrittenItem = {
+  why: string;
+  start: number;
+  end: number;
+  fragment: string | null;
+};
+
+export type AnnotationsMediaFragmentCasesTable = {
+  $comment: string;
+  read: AnnotationsMediaFragmentCasesReadItem[];
+  written: AnnotationsMediaFragmentCasesWrittenItem[];
+};
+
+const annotationsMediaFragmentCasesUnitShape: Shape = {
+  kinds: ['string'],
+  enum: ['pixel', 'percent'],
+};
+
+const annotationsMediaFragmentCasesRegionShape: Shape = {
+  kinds: ['object'],
+  required: ['unit', 'x', 'y', 'width', 'height'],
+  members: {
+    unit: annotationsMediaFragmentCasesUnitShape,
+    x: { kinds: ['integer'] },
+    y: { kinds: ['integer'] },
+    width: { kinds: ['integer'] },
+    height: { kinds: ['integer'] },
+  },
+  closed: ['unit', 'x', 'y', 'width', 'height'],
+};
+
+const annotationsMediaFragmentCasesFoundShape: Shape = {
+  kinds: ['object'],
+  required: ['start', 'end', 'region'],
+  members: {
+    start: { kinds: ['number'] },
+    end: { oneOf: [{ kinds: ['number'] }, { kinds: ['null'] }] },
+    region: {
+      oneOf: [annotationsMediaFragmentCasesRegionShape, { kinds: ['null'] }],
+    },
+  },
+  closed: ['start', 'end', 'region'],
+};
+
+const annotationsMediaFragmentCasesReadItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'fragment', 'found'],
+  members: {
+    why: { kinds: ['string'] },
+    fragment: { kinds: ['string'] },
+    found: {
+      oneOf: [annotationsMediaFragmentCasesFoundShape, { kinds: ['null'] }],
+    },
+  },
+  closed: ['why', 'fragment', 'found'],
+};
+
+const annotationsMediaFragmentCasesWrittenItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'start', 'end', 'fragment'],
+  members: {
+    why: { kinds: ['string'] },
+    start: { kinds: ['number'] },
+    end: { kinds: ['number'] },
+    fragment: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+  },
+  closed: ['why', 'start', 'end', 'fragment'],
+};
+
+const annotationsMediaFragmentCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'read', 'written'],
+  members: {
+    $comment: { kinds: ['string'] },
+    read: {
+      kinds: ['array'],
+      items: annotationsMediaFragmentCasesReadItemShape,
+    },
+    written: {
+      kinds: ['array'],
+      items: annotationsMediaFragmentCasesWrittenItemShape,
+    },
+  },
+  closed: ['$comment', 'read', 'written'],
+};
+
+/** protocol/specs/src/annotations/media-fragment-cases.json, read as its table's model. */
+export function annotationsMediaFragmentCases(
+  root: string,
+): AnnotationsMediaFragmentCasesTable {
+  return printed<AnnotationsMediaFragmentCasesTable>(
+    root,
+    'specs/src/annotations/media-fragment-cases.json',
+    annotationsMediaFragmentCasesTableShape,
+  );
+}
+
 export type AnnotationsPdfLocateCasesSpan = {
   start: number;
   end: number;
@@ -928,6 +1047,112 @@ export function annotationsSvgSizeCases(
   );
 }
 
+export type ArchivistConversationFileCasesMessagesItem = {
+  why: string;
+  conversationId: string;
+  turnId: string;
+  resourceId: string;
+};
+
+export type ArchivistConversationFileCasesGivenTextKind =
+  'instructions' | 'tool-definitions';
+
+export type ArchivistConversationFileCasesGivenItem = {
+  why: string;
+  madeAs: ArchivistConversationFileCasesGivenTextKind;
+  sent: string;
+  kept: string;
+  name: string;
+  format: string;
+  contentChecksum: string;
+  resourceId: string;
+};
+
+export type ArchivistConversationFileCasesTable = {
+  $comment: string;
+  messages: ArchivistConversationFileCasesMessagesItem[];
+  given: ArchivistConversationFileCasesGivenItem[];
+};
+
+const archivistConversationFileCasesMessagesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'conversationId', 'turnId', 'resourceId'],
+  members: {
+    why: { kinds: ['string'] },
+    conversationId: { kinds: ['string'] },
+    turnId: { kinds: ['string'] },
+    resourceId: { kinds: ['string'] },
+  },
+  closed: ['why', 'conversationId', 'turnId', 'resourceId'],
+};
+
+const archivistConversationFileCasesGivenTextKindShape: Shape = {
+  kinds: ['string'],
+  enum: ['instructions', 'tool-definitions'],
+};
+
+const archivistConversationFileCasesGivenItemShape: Shape = {
+  kinds: ['object'],
+  required: [
+    'why',
+    'madeAs',
+    'sent',
+    'kept',
+    'name',
+    'format',
+    'contentChecksum',
+    'resourceId',
+  ],
+  members: {
+    why: { kinds: ['string'] },
+    madeAs: archivistConversationFileCasesGivenTextKindShape,
+    sent: { kinds: ['string'] },
+    kept: { kinds: ['string'] },
+    name: { kinds: ['string'] },
+    format: { kinds: ['string'] },
+    contentChecksum: { kinds: ['string'] },
+    resourceId: { kinds: ['string'] },
+  },
+  closed: [
+    'why',
+    'madeAs',
+    'sent',
+    'kept',
+    'name',
+    'format',
+    'contentChecksum',
+    'resourceId',
+  ],
+};
+
+const archivistConversationFileCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'messages', 'given'],
+  members: {
+    $comment: { kinds: ['string'] },
+    messages: {
+      kinds: ['array'],
+      items: archivistConversationFileCasesMessagesItemShape,
+    },
+    given: {
+      kinds: ['array'],
+      items: archivistConversationFileCasesGivenItemShape,
+    },
+  },
+  closed: ['$comment', 'messages', 'given'],
+};
+
+/** protocol/specs/src/archivist/conversation-file-cases.json, read as its table's model. */
+export function archivistConversationFileCases(
+  root: string,
+): ArchivistConversationFileCasesTable {
+  return printed<ArchivistConversationFileCasesTable>(
+    root,
+    'specs/src/archivist/conversation-file-cases.json',
+    archivistConversationFileCasesTableShape,
+  );
+}
+
 const archivistDefaultEntityTypesTableShape: Shape = {
   kinds: ['object'],
   required: ['$comment', 'entityTypes'],
@@ -987,15 +1212,57 @@ const archivistLayoutPrincipalShape: Shape = {
   closed: ['name', 'tree', 'path'],
 };
 
+const archivistLayoutConversationShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'tree', 'path'],
+  members: {
+    name: { kinds: ['string'] },
+    tree: archivistLayoutTreeShape,
+    path: { kinds: ['string'] },
+  },
+  closed: ['name', 'tree', 'path'],
+};
+
 const archivistLayoutStreamsShape: Shape = {
   kinds: ['object'],
-  required: ['resource', 'vocabulary', 'principal'],
+  required: ['resource', 'vocabulary', 'principal', 'conversation'],
   members: {
     resource: archivistLayoutResourceShape,
     vocabulary: archivistLayoutVocabularyShape,
     principal: archivistLayoutPrincipalShape,
+    conversation: archivistLayoutConversationShape,
   },
-  closed: ['resource', 'vocabulary', 'principal'],
+  closed: ['resource', 'vocabulary', 'principal', 'conversation'],
+};
+
+const archivistLayoutMessageShape: Shape = {
+  kinds: ['object'],
+  required: ['tree', 'path'],
+  members: {
+    tree: archivistLayoutTreeShape,
+    path: { kinds: ['string'] },
+  },
+  closed: ['tree', 'path'],
+};
+
+const archivistLayoutGivenTextShape: Shape = {
+  kinds: ['object'],
+  required: ['tree', 'path'],
+  members: {
+    tree: archivistLayoutTreeShape,
+    path: { kinds: ['string'] },
+  },
+  closed: ['tree', 'path'],
+};
+
+const archivistLayoutChosenFilesShape: Shape = {
+  kinds: ['object'],
+  required: ['message', 'givenText'],
+  members: {
+    message: archivistLayoutMessageShape,
+    givenText: archivistLayoutGivenTextShape,
+  },
+  closed: ['message', 'givenText'],
 };
 
 const archivistLayoutEventFileShape: Shape = {
@@ -1079,6 +1346,7 @@ const archivistLayoutTableShape: Shape = {
   required: [
     '$comment',
     'streams',
+    'chosenFiles',
     'eventFile',
     'storedEvent',
     'view',
@@ -1090,6 +1358,7 @@ const archivistLayoutTableShape: Shape = {
   members: {
     $comment: { kinds: ['string'] },
     streams: archivistLayoutStreamsShape,
+    chosenFiles: archivistLayoutChosenFilesShape,
     eventFile: archivistLayoutEventFileShape,
     storedEvent: { kinds: ['object', 'boolean'] },
     view: archivistLayoutViewShape,
@@ -1101,6 +1370,7 @@ const archivistLayoutTableShape: Shape = {
   closed: [
     '$comment',
     'streams',
+    'chosenFiles',
     'eventFile',
     'storedEvent',
     'view',
@@ -1304,6 +1574,7 @@ export type BusAnswerCasesOperationName =
   | 'browse:profiles-requested'
   | 'browse:kb-requested'
   | 'browse:directory-requested'
+  | 'browse:conversations-requested'
   | 'frame:add-entity-type'
   | 'frame:add-tag-schema'
   | 'gather:requested'
@@ -1317,12 +1588,17 @@ export type BusAnswerCasesOperationName =
   | 'job:limits-requested'
   | 'job:cancel-requested'
   | 'job:claim'
+  | 'conversation:start-run'
+  | 'conversation:call-tools'
+  | 'conversation:return-tool'
+  | 'conversation:end-run'
   | 'mark:create-request'
   | 'mark:commit'
   | 'mark:delete'
   | 'mark:archive'
   | 'mark:unarchive'
   | 'mark:update-entity-types'
+  | 'mark:name-conversation'
   | 'match:search-requested'
   | 'match:resources-requested'
   | 'match:limits-requested'
@@ -1333,7 +1609,8 @@ export type BusAnswerCasesOperationName =
   | 'yield:update'
   | 'yield:clone-create'
   | 'yield:clone-resource-requested'
-  | 'yield:clone-token-requested';
+  | 'yield:clone-token-requested'
+  | 'yield:add-turn';
 
 export type BusAnswerCasesBusFrame = {
   channel: string;
@@ -1385,6 +1662,7 @@ const busAnswerCasesOperationNameShape: Shape = {
     'browse:profiles-requested',
     'browse:kb-requested',
     'browse:directory-requested',
+    'browse:conversations-requested',
     'frame:add-entity-type',
     'frame:add-tag-schema',
     'gather:requested',
@@ -1398,12 +1676,17 @@ const busAnswerCasesOperationNameShape: Shape = {
     'job:limits-requested',
     'job:cancel-requested',
     'job:claim',
+    'conversation:start-run',
+    'conversation:call-tools',
+    'conversation:return-tool',
+    'conversation:end-run',
     'mark:create-request',
     'mark:commit',
     'mark:delete',
     'mark:archive',
     'mark:unarchive',
     'mark:update-entity-types',
+    'mark:name-conversation',
     'match:search-requested',
     'match:resources-requested',
     'match:limits-requested',
@@ -1415,6 +1698,7 @@ const busAnswerCasesOperationNameShape: Shape = {
     'yield:clone-create',
     'yield:clone-resource-requested',
     'yield:clone-token-requested',
+    'yield:add-turn',
   ],
 };
 
@@ -1878,7 +2162,8 @@ export type BusRegistryEnvelope = {
   schemaDocs: BusRegistryDocs;
 };
 
-export type BusRegistryKind = 'resource' | 'vocabulary' | 'principal';
+export type BusRegistryKind =
+  'resource' | 'vocabulary' | 'principal' | 'conversation';
 
 export type BusRegistryStream = {
   kind: BusRegistryKind;
@@ -2119,7 +2404,7 @@ const busRegistryEnvelopeShape: Shape = {
 
 const busRegistryKindShape: Shape = {
   kinds: ['string'],
-  enum: ['resource', 'vocabulary', 'principal'],
+  enum: ['resource', 'vocabulary', 'principal', 'conversation'],
 };
 
 const busRegistryStreamShape: Shape = {
@@ -4881,7 +5166,7 @@ export type FollowerFollowCasesFold = {
 };
 
 export type FollowerFollowCasesBusRegistryKind =
-  'resource' | 'vocabulary' | 'principal';
+  'resource' | 'vocabulary' | 'principal' | 'conversation';
 
 export type FollowerFollowCasesWithNoCursor = 'from-the-first' | 'own-start';
 
@@ -4977,7 +5262,7 @@ const followerFollowCasesFoldShape: Shape = {
 
 const followerFollowCasesBusRegistryKindShape: Shape = {
   kinds: ['string'],
-  enum: ['resource', 'vocabulary', 'principal'],
+  enum: ['resource', 'vocabulary', 'principal', 'conversation'],
 };
 
 const followerFollowCasesWithNoCursorShape: Shape = {
@@ -5393,6 +5678,9 @@ export type GraphCodecCasesAnnotationUpdatedRefused = {
 export type GraphCodecCasesAnnotationUpdated =
   GraphCodecCasesUpdated | GraphCodecCasesAnnotationUpdatedRefused;
 
+export type GraphCodecCasesMadeAs =
+  'message' | 'instructions' | 'tool-definitions';
+
 export type GraphCodecCasesStoredProperties = {
   id: string;
   name: string;
@@ -5402,6 +5690,7 @@ export type GraphCodecCasesStoredProperties = {
   created: string;
   contentChecksum: string;
   storageUri?: string;
+  madeAs?: GraphCodecCasesMadeAs;
 };
 
 export type GraphCodecCasesStoredJson = {
@@ -5432,6 +5721,7 @@ export type GraphCodecCasesResourceReadReadProperties = {
   created?: string;
   contentChecksum?: string;
   storageUri: string;
+  madeAs?: GraphCodecCasesMadeAs;
   creator?: string;
 };
 
@@ -5448,6 +5738,29 @@ export type GraphCodecCasesResourceReadRefused = {
 export type GraphCodecCasesResourceRead =
   GraphCodecCasesResourceReadRead | GraphCodecCasesResourceReadRefused;
 
+export type GraphCodecCasesConversationStoredProperties = {
+  id: string;
+  created: string;
+};
+
+export type GraphCodecCasesConversationStored = {
+  conversationId: string;
+  began: string;
+  properties: GraphCodecCasesConversationStoredProperties;
+};
+
+export type GraphCodecCasesTurnStoredProperties = {
+  id: string;
+  conversationId: string;
+  turnId: string;
+};
+
+export type GraphCodecCasesTurnStored = {
+  conversationId: string;
+  turnId: string;
+  properties: GraphCodecCasesTurnStoredProperties;
+};
+
 export type GraphCodecCasesCasesItem = {
   why: string;
   annotationStored?: GraphCodecCasesAnnotationStored;
@@ -5455,6 +5768,8 @@ export type GraphCodecCasesCasesItem = {
   annotationUpdated?: GraphCodecCasesAnnotationUpdated;
   resourceStored?: GraphCodecCasesResourceStored;
   resourceRead?: GraphCodecCasesResourceRead;
+  conversationStored?: GraphCodecCasesConversationStored;
+  turnStored?: GraphCodecCasesTurnStored;
 };
 
 export type GraphCodecCasesTable = {
@@ -5629,6 +5944,11 @@ const graphCodecCasesAnnotationUpdatedShape: Shape = {
   ],
 };
 
+const graphCodecCasesMadeAsShape: Shape = {
+  kinds: ['string'],
+  enum: ['message', 'instructions', 'tool-definitions'],
+};
+
 const graphCodecCasesStoredPropertiesShape: Shape = {
   kinds: ['object'],
   required: [
@@ -5649,6 +5969,7 @@ const graphCodecCasesStoredPropertiesShape: Shape = {
     created: { kinds: ['string'] },
     contentChecksum: { kinds: ['string'] },
     storageUri: { kinds: ['string'] },
+    madeAs: graphCodecCasesMadeAsShape,
   },
   closed: [
     'id',
@@ -5659,6 +5980,7 @@ const graphCodecCasesStoredPropertiesShape: Shape = {
     'created',
     'contentChecksum',
     'storageUri',
+    'madeAs',
   ],
 };
 
@@ -5712,6 +6034,7 @@ const graphCodecCasesResourceReadReadPropertiesShape: Shape = {
     created: { kinds: ['string'] },
     contentChecksum: { kinds: ['string'] },
     storageUri: { kinds: ['string'] },
+    madeAs: graphCodecCasesMadeAsShape,
     creator: { kinds: ['string'] },
   },
   closed: [
@@ -5723,6 +6046,7 @@ const graphCodecCasesResourceReadReadPropertiesShape: Shape = {
     'created',
     'contentChecksum',
     'storageUri',
+    'madeAs',
     'creator',
   ],
 };
@@ -5754,6 +6078,49 @@ const graphCodecCasesResourceReadShape: Shape = {
   ],
 };
 
+const graphCodecCasesConversationStoredPropertiesShape: Shape = {
+  kinds: ['object'],
+  required: ['id', 'created'],
+  members: {
+    id: { kinds: ['string'] },
+    created: { kinds: ['string'] },
+  },
+  closed: ['id', 'created'],
+};
+
+const graphCodecCasesConversationStoredShape: Shape = {
+  kinds: ['object'],
+  required: ['conversationId', 'began', 'properties'],
+  members: {
+    conversationId: { kinds: ['string'] },
+    began: { kinds: ['string'] },
+    properties: graphCodecCasesConversationStoredPropertiesShape,
+  },
+  closed: ['conversationId', 'began', 'properties'],
+};
+
+const graphCodecCasesTurnStoredPropertiesShape: Shape = {
+  kinds: ['object'],
+  required: ['id', 'conversationId', 'turnId'],
+  members: {
+    id: { kinds: ['string'] },
+    conversationId: { kinds: ['string'] },
+    turnId: { kinds: ['string'] },
+  },
+  closed: ['id', 'conversationId', 'turnId'],
+};
+
+const graphCodecCasesTurnStoredShape: Shape = {
+  kinds: ['object'],
+  required: ['conversationId', 'turnId', 'properties'],
+  members: {
+    conversationId: { kinds: ['string'] },
+    turnId: { kinds: ['string'] },
+    properties: graphCodecCasesTurnStoredPropertiesShape,
+  },
+  closed: ['conversationId', 'turnId', 'properties'],
+};
+
 const graphCodecCasesCasesItemShape: Shape = {
   kinds: ['object'],
   required: ['why'],
@@ -5764,6 +6131,8 @@ const graphCodecCasesCasesItemShape: Shape = {
     annotationUpdated: graphCodecCasesAnnotationUpdatedShape,
     resourceStored: graphCodecCasesResourceStoredShape,
     resourceRead: graphCodecCasesResourceReadShape,
+    conversationStored: graphCodecCasesConversationStoredShape,
+    turnStored: graphCodecCasesTurnStoredShape,
   },
   closed: [
     'why',
@@ -5772,6 +6141,8 @@ const graphCodecCasesCasesItemShape: Shape = {
     'annotationUpdated',
     'resourceStored',
     'resourceRead',
+    'conversationStored',
+    'turnStored',
   ],
 };
 
@@ -5849,13 +6220,15 @@ const graphSchemaResourceShape: Shape = {
 
 const graphSchemaNodesShape: Shape = {
   kinds: ['object'],
-  required: ['resource', 'annotation', 'entityType'],
+  required: ['resource', 'annotation', 'entityType', 'conversation', 'turn'],
   members: {
     resource: graphSchemaResourceShape,
     annotation: graphSchemaResourceShape,
     entityType: graphSchemaResourceShape,
+    conversation: graphSchemaResourceShape,
+    turn: graphSchemaResourceShape,
   },
-  closed: ['resource', 'annotation', 'entityType'],
+  closed: ['resource', 'annotation', 'entityType', 'conversation', 'turn'],
 };
 
 const graphSchemaBelongsToShape: Shape = {
@@ -5872,13 +6245,33 @@ const graphSchemaBelongsToShape: Shape = {
 
 const graphSchemaRelationshipsShape: Shape = {
   kinds: ['object'],
-  required: ['belongsTo', 'references', 'taggedAs'],
+  required: [
+    'belongsTo',
+    'references',
+    'taggedAs',
+    'partOf',
+    'comesAfter',
+    'hasMessage',
+    'wasGiven',
+  ],
   members: {
     belongsTo: graphSchemaBelongsToShape,
     references: graphSchemaBelongsToShape,
     taggedAs: graphSchemaBelongsToShape,
+    partOf: graphSchemaBelongsToShape,
+    comesAfter: graphSchemaBelongsToShape,
+    hasMessage: graphSchemaBelongsToShape,
+    wasGiven: graphSchemaBelongsToShape,
   },
-  closed: ['belongsTo', 'references', 'taggedAs'],
+  closed: [
+    'belongsTo',
+    'references',
+    'taggedAs',
+    'partOf',
+    'comesAfter',
+    'hasMessage',
+    'wasGiven',
+  ],
 };
 
 const graphSchemaStubShape: Shape = {
@@ -5956,6 +6349,28 @@ export type GraphStoreCasesAnnotationDeleted = {
   annotationId: string;
 };
 
+export type GraphStoreCasesTurnStored = {
+  write: 'turnStored';
+  conversationId: string;
+  turnId: string;
+  priorTurnId?: string;
+  resourceId: string;
+  created: string;
+  refused?: string;
+};
+
+export type GraphStoreCasesTextsGiven = {
+  write: 'textsGiven';
+  conversationId: string;
+  resourceIds: string[];
+  refused?: string;
+};
+
+export type GraphStoreCasesConversationDeleted = {
+  write: 'conversationDeleted';
+  conversationId: string;
+};
+
 export type GraphStoreCasesCleared = {
   write: 'cleared';
 };
@@ -5967,6 +6382,9 @@ export type GraphStoreCasesWritesItem =
   | GraphStoreCasesAnnotationStored
   | GraphStoreCasesAnnotationUpdated
   | GraphStoreCasesAnnotationDeleted
+  | GraphStoreCasesTurnStored
+  | GraphStoreCasesTextsGiven
+  | GraphStoreCasesConversationDeleted
   | GraphStoreCasesCleared;
 
 export type GraphStoreCasesResourceRead = {
@@ -6005,11 +6423,37 @@ export type GraphStoreCasesAnnotationsOfResource = {
 export type GraphStoreCasesMotivation =
   'assessing' | 'commenting' | 'highlighting' | 'linking' | 'tagging';
 
+export type GraphStoreCasesKind = 'annotation' | 'conversation';
+
+export type GraphStoreCasesAnswersItem = {
+  kind: GraphStoreCasesKind;
+  id: string;
+};
+
 export type GraphStoreCasesReferencedBy = {
   read: 'referencedBy';
   resourceId: string;
   motivation?: GraphStoreCasesMotivation;
-  answers: string[];
+  answers: GraphStoreCasesAnswersItem[];
+};
+
+export type GraphStoreCasesTurnsItem = {
+  turnId: string;
+  priorTurnId?: string;
+  resourceId: string;
+};
+
+export type GraphStoreCasesConversationReadAnswers = {
+  conversationId: string;
+  created: string;
+  turns: GraphStoreCasesTurnsItem[];
+  given: string[];
+};
+
+export type GraphStoreCasesConversationRead = {
+  read: 'conversationRead';
+  conversationId: string;
+  answers?: GraphStoreCasesConversationReadAnswers;
 };
 
 export type GraphStoreCasesAnswersValue = {
@@ -6023,14 +6467,14 @@ export type GraphStoreCasesConnections = {
   answers: { [key: string]: GraphStoreCasesAnswersValue };
 };
 
-export type GraphStoreCasesAnswersItem = {
+export type GraphStoreCasesEntityTypesCountedAnswersItem = {
   type: string;
   count: number;
 };
 
 export type GraphStoreCasesEntityTypesCounted = {
   read: 'entityTypesCounted';
-  answers: GraphStoreCasesAnswersItem[];
+  answers: GraphStoreCasesEntityTypesCountedAnswersItem[];
 };
 
 export type GraphStoreCasesReadsItem =
@@ -6039,6 +6483,7 @@ export type GraphStoreCasesReadsItem =
   | GraphStoreCasesAnnotationRead
   | GraphStoreCasesAnnotationsOfResource
   | GraphStoreCasesReferencedBy
+  | GraphStoreCasesConversationRead
   | GraphStoreCasesConnections
   | GraphStoreCasesEntityTypesCounted;
 
@@ -6131,6 +6576,51 @@ const graphStoreCasesAnnotationDeletedShape: Shape = {
   closed: ['write', 'annotationId'],
 };
 
+const graphStoreCasesTurnStoredShape: Shape = {
+  kinds: ['object'],
+  required: ['write', 'conversationId', 'turnId', 'resourceId', 'created'],
+  members: {
+    write: { enum: ['turnStored'] },
+    conversationId: { kinds: ['string'] },
+    turnId: { kinds: ['string'] },
+    priorTurnId: { kinds: ['string'] },
+    resourceId: { kinds: ['string'] },
+    created: { kinds: ['string'] },
+    refused: { kinds: ['string'] },
+  },
+  closed: [
+    'write',
+    'conversationId',
+    'turnId',
+    'priorTurnId',
+    'resourceId',
+    'created',
+    'refused',
+  ],
+};
+
+const graphStoreCasesTextsGivenShape: Shape = {
+  kinds: ['object'],
+  required: ['write', 'conversationId', 'resourceIds'],
+  members: {
+    write: { enum: ['textsGiven'] },
+    conversationId: { kinds: ['string'] },
+    resourceIds: { kinds: ['array'], items: { kinds: ['string'] } },
+    refused: { kinds: ['string'] },
+  },
+  closed: ['write', 'conversationId', 'resourceIds', 'refused'],
+};
+
+const graphStoreCasesConversationDeletedShape: Shape = {
+  kinds: ['object'],
+  required: ['write', 'conversationId'],
+  members: {
+    write: { enum: ['conversationDeleted'] },
+    conversationId: { kinds: ['string'] },
+  },
+  closed: ['write', 'conversationId'],
+};
+
 const graphStoreCasesClearedShape: Shape = {
   kinds: ['object'],
   required: ['write'],
@@ -6148,6 +6638,9 @@ const graphStoreCasesWritesItemShape: Shape = {
     graphStoreCasesAnnotationStoredShape,
     graphStoreCasesAnnotationUpdatedShape,
     graphStoreCasesAnnotationDeletedShape,
+    graphStoreCasesTurnStoredShape,
+    graphStoreCasesTextsGivenShape,
+    graphStoreCasesConversationDeletedShape,
     graphStoreCasesClearedShape,
   ],
 };
@@ -6223,6 +6716,21 @@ const graphStoreCasesMotivationShape: Shape = {
   enum: ['assessing', 'commenting', 'highlighting', 'linking', 'tagging'],
 };
 
+const graphStoreCasesKindShape: Shape = {
+  kinds: ['string'],
+  enum: ['annotation', 'conversation'],
+};
+
+const graphStoreCasesAnswersItemShape: Shape = {
+  kinds: ['object'],
+  required: ['kind', 'id'],
+  members: {
+    kind: graphStoreCasesKindShape,
+    id: { kinds: ['string'] },
+  },
+  closed: ['kind', 'id'],
+};
+
 const graphStoreCasesReferencedByShape: Shape = {
   kinds: ['object'],
   required: ['read', 'resourceId', 'answers'],
@@ -6230,9 +6738,43 @@ const graphStoreCasesReferencedByShape: Shape = {
     read: { enum: ['referencedBy'] },
     resourceId: { kinds: ['string'] },
     motivation: graphStoreCasesMotivationShape,
-    answers: { kinds: ['array'], items: { kinds: ['string'] } },
+    answers: { kinds: ['array'], items: graphStoreCasesAnswersItemShape },
   },
   closed: ['read', 'resourceId', 'motivation', 'answers'],
+};
+
+const graphStoreCasesTurnsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['turnId', 'resourceId'],
+  members: {
+    turnId: { kinds: ['string'] },
+    priorTurnId: { kinds: ['string'] },
+    resourceId: { kinds: ['string'] },
+  },
+  closed: ['turnId', 'priorTurnId', 'resourceId'],
+};
+
+const graphStoreCasesConversationReadAnswersShape: Shape = {
+  kinds: ['object'],
+  required: ['conversationId', 'created', 'turns', 'given'],
+  members: {
+    conversationId: { kinds: ['string'] },
+    created: { kinds: ['string'] },
+    turns: { kinds: ['array'], items: graphStoreCasesTurnsItemShape },
+    given: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['conversationId', 'created', 'turns', 'given'],
+};
+
+const graphStoreCasesConversationReadShape: Shape = {
+  kinds: ['object'],
+  required: ['read', 'conversationId'],
+  members: {
+    read: { enum: ['conversationRead'] },
+    conversationId: { kinds: ['string'] },
+    answers: graphStoreCasesConversationReadAnswersShape,
+  },
+  closed: ['read', 'conversationId', 'answers'],
 };
 
 const graphStoreCasesAnswersValueShape: Shape = {
@@ -6256,7 +6798,7 @@ const graphStoreCasesConnectionsShape: Shape = {
   closed: ['read', 'resourceId', 'answers'],
 };
 
-const graphStoreCasesAnswersItemShape: Shape = {
+const graphStoreCasesEntityTypesCountedAnswersItemShape: Shape = {
   kinds: ['object'],
   required: ['type', 'count'],
   members: {
@@ -6271,7 +6813,10 @@ const graphStoreCasesEntityTypesCountedShape: Shape = {
   required: ['read', 'answers'],
   members: {
     read: { enum: ['entityTypesCounted'] },
-    answers: { kinds: ['array'], items: graphStoreCasesAnswersItemShape },
+    answers: {
+      kinds: ['array'],
+      items: graphStoreCasesEntityTypesCountedAnswersItemShape,
+    },
   },
   closed: ['read', 'answers'],
 };
@@ -6283,6 +6828,7 @@ const graphStoreCasesReadsItemShape: Shape = {
     graphStoreCasesAnnotationReadShape,
     graphStoreCasesAnnotationsOfResourceShape,
     graphStoreCasesReferencedByShape,
+    graphStoreCasesConversationReadShape,
     graphStoreCasesConnectionsShape,
     graphStoreCasesEntityTypesCountedShape,
   ],
@@ -6353,12 +6899,18 @@ export type IdentifiersLinkCasesPrincipal = {
   principalDid: string;
 };
 
+export type IdentifiersLinkCasesConversation = {
+  kind: 'conversation';
+  conversationId: string;
+};
+
 export type IdentifiersLinkCasesNames =
   | IdentifiersLinkCasesKnowledgeBase
   | IdentifiersLinkCasesResource
   | IdentifiersLinkCasesAnnotation
   | IdentifiersLinkCasesVocabulary
-  | IdentifiersLinkCasesPrincipal;
+  | IdentifiersLinkCasesPrincipal
+  | IdentifiersLinkCasesConversation;
 
 export type IdentifiersLinkCasesLinksItem = {
   why: string;
@@ -6435,6 +6987,16 @@ const identifiersLinkCasesPrincipalShape: Shape = {
   closed: ['kind', 'principalDid'],
 };
 
+const identifiersLinkCasesConversationShape: Shape = {
+  kinds: ['object'],
+  required: ['kind', 'conversationId'],
+  members: {
+    kind: { enum: ['conversation'] },
+    conversationId: { kinds: ['string'] },
+  },
+  closed: ['kind', 'conversationId'],
+};
+
 const identifiersLinkCasesNamesShape: Shape = {
   oneOf: [
     identifiersLinkCasesKnowledgeBaseShape,
@@ -6442,6 +7004,7 @@ const identifiersLinkCasesNamesShape: Shape = {
     identifiersLinkCasesAnnotationShape,
     identifiersLinkCasesVocabularyShape,
     identifiersLinkCasesPrincipalShape,
+    identifiersLinkCasesConversationShape,
   ],
 };
 
@@ -13161,7 +13724,7 @@ export function signInStoreOwnerOnly(
 
 const smelterAppliedBusRegistryKindShape: Shape = {
   kinds: ['string'],
-  enum: ['resource', 'vocabulary', 'principal'],
+  enum: ['resource', 'vocabulary', 'principal', 'conversation'],
 };
 
 const smelterAppliedTableShape: Shape = {
@@ -15768,9 +16331,23 @@ export function vectorsTokenCases(root: string): VectorsTokenCasesTable {
   );
 }
 
+export type WeaverFoldCasesTurnsItem = {
+  turnId: string;
+  priorTurnId?: string;
+  resourceId: string;
+};
+
+export type WeaverFoldCasesConversationsItem = {
+  conversationId: string;
+  created: string;
+  turns: WeaverFoldCasesTurnsItem[];
+  given: string[];
+};
+
 export type WeaverFoldCasesGraph = {
   resources: Json[];
   annotations: Json[];
+  conversations: WeaverFoldCasesConversationsItem[];
 };
 
 export type WeaverFoldCasesCasesItem = {
@@ -15786,14 +16363,41 @@ export type WeaverFoldCasesTable = {
   cases: WeaverFoldCasesCasesItem[];
 };
 
+const weaverFoldCasesTurnsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['turnId', 'resourceId'],
+  members: {
+    turnId: { kinds: ['string'] },
+    priorTurnId: { kinds: ['string'] },
+    resourceId: { kinds: ['string'] },
+  },
+  closed: ['turnId', 'priorTurnId', 'resourceId'],
+};
+
+const weaverFoldCasesConversationsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['conversationId', 'created', 'turns', 'given'],
+  members: {
+    conversationId: { kinds: ['string'] },
+    created: { kinds: ['string'] },
+    turns: { kinds: ['array'], items: weaverFoldCasesTurnsItemShape },
+    given: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['conversationId', 'created', 'turns', 'given'],
+};
+
 const weaverFoldCasesGraphShape: Shape = {
   kinds: ['object'],
-  required: ['resources', 'annotations'],
+  required: ['resources', 'annotations', 'conversations'],
   members: {
     resources: { kinds: ['array'], items: {} },
     annotations: { kinds: ['array'], items: {} },
+    conversations: {
+      kinds: ['array'],
+      items: weaverFoldCasesConversationsItemShape,
+    },
   },
-  closed: ['resources', 'annotations'],
+  closed: ['resources', 'annotations', 'conversations'],
 };
 
 const weaverFoldCasesCasesItemShape: Shape = {
@@ -15830,7 +16434,7 @@ export function weaverFoldCases(root: string): WeaverFoldCasesTable {
 
 const weaverFoldedBusRegistryKindShape: Shape = {
   kinds: ['string'],
-  enum: ['resource', 'vocabulary', 'principal'],
+  enum: ['resource', 'vocabulary', 'principal', 'conversation'],
 };
 
 const weaverFoldedTableShape: Shape = {
@@ -17440,11 +18044,13 @@ export function workerPromptCases(root: string): WorkerPromptCasesTable {
 export const TABLES = {
   annotationsBuilderCases: annotationsBuilderCases,
   annotationsIdCases: annotationsIdCases,
+  annotationsMediaFragmentCases: annotationsMediaFragmentCases,
   annotationsPdfLocateCases: annotationsPdfLocateCases,
   annotationsReaderCases: annotationsReaderCases,
   annotationsReconcileCases: annotationsReconcileCases,
   annotationsRegionCases: annotationsRegionCases,
   annotationsSvgSizeCases: annotationsSvgSizeCases,
+  archivistConversationFileCases: archivistConversationFileCases,
   archivistDefaultEntityTypes: archivistDefaultEntityTypes,
   archivistLayout: archivistLayout,
   archivistMessages: archivistMessages,
@@ -17566,6 +18172,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/JsonSchema.json',
   'https://xynolog.org/protocol/AnnotationsBuilderCases.json',
   'https://xynolog.org/protocol/AnnotationsIdCases.json',
+  'https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json',
   'https://xynolog.org/protocol/AnnotationsPdfLocateCases.json',
   'https://xynolog.org/protocol/AnnotationsReaderCases.json',
   'https://xynolog.org/protocol/AnnotationsReconcileCases.json',
@@ -17578,6 +18185,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnchoredTextStamp.json',
   'https://xynolog.org/protocol/AnchoredTextWrite.json',
   'https://xynolog.org/protocol/ArchivistConfig.json',
+  'https://xynolog.org/protocol/ArchivistConversationFileCases.json',
   'https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json',
   'https://xynolog.org/protocol/ArchivistEventsResponse.json',
   'https://xynolog.org/protocol/ArchivistHealth.json',
@@ -17657,6 +18265,8 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/PendingAnnotation.json',
   'https://xynolog.org/protocol/PermissionDenied.json',
   'https://xynolog.org/protocol/PutBinaryRequest.json',
+  'https://xynolog.org/protocol/PutGivenTextRequest.json',
+  'https://xynolog.org/protocol/PutMessageRequest.json',
   'https://xynolog.org/protocol/PutRepresentationRequest.json',
   'https://xynolog.org/protocol/QuotedText.json',
   'https://xynolog.org/protocol/ReconciledSpan.json',
@@ -17688,6 +18298,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnnotationBody.json',
   'https://xynolog.org/protocol/AnnotationBodyUpdatedPayload.json',
   'https://xynolog.org/protocol/AnnotationId.json',
+  'https://xynolog.org/protocol/AnnotationReference.json',
   'https://xynolog.org/protocol/AnnotationRemovedPayload.json',
   'https://xynolog.org/protocol/AnnotationSelector.json',
   'https://xynolog.org/protocol/AnnotationTarget.json',
@@ -17712,6 +18323,8 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/BrowseAnnotationRequest.json',
   'https://xynolog.org/protocol/BrowseAnnotationResult.json',
   'https://xynolog.org/protocol/BrowseClickEvent.json',
+  'https://xynolog.org/protocol/BrowseConversationsRequest.json',
+  'https://xynolog.org/protocol/BrowseConversationsResult.json',
   'https://xynolog.org/protocol/BrowseDirectoryFailed.json',
   'https://xynolog.org/protocol/BrowseDirectoryRequest.json',
   'https://xynolog.org/protocol/BrowseDirectoryResult.json',
@@ -17750,12 +18363,26 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/BusResumeGap.json',
   'https://xynolog.org/protocol/BusStreamMessage.json',
   'https://xynolog.org/protocol/BusSubscribeRequest.json',
+  'https://xynolog.org/protocol/CallId.json',
   'https://xynolog.org/protocol/CancelledJobConclusion.json',
   'https://xynolog.org/protocol/CloneResourceWithTokenResponse.json',
   'https://xynolog.org/protocol/CommandError.json',
   'https://xynolog.org/protocol/CommentingJobParams.json',
   'https://xynolog.org/protocol/ContentFormat.json',
   'https://xynolog.org/protocol/ContextualSummaryResponse.json',
+  'https://xynolog.org/protocol/Conversation.json',
+  'https://xynolog.org/protocol/ConversationCallToolsCommand.json',
+  'https://xynolog.org/protocol/ConversationEndRunCommand.json',
+  'https://xynolog.org/protocol/ConversationId.json',
+  'https://xynolog.org/protocol/ConversationNamedPayload.json',
+  'https://xynolog.org/protocol/ConversationReference.json',
+  'https://xynolog.org/protocol/ConversationReturnToolCommand.json',
+  'https://xynolog.org/protocol/ConversationRun.json',
+  'https://xynolog.org/protocol/ConversationRunDetail.json',
+  'https://xynolog.org/protocol/ConversationRunState.json',
+  'https://xynolog.org/protocol/ConversationStartRunCommand.json',
+  'https://xynolog.org/protocol/ConversationSummary.json',
+  'https://xynolog.org/protocol/ConversationTurn.json',
   'https://xynolog.org/protocol/CreateAnnotationRequest.json',
   'https://xynolog.org/protocol/CreateResourceResponse.json',
   'https://xynolog.org/protocol/CursorsPath.json',
@@ -17804,10 +18431,11 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/GetEntityTypesResponse.json',
   'https://xynolog.org/protocol/GetEventsResponse.json',
   'https://xynolog.org/protocol/GetReferencedByResponse.json',
-  'https://xynolog.org/protocol/GetReferencedByResponseReferencedByItem.json',
   'https://xynolog.org/protocol/GetResourceByTokenResponse.json',
   'https://xynolog.org/protocol/GetResourceResponse.json',
   'https://xynolog.org/protocol/GetTagSchemasResponse.json',
+  'https://xynolog.org/protocol/GivenTextKind.json',
+  'https://xynolog.org/protocol/GivenTextUpload.json',
   'https://xynolog.org/protocol/GraphAnnotationNode.json',
   'https://xynolog.org/protocol/GraphCiter.json',
   'https://xynolog.org/protocol/GraphConnection.json',
@@ -17815,6 +18443,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/HealthResponse.json',
   'https://xynolog.org/protocol/HighlightingJobParams.json',
   'https://xynolog.org/protocol/HttpEndpoint.json',
+  'https://xynolog.org/protocol/IncomingReference.json',
   'https://xynolog.org/protocol/InferenceLimits.json',
   'https://xynolog.org/protocol/InferenceLimitsRequest.json',
   'https://xynolog.org/protocol/InferenceLimitsResult.json',
@@ -17887,10 +18516,12 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/KnowledgeGraphViews.json',
   'https://xynolog.org/protocol/LimitRefusal.json',
   'https://xynolog.org/protocol/LinkingJobParams.json',
+  'https://xynolog.org/protocol/ListConversationsResponse.json',
   'https://xynolog.org/protocol/ListResourcesResponse.json',
   'https://xynolog.org/protocol/LocalEndpoint.json',
   'https://xynolog.org/protocol/LogFormat.json',
   'https://xynolog.org/protocol/LogLevel.json',
+  'https://xynolog.org/protocol/MadeAs.json',
   'https://xynolog.org/protocol/MarkArchiveCommand.json',
   'https://xynolog.org/protocol/MarkCommitCommand.json',
   'https://xynolog.org/protocol/MarkCommitOk.json',
@@ -17907,6 +18538,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/MarkJobParams.json',
   'https://xynolog.org/protocol/MarkJobQueuedEvent.json',
   'https://xynolog.org/protocol/MarkJobResult.json',
+  'https://xynolog.org/protocol/MarkNameConversationCommand.json',
   'https://xynolog.org/protocol/MarkRequestedEvent.json',
   'https://xynolog.org/protocol/MarkSubmitEvent.json',
   'https://xynolog.org/protocol/MarkUnarchiveCommand.json',
@@ -17920,6 +18552,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/MatchSearchResult.json',
   'https://xynolog.org/protocol/MediaTokenRequest.json',
   'https://xynolog.org/protocol/MediaTokenResponse.json',
+  'https://xynolog.org/protocol/MessageUpload.json',
   'https://xynolog.org/protocol/Motivation.json',
   'https://xynolog.org/protocol/NewKnowledgeBase.json',
   'https://xynolog.org/protocol/OcrConfidence.json',
@@ -17944,6 +18577,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/RepresentationUpload.json',
   'https://xynolog.org/protocol/ResourceAnnotations.json',
   'https://xynolog.org/protocol/ResourceArchivedPayload.json',
+  'https://xynolog.org/protocol/ResourceAtChecksum.json',
   'https://xynolog.org/protocol/ResourceClonedPayload.json',
   'https://xynolog.org/protocol/ResourceCreatedPayload.json',
   'https://xynolog.org/protocol/ResourceDescriptor.json',
@@ -17955,6 +18589,10 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ResourceUpdatedPayload.json',
   'https://xynolog.org/protocol/ResourceUpload.json',
   'https://xynolog.org/protocol/ResourceView.json',
+  'https://xynolog.org/protocol/RunEnd.json',
+  'https://xynolog.org/protocol/RunEndedPayload.json',
+  'https://xynolog.org/protocol/RunId.json',
+  'https://xynolog.org/protocol/RunStartedPayload.json',
   'https://xynolog.org/protocol/ScoredResource.json',
   'https://xynolog.org/protocol/Selector.json',
   'https://xynolog.org/protocol/SemanticMatch.json',
@@ -17981,12 +18619,24 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/TextPositionSelector.json',
   'https://xynolog.org/protocol/TextQuoteSelector.json',
   'https://xynolog.org/protocol/TextualBody.json',
+  'https://xynolog.org/protocol/ToolArgument.json',
+  'https://xynolog.org/protocol/ToolArguments.json',
+  'https://xynolog.org/protocol/ToolCall.json',
+  'https://xynolog.org/protocol/ToolCallMade.json',
+  'https://xynolog.org/protocol/ToolCallOutcome.json',
+  'https://xynolog.org/protocol/ToolCallResult.json',
+  'https://xynolog.org/protocol/ToolCallsMade.json',
+  'https://xynolog.org/protocol/ToolReturnedPayload.json',
+  'https://xynolog.org/protocol/ToolsCalledPayload.json',
+  'https://xynolog.org/protocol/TurnAddedPayload.json',
+  'https://xynolog.org/protocol/TurnId.json',
   'https://xynolog.org/protocol/UnitCursor.json',
   'https://xynolog.org/protocol/UpdateAnnotationBodyRequest.json',
   'https://xynolog.org/protocol/UserId.json',
   'https://xynolog.org/protocol/UserResponse.json',
   'https://xynolog.org/protocol/WeaveApplied.json',
   'https://xynolog.org/protocol/WeaveRebuildCommand.json',
+  'https://xynolog.org/protocol/YieldAddTurnCommand.json',
   'https://xynolog.org/protocol/YieldCloneCreateCommand.json',
   'https://xynolog.org/protocol/YieldCloneCreated.json',
   'https://xynolog.org/protocol/YieldClonePersistCommand.json',
@@ -18249,6 +18899,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/annotations/AnnotationsBuilderCases.json',
   'https://xynolog.org/protocol/AnnotationsIdCases.json':
     'specs/src/annotations/AnnotationsIdCases.json',
+  'https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json':
+    'specs/src/annotations/AnnotationsMediaFragmentCases.json',
   'https://xynolog.org/protocol/AnnotationsPdfLocateCases.json':
     'specs/src/annotations/AnnotationsPdfLocateCases.json',
   'https://xynolog.org/protocol/AnnotationsReaderCases.json':
@@ -18273,6 +18925,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/archivist/AnchoredTextWrite.json',
   'https://xynolog.org/protocol/ArchivistConfig.json':
     'specs/src/archivist/ArchivistConfig.json',
+  'https://xynolog.org/protocol/ArchivistConversationFileCases.json':
+    'specs/src/archivist/ArchivistConversationFileCases.json',
   'https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json':
     'specs/src/archivist/ArchivistDefaultEntityTypes.json',
   'https://xynolog.org/protocol/ArchivistEventsResponse.json':
@@ -18431,6 +19085,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/PermissionDenied.json',
   'https://xynolog.org/protocol/PutBinaryRequest.json':
     'specs/src/client/types/PutBinaryRequest.json',
+  'https://xynolog.org/protocol/PutGivenTextRequest.json':
+    'specs/src/client/types/PutGivenTextRequest.json',
+  'https://xynolog.org/protocol/PutMessageRequest.json':
+    'specs/src/client/types/PutMessageRequest.json',
   'https://xynolog.org/protocol/PutRepresentationRequest.json':
     'specs/src/client/types/PutRepresentationRequest.json',
   'https://xynolog.org/protocol/QuotedText.json':
@@ -18493,6 +19151,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/AnnotationBodyUpdatedPayload.json',
   'https://xynolog.org/protocol/AnnotationId.json':
     'specs/src/components/schemas/AnnotationId.json',
+  'https://xynolog.org/protocol/AnnotationReference.json':
+    'specs/src/components/schemas/AnnotationReference.json',
   'https://xynolog.org/protocol/AnnotationRemovedPayload.json':
     'specs/src/components/schemas/AnnotationRemovedPayload.json',
   'https://xynolog.org/protocol/AnnotationSelector.json':
@@ -18541,6 +19201,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/BrowseAnnotationResult.json',
   'https://xynolog.org/protocol/BrowseClickEvent.json':
     'specs/src/components/schemas/BrowseClickEvent.json',
+  'https://xynolog.org/protocol/BrowseConversationsRequest.json':
+    'specs/src/components/schemas/BrowseConversationsRequest.json',
+  'https://xynolog.org/protocol/BrowseConversationsResult.json':
+    'specs/src/components/schemas/BrowseConversationsResult.json',
   'https://xynolog.org/protocol/BrowseDirectoryFailed.json':
     'specs/src/components/schemas/BrowseDirectoryFailed.json',
   'https://xynolog.org/protocol/BrowseDirectoryRequest.json':
@@ -18617,6 +19281,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/BusStreamMessage.json',
   'https://xynolog.org/protocol/BusSubscribeRequest.json':
     'specs/src/components/schemas/BusSubscribeRequest.json',
+  'https://xynolog.org/protocol/CallId.json':
+    'specs/src/components/schemas/CallId.json',
   'https://xynolog.org/protocol/CancelledJobConclusion.json':
     'specs/src/components/schemas/CancelledJobConclusion.json',
   'https://xynolog.org/protocol/CloneResourceWithTokenResponse.json':
@@ -18629,6 +19295,32 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/ContentFormat.json',
   'https://xynolog.org/protocol/ContextualSummaryResponse.json':
     'specs/src/components/schemas/ContextualSummaryResponse.json',
+  'https://xynolog.org/protocol/Conversation.json':
+    'specs/src/components/schemas/Conversation.json',
+  'https://xynolog.org/protocol/ConversationCallToolsCommand.json':
+    'specs/src/components/schemas/ConversationCallToolsCommand.json',
+  'https://xynolog.org/protocol/ConversationEndRunCommand.json':
+    'specs/src/components/schemas/ConversationEndRunCommand.json',
+  'https://xynolog.org/protocol/ConversationId.json':
+    'specs/src/components/schemas/ConversationId.json',
+  'https://xynolog.org/protocol/ConversationNamedPayload.json':
+    'specs/src/components/schemas/ConversationNamedPayload.json',
+  'https://xynolog.org/protocol/ConversationReference.json':
+    'specs/src/components/schemas/ConversationReference.json',
+  'https://xynolog.org/protocol/ConversationReturnToolCommand.json':
+    'specs/src/components/schemas/ConversationReturnToolCommand.json',
+  'https://xynolog.org/protocol/ConversationRun.json':
+    'specs/src/components/schemas/ConversationRun.json',
+  'https://xynolog.org/protocol/ConversationRunDetail.json':
+    'specs/src/components/schemas/ConversationRunDetail.json',
+  'https://xynolog.org/protocol/ConversationRunState.json':
+    'specs/src/components/schemas/ConversationRunState.json',
+  'https://xynolog.org/protocol/ConversationStartRunCommand.json':
+    'specs/src/components/schemas/ConversationStartRunCommand.json',
+  'https://xynolog.org/protocol/ConversationSummary.json':
+    'specs/src/components/schemas/ConversationSummary.json',
+  'https://xynolog.org/protocol/ConversationTurn.json':
+    'specs/src/components/schemas/ConversationTurn.json',
   'https://xynolog.org/protocol/CreateAnnotationRequest.json':
     'specs/src/components/schemas/CreateAnnotationRequest.json',
   'https://xynolog.org/protocol/CreateResourceResponse.json':
@@ -18725,14 +19417,16 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/GetEventsResponse.json',
   'https://xynolog.org/protocol/GetReferencedByResponse.json':
     'specs/src/components/schemas/GetReferencedByResponse.json',
-  'https://xynolog.org/protocol/GetReferencedByResponseReferencedByItem.json':
-    'specs/src/components/schemas/GetReferencedByResponseReferencedByItem.json',
   'https://xynolog.org/protocol/GetResourceByTokenResponse.json':
     'specs/src/components/schemas/GetResourceByTokenResponse.json',
   'https://xynolog.org/protocol/GetResourceResponse.json':
     'specs/src/components/schemas/GetResourceResponse.json',
   'https://xynolog.org/protocol/GetTagSchemasResponse.json':
     'specs/src/components/schemas/GetTagSchemasResponse.json',
+  'https://xynolog.org/protocol/GivenTextKind.json':
+    'specs/src/components/schemas/GivenTextKind.json',
+  'https://xynolog.org/protocol/GivenTextUpload.json':
+    'specs/src/components/schemas/GivenTextUpload.json',
   'https://xynolog.org/protocol/GraphAnnotationNode.json':
     'specs/src/components/schemas/GraphAnnotationNode.json',
   'https://xynolog.org/protocol/GraphCiter.json':
@@ -18747,6 +19441,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/HighlightingJobParams.json',
   'https://xynolog.org/protocol/HttpEndpoint.json':
     'specs/src/components/schemas/HttpEndpoint.json',
+  'https://xynolog.org/protocol/IncomingReference.json':
+    'specs/src/components/schemas/IncomingReference.json',
   'https://xynolog.org/protocol/InferenceLimits.json':
     'specs/src/components/schemas/InferenceLimits.json',
   'https://xynolog.org/protocol/InferenceLimitsRequest.json':
@@ -18891,6 +19587,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/LimitRefusal.json',
   'https://xynolog.org/protocol/LinkingJobParams.json':
     'specs/src/components/schemas/LinkingJobParams.json',
+  'https://xynolog.org/protocol/ListConversationsResponse.json':
+    'specs/src/components/schemas/ListConversationsResponse.json',
   'https://xynolog.org/protocol/ListResourcesResponse.json':
     'specs/src/components/schemas/ListResourcesResponse.json',
   'https://xynolog.org/protocol/LocalEndpoint.json':
@@ -18899,6 +19597,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/LogFormat.json',
   'https://xynolog.org/protocol/LogLevel.json':
     'specs/src/components/schemas/LogLevel.json',
+  'https://xynolog.org/protocol/MadeAs.json':
+    'specs/src/components/schemas/MadeAs.json',
   'https://xynolog.org/protocol/MarkArchiveCommand.json':
     'specs/src/components/schemas/MarkArchiveCommand.json',
   'https://xynolog.org/protocol/MarkCommitCommand.json':
@@ -18931,6 +19631,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/MarkJobQueuedEvent.json',
   'https://xynolog.org/protocol/MarkJobResult.json':
     'specs/src/components/schemas/MarkJobResult.json',
+  'https://xynolog.org/protocol/MarkNameConversationCommand.json':
+    'specs/src/components/schemas/MarkNameConversationCommand.json',
   'https://xynolog.org/protocol/MarkRequestedEvent.json':
     'specs/src/components/schemas/MarkRequestedEvent.json',
   'https://xynolog.org/protocol/MarkSubmitEvent.json':
@@ -18957,6 +19659,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/MediaTokenRequest.json',
   'https://xynolog.org/protocol/MediaTokenResponse.json':
     'specs/src/components/schemas/MediaTokenResponse.json',
+  'https://xynolog.org/protocol/MessageUpload.json':
+    'specs/src/components/schemas/MessageUpload.json',
   'https://xynolog.org/protocol/Motivation.json':
     'specs/src/components/schemas/Motivation.json',
   'https://xynolog.org/protocol/NewKnowledgeBase.json':
@@ -19005,6 +19709,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/ResourceAnnotations.json',
   'https://xynolog.org/protocol/ResourceArchivedPayload.json':
     'specs/src/components/schemas/ResourceArchivedPayload.json',
+  'https://xynolog.org/protocol/ResourceAtChecksum.json':
+    'specs/src/components/schemas/ResourceAtChecksum.json',
   'https://xynolog.org/protocol/ResourceClonedPayload.json':
     'specs/src/components/schemas/ResourceClonedPayload.json',
   'https://xynolog.org/protocol/ResourceCreatedPayload.json':
@@ -19027,6 +19733,14 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/ResourceUpload.json',
   'https://xynolog.org/protocol/ResourceView.json':
     'specs/src/components/schemas/ResourceView.json',
+  'https://xynolog.org/protocol/RunEnd.json':
+    'specs/src/components/schemas/RunEnd.json',
+  'https://xynolog.org/protocol/RunEndedPayload.json':
+    'specs/src/components/schemas/RunEndedPayload.json',
+  'https://xynolog.org/protocol/RunId.json':
+    'specs/src/components/schemas/RunId.json',
+  'https://xynolog.org/protocol/RunStartedPayload.json':
+    'specs/src/components/schemas/RunStartedPayload.json',
   'https://xynolog.org/protocol/ScoredResource.json':
     'specs/src/components/schemas/ScoredResource.json',
   'https://xynolog.org/protocol/Selector.json':
@@ -19079,6 +19793,28 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/TextQuoteSelector.json',
   'https://xynolog.org/protocol/TextualBody.json':
     'specs/src/components/schemas/TextualBody.json',
+  'https://xynolog.org/protocol/ToolArgument.json':
+    'specs/src/components/schemas/ToolArgument.json',
+  'https://xynolog.org/protocol/ToolArguments.json':
+    'specs/src/components/schemas/ToolArguments.json',
+  'https://xynolog.org/protocol/ToolCall.json':
+    'specs/src/components/schemas/ToolCall.json',
+  'https://xynolog.org/protocol/ToolCallMade.json':
+    'specs/src/components/schemas/ToolCallMade.json',
+  'https://xynolog.org/protocol/ToolCallOutcome.json':
+    'specs/src/components/schemas/ToolCallOutcome.json',
+  'https://xynolog.org/protocol/ToolCallResult.json':
+    'specs/src/components/schemas/ToolCallResult.json',
+  'https://xynolog.org/protocol/ToolCallsMade.json':
+    'specs/src/components/schemas/ToolCallsMade.json',
+  'https://xynolog.org/protocol/ToolReturnedPayload.json':
+    'specs/src/components/schemas/ToolReturnedPayload.json',
+  'https://xynolog.org/protocol/ToolsCalledPayload.json':
+    'specs/src/components/schemas/ToolsCalledPayload.json',
+  'https://xynolog.org/protocol/TurnAddedPayload.json':
+    'specs/src/components/schemas/TurnAddedPayload.json',
+  'https://xynolog.org/protocol/TurnId.json':
+    'specs/src/components/schemas/TurnId.json',
   'https://xynolog.org/protocol/UnitCursor.json':
     'specs/src/components/schemas/UnitCursor.json',
   'https://xynolog.org/protocol/UpdateAnnotationBodyRequest.json':
@@ -19091,6 +19827,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/WeaveApplied.json',
   'https://xynolog.org/protocol/WeaveRebuildCommand.json':
     'specs/src/components/schemas/WeaveRebuildCommand.json',
+  'https://xynolog.org/protocol/YieldAddTurnCommand.json':
+    'specs/src/components/schemas/YieldAddTurnCommand.json',
   'https://xynolog.org/protocol/YieldCloneCreateCommand.json':
     'specs/src/components/schemas/YieldCloneCreateCommand.json',
   'https://xynolog.org/protocol/YieldCloneCreated.json':
@@ -19607,6 +20345,7 @@ export const SDK_SUITE = [
   'content-read',
   'content-upload',
   'content-upload-representations',
+  'conversation-read',
   'dedup-window',
   'emit-answer-lost',
   'emit-budget-renewed',
@@ -19624,8 +20363,11 @@ export const SDK_SUITE = [
   'frame-trace',
   'frame-trace-dropped',
   'gateway-operations',
+  'given-text-upload',
   'job-cancel-outcomes',
   'job-create',
+  'message-upload',
+  'message-upload-answer-lost',
   'number-written',
   'outage',
   'overlap-dedup',
@@ -19711,6 +20453,7 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   'content-upload': 'conformance/sdk/wire/content-upload.json',
   'content-upload-representations':
     'conformance/sdk/wire/content-upload-representations.json',
+  'conversation-read': 'conformance/sdk/wire/conversation-read.json',
   'dedup-window': 'conformance/sdk/wire/dedup-window.json',
   'emit-answer-lost': 'conformance/sdk/wire/emit-answer-lost.json',
   'emit-budget-renewed': 'conformance/sdk/wire/emit-budget-renewed.json',
@@ -19731,8 +20474,12 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   'frame-trace': 'conformance/sdk/wire/frame-trace.json',
   'frame-trace-dropped': 'conformance/sdk/wire/frame-trace-dropped.json',
   'gateway-operations': 'conformance/sdk/wire/gateway-operations.json',
+  'given-text-upload': 'conformance/sdk/wire/given-text-upload.json',
   'job-cancel-outcomes': 'conformance/sdk/wire/job-cancel-outcomes.json',
   'job-create': 'conformance/sdk/wire/job-create.json',
+  'message-upload': 'conformance/sdk/wire/message-upload.json',
+  'message-upload-answer-lost':
+    'conformance/sdk/wire/message-upload-answer-lost.json',
   'number-written': 'conformance/sdk/wire/number-written.json',
   outage: 'conformance/sdk/wire/outage.json',
   'overlap-dedup': 'conformance/sdk/wire/overlap-dedup.json',

@@ -57,11 +57,12 @@ const (
 	CacheRefreshUnreadable  CacheRefreshTrigger = "unreadable"
 	CacheRefreshDemoChanged CacheRefreshTrigger = "demo:changed"
 	CacheRefreshDemoSaid    CacheRefreshTrigger = "demo:said"
+	CacheRefreshDemoTold    CacheRefreshTrigger = "demo:told"
 )
 
 // CacheRefreshChannels is each trigger of the table that is a channel of the
 // bus, in the table's order.
-var CacheRefreshChannels = []CacheRefreshTrigger{CacheRefreshDemoChanged, CacheRefreshDemoSaid}
+var CacheRefreshChannels = []CacheRefreshTrigger{CacheRefreshDemoChanged, CacheRefreshDemoSaid, CacheRefreshDemoTold}
 
 // CacheRefreshTable is each trigger's rows.
 var CacheRefreshTable = map[CacheRefreshTrigger][]CacheRefresh{
@@ -85,6 +86,11 @@ var CacheRefreshTable = map[CacheRefreshTrigger][]CacheRefresh{
 	CacheRefreshDemoSaid: {
 		{Reach: CacheRefreshReachSubject, Refetches: []CacheQuery{CacheQueryNames}},
 	},
+
+	// It was told.
+	CacheRefreshDemoTold: {
+		{Reach: CacheRefreshReachSubject, Names: CacheRefreshNames{Conversation: CacheRefreshWay{"payload", "conversationId"}, Run: CacheRefreshWay{"payload", "runId"}}, Refetches: []CacheQuery{CacheQueryNames}},
+	},
 }
 
 // cacheRefreshReadings is how each channel of the table reads a frame:
@@ -92,6 +98,7 @@ var CacheRefreshTable = map[CacheRefreshTrigger][]CacheRefresh{
 var cacheRefreshReadings = map[CacheRefreshTrigger]func(Frame) bool{
 	CacheRefreshDemoChanged: scopedReadingOf(bus.DemoChanged),
 	CacheRefreshDemoSaid:    readingOf(bus.DemoSaid),
+	CacheRefreshDemoTold:    readingOf(bus.DemoTold),
 }
 
 // cacheActs is what the client's refresher does to each live query a row acts
@@ -150,7 +157,7 @@ A client's live queries answer from a cache. This table says what each event
 on the bus, the reopening of a dropped stream, and an event that cannot be
 read, does to it: which queries are asked for again, which are written with
 what the event carries, and which are gone. And it says where in an event its
-row finds the resource and the annotation it names, and the value it carries.
+row finds what it names, and the value it carries.
 """
 
 from collections.abc import Mapping
@@ -210,17 +217,20 @@ type CacheRefreshTrigger = Literal[
     "unreadable",
     "demo:changed",
     "demo:said",
+    "demo:told",
 ]
 
 # The triggers that are channels of the bus.
 type CacheRefreshChannel = Literal[
     "demo:changed",
     "demo:said",
+    "demo:told",
 ]
 
 CACHE_REFRESH_CHANNELS: Final[tuple[CacheRefreshChannel, ...]] = (
     "demo:changed",
     "demo:said",
+    "demo:told",
 )
 
 # A way to a member of an event (the frame's payload): the names of the
@@ -238,6 +248,10 @@ class CacheRefresh:
     """The way to the resource a `subject` row reaches (a ResourceId)."""
     names_annotation: CacheRefreshWay | None = None
     """The way to the annotation a `subject` row reaches (an AnnotationId)."""
+    names_conversation: CacheRefreshWay | None = None
+    """The way to the conversation a `subject` row reaches (a ConversationId)."""
+    names_run: CacheRefreshWay | None = None
+    """The way to the run a `subject` row reaches (a RunId)."""
     carries: CacheRefreshWay | None = None
     """The way to the value the row writes (an Annotation). On a split channel, its presence is what makes an event enriched."""
     refetches: tuple[CacheQuery, ...] = ()
@@ -277,6 +291,12 @@ CACHE_REFRESH: Final[Mapping[CacheRefreshTrigger, tuple[CacheRefresh, ...]]] = M
         ),
         # Something */ was said.
         "demo:said": (CacheRefresh(reach="subject", refetches=("names",)),),
+        # It was told.
+        "demo:told": (
+            CacheRefresh(
+                reach="subject", names_conversation=("payload", "conversationId"), names_run=("payload", "runId"), refetches=("names",)
+            ),
+        ),
     }
 )
 |xx}
@@ -304,14 +324,14 @@ export const PERSISTED_QUERIES = [
 ] as const;
 export type PersistedQuery = (typeof PERSISTED_QUERIES)[number];
 
-/** What each live query is asked for per: a resource, an annotation, the filters it is asked with, or a resource and the filters it is asked with; `whole` for one asked for whole, whose one answer is kept under `wholeKey`. */
+/** What each live query is asked for per, a hyphen between two it is asked with together: a run is a conversation's. `whole` is one asked for whole, whose one answer is kept under `wholeKey`. */
 export const CACHE_PER = {
   'thing': 'resource',
   'items': 'resource',
   'names': 'whole',
   'deep': 'annotation',
   'labels': 'filters',
-} as const satisfies { readonly [Q in CacheQuery]: 'resource' | 'annotation' | 'filters' | 'resource-filters' | 'whole' };
+} as const satisfies { readonly [Q in CacheQuery]: 'resource' | 'annotation' | 'filters' | 'resource-filters' | 'conversation' | 'conversation-run' | 'whole' };
 export type CachePer = typeof CACHE_PER;
 
 /** What each live query's cache holds, its `value`: the component, and the members within it the value is, outermost first. */
@@ -353,8 +373,8 @@ export interface CacheRefresh {
   readonly when?: CacheRefreshWhen;
   /** `subject`: the keys the event names. `held`: every key the client holds. */
   readonly reach: 'subject' | 'held';
-  /** Where in the event the keys a `subject` row reaches are: the way to the resource it names (a ResourceId), and to the annotation (an AnnotationId). */
-  readonly names: { readonly resource?: CacheRefreshWay; readonly annotation?: CacheRefreshWay };
+  /** Where in the event the keys a `subject` row reaches are: the way to the resource (a ResourceId), annotation (an AnnotationId), conversation (a ConversationId) and run (a RunId) it names. */
+  readonly names: { readonly resource?: CacheRefreshWay; readonly annotation?: CacheRefreshWay; readonly conversation?: CacheRefreshWay; readonly run?: CacheRefreshWay };
   /** The way to the value the row writes (an Annotation). On a split channel, its presence is what makes an event enriched. */
   readonly carries?: CacheRefreshWay;
   /** Asked for again, the value shown meanwhile. */
@@ -414,6 +434,18 @@ export const CACHE_REFRESH = {
       'names',
     ], writes: [], removes: [] },
   ],
+  /** It was told. */
+  'demo:told': [
+    { reach: 'subject', names: { conversation: [
+      'payload',
+      'conversationId',
+    ], run: [
+      'payload',
+      'runId',
+    ] }, refetches: [
+      'names',
+    ], writes: [], removes: [] },
+  ],
 } as const satisfies Record<string, readonly CacheRefresh[]>;
 
 export type CacheRefreshTrigger = keyof typeof CACHE_REFRESH;
@@ -422,6 +454,7 @@ export type CacheRefreshTrigger = keyof typeof CACHE_REFRESH;
 export const CACHE_REFRESH_CHANNELS = [
   'demo:changed',
   'demo:said',
+  'demo:told',
 ] as const;
 export type CacheRefreshChannel = (typeof CACHE_REFRESH_CHANNELS)[number];
 |xx}
@@ -453,17 +486,17 @@ type LabelsValue = Text
 
 data Reach = Subject | Held deriving (Eq, Show)
 
--- | Where in its event a row finds the resource it names, the annotation it names, and the value it carries.
-data Ways = Ways (Maybe [Text]) (Maybe [Text]) (Maybe [Text]) deriving (Eq, Show)
+-- | Where in its event a row finds the resource, annotation, conversation and run it names, and the value it carries.
+data Ways = Ways (Maybe [Text]) (Maybe [Text]) (Maybe [Text]) (Maybe [Text]) (Maybe [Text]) deriving (Eq, Show)
 
 data Row = Row Text (Maybe Text) Reach Ways [Query] [Query] [Query] deriving (Eq, Show)
 
 rows :: [Row]
-rows = [Row "reopened" Nothing Held (Ways Nothing Nothing Nothing) [Thing, Names] [] [], Row "unreadable" Nothing Held (Ways Nothing Nothing Nothing) [Thing, Items, Names] [] [], Row "demo:changed" (Just "enriched") Subject (Ways (Just ["resourceId"]) (Just ["annotation", "id"]) (Just ["annotation"])) [Thing] [Items] [], Row "demo:changed" (Just "unenriched") Subject (Ways (Just ["resourceId"]) (Just ["payload", "annotationId"]) Nothing) [Items, Thing] [] [Names], Row "demo:said" Nothing Subject (Ways Nothing Nothing Nothing) [Names] [] []]
+rows = [Row "reopened" Nothing Held (Ways Nothing Nothing Nothing Nothing Nothing) [Thing, Names] [] [], Row "unreadable" Nothing Held (Ways Nothing Nothing Nothing Nothing Nothing) [Thing, Items, Names] [] [], Row "demo:changed" (Just "enriched") Subject (Ways (Just ["resourceId"]) (Just ["annotation", "id"]) Nothing Nothing (Just ["annotation"])) [Thing] [Items] [], Row "demo:changed" (Just "unenriched") Subject (Ways (Just ["resourceId"]) (Just ["payload", "annotationId"]) Nothing Nothing Nothing) [Items, Thing] [] [Names], Row "demo:said" Nothing Subject (Ways Nothing Nothing Nothing Nothing Nothing) [Names] [] [], Row "demo:told" Nothing Subject (Ways Nothing Nothing (Just ["payload", "conversationId"]) (Just ["payload", "runId"]) Nothing) [Names] [] []]
 
 -- | The triggers that are channels of the bus.
 channels :: [Text]
-channels = ["demo:changed", "demo:said"]
+channels = ["demo:changed", "demo:said", "demo:told"]
 
 reopened, unreadable :: Text
 reopened = "reopened"

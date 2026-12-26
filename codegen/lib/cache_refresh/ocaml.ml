@@ -37,11 +37,6 @@ let file (table : T.t) =
   let rows =
     List.map
       (fun (r : T.refresh_item) ->
-        let names =
-          Option.value
-            ~default:{ T.resource = None; annotation = None }
-            (Table.names_of r)
-        in
         let list = function
           | None -> O.list []
           | Some values -> strings values
@@ -54,8 +49,10 @@ let file (table : T.t) =
             | Some Enriched -> O.some (O.string "enriched")
             | Some Unenriched -> O.some (O.string "unenriched"));
             O.bool (Table.reach_of r = Some Held);
-            way names.resource;
-            way names.annotation;
+            O.tuple
+              (List.map
+                 (fun (_, _, text) -> way text)
+                 (Table.ways_of (Table.names_of r)));
             way (Table.carries_of r);
             list (Table.refetches_of r);
             list (Table.writes_of r);

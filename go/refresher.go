@@ -255,11 +255,13 @@ func subjectOf(channel CacheRefreshTrigger, payload json.RawMessage) (cacheSubje
 	row := rowOf(channel, when)
 	resource, resourceRead := wayAs[api.ResourceId](payload, row.Names.Resource)
 	annotation, annotationRead := wayAs[api.AnnotationId](payload, row.Names.Annotation)
+	conversation, conversationRead := wayAs[api.ConversationId](payload, row.Names.Conversation)
+	run, runRead := wayAs[api.RunId](payload, row.Names.Run)
 	written, writtenRead := wayAs[*api.Annotation](payload, row.Carries)
-	if !resourceRead || !annotationRead || !writtenRead {
+	if !resourceRead || !annotationRead || !conversationRead || !runRead || !writtenRead {
 		return cacheSubject{}, false
 	}
-	return cacheSubject{when: when, resource: resource, annotation: annotation, written: written}, true
+	return cacheSubject{when: when, resource: resource, annotation: annotation, conversation: conversation, run: run, written: written}, true
 }
 
 // wayAs is the member way ends at in payload, read as T: T's zero value where
@@ -363,9 +365,33 @@ func (r *refresher) refetchAnnotation(reach CacheRefreshReach, subject cacheSubj
 	}
 }
 
+// refetchConversation asks again for the conversation the event names, or for
+// each one held.
+func (r *refresher) refetchConversation(reach CacheRefreshReach, subject cacheSubject) {
+	for _, conversation := range r.live.conversation.Keys() {
+		if reach == CacheRefreshReachHeld || conversation == subject.conversation {
+			again(r, r.live.conversation, conversation, string(CacheQueryConversation)+"/"+conversation.String())
+		}
+	}
+}
+
+// refetchConversationRun asks again for the run the event names; when it
+// names none, for each one held over the conversation it names.
+func (r *refresher) refetchConversationRun(reach CacheRefreshReach, subject cacheSubject) {
+	for _, key := range r.live.conversationRun.Keys() {
+		if reach == CacheRefreshReachHeld || key.conversation == subject.conversation && (subject.run.IsZero() || key.run == subject.run) {
+			again(r, r.live.conversationRun, key, string(CacheQueryConversationRun)+"/"+key.conversation.String()+"/"+key.run.String())
+		}
+	}
+}
+
 // An event does not say which lists it changes, nor which searches would now find its resource.
 func (r *refresher) refetchResources(CacheRefreshReach, cacheSubject) {
 	r.windows.run(string(CacheQueryResources), r.live.resources.InvalidateAll)
+}
+
+func (r *refresher) refetchConversations(CacheRefreshReach, cacheSubject) {
+	r.windows.run(string(CacheQueryConversations), r.live.conversations.InvalidateAll)
 }
 
 func (r *refresher) refetchMatchedResources(CacheRefreshReach, cacheSubject) {

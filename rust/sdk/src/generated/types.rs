@@ -1031,6 +1031,64 @@ impl PartialEq<&str> for AnnotationId {
 schema!(AnnotationId);
 held!(AnnotationId);
 
+/// An annotation elsewhere that refers to a resource.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct AnnotationReference {
+    pub kind: AnnotationReferenceKind,
+    /// Reference annotation ID
+    pub id: AnnotationId,
+    /// Name of the resource containing the reference. Absent where no description of that resource is held, and where its name is empty.
+    #[serde(rename = "resourceName")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource_name: Option<String>,
+    pub target: AnnotationReferenceTarget,
+}
+
+impl AnnotationReference {
+    /// The `AnnotationReference` that states these and nothing else.
+    pub fn new(id: AnnotationId, target: AnnotationReferenceTarget) -> Self {
+        Self {
+            kind: AnnotationReferenceKind::Annotation,
+            id,
+            resource_name: None,
+            target,
+        }
+    }
+}
+
+schema!(AnnotationReference);
+held!(AnnotationReference);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum AnnotationReferenceKind {
+    #[serde(rename = "annotation")]
+    Annotation,
+}
+
+impl AnnotationReferenceKind {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            AnnotationReferenceKind::Annotation => "annotation",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct AnnotationReferenceTarget {
+    /// ID of resource containing the reference
+    pub source: ResourceId,
+    pub selector: AnnotationReferenceTargetSelector,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct AnnotationReferenceTargetSelector {
+    /// The selected text that references this resource
+    pub exact: String,
+}
+
 /// Payload for mark:removed domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct AnnotationRemovedPayload {
@@ -1404,6 +1462,9 @@ pub struct ArchivistLayout {
     pub _comment: String,
     /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory.
     pub streams: ArchivistLayoutStreams,
+    /// Where the file of a resource is, when the Archivist chooses its place and no sender names one.
+    #[serde(rename = "chosenFiles")]
+    pub chosen_files: ArchivistLayoutChosenFiles,
     /// The files of a stream.
     #[serde(rename = "eventFile")]
     pub event_file: ArchivistLayoutEventFile,
@@ -1443,6 +1504,37 @@ pub struct ArchivistLayoutAnchoredTextEntry {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutAnchoredTextStamp {
+    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    pub tree: ArchivistLayoutStreamsResourceTree,
+    /// Its path in its tree, `/`-separated.
+    pub path: String,
+}
+
+/// Where the file of a resource is, when the Archivist chooses its place and no sender names one.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutChosenFiles {
+    /// A message of a conversation.
+    pub message: ArchivistLayoutChosenFilesMessage,
+    /// A text given to a model: its instructions, or its tool definitions.
+    #[serde(rename = "givenText")]
+    pub given_text: ArchivistLayoutChosenFilesGivenText,
+}
+
+/// A text given to a model: its instructions, or its tool definitions.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutChosenFilesGivenText {
+    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    pub tree: ArchivistLayoutStreamsResourceTree,
+    /// Its path in its tree, `/`-separated.
+    pub path: String,
+}
+
+/// A message of a conversation.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutChosenFilesMessage {
     /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
@@ -1507,6 +1599,20 @@ pub struct ArchivistLayoutStreams {
     pub vocabulary: ArchivistLayoutStreamsVocabulary,
     /// A person's stream, or an agent's.
     pub principal: ArchivistLayoutStreamsPrincipal,
+    /// A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name.
+    pub conversation: ArchivistLayoutStreamsConversation,
+}
+
+/// A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutStreamsConversation {
+    /// The stream's name, as a resource's is.
+    pub name: String,
+    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    pub tree: ArchivistLayoutStreamsResourceTree,
+    /// Its path in its tree, `/`-separated.
+    pub path: String,
 }
 
 /// A person's stream, or an agent's.
@@ -1765,7 +1871,7 @@ pub struct ArchivistStream {
 schema!(ArchivistStream);
 held!(ArchivistStream);
 
-/// What a stream of the record is called, by what it is of: `resources/` and a resource's id, `vocabulary`, or `principals/` and the DID of a person or an agent, as it is spelled. `xyno:`, the knowledge base's DID, `/` and this name are the link to what the stream is of. Its pattern is `streams` in definitions/tables/archivist/layout.ml: each kind's `name`, its id's own pattern in place of the id.
+/// What a stream of the record is called, by what it is of: `resources/` and a resource's id, `vocabulary`, `principals/` and the DID of a person or an agent, as it is spelled, or `conversations/` and a conversation's id. `xyno:`, the knowledge base's DID, `/` and this name are the link to what the stream is of. Its pattern is `streams` in definitions/tables/archivist/layout.ml: each kind's `name`, its id's own pattern in place of the id.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
@@ -2534,6 +2640,33 @@ impl BrowseClickEvent {
 schema!(BrowseClickEvent);
 held!(BrowseClickEvent);
 
+/// Request for a page of the knowledge base's conversations, the one with the latest turn first.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
+pub struct BrowseConversationsRequest {
+    /// Which conversations to list. Absent for all of them. One the knowledge base does not hold is left out.
+    #[serde(rename = "conversationIds")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversation_ids: Option<Vec<ConversationId>>,
+    /// How many of the conversations are passed over before the page begins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<u64>,
+    /// The most conversations a page has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u16>,
+}
+
+schema!(BrowseConversationsRequest);
+held!(BrowseConversationsRequest);
+
+/// Result of browsing conversations
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct BrowseConversationsResult {
+    pub response: ListConversationsResponse,
+}
+
+schema!(BrowseConversationsResult);
+held!(BrowseConversationsResult);
+
 /// The payload of `browse:directory-failed`: a CommandError that names the directory that could not be read.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BrowseDirectoryFailed {
@@ -2916,6 +3049,10 @@ pub struct BrowseResourcesRequest {
     #[serde(rename = "entityType")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entity_type: Option<String>,
+    /// True for the resources that were made for a conversation alone, its messages and the texts models were given, and false for all the others. Absent for every resource.
+    #[serde(rename = "madeForConversation")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_for_conversation: Option<bool>,
     /// How many of the resources the filters admit are passed over before the page begins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offset: Option<u64>,
@@ -3464,6 +3601,93 @@ impl CacheStatus {
 schema!(CacheStatus);
 held!(CacheStatus);
 
+/// The id of a tool call, which is its own within its run. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever records the call chooses it. A model's own id for a call may be one, where it is of this form.
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+#[serde(try_from = "String", into = "String")]
+pub struct CallId(String);
+
+impl CallId {
+    /// The rule a value is held to, as the spec writes it.
+    pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
+
+    /// `value` as a `CallId`, or that it is not one.
+    pub fn new(value: impl Into<String>) -> Result<CallId, InvalidIdentifier> {
+        let value = value.into();
+        if crate::required::is_id("CallId", &value) {
+            Ok(CallId(value))
+        } else {
+            Err(InvalidIdentifier {
+                kind: "CallId",
+                pattern: CallId::PATTERN,
+                value,
+            })
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for CallId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::ops::Deref for CallId {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl AsRef<str> for CallId {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::str::FromStr for CallId {
+    type Err = InvalidIdentifier;
+
+    fn from_str(value: &str) -> Result<CallId, InvalidIdentifier> {
+        CallId::new(value)
+    }
+}
+
+impl TryFrom<String> for CallId {
+    type Error = InvalidIdentifier;
+
+    fn try_from(value: String) -> Result<CallId, InvalidIdentifier> {
+        CallId::new(value)
+    }
+}
+
+impl From<CallId> for String {
+    fn from(id: CallId) -> String {
+        id.0
+    }
+}
+
+impl PartialEq<str> for CallId {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+impl PartialEq<&str> for CallId {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
+schema!(CallId);
+held!(CallId);
+
 /// The client gives up on one of its requests. The launcher answers that request with control.cancelled, unless it has answered it already; a cancellation of a request it does not know is ignored.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -3568,6 +3792,8 @@ pub enum ChannelName {
     YieldRepresentationAdded,
     #[serde(rename = "yield:representation-removed")]
     YieldRepresentationRemoved,
+    #[serde(rename = "yield:turn-added")]
+    YieldTurnAdded,
     #[serde(rename = "yield:create")]
     YieldCreate,
     #[serde(rename = "yield:clone-persist")]
@@ -3606,6 +3832,12 @@ pub enum ChannelName {
     YieldCloneCreated,
     #[serde(rename = "yield:clone-create-failed")]
     YieldCloneCreateFailed,
+    #[serde(rename = "yield:add-turn")]
+    YieldAddTurn,
+    #[serde(rename = "yield:add-turn-ok")]
+    YieldAddTurnOk,
+    #[serde(rename = "yield:add-turn-failed")]
+    YieldAddTurnFailed,
     #[serde(rename = "mark:added")]
     MarkAdded,
     #[serde(rename = "mark:removed")]
@@ -3620,6 +3852,8 @@ pub enum ChannelName {
     MarkArchived,
     #[serde(rename = "mark:unarchived")]
     MarkUnarchived,
+    #[serde(rename = "mark:conversation-named")]
+    MarkConversationNamed,
     #[serde(rename = "mark:create-request")]
     MarkCreateRequest,
     #[serde(rename = "mark:delete")]
@@ -3658,6 +3892,12 @@ pub enum ChannelName {
     MarkUpdateEntityTypesOk,
     #[serde(rename = "mark:update-entity-types-failed")]
     MarkUpdateEntityTypesFailed,
+    #[serde(rename = "mark:name-conversation")]
+    MarkNameConversation,
+    #[serde(rename = "mark:name-conversation-ok")]
+    MarkNameConversationOk,
+    #[serde(rename = "mark:name-conversation-failed")]
+    MarkNameConversationFailed,
     #[serde(rename = "mark:body-update-failed")]
     MarkBodyUpdateFailed,
     #[serde(rename = "mark:requested")]
@@ -3814,6 +4054,12 @@ pub enum ChannelName {
     BrowseDirectoryResult,
     #[serde(rename = "browse:directory-failed")]
     BrowseDirectoryFailed,
+    #[serde(rename = "browse:conversations-requested")]
+    BrowseConversationsRequested,
+    #[serde(rename = "browse:conversations-result")]
+    BrowseConversationsResult,
+    #[serde(rename = "browse:conversations-failed")]
+    BrowseConversationsFailed,
     #[serde(rename = "browse:click")]
     BrowseClick,
     #[serde(rename = "browse:resource-open")]
@@ -3912,6 +4158,38 @@ pub enum ChannelName {
     JobCancelOk,
     #[serde(rename = "job:cancel-failed")]
     JobCancelFailed,
+    #[serde(rename = "conversation:run-started")]
+    ConversationRunStarted,
+    #[serde(rename = "conversation:tools-called")]
+    ConversationToolsCalled,
+    #[serde(rename = "conversation:tool-returned")]
+    ConversationToolReturned,
+    #[serde(rename = "conversation:run-ended")]
+    ConversationRunEnded,
+    #[serde(rename = "conversation:start-run")]
+    ConversationStartRun,
+    #[serde(rename = "conversation:start-run-ok")]
+    ConversationStartRunOk,
+    #[serde(rename = "conversation:start-run-failed")]
+    ConversationStartRunFailed,
+    #[serde(rename = "conversation:call-tools")]
+    ConversationCallTools,
+    #[serde(rename = "conversation:call-tools-ok")]
+    ConversationCallToolsOk,
+    #[serde(rename = "conversation:call-tools-failed")]
+    ConversationCallToolsFailed,
+    #[serde(rename = "conversation:return-tool")]
+    ConversationReturnTool,
+    #[serde(rename = "conversation:return-tool-ok")]
+    ConversationReturnToolOk,
+    #[serde(rename = "conversation:return-tool-failed")]
+    ConversationReturnToolFailed,
+    #[serde(rename = "conversation:end-run")]
+    ConversationEndRun,
+    #[serde(rename = "conversation:end-run-ok")]
+    ConversationEndRunOk,
+    #[serde(rename = "conversation:end-run-failed")]
+    ConversationEndRunFailed,
     #[serde(rename = "weave:applied")]
     WeaveApplied,
     #[serde(rename = "smelt:settled")]
@@ -3954,6 +4232,7 @@ impl ChannelName {
             ChannelName::YieldMoved => "yield:moved",
             ChannelName::YieldRepresentationAdded => "yield:representation-added",
             ChannelName::YieldRepresentationRemoved => "yield:representation-removed",
+            ChannelName::YieldTurnAdded => "yield:turn-added",
             ChannelName::YieldCreate => "yield:create",
             ChannelName::YieldClonePersist => "yield:clone-persist",
             ChannelName::YieldUpdate => "yield:update",
@@ -3973,6 +4252,9 @@ impl ChannelName {
             ChannelName::YieldCloneResourceFailed => "yield:clone-resource-failed",
             ChannelName::YieldCloneCreated => "yield:clone-created",
             ChannelName::YieldCloneCreateFailed => "yield:clone-create-failed",
+            ChannelName::YieldAddTurn => "yield:add-turn",
+            ChannelName::YieldAddTurnOk => "yield:add-turn-ok",
+            ChannelName::YieldAddTurnFailed => "yield:add-turn-failed",
             ChannelName::MarkAdded => "mark:added",
             ChannelName::MarkRemoved => "mark:removed",
             ChannelName::MarkBodyUpdated => "mark:body-updated",
@@ -3980,6 +4262,7 @@ impl ChannelName {
             ChannelName::MarkEntityTagRemoved => "mark:entity-tag-removed",
             ChannelName::MarkArchived => "mark:archived",
             ChannelName::MarkUnarchived => "mark:unarchived",
+            ChannelName::MarkConversationNamed => "mark:conversation-named",
             ChannelName::MarkCreateRequest => "mark:create-request",
             ChannelName::MarkDelete => "mark:delete",
             ChannelName::MarkUpdateBody => "mark:update-body",
@@ -3999,6 +4282,9 @@ impl ChannelName {
             ChannelName::MarkUnarchiveFailed => "mark:unarchive-failed",
             ChannelName::MarkUpdateEntityTypesOk => "mark:update-entity-types-ok",
             ChannelName::MarkUpdateEntityTypesFailed => "mark:update-entity-types-failed",
+            ChannelName::MarkNameConversation => "mark:name-conversation",
+            ChannelName::MarkNameConversationOk => "mark:name-conversation-ok",
+            ChannelName::MarkNameConversationFailed => "mark:name-conversation-failed",
             ChannelName::MarkBodyUpdateFailed => "mark:body-update-failed",
             ChannelName::MarkRequested => "mark:requested",
             ChannelName::MarkSubmit => "mark:submit",
@@ -4077,6 +4363,9 @@ impl ChannelName {
             ChannelName::BrowseDirectoryRequested => "browse:directory-requested",
             ChannelName::BrowseDirectoryResult => "browse:directory-result",
             ChannelName::BrowseDirectoryFailed => "browse:directory-failed",
+            ChannelName::BrowseConversationsRequested => "browse:conversations-requested",
+            ChannelName::BrowseConversationsResult => "browse:conversations-result",
+            ChannelName::BrowseConversationsFailed => "browse:conversations-failed",
             ChannelName::BrowseClick => "browse:click",
             ChannelName::BrowseResourceOpen => "browse:resource-open",
             ChannelName::BrowseResourceViewed => "browse:resource-viewed",
@@ -4126,6 +4415,22 @@ impl ChannelName {
             ChannelName::JobClaimFailed => "job:claim-failed",
             ChannelName::JobCancelOk => "job:cancel-ok",
             ChannelName::JobCancelFailed => "job:cancel-failed",
+            ChannelName::ConversationRunStarted => "conversation:run-started",
+            ChannelName::ConversationToolsCalled => "conversation:tools-called",
+            ChannelName::ConversationToolReturned => "conversation:tool-returned",
+            ChannelName::ConversationRunEnded => "conversation:run-ended",
+            ChannelName::ConversationStartRun => "conversation:start-run",
+            ChannelName::ConversationStartRunOk => "conversation:start-run-ok",
+            ChannelName::ConversationStartRunFailed => "conversation:start-run-failed",
+            ChannelName::ConversationCallTools => "conversation:call-tools",
+            ChannelName::ConversationCallToolsOk => "conversation:call-tools-ok",
+            ChannelName::ConversationCallToolsFailed => "conversation:call-tools-failed",
+            ChannelName::ConversationReturnTool => "conversation:return-tool",
+            ChannelName::ConversationReturnToolOk => "conversation:return-tool-ok",
+            ChannelName::ConversationReturnToolFailed => "conversation:return-tool-failed",
+            ChannelName::ConversationEndRun => "conversation:end-run",
+            ChannelName::ConversationEndRunOk => "conversation:end-run-ok",
+            ChannelName::ConversationEndRunFailed => "conversation:end-run-failed",
             ChannelName::WeaveApplied => "weave:applied",
             ChannelName::SmeltSettled => "smelt:settled",
             ChannelName::WeaveRebuild => "weave:rebuild",
@@ -4745,6 +5050,8 @@ impl ClientRefreshQueriesItem {
                         Literal::Text("annotation"),
                         Literal::Text("filters"),
                         Literal::Text("resource-filters"),
+                        Literal::Text("conversation"),
+                        Literal::Text("conversation-run"),
                     ],
                 ),
                 ("persisted", &[Literal::Boolean(true)]),
@@ -4763,6 +5070,8 @@ impl ClientRefreshQueriesItem {
                         Literal::Text("annotation"),
                         Literal::Text("filters"),
                         Literal::Text("resource-filters"),
+                        Literal::Text("conversation"),
+                        Literal::Text("conversation-run"),
                     ],
                 ),
                 ("persisted", &[Literal::Boolean(true)]),
@@ -4826,6 +5135,10 @@ pub enum ClientRefreshQueriesItemAsksPer {
     Filters,
     #[serde(rename = "resource-filters")]
     ResourceFilters,
+    #[serde(rename = "conversation")]
+    Conversation,
+    #[serde(rename = "conversation-run")]
+    ConversationRun,
 }
 
 impl ClientRefreshQueriesItemAsksPer {
@@ -4836,6 +5149,8 @@ impl ClientRefreshQueriesItemAsksPer {
             ClientRefreshQueriesItemAsksPer::Annotation => "annotation",
             ClientRefreshQueriesItemAsksPer::Filters => "filters",
             ClientRefreshQueriesItemAsksPer::ResourceFilters => "resource-filters",
+            ClientRefreshQueriesItemAsksPer::Conversation => "conversation",
+            ClientRefreshQueriesItemAsksPer::ConversationRun => "conversation-run",
         }
     }
 }
@@ -4907,6 +5222,10 @@ pub enum ClientRefreshQueriesItemReadsPer {
     Filters,
     #[serde(rename = "resource-filters")]
     ResourceFilters,
+    #[serde(rename = "conversation")]
+    Conversation,
+    #[serde(rename = "conversation-run")]
+    ConversationRun,
 }
 
 impl ClientRefreshQueriesItemReadsPer {
@@ -4917,6 +5236,8 @@ impl ClientRefreshQueriesItemReadsPer {
             ClientRefreshQueriesItemReadsPer::Annotation => "annotation",
             ClientRefreshQueriesItemReadsPer::Filters => "filters",
             ClientRefreshQueriesItemReadsPer::ResourceFilters => "resource-filters",
+            ClientRefreshQueriesItemReadsPer::Conversation => "conversation",
+            ClientRefreshQueriesItemReadsPer::ConversationRun => "conversation-run",
         }
     }
 }
@@ -4999,7 +5320,7 @@ pub struct ClientRefreshRefreshItemOn {
     /// Which keys the row reaches: the event's subject, or every key held.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reach: Option<ClientRefreshRefreshItemOnReach>,
-    /// Where in the event a subject row finds the resource and the annotation it names.
+    /// Where in the event a subject row finds what it names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub names: Option<ClientRefreshRefreshItemOnNames>,
     /// A way into the event's payload: the names of the members it passes through and of its own, joined by dots.
@@ -5035,7 +5356,7 @@ impl ClientRefreshRefreshItemOn {
     }
 }
 
-/// Where in the event a subject row finds the resource and the annotation it names.
+/// Where in the event a subject row finds what it names.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClientRefreshRefreshItemOnNames {
@@ -5045,6 +5366,12 @@ pub struct ClientRefreshRefreshItemOnNames {
     /// A way into the event's payload: the names of the members it passes through and of its own, joined by dots.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation: Option<String>,
+    /// A way into the event's payload: the names of the members it passes through and of its own, joined by dots.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversation: Option<String>,
+    /// A way into the event's payload: the names of the members it passes through and of its own, joined by dots.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<String>,
 }
 
 /// Which keys the row reaches: the event's subject, or every key held.
@@ -6403,6 +6730,7 @@ impl ConformanceHeldJobDescription {
                     Literal::Text("audio/webm"),
                     Literal::Text("audio/aac"),
                     Literal::Text("audio/flac"),
+                    Literal::Text("audio/mp4"),
                     Literal::Text("text/javascript"),
                     Literal::Text("application/javascript"),
                     Literal::Text("text/x-typescript"),
@@ -6700,6 +7028,8 @@ impl ConformanceStep {
                     Literal::Text("description"),
                     Literal::Text("annotations"),
                     Literal::Text("anchored-text"),
+                    Literal::Text("conversation"),
+                    Literal::Text("conversation-run"),
                     Literal::Text("uploaded"),
                     Literal::Text("added"),
                     Literal::Text("refuse"),
@@ -6907,6 +7237,10 @@ pub enum ConformanceStepBackendBackend {
     Annotations,
     #[serde(rename = "anchored-text")]
     AnchoredText,
+    #[serde(rename = "conversation")]
+    Conversation,
+    #[serde(rename = "conversation-run")]
+    ConversationRun,
     #[serde(rename = "uploaded")]
     Uploaded,
     #[serde(rename = "added")]
@@ -6946,6 +7280,8 @@ impl ConformanceStepBackendBackend {
             ConformanceStepBackendBackend::Description => "description",
             ConformanceStepBackendBackend::Annotations => "annotations",
             ConformanceStepBackendBackend::AnchoredText => "anchored-text",
+            ConformanceStepBackendBackend::Conversation => "conversation",
+            ConformanceStepBackendBackend::ConversationRun => "conversation-run",
             ConformanceStepBackendBackend::Uploaded => "uploaded",
             ConformanceStepBackendBackend::Added => "added",
             ConformanceStepBackendBackend::Refuse => "refuse",
@@ -7201,6 +7537,10 @@ pub struct ConformanceStepObserveObserve {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation: Option<serde_json::Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversation: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub search: Option<serde_json::Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub filters: Option<serde_json::Value>,
@@ -7213,6 +7553,8 @@ impl ConformanceStepObserveObserve {
             query: query.into(),
             resource: None,
             annotation: None,
+            conversation: None,
+            run: None,
             search: None,
             filters: None,
         }
@@ -7758,6 +8100,535 @@ pub struct ControlServiceGroupsGroupsItem {
     /// Its roles, in the order status reads them.
     pub roles: Vec<ServiceRole>,
 }
+
+/// A conversation, as its log adds it up: its turns, and the runs of a model over it with how each stands. The words of its messages are their resources', and what a run called is in ConversationRunDetail.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Conversation {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    /// What to call the conversation: the name it was given, or else the name of its first turn's message.
+    pub title: String,
+    /// The name it was given last. Absent when it was given none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// Its turns, in the order they were recorded. Each says which it comes after, so two that come after one turn are two branches.
+    pub turns: Vec<ConversationTurn>,
+    /// Its runs, in the order they were started.
+    pub runs: Vec<ConversationRun>,
+}
+
+impl Conversation {
+    /// The `Conversation` that states these and nothing else.
+    pub fn new(
+        conversation_id: ConversationId,
+        title: impl Into<String>,
+        turns: Vec<ConversationTurn>,
+        runs: Vec<ConversationRun>,
+    ) -> Self {
+        Self {
+            conversation_id,
+            title: title.into(),
+            name: None,
+            turns,
+            runs,
+        }
+    }
+}
+
+schema!(Conversation);
+held!(Conversation);
+
+/// Bus command to record the tool calls a model made at once. It is sent before any of them is run, and a call whose recording is refused is not made.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct ConversationCallToolsCommand {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    #[serde(rename = "runId")]
+    pub run_id: RunId,
+    /// What the model said beside its calls, in its own words. Absent when it said nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub said: Option<String>,
+    /// Each call, in the order the model made them.
+    pub calls: Vec<ToolCall>,
+    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+}
+
+impl ConversationCallToolsCommand {
+    /// The `ConversationCallToolsCommand` that states these and nothing else.
+    pub fn new(conversation_id: ConversationId, run_id: RunId, calls: Vec<ToolCall>) -> Self {
+        Self {
+            conversation_id,
+            run_id,
+            said: None,
+            calls,
+            _user_id: None,
+            instrument: None,
+        }
+    }
+}
+
+schema!(ConversationCallToolsCommand);
+held!(ConversationCallToolsCommand);
+
+/// Bus command to record that a run ended without an answer. An application that starts again sends one for each run it left open.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct ConversationEndRunCommand {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    #[serde(rename = "runId")]
+    pub run_id: RunId,
+    pub outcome: RunEnd,
+    /// Why, in words: a failure's message, or what cut the run off. Absent when there is nothing to say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+}
+
+impl ConversationEndRunCommand {
+    /// The `ConversationEndRunCommand` that states these and nothing else.
+    pub fn new(conversation_id: ConversationId, run_id: RunId, outcome: RunEnd) -> Self {
+        Self {
+            conversation_id,
+            run_id,
+            outcome,
+            reason: None,
+            _user_id: None,
+            instrument: None,
+        }
+    }
+}
+
+schema!(ConversationEndRunCommand);
+held!(ConversationEndRunCommand);
+
+/// A conversation's id: a name, never a path. 1 to 128 of the letters `a`–`z`, the digits, `_` and `-`. It names the folder the conversation is kept in, and has no capital, since a file system may ignore case: two ids that differed in nothing else would name one folder. Whoever begins a conversation chooses it, and another conversation of the knowledge base has another.
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+#[serde(try_from = "String", into = "String")]
+pub struct ConversationId(String);
+
+impl ConversationId {
+    /// The rule a value is held to, as the spec writes it.
+    pub const PATTERN: &'static str = "^[a-z0-9_-]{1,128}$";
+
+    /// `value` as a `ConversationId`, or that it is not one.
+    pub fn new(value: impl Into<String>) -> Result<ConversationId, InvalidIdentifier> {
+        let value = value.into();
+        if crate::required::is_id("ConversationId", &value) {
+            Ok(ConversationId(value))
+        } else {
+            Err(InvalidIdentifier {
+                kind: "ConversationId",
+                pattern: ConversationId::PATTERN,
+                value,
+            })
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for ConversationId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::ops::Deref for ConversationId {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl AsRef<str> for ConversationId {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::str::FromStr for ConversationId {
+    type Err = InvalidIdentifier;
+
+    fn from_str(value: &str) -> Result<ConversationId, InvalidIdentifier> {
+        ConversationId::new(value)
+    }
+}
+
+impl TryFrom<String> for ConversationId {
+    type Error = InvalidIdentifier;
+
+    fn try_from(value: String) -> Result<ConversationId, InvalidIdentifier> {
+        ConversationId::new(value)
+    }
+}
+
+impl From<ConversationId> for String {
+    fn from(id: ConversationId) -> String {
+        id.0
+    }
+}
+
+impl PartialEq<str> for ConversationId {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+impl PartialEq<&str> for ConversationId {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
+schema!(ConversationId);
+held!(ConversationId);
+
+/// Payload for mark:conversation-named domain event: a conversation was given a name, in place of any it had.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct ConversationNamedPayload {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    /// What the conversation is called.
+    pub name: String,
+}
+
+schema!(ConversationNamedPayload);
+held!(ConversationNamedPayload);
+
+/// A conversation that refers to a resource: the resource is the message of one of its turns, or a text a model was given in it. It is one entry, however many of its turns and runs refer to the resource.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct ConversationReference {
+    pub kind: ConversationReferenceKind,
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    /// What to call the conversation, as Conversation's `title` is. Absent where the Archivist did not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+}
+
+impl ConversationReference {
+    /// The `ConversationReference` that states these and nothing else.
+    pub fn new(conversation_id: ConversationId) -> Self {
+        Self {
+            kind: ConversationReferenceKind::Conversation,
+            conversation_id,
+            title: None,
+        }
+    }
+}
+
+schema!(ConversationReference);
+held!(ConversationReference);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ConversationReferenceKind {
+    #[serde(rename = "conversation")]
+    Conversation,
+}
+
+impl ConversationReferenceKind {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ConversationReferenceKind::Conversation => "conversation",
+        }
+    }
+}
+
+/// Bus command to record what became of one tool call, and what the model is told of it.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct ConversationReturnToolCommand {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    #[serde(rename = "runId")]
+    pub run_id: RunId,
+    #[serde(rename = "callId")]
+    pub call_id: CallId,
+    pub outcome: ToolCallOutcome,
+    /// What the model was told of it, word for word: the tool's result, its failure, or that the person declined.
+    pub told: String,
+    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+}
+
+impl ConversationReturnToolCommand {
+    /// The `ConversationReturnToolCommand` that states these and nothing else.
+    pub fn new(
+        conversation_id: ConversationId,
+        run_id: RunId,
+        call_id: CallId,
+        outcome: ToolCallOutcome,
+        told: impl Into<String>,
+    ) -> Self {
+        Self {
+            conversation_id,
+            run_id,
+            call_id,
+            outcome,
+            told: told.into(),
+            _user_id: None,
+            instrument: None,
+        }
+    }
+}
+
+schema!(ConversationReturnToolCommand);
+held!(ConversationReturnToolCommand);
+
+/// A run of a model over a conversation, as the conversation's log recorded it: what it was given, and how it stands. Its calls are in ConversationRunDetail.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConversationRun {
+    #[serde(rename = "runId")]
+    pub run_id: RunId,
+    /// The turn the run answers.
+    #[serde(rename = "answersTurnId")]
+    pub answers_turn_id: TurnId,
+    /// Each text the model was given beside the conversation, its instructions and its tool definitions, in the order it was given them. Empty when it was given none.
+    pub given: Vec<ResourceAtChecksum>,
+    /// The oldest turn whose message the model was shown: a turn on the way back from the one it answers, or that one.
+    #[serde(rename = "shownFromTurnId")]
+    pub shown_from_turn_id: TurnId,
+    /// The oldest turn from which on the model was also shown the tool calls and results of the runs that made the messages it was shown. Absent when it was shown none.
+    #[serde(rename = "callsShownFromTurnId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calls_shown_from_turn_id: Option<TurnId>,
+    /// Who started the run: the event's `userId`.
+    pub by: Agent,
+    /// What they ran, by their own account: the model and its settings, and the application. Absent when they said nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+    /// When the run's start was recorded.
+    pub started: String,
+    pub state: ConversationRunState,
+    /// When what ended the run was recorded: its turn, or its end. Absent while it is open.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ended: Option<String>,
+    /// Why, in words: a failure's message, or what cut the run off. Absent when there is nothing to say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl ConversationRun {
+    /// The `ConversationRun` that states these and nothing else.
+    pub fn new(
+        run_id: RunId,
+        answers_turn_id: TurnId,
+        given: Vec<ResourceAtChecksum>,
+        shown_from_turn_id: TurnId,
+        by: Agent,
+        started: impl Into<String>,
+        state: ConversationRunState,
+    ) -> Self {
+        Self {
+            run_id,
+            answers_turn_id,
+            given,
+            shown_from_turn_id,
+            calls_shown_from_turn_id: None,
+            by,
+            instrument: None,
+            started: started.into(),
+            state,
+            ended: None,
+            reason: None,
+        }
+    }
+}
+
+schema!(ConversationRun);
+held!(ConversationRun);
+
+/// A run of a model over a conversation, with each tool it called.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConversationRunDetail {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    pub run: ConversationRun,
+    /// Each time the model called tools, in order.
+    pub steps: Vec<ToolCallsMade>,
+}
+
+schema!(ConversationRunDetail);
+held!(ConversationRunDetail);
+
+/// How a run stands: `answered`, once a turn has its answer; `failed` or `stopped`, as it was ended; and `open` until then. An open run is under way, or was cut off, and nothing in the record tells the two apart.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ConversationRunState {
+    #[serde(rename = "open")]
+    Open,
+    #[serde(rename = "answered")]
+    Answered,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "stopped")]
+    Stopped,
+}
+
+impl ConversationRunState {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ConversationRunState::Open => "open",
+            ConversationRunState::Answered => "answered",
+            ConversationRunState::Failed => "failed",
+            ConversationRunState::Stopped => "stopped",
+        }
+    }
+}
+
+schema!(ConversationRunState);
+held!(ConversationRunState);
+
+/// Bus command to record that a model is being given a conversation to answer. It is sent before the model is asked.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct ConversationStartRunCommand {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    #[serde(rename = "runId")]
+    pub run_id: RunId,
+    /// The turn the run answers.
+    #[serde(rename = "answersTurnId")]
+    pub answers_turn_id: TurnId,
+    /// Each text the model is given beside the conversation, by the resource that holds it, in the order it is given them: one that `POST /given-texts` made. Empty when it is given none.
+    #[serde(rename = "givenResourceIds")]
+    pub given_resource_ids: Vec<ResourceId>,
+    /// The oldest turn whose message the model was shown: a turn on the way back from the one it answers, or that one.
+    #[serde(rename = "shownFromTurnId")]
+    pub shown_from_turn_id: TurnId,
+    /// The oldest turn from which on the model was also shown the tool calls and results of the runs that made the messages it was shown. Absent when it was shown none.
+    #[serde(rename = "callsShownFromTurnId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calls_shown_from_turn_id: Option<TurnId>,
+    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+}
+
+impl ConversationStartRunCommand {
+    /// The `ConversationStartRunCommand` that states these and nothing else.
+    pub fn new(
+        conversation_id: ConversationId,
+        run_id: RunId,
+        answers_turn_id: TurnId,
+        given_resource_ids: Vec<ResourceId>,
+        shown_from_turn_id: TurnId,
+    ) -> Self {
+        Self {
+            conversation_id,
+            run_id,
+            answers_turn_id,
+            given_resource_ids,
+            shown_from_turn_id,
+            calls_shown_from_turn_id: None,
+            _user_id: None,
+            instrument: None,
+        }
+    }
+}
+
+schema!(ConversationStartRunCommand);
+held!(ConversationStartRunCommand);
+
+/// A conversation, as a list of them shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConversationSummary {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    /// What to call the conversation: the name it was given, or else the name of its first turn's message.
+    pub title: String,
+    /// When its first turn was recorded.
+    pub began: String,
+    /// When its latest turn was recorded. Neither a run nor a new name moves it.
+    #[serde(rename = "lastAddedTo")]
+    pub last_added_to: String,
+    /// Who has written in it: whoever added a turn, each once, in the order of their first.
+    pub writers: Vec<Agent>,
+}
+
+schema!(ConversationSummary);
+held!(ConversationSummary);
+
+/// A turn of a conversation, as its log recorded it.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConversationTurn {
+    #[serde(rename = "turnId")]
+    pub turn_id: TurnId,
+    /// The turn this one comes after. Absent for a turn that comes after none: the conversation's first, or a second beginning of it.
+    #[serde(rename = "priorTurnId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prior_turn_id: Option<TurnId>,
+    /// The resource that is the turn's message, and the content it then had.
+    pub message: ResourceAtChecksum,
+    /// The run of a model that made the message. The turn ends it. Absent when no run did.
+    #[serde(rename = "runId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<RunId>,
+    /// Who added the turn: the event's `userId`.
+    pub by: Agent,
+    /// What they added it with, by their own account. Absent when they said nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+    /// When the turn was recorded.
+    pub added: String,
+}
+
+impl ConversationTurn {
+    /// The `ConversationTurn` that states these and nothing else.
+    pub fn new(
+        turn_id: TurnId,
+        message: ResourceAtChecksum,
+        by: Agent,
+        added: impl Into<String>,
+    ) -> Self {
+        Self {
+            turn_id,
+            prior_turn_id: None,
+            message,
+            run_id: None,
+            by,
+            instrument: None,
+            added: added.into(),
+        }
+    }
+}
+
+schema!(ConversationTurn);
+held!(ConversationTurn);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct CreateAnnotationRequest {
@@ -9706,11 +10577,11 @@ impl FollowerFollowingSweep {
     }
 }
 
-/// W3C Web Annotation FragmentSelector for media fragment identifiers (RFC 3778 for PDFs)
+/// W3C Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 fragment, or of audio or video, named by a Media Fragments one. The resource's media type says which of the two its value is read as, whether or not `conformsTo` does.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct FragmentSelector {
     pub r#type: FragmentSelectorType,
-    /// Media fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for PDF)
+    /// The fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, 't=12.5,17' of audio or video)
     pub value: String,
     /// URI identifying the fragment syntax specification
     #[serde(rename = "conformsTo")]
@@ -10367,18 +11238,18 @@ impl GatherFailed {
 schema!(GatherFailed);
 held!(GatherFailed);
 
-/// Request for a page of the annotations elsewhere that refer to a resource. The Librarian answers from the graph.
+/// Request for a page of the annotations elsewhere, and the conversations, that refer to a resource. The Librarian answers from the graph.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GatherReferencedByRequest {
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
-    /// The one motivation the annotations answered have. Every annotation that refers to the resource is answered where none is stated.
+    /// The one motivation the annotations answered have. A conversation has none, so where one is stated annotations alone are answered. Where none is, every annotation and every conversation that refers to the resource is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub motivation: Option<Motivation>,
-    /// How many of the annotations that refer to the resource are passed over before the page begins.
+    /// How many of what refers to the resource are passed over before the page begins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offset: Option<u64>,
-    /// The most annotations a page has.
+    /// The most entries a page has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<u16>,
 }
@@ -11022,14 +11893,14 @@ pub struct GetEventsResponse {
 schema!(GetEventsResponse);
 held!(GetEventsResponse);
 
-/// One page of the annotations elsewhere that refer to a resource.
+/// One page of the annotations elsewhere, and the conversations, that refer to a resource.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GetReferencedByResponse {
     #[serde(rename = "referencedBy")]
-    pub referenced_by: Vec<GetReferencedByResponseReferencedByItem>,
-    /// How many annotations refer to the resource in all, of the motivation the request states where it states one, and not only on this page.
+    pub referenced_by: Vec<IncomingReference>,
+    /// How many annotations and conversations refer to the resource in all, or annotations alone, of the motivation the request states, where it states one, and not only on this page.
     pub total: u64,
-    /// How many of the annotations that refer to the resource were passed over before this page, as the request stated.
+    /// How many of what refers to the resource were passed over before this page, as the request stated.
     pub offset: u64,
     /// The limit the page was made with.
     pub limit: u64,
@@ -11037,44 +11908,6 @@ pub struct GetReferencedByResponse {
 
 schema!(GetReferencedByResponse);
 held!(GetReferencedByResponse);
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct GetReferencedByResponseReferencedByItem {
-    /// Reference annotation ID
-    pub id: AnnotationId,
-    /// Name of the resource containing the reference. Absent where no description of that resource is held, and where its name is empty.
-    #[serde(rename = "resourceName")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub resource_name: Option<String>,
-    pub target: GetReferencedByResponseReferencedByItemTarget,
-}
-
-impl GetReferencedByResponseReferencedByItem {
-    /// The `GetReferencedByResponseReferencedByItem` that states these and nothing else.
-    pub fn new(id: AnnotationId, target: GetReferencedByResponseReferencedByItemTarget) -> Self {
-        Self {
-            id,
-            resource_name: None,
-            target,
-        }
-    }
-}
-
-schema!(GetReferencedByResponseReferencedByItem);
-held!(GetReferencedByResponseReferencedByItem);
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct GetReferencedByResponseReferencedByItemTarget {
-    /// ID of resource containing the reference
-    pub source: ResourceId,
-    pub selector: GetReferencedByResponseReferencedByItemTargetSelector,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct GetReferencedByResponseReferencedByItemTargetSelector {
-    /// The selected text that references this resource
-    pub exact: String,
-}
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetResourceByTokenResponse {
@@ -11106,6 +11939,42 @@ pub struct GetTagSchemasResponse {
 
 schema!(GetTagSchemasResponse);
 held!(GetTagSchemasResponse);
+
+/// Which text a model is given beside a conversation: its `instructions`, or its `tool-definitions`. Each is what the text's resource was made as.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum GivenTextKind {
+    #[serde(rename = "instructions")]
+    Instructions,
+    #[serde(rename = "tool-definitions")]
+    ToolDefinitions,
+}
+
+impl GivenTextKind {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            GivenTextKind::Instructions => "instructions",
+            GivenTextKind::ToolDefinitions => "tool-definitions",
+        }
+    }
+}
+
+schema!(GivenTextKind);
+held!(GivenTextKind);
+
+/// The multipart upload of a text a model is given beside a conversation: its instructions, or the definitions of its tools. A client sends it to the gateway's `POST /given-texts`, which forwards it untouched to the Archivist's route of the same path. The same text is one resource, whoever sends it and for whichever conversation, so an upload says nothing else of it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct GivenTextUpload {
+    #[serde(rename = "madeAs")]
+    pub made_as: GivenTextKind,
+    /// The text, in UTF-8. Tool definitions are JSON, spelled in any way: the knowledge base keeps them as canonical JSON, so that the same tools are the same text.
+    pub file: Binary,
+}
+
+schema!(GivenTextUpload);
+held!(GivenTextUpload);
 
 /// An annotation's graph presence. The node IS the annotation as the graph holds it, so the W3C object is required: its target's selectors are there, which is what lets a client place context annotations without a second fetch, and a link in its body is without the passage it names, which `browse:annotation-requested` gives. Citations ride here too: an inbound reference is its linking annotation, anchored by an `annotation-of` edge to the resource it lives on and a `cites` edge to the focal resource.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -11299,7 +12168,7 @@ pub struct GraphSchema {
     pub nodes: GraphSchemaNodes,
     /// Each kind of relationship the graph holds.
     pub relationships: GraphSchemaRelationships,
-    /// A link's target the graph has not been given yet: a node of its kind that holds its key and the marker, `true`, and nothing else. A node without the marker is no stub.
+    /// What a relationship goes to and the graph has not been given yet: a node of its kind that holds its key and the marker, `true`, and nothing else. A node without the marker is no stub.
     pub stub: GraphSchemaStub,
 }
 
@@ -11316,6 +12185,10 @@ pub struct GraphSchemaNodes {
     /// A kind of node: its label, the codec row it holds, the property it is one of its kind by, and the properties a reader finds one by.
     #[serde(rename = "entityType")]
     pub entity_type: GraphSchemaNodesResource,
+    /// A kind of node: its label, the codec row it holds, the property it is one of its kind by, and the properties a reader finds one by.
+    pub conversation: GraphSchemaNodesResource,
+    /// A kind of node: its label, the codec row it holds, the property it is one of its kind by, and the properties a reader finds one by.
+    pub turn: GraphSchemaNodesResource,
 }
 
 /// A kind of node: its label, the codec row it holds, the property it is one of its kind by, and the properties a reader finds one by.
@@ -11357,6 +12230,18 @@ pub struct GraphSchemaRelationships {
     /// A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.
     #[serde(rename = "taggedAs")]
     pub tagged_as: GraphSchemaRelationshipsBelongsTo,
+    /// A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.
+    #[serde(rename = "partOf")]
+    pub part_of: GraphSchemaRelationshipsBelongsTo,
+    /// A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.
+    #[serde(rename = "comesAfter")]
+    pub comes_after: GraphSchemaRelationshipsBelongsTo,
+    /// A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.
+    #[serde(rename = "hasMessage")]
+    pub has_message: GraphSchemaRelationshipsBelongsTo,
+    /// A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.
+    #[serde(rename = "wasGiven")]
+    pub was_given: GraphSchemaRelationshipsBelongsTo,
 }
 
 /// A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.
@@ -11373,7 +12258,7 @@ pub struct GraphSchemaRelationshipsBelongsTo {
     pub says: String,
 }
 
-/// A link's target the graph has not been given yet: a node of its kind that holds its key and the marker, `true`, and nothing else. A node without the marker is no stub.
+/// What a relationship goes to and the graph has not been given yet: a node of its kind that holds its key and the marker, `true`, and nothing else. A node without the marker is no stub.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GraphSchemaStub {
@@ -11754,6 +12639,46 @@ pub struct Image(pub String);
 
 schema!(Image);
 held!(Image);
+
+/// What refers to a resource from elsewhere: an annotation, or a conversation. Tell them apart by `kind`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum IncomingReference {
+    AnnotationReference(AnnotationReference),
+    ConversationReference(ConversationReference),
+}
+
+impl IncomingReference {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["kind", "id", "target"],
+            allowed: None,
+            fixed: &[("kind", &[Literal::Text("annotation")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["kind", "conversationId"],
+            allowed: None,
+            fixed: &[("kind", &[Literal::Text("conversation")])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    IncomingReference,
+    AnnotationReference,
+    ConversationReference,
+);
+member!(IncomingReference::AnnotationReference(AnnotationReference));
+member!(IncomingReference::ConversationReference(
+    ConversationReference,
+));
+schema!(IncomingReference);
+held!(IncomingReference);
 
 /// The engines a machine uses for a knowledge base: the providers it reaches, and the provider and model each job and each Librarian actor is done with. A knowledge base's repository may carry several, one for each provider, and a machine chooses one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16305,6 +17230,22 @@ impl LinkingJobParamsMotivation {
     }
 }
 
+/// One page of the knowledge base's conversations.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct ListConversationsResponse {
+    /// The conversation with the latest turn first, and by id where two were added to at one moment.
+    pub conversations: Vec<ConversationSummary>,
+    /// How many conversations the request asks for in all, and not only on this page.
+    pub total: u64,
+    /// How many were passed over before this page, as the request stated.
+    pub offset: u64,
+    /// The limit the page was made with.
+    pub limit: u64,
+}
+
+schema!(ListConversationsResponse);
+held!(ListConversationsResponse);
+
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct ListResourcesResponse {
     pub resources: Vec<ResourceDescriptor>,
@@ -16620,6 +17561,33 @@ pub struct LogsFollowResult {
 
 schema!(LogsFollowResult);
 held!(LogsFollowResult);
+
+/// What a resource was made as, when it was made for a conversation: a `message` of one, or a text a model was given, its `instructions` or its `tool-definitions`. It is the Archivist's word, written when the resource is made, and names no conversation: which one points to the resource is in the conversation's own log.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum MadeAs {
+    #[serde(rename = "message")]
+    Message,
+    #[serde(rename = "instructions")]
+    Instructions,
+    #[serde(rename = "tool-definitions")]
+    ToolDefinitions,
+}
+
+impl MadeAs {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            MadeAs::Message => "message",
+            MadeAs::Instructions => "instructions",
+            MadeAs::ToolDefinitions => "tool-definitions",
+        }
+    }
+}
+
+schema!(MadeAs);
+held!(MadeAs);
 
 /// Bus command to archive a resource.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -17248,6 +18216,37 @@ member!(MarkJobResult::MarkJobDone(MarkJobDone));
 member!(MarkJobResult::JobDeclined(JobDeclined));
 schema!(MarkJobResult);
 held!(MarkJobResult);
+
+/// Bus command to name a conversation, in place of any name it has.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct MarkNameConversationCommand {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    /// What the conversation is called.
+    pub name: String,
+    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+}
+
+impl MarkNameConversationCommand {
+    /// The `MarkNameConversationCommand` that states these and nothing else.
+    pub fn new(conversation_id: ConversationId, name: impl Into<String>) -> Self {
+        Self {
+            conversation_id,
+            name: name.into(),
+            _user_id: None,
+            instrument: None,
+        }
+    }
+}
+
+schema!(MarkNameConversationCommand);
+held!(MarkNameConversationCommand);
 
 /// Emitted when the user requests a new mark (annotation) on a resource
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18174,6 +19173,45 @@ impl MemoryVectorsConfigType {
     }
 }
 
+/// The multipart upload of a turn with its message. A client sends it to the gateway's `PUT /conversations/{conversationId}/turns/{turnId}`, which forwards it untouched to the Archivist's route of the same path. The Archivist makes the message a resource, chooses where its file goes, and adds the turn. The two ids of the path name the turn, so an upload sent again under them is the same one.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct MessageUpload {
+    /// The message's name, as its resource has it. The first turn's is the conversation's title until the conversation is named.
+    pub name: String,
+    /// The message's bytes, as the part carries them.
+    pub file: Binary,
+    /// Media type of the message (e.g. text/markdown)
+    pub format: String,
+    /// The turn this one comes after. Absent for a turn that comes after none: the conversation's first, or a second beginning of it.
+    #[serde(rename = "priorTurnId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prior_turn_id: Option<TurnId>,
+    /// The run of a model that made the message. The turn ends it. Absent when no run did.
+    #[serde(rename = "runId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<RunId>,
+    /// What the message was written with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that makes the resource and on the one that adds the turn, as the uploader's own word.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<String>,
+}
+
+impl MessageUpload {
+    /// The `MessageUpload` that states these and nothing else.
+    pub fn new(name: impl Into<String>, file: Binary, format: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            file,
+            format: format.into(),
+            prior_turn_id: None,
+            run_id: None,
+            instrument: None,
+        }
+    }
+}
+
+schema!(MessageUpload);
+held!(MessageUpload);
+
 /// What names a document, as Kubernetes names an object. Documents refer to one another by `name`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -18564,6 +19602,8 @@ pub enum OperationName {
     BrowseKbRequested,
     #[serde(rename = "browse:directory-requested")]
     BrowseDirectoryRequested,
+    #[serde(rename = "browse:conversations-requested")]
+    BrowseConversationsRequested,
     #[serde(rename = "frame:add-entity-type")]
     FrameAddEntityType,
     #[serde(rename = "frame:add-tag-schema")]
@@ -18590,6 +19630,14 @@ pub enum OperationName {
     JobCancelRequested,
     #[serde(rename = "job:claim")]
     JobClaim,
+    #[serde(rename = "conversation:start-run")]
+    ConversationStartRun,
+    #[serde(rename = "conversation:call-tools")]
+    ConversationCallTools,
+    #[serde(rename = "conversation:return-tool")]
+    ConversationReturnTool,
+    #[serde(rename = "conversation:end-run")]
+    ConversationEndRun,
     #[serde(rename = "mark:create-request")]
     MarkCreateRequest,
     #[serde(rename = "mark:commit")]
@@ -18602,6 +19650,8 @@ pub enum OperationName {
     MarkUnarchive,
     #[serde(rename = "mark:update-entity-types")]
     MarkUpdateEntityTypes,
+    #[serde(rename = "mark:name-conversation")]
+    MarkNameConversation,
     #[serde(rename = "match:search-requested")]
     MatchSearchRequested,
     #[serde(rename = "match:resources-requested")]
@@ -18624,6 +19674,8 @@ pub enum OperationName {
     YieldCloneResourceRequested,
     #[serde(rename = "yield:clone-token-requested")]
     YieldCloneTokenRequested,
+    #[serde(rename = "yield:add-turn")]
+    YieldAddTurn,
 }
 
 impl OperationName {
@@ -18644,6 +19696,7 @@ impl OperationName {
             OperationName::BrowseProfilesRequested => "browse:profiles-requested",
             OperationName::BrowseKbRequested => "browse:kb-requested",
             OperationName::BrowseDirectoryRequested => "browse:directory-requested",
+            OperationName::BrowseConversationsRequested => "browse:conversations-requested",
             OperationName::FrameAddEntityType => "frame:add-entity-type",
             OperationName::FrameAddTagSchema => "frame:add-tag-schema",
             OperationName::GatherRequested => "gather:requested",
@@ -18657,12 +19710,17 @@ impl OperationName {
             OperationName::JobLimitsRequested => "job:limits-requested",
             OperationName::JobCancelRequested => "job:cancel-requested",
             OperationName::JobClaim => "job:claim",
+            OperationName::ConversationStartRun => "conversation:start-run",
+            OperationName::ConversationCallTools => "conversation:call-tools",
+            OperationName::ConversationReturnTool => "conversation:return-tool",
+            OperationName::ConversationEndRun => "conversation:end-run",
             OperationName::MarkCreateRequest => "mark:create-request",
             OperationName::MarkCommit => "mark:commit",
             OperationName::MarkDelete => "mark:delete",
             OperationName::MarkArchive => "mark:archive",
             OperationName::MarkUnarchive => "mark:unarchive",
             OperationName::MarkUpdateEntityTypes => "mark:update-entity-types",
+            OperationName::MarkNameConversation => "mark:name-conversation",
             OperationName::MatchSearchRequested => "match:search-requested",
             OperationName::MatchResourcesRequested => "match:resources-requested",
             OperationName::MatchLimitsRequested => "match:limits-requested",
@@ -18674,6 +19732,7 @@ impl OperationName {
             OperationName::YieldCloneCreate => "yield:clone-create",
             OperationName::YieldCloneResourceRequested => "yield:clone-resource-requested",
             OperationName::YieldCloneTokenRequested => "yield:clone-token-requested",
+            OperationName::YieldAddTurn => "yield:add-turn",
         }
     }
 }
@@ -19353,6 +20412,45 @@ impl PutBinaryRequest {
     }
 }
 
+/// What uploading a text a model is given is handed: its bytes, and which text it is. GivenTextUpload is the multipart body the content transport sends of it.
+#[derive(Debug, Clone)]
+pub struct PutGivenTextRequest {
+    pub made_as: GivenTextKind,
+    /// The text's bytes, opened for each sending of the upload.
+    pub file: ByteSource,
+}
+
+/// What uploading a turn with its message is handed beside the conversation's id and the turn's: the message's bytes, and what the upload states of them and of the turn. Each member is as a caller holds it; MessageUpload is the multipart body the content transport sends of it.
+#[derive(Debug, Clone)]
+pub struct PutMessageRequest {
+    /// The message's name, as its resource has it. The first turn's is the conversation's title until the conversation is named.
+    pub name: String,
+    /// The message's bytes, opened for each sending of the upload: the multipart body's `file` part each time.
+    pub file: ByteSource,
+    /// Media type of the message (e.g. text/markdown)
+    pub format: String,
+    /// The turn this one comes after. Absent for a turn that comes after none: the conversation's first, or a second beginning of it.
+    pub prior_turn_id: Option<TurnId>,
+    /// The run of a model that made the message. The turn ends it. Absent when no run did.
+    pub run_id: Option<RunId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    pub instrument: Option<Vec<Instrument>>,
+}
+
+impl PutMessageRequest {
+    /// The `PutMessageRequest` that states these and nothing else.
+    pub fn new(name: impl Into<String>, file: ByteSource, format: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            file,
+            format: format.into(),
+            prior_turn_id: None,
+            run_id: None,
+            instrument: None,
+        }
+    }
+}
+
 /// What uploading one more file of a resource is handed: its bytes, and what the upload states of them. RepresentationUpload is the multipart body the content transport sends of it.
 #[derive(Debug, Clone)]
 pub struct PutRepresentationRequest {
@@ -19750,13 +20848,13 @@ impl ReconciledSpanUniqueMatchAnchorMethod {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReferencedByFilters {
-    /// The one motivation the annotations answered have. Every annotation that refers to the resource is answered where none is stated.
+    /// The one motivation the annotations answered have. A conversation has none, so where one is stated annotations alone are answered. Where none is, every annotation and every conversation that refers to the resource is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub motivation: Option<Motivation>,
-    /// How many of the annotations that refer to the resource are passed over before the page begins.
+    /// How many of what refers to the resource are passed over before the page begins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offset: Option<u64>,
-    /// The most annotations a page has.
+    /// The most entries a page has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<u16>,
 }
@@ -20144,6 +21242,20 @@ pub struct ResourceArchivedPayload {
 schema!(ResourceArchivedPayload);
 held!(ResourceArchivedPayload);
 
+/// A resource, and the content it had when it was pointed to: the checksum of its display, as the Archivist read it from its record.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResourceAtChecksum {
+    #[serde(rename = "resourceId")]
+    pub resource_id: ResourceId,
+    /// SHA-256 of the content
+    #[serde(rename = "contentChecksum")]
+    pub content_checksum: String,
+}
+
+schema!(ResourceAtChecksum);
+held!(ResourceAtChecksum);
+
 /// Payload for yield:cloned domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct ResourceClonedPayload {
@@ -20242,6 +21354,10 @@ pub struct ResourceCreatedPayload {
     #[serde(rename = "originatedFrom")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub originated_from: Option<ResourceOrigin>,
+    /// What this resource was made as, when it was made for a conversation. The Archivist's own word, of an upload that only it may make one by: no other command or upload carries it. Absent for any other resource.
+    #[serde(rename = "madeAs")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_as: Option<MadeAs>,
     /// Who made this resource: the verified emitter of the create, a person or software alike. Set by the knowledge base at write time, never sent by the emitter.
     pub generator: Agent,
     /// Who requested this resource — derived by the knowledge base at write time, never sent by the emitter. For a resource created in fulfilment of a job, the requester recorded on that job's job:assigned; otherwise the emitter itself.
@@ -20274,6 +21390,7 @@ impl ResourceCreatedPayload {
             generated_from: None,
             generation_prompt: None,
             originated_from: None,
+            made_as: None,
             generator,
             creator,
             was_attributed_to,
@@ -20381,6 +21498,10 @@ pub struct ResourceDescriptor {
     #[serde(rename = "isDraft")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_draft: Option<bool>,
+    /// What the resource was made as, when it was made for a conversation, as its `yield:created` records it. Absent for any other: a clone of a message is a document of its own, and a document a turn points to stays one.
+    #[serde(rename = "madeAs")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_as: Option<MadeAs>,
     /// Application-specific: ID of annotation that triggered generation
     #[serde(rename = "sourceAnnotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -20431,6 +21552,7 @@ impl ResourceDescriptor {
             archived: None,
             entity_types: None,
             is_draft: None,
+            made_as: None,
             source_annotation_id: None,
             source_resource_id: None,
             originated_from: None,
@@ -21302,6 +22424,145 @@ impl RootsListResult {
 schema!(RootsListResult);
 held!(RootsListResult);
 
+/// How a run ended without an answer: it `failed`, or somebody `stopped` it. A run that answers is ended by its turn.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum RunEnd {
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "stopped")]
+    Stopped,
+}
+
+impl RunEnd {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            RunEnd::Failed => "failed",
+            RunEnd::Stopped => "stopped",
+        }
+    }
+}
+
+schema!(RunEnd);
+held!(RunEnd);
+
+/// Payload for conversation:run-ended domain event: a run ended without an answer.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct RunEndedPayload {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    #[serde(rename = "runId")]
+    pub run_id: RunId,
+    pub outcome: RunEnd,
+    /// Why, in words: a failure's message, or what cut the run off. Absent when there is nothing to say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl RunEndedPayload {
+    /// The `RunEndedPayload` that states these and nothing else.
+    pub fn new(conversation_id: ConversationId, run_id: RunId, outcome: RunEnd) -> Self {
+        Self {
+            conversation_id,
+            run_id,
+            outcome,
+            reason: None,
+        }
+    }
+}
+
+schema!(RunEndedPayload);
+held!(RunEndedPayload);
+
+/// The id of a run of a model, which is its own within its conversation. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever starts the run chooses it.
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+#[serde(try_from = "String", into = "String")]
+pub struct RunId(String);
+
+impl RunId {
+    /// The rule a value is held to, as the spec writes it.
+    pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
+
+    /// `value` as a `RunId`, or that it is not one.
+    pub fn new(value: impl Into<String>) -> Result<RunId, InvalidIdentifier> {
+        let value = value.into();
+        if crate::required::is_id("RunId", &value) {
+            Ok(RunId(value))
+        } else {
+            Err(InvalidIdentifier {
+                kind: "RunId",
+                pattern: RunId::PATTERN,
+                value,
+            })
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for RunId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::ops::Deref for RunId {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl AsRef<str> for RunId {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::str::FromStr for RunId {
+    type Err = InvalidIdentifier;
+
+    fn from_str(value: &str) -> Result<RunId, InvalidIdentifier> {
+        RunId::new(value)
+    }
+}
+
+impl TryFrom<String> for RunId {
+    type Error = InvalidIdentifier;
+
+    fn try_from(value: String) -> Result<RunId, InvalidIdentifier> {
+        RunId::new(value)
+    }
+}
+
+impl From<RunId> for String {
+    fn from(id: RunId) -> String {
+        id.0
+    }
+}
+
+impl PartialEq<str> for RunId {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+impl PartialEq<&str> for RunId {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
+schema!(RunId);
+held!(RunId);
+
 /// A run's instance, by the name its caller gave it: unique among the target's instances that run on this machine. A second dispatcher beside the first is another instance. The launcher names the instance's container from the target's key and this name.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
@@ -21350,6 +22611,50 @@ impl RunService {
 
 schema!(RunService);
 held!(RunService);
+
+/// Payload for conversation:run-started domain event: a model was given a conversation to answer. With the texts it was given, the turns from the oldest it was shown to the one it answers, and the calls and results of their runs, what it read can be put together again.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct RunStartedPayload {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    #[serde(rename = "runId")]
+    pub run_id: RunId,
+    /// The turn the run answers.
+    #[serde(rename = "answersTurnId")]
+    pub answers_turn_id: TurnId,
+    /// Each text the model was given beside the conversation, its instructions and its tool definitions, in the order it was given them. Empty when it was given none.
+    pub given: Vec<ResourceAtChecksum>,
+    /// The oldest turn whose message the model was shown: a turn on the way back from the one it answers, or that one.
+    #[serde(rename = "shownFromTurnId")]
+    pub shown_from_turn_id: TurnId,
+    /// The oldest turn from which on the model was also shown the tool calls and results of the runs that made the messages it was shown. Absent when it was shown none.
+    #[serde(rename = "callsShownFromTurnId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calls_shown_from_turn_id: Option<TurnId>,
+}
+
+impl RunStartedPayload {
+    /// The `RunStartedPayload` that states these and nothing else.
+    pub fn new(
+        conversation_id: ConversationId,
+        run_id: RunId,
+        answers_turn_id: TurnId,
+        given: Vec<ResourceAtChecksum>,
+        shown_from_turn_id: TurnId,
+    ) -> Self {
+        Self {
+            conversation_id,
+            run_id,
+            answers_turn_id,
+            given,
+            shown_from_turn_id,
+            calls_shown_from_turn_id: None,
+        }
+    }
+}
+
+schema!(RunStartedPayload);
+held!(RunStartedPayload);
 
 /// Who runs a daemon: the launcher, from `image` with `resources`, or somebody else, reached at `external`. Exactly one of the two.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -21626,6 +22931,10 @@ pub struct ScoredResource {
     #[serde(rename = "isDraft")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_draft: Option<bool>,
+    /// What the resource was made as, when it was made for a conversation, as its `yield:created` records it. Absent for any other: a clone of a message is a document of its own, and a document a turn points to stays one.
+    #[serde(rename = "madeAs")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_as: Option<MadeAs>,
     /// Application-specific: ID of annotation that triggered generation
     #[serde(rename = "sourceAnnotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -21684,6 +22993,7 @@ impl ScoredResource {
             archived: None,
             entity_types: None,
             is_draft: None,
+            made_as: None,
             source_annotation_id: None,
             source_resource_id: None,
             originated_from: None,
@@ -23925,6 +25235,8 @@ pub enum SmelterAppliedFollowsItem {
     Vocabulary,
     #[serde(rename = "principal")]
     Principal,
+    #[serde(rename = "conversation")]
+    Conversation,
 }
 
 impl SmelterAppliedFollowsItem {
@@ -23934,6 +25246,7 @@ impl SmelterAppliedFollowsItem {
             SmelterAppliedFollowsItem::Resource => "resource",
             SmelterAppliedFollowsItem::Vocabulary => "vocabulary",
             SmelterAppliedFollowsItem::Principal => "principal",
+            SmelterAppliedFollowsItem::Conversation => "conversation",
         }
     }
 }
@@ -24984,6 +26297,8 @@ pub enum SupportedMediaType {
     AudioAac,
     #[serde(rename = "audio/flac")]
     AudioFlac,
+    #[serde(rename = "audio/mp4")]
+    AudioMp4,
     #[serde(rename = "text/javascript")]
     TextJavascript,
     #[serde(rename = "application/javascript")]
@@ -25074,6 +26389,7 @@ impl SupportedMediaType {
             SupportedMediaType::AudioWebm => "audio/webm",
             SupportedMediaType::AudioAac => "audio/aac",
             SupportedMediaType::AudioFlac => "audio/flac",
+            SupportedMediaType::AudioMp4 => "audio/mp4",
             SupportedMediaType::TextJavascript => "text/javascript",
             SupportedMediaType::ApplicationJavascript => "application/javascript",
             SupportedMediaType::TextXTypescript => "text/x-typescript",
@@ -25648,6 +26964,209 @@ impl TextualBodyType {
     }
 }
 
+/// A value within a tool call's arguments: any JSON, with no member, at any depth, under a name a credential goes by.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct ToolArgument(pub serde_json::Value);
+
+schema!(ToolArgument);
+held!(ToolArgument);
+
+/// A tool call's arguments, by name, as the model gave them, in no model API's shape. A member under a name a credential goes by is refused, however deep in them it is; a credential under any other name is recorded as any argument is.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct ToolArguments(pub std::collections::BTreeMap<String, ToolArgument>);
+
+schema!(ToolArguments);
+held!(ToolArguments);
+
+/// A model's call of a tool: which tool, and with what.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ToolCall {
+    #[serde(rename = "callId")]
+    pub call_id: CallId,
+    /// The tool's name, as the model was given it.
+    pub tool: String,
+    pub arguments: ToolArguments,
+}
+
+schema!(ToolCall);
+held!(ToolCall);
+
+/// A tool call of a run, with what became of it.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ToolCallMade {
+    #[serde(rename = "callId")]
+    pub call_id: CallId,
+    /// The tool's name, as the model was given it.
+    pub tool: String,
+    pub arguments: ToolArguments,
+    /// What became of it. Absent until that is recorded: the call was cut off, or is under way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<ToolCallResult>,
+}
+
+impl ToolCallMade {
+    /// The `ToolCallMade` that states these and nothing else.
+    pub fn new(call_id: CallId, tool: impl Into<String>, arguments: ToolArguments) -> Self {
+        Self {
+            call_id,
+            tool: tool.into(),
+            arguments,
+            result: None,
+        }
+    }
+}
+
+schema!(ToolCallMade);
+held!(ToolCallMade);
+
+/// What became of a tool call: the tool `returned`, it `failed`, or the person `declined` the call, so that it was never made.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ToolCallOutcome {
+    #[serde(rename = "returned")]
+    Returned,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "declined")]
+    Declined,
+}
+
+impl ToolCallOutcome {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ToolCallOutcome::Returned => "returned",
+            ToolCallOutcome::Failed => "failed",
+            ToolCallOutcome::Declined => "declined",
+        }
+    }
+}
+
+schema!(ToolCallOutcome);
+held!(ToolCallOutcome);
+
+/// What became of a tool call, and what the model was told, as the conversation's log recorded it.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ToolCallResult {
+    pub outcome: ToolCallOutcome,
+    /// What the model was told of it, word for word: the tool's result, its failure, or that the person declined.
+    pub told: String,
+    /// Who recorded it: the event's `userId`.
+    pub by: Agent,
+    /// What they recorded it with, by their own account: the application, or the program that ran the tool. Absent when they said nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+    /// When it was recorded.
+    pub returned: String,
+}
+
+impl ToolCallResult {
+    /// The `ToolCallResult` that states these and nothing else.
+    pub fn new(
+        outcome: ToolCallOutcome,
+        told: impl Into<String>,
+        by: Agent,
+        returned: impl Into<String>,
+    ) -> Self {
+        Self {
+            outcome,
+            told: told.into(),
+            by,
+            instrument: None,
+            returned: returned.into(),
+        }
+    }
+}
+
+schema!(ToolCallResult);
+held!(ToolCallResult);
+
+/// The tools a model called at once in a run, and what it said beside them.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ToolCallsMade {
+    /// What the model said beside its calls, in its own words. Absent when it said nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub said: Option<String>,
+    /// Each call, in the order the model made them.
+    pub calls: Vec<ToolCallMade>,
+    /// Who recorded the calls: the event's `userId`.
+    pub by: Agent,
+    /// What the calls were made with, by their own account. Absent when they said nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+    /// When the calls were recorded, before any was run.
+    pub called: String,
+}
+
+impl ToolCallsMade {
+    /// The `ToolCallsMade` that states these and nothing else.
+    pub fn new(calls: Vec<ToolCallMade>, by: Agent, called: impl Into<String>) -> Self {
+        Self {
+            said: None,
+            calls,
+            by,
+            instrument: None,
+            called: called.into(),
+        }
+    }
+}
+
+schema!(ToolCallsMade);
+held!(ToolCallsMade);
+
+/// Payload for conversation:tool-returned domain event: what became of one tool call, and what the model was told.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct ToolReturnedPayload {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    #[serde(rename = "runId")]
+    pub run_id: RunId,
+    #[serde(rename = "callId")]
+    pub call_id: CallId,
+    pub outcome: ToolCallOutcome,
+    /// What the model was told of it, word for word: the tool's result, its failure, or that the person declined.
+    pub told: String,
+}
+
+schema!(ToolReturnedPayload);
+held!(ToolReturnedPayload);
+
+/// Payload for conversation:tools-called domain event: a model called tools, all at once. It is recorded before any of them is run.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct ToolsCalledPayload {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    #[serde(rename = "runId")]
+    pub run_id: RunId,
+    /// What the model said beside its calls, in its own words. Absent when it said nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub said: Option<String>,
+    /// Each call, in the order the model made them.
+    pub calls: Vec<ToolCall>,
+}
+
+impl ToolsCalledPayload {
+    /// The `ToolsCalledPayload` that states these and nothing else.
+    pub fn new(conversation_id: ConversationId, run_id: RunId, calls: Vec<ToolCall>) -> Self {
+        Self {
+            conversation_id,
+            run_id,
+            said: None,
+            calls,
+        }
+    }
+}
+
+schema!(ToolsCalledPayload);
+held!(ToolsCalledPayload);
+
 /// A W3C trace context, as a relayed frame's trace field carries it (definitions/tables/bus/registry.ml `trace`) and a held job states it as its `trace`: the trace a frame was sent under, so its reader's work is recorded in the same trace.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -25671,6 +27190,132 @@ impl TraceCarrier {
 
 schema!(TraceCarrier);
 held!(TraceCarrier);
+
+/// Payload for yield:turn-added domain event: a message joined a conversation.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct TurnAddedPayload {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    #[serde(rename = "turnId")]
+    pub turn_id: TurnId,
+    /// The turn this one comes after. Absent for a turn that comes after none: the conversation's first, or a second beginning of it.
+    #[serde(rename = "priorTurnId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prior_turn_id: Option<TurnId>,
+    /// The resource that is the turn's message, and the content it then had.
+    pub message: ResourceAtChecksum,
+    /// The run of a model that made the message. The turn ends it. Absent when no run did.
+    #[serde(rename = "runId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<RunId>,
+}
+
+impl TurnAddedPayload {
+    /// The `TurnAddedPayload` that states these and nothing else.
+    pub fn new(
+        conversation_id: ConversationId,
+        turn_id: TurnId,
+        message: ResourceAtChecksum,
+    ) -> Self {
+        Self {
+            conversation_id,
+            turn_id,
+            prior_turn_id: None,
+            message,
+            run_id: None,
+        }
+    }
+}
+
+schema!(TurnAddedPayload);
+held!(TurnAddedPayload);
+
+/// A turn's id, which is its own within its conversation. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. Whoever adds the turn chooses it, and sends it again with every attempt at that turn.
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+#[serde(try_from = "String", into = "String")]
+pub struct TurnId(String);
+
+impl TurnId {
+    /// The rule a value is held to, as the spec writes it.
+    pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
+
+    /// `value` as a `TurnId`, or that it is not one.
+    pub fn new(value: impl Into<String>) -> Result<TurnId, InvalidIdentifier> {
+        let value = value.into();
+        if crate::required::is_id("TurnId", &value) {
+            Ok(TurnId(value))
+        } else {
+            Err(InvalidIdentifier {
+                kind: "TurnId",
+                pattern: TurnId::PATTERN,
+                value,
+            })
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for TurnId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::ops::Deref for TurnId {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl AsRef<str> for TurnId {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::str::FromStr for TurnId {
+    type Err = InvalidIdentifier;
+
+    fn from_str(value: &str) -> Result<TurnId, InvalidIdentifier> {
+        TurnId::new(value)
+    }
+}
+
+impl TryFrom<String> for TurnId {
+    type Error = InvalidIdentifier;
+
+    fn try_from(value: String) -> Result<TurnId, InvalidIdentifier> {
+        TurnId::new(value)
+    }
+}
+
+impl From<TurnId> for String {
+    fn from(id: TurnId) -> String {
+        id.0
+    }
+}
+
+impl PartialEq<str> for TurnId {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+impl PartialEq<&str> for TurnId {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
+schema!(TurnId);
+held!(TurnId);
 
 /// The furthest a single unit got, and what it had counted when it got there. A unit left partway is resumed from its cursor rather than redone. A finished unit keeps its cursor: `next` at the length of the text, `size` the size its last piece was cut at, and its final `found`, `emitted` and `errors`, so that an attempt that skips the unit still counts it. A cursor never says a unit is finished, wherever it stands: `completedUnits` does. A unit is an entity type for a linking job, a category for a tagging job, and the job's own motivation for every other — which is why a unit-grain checkpoint alone is too coarse: those three have exactly one unit, so nothing could be recorded until the whole document was done.
 ///
@@ -25707,6 +27352,8 @@ pub enum UnscopedChannelName {
     YieldUpdated,
     #[serde(rename = "yield:moved")]
     YieldMoved,
+    #[serde(rename = "yield:turn-added")]
+    YieldTurnAdded,
     #[serde(rename = "yield:create")]
     YieldCreate,
     #[serde(rename = "yield:clone-persist")]
@@ -25745,6 +27392,14 @@ pub enum UnscopedChannelName {
     YieldCloneCreated,
     #[serde(rename = "yield:clone-create-failed")]
     YieldCloneCreateFailed,
+    #[serde(rename = "yield:add-turn")]
+    YieldAddTurn,
+    #[serde(rename = "yield:add-turn-ok")]
+    YieldAddTurnOk,
+    #[serde(rename = "yield:add-turn-failed")]
+    YieldAddTurnFailed,
+    #[serde(rename = "mark:conversation-named")]
+    MarkConversationNamed,
     #[serde(rename = "mark:create-request")]
     MarkCreateRequest,
     #[serde(rename = "mark:delete")]
@@ -25783,6 +27438,12 @@ pub enum UnscopedChannelName {
     MarkUpdateEntityTypesOk,
     #[serde(rename = "mark:update-entity-types-failed")]
     MarkUpdateEntityTypesFailed,
+    #[serde(rename = "mark:name-conversation")]
+    MarkNameConversation,
+    #[serde(rename = "mark:name-conversation-ok")]
+    MarkNameConversationOk,
+    #[serde(rename = "mark:name-conversation-failed")]
+    MarkNameConversationFailed,
     #[serde(rename = "mark:body-update-failed")]
     MarkBodyUpdateFailed,
     #[serde(rename = "mark:requested")]
@@ -25939,6 +27600,12 @@ pub enum UnscopedChannelName {
     BrowseDirectoryResult,
     #[serde(rename = "browse:directory-failed")]
     BrowseDirectoryFailed,
+    #[serde(rename = "browse:conversations-requested")]
+    BrowseConversationsRequested,
+    #[serde(rename = "browse:conversations-result")]
+    BrowseConversationsResult,
+    #[serde(rename = "browse:conversations-failed")]
+    BrowseConversationsFailed,
     #[serde(rename = "browse:click")]
     BrowseClick,
     #[serde(rename = "browse:resource-open")]
@@ -26027,6 +27694,38 @@ pub enum UnscopedChannelName {
     JobCancelOk,
     #[serde(rename = "job:cancel-failed")]
     JobCancelFailed,
+    #[serde(rename = "conversation:run-started")]
+    ConversationRunStarted,
+    #[serde(rename = "conversation:tools-called")]
+    ConversationToolsCalled,
+    #[serde(rename = "conversation:tool-returned")]
+    ConversationToolReturned,
+    #[serde(rename = "conversation:run-ended")]
+    ConversationRunEnded,
+    #[serde(rename = "conversation:start-run")]
+    ConversationStartRun,
+    #[serde(rename = "conversation:start-run-ok")]
+    ConversationStartRunOk,
+    #[serde(rename = "conversation:start-run-failed")]
+    ConversationStartRunFailed,
+    #[serde(rename = "conversation:call-tools")]
+    ConversationCallTools,
+    #[serde(rename = "conversation:call-tools-ok")]
+    ConversationCallToolsOk,
+    #[serde(rename = "conversation:call-tools-failed")]
+    ConversationCallToolsFailed,
+    #[serde(rename = "conversation:return-tool")]
+    ConversationReturnTool,
+    #[serde(rename = "conversation:return-tool-ok")]
+    ConversationReturnToolOk,
+    #[serde(rename = "conversation:return-tool-failed")]
+    ConversationReturnToolFailed,
+    #[serde(rename = "conversation:end-run")]
+    ConversationEndRun,
+    #[serde(rename = "conversation:end-run-ok")]
+    ConversationEndRunOk,
+    #[serde(rename = "conversation:end-run-failed")]
+    ConversationEndRunFailed,
     #[serde(rename = "weave:applied")]
     WeaveApplied,
     #[serde(rename = "smelt:settled")]
@@ -26067,6 +27766,7 @@ impl UnscopedChannelName {
             UnscopedChannelName::YieldCloned => "yield:cloned",
             UnscopedChannelName::YieldUpdated => "yield:updated",
             UnscopedChannelName::YieldMoved => "yield:moved",
+            UnscopedChannelName::YieldTurnAdded => "yield:turn-added",
             UnscopedChannelName::YieldCreate => "yield:create",
             UnscopedChannelName::YieldClonePersist => "yield:clone-persist",
             UnscopedChannelName::YieldUpdate => "yield:update",
@@ -26086,6 +27786,10 @@ impl UnscopedChannelName {
             UnscopedChannelName::YieldCloneResourceFailed => "yield:clone-resource-failed",
             UnscopedChannelName::YieldCloneCreated => "yield:clone-created",
             UnscopedChannelName::YieldCloneCreateFailed => "yield:clone-create-failed",
+            UnscopedChannelName::YieldAddTurn => "yield:add-turn",
+            UnscopedChannelName::YieldAddTurnOk => "yield:add-turn-ok",
+            UnscopedChannelName::YieldAddTurnFailed => "yield:add-turn-failed",
+            UnscopedChannelName::MarkConversationNamed => "mark:conversation-named",
             UnscopedChannelName::MarkCreateRequest => "mark:create-request",
             UnscopedChannelName::MarkDelete => "mark:delete",
             UnscopedChannelName::MarkUpdateBody => "mark:update-body",
@@ -26105,6 +27809,9 @@ impl UnscopedChannelName {
             UnscopedChannelName::MarkUnarchiveFailed => "mark:unarchive-failed",
             UnscopedChannelName::MarkUpdateEntityTypesOk => "mark:update-entity-types-ok",
             UnscopedChannelName::MarkUpdateEntityTypesFailed => "mark:update-entity-types-failed",
+            UnscopedChannelName::MarkNameConversation => "mark:name-conversation",
+            UnscopedChannelName::MarkNameConversationOk => "mark:name-conversation-ok",
+            UnscopedChannelName::MarkNameConversationFailed => "mark:name-conversation-failed",
             UnscopedChannelName::MarkBodyUpdateFailed => "mark:body-update-failed",
             UnscopedChannelName::MarkRequested => "mark:requested",
             UnscopedChannelName::MarkSubmit => "mark:submit",
@@ -26189,6 +27896,9 @@ impl UnscopedChannelName {
             UnscopedChannelName::BrowseDirectoryRequested => "browse:directory-requested",
             UnscopedChannelName::BrowseDirectoryResult => "browse:directory-result",
             UnscopedChannelName::BrowseDirectoryFailed => "browse:directory-failed",
+            UnscopedChannelName::BrowseConversationsRequested => "browse:conversations-requested",
+            UnscopedChannelName::BrowseConversationsResult => "browse:conversations-result",
+            UnscopedChannelName::BrowseConversationsFailed => "browse:conversations-failed",
             UnscopedChannelName::BrowseClick => "browse:click",
             UnscopedChannelName::BrowseResourceOpen => "browse:resource-open",
             UnscopedChannelName::BrowseResourceViewed => "browse:resource-viewed",
@@ -26233,6 +27943,22 @@ impl UnscopedChannelName {
             UnscopedChannelName::JobClaimFailed => "job:claim-failed",
             UnscopedChannelName::JobCancelOk => "job:cancel-ok",
             UnscopedChannelName::JobCancelFailed => "job:cancel-failed",
+            UnscopedChannelName::ConversationRunStarted => "conversation:run-started",
+            UnscopedChannelName::ConversationToolsCalled => "conversation:tools-called",
+            UnscopedChannelName::ConversationToolReturned => "conversation:tool-returned",
+            UnscopedChannelName::ConversationRunEnded => "conversation:run-ended",
+            UnscopedChannelName::ConversationStartRun => "conversation:start-run",
+            UnscopedChannelName::ConversationStartRunOk => "conversation:start-run-ok",
+            UnscopedChannelName::ConversationStartRunFailed => "conversation:start-run-failed",
+            UnscopedChannelName::ConversationCallTools => "conversation:call-tools",
+            UnscopedChannelName::ConversationCallToolsOk => "conversation:call-tools-ok",
+            UnscopedChannelName::ConversationCallToolsFailed => "conversation:call-tools-failed",
+            UnscopedChannelName::ConversationReturnTool => "conversation:return-tool",
+            UnscopedChannelName::ConversationReturnToolOk => "conversation:return-tool-ok",
+            UnscopedChannelName::ConversationReturnToolFailed => "conversation:return-tool-failed",
+            UnscopedChannelName::ConversationEndRun => "conversation:end-run",
+            UnscopedChannelName::ConversationEndRunOk => "conversation:end-run-ok",
+            UnscopedChannelName::ConversationEndRunFailed => "conversation:end-run-failed",
             UnscopedChannelName::WeaveApplied => "weave:applied",
             UnscopedChannelName::SmeltSettled => "smelt:settled",
             UnscopedChannelName::WeaveRebuild => "weave:rebuild",
@@ -26800,6 +28526,8 @@ pub enum WeaverFoldedFollowsItem {
     Vocabulary,
     #[serde(rename = "principal")]
     Principal,
+    #[serde(rename = "conversation")]
+    Conversation,
 }
 
 impl WeaverFoldedFollowsItem {
@@ -26809,6 +28537,7 @@ impl WeaverFoldedFollowsItem {
             WeaverFoldedFollowsItem::Resource => "resource",
             WeaverFoldedFollowsItem::Vocabulary => "vocabulary",
             WeaverFoldedFollowsItem::Principal => "principal",
+            WeaverFoldedFollowsItem::Conversation => "conversation",
         }
     }
 }
@@ -26897,9 +28626,12 @@ pub struct WeaverHealthReconcileSummary {
     /// How many resources it checked.
     #[serde(rename = "resourcesChecked")]
     pub resources_checked: u64,
-    /// How many of them were divergent: the graph held them otherwise than the record.
+    /// How many conversations it checked.
+    #[serde(rename = "conversationsChecked")]
+    pub conversations_checked: u64,
+    /// How many of either were divergent: the graph held them otherwise than the record.
     pub divergent: u64,
-    /// How many divergent resources it rebuilt.
+    /// How many of the divergent it rebuilt.
     pub healed: u64,
     /// How many it did not heal, because the rebuild stopped at an event it could not apply.
     #[serde(rename = "healFailures")]
@@ -27518,6 +29250,51 @@ impl WorkloadStatusQueue {
         }
     }
 }
+
+/// Bus command to add a turn whose message is a resource the knowledge base already holds. A message that is not there yet is uploaded with its turn, at `PUT /conversations/{conversationId}/turns/{turnId}`.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct YieldAddTurnCommand {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: ConversationId,
+    #[serde(rename = "turnId")]
+    pub turn_id: TurnId,
+    /// The turn this one comes after. Absent for a turn that comes after none: the conversation's first, or a second beginning of it.
+    #[serde(rename = "priorTurnId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prior_turn_id: Option<TurnId>,
+    /// The resource that is the turn's message.
+    #[serde(rename = "resourceId")]
+    pub resource_id: ResourceId,
+    /// The run of a model that made the message. The turn ends it. Absent when no run did.
+    #[serde(rename = "runId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<RunId>,
+    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+}
+
+impl YieldAddTurnCommand {
+    /// The `YieldAddTurnCommand` that states these and nothing else.
+    pub fn new(conversation_id: ConversationId, turn_id: TurnId, resource_id: ResourceId) -> Self {
+        Self {
+            conversation_id,
+            turn_id,
+            prior_turn_id: None,
+            resource_id,
+            run_id: None,
+            _user_id: None,
+            instrument: None,
+        }
+    }
+}
+
+schema!(YieldAddTurnCommand);
+held!(YieldAddTurnCommand);
 
 /// Bus command to create a cloned resource from a clone token. The copy's bytes are a file of the working tree BEFORE this command is emitted, because bytes never travel over the bus — the command carries the storage coordinates, never content. A copy whose bytes are uploaded is made by the upload, which carries the token.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]

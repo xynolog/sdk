@@ -65,9 +65,10 @@ public class GatherNamespaceImpl internal constructor(private val links: Links, 
         links.future { resource(resourceId, options) }
 
     /**
-     * A page of the annotations elsewhere that refer to a resource, as
-     * `filters` state it, and the Librarian's own page where they state none:
-     * a live query. The answer's `total` counts them all.
+     * A page of the annotations elsewhere, and the conversations, that refer
+     * to a resource, as `filters` state it, and the Librarian's own page where
+     * they state none: a live query. The answer's `total` counts them all.
+     * With a `motivation` stated, only the annotations of it are among them.
      */
     @JvmExposeBoxed
     override fun referencedBy(resourceId: ResourceId, filters: ReferencedByFilters?): Cached<GetReferencedByResponse> {

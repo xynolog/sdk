@@ -25,7 +25,7 @@ instance Held ClientRefresh where heldAs _ = Component "ClientRefresh"
 
 data ClientRefreshQueriesItem = ClientRefreshQueriesItemAsks ClientRefreshQueriesItemAsks | ClientRefreshQueriesItemReads ClientRefreshQueriesItemReads deriving (Eq, Show)
 
-instance FromJSON ClientRefreshQueriesItem where parseJSON = \value -> readMember "ClientRefreshQueriesItem" [([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "asks", "value", "docs"], signatureAllowed = Just ["name", "per", "asks", "persisted", "value", "docs"], signatureFixed = [("per", [String "resource", String "annotation", String "filters", String "resource-filters"]), ("persisted", [Bool True])], signatureShape = Nothing, signatureValues = Nothing}], ClientRefreshQueriesItemAsks <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "reads", "value", "docs"], signatureAllowed = Just ["name", "per", "reads", "persisted", "value", "docs"], signatureFixed = [("per", [String "resource", String "annotation", String "filters", String "resource-filters"]), ("persisted", [Bool True])], signatureShape = Nothing, signatureValues = Nothing}], ClientRefreshQueriesItemReads <$> parseJSON value)] value
+instance FromJSON ClientRefreshQueriesItem where parseJSON = \value -> readMember "ClientRefreshQueriesItem" [([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "asks", "value", "docs"], signatureAllowed = Just ["name", "per", "asks", "persisted", "value", "docs"], signatureFixed = [("per", [String "resource", String "annotation", String "filters", String "resource-filters", String "conversation", String "conversation-run"]), ("persisted", [Bool True])], signatureShape = Nothing, signatureValues = Nothing}], ClientRefreshQueriesItemAsks <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "reads", "value", "docs"], signatureAllowed = Just ["name", "per", "reads", "persisted", "value", "docs"], signatureFixed = [("per", [String "resource", String "annotation", String "filters", String "resource-filters", String "conversation", String "conversation-run"]), ("persisted", [Bool True])], signatureShape = Nothing, signatureValues = Nothing}], ClientRefreshQueriesItemReads <$> parseJSON value)] value
 
 instance ToJSON ClientRefreshQueriesItem where
   toJSON (ClientRefreshQueriesItemAsks value) = toJSON value
@@ -45,21 +45,25 @@ instance FromJSON ClientRefreshQueriesItemAsks where parseJSON = withObject "Cli
 
 instance ToJSON ClientRefreshQueriesItemAsks where toJSON value = Object (KM.fromList (concat [[("name", toJSON (clientRefreshQueriesItemAsksName value))], optionalPair "per" (clientRefreshQueriesItemAsksPer value), [("asks", toJSON (clientRefreshQueriesItemAsksAsks value))], optionalPair "persisted" (clientRefreshQueriesItemAsksPersisted value), [("value", toJSON (clientRefreshQueriesItemAsksValue value))], [("docs", toJSON (clientRefreshQueriesItemAsksDocs value))]]))
 
-data ClientRefreshQueriesItemAsksPer = ClientRefreshQueriesItemAsksPerResource | ClientRefreshQueriesItemAsksPerAnnotation | ClientRefreshQueriesItemAsksPerFilters | ClientRefreshQueriesItemAsksPerResourceFilters deriving (Eq, Show)
+data ClientRefreshQueriesItemAsksPer = ClientRefreshQueriesItemAsksPerResource | ClientRefreshQueriesItemAsksPerAnnotation | ClientRefreshQueriesItemAsksPerFilters | ClientRefreshQueriesItemAsksPerResourceFilters | ClientRefreshQueriesItemAsksPerConversation | ClientRefreshQueriesItemAsksPerConversationRun deriving (Eq, Show)
 
-instance FromJSON ClientRefreshQueriesItemAsksPer where parseJSON = \value -> if value == String "resource" then pure ClientRefreshQueriesItemAsksPerResource else if value == String "annotation" then pure ClientRefreshQueriesItemAsksPerAnnotation else if value == String "filters" then pure ClientRefreshQueriesItemAsksPerFilters else if value == String "resource-filters" then pure ClientRefreshQueriesItemAsksPerResourceFilters else fail "unknown enumeration member"
+instance FromJSON ClientRefreshQueriesItemAsksPer where parseJSON = \value -> if value == String "resource" then pure ClientRefreshQueriesItemAsksPerResource else if value == String "annotation" then pure ClientRefreshQueriesItemAsksPerAnnotation else if value == String "filters" then pure ClientRefreshQueriesItemAsksPerFilters else if value == String "resource-filters" then pure ClientRefreshQueriesItemAsksPerResourceFilters else if value == String "conversation" then pure ClientRefreshQueriesItemAsksPerConversation else if value == String "conversation-run" then pure ClientRefreshQueriesItemAsksPerConversationRun else fail "unknown enumeration member"
 
 instance ToJSON ClientRefreshQueriesItemAsksPer where
   toJSON ClientRefreshQueriesItemAsksPerResource = String "resource"
   toJSON ClientRefreshQueriesItemAsksPerAnnotation = String "annotation"
   toJSON ClientRefreshQueriesItemAsksPerFilters = String "filters"
   toJSON ClientRefreshQueriesItemAsksPerResourceFilters = String "resource-filters"
+  toJSON ClientRefreshQueriesItemAsksPerConversation = String "conversation"
+  toJSON ClientRefreshQueriesItemAsksPerConversationRun = String "conversation-run"
 
 clientRefreshQueriesItemAsksPerText :: ClientRefreshQueriesItemAsksPer -> Text
 clientRefreshQueriesItemAsksPerText ClientRefreshQueriesItemAsksPerResource = "resource"
 clientRefreshQueriesItemAsksPerText ClientRefreshQueriesItemAsksPerAnnotation = "annotation"
 clientRefreshQueriesItemAsksPerText ClientRefreshQueriesItemAsksPerFilters = "filters"
 clientRefreshQueriesItemAsksPerText ClientRefreshQueriesItemAsksPerResourceFilters = "resource-filters"
+clientRefreshQueriesItemAsksPerText ClientRefreshQueriesItemAsksPerConversation = "conversation"
+clientRefreshQueriesItemAsksPerText ClientRefreshQueriesItemAsksPerConversationRun = "conversation-run"
 
 data ClientRefreshQueriesItemAsksPersisted = ClientRefreshQueriesItemAsksPersistedTrue deriving (Eq, Show)
 
@@ -90,21 +94,25 @@ instance FromJSON ClientRefreshQueriesItemReads where parseJSON = withObject "Cl
 
 instance ToJSON ClientRefreshQueriesItemReads where toJSON value = Object (KM.fromList (concat [[("name", toJSON (clientRefreshQueriesItemReadsName value))], optionalPair "per" (clientRefreshQueriesItemReadsPer value), [("reads", toJSON (clientRefreshQueriesItemReadsReads value))], optionalPair "persisted" (clientRefreshQueriesItemReadsPersisted value), [("value", toJSON (clientRefreshQueriesItemReadsValue value))], [("docs", toJSON (clientRefreshQueriesItemReadsDocs value))]]))
 
-data ClientRefreshQueriesItemReadsPer = ClientRefreshQueriesItemReadsPerResource | ClientRefreshQueriesItemReadsPerAnnotation | ClientRefreshQueriesItemReadsPerFilters | ClientRefreshQueriesItemReadsPerResourceFilters deriving (Eq, Show)
+data ClientRefreshQueriesItemReadsPer = ClientRefreshQueriesItemReadsPerResource | ClientRefreshQueriesItemReadsPerAnnotation | ClientRefreshQueriesItemReadsPerFilters | ClientRefreshQueriesItemReadsPerResourceFilters | ClientRefreshQueriesItemReadsPerConversation | ClientRefreshQueriesItemReadsPerConversationRun deriving (Eq, Show)
 
-instance FromJSON ClientRefreshQueriesItemReadsPer where parseJSON = \value -> if value == String "resource" then pure ClientRefreshQueriesItemReadsPerResource else if value == String "annotation" then pure ClientRefreshQueriesItemReadsPerAnnotation else if value == String "filters" then pure ClientRefreshQueriesItemReadsPerFilters else if value == String "resource-filters" then pure ClientRefreshQueriesItemReadsPerResourceFilters else fail "unknown enumeration member"
+instance FromJSON ClientRefreshQueriesItemReadsPer where parseJSON = \value -> if value == String "resource" then pure ClientRefreshQueriesItemReadsPerResource else if value == String "annotation" then pure ClientRefreshQueriesItemReadsPerAnnotation else if value == String "filters" then pure ClientRefreshQueriesItemReadsPerFilters else if value == String "resource-filters" then pure ClientRefreshQueriesItemReadsPerResourceFilters else if value == String "conversation" then pure ClientRefreshQueriesItemReadsPerConversation else if value == String "conversation-run" then pure ClientRefreshQueriesItemReadsPerConversationRun else fail "unknown enumeration member"
 
 instance ToJSON ClientRefreshQueriesItemReadsPer where
   toJSON ClientRefreshQueriesItemReadsPerResource = String "resource"
   toJSON ClientRefreshQueriesItemReadsPerAnnotation = String "annotation"
   toJSON ClientRefreshQueriesItemReadsPerFilters = String "filters"
   toJSON ClientRefreshQueriesItemReadsPerResourceFilters = String "resource-filters"
+  toJSON ClientRefreshQueriesItemReadsPerConversation = String "conversation"
+  toJSON ClientRefreshQueriesItemReadsPerConversationRun = String "conversation-run"
 
 clientRefreshQueriesItemReadsPerText :: ClientRefreshQueriesItemReadsPer -> Text
 clientRefreshQueriesItemReadsPerText ClientRefreshQueriesItemReadsPerResource = "resource"
 clientRefreshQueriesItemReadsPerText ClientRefreshQueriesItemReadsPerAnnotation = "annotation"
 clientRefreshQueriesItemReadsPerText ClientRefreshQueriesItemReadsPerFilters = "filters"
 clientRefreshQueriesItemReadsPerText ClientRefreshQueriesItemReadsPerResourceFilters = "resource-filters"
+clientRefreshQueriesItemReadsPerText ClientRefreshQueriesItemReadsPerConversation = "conversation"
+clientRefreshQueriesItemReadsPerText ClientRefreshQueriesItemReadsPerConversationRun = "conversation-run"
 
 data ClientRefreshQueriesItemReadsPersisted = ClientRefreshQueriesItemReadsPersistedTrue deriving (Eq, Show)
 
@@ -148,13 +156,15 @@ instance ToJSON ClientRefreshRefreshItemOn where toJSON value = Object (KM.fromL
 
 data ClientRefreshRefreshItemOnNames = ClientRefreshRefreshItemOnNames
   { clientRefreshRefreshItemOnNamesResource :: Maybe Text,
-    clientRefreshRefreshItemOnNamesAnnotation :: Maybe Text
+    clientRefreshRefreshItemOnNamesAnnotation :: Maybe Text,
+    clientRefreshRefreshItemOnNamesConversation :: Maybe Text,
+    clientRefreshRefreshItemOnNamesRun :: Maybe Text
   }
   deriving (Eq, Show)
 
-instance FromJSON ClientRefreshRefreshItemOnNames where parseJSON = withObject "ClientRefreshRefreshItemOnNames" (\fields -> ClientRefreshRefreshItemOnNames <$> optional fields "resource" <*> optional fields "annotation")
+instance FromJSON ClientRefreshRefreshItemOnNames where parseJSON = withObject "ClientRefreshRefreshItemOnNames" (\fields -> ClientRefreshRefreshItemOnNames <$> optional fields "resource" <*> optional fields "annotation" <*> optional fields "conversation" <*> optional fields "run")
 
-instance ToJSON ClientRefreshRefreshItemOnNames where toJSON value = Object (KM.fromList (concat [optionalPair "resource" (clientRefreshRefreshItemOnNamesResource value), optionalPair "annotation" (clientRefreshRefreshItemOnNamesAnnotation value)]))
+instance ToJSON ClientRefreshRefreshItemOnNames where toJSON value = Object (KM.fromList (concat [optionalPair "resource" (clientRefreshRefreshItemOnNamesResource value), optionalPair "annotation" (clientRefreshRefreshItemOnNamesAnnotation value), optionalPair "conversation" (clientRefreshRefreshItemOnNamesConversation value), optionalPair "run" (clientRefreshRefreshItemOnNamesRun value)]))
 
 data ClientRefreshRefreshItemOnReach = ClientRefreshRefreshItemOnReachSubject | ClientRefreshRefreshItemOnReachHeld deriving (Eq, Show)
 

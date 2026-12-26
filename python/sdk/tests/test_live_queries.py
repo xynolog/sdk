@@ -16,9 +16,11 @@ from aio import pass_time, run, run_still, soon, turns
 from json_values import JsonObject
 from kb import (
     ANNOTATION,
+    CONVERSATION,
     LIMITS,
     OTHER,
     RESOURCE,
+    RUN,
     SilentContent,
     annotation,
     answer,
@@ -97,9 +99,12 @@ def test_watching_a_query_of_a_resource_holds_its_scope_from_before_it_asks_unti
                     assert (transport.holds(OTHER), transport.scopes) == (1, [OTHER])
                 assert transport.scopes == []
 
-            # A query of the knowledge base holds no scope, and neither does a read of any query.
+            # A query of the knowledge base or of a conversation holds no scope, and neither does a read of any query.
             async with (
                 client.browse.resources(),
+                client.browse.conversations(),
+                client.browse.conversation(CONVERSATION),
+                client.browse.conversation_run(CONVERSATION, RUN),
                 client.match.resources("text"),
                 client.browse.entity_types(),
                 client.browse.tag_schemas(),
@@ -187,6 +192,7 @@ def test_a_resources_annotations_are_the_list_and_a_list_or_a_search_is_one_quer
                     client.browse.resources(archived=True),
                     client.browse.resources(entity_type="Person"),
                     client.browse.resources(limit=5),
+                    client.browse.resources(made_for_conversation=False),
                 ):
                     await held.enter_async_context(query)
                 await turns(20)
@@ -197,13 +203,28 @@ def test_a_resources_annotations_are_the_list_and_a_list_or_a_search_is_one_quer
                 assert {"archived": True} in asked
                 assert {"entityType": "Person"} in asked
                 assert {"limit": 5} in asked
-                assert len(asked) == 5
+                assert {"madeForConversation": False} in asked
+                assert len(asked) == 6
 
             before = len(asked_for(transport, "match:resources-requested"))
             async with client.match.resources("a"), client.match.resources("a"), client.match.resources("b", archived=False):
                 await turns(20)
             searched = [frame.payload for frame in asked_for(transport, "match:resources-requested")[before:]]
             assert searched == [{"search": "a"}, {"search": "b", "archived": False}]
+
+            async with (
+                client.browse.conversations(conversation_ids=[CONVERSATION]),
+                client.browse.conversations(conversation_ids=[CONVERSATION]),
+                client.browse.conversations(conversation_ids=[]),
+                client.browse.conversations(limit=5),
+            ):
+                await turns(20)
+            # A list of no conversations is not the list of every one.
+            assert [frame.payload for frame in asked_for(transport, "browse:conversations-requested")] == [
+                {"conversationIds": [CONVERSATION]},
+                {"conversationIds": []},
+                {"limit": 5},
+            ]
 
     run(scenario())
 
@@ -314,6 +335,9 @@ def test_a_client_keeps_its_small_queries_and_the_next_client_shows_them_at_once
                 client.browse.tag_schemas().fresh(),
                 client.browse.events(RESOURCE).fresh(),
                 client.gather.referenced_by(RESOURCE).fresh(),
+                client.browse.conversations().fresh(),
+                client.browse.conversation(CONVERSATION).fresh(),
+                client.browse.conversation_run(CONVERSATION, RUN).fresh(),
                 client.browse.resources().fresh(),
                 client.match.resources("text").fresh(),
                 client.browse.engines().fresh(),
@@ -331,7 +355,7 @@ def test_a_client_keeps_its_small_queries_and_the_next_client_shows_them_at_once
             assert settled(client)
 
         # The kept queries, each a document under its name for the knowledge base and the person;
-        # a list, a search and a history are not kept: nothing else was written.
+        # a list, a search, a history and a conversation are not kept: nothing else was written.
         documents = {name: kept(name) for name in KEPT_QUERIES}
         assert all(document is not None and document["version"] == 1 for document in documents.values())
         assert written == {cache_key("kb", ALICE, name) for name in KEPT_QUERIES}
@@ -433,6 +457,9 @@ def test_a_client_is_settled_unless_a_query_it_keeps_is_being_fetched_or_is_owed
             "annotation": client.browse.annotation(RESOURCE, ANNOTATION),
             "events": client.browse.events(RESOURCE),
             "referencedBy": client.gather.referenced_by(RESOURCE),
+            "conversations": client.browse.conversations(),
+            "conversation": client.browse.conversation(CONVERSATION),
+            "conversationRun": client.browse.conversation_run(CONVERSATION, RUN),
             "resources": client.browse.resources(),
             "matchedResources": client.match.resources("text"),
             "entityTypes": client.browse.entity_types(),

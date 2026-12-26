@@ -23,9 +23,21 @@ const (
 	// The recorded history of a resource.
 	CacheQueryEvents CacheQuery = "events"
 
-	// A page of the annotations elsewhere that refer to a resource, one per
-	// resource and set of filters asked for.
+	// A page of what elsewhere refers to a resource, annotations and
+	// conversations, one per resource and set of filters asked for.
 	CacheQueryReferencedBy CacheQuery = "referencedBy"
+
+	// A list of the knowledge base's conversations, one per set of filters asked
+	// for.
+	CacheQueryConversations CacheQuery = "conversations"
+
+	// A conversation: its turns, and the runs over it with how each stands.
+	CacheQueryConversation CacheQuery = "conversation"
+
+	// A run of a model over a conversation, with each tool it called. No event
+	// says that it called one: whoever is running it knows, and the run is asked
+	// for again when it ends.
+	CacheQueryConversationRun CacheQuery = "conversationRun"
 
 	// A list of resources, one per set of filters asked for. It is a query's
 	// answer, kept fresh by what every client hears and by the events of the
@@ -52,7 +64,7 @@ const (
 )
 
 // CacheQueries is every live query, in the table's order.
-var CacheQueries = []CacheQuery{CacheQueryResource, CacheQueryAnnotations, CacheQueryAnnotation, CacheQueryEvents, CacheQueryReferencedBy, CacheQueryResources, CacheQueryMatchedResources, CacheQueryEntityTypes, CacheQueryTagSchemas, CacheQueryEngines}
+var CacheQueries = []CacheQuery{CacheQueryResource, CacheQueryAnnotations, CacheQueryAnnotation, CacheQueryEvents, CacheQueryReferencedBy, CacheQueryConversations, CacheQueryConversation, CacheQueryConversationRun, CacheQueryResources, CacheQueryMatchedResources, CacheQueryEntityTypes, CacheQueryTagSchemas, CacheQueryEngines}
 
 // PersistedCacheQueries is every live query a client keeps in its storage,
 // in the table's order: each under its name (CacheKey).
@@ -66,6 +78,9 @@ type (
 	annotationValue       = api.Annotation
 	eventsValue           = []api.AttributedEvent
 	referencedByValue     = api.GetReferencedByResponse
+	conversationsValue    = api.ListConversationsResponse
+	conversationValue     = api.Conversation
+	conversationRunValue  = api.ConversationRunDetail
 	resourcesValue        = api.ListResourcesResponse
 	matchedResourcesValue = api.MatchResourcesResponse
 	entityTypesValue      = []string
@@ -92,13 +107,17 @@ const (
 	CacheRefreshYieldMoved                 CacheRefreshTrigger = "yield:moved"
 	CacheRefreshYieldRepresentationAdded   CacheRefreshTrigger = "yield:representation-added"
 	CacheRefreshYieldRepresentationRemoved CacheRefreshTrigger = "yield:representation-removed"
+	CacheRefreshYieldTurnAdded             CacheRefreshTrigger = "yield:turn-added"
+	CacheRefreshMarkConversationNamed      CacheRefreshTrigger = "mark:conversation-named"
+	CacheRefreshConversationRunStarted     CacheRefreshTrigger = "conversation:run-started"
+	CacheRefreshConversationRunEnded       CacheRefreshTrigger = "conversation:run-ended"
 	CacheRefreshFrameEntityTypeAdded       CacheRefreshTrigger = "frame:entity-type-added"
 	CacheRefreshFrameTagSchemaAdded        CacheRefreshTrigger = "frame:tag-schema-added"
 )
 
 // CacheRefreshChannels is each trigger of the table that is a channel of the
 // bus, in the table's order.
-var CacheRefreshChannels = []CacheRefreshTrigger{CacheRefreshBusResumeGap, CacheRefreshMarkAdded, CacheRefreshMarkRemoved, CacheRefreshMarkDeleteOk, CacheRefreshMarkBodyUpdated, CacheRefreshMarkEntityTagAdded, CacheRefreshMarkEntityTagRemoved, CacheRefreshMarkArchived, CacheRefreshMarkUnarchived, CacheRefreshYieldCreated, CacheRefreshYieldUpdated, CacheRefreshYieldCloned, CacheRefreshYieldMoved, CacheRefreshYieldRepresentationAdded, CacheRefreshYieldRepresentationRemoved, CacheRefreshFrameEntityTypeAdded, CacheRefreshFrameTagSchemaAdded}
+var CacheRefreshChannels = []CacheRefreshTrigger{CacheRefreshBusResumeGap, CacheRefreshMarkAdded, CacheRefreshMarkRemoved, CacheRefreshMarkDeleteOk, CacheRefreshMarkBodyUpdated, CacheRefreshMarkEntityTagAdded, CacheRefreshMarkEntityTagRemoved, CacheRefreshMarkArchived, CacheRefreshMarkUnarchived, CacheRefreshYieldCreated, CacheRefreshYieldUpdated, CacheRefreshYieldCloned, CacheRefreshYieldMoved, CacheRefreshYieldRepresentationAdded, CacheRefreshYieldRepresentationRemoved, CacheRefreshYieldTurnAdded, CacheRefreshMarkConversationNamed, CacheRefreshConversationRunStarted, CacheRefreshConversationRunEnded, CacheRefreshFrameEntityTypeAdded, CacheRefreshFrameTagSchemaAdded}
 
 // CacheRefreshTable is each trigger's rows.
 var CacheRefreshTable = map[CacheRefreshTrigger][]CacheRefresh{
@@ -108,7 +127,7 @@ var CacheRefreshTable = map[CacheRefreshTrigger][]CacheRefresh{
 	// own scope feeds needs nothing here: its events are replayed from where the
 	// client left off, or `bus:resume-gap` says they could not be.
 	CacheRefreshReopened: {
-		{Reach: CacheRefreshReachHeld, Refetches: []CacheQuery{CacheQueryResources, CacheQueryMatchedResources, CacheQueryResource, CacheQueryEntityTypes, CacheQueryTagSchemas, CacheQueryEngines}},
+		{Reach: CacheRefreshReachHeld, Refetches: []CacheQuery{CacheQueryResources, CacheQueryMatchedResources, CacheQueryResource, CacheQueryConversations, CacheQueryConversation, CacheQueryConversationRun, CacheQueryEntityTypes, CacheQueryTagSchemas, CacheQueryEngines}},
 	},
 
 	// A frame on a channel of this table that its reading refuses, or one a
@@ -116,7 +135,7 @@ var CacheRefreshTable = map[CacheRefreshTrigger][]CacheRefresh{
 	// something changed and nothing says what, so every key held is asked for
 	// again, as after a gap.
 	CacheRefreshUnreadable: {
-		{Reach: CacheRefreshReachHeld, Refetches: []CacheQuery{CacheQueryResource, CacheQueryAnnotations, CacheQueryAnnotation, CacheQueryEvents, CacheQueryReferencedBy, CacheQueryResources, CacheQueryMatchedResources, CacheQueryEntityTypes, CacheQueryTagSchemas, CacheQueryEngines}},
+		{Reach: CacheRefreshReachHeld, Refetches: []CacheQuery{CacheQueryResource, CacheQueryAnnotations, CacheQueryAnnotation, CacheQueryEvents, CacheQueryReferencedBy, CacheQueryConversations, CacheQueryConversation, CacheQueryConversationRun, CacheQueryResources, CacheQueryMatchedResources, CacheQueryEntityTypes, CacheQueryTagSchemas, CacheQueryEngines}},
 	},
 
 	// The gateway could not replay what a scope missed: everything held of that
@@ -200,6 +219,28 @@ var CacheRefreshTable = map[CacheRefreshTrigger][]CacheRefresh{
 		{Reach: CacheRefreshReachSubject, Names: CacheRefreshNames{Resource: CacheRefreshWay{"resourceId"}}, Refetches: []CacheQuery{CacheQueryResource, CacheQueryResources, CacheQueryMatchedResources}},
 	},
 
+	// A turn joined the conversation, which may be its first. It ends the run
+	// that made it, when one did.
+	CacheRefreshYieldTurnAdded: {
+		{Reach: CacheRefreshReachSubject, Names: CacheRefreshNames{Conversation: CacheRefreshWay{"payload", "conversationId"}, Run: CacheRefreshWay{"payload", "runId"}}, Refetches: []CacheQuery{CacheQueryConversations, CacheQueryConversation, CacheQueryConversationRun}},
+	},
+
+	// The conversation was named.
+	CacheRefreshMarkConversationNamed: {
+		{Reach: CacheRefreshReachSubject, Names: CacheRefreshNames{Conversation: CacheRefreshWay{"payload", "conversationId"}}, Refetches: []CacheQuery{CacheQueryConversations, CacheQueryConversation}},
+	},
+
+	// A model is being given the conversation to answer. A list of conversations
+	// says nothing of runs.
+	CacheRefreshConversationRunStarted: {
+		{Reach: CacheRefreshReachSubject, Names: CacheRefreshNames{Conversation: CacheRefreshWay{"payload", "conversationId"}, Run: CacheRefreshWay{"payload", "runId"}}, Refetches: []CacheQuery{CacheQueryConversation, CacheQueryConversationRun}},
+	},
+
+	// A run ended with no answer.
+	CacheRefreshConversationRunEnded: {
+		{Reach: CacheRefreshReachSubject, Names: CacheRefreshNames{Conversation: CacheRefreshWay{"payload", "conversationId"}, Run: CacheRefreshWay{"payload", "runId"}}, Refetches: []CacheQuery{CacheQueryConversation, CacheQueryConversationRun}},
+	},
+
 	// An entity type was added to the knowledge base.
 	CacheRefreshFrameEntityTypeAdded: {
 		{Reach: CacheRefreshReachSubject, Refetches: []CacheQuery{CacheQueryEntityTypes}},
@@ -229,6 +270,10 @@ var cacheRefreshReadings = map[CacheRefreshTrigger]func(Frame) bool{
 	CacheRefreshYieldMoved:                 readingOf(bus.YieldMoved),
 	CacheRefreshYieldRepresentationAdded:   scopedReadingOf(bus.YieldRepresentationAdded),
 	CacheRefreshYieldRepresentationRemoved: scopedReadingOf(bus.YieldRepresentationRemoved),
+	CacheRefreshYieldTurnAdded:             readingOf(bus.YieldTurnAdded),
+	CacheRefreshMarkConversationNamed:      readingOf(bus.MarkConversationNamed),
+	CacheRefreshConversationRunStarted:     readingOf(bus.ConversationRunStarted),
+	CacheRefreshConversationRunEnded:       readingOf(bus.ConversationRunEnded),
 	CacheRefreshFrameEntityTypeAdded:       readingOf(bus.FrameEntityTypeAdded),
 	CacheRefreshFrameTagSchemaAdded:        readingOf(bus.FrameTagSchemaAdded),
 }
@@ -241,6 +286,9 @@ type cacheActs interface {
 	refetchAnnotation(reach CacheRefreshReach, subject cacheSubject)
 	refetchEvents(reach CacheRefreshReach, subject cacheSubject)
 	refetchReferencedBy(reach CacheRefreshReach, subject cacheSubject)
+	refetchConversations(reach CacheRefreshReach, subject cacheSubject)
+	refetchConversation(reach CacheRefreshReach, subject cacheSubject)
+	refetchConversationRun(reach CacheRefreshReach, subject cacheSubject)
 	refetchResources(reach CacheRefreshReach, subject cacheSubject)
 	refetchMatchedResources(reach CacheRefreshReach, subject cacheSubject)
 	refetchEntityTypes(reach CacheRefreshReach, subject cacheSubject)
@@ -280,6 +328,12 @@ func applyRefresh(acts cacheActs, row CacheRefresh, subject cacheSubject) {
 			acts.refetchEvents(row.Reach, subject)
 		case CacheQueryReferencedBy:
 			acts.refetchReferencedBy(row.Reach, subject)
+		case CacheQueryConversations:
+			acts.refetchConversations(row.Reach, subject)
+		case CacheQueryConversation:
+			acts.refetchConversation(row.Reach, subject)
+		case CacheQueryConversationRun:
+			acts.refetchConversationRun(row.Reach, subject)
 		case CacheQueryResources:
 			acts.refetchResources(row.Reach, subject)
 		case CacheQueryMatchedResources:

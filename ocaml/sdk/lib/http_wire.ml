@@ -209,7 +209,7 @@ let exchange t ~auth ?timeout_ms ?(query = []) ?(headers = [])
     | `Answered (Ok value) -> value
     | `Expired when jitter && left > 1 -> retry 0.
     | `Expired -> fail t ~message:unanswered Error_codes.Transport.Unavailable
-    | `Lost when left > 1 -> retry 0.
+    | `Lost when left > 1 && Retry.repeatable ~meth ~keyed -> retry 0.
     | `Lost -> fail t ~message:unreachable Error_codes.Transport.Unavailable
     | `Source_failed (how, cause) -> fail_with t (source_failure how cause)
     | `Answered (Error (status, headers, detail)) ->
@@ -398,13 +398,27 @@ let check_user_once t token =
 let protected_resource_metadata t =
   json_get t ~auth:false Gateway_http.get_protected_resource_metadata
 
-let on_resource (meth, path) resource =
-  let id = Identifiers.Resource_id.to_string resource in
-  let at = String.index path '{' in
-  let last = String.index_from path at '}' in
-  ( meth,
-    String.sub path 0 at ^ id
-    ^ String.sub path (last + 1) (String.length path - last - 1) )
+(* [route] with each of its path's parameters given the id [ids] names it. *)
+let filled (meth, path) ids =
+  let segment text =
+    if String.starts_with ~prefix:"{" text then
+      List.assoc (String.sub text 1 (String.length text - 2)) ids
+    else text
+  in
+  (meth, String.concat "/" (List.map segment (String.split_on_char '/' path)))
+
+let of_resource resource =
+  [ ("id", Identifiers.Resource_id.to_string resource) ]
+
+let of_conversation conversation =
+  [ ("conversationId", Identifiers.Conversation_id.to_string conversation) ]
+
+let of_turn conversation turn =
+  of_conversation conversation
+  @ [ ("turnId", Identifiers.Turn_id.to_string turn) ]
+
+let of_run conversation run =
+  of_conversation conversation @ [ ("runId", Identifiers.Run_id.to_string run) ]
 
 let resource_attrs resource =
   [
@@ -423,6 +437,9 @@ let content_line op ?trace payload =
 let named resource =
   ("resourceId", `String (Identifiers.Resource_id.to_string resource))
 
+(* A path's [ids] as a bus log line states them. *)
+let stated ids = List.map (fun (name, id) -> (name, `String id)) ids
+
 (* A read's bus log line names the resource and, beside it, which read it is
    ([asked]), when it is other than the resource's content whole, and the
    [checksum] of the representation it asks for, when it names one. *)
@@ -439,7 +456,7 @@ let read_line ?trace ?checksum resource asked =
 let resource_json t row asked path resource =
   traced t row (resource_attrs resource) (fun trace ->
       read_line ?trace resource (Some asked);
-      json_get t ~headers:(sent_in trace) (on_resource path resource))
+      json_get t ~headers:(sent_in trace) (filled path (of_resource resource)))
 
 let graph t =
   resource_json t Telemetry_facts.content_get_graph "graph"
@@ -452,6 +469,20 @@ let annotations t =
 let anchored_text t =
   resource_json t Telemetry_facts.content_get_anchored_text "anchoredText"
     Gateway_http.get_resource_anchored_text
+
+(* A read of a conversation, or of a run over one, has no span of its own: it
+   is sent, and its bus log line written, in the ambient one's trace. *)
+let conversation_json t route ids =
+  let trace = Traced.ambient () in
+  content_line Service_telemetry_log_lines.Get ?trace (fun () ->
+      `Assoc (stated ids));
+  json_get t ~headers:(sent_in trace) (filled route ids)
+
+let conversation t id =
+  conversation_json t Gateway_http.get_conversation (of_conversation id)
+
+let conversation_run t id run =
+  conversation_json t Gateway_http.get_conversation_run (of_run id run)
 
 let media_token t resource =
   let body = Yojson.Safe.to_string (`Assoc [ named resource ]) in
@@ -479,7 +510,7 @@ let with_content t ?(streaming = true) ?checksum resource consume =
                 checksum))
         ~headers:(sent_in trace) ~timeout_ms:t.timing.http_request_timeout_ms
         ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms
-        (on_resource Gateway_http.get_resource_representation resource)
+        (filled Gateway_http.get_resource_representation (of_resource resource))
         (fun headers stream ->
           let content_type =
             Option.value
@@ -491,6 +522,42 @@ let with_content t ?(streaming = true) ?checksum resource consume =
 (* A part of an upload's form, or a stretch of the body that carries it: text,
    or a file's bytes. *)
 type 'file part = Text of string | File of 'file
+
+(* A file as its part carries it: the name and the media type the part's header
+   states, and its bytes. *)
+type 'bytes attached = {
+  filename : string;
+  media_type : string;
+  bytes : 'bytes;
+}
+
+(* A file of a resource. Its part states only that it is a file, under one name
+   and one media type for all: the form's texts say where each goes and its
+   format. *)
+let unnamed bytes =
+  File { filename = "upload"; media_type = "application/octet-stream"; bytes }
+
+(* [name] as a part's header quotes it: what would end the value, or the line,
+   is escaped. *)
+let quoted name =
+  String.to_seq name
+  |> Seq.map (function
+    | '\\' -> "\\\\"
+    | '"' -> "\\\""
+    | '\r' -> "%0D"
+    | '\n' -> "%0A"
+    | character -> String.make 1 character)
+  |> List.of_seq |> String.concat ""
+
+(* A file whose part states its name and its media type. One whose media type
+   holds a line break is refused: the rest of it would head the part as a line
+   of its own. *)
+let attached t ~filename ~media_type bytes =
+  if String.exists (fun c -> c = '\r' || c = '\n') media_type then
+    fail t
+      ~message:(Printf.sprintf "The format %S holds a line break" media_type)
+      Error_codes.Transport.Error
+  else File { filename = quoted filename; media_type; bytes }
 
 let texts fields =
   List.filter_map
@@ -581,10 +648,10 @@ let[@warning "+9"] resource_parts
       (clone_token, clone_token_);
       (archive_original, Option.map string_of_bool archive_original_);
     ]
-  @ (file, File file_)
+  @ (file, unnamed file_)
     :: List.map
          (fun (added : Records.Put_representation_request.t) ->
-           (representation, File added.file))
+           (representation, unnamed added.file))
          further
 
 (* Each member of an upload of a file added to a resource, as
@@ -611,12 +678,49 @@ let[@warning "+9"] representation_parts
       (language, language_);
       (instrument, instrument_);
     ]
-  @ [ (file, File added.file) ]
+  @ [ (file, unnamed added.file) ]
+
+(* Each member of an upload of a message, in the form's order. The record is
+   taken whole, as [resource_parts] takes its own. *)
+let[@warning "+9"] message_parts t
+    ({
+       name = name_;
+       file = file_;
+       format = format_;
+       prior_turn_id = prior_turn_id_;
+       run_id = run_id_;
+       instrument = instrument_;
+     } :
+      Records.Put_message_request.t) =
+  let open Gateway_http.Message_upload_field in
+  texts [ (name, Some name_) ]
+  @ (file, attached t ~filename:name_ ~media_type:format_ file_)
+    :: texts
+         [
+           (format, Some format_);
+           ( prior_turn_id,
+             Option.map Identifiers.Turn_id.to_string prior_turn_id_ );
+           (run_id, Option.map Identifiers.Run_id.to_string run_id_);
+           (instrument, instrument_text instrument_);
+         ]
+
+(* Each member of an upload of a text a model is given, in the form's order.
+   The upload names no file, so its part is named by which text it is. The
+   record is taken whole, as [resource_parts] takes its own. *)
+let[@warning "+9"] given_text_parts t
+    ({ made_as = made_as_; file = file_ } : Records.Put_given_text_request.t) =
+  let word = Enums.Given_text_kind.to_string made_as_ in
+  let open Gateway_http.Given_text_upload_field in
+  texts [ (made_as, Some word) ]
+  @ [
+      ( file,
+        attached t ~filename:word
+          ~media_type:(Gateway_http.given_text_format made_as_)
+          file_ );
+    ]
 
 (* The multipart body of a form's [parts], each file between the texts around
-   it. A file's part states only that it is a file, under one name and one media
-   type for all: the form's texts say where each goes and its format, so nothing
-   an upload states is written into a part's header. *)
+   it. *)
 let form ~boundary parts =
   let text, stretches =
     List.fold_left
@@ -627,14 +731,12 @@ let form ~boundary parts =
         in
         match part with
         | Text value -> (text ^ "\r\n\r\n" ^ value ^ "\r\n", stretches)
-        | File file ->
+        | File { filename; media_type; bytes } ->
             let text =
-              text
-              ^ "; filename=\"upload\"\r\n\
-                 Content-Type: application/octet-stream\r\n\
-                 \r\n"
+              text ^ "; filename=\"" ^ filename ^ "\"\r\nContent-Type: "
+              ^ media_type ^ "\r\n\r\n"
             in
-            ("\r\n", File file :: Text text :: stretches))
+            ("\r\n", File bytes :: Text text :: stretches))
       ("", []) parts
   in
   List.rev (Text (text ^ "--" ^ boundary ^ "--\r\n") :: stretches)
@@ -790,14 +892,17 @@ let starting ~sw (source : Records.Byte_source.t) =
       let opening, size = open_held ~sw path in
       { source; length = Some size; lent = Some opening }
 
-(* Sends a form of [parts] to [route], as [sends], its media type. Each sending
-   opens every file's source afresh, and the upload reports how much of all of
-   them has gone, never less than it last said: with their whole length when
-   each source states its own, and with none when one does not, when it is sent
-   with no Content-Length. [format] is the format its span carries, [line] what
-   its bus log line says of it before its size, and [resource_of] the resource
-   an answer is of, or none when it does not name the [made] it must. *)
-let upload t route ~sends ~parts ~format ~line ~made ~resource_of ~on_progress =
+(* Sends a form of [parts] to [route], its path's parameters given [ids], as
+   [sends], its media type. A route that takes an Idempotency-Key is sent one,
+   the same on every sending, and no other route is. Each sending opens every
+   file's source afresh, and the upload reports how much of all of them has
+   gone, never less than it last said: with their whole length when each source
+   states its own, and with none when one does not, when it is sent with no
+   Content-Length. [format] is the format its span carries, [line] what its bus
+   log line says of it before its size, and [resource_of] the resource an answer
+   is of, or none when it does not name the [made] it must. *)
+let upload t route ~ids ~sends ~parts ~format ~line ~made ~resource_of
+    ~on_progress =
   (* The upload's own switch closes a held file's first opening when no
      sending took it. *)
   Switch.run @@ fun upload ->
@@ -809,7 +914,10 @@ let upload t route ~sends ~parts ~format ~line ~made ~resource_of ~on_progress =
           ( name,
             match part with
             | Text text -> Text text
-            | File source -> File (starting ~sw:upload source) ))
+            | File attached ->
+                File
+                  { attached with bytes = starting ~sw:upload attached.bytes }
+          ))
         parts
     with
     | parts -> parts
@@ -823,7 +931,8 @@ let upload t route ~sends ~parts ~format ~line ~made ~resource_of ~on_progress =
   let total =
     sum
       (List.filter_map
-         (function _, Text _ -> None | _, File file -> Some file.length)
+         (function
+           | _, Text _ -> None | _, File { bytes; _ } -> Some bytes.length)
          parts)
   in
   let attrs =
@@ -840,7 +949,11 @@ let upload t route ~sends ~parts ~format ~line ~made ~resource_of ~on_progress =
             (line
             @ Option.to_list
                 (Option.map (fun total -> ("sizeBytes", `Int total)) total)));
-      let key = t.key () in
+      let idempotency_key =
+        if List.mem route Gateway_http.keyed then
+          [ (Gateway_http.Request_header.idempotency_key, t.key ()) ]
+        else []
+      in
       let boundary = t.key () in
       let stretches = form ~boundary parts in
       let length =
@@ -875,13 +988,11 @@ let upload t route ~sends ~parts ~format ~line ~made ~resource_of ~on_progress =
       let answer =
         exchange t ~auth:true ~body
           ~headers:
-            ([
-               ("content-type", sends ^ "; boundary=" ^ boundary);
-               (Gateway_http.Request_header.idempotency_key, key);
-             ]
+            (("content-type", sends ^ "; boundary=" ^ boundary)
+             :: idempotency_key
             @ sent_in trace)
-          ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms route
-          read_text
+          ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms
+          (filled route ids) read_text
       in
       match resource_of answer with
       | Some resource_id ->
@@ -892,8 +1003,16 @@ let upload t route ~sends ~parts ~format ~line ~made ~resource_of ~on_progress =
             ~message:("The gateway's answer to the upload names no " ^ made)
             Error_codes.Transport.Error)
 
+(* The resource an upload's [answer] names. *)
+let created answer =
+  Option.bind (read_body Models.create_resource_response answer)
+    (fun response ->
+      Result.to_option
+        (Identifiers.Resource_id.of_string
+           (Records.Create_resource_response.of_model response).resource_id))
+
 let put t (request : Records.Put_binary_request.t) ~on_progress =
-  upload t Gateway_http.upload_resource
+  upload t Gateway_http.upload_resource ~ids:[]
     ~sends:Gateway_http.Media.upload_resource_sends
     ~parts:(resource_parts request) ~format:request.format
     ~line:
@@ -902,19 +1021,11 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
         ("format", `String request.format);
         ("storageUri", `String request.storage_uri);
       ]
-    ~made:"resource"
-    ~resource_of:(fun answer ->
-      Option.bind (read_body Models.create_resource_response answer)
-        (fun response ->
-          Result.to_option
-            (Identifiers.Resource_id.of_string
-               (Records.Create_resource_response.of_model response).resource_id)))
-    ~on_progress
+    ~made:"resource" ~resource_of:created ~on_progress
 
 let put_representation t resource
     (request : Records.Put_representation_request.t) ~on_progress =
-  upload t
-    (on_resource Gateway_http.upload_representation resource)
+  upload t Gateway_http.upload_representation ~ids:(of_resource resource)
     ~sends:Gateway_http.Media.upload_representation_sends
     ~parts:(representation_parts request)
     ~format:request.format
@@ -931,3 +1042,27 @@ let put_representation t resource
         (fun _ -> resource)
         (read_body Models.add_representation_response answer))
     ~on_progress
+
+let put_message t conversation turn (request : Records.Put_message_request.t)
+    ~on_progress =
+  let ids = of_turn conversation turn in
+  upload t Gateway_http.upload_message ~ids
+    ~sends:Gateway_http.Media.upload_message_sends
+    ~parts:(message_parts t request) ~format:request.format
+    ~line:
+      (stated ids
+      @ [ ("name", `String request.name); ("format", `String request.format) ])
+    ~made:"resource" ~resource_of:created ~on_progress
+
+let put_given_text t (request : Records.Put_given_text_request.t) ~on_progress =
+  let format = Gateway_http.given_text_format request.made_as in
+  upload t Gateway_http.upload_given_text ~ids:[]
+    ~sends:Gateway_http.Media.upload_given_text_sends
+    ~parts:(given_text_parts t request)
+    ~format
+    ~line:
+      [
+        ("madeAs", `String (Enums.Given_text_kind.to_string request.made_as));
+        ("format", `String format);
+      ]
+    ~made:"resource" ~resource_of:created ~on_progress

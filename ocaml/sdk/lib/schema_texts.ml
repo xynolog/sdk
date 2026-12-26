@@ -438,7 +438,95 @@ let gateway_openapi =
    `{id}` is not a `ResourceId` and so names none; `Resource representation \
    not found` when it has the resource but not its bytes, or no representation \
    with that \
-   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"416\":{\"$ref\":\"#/components/responses/RangeNotSatisfiable\"},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}}},\"components\":{\"parameters\":{\"Traceparent\":{\"name\":\"traceparent\",\"in\":\"header\",\"required\":false,\"description\":\"The \
+   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"416\":{\"$ref\":\"#/components/responses/RangeNotSatisfiable\"},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/conversations/{conversationId}\":{\"get\":{\"operationId\":\"getConversation\",\"summary\":\"Get \
+   a conversation\",\"description\":\"A conversation's turns, and the runs of \
+   a model over it with how each stands, with people named: the Archivist's \
+   answer, passed through as it arrives. It holds no message's words, which \
+   are its resource's content, and no tool call, which is its run's. A \
+   conversation grows without a bound, and a bus message has one, so this read \
+   is here and not on the \
+   bus.\",\"tags\":[\"Conversations\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"conversationId\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ConversationId\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
+   conversation\",\"headers\":{\"Cache-Control\":{\"description\":\"A \
+   conversation grows, so a cache must \
+   revalidate.\",\"schema\":{\"type\":\"string\",\"enum\":[\"no-cache\"]}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/Conversation\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"The \
+   knowledge base has no such conversation, or the path's `{conversationId}` \
+   is not a `ConversationId` and so names \
+   none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/conversations/{conversationId}/turns/{turnId}\":{\"put\":{\"operationId\":\"uploadMessage\",\"summary\":\"Add \
+   a turn with its message\",\"description\":\"Upload a message's bytes with \
+   its name and media type, as multipart/form-data, and add it to a \
+   conversation as a turn. The gateway forwards the upload untouched to the \
+   Archivist, which makes the message a resource, chooses where its file goes, \
+   and records the resource and then the turn, both for the caller the gateway \
+   verified. The message's resource id comes back with 202. A conversation \
+   begins with its first turn, so an upload under a `conversationId` the \
+   knowledge base does not hold begins one.\\n\\n**The two ids.** The sender \
+   chooses both. Under them the same upload may be sent any number of times: \
+   it is recorded once, and every later one is answered as the first was, and \
+   finishes what a crash left half done. Another upload under the same two ids \
+   is refused 422. It carries no `Idempotency-Key`, since the path is its \
+   name.\\n\\nA turn whose message is a resource already there has no bytes to \
+   send, and is `yield:add-turn` on the bus. Bytes travel on this HTTP \
+   request, never on the \
+   bus.\",\"tags\":[\"Conversations\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"conversationId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   conversation the turn joins, or \
+   begins.\",\"schema\":{\"$ref\":\"#/components/schemas/ConversationId\"}},{\"name\":\"turnId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   turn's own id in \
+   it.\",\"schema\":{\"$ref\":\"#/components/schemas/TurnId\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"requestBody\":{\"required\":true,\"content\":{\"multipart/form-data\":{\"schema\":{\"$ref\":\"#/components/schemas/MessageUpload\"}}}},\"responses\":{\"202\":{\"description\":\"The \
+   message is a resource, and the turn is in the \
+   conversation\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/CreateResourceResponse\"}}}},\"400\":{\"description\":\"The \
+   body is not multipart/form-data, or not a MessageUpload (a field it \
+   requires is missing, or one is not what it must be); the format's base \
+   media type is not a SupportedMediaType; or `instrument` is not what it must \
+   be. The message names what is wrong. Nothing is stored or recorded. A path \
+   whose `{conversationId}` or `{turnId}` is not what its kind of id is, is \
+   refused here \
+   too.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"409\":{\"description\":\"The \
+   conversation cannot take the turn as it stands: `priorTurnId` names no turn \
+   of it, or `runId` no run of it that is open, or the turn does not come \
+   after the one its run answers. The message says which. Nothing is stored or \
+   recorded. \
+   Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
+   conversation holds a turn under this id that is another: of another sender, \
+   of other fields, or with other bytes. Nothing is stored or recorded. \
+   Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"description\":\"The \
+   message could not be stored, or the record refused the message or the turn; \
+   the message says why. A message recorded without its turn gets it when the \
+   upload is sent \
+   again.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/conversations/{conversationId}/runs/{runId}\":{\"get\":{\"operationId\":\"getConversationRun\",\"summary\":\"Get \
+   a run of a conversation\",\"description\":\"A run of a model over a \
+   conversation: what it was given and shown, how it stands, and each tool it \
+   called, with what became of the call and what the model was told, with \
+   people named. It is the Archivist's answer, passed through as it arrives. \
+   What a tool answers may be longer than a bus message, so this read is here \
+   and not on the \
+   bus.\",\"tags\":[\"Conversations\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"conversationId\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ConversationId\"}},{\"name\":\"runId\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/RunId\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
+   run\",\"headers\":{\"Cache-Control\":{\"description\":\"A run grows until \
+   it ends, so a cache must \
+   revalidate.\",\"schema\":{\"type\":\"string\",\"enum\":[\"no-cache\"]}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ConversationRunDetail\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"The \
+   knowledge base has no such conversation, or it has no such run; or an id of \
+   the path is not what its kind of id is, and so names \
+   nothing.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/given-texts\":{\"post\":{\"operationId\":\"uploadGivenText\",\"summary\":\"Keep \
+   a text a model is given\",\"description\":\"Upload the instructions a model \
+   is given beside a conversation, or the definitions of its tools, as \
+   multipart/form-data, before the run that is given them starts. The gateway \
+   forwards the upload untouched to the Archivist, and the id of the resource \
+   that holds the text comes back with 202.\\n\\nThe same text is one \
+   resource, whoever sends it and for whichever conversation: the resource's \
+   id is made of its checksum. So an upload carries no `Idempotency-Key`, and \
+   one of a text the knowledge base holds records nothing and is answered with \
+   the resource that holds \
+   it.\",\"tags\":[\"Conversations\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"requestBody\":{\"required\":true,\"content\":{\"multipart/form-data\":{\"schema\":{\"$ref\":\"#/components/schemas/GivenTextUpload\"}}}},\"responses\":{\"202\":{\"description\":\"The \
+   knowledge base holds the \
+   text\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/CreateResourceResponse\"}}}},\"400\":{\"description\":\"The \
+   body is not multipart/form-data, or not a GivenTextUpload; the text is not \
+   UTF-8, or is empty; or tool definitions are not JSON. The message names \
+   what is wrong. Nothing is stored or \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"422\":{\"description\":\"The \
+   knowledge base holds this very text as the other kind: instructions as tool \
+   definitions, or the reverse. Nothing is recorded. \
+   Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"description\":\"The \
+   text could not be stored, or the record refused it; the message says \
+   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}}},\"components\":{\"parameters\":{\"Traceparent\":{\"name\":\"traceparent\",\"in\":\"header\",\"required\":false,\"description\":\"The \
    W3C trace context's `traceparent`: the trace and span the request is made \
    in. The gateway's span of the request is that span's child, and every frame \
    it publishes for the request travels in the same trace \
@@ -646,7 +734,17 @@ let gateway_openapi =
    It is one segment of a URL and one name in a file system, and it is held to \
    that wherever it enters: a gateway refuses a payload that carries anything \
    else. How one is made is no part of the \
-   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationRemovedPayload\":{\"description\":\"Payload \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationReference\":{\"description\":\"An \
+   annotation elsewhere that refers to a \
+   resource.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"id\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Reference \
+   annotation ID\"},\"resourceName\":{\"description\":\"Name of the resource \
+   containing the reference. Absent where no description of that resource is \
+   held, and where its name is \
+   empty.\",\"type\":\"string\",\"minLength\":1},\"target\":{\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"ID \
+   of resource containing the \
+   reference\"},\"selector\":{\"type\":\"object\",\"properties\":{\"exact\":{\"description\":\"The \
+   selected text that references this \
+   resource\",\"type\":\"string\"}},\"required\":[\"exact\"]}},\"required\":[\"source\",\"selector\"]}},\"required\":[\"kind\",\"id\",\"target\"]},\"AnnotationRemovedPayload\":{\"description\":\"Payload \
    for mark:removed domain \
    event\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}},\"required\":[\"annotationId\"]},\"AnnotationSelector\":{\"description\":\"What \
    the `selector` of a target, or of a body that links to a passage, holds: \
@@ -774,7 +872,19 @@ let gateway_openapi =
    viewer that has not loaded that annotation finds nothing and does nothing. \
    Emitted locally by every clickable annotation surface, and over the wire by \
    a driver opening an annotation on another participant's \
-   screen.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"},\"anchorRect\":{\"$ref\":\"#/components/schemas/AnchorRect\"}},\"required\":[\"annotationId\"]},\"BrowseDirectoryFailed\":{\"description\":\"The \
+   screen.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"},\"anchorRect\":{\"$ref\":\"#/components/schemas/AnchorRect\"}},\"required\":[\"annotationId\"]},\"BrowseConversationsRequest\":{\"description\":\"Request \
+   for a page of the knowledge base's conversations, the one with the latest \
+   turn \
+   first.\",\"type\":\"object\",\"properties\":{\"conversationIds\":{\"description\":\"Which \
+   conversations to list. Absent for all of them. One the knowledge base does \
+   not hold is left \
+   out.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"minItems\":1,\"maxItems\":200,\"uniqueItems\":true},\"offset\":{\"description\":\"How \
+   many of the conversations are passed over before the page \
+   begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   most conversations a page \
+   has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":200}}},\"BrowseConversationsResult\":{\"description\":\"Result \
+   of browsing \
+   conversations\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/ListConversationsResponse\"}},\"required\":[\"response\"]},\"BrowseDirectoryFailed\":{\"description\":\"The \
    payload of `browse:directory-failed`: a CommandError that names the \
    directory that could not be \
    read.\",\"allOf\":[{\"$ref\":\"#/components/schemas/CommandError\"},{\"type\":\"object\",\"properties\":{\"path\":{\"description\":\"The \
@@ -852,8 +962,11 @@ let gateway_openapi =
    viewer's arrival steers another's \
    page.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"BrowseResourcesRequest\":{\"description\":\"Request \
    to browse resources with optional filtering and \
-   pagination\",\"type\":\"object\",\"properties\":{\"archived\":{\"type\":\"boolean\"},\"entityType\":{\"type\":\"string\"},\"offset\":{\"description\":\"How \
-   many of the resources the filters admit are passed over before the page \
+   pagination\",\"type\":\"object\",\"properties\":{\"archived\":{\"type\":\"boolean\"},\"entityType\":{\"type\":\"string\"},\"madeForConversation\":{\"description\":\"True \
+   for the resources that were made for a conversation alone, its messages and \
+   the texts models were given, and false for all the others. Absent for every \
+   resource.\",\"type\":\"boolean\"},\"offset\":{\"description\":\"How many of \
+   the resources the filters admit are passed over before the page \
    begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
    most resources a page \
    has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":9007199254740991}}},\"BrowseResourcesResult\":{\"description\":\"Result \
@@ -981,7 +1094,12 @@ let gateway_openapi =
    connection only when its request was emitted under the same clientId by the \
    same principal. Not authentication \226\128\148 the bearer token stays that \
    \226\128\148 and never echoed into any payload or broadcast \
-   frame.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"clientId\"],\"additionalProperties\":false},\"CancelledJobConclusion\":{\"description\":\"The \
+   frame.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"clientId\"],\"additionalProperties\":false},\"CallId\":{\"description\":\"The \
+   id of a tool call, which is its own within its run. 1 to 128 of the letters \
+   `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. Whoever \
+   records the call chooses it. A model's own id for a call may be one, where \
+   it is of this \
+   form.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"CancelledJobConclusion\":{\"description\":\"The \
    dispatcher's word that it moved a job to `cancelled`: a pending one on a \
    `job:cancel-requested` or a `job:cancel`, or a running one its worker \
    stopped and confirmed with \
@@ -1059,7 +1177,162 @@ let gateway_openapi =
    charset=utf-8\"]},\"ContextualSummaryResponse\":{\"type\":\"object\",\"properties\":{\"summary\":{\"type\":\"string\"},\"relevantFields\":{\"description\":\"What \
    the summary is of: the resource the annotation is on, and the annotation's \
    entity \
-   types.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"resourceName\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"resourceName\",\"entityTypes\"],\"additionalProperties\":false},\"context\":{\"type\":\"object\",\"properties\":{\"before\":{\"type\":\"string\"},\"selected\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"}},\"required\":[\"selected\"]}},\"required\":[\"summary\",\"relevantFields\",\"context\"]},\"CreateAnnotationRequest\":{\"type\":\"object\",\"properties\":{\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\"},\"target\":{\"$ref\":\"#/components/schemas/AnnotationTarget\"},\"body\":{\"$ref\":\"#/components/schemas/AnnotationBodies\",\"description\":\"Optional \
+   types.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"resourceName\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"resourceName\",\"entityTypes\"],\"additionalProperties\":false},\"context\":{\"type\":\"object\",\"properties\":{\"before\":{\"type\":\"string\"},\"selected\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"}},\"required\":[\"selected\"]}},\"required\":[\"summary\",\"relevantFields\",\"context\"]},\"Conversation\":{\"description\":\"A \
+   conversation, as its log adds it up: its turns, and the runs of a model \
+   over it with how each stands. The words of its messages are their \
+   resources', and what a run called is in \
+   ConversationRunDetail.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"title\":{\"description\":\"What \
+   to call the conversation: the name it was given, or else the name of its \
+   first turn's \
+   message.\",\"type\":\"string\"},\"name\":{\"description\":\"The name it was \
+   given last. Absent when it was given \
+   none.\",\"type\":\"string\",\"minLength\":1},\"turns\":{\"description\":\"Its \
+   turns, in the order they were recorded. Each says which it comes after, so \
+   two that come after one turn are two \
+   branches.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ConversationTurn\"},\"minItems\":1},\"runs\":{\"description\":\"Its \
+   runs, in the order they were \
+   started.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ConversationRun\"}}},\"required\":[\"conversationId\",\"title\",\"turns\",\"runs\"],\"additionalProperties\":false},\"ConversationCallToolsCommand\":{\"description\":\"Bus \
+   command to record the tool calls a model made at once. It is sent before \
+   any of them is run, and a call whose recording is refused is not \
+   made.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"said\":{\"description\":\"What \
+   the model said beside its calls, in its own words. Absent when it said \
+   nothing.\",\"type\":\"string\",\"minLength\":1},\"calls\":{\"description\":\"Each \
+   call, in the order the model made \
+   them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ToolCall\"},\"minItems\":1},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"calls\"]},\"ConversationEndRunCommand\":{\"description\":\"Bus \
+   command to record that a run ended without an answer. An application that \
+   starts again sends one for each run it left \
+   open.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"outcome\":{\"$ref\":\"#/components/schemas/RunEnd\"},\"reason\":{\"description\":\"Why, \
+   in words: a failure's message, or what cut the run off. Absent when there \
+   is nothing to \
+   say.\",\"type\":\"string\",\"minLength\":1},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"outcome\"]},\"ConversationId\":{\"description\":\"A \
+   conversation's id: a name, never a path. 1 to 128 of the letters \
+   `a`\226\128\147`z`, the digits, `_` and `-`. It names the folder the \
+   conversation is kept in, and has no capital, since a file system may ignore \
+   case: two ids that differed in nothing else would name one folder. Whoever \
+   begins a conversation chooses it, and another conversation of the knowledge \
+   base has \
+   another.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9_-]{1,128}$\"},\"ConversationNamedPayload\":{\"description\":\"Payload \
+   for mark:conversation-named domain event: a conversation was given a name, \
+   in place of any it \
+   had.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"name\":{\"description\":\"What \
+   the conversation is \
+   called.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"conversationId\",\"name\"]},\"ConversationReference\":{\"description\":\"A \
+   conversation that refers to a resource: the resource is the message of one \
+   of its turns, or a text a model was given in it. It is one entry, however \
+   many of its turns and runs refer to the \
+   resource.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"conversation\"]},\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"title\":{\"description\":\"What \
+   to call the conversation, as Conversation's `title` is. Absent where the \
+   Archivist did not \
+   say.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"kind\",\"conversationId\"]},\"ConversationReturnToolCommand\":{\"description\":\"Bus \
+   command to record what became of one tool call, and what the model is told \
+   of \
+   it.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"callId\":{\"$ref\":\"#/components/schemas/CallId\"},\"outcome\":{\"$ref\":\"#/components/schemas/ToolCallOutcome\"},\"told\":{\"description\":\"What \
+   the model was told of it, word for word: the tool's result, its failure, or \
+   that the person \
+   declined.\",\"type\":\"string\"},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"callId\",\"outcome\",\"told\"]},\"ConversationRun\":{\"description\":\"A \
+   run of a model over a conversation, as the conversation's log recorded it: \
+   what it was given, and how it stands. Its calls are in \
+   ConversationRunDetail.\",\"type\":\"object\",\"properties\":{\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"answersTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   turn the run answers.\"},\"given\":{\"description\":\"Each text the model \
+   was given beside the conversation, its instructions and its tool \
+   definitions, in the order it was given them. Empty when it was given \
+   none.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ResourceAtChecksum\"}},\"shownFromTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   oldest turn whose message the model was shown: a turn on the way back from \
+   the one it answers, or that \
+   one.\"},\"callsShownFromTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   oldest turn from which on the model was also shown the tool calls and \
+   results of the runs that made the messages it was shown. Absent when it was \
+   shown \
+   none.\"},\"by\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   started the run: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What they ran, by their own \
+   account: the model and its settings, and the application. Absent when they \
+   said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"started\":{\"description\":\"When \
+   the run's start was \
+   recorded.\",\"type\":\"string\",\"format\":\"date-time\"},\"state\":{\"$ref\":\"#/components/schemas/ConversationRunState\"},\"ended\":{\"description\":\"When \
+   what ended the run was recorded: its turn, or its end. Absent while it is \
+   open.\",\"type\":\"string\",\"format\":\"date-time\"},\"reason\":{\"description\":\"Why, \
+   in words: a failure's message, or what cut the run off. Absent when there \
+   is nothing to \
+   say.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"runId\",\"answersTurnId\",\"given\",\"shownFromTurnId\",\"by\",\"started\",\"state\"],\"additionalProperties\":false},\"ConversationRunDetail\":{\"description\":\"A \
+   run of a model over a conversation, with each tool it \
+   called.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"run\":{\"$ref\":\"#/components/schemas/ConversationRun\"},\"steps\":{\"description\":\"Each \
+   time the model called tools, in \
+   order.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ToolCallsMade\"}}},\"required\":[\"conversationId\",\"run\",\"steps\"],\"additionalProperties\":false},\"ConversationRunState\":{\"description\":\"How \
+   a run stands: `answered`, once a turn has its answer; `failed` or \
+   `stopped`, as it was ended; and `open` until then. An open run is under \
+   way, or was cut off, and nothing in the record tells the two \
+   apart.\",\"type\":\"string\",\"enum\":[\"open\",\"answered\",\"failed\",\"stopped\"]},\"ConversationStartRunCommand\":{\"description\":\"Bus \
+   command to record that a model is being given a conversation to answer. It \
+   is sent before the model is \
+   asked.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"answersTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   turn the run answers.\"},\"givenResourceIds\":{\"description\":\"Each text \
+   the model is given beside the conversation, by the resource that holds it, \
+   in the order it is given them: one that `POST /given-texts` made. Empty \
+   when it is given \
+   none.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"uniqueItems\":true},\"shownFromTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   oldest turn whose message the model was shown: a turn on the way back from \
+   the one it answers, or that \
+   one.\"},\"callsShownFromTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   oldest turn from which on the model was also shown the tool calls and \
+   results of the runs that made the messages it was shown. Absent when it was \
+   shown \
+   none.\"},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"answersTurnId\",\"givenResourceIds\",\"shownFromTurnId\"]},\"ConversationSummary\":{\"description\":\"A \
+   conversation, as a list of them shows \
+   it.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"title\":{\"description\":\"What \
+   to call the conversation: the name it was given, or else the name of its \
+   first turn's \
+   message.\",\"type\":\"string\"},\"began\":{\"description\":\"When its first \
+   turn was \
+   recorded.\",\"type\":\"string\",\"format\":\"date-time\"},\"lastAddedTo\":{\"description\":\"When \
+   its latest turn was recorded. Neither a run nor a new name moves \
+   it.\",\"type\":\"string\",\"format\":\"date-time\"},\"writers\":{\"description\":\"Who \
+   has written in it: whoever added a turn, each once, in the order of their \
+   first.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Agent\"},\"minItems\":1}},\"required\":[\"conversationId\",\"title\",\"began\",\"lastAddedTo\",\"writers\"],\"additionalProperties\":false},\"ConversationTurn\":{\"description\":\"A \
+   turn of a conversation, as its log recorded \
+   it.\",\"type\":\"object\",\"properties\":{\"turnId\":{\"$ref\":\"#/components/schemas/TurnId\"},\"priorTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   turn this one comes after. Absent for a turn that comes after none: the \
+   conversation's first, or a second beginning of \
+   it.\"},\"message\":{\"$ref\":\"#/components/schemas/ResourceAtChecksum\",\"description\":\"The \
+   resource that is the turn's message, and the content it then \
+   had.\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\",\"description\":\"The \
+   run of a model that made the message. The turn ends it. Absent when no run \
+   did.\"},\"by\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   added the turn: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What they added it with, by \
+   their own account. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"added\":{\"description\":\"When \
+   the turn was \
+   recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"turnId\",\"message\",\"by\",\"added\"],\"additionalProperties\":false},\"CreateAnnotationRequest\":{\"type\":\"object\",\"properties\":{\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\"},\"target\":{\"$ref\":\"#/components/schemas/AnnotationTarget\"},\"body\":{\"$ref\":\"#/components/schemas/AnnotationBodies\",\"description\":\"Optional \
    body. Omit for annotations whose motivation alone is meaningful \
    (highlighting) or whose user-supplied content is empty. Shape matches \
    Annotation.body.\"}},\"required\":[\"target\",\"motivation\"]},\"CreateResourceResponse\":{\"description\":\"The \
@@ -1280,13 +1553,16 @@ let gateway_openapi =
    `wasAttributedTo`, the requester as the knowledge base recorded it (only \
    when tracked is \
    true)\",\"type\":\"string\"}},\"required\":[\"type\",\"name\",\"path\",\"size\",\"mtime\",\"tracked\"],\"additionalProperties\":false},\"FragmentSelector\":{\"description\":\"W3C \
-   Web Annotation FragmentSelector for media fragment identifiers (RFC 3778 \
-   for \
-   PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
-   fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-   PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
+   Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 \
+   fragment, or of audio or video, named by a Media Fragments one. The \
+   resource's media type says which of the two its value is read as, whether \
+   or not `conformsTo` \
+   does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
+   fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, \
+   't=12.5,17' of audio or \
+   video)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\",\"t=12.5,17\"]},\"conformsTo\":{\"description\":\"URI \
    identifying the fragment syntax \
-   specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"FrameAddEntityTypeCommand\":{\"description\":\"Bus \
+   specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\",\"http://www.w3.org/TR/media-frags/\"]}},\"required\":[\"type\",\"value\"]},\"FrameAddEntityTypeCommand\":{\"description\":\"Bus \
    command to add a new entity type to the KB's vocabulary. Carried on the \
    `frame:add-entity-type` channel \226\128\148 Frame is the schema-layer flow \
    that owns vocabulary \
@@ -1348,15 +1624,16 @@ let gateway_openapi =
    gathered.\",\"allOf\":[{\"$ref\":\"#/components/schemas/CommandError\"},{\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
    annotation the gather was asked \
    for.\"}},\"required\":[\"annotationId\"]}]},\"GatherReferencedByRequest\":{\"description\":\"Request \
-   for a page of the annotations elsewhere that refer to a resource. The \
-   Librarian answers from the \
+   for a page of the annotations elsewhere, and the conversations, that refer \
+   to a resource. The Librarian answers from the \
    graph.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\",\"description\":\"The \
-   one motivation the annotations answered have. Every annotation that refers \
-   to the resource is answered where none is \
-   stated.\"},\"offset\":{\"description\":\"How many of the annotations that \
-   refer to the resource are passed over before the page \
+   one motivation the annotations answered have. A conversation has none, so \
+   where one is stated annotations alone are answered. Where none is, every \
+   annotation and every conversation that refers to the resource \
+   is.\"},\"offset\":{\"description\":\"How many of what refers to the \
+   resource are passed over before the page \
    begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
-   most annotations a page \
+   most entries a page \
    has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":100}},\"required\":[\"resourceId\"]},\"GatherReferencedByResult\":{\"description\":\"A \
    page of the annotations elsewhere that refer to a \
    resource\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/GetReferencedByResponse\"}},\"required\":[\"response\"]},\"GatherResourceComplete\":{\"description\":\"Completion \
@@ -1532,28 +1809,34 @@ let gateway_openapi =
    annotations\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\",\"description\":\"Motivation \
    filter applied (if \
    any)\"}},\"required\":[\"annotations\",\"total\"]},\"GetEntityTypesResponse\":{\"type\":\"object\",\"properties\":{\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"entityTypes\"]},\"GetEventsResponse\":{\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/AttributedEvent\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"events\",\"total\",\"resourceId\"]},\"GetReferencedByResponse\":{\"description\":\"One \
-   page of the annotations elsewhere that refer to a \
-   resource.\",\"type\":\"object\",\"properties\":{\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/GetReferencedByResponseReferencedByItem\"}},\"total\":{\"description\":\"How \
-   many annotations refer to the resource in all, of the motivation the \
-   request states where it states one, and not only on this \
+   page of the annotations elsewhere, and the conversations, that refer to a \
+   resource.\",\"type\":\"object\",\"properties\":{\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/IncomingReference\"}},\"total\":{\"description\":\"How \
+   many annotations and conversations refer to the resource in all, or \
+   annotations alone, of the motivation the request states, where it states \
+   one, and not only on this \
    page.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"How \
-   many of the annotations that refer to the resource were passed over before \
-   this page, as the request \
+   many of what refers to the resource were passed over before this page, as \
+   the request \
    stated.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
    limit the page was made \
-   with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"referencedBy\",\"total\",\"offset\",\"limit\"]},\"GetReferencedByResponseReferencedByItem\":{\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Reference \
-   annotation ID\"},\"resourceName\":{\"description\":\"Name of the resource \
-   containing the reference. Absent where no description of that resource is \
-   held, and where its name is \
-   empty.\",\"type\":\"string\",\"minLength\":1},\"target\":{\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"ID \
-   of resource containing the \
-   reference\"},\"selector\":{\"type\":\"object\",\"properties\":{\"exact\":{\"description\":\"The \
-   selected text that references this \
-   resource\",\"type\":\"string\"}},\"required\":[\"exact\"]}},\"required\":[\"source\",\"selector\"]}},\"required\":[\"id\",\"target\"]},\"GetResourceByTokenResponse\":{\"type\":\"object\",\"properties\":{\"sourceResource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"expiresAt\":{\"description\":\"ISO \
+   with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"referencedBy\",\"total\",\"offset\",\"limit\"]},\"GetResourceByTokenResponse\":{\"type\":\"object\",\"properties\":{\"sourceResource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"expiresAt\":{\"description\":\"ISO \
    8601 timestamp when token \
    expires\",\"type\":\"string\"}},\"required\":[\"sourceResource\",\"expiresAt\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
    annotations for the resource (highlights, references, assessments, \
-   etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"GetTagSchemasResponse\":{\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TagSchema\"}}},\"required\":[\"tagSchemas\"]},\"GraphAnnotationNode\":{\"description\":\"An \
+   etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"GetTagSchemasResponse\":{\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TagSchema\"}}},\"required\":[\"tagSchemas\"]},\"GivenTextKind\":{\"description\":\"Which \
+   text a model is given beside a conversation: its `instructions`, or its \
+   `tool-definitions`. Each is what the text's resource was made \
+   as.\",\"type\":\"string\",\"enum\":[\"instructions\",\"tool-definitions\"]},\"GivenTextUpload\":{\"description\":\"The \
+   multipart upload of a text a model is given beside a conversation: its \
+   instructions, or the definitions of its tools. A client sends it to the \
+   gateway's `POST /given-texts`, which forwards it untouched to the \
+   Archivist's route of the same path. The same text is one resource, whoever \
+   sends it and for whichever conversation, so an upload says nothing else of \
+   it.\",\"type\":\"object\",\"properties\":{\"madeAs\":{\"$ref\":\"#/components/schemas/GivenTextKind\"},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
+   text, in UTF-8. Tool definitions are JSON, spelled in any way: the \
+   knowledge base keeps them as canonical JSON, so that the same tools are the \
+   same \
+   text.\"}},\"required\":[\"madeAs\",\"file\"]},\"GraphAnnotationNode\":{\"description\":\"An \
    annotation's graph presence. The node IS the annotation as the graph holds \
    it, so the W3C object is required: its target's selectors are there, which \
    is what lets a client place context annotations without a second fetch, and \
@@ -1614,7 +1897,10 @@ let gateway_openapi =
    it.\",\"type\":\"string\"},\"port\":{\"description\":\"The gateway's \
    port.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"protocol\":{\"description\":\"What \
    the gateway is reached \
-   over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]},\"InferenceLimits\":{\"description\":\"A \
+   over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]},\"IncomingReference\":{\"description\":\"What \
+   refers to a resource from elsewhere: an annotation, or a conversation. Tell \
+   them apart by \
+   `kind`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/AnnotationReference\"},{\"$ref\":\"#/components/schemas/ConversationReference\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"annotation\":\"#/components/schemas/AnnotationReference\",\"conversation\":\"#/components/schemas/ConversationReference\"}}},\"InferenceLimits\":{\"description\":\"A \
    model's ceilings as its engine has learned them: from the provider itself \
    where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2; \
    Anthropic's Models API, M5; Google's models.get, M6; the window of \
@@ -2380,7 +2666,18 @@ let gateway_openapi =
    the annotations' own text is written in. BCP \
    47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"The \
    language of the resource being read. BCP \
-   47.\",\"type\":\"string\"}},\"required\":[\"motivation\",\"entityTypes\"],\"additionalProperties\":false},\"ListResourcesResponse\":{\"type\":\"object\",\"properties\":{\"resources\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resources\",\"total\",\"offset\",\"limit\"]},\"LocalEndpoint\":{\"description\":\"A \
+   47.\",\"type\":\"string\"}},\"required\":[\"motivation\",\"entityTypes\"],\"additionalProperties\":false},\"ListConversationsResponse\":{\"description\":\"One \
+   page of the knowledge base's \
+   conversations.\",\"type\":\"object\",\"properties\":{\"conversations\":{\"description\":\"The \
+   conversation with the latest turn first, and by id where two were added to \
+   at one \
+   moment.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ConversationSummary\"}},\"total\":{\"description\":\"How \
+   many conversations the request asks for in all, and not only on this \
+   page.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"How \
+   many were passed over before this page, as the request \
+   stated.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   limit the page was made \
+   with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"conversations\",\"total\",\"offset\",\"limit\"]},\"ListResourcesResponse\":{\"type\":\"object\",\"properties\":{\"resources\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resources\",\"total\",\"offset\",\"limit\"]},\"LocalEndpoint\":{\"description\":\"A \
    knowledge base the host process has loaded and reaches through a transport \
    with no \
    wire.\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
@@ -2395,7 +2692,13 @@ let gateway_openapi =
    JSON.\",\"type\":\"string\",\"enum\":[\"json\",\"simple\"]},\"LogLevel\":{\"description\":\"How \
    much a service logs: the least severe level it writes, from error, the most \
    severe, to \
-   debug.\",\"type\":\"string\",\"enum\":[\"error\",\"warn\",\"info\",\"http\",\"debug\"]},\"MarkArchiveCommand\":{\"description\":\"Bus \
+   debug.\",\"type\":\"string\",\"enum\":[\"error\",\"warn\",\"info\",\"http\",\"debug\"]},\"MadeAs\":{\"description\":\"What \
+   a resource was made as, when it was made for a conversation: a `message` of \
+   one, or a text a model was given, its `instructions` or its \
+   `tool-definitions`. It is the Archivist's word, written when the resource \
+   is made, and names no conversation: which one points to the resource is in \
+   the conversation's own \
+   log.\",\"type\":\"string\",\"enum\":[\"message\",\"instructions\",\"tool-definitions\"]},\"MarkArchiveCommand\":{\"description\":\"Bus \
    command to archive a \
    resource.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -2537,7 +2840,18 @@ let gateway_openapi =
    job.\"},\"params\":{\"$ref\":\"#/components/schemas/MarkJobParams\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"userId\",\"params\"]},\"MarkJobResult\":{\"description\":\"What \
    a `mark` job reports when it concludes without failing: its counts, or a \
    decline. Neither names its kind: a decline is the one with \
-   `declined`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobDone\"},{\"$ref\":\"#/components/schemas/JobDeclined\"}]},\"MarkRequestedEvent\":{\"description\":\"Emitted \
+   `declined`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobDone\"},{\"$ref\":\"#/components/schemas/JobDeclined\"}]},\"MarkNameConversationCommand\":{\"description\":\"Bus \
+   command to name a conversation, in place of any name it \
+   has.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"name\":{\"description\":\"What \
+   the conversation is \
+   called.\",\"type\":\"string\",\"minLength\":1},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"name\"]},\"MarkRequestedEvent\":{\"description\":\"Emitted \
    when the user requests a new mark (annotation) on a \
    resource\",\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    '@id' of the resource the mark belongs to (W3C target.source). Routes the \
@@ -2630,7 +2944,29 @@ let gateway_openapi =
    resource ID to generate a media token \
    for\"}},\"required\":[\"resourceId\"]},\"MediaTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"Short-lived \
    media token for use as ?token= query parameter on resource \
-   URLs\",\"type\":\"string\"}},\"required\":[\"token\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
+   URLs\",\"type\":\"string\"}},\"required\":[\"token\"]},\"MessageUpload\":{\"description\":\"The \
+   multipart upload of a turn with its message. A client sends it to the \
+   gateway's `PUT /conversations/{conversationId}/turns/{turnId}`, which \
+   forwards it untouched to the Archivist's route of the same path. The \
+   Archivist makes the message a resource, chooses where its file goes, and \
+   adds the turn. The two ids of the path name the turn, so an upload sent \
+   again under them is the same \
+   one.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
+   message's name, as its resource has it. The first turn's is the \
+   conversation's title until the conversation is \
+   named.\",\"type\":\"string\",\"minLength\":1},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
+   message's bytes, as the part carries \
+   them.\"},\"format\":{\"description\":\"Media type of the message (e.g. \
+   text/markdown)\",\"type\":\"string\"},\"priorTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   turn this one comes after. Absent for a turn that comes after none: the \
+   conversation's first, or a second beginning of \
+   it.\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\",\"description\":\"The \
+   run of a model that made the message. The turn ends it. Absent when no run \
+   did.\"},\"instrument\":{\"description\":\"What the message was written \
+   with, when the uploader says: a JSON-stringified array of Instrument, never \
+   empty. The knowledge base records it on the event that makes the resource \
+   and on the one that adds the turn, as the uploader's own \
+   word.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
    W3C Web Annotation motivations - \
    https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"NewKnowledgeBase\":{\"description\":\"What \
    registering a knowledge base takes: everything a registered one holds but \
@@ -2842,7 +3178,12 @@ let gateway_openapi =
    timestamp of the last event applied; the empty string before \
    any.\",\"type\":\"string\"}},\"required\":[\"resourceId\",\"annotations\",\"version\",\"updatedAt\"],\"additionalProperties\":false},\"ResourceArchivedPayload\":{\"description\":\"Payload \
    for mark:archived domain \
-   event\",\"type\":\"object\",\"properties\":{\"reason\":{\"type\":\"string\"}}},\"ResourceClonedPayload\":{\"description\":\"Payload \
+   event\",\"type\":\"object\",\"properties\":{\"reason\":{\"type\":\"string\"}}},\"ResourceAtChecksum\":{\"description\":\"A \
+   resource, and the content it had when it was pointed to: the checksum of \
+   its display, as the Archivist read it from its \
+   record.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"contentChecksum\":{\"description\":\"SHA-256 \
+   of the \
+   content\",\"type\":\"string\"}},\"required\":[\"resourceId\",\"contentChecksum\"],\"additionalProperties\":false},\"ResourceClonedPayload\":{\"description\":\"Payload \
    for yield:cloned domain \
    event\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"contentChecksum\":{\"type\":\"string\"},\"contentByteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"storageUri\":{\"description\":\"Where \
    the clone's bytes are, on the resource's display Representation \
@@ -2877,7 +3218,11 @@ let gateway_openapi =
    address this resource came from and how it was learned, as the create \
    stated them. The resource's descriptor carries the same. Absent when the \
    create stated \
-   none.\"},\"generator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   none.\"},\"madeAs\":{\"$ref\":\"#/components/schemas/MadeAs\",\"description\":\"What \
+   this resource was made as, when it was made for a conversation. The \
+   Archivist's own word, of an upload that only it may make one by: no other \
+   command or upload carries it. Absent for any other \
+   resource.\"},\"generator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
    made this resource: the verified emitter of the create, a person or \
    software alike. Set by the knowledge base at write time, never sent by the \
    emitter.\"},\"creator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
@@ -2935,7 +3280,11 @@ let gateway_openapi =
    Entity types for this \
    resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
    Whether this resource is a \
-   draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Application-specific: \
+   draft\",\"type\":\"boolean\"},\"madeAs\":{\"$ref\":\"#/components/schemas/MadeAs\",\"description\":\"What \
+   the resource was made as, when it was made for a conversation, as its \
+   `yield:created` records it. Absent for any other: a clone of a message is a \
+   document of its own, and a document a turn points to stays \
+   one.\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Application-specific: \
    ID of annotation that triggered \
    generation\"},\"sourceResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Application-specific: \
    ID of source resource for \
@@ -3049,7 +3398,35 @@ let gateway_openapi =
    none.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"annotations\":{\"$ref\":\"#/components/schemas/ResourceAnnotations\"},\"lastSequence\":{\"description\":\"The \
    sequence number of the last event applied. A graph read that follows a \
    write waits for the graph projection to reach \
-   it.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resource\",\"annotations\",\"lastSequence\"],\"additionalProperties\":false},\"ScoredResource\":{\"description\":\"A \
+   it.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resource\",\"annotations\",\"lastSequence\"],\"additionalProperties\":false},\"RunEnd\":{\"description\":\"How \
+   a run ended without an answer: it `failed`, or somebody `stopped` it. A run \
+   that answers is ended by its \
+   turn.\",\"type\":\"string\",\"enum\":[\"failed\",\"stopped\"]},\"RunEndedPayload\":{\"description\":\"Payload \
+   for conversation:run-ended domain event: a run ended without an \
+   answer.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"outcome\":{\"$ref\":\"#/components/schemas/RunEnd\"},\"reason\":{\"description\":\"Why, \
+   in words: a failure's message, or what cut the run off. Absent when there \
+   is nothing to \
+   say.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"conversationId\",\"runId\",\"outcome\"]},\"RunId\":{\"description\":\"The \
+   id of a run of a model, which is its own within its conversation. 1 to 128 \
+   of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` \
+   and `-`. Whoever starts the run chooses \
+   it.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"RunStartedPayload\":{\"description\":\"Payload \
+   for conversation:run-started domain event: a model was given a conversation \
+   to answer. With the texts it was given, the turns from the oldest it was \
+   shown to the one it answers, and the calls and results of their runs, what \
+   it read can be put together \
+   again.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"answersTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   turn the run answers.\"},\"given\":{\"description\":\"Each text the model \
+   was given beside the conversation, its instructions and its tool \
+   definitions, in the order it was given them. Empty when it was given \
+   none.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ResourceAtChecksum\"}},\"shownFromTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   oldest turn whose message the model was shown: a turn on the way back from \
+   the one it answers, or that \
+   one.\"},\"callsShownFromTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   oldest turn from which on the model was also shown the tool calls and \
+   results of the runs that made the messages it was shown. Absent when it was \
+   shown \
+   none.\"}},\"required\":[\"conversationId\",\"runId\",\"answersTurnId\",\"given\",\"shownFromTurnId\"]},\"ScoredResource\":{\"description\":\"A \
    resource returned by a search, carrying its relevance score and the reason \
    it \
    matched.\",\"allOf\":[{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},{\"type\":\"object\",\"properties\":{\"score\":{\"description\":\"Relevance \
@@ -3181,7 +3558,7 @@ let gateway_openapi =
    uploadable. What more the system can do with a type (render, annotate, \
    extract text, author) is curated per type in @xynolog/core's media-type \
    registry, which is keyed by this \
-   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
+   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"audio/mp4\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
    markup defining the region (must include xmlns \
    attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TagCategory\":{\"description\":\"A \
    single category within a tag schema (e.g. 'Issue' in IRAC, 'distinguished' \
@@ -3229,7 +3606,81 @@ let gateway_openapi =
    this body is included\"},\"format\":{\"description\":\"MIME type (defaults \
    to text/plain)\",\"type\":\"string\"},\"language\":{\"description\":\"BCP \
    47 language \
-   tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"UnitCursor\":{\"description\":\"The \
+   tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"ToolArgument\":{\"description\":\"A \
+   value within a tool call's arguments: any JSON, with no member, at any \
+   depth, under a name a credential goes \
+   by.\",\"type\":[\"object\",\"array\",\"string\",\"number\",\"boolean\",\"null\"],\"additionalProperties\":{\"$ref\":\"#/components/schemas/ToolArgument\"},\"propertyNames\":{\"not\":{\"enum\":[\"token\",\"cloneToken\",\"accessToken\",\"access_token\",\"refreshToken\",\"refresh_token\",\"apiKey\",\"api_key\",\"clientSecret\",\"client_secret\",\"secret\",\"password\",\"authorization\",\"Authorization\",\"x-api-key\",\"x-goog-api-key\"]}},\"items\":{\"$ref\":\"#/components/schemas/ToolArgument\"}},\"ToolArguments\":{\"description\":\"A \
+   tool call's arguments, by name, as the model gave them, in no model API's \
+   shape. A member under a name a credential goes by is refused, however deep \
+   in them it is; a credential under any other name is recorded as any \
+   argument \
+   is.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/ToolArgument\"},\"propertyNames\":{\"not\":{\"enum\":[\"token\",\"cloneToken\",\"accessToken\",\"access_token\",\"refreshToken\",\"refresh_token\",\"apiKey\",\"api_key\",\"clientSecret\",\"client_secret\",\"secret\",\"password\",\"authorization\",\"Authorization\",\"x-api-key\",\"x-goog-api-key\"]}}},\"ToolCall\":{\"description\":\"A \
+   model's call of a tool: which tool, and with \
+   what.\",\"type\":\"object\",\"properties\":{\"callId\":{\"$ref\":\"#/components/schemas/CallId\"},\"tool\":{\"description\":\"The \
+   tool's name, as the model was given \
+   it.\",\"type\":\"string\",\"minLength\":1},\"arguments\":{\"$ref\":\"#/components/schemas/ToolArguments\"}},\"required\":[\"callId\",\"tool\",\"arguments\"],\"additionalProperties\":false},\"ToolCallMade\":{\"description\":\"A \
+   tool call of a run, with what became of \
+   it.\",\"type\":\"object\",\"properties\":{\"callId\":{\"$ref\":\"#/components/schemas/CallId\"},\"tool\":{\"description\":\"The \
+   tool's name, as the model was given \
+   it.\",\"type\":\"string\",\"minLength\":1},\"arguments\":{\"$ref\":\"#/components/schemas/ToolArguments\"},\"result\":{\"$ref\":\"#/components/schemas/ToolCallResult\",\"description\":\"What \
+   became of it. Absent until that is recorded: the call was cut off, or is \
+   under \
+   way.\"}},\"required\":[\"callId\",\"tool\",\"arguments\"],\"additionalProperties\":false},\"ToolCallOutcome\":{\"description\":\"What \
+   became of a tool call: the tool `returned`, it `failed`, or the person \
+   `declined` the call, so that it was never \
+   made.\",\"type\":\"string\",\"enum\":[\"returned\",\"failed\",\"declined\"]},\"ToolCallResult\":{\"description\":\"What \
+   became of a tool call, and what the model was told, as the conversation's \
+   log recorded \
+   it.\",\"type\":\"object\",\"properties\":{\"outcome\":{\"$ref\":\"#/components/schemas/ToolCallOutcome\"},\"told\":{\"description\":\"What \
+   the model was told of it, word for word: the tool's result, its failure, or \
+   that the person \
+   declined.\",\"type\":\"string\"},\"by\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   recorded it: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What they recorded it with, \
+   by their own account: the application, or the program that ran the tool. \
+   Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"returned\":{\"description\":\"When \
+   it was \
+   recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"outcome\",\"told\",\"by\",\"returned\"],\"additionalProperties\":false},\"ToolCallsMade\":{\"description\":\"The \
+   tools a model called at once in a run, and what it said beside \
+   them.\",\"type\":\"object\",\"properties\":{\"said\":{\"description\":\"What \
+   the model said beside its calls, in its own words. Absent when it said \
+   nothing.\",\"type\":\"string\",\"minLength\":1},\"calls\":{\"description\":\"Each \
+   call, in the order the model made \
+   them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ToolCallMade\"},\"minItems\":1},\"by\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   recorded the calls: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What the calls were made \
+   with, by their own account. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"called\":{\"description\":\"When \
+   the calls were recorded, before any was \
+   run.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"calls\",\"by\",\"called\"],\"additionalProperties\":false},\"ToolReturnedPayload\":{\"description\":\"Payload \
+   for conversation:tool-returned domain event: what became of one tool call, \
+   and what the model was \
+   told.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"callId\":{\"$ref\":\"#/components/schemas/CallId\"},\"outcome\":{\"$ref\":\"#/components/schemas/ToolCallOutcome\"},\"told\":{\"description\":\"What \
+   the model was told of it, word for word: the tool's result, its failure, or \
+   that the person \
+   declined.\",\"type\":\"string\"}},\"required\":[\"conversationId\",\"runId\",\"callId\",\"outcome\",\"told\"]},\"ToolsCalledPayload\":{\"description\":\"Payload \
+   for conversation:tools-called domain event: a model called tools, all at \
+   once. It is recorded before any of them is \
+   run.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"said\":{\"description\":\"What \
+   the model said beside its calls, in its own words. Absent when it said \
+   nothing.\",\"type\":\"string\",\"minLength\":1},\"calls\":{\"description\":\"Each \
+   call, in the order the model made \
+   them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ToolCall\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"calls\"]},\"TurnAddedPayload\":{\"description\":\"Payload \
+   for yield:turn-added domain event: a message joined a \
+   conversation.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"turnId\":{\"$ref\":\"#/components/schemas/TurnId\"},\"priorTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   turn this one comes after. Absent for a turn that comes after none: the \
+   conversation's first, or a second beginning of \
+   it.\"},\"message\":{\"$ref\":\"#/components/schemas/ResourceAtChecksum\",\"description\":\"The \
+   resource that is the turn's message, and the content it then \
+   had.\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\",\"description\":\"The \
+   run of a model that made the message. The turn ends it. Absent when no run \
+   did.\"}},\"required\":[\"conversationId\",\"turnId\",\"message\"]},\"TurnId\":{\"description\":\"A \
+   turn's id, which is its own within its conversation. 1 to 128 of the \
+   letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. \
+   Whoever adds the turn chooses it, and sends it again with every attempt at \
+   that \
+   turn.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"UnitCursor\":{\"description\":\"The \
    furthest a single unit got, and what it had counted when it got there. A \
    unit left partway is resumed from its cursor rather than redone. A finished \
    unit keeps its cursor: `next` at the length of the text, `size` the size \
@@ -3320,12 +3771,29 @@ let gateway_openapi =
    present, rebuild only this resource; otherwise clear and rebuild the entire \
    graph.\"},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"}}},\"YieldCloneCreateCommand\":{\"description\":\"Bus command to \
-   create a cloned resource from a clone token. The copy's bytes are a file of \
-   the working tree BEFORE this command is emitted, because bytes never travel \
-   over the bus \226\128\148 the command carries the storage coordinates, \
-   never content. A copy whose bytes are uploaded is made by the upload, which \
-   carries the \
+   this.\"}}},\"YieldAddTurnCommand\":{\"description\":\"Bus command to add a \
+   turn whose message is a resource the knowledge base already holds. A \
+   message that is not there yet is uploaded with its turn, at `PUT \
+   /conversations/{conversationId}/turns/{turnId}`.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"turnId\":{\"$ref\":\"#/components/schemas/TurnId\"},\"priorTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   turn this one comes after. Absent for a turn that comes after none: the \
+   conversation's first, or a second beginning of \
+   it.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   resource that is the turn's \
+   message.\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\",\"description\":\"The \
+   run of a model that made the message. The turn ends it. Absent when no run \
+   did.\"},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"turnId\",\"resourceId\"]},\"YieldCloneCreateCommand\":{\"description\":\"Bus \
+   command to create a cloned resource from a clone token. The copy's bytes \
+   are a file of the working tree BEFORE this command is emitted, because \
+   bytes never travel over the bus \226\128\148 the command carries the \
+   storage coordinates, never content. A copy whose bytes are uploaded is made \
+   by the upload, which carries the \
    token.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
    this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
@@ -3660,6 +4128,27 @@ let archivist_openapi =
    is not one, or `fromSequence` is not an integer of at least \
    1.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"500\":{\"description\":\"The \
    stream could not be \
+   read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"x-xynolog-limits\":{\"maxEvents\":1000}}},\"/events/conversations/{conversationId}\":{\"get\":{\"operationId\":\"getConversationEvents\",\"summary\":\"The \
+   events of a conversation from one sequence number, a page at a \
+   time\",\"description\":\"The events of the stream of a conversation whose \
+   sequence number is at least `fromSequence`, in log order: at most \
+   `x-xynolog-limits.maxEvents` of them, with the sequence number of the \
+   stream's last event. A reader that wants every event from there asks again \
+   from the sequence after the last one it was given, until it has the last. A \
+   stream of any kind is read so, at `/events/` and its name. These are the \
+   reads of the event log by position this surface serves: the gateway reads a \
+   resource's to replay a scope a subscriber resumes, and a service that \
+   follows the record reads a stream to take what was not delivered to \
+   it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"conversationId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   conversation whose stream is \
+   read.\",\"schema\":{\"$ref\":\"#/components/schemas/ConversationId\"}},{\"name\":\"fromSequence\",\"in\":\"query\",\"required\":true,\"description\":\"The \
+   first sequence number wanted, \
+   inclusive.\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}],\"responses\":{\"200\":{\"description\":\"The \
+   events, possibly none, and the stream's last sequence \
+   number.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ArchivistEventsResponse\"}}}},\"400\":{\"description\":\"`conversationId` \
+   is not one, or `fromSequence` is not an integer of at least \
+   1.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"500\":{\"description\":\"The \
+   stream could not be \
    read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"x-xynolog-limits\":{\"maxEvents\":1000}}},\"/resources\":{\"post\":{\"operationId\":\"storeResource\",\"summary\":\"Store \
    an upload and record the resource\",\"description\":\"The gateway's `POST \
    /resources`, forwarded untouched, with the principal the gateway verified. \
@@ -3849,7 +4338,87 @@ let archivist_openapi =
    resource.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"The \
    resource's display has other bytes than the checksum the write states, or \
    none; `error` names the checksum it \
-   has.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"413\":{\"$ref\":\"#/components/responses/PayloadTooLarge\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}},\"x-xynolog-limits\":{\"maxBodyBytes\":268435456}}},\"/anchored-text/entries\":{\"get\":{\"operationId\":\"listAnchoredTextEntries\",\"summary\":\"The \
+   has.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"413\":{\"$ref\":\"#/components/responses/PayloadTooLarge\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}},\"x-xynolog-limits\":{\"maxBodyBytes\":268435456}}},\"/conversations/{conversationId}\":{\"get\":{\"operationId\":\"getConversation\",\"summary\":\"A \
+   conversation\",\"description\":\"A conversation's turns and runs, as its \
+   log adds them up, with the people it mentions named: what the gateway \
+   serves at its own `GET /conversations/{conversationId}`. Never the bus's: a \
+   conversation grows without a \
+   bound.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"conversationId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   conversation.\",\"schema\":{\"$ref\":\"#/components/schemas/ConversationId\"}}],\"responses\":{\"200\":{\"description\":\"The \
+   conversation.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/Conversation\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
+   record holds no such \
+   conversation.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}}}},\"/conversations/{conversationId}/turns/{turnId}\":{\"put\":{\"operationId\":\"storeMessage\",\"summary\":\"Store \
+   a message and add its turn\",\"description\":\"The gateway's `PUT \
+   /conversations/{conversationId}/turns/{turnId}`, forwarded untouched, with \
+   the principal the gateway verified. The Archivist makes the message a \
+   resource, whose id it derives from the two ids of the path, stores the \
+   bytes at the place its layout gives a message, and records the resource and \
+   then the turn, each attributed to `Xynolog-Principal`. An upload sent again \
+   under the same two ids, by the same principal with the same fields and \
+   bytes, is answered as the first was, once what a crash left undone is done. \
+   Its `instrument` is not compared: the first recorded \
+   stands.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"conversationId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   conversation the turn joins, or \
+   begins.\",\"schema\":{\"$ref\":\"#/components/schemas/ConversationId\"}},{\"name\":\"turnId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   turn's own id in \
+   it.\",\"schema\":{\"$ref\":\"#/components/schemas/TurnId\"}},{\"name\":\"Xynolog-Principal\",\"in\":\"header\",\"required\":true,\"description\":\"The \
+   DID of the caller the gateway verified. The record attributes the message \
+   and the turn to it. Believed because only one of the knowledge base's own \
+   services can call this \
+   route.\",\"schema\":{\"type\":\"string\",\"minLength\":1}}],\"requestBody\":{\"required\":true,\"content\":{\"multipart/form-data\":{\"schema\":{\"$ref\":\"#/components/schemas/MessageUpload\"}}}},\"responses\":{\"200\":{\"description\":\"The \
+   message and its turn are recorded: by this upload, or by the first under \
+   its two \
+   ids.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/CreateResourceResponse\"}}}},\"400\":{\"description\":\"`Xynolog-Principal` \
+   is missing; the body is not multipart/form-data, or not a MessageUpload (a \
+   field it requires is missing, or one is not what it must be); the format's \
+   base media type is not a SupportedMediaType; or `instrument` is not what it \
+   must be. The message names what is wrong. Nothing is stored or \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"409\":{\"description\":\"The \
+   conversation cannot take the turn as it stands: `priorTurnId` names no turn \
+   of it, or `runId` no run of it that is open, or the turn does not come \
+   after the one its run answers. The message says which. Nothing is stored or \
+   recorded. \
+   Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
+   conversation holds a turn under this id that is another: of another sender, \
+   of other fields, or with other bytes. Nothing is stored or recorded. \
+   Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"The \
+   message could not be stored, or the record refused the message or the turn; \
+   the message says why. A message recorded without its turn gets it when the \
+   upload is sent \
+   again.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/conversations/{conversationId}/runs/{runId}\":{\"get\":{\"operationId\":\"getConversationRun\",\"summary\":\"A \
+   run of a conversation\",\"description\":\"A run of a model over a \
+   conversation, with its tool calls and their results, as the conversation's \
+   log adds them up, with the people it mentions named: what the gateway \
+   serves at its own `GET \
+   /conversations/{conversationId}/runs/{runId}`.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"conversationId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   conversation.\",\"schema\":{\"$ref\":\"#/components/schemas/ConversationId\"}},{\"name\":\"runId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   run.\",\"schema\":{\"$ref\":\"#/components/schemas/RunId\"}}],\"responses\":{\"200\":{\"description\":\"The \
+   run.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ConversationRunDetail\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
+   record holds no such conversation, or the conversation no such \
+   run.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}}}},\"/given-texts\":{\"post\":{\"operationId\":\"storeGivenText\",\"summary\":\"Store \
+   a text a model is given\",\"description\":\"The gateway's `POST \
+   /given-texts`, forwarded untouched, with the principal the gateway \
+   verified. The Archivist keeps instructions as they are sent and tool \
+   definitions as canonical JSON, at the place its layout gives such a text, \
+   under a resource id made of the text's checksum. The first upload of a text \
+   records its resource, attributed to `Xynolog-Principal`. A later one of the \
+   same text, whoever sends it, records nothing and is answered with that \
+   resource.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"Xynolog-Principal\",\"in\":\"header\",\"required\":true,\"description\":\"The \
+   DID of the caller the gateway verified. The record attributes the resource \
+   to it, when this upload makes one. Believed because only one of the \
+   knowledge base's own services can call this \
+   route.\",\"schema\":{\"type\":\"string\",\"minLength\":1}}],\"requestBody\":{\"required\":true,\"content\":{\"multipart/form-data\":{\"schema\":{\"$ref\":\"#/components/schemas/GivenTextUpload\"}}}},\"responses\":{\"200\":{\"description\":\"The \
+   resource that holds the text: made by this upload, or by the first of \
+   it.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/CreateResourceResponse\"}}}},\"400\":{\"description\":\"`Xynolog-Principal` \
+   is missing; the body is not multipart/form-data, or not a GivenTextUpload; \
+   the text is not UTF-8, or is empty; or tool definitions are not JSON. The \
+   message names what is wrong. Nothing is stored or \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"422\":{\"description\":\"The \
+   knowledge base holds this very text as the other kind: instructions as tool \
+   definitions, or the reverse. Nothing is recorded. \
+   Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"The \
+   text could not be stored, or the record refused it; the message says \
+   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/anchored-text/entries\":{\"get\":{\"operationId\":\"listAnchoredTextEntries\",\"summary\":\"The \
    anchored-text store's keys\",\"description\":\"The checksum of every set of \
    bytes whose anchored text the store holds under the stamp last stated. \
    Entries stored under another stamp are not listed. Read by the Smelter, to \
@@ -4137,12 +4706,13 @@ let archivist_openapi =
    sequence number of the stream's last event when it was \
    read.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"name\",\"lastSequence\"],\"additionalProperties\":false},\"ArchivistStreamName\":{\"description\":\"What \
    a stream of the record is called, by what it is of: `resources/` and a \
-   resource's id, `vocabulary`, or `principals/` and the DID of a person or an \
-   agent, as it is spelled. `xyno:`, the knowledge base's DID, `/` and this \
-   name are the link to what the stream is of. Its pattern is `streams` in \
+   resource's id, `vocabulary`, `principals/` and the DID of a person or an \
+   agent, as it is spelled, or `conversations/` and a conversation's id. \
+   `xyno:`, the knowledge base's DID, `/` and this name are the link to what \
+   the stream is of. Its pattern is `streams` in \
    definitions/tables/archivist/layout.ml: each kind's `name`, its id's own \
    pattern in place of the \
-   id.\",\"type\":\"string\",\"pattern\":\"^(resources/[A-Za-z0-9_-]{1,128}|vocabulary|principals/did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*)$\"},\"ArchivistStreamsResponse\":{\"description\":\"Every \
+   id.\",\"type\":\"string\",\"pattern\":\"^(resources/[A-Za-z0-9_-]{1,128}|vocabulary|principals/did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*|conversations/[a-z0-9_-]{1,128})$\"},\"ArchivistStreamsResponse\":{\"description\":\"Every \
    stream of the event log that holds an event, of whatever kind, each by its \
    name with the sequence number of its last event, in no order: the \
    Archivist's answer to `GET \
@@ -4152,7 +4722,82 @@ let archivist_openapi =
    definitions/tables/json/binary_cases.ml states \
    it.\",\"type\":\"string\",\"format\":\"binary\"},\"BodyPurpose\":{\"description\":\"W3C \
    Web Annotation body purpose vocabulary - \
-   https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"CreateResourceResponse\":{\"description\":\"The \
+   https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"CallId\":{\"description\":\"The \
+   id of a tool call, which is its own within its run. 1 to 128 of the letters \
+   `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. Whoever \
+   records the call chooses it. A model's own id for a call may be one, where \
+   it is of this \
+   form.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Conversation\":{\"description\":\"A \
+   conversation, as its log adds it up: its turns, and the runs of a model \
+   over it with how each stands. The words of its messages are their \
+   resources', and what a run called is in \
+   ConversationRunDetail.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"title\":{\"description\":\"What \
+   to call the conversation: the name it was given, or else the name of its \
+   first turn's \
+   message.\",\"type\":\"string\"},\"name\":{\"description\":\"The name it was \
+   given last. Absent when it was given \
+   none.\",\"type\":\"string\",\"minLength\":1},\"turns\":{\"description\":\"Its \
+   turns, in the order they were recorded. Each says which it comes after, so \
+   two that come after one turn are two \
+   branches.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ConversationTurn\"},\"minItems\":1},\"runs\":{\"description\":\"Its \
+   runs, in the order they were \
+   started.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ConversationRun\"}}},\"required\":[\"conversationId\",\"title\",\"turns\",\"runs\"],\"additionalProperties\":false},\"ConversationId\":{\"description\":\"A \
+   conversation's id: a name, never a path. 1 to 128 of the letters \
+   `a`\226\128\147`z`, the digits, `_` and `-`. It names the folder the \
+   conversation is kept in, and has no capital, since a file system may ignore \
+   case: two ids that differed in nothing else would name one folder. Whoever \
+   begins a conversation chooses it, and another conversation of the knowledge \
+   base has \
+   another.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9_-]{1,128}$\"},\"ConversationRun\":{\"description\":\"A \
+   run of a model over a conversation, as the conversation's log recorded it: \
+   what it was given, and how it stands. Its calls are in \
+   ConversationRunDetail.\",\"type\":\"object\",\"properties\":{\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"answersTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   turn the run answers.\"},\"given\":{\"description\":\"Each text the model \
+   was given beside the conversation, its instructions and its tool \
+   definitions, in the order it was given them. Empty when it was given \
+   none.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ResourceAtChecksum\"}},\"shownFromTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   oldest turn whose message the model was shown: a turn on the way back from \
+   the one it answers, or that \
+   one.\"},\"callsShownFromTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   oldest turn from which on the model was also shown the tool calls and \
+   results of the runs that made the messages it was shown. Absent when it was \
+   shown \
+   none.\"},\"by\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   started the run: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What they ran, by their own \
+   account: the model and its settings, and the application. Absent when they \
+   said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"started\":{\"description\":\"When \
+   the run's start was \
+   recorded.\",\"type\":\"string\",\"format\":\"date-time\"},\"state\":{\"$ref\":\"#/components/schemas/ConversationRunState\"},\"ended\":{\"description\":\"When \
+   what ended the run was recorded: its turn, or its end. Absent while it is \
+   open.\",\"type\":\"string\",\"format\":\"date-time\"},\"reason\":{\"description\":\"Why, \
+   in words: a failure's message, or what cut the run off. Absent when there \
+   is nothing to \
+   say.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"runId\",\"answersTurnId\",\"given\",\"shownFromTurnId\",\"by\",\"started\",\"state\"],\"additionalProperties\":false},\"ConversationRunDetail\":{\"description\":\"A \
+   run of a model over a conversation, with each tool it \
+   called.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"run\":{\"$ref\":\"#/components/schemas/ConversationRun\"},\"steps\":{\"description\":\"Each \
+   time the model called tools, in \
+   order.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ToolCallsMade\"}}},\"required\":[\"conversationId\",\"run\",\"steps\"],\"additionalProperties\":false},\"ConversationRunState\":{\"description\":\"How \
+   a run stands: `answered`, once a turn has its answer; `failed` or \
+   `stopped`, as it was ended; and `open` until then. An open run is under \
+   way, or was cut off, and nothing in the record tells the two \
+   apart.\",\"type\":\"string\",\"enum\":[\"open\",\"answered\",\"failed\",\"stopped\"]},\"ConversationTurn\":{\"description\":\"A \
+   turn of a conversation, as its log recorded \
+   it.\",\"type\":\"object\",\"properties\":{\"turnId\":{\"$ref\":\"#/components/schemas/TurnId\"},\"priorTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   turn this one comes after. Absent for a turn that comes after none: the \
+   conversation's first, or a second beginning of \
+   it.\"},\"message\":{\"$ref\":\"#/components/schemas/ResourceAtChecksum\",\"description\":\"The \
+   resource that is the turn's message, and the content it then \
+   had.\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\",\"description\":\"The \
+   run of a model that made the message. The turn ends it. Absent when no run \
+   did.\"},\"by\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   added the turn: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What they added it with, by \
+   their own account. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"added\":{\"description\":\"When \
+   the turn was \
+   recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"turnId\",\"message\",\"by\",\"added\"],\"additionalProperties\":false},\"CreateResourceResponse\":{\"description\":\"The \
    id of the resource an upload created. The Archivist answers it (200) once \
    it has stored the bytes and recorded the resource, and the gateway forwards \
    it (202), so the id is the one the record minted and its creation event is \
@@ -4205,19 +4850,35 @@ let archivist_openapi =
    a text was extracted: a plain text taken as it is, a PDF's text layer read, \
    a grid written as rows, a filled form's values read, or pixels read by \
    OCR.\",\"type\":\"string\",\"enum\":[\"text-passthrough\",\"pdf-text-layer\",\"table\",\"form\",\"ocr\"]},\"FragmentSelector\":{\"description\":\"W3C \
-   Web Annotation FragmentSelector for media fragment identifiers (RFC 3778 \
-   for \
-   PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
-   fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-   PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
+   Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 \
+   fragment, or of audio or video, named by a Media Fragments one. The \
+   resource's media type says which of the two its value is read as, whether \
+   or not `conformsTo` \
+   does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
+   fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, \
+   't=12.5,17' of audio or \
+   video)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\",\"t=12.5,17\"]},\"conformsTo\":{\"description\":\"URI \
    identifying the fragment syntax \
-   specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"GetAnnotationsResponse\":{\"type\":\"object\",\"properties\":{\"annotations\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}},\"total\":{\"description\":\"Total \
+   specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\",\"http://www.w3.org/TR/media-frags/\"]}},\"required\":[\"type\",\"value\"]},\"GetAnnotationsResponse\":{\"type\":\"object\",\"properties\":{\"annotations\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}},\"total\":{\"description\":\"Total \
    number of \
    annotations\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\",\"description\":\"Motivation \
    filter applied (if \
    any)\"}},\"required\":[\"annotations\",\"total\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
    annotations for the resource (highlights, references, assessments, \
-   etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"Instrument\":{\"description\":\"One \
+   etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"GivenTextKind\":{\"description\":\"Which \
+   text a model is given beside a conversation: its `instructions`, or its \
+   `tool-definitions`. Each is what the text's resource was made \
+   as.\",\"type\":\"string\",\"enum\":[\"instructions\",\"tool-definitions\"]},\"GivenTextUpload\":{\"description\":\"The \
+   multipart upload of a text a model is given beside a conversation: its \
+   instructions, or the definitions of its tools. A client sends it to the \
+   gateway's `POST /given-texts`, which forwards it untouched to the \
+   Archivist's route of the same path. The same text is one resource, whoever \
+   sends it and for whichever conversation, so an upload says nothing else of \
+   it.\",\"type\":\"object\",\"properties\":{\"madeAs\":{\"$ref\":\"#/components/schemas/GivenTextKind\"},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
+   text, in UTF-8. Tool definitions are JSON, spelled in any way: the \
+   knowledge base keeps them as canonical JSON, so that the same tools are the \
+   same \
+   text.\"}},\"required\":[\"madeAs\",\"file\"]},\"Instrument\":{\"description\":\"One \
    thing an act was done with: a model, a text extractor, an application, a \
    pen. It is what the one who acted says, recorded as theirs and not checked. \
    Who acted is never said here: that is the event's `userId`, which the \
@@ -4240,7 +4901,35 @@ let archivist_openapi =
    one name in a file system, and it is held to that wherever it enters: a \
    gateway refuses a payload that carries anything else. How one is made is no \
    part of the \
-   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Motivation\":{\"description\":\"Xynolog-supported \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"MadeAs\":{\"description\":\"What \
+   a resource was made as, when it was made for a conversation: a `message` of \
+   one, or a text a model was given, its `instructions` or its \
+   `tool-definitions`. It is the Archivist's word, written when the resource \
+   is made, and names no conversation: which one points to the resource is in \
+   the conversation's own \
+   log.\",\"type\":\"string\",\"enum\":[\"message\",\"instructions\",\"tool-definitions\"]},\"MessageUpload\":{\"description\":\"The \
+   multipart upload of a turn with its message. A client sends it to the \
+   gateway's `PUT /conversations/{conversationId}/turns/{turnId}`, which \
+   forwards it untouched to the Archivist's route of the same path. The \
+   Archivist makes the message a resource, chooses where its file goes, and \
+   adds the turn. The two ids of the path name the turn, so an upload sent \
+   again under them is the same \
+   one.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
+   message's name, as its resource has it. The first turn's is the \
+   conversation's title until the conversation is \
+   named.\",\"type\":\"string\",\"minLength\":1},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
+   message's bytes, as the part carries \
+   them.\"},\"format\":{\"description\":\"Media type of the message (e.g. \
+   text/markdown)\",\"type\":\"string\"},\"priorTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
+   turn this one comes after. Absent for a turn that comes after none: the \
+   conversation's first, or a second beginning of \
+   it.\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\",\"description\":\"The \
+   run of a model that made the message. The turn ends it. Absent when no run \
+   did.\"},\"instrument\":{\"description\":\"What the message was written \
+   with, when the uploader says: a JSON-stringified array of Instrument, never \
+   empty. The knowledge base records it on the event that makes the resource \
+   and on the one that adds the turn, as the uploader's own \
+   word.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
    W3C Web Annotation motivations - \
    https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OcrConfidence\":{\"description\":\"How \
    well an OCR engine read the \
@@ -4356,7 +5045,12 @@ let archivist_openapi =
    Archivist's, which stores the bytes and records the \
    representation.\",\"allOf\":[{\"$ref\":\"#/components/schemas/RepresentationFields\"},{\"type\":\"object\",\"properties\":{\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
    bytes, as the part carries \
-   them.\"}},\"required\":[\"file\"]}]},\"ResourceDescriptor\":{\"description\":\"Metadata \
+   them.\"}},\"required\":[\"file\"]}]},\"ResourceAtChecksum\":{\"description\":\"A \
+   resource, and the content it had when it was pointed to: the checksum of \
+   its display, as the Archivist read it from its \
+   record.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"contentChecksum\":{\"description\":\"SHA-256 \
+   of the \
+   content\",\"type\":\"string\"}},\"required\":[\"resourceId\",\"contentChecksum\"],\"additionalProperties\":false},\"ResourceDescriptor\":{\"description\":\"Metadata \
    about a resource (1:1 with its URI). JSON-LD subject is @id. Link to \
    concrete bytes via \
    representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -4402,7 +5096,11 @@ let archivist_openapi =
    Entity types for this \
    resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
    Whether this resource is a \
-   draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Application-specific: \
+   draft\",\"type\":\"boolean\"},\"madeAs\":{\"$ref\":\"#/components/schemas/MadeAs\",\"description\":\"What \
+   the resource was made as, when it was made for a conversation, as its \
+   `yield:created` records it. Absent for any other: a clone of a message is a \
+   document of its own, and a document a turn points to stays \
+   one.\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Application-specific: \
    ID of annotation that triggered \
    generation\"},\"sourceResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Application-specific: \
    ID of source resource for \
@@ -4486,7 +5184,11 @@ let archivist_openapi =
    clone was made \
    with.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
    `cloneToken`: 'true' archives the source once the clone \
-   exists.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"]},\"Selector\":{\"description\":\"One \
+   exists.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"]},\"RunId\":{\"description\":\"The \
+   id of a run of a model, which is its own within its conversation. 1 to 128 \
+   of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` \
+   and `-`. Whoever starts the run chooses \
+   it.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
    W3C selector: a way of finding a segment of a resource. Tell them apart by \
    `type`, which is required on each and \
    single-valued.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/TextPositionSelector\"},{\"$ref\":\"#/components/schemas/TextQuoteSelector\"},{\"$ref\":\"#/components/schemas/SvgSelector\"},{\"$ref\":\"#/components/schemas/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/components/schemas/TextPositionSelector\",\"TextQuoteSelector\":\"#/components/schemas/TextQuoteSelector\",\"SvgSelector\":\"#/components/schemas/SvgSelector\",\"FragmentSelector\":\"#/components/schemas/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
@@ -4530,7 +5232,55 @@ let archivist_openapi =
    this body is included\"},\"format\":{\"description\":\"MIME type (defaults \
    to text/plain)\",\"type\":\"string\"},\"language\":{\"description\":\"BCP \
    47 language \
-   tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"UserId\":{\"description\":\"The \
+   tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"ToolArgument\":{\"description\":\"A \
+   value within a tool call's arguments: any JSON, with no member, at any \
+   depth, under a name a credential goes \
+   by.\",\"type\":[\"object\",\"array\",\"string\",\"number\",\"boolean\",\"null\"],\"additionalProperties\":{\"$ref\":\"#/components/schemas/ToolArgument\"},\"propertyNames\":{\"not\":{\"enum\":[\"token\",\"cloneToken\",\"accessToken\",\"access_token\",\"refreshToken\",\"refresh_token\",\"apiKey\",\"api_key\",\"clientSecret\",\"client_secret\",\"secret\",\"password\",\"authorization\",\"Authorization\",\"x-api-key\",\"x-goog-api-key\"]}},\"items\":{\"$ref\":\"#/components/schemas/ToolArgument\"}},\"ToolArguments\":{\"description\":\"A \
+   tool call's arguments, by name, as the model gave them, in no model API's \
+   shape. A member under a name a credential goes by is refused, however deep \
+   in them it is; a credential under any other name is recorded as any \
+   argument \
+   is.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/ToolArgument\"},\"propertyNames\":{\"not\":{\"enum\":[\"token\",\"cloneToken\",\"accessToken\",\"access_token\",\"refreshToken\",\"refresh_token\",\"apiKey\",\"api_key\",\"clientSecret\",\"client_secret\",\"secret\",\"password\",\"authorization\",\"Authorization\",\"x-api-key\",\"x-goog-api-key\"]}}},\"ToolCallMade\":{\"description\":\"A \
+   tool call of a run, with what became of \
+   it.\",\"type\":\"object\",\"properties\":{\"callId\":{\"$ref\":\"#/components/schemas/CallId\"},\"tool\":{\"description\":\"The \
+   tool's name, as the model was given \
+   it.\",\"type\":\"string\",\"minLength\":1},\"arguments\":{\"$ref\":\"#/components/schemas/ToolArguments\"},\"result\":{\"$ref\":\"#/components/schemas/ToolCallResult\",\"description\":\"What \
+   became of it. Absent until that is recorded: the call was cut off, or is \
+   under \
+   way.\"}},\"required\":[\"callId\",\"tool\",\"arguments\"],\"additionalProperties\":false},\"ToolCallOutcome\":{\"description\":\"What \
+   became of a tool call: the tool `returned`, it `failed`, or the person \
+   `declined` the call, so that it was never \
+   made.\",\"type\":\"string\",\"enum\":[\"returned\",\"failed\",\"declined\"]},\"ToolCallResult\":{\"description\":\"What \
+   became of a tool call, and what the model was told, as the conversation's \
+   log recorded \
+   it.\",\"type\":\"object\",\"properties\":{\"outcome\":{\"$ref\":\"#/components/schemas/ToolCallOutcome\"},\"told\":{\"description\":\"What \
+   the model was told of it, word for word: the tool's result, its failure, or \
+   that the person \
+   declined.\",\"type\":\"string\"},\"by\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   recorded it: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What they recorded it with, \
+   by their own account: the application, or the program that ran the tool. \
+   Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"returned\":{\"description\":\"When \
+   it was \
+   recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"outcome\",\"told\",\"by\",\"returned\"],\"additionalProperties\":false},\"ToolCallsMade\":{\"description\":\"The \
+   tools a model called at once in a run, and what it said beside \
+   them.\",\"type\":\"object\",\"properties\":{\"said\":{\"description\":\"What \
+   the model said beside its calls, in its own words. Absent when it said \
+   nothing.\",\"type\":\"string\",\"minLength\":1},\"calls\":{\"description\":\"Each \
+   call, in the order the model made \
+   them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ToolCallMade\"},\"minItems\":1},\"by\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   recorded the calls: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What the calls were made \
+   with, by their own account. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"called\":{\"description\":\"When \
+   the calls were recorded, before any was \
+   run.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"calls\",\"by\",\"called\"],\"additionalProperties\":false},\"TurnId\":{\"description\":\"A \
+   turn's id, which is its own within its conversation. 1 to 128 of the \
+   letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. \
+   Whoever adds the turn chooses it, and sends it again with every attempt at \
+   that \
+   turn.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"UserId\":{\"description\":\"The \
    identity of whoever did something, a person or a software agent alike: a \
    DID (`did:web:<domain>:users:<subject>`, \
    `did:web:<domain>:agents:<subject>`), with no whitespace in it. Never a \
@@ -4768,7 +5518,17 @@ let service_schemas =
    It is one segment of a URL and one name in a file system, and it is held to \
    that wherever it enters: a gateway refuses a payload that carries anything \
    else. How one is made is no part of the \
-   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationRemovedPayload\":{\"description\":\"Payload \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationReference\":{\"description\":\"An \
+   annotation elsewhere that refers to a \
+   resource.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"id\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Reference \
+   annotation ID\"},\"resourceName\":{\"description\":\"Name of the resource \
+   containing the reference. Absent where no description of that resource is \
+   held, and where its name is \
+   empty.\",\"type\":\"string\",\"minLength\":1},\"target\":{\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"ID \
+   of resource containing the \
+   reference\"},\"selector\":{\"type\":\"object\",\"properties\":{\"exact\":{\"description\":\"The \
+   selected text that references this \
+   resource\",\"type\":\"string\"}},\"required\":[\"exact\"]}},\"required\":[\"source\",\"selector\"]}},\"required\":[\"kind\",\"id\",\"target\"]},\"AnnotationRemovedPayload\":{\"description\":\"Payload \
    for mark:removed domain \
    event\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}},\"required\":[\"annotationId\"]},\"AnnotationSelector\":{\"description\":\"What \
    the `selector` of a target, or of a body that links to a passage, holds: \
@@ -4857,12 +5617,13 @@ let service_schemas =
    sequence number of the stream's last event when it was \
    read.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"name\",\"lastSequence\"],\"additionalProperties\":false},\"ArchivistStreamName\":{\"description\":\"What \
    a stream of the record is called, by what it is of: `resources/` and a \
-   resource's id, `vocabulary`, or `principals/` and the DID of a person or an \
-   agent, as it is spelled. `xyno:`, the knowledge base's DID, `/` and this \
-   name are the link to what the stream is of. Its pattern is `streams` in \
+   resource's id, `vocabulary`, `principals/` and the DID of a person or an \
+   agent, as it is spelled, or `conversations/` and a conversation's id. \
+   `xyno:`, the knowledge base's DID, `/` and this name are the link to what \
+   the stream is of. Its pattern is `streams` in \
    definitions/tables/archivist/layout.ml: each kind's `name`, its id's own \
    pattern in place of the \
-   id.\",\"type\":\"string\",\"pattern\":\"^(resources/[A-Za-z0-9_-]{1,128}|vocabulary|principals/did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*)$\"},\"ArchivistStreamsResponse\":{\"description\":\"Every \
+   id.\",\"type\":\"string\",\"pattern\":\"^(resources/[A-Za-z0-9_-]{1,128}|vocabulary|principals/did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*|conversations/[a-z0-9_-]{1,128})$\"},\"ArchivistStreamsResponse\":{\"description\":\"Every \
    stream of the event log that holds an event, of whatever kind, each by its \
    name with the sequence number of its last event, in no order: the \
    Archivist's answer to `GET \
@@ -4966,7 +5727,19 @@ let service_schemas =
    viewer that has not loaded that annotation finds nothing and does nothing. \
    Emitted locally by every clickable annotation surface, and over the wire by \
    a driver opening an annotation on another participant's \
-   screen.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"},\"anchorRect\":{\"$ref\":\"#/definitions/AnchorRect\"}},\"required\":[\"annotationId\"]},\"BrowseDirectoryFailed\":{\"description\":\"The \
+   screen.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"},\"anchorRect\":{\"$ref\":\"#/definitions/AnchorRect\"}},\"required\":[\"annotationId\"]},\"BrowseConversationsRequest\":{\"description\":\"Request \
+   for a page of the knowledge base's conversations, the one with the latest \
+   turn \
+   first.\",\"type\":\"object\",\"properties\":{\"conversationIds\":{\"description\":\"Which \
+   conversations to list. Absent for all of them. One the knowledge base does \
+   not hold is left \
+   out.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ConversationId\"},\"minItems\":1,\"maxItems\":200,\"uniqueItems\":true},\"offset\":{\"description\":\"How \
+   many of the conversations are passed over before the page \
+   begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   most conversations a page \
+   has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":200}}},\"BrowseConversationsResult\":{\"description\":\"Result \
+   of browsing \
+   conversations\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/ListConversationsResponse\"}},\"required\":[\"response\"]},\"BrowseDirectoryFailed\":{\"description\":\"The \
    payload of `browse:directory-failed`: a CommandError that names the \
    directory that could not be \
    read.\",\"allOf\":[{\"$ref\":\"#/definitions/CommandError\"},{\"type\":\"object\",\"properties\":{\"path\":{\"description\":\"The \
@@ -5044,8 +5817,11 @@ let service_schemas =
    viewer's arrival steers another's \
    page.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"BrowseResourcesRequest\":{\"description\":\"Request \
    to browse resources with optional filtering and \
-   pagination\",\"type\":\"object\",\"properties\":{\"archived\":{\"type\":\"boolean\"},\"entityType\":{\"type\":\"string\"},\"offset\":{\"description\":\"How \
-   many of the resources the filters admit are passed over before the page \
+   pagination\",\"type\":\"object\",\"properties\":{\"archived\":{\"type\":\"boolean\"},\"entityType\":{\"type\":\"string\"},\"madeForConversation\":{\"description\":\"True \
+   for the resources that were made for a conversation alone, its messages and \
+   the texts models were given, and false for all the others. Absent for every \
+   resource.\",\"type\":\"boolean\"},\"offset\":{\"description\":\"How many of \
+   the resources the filters admit are passed over before the page \
    begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
    most resources a page \
    has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":9007199254740991}}},\"BrowseResourcesResult\":{\"description\":\"Result \
@@ -5173,7 +5949,12 @@ let service_schemas =
    connection only when its request was emitted under the same clientId by the \
    same principal. Not authentication \226\128\148 the bearer token stays that \
    \226\128\148 and never echoed into any payload or broadcast \
-   frame.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"clientId\"],\"additionalProperties\":false},\"CancelledJobConclusion\":{\"description\":\"The \
+   frame.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"clientId\"],\"additionalProperties\":false},\"CallId\":{\"description\":\"The \
+   id of a tool call, which is its own within its run. 1 to 128 of the letters \
+   `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. Whoever \
+   records the call chooses it. A model's own id for a call may be one, where \
+   it is of this \
+   form.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"CancelledJobConclusion\":{\"description\":\"The \
    dispatcher's word that it moved a job to `cancelled`: a pending one on a \
    `job:cancel-requested` or a `job:cancel`, or a running one its worker \
    stopped and confirmed with \
@@ -5255,7 +6036,162 @@ let service_schemas =
    charset=utf-8\"]},\"ContextualSummaryResponse\":{\"type\":\"object\",\"properties\":{\"summary\":{\"type\":\"string\"},\"relevantFields\":{\"description\":\"What \
    the summary is of: the resource the annotation is on, and the annotation's \
    entity \
-   types.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"resourceName\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"resourceName\",\"entityTypes\"],\"additionalProperties\":false},\"context\":{\"type\":\"object\",\"properties\":{\"before\":{\"type\":\"string\"},\"selected\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"}},\"required\":[\"selected\"]}},\"required\":[\"summary\",\"relevantFields\",\"context\"]},\"CreateAnnotationRequest\":{\"type\":\"object\",\"properties\":{\"motivation\":{\"$ref\":\"#/definitions/Motivation\"},\"target\":{\"$ref\":\"#/definitions/AnnotationTarget\"},\"body\":{\"$ref\":\"#/definitions/AnnotationBodies\",\"description\":\"Optional \
+   types.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"resourceName\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"resourceName\",\"entityTypes\"],\"additionalProperties\":false},\"context\":{\"type\":\"object\",\"properties\":{\"before\":{\"type\":\"string\"},\"selected\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"}},\"required\":[\"selected\"]}},\"required\":[\"summary\",\"relevantFields\",\"context\"]},\"Conversation\":{\"description\":\"A \
+   conversation, as its log adds it up: its turns, and the runs of a model \
+   over it with how each stands. The words of its messages are their \
+   resources', and what a run called is in \
+   ConversationRunDetail.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"title\":{\"description\":\"What \
+   to call the conversation: the name it was given, or else the name of its \
+   first turn's \
+   message.\",\"type\":\"string\"},\"name\":{\"description\":\"The name it was \
+   given last. Absent when it was given \
+   none.\",\"type\":\"string\",\"minLength\":1},\"turns\":{\"description\":\"Its \
+   turns, in the order they were recorded. Each says which it comes after, so \
+   two that come after one turn are two \
+   branches.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ConversationTurn\"},\"minItems\":1},\"runs\":{\"description\":\"Its \
+   runs, in the order they were \
+   started.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ConversationRun\"}}},\"required\":[\"conversationId\",\"title\",\"turns\",\"runs\"],\"additionalProperties\":false},\"ConversationCallToolsCommand\":{\"description\":\"Bus \
+   command to record the tool calls a model made at once. It is sent before \
+   any of them is run, and a call whose recording is refused is not \
+   made.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"runId\":{\"$ref\":\"#/definitions/RunId\"},\"said\":{\"description\":\"What \
+   the model said beside its calls, in its own words. Absent when it said \
+   nothing.\",\"type\":\"string\",\"minLength\":1},\"calls\":{\"description\":\"Each \
+   call, in the order the model made \
+   them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ToolCall\"},\"minItems\":1},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"calls\"]},\"ConversationEndRunCommand\":{\"description\":\"Bus \
+   command to record that a run ended without an answer. An application that \
+   starts again sends one for each run it left \
+   open.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"runId\":{\"$ref\":\"#/definitions/RunId\"},\"outcome\":{\"$ref\":\"#/definitions/RunEnd\"},\"reason\":{\"description\":\"Why, \
+   in words: a failure's message, or what cut the run off. Absent when there \
+   is nothing to \
+   say.\",\"type\":\"string\",\"minLength\":1},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"outcome\"]},\"ConversationId\":{\"description\":\"A \
+   conversation's id: a name, never a path. 1 to 128 of the letters \
+   `a`\226\128\147`z`, the digits, `_` and `-`. It names the folder the \
+   conversation is kept in, and has no capital, since a file system may ignore \
+   case: two ids that differed in nothing else would name one folder. Whoever \
+   begins a conversation chooses it, and another conversation of the knowledge \
+   base has \
+   another.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9_-]{1,128}$\"},\"ConversationNamedPayload\":{\"description\":\"Payload \
+   for mark:conversation-named domain event: a conversation was given a name, \
+   in place of any it \
+   had.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"name\":{\"description\":\"What \
+   the conversation is \
+   called.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"conversationId\",\"name\"]},\"ConversationReference\":{\"description\":\"A \
+   conversation that refers to a resource: the resource is the message of one \
+   of its turns, or a text a model was given in it. It is one entry, however \
+   many of its turns and runs refer to the \
+   resource.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"conversation\"]},\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"title\":{\"description\":\"What \
+   to call the conversation, as Conversation's `title` is. Absent where the \
+   Archivist did not \
+   say.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"kind\",\"conversationId\"]},\"ConversationReturnToolCommand\":{\"description\":\"Bus \
+   command to record what became of one tool call, and what the model is told \
+   of \
+   it.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"runId\":{\"$ref\":\"#/definitions/RunId\"},\"callId\":{\"$ref\":\"#/definitions/CallId\"},\"outcome\":{\"$ref\":\"#/definitions/ToolCallOutcome\"},\"told\":{\"description\":\"What \
+   the model was told of it, word for word: the tool's result, its failure, or \
+   that the person \
+   declined.\",\"type\":\"string\"},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"callId\",\"outcome\",\"told\"]},\"ConversationRun\":{\"description\":\"A \
+   run of a model over a conversation, as the conversation's log recorded it: \
+   what it was given, and how it stands. Its calls are in \
+   ConversationRunDetail.\",\"type\":\"object\",\"properties\":{\"runId\":{\"$ref\":\"#/definitions/RunId\"},\"answersTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   turn the run answers.\"},\"given\":{\"description\":\"Each text the model \
+   was given beside the conversation, its instructions and its tool \
+   definitions, in the order it was given them. Empty when it was given \
+   none.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ResourceAtChecksum\"}},\"shownFromTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   oldest turn whose message the model was shown: a turn on the way back from \
+   the one it answers, or that \
+   one.\"},\"callsShownFromTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   oldest turn from which on the model was also shown the tool calls and \
+   results of the runs that made the messages it was shown. Absent when it was \
+   shown \
+   none.\"},\"by\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   started the run: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What they ran, by their own \
+   account: the model and its settings, and the application. Absent when they \
+   said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"started\":{\"description\":\"When \
+   the run's start was \
+   recorded.\",\"type\":\"string\",\"format\":\"date-time\"},\"state\":{\"$ref\":\"#/definitions/ConversationRunState\"},\"ended\":{\"description\":\"When \
+   what ended the run was recorded: its turn, or its end. Absent while it is \
+   open.\",\"type\":\"string\",\"format\":\"date-time\"},\"reason\":{\"description\":\"Why, \
+   in words: a failure's message, or what cut the run off. Absent when there \
+   is nothing to \
+   say.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"runId\",\"answersTurnId\",\"given\",\"shownFromTurnId\",\"by\",\"started\",\"state\"],\"additionalProperties\":false},\"ConversationRunDetail\":{\"description\":\"A \
+   run of a model over a conversation, with each tool it \
+   called.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"run\":{\"$ref\":\"#/definitions/ConversationRun\"},\"steps\":{\"description\":\"Each \
+   time the model called tools, in \
+   order.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ToolCallsMade\"}}},\"required\":[\"conversationId\",\"run\",\"steps\"],\"additionalProperties\":false},\"ConversationRunState\":{\"description\":\"How \
+   a run stands: `answered`, once a turn has its answer; `failed` or \
+   `stopped`, as it was ended; and `open` until then. An open run is under \
+   way, or was cut off, and nothing in the record tells the two \
+   apart.\",\"type\":\"string\",\"enum\":[\"open\",\"answered\",\"failed\",\"stopped\"]},\"ConversationStartRunCommand\":{\"description\":\"Bus \
+   command to record that a model is being given a conversation to answer. It \
+   is sent before the model is \
+   asked.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"runId\":{\"$ref\":\"#/definitions/RunId\"},\"answersTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   turn the run answers.\"},\"givenResourceIds\":{\"description\":\"Each text \
+   the model is given beside the conversation, by the resource that holds it, \
+   in the order it is given them: one that `POST /given-texts` made. Empty \
+   when it is given \
+   none.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ResourceId\"},\"uniqueItems\":true},\"shownFromTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   oldest turn whose message the model was shown: a turn on the way back from \
+   the one it answers, or that \
+   one.\"},\"callsShownFromTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   oldest turn from which on the model was also shown the tool calls and \
+   results of the runs that made the messages it was shown. Absent when it was \
+   shown \
+   none.\"},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"answersTurnId\",\"givenResourceIds\",\"shownFromTurnId\"]},\"ConversationSummary\":{\"description\":\"A \
+   conversation, as a list of them shows \
+   it.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"title\":{\"description\":\"What \
+   to call the conversation: the name it was given, or else the name of its \
+   first turn's \
+   message.\",\"type\":\"string\"},\"began\":{\"description\":\"When its first \
+   turn was \
+   recorded.\",\"type\":\"string\",\"format\":\"date-time\"},\"lastAddedTo\":{\"description\":\"When \
+   its latest turn was recorded. Neither a run nor a new name moves \
+   it.\",\"type\":\"string\",\"format\":\"date-time\"},\"writers\":{\"description\":\"Who \
+   has written in it: whoever added a turn, each once, in the order of their \
+   first.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Agent\"},\"minItems\":1}},\"required\":[\"conversationId\",\"title\",\"began\",\"lastAddedTo\",\"writers\"],\"additionalProperties\":false},\"ConversationTurn\":{\"description\":\"A \
+   turn of a conversation, as its log recorded \
+   it.\",\"type\":\"object\",\"properties\":{\"turnId\":{\"$ref\":\"#/definitions/TurnId\"},\"priorTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   turn this one comes after. Absent for a turn that comes after none: the \
+   conversation's first, or a second beginning of \
+   it.\"},\"message\":{\"$ref\":\"#/definitions/ResourceAtChecksum\",\"description\":\"The \
+   resource that is the turn's message, and the content it then \
+   had.\"},\"runId\":{\"$ref\":\"#/definitions/RunId\",\"description\":\"The \
+   run of a model that made the message. The turn ends it. Absent when no run \
+   did.\"},\"by\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   added the turn: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What they added it with, by \
+   their own account. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"added\":{\"description\":\"When \
+   the turn was \
+   recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"turnId\",\"message\",\"by\",\"added\"],\"additionalProperties\":false},\"CreateAnnotationRequest\":{\"type\":\"object\",\"properties\":{\"motivation\":{\"$ref\":\"#/definitions/Motivation\"},\"target\":{\"$ref\":\"#/definitions/AnnotationTarget\"},\"body\":{\"$ref\":\"#/definitions/AnnotationBodies\",\"description\":\"Optional \
    body. Omit for annotations whose motivation alone is meaningful \
    (highlighting) or whose user-supplied content is empty. Shape matches \
    Annotation.body.\"}},\"required\":[\"target\",\"motivation\"]},\"CreateResourceResponse\":{\"description\":\"The \
@@ -5553,13 +6489,16 @@ let service_schemas =
    started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"streamDrops\":{\"description\":\"How \
    many times its stream has dropped since it \
    started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"sweep\",\"stopped\",\"refused\",\"streamDrops\"],\"additionalProperties\":false},\"FragmentSelector\":{\"description\":\"W3C \
-   Web Annotation FragmentSelector for media fragment identifiers (RFC 3778 \
-   for \
-   PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
-   fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-   PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
+   Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 \
+   fragment, or of audio or video, named by a Media Fragments one. The \
+   resource's media type says which of the two its value is read as, whether \
+   or not `conformsTo` \
+   does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
+   fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, \
+   't=12.5,17' of audio or \
+   video)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\",\"t=12.5,17\"]},\"conformsTo\":{\"description\":\"URI \
    identifying the fragment syntax \
-   specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"FrameAddEntityTypeCommand\":{\"description\":\"Bus \
+   specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\",\"http://www.w3.org/TR/media-frags/\"]}},\"required\":[\"type\",\"value\"]},\"FrameAddEntityTypeCommand\":{\"description\":\"Bus \
    command to add a new entity type to the KB's vocabulary. Carried on the \
    `frame:add-entity-type` channel \226\128\148 Frame is the schema-layer flow \
    that owns vocabulary \
@@ -5664,15 +6603,16 @@ let service_schemas =
    gathered.\",\"allOf\":[{\"$ref\":\"#/definitions/CommandError\"},{\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
    annotation the gather was asked \
    for.\"}},\"required\":[\"annotationId\"]}]},\"GatherReferencedByRequest\":{\"description\":\"Request \
-   for a page of the annotations elsewhere that refer to a resource. The \
-   Librarian answers from the \
+   for a page of the annotations elsewhere, and the conversations, that refer \
+   to a resource. The Librarian answers from the \
    graph.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"motivation\":{\"$ref\":\"#/definitions/Motivation\",\"description\":\"The \
-   one motivation the annotations answered have. Every annotation that refers \
-   to the resource is answered where none is \
-   stated.\"},\"offset\":{\"description\":\"How many of the annotations that \
-   refer to the resource are passed over before the page \
+   one motivation the annotations answered have. A conversation has none, so \
+   where one is stated annotations alone are answered. Where none is, every \
+   annotation and every conversation that refers to the resource \
+   is.\"},\"offset\":{\"description\":\"How many of what refers to the \
+   resource are passed over before the page \
    begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
-   most annotations a page \
+   most entries a page \
    has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":100}},\"required\":[\"resourceId\"]},\"GatherReferencedByResult\":{\"description\":\"A \
    page of the annotations elsewhere that refer to a \
    resource\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/GetReferencedByResponse\"}},\"required\":[\"response\"]},\"GatherResourceComplete\":{\"description\":\"Completion \
@@ -5848,28 +6788,34 @@ let service_schemas =
    annotations\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"motivation\":{\"$ref\":\"#/definitions/Motivation\",\"description\":\"Motivation \
    filter applied (if \
    any)\"}},\"required\":[\"annotations\",\"total\"]},\"GetEntityTypesResponse\":{\"type\":\"object\",\"properties\":{\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"entityTypes\"]},\"GetEventsResponse\":{\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/AttributedEvent\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"events\",\"total\",\"resourceId\"]},\"GetReferencedByResponse\":{\"description\":\"One \
-   page of the annotations elsewhere that refer to a \
-   resource.\",\"type\":\"object\",\"properties\":{\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/GetReferencedByResponseReferencedByItem\"}},\"total\":{\"description\":\"How \
-   many annotations refer to the resource in all, of the motivation the \
-   request states where it states one, and not only on this \
+   page of the annotations elsewhere, and the conversations, that refer to a \
+   resource.\",\"type\":\"object\",\"properties\":{\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/IncomingReference\"}},\"total\":{\"description\":\"How \
+   many annotations and conversations refer to the resource in all, or \
+   annotations alone, of the motivation the request states, where it states \
+   one, and not only on this \
    page.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"How \
-   many of the annotations that refer to the resource were passed over before \
-   this page, as the request \
+   many of what refers to the resource were passed over before this page, as \
+   the request \
    stated.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
    limit the page was made \
-   with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"referencedBy\",\"total\",\"offset\",\"limit\"]},\"GetReferencedByResponseReferencedByItem\":{\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Reference \
-   annotation ID\"},\"resourceName\":{\"description\":\"Name of the resource \
-   containing the reference. Absent where no description of that resource is \
-   held, and where its name is \
-   empty.\",\"type\":\"string\",\"minLength\":1},\"target\":{\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"ID \
-   of resource containing the \
-   reference\"},\"selector\":{\"type\":\"object\",\"properties\":{\"exact\":{\"description\":\"The \
-   selected text that references this \
-   resource\",\"type\":\"string\"}},\"required\":[\"exact\"]}},\"required\":[\"source\",\"selector\"]}},\"required\":[\"id\",\"target\"]},\"GetResourceByTokenResponse\":{\"type\":\"object\",\"properties\":{\"sourceResource\":{\"$ref\":\"#/definitions/ResourceDescriptor\"},\"expiresAt\":{\"description\":\"ISO \
+   with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"referencedBy\",\"total\",\"offset\",\"limit\"]},\"GetResourceByTokenResponse\":{\"type\":\"object\",\"properties\":{\"sourceResource\":{\"$ref\":\"#/definitions/ResourceDescriptor\"},\"expiresAt\":{\"description\":\"ISO \
    8601 timestamp when token \
    expires\",\"type\":\"string\"}},\"required\":[\"sourceResource\",\"expiresAt\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/definitions/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
    annotations for the resource (highlights, references, assessments, \
-   etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"GetTagSchemasResponse\":{\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/TagSchema\"}}},\"required\":[\"tagSchemas\"]},\"GraphAnnotationNode\":{\"description\":\"An \
+   etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"GetTagSchemasResponse\":{\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/TagSchema\"}}},\"required\":[\"tagSchemas\"]},\"GivenTextKind\":{\"description\":\"Which \
+   text a model is given beside a conversation: its `instructions`, or its \
+   `tool-definitions`. Each is what the text's resource was made \
+   as.\",\"type\":\"string\",\"enum\":[\"instructions\",\"tool-definitions\"]},\"GivenTextUpload\":{\"description\":\"The \
+   multipart upload of a text a model is given beside a conversation: its \
+   instructions, or the definitions of its tools. A client sends it to the \
+   gateway's `POST /given-texts`, which forwards it untouched to the \
+   Archivist's route of the same path. The same text is one resource, whoever \
+   sends it and for whichever conversation, so an upload says nothing else of \
+   it.\",\"type\":\"object\",\"properties\":{\"madeAs\":{\"$ref\":\"#/definitions/GivenTextKind\"},\"file\":{\"$ref\":\"#/definitions/Binary\",\"description\":\"The \
+   text, in UTF-8. Tool definitions are JSON, spelled in any way: the \
+   knowledge base keeps them as canonical JSON, so that the same tools are the \
+   same \
+   text.\"}},\"required\":[\"madeAs\",\"file\"]},\"GraphAnnotationNode\":{\"description\":\"An \
    annotation's graph presence. The node IS the annotation as the graph holds \
    it, so the W3C object is required: its target's selectors are there, which \
    is what lets a client place context annotations without a second fetch, and \
@@ -5935,7 +6881,10 @@ let service_schemas =
    it.\",\"type\":\"string\"},\"port\":{\"description\":\"The gateway's \
    port.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"protocol\":{\"description\":\"What \
    the gateway is reached \
-   over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]},\"InferenceLimits\":{\"description\":\"A \
+   over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]},\"IncomingReference\":{\"description\":\"What \
+   refers to a resource from elsewhere: an annotation, or a conversation. Tell \
+   them apart by \
+   `kind`.\",\"oneOf\":[{\"$ref\":\"#/definitions/AnnotationReference\"},{\"$ref\":\"#/definitions/ConversationReference\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"annotation\":\"#/definitions/AnnotationReference\",\"conversation\":\"#/definitions/ConversationReference\"}}},\"InferenceLimits\":{\"description\":\"A \
    model's ceilings as its engine has learned them: from the provider itself \
    where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2; \
    Anthropic's Models API, M5; Google's models.get, M6; the window of \
@@ -6789,7 +7738,18 @@ let service_schemas =
    the annotations' own text is written in. BCP \
    47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"The \
    language of the resource being read. BCP \
-   47.\",\"type\":\"string\"}},\"required\":[\"motivation\",\"entityTypes\"],\"additionalProperties\":false},\"ListResourcesResponse\":{\"type\":\"object\",\"properties\":{\"resources\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ResourceDescriptor\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resources\",\"total\",\"offset\",\"limit\"]},\"LocalEndpoint\":{\"description\":\"A \
+   47.\",\"type\":\"string\"}},\"required\":[\"motivation\",\"entityTypes\"],\"additionalProperties\":false},\"ListConversationsResponse\":{\"description\":\"One \
+   page of the knowledge base's \
+   conversations.\",\"type\":\"object\",\"properties\":{\"conversations\":{\"description\":\"The \
+   conversation with the latest turn first, and by id where two were added to \
+   at one \
+   moment.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ConversationSummary\"}},\"total\":{\"description\":\"How \
+   many conversations the request asks for in all, and not only on this \
+   page.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"How \
+   many were passed over before this page, as the request \
+   stated.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   limit the page was made \
+   with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"conversations\",\"total\",\"offset\",\"limit\"]},\"ListResourcesResponse\":{\"type\":\"object\",\"properties\":{\"resources\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ResourceDescriptor\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resources\",\"total\",\"offset\",\"limit\"]},\"LocalEndpoint\":{\"description\":\"A \
    knowledge base the host process has loaded and reaches through a transport \
    with no \
    wire.\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
@@ -6804,7 +7764,13 @@ let service_schemas =
    JSON.\",\"type\":\"string\",\"enum\":[\"json\",\"simple\"]},\"LogLevel\":{\"description\":\"How \
    much a service logs: the least severe level it writes, from error, the most \
    severe, to \
-   debug.\",\"type\":\"string\",\"enum\":[\"error\",\"warn\",\"info\",\"http\",\"debug\"]},\"MarkArchiveCommand\":{\"description\":\"Bus \
+   debug.\",\"type\":\"string\",\"enum\":[\"error\",\"warn\",\"info\",\"http\",\"debug\"]},\"MadeAs\":{\"description\":\"What \
+   a resource was made as, when it was made for a conversation: a `message` of \
+   one, or a text a model was given, its `instructions` or its \
+   `tool-definitions`. It is the Archivist's word, written when the resource \
+   is made, and names no conversation: which one points to the resource is in \
+   the conversation's own \
+   log.\",\"type\":\"string\",\"enum\":[\"message\",\"instructions\",\"tool-definitions\"]},\"MarkArchiveCommand\":{\"description\":\"Bus \
    command to archive a \
    resource.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -6946,7 +7912,18 @@ let service_schemas =
    job.\"},\"params\":{\"$ref\":\"#/definitions/MarkJobParams\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"userId\",\"params\"]},\"MarkJobResult\":{\"description\":\"What \
    a `mark` job reports when it concludes without failing: its counts, or a \
    decline. Neither names its kind: a decline is the one with \
-   `declined`.\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobDone\"},{\"$ref\":\"#/definitions/JobDeclined\"}]},\"MarkRequestedEvent\":{\"description\":\"Emitted \
+   `declined`.\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobDone\"},{\"$ref\":\"#/definitions/JobDeclined\"}]},\"MarkNameConversationCommand\":{\"description\":\"Bus \
+   command to name a conversation, in place of any name it \
+   has.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"name\":{\"description\":\"What \
+   the conversation is \
+   called.\",\"type\":\"string\",\"minLength\":1},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"name\"]},\"MarkRequestedEvent\":{\"description\":\"Emitted \
    when the user requests a new mark (annotation) on a \
    resource\",\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
    '@id' of the resource the mark belongs to (W3C target.source). Routes the \
@@ -7047,7 +8024,29 @@ let service_schemas =
    vector index held in the memory of the one process that is given it: for a \
    test. It cannot be shared between processes, so a service that writes the \
    index for another to search, or searches what another wrote, refuses \
-   it.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"memory\"]}},\"required\":[\"type\"],\"additionalProperties\":false},\"Motivation\":{\"description\":\"Xynolog-supported \
+   it.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"memory\"]}},\"required\":[\"type\"],\"additionalProperties\":false},\"MessageUpload\":{\"description\":\"The \
+   multipart upload of a turn with its message. A client sends it to the \
+   gateway's `PUT /conversations/{conversationId}/turns/{turnId}`, which \
+   forwards it untouched to the Archivist's route of the same path. The \
+   Archivist makes the message a resource, chooses where its file goes, and \
+   adds the turn. The two ids of the path name the turn, so an upload sent \
+   again under them is the same \
+   one.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
+   message's name, as its resource has it. The first turn's is the \
+   conversation's title until the conversation is \
+   named.\",\"type\":\"string\",\"minLength\":1},\"file\":{\"$ref\":\"#/definitions/Binary\",\"description\":\"The \
+   message's bytes, as the part carries \
+   them.\"},\"format\":{\"description\":\"Media type of the message (e.g. \
+   text/markdown)\",\"type\":\"string\"},\"priorTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   turn this one comes after. Absent for a turn that comes after none: the \
+   conversation's first, or a second beginning of \
+   it.\"},\"runId\":{\"$ref\":\"#/definitions/RunId\",\"description\":\"The \
+   run of a model that made the message. The turn ends it. Absent when no run \
+   did.\"},\"instrument\":{\"description\":\"What the message was written \
+   with, when the uploader says: a JSON-stringified array of Instrument, never \
+   empty. The knowledge base records it on the event that makes the resource \
+   and on the one that adds the turn, as the uploader's own \
+   word.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
    W3C Web Annotation motivations - \
    https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"Neo4jGraphConfig\":{\"description\":\"A \
    graph kept in a Neo4j \
@@ -7300,7 +8299,12 @@ let service_schemas =
    timestamp of the last event applied; the empty string before \
    any.\",\"type\":\"string\"}},\"required\":[\"resourceId\",\"annotations\",\"version\",\"updatedAt\"],\"additionalProperties\":false},\"ResourceArchivedPayload\":{\"description\":\"Payload \
    for mark:archived domain \
-   event\",\"type\":\"object\",\"properties\":{\"reason\":{\"type\":\"string\"}}},\"ResourceClonedPayload\":{\"description\":\"Payload \
+   event\",\"type\":\"object\",\"properties\":{\"reason\":{\"type\":\"string\"}}},\"ResourceAtChecksum\":{\"description\":\"A \
+   resource, and the content it had when it was pointed to: the checksum of \
+   its display, as the Archivist read it from its \
+   record.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"contentChecksum\":{\"description\":\"SHA-256 \
+   of the \
+   content\",\"type\":\"string\"}},\"required\":[\"resourceId\",\"contentChecksum\"],\"additionalProperties\":false},\"ResourceClonedPayload\":{\"description\":\"Payload \
    for yield:cloned domain \
    event\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"contentChecksum\":{\"type\":\"string\"},\"contentByteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"storageUri\":{\"description\":\"Where \
    the clone's bytes are, on the resource's display Representation \
@@ -7335,7 +8339,11 @@ let service_schemas =
    address this resource came from and how it was learned, as the create \
    stated them. The resource's descriptor carries the same. Absent when the \
    create stated \
-   none.\"},\"generator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   none.\"},\"madeAs\":{\"$ref\":\"#/definitions/MadeAs\",\"description\":\"What \
+   this resource was made as, when it was made for a conversation. The \
+   Archivist's own word, of an upload that only it may make one by: no other \
+   command or upload carries it. Absent for any other \
+   resource.\"},\"generator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
    made this resource: the verified emitter of the create, a person or \
    software alike. Set by the knowledge base at write time, never sent by the \
    emitter.\"},\"creator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
@@ -7393,7 +8401,11 @@ let service_schemas =
    Entity types for this \
    resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
    Whether this resource is a \
-   draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Application-specific: \
+   draft\",\"type\":\"boolean\"},\"madeAs\":{\"$ref\":\"#/definitions/MadeAs\",\"description\":\"What \
+   the resource was made as, when it was made for a conversation, as its \
+   `yield:created` records it. Absent for any other: a clone of a message is a \
+   document of its own, and a document a turn points to stays \
+   one.\"},\"sourceAnnotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Application-specific: \
    ID of annotation that triggered \
    generation\"},\"sourceResourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Application-specific: \
    ID of source resource for \
@@ -7507,7 +8519,35 @@ let service_schemas =
    none.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/definitions/ResourceDescriptor\"},\"annotations\":{\"$ref\":\"#/definitions/ResourceAnnotations\"},\"lastSequence\":{\"description\":\"The \
    sequence number of the last event applied. A graph read that follows a \
    write waits for the graph projection to reach \
-   it.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resource\",\"annotations\",\"lastSequence\"],\"additionalProperties\":false},\"ScoredResource\":{\"description\":\"A \
+   it.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resource\",\"annotations\",\"lastSequence\"],\"additionalProperties\":false},\"RunEnd\":{\"description\":\"How \
+   a run ended without an answer: it `failed`, or somebody `stopped` it. A run \
+   that answers is ended by its \
+   turn.\",\"type\":\"string\",\"enum\":[\"failed\",\"stopped\"]},\"RunEndedPayload\":{\"description\":\"Payload \
+   for conversation:run-ended domain event: a run ended without an \
+   answer.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"runId\":{\"$ref\":\"#/definitions/RunId\"},\"outcome\":{\"$ref\":\"#/definitions/RunEnd\"},\"reason\":{\"description\":\"Why, \
+   in words: a failure's message, or what cut the run off. Absent when there \
+   is nothing to \
+   say.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"conversationId\",\"runId\",\"outcome\"]},\"RunId\":{\"description\":\"The \
+   id of a run of a model, which is its own within its conversation. 1 to 128 \
+   of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` \
+   and `-`. Whoever starts the run chooses \
+   it.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"RunStartedPayload\":{\"description\":\"Payload \
+   for conversation:run-started domain event: a model was given a conversation \
+   to answer. With the texts it was given, the turns from the oldest it was \
+   shown to the one it answers, and the calls and results of their runs, what \
+   it read can be put together \
+   again.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"runId\":{\"$ref\":\"#/definitions/RunId\"},\"answersTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   turn the run answers.\"},\"given\":{\"description\":\"Each text the model \
+   was given beside the conversation, its instructions and its tool \
+   definitions, in the order it was given them. Empty when it was given \
+   none.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ResourceAtChecksum\"}},\"shownFromTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   oldest turn whose message the model was shown: a turn on the way back from \
+   the one it answers, or that \
+   one.\"},\"callsShownFromTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   oldest turn from which on the model was also shown the tool calls and \
+   results of the runs that made the messages it was shown. Absent when it was \
+   shown \
+   none.\"}},\"required\":[\"conversationId\",\"runId\",\"answersTurnId\",\"given\",\"shownFromTurnId\"]},\"ScoredResource\":{\"description\":\"A \
    resource returned by a search, carrying its relevance score and the reason \
    it \
    matched.\",\"allOf\":[{\"$ref\":\"#/definitions/ResourceDescriptor\"},{\"type\":\"object\",\"properties\":{\"score\":{\"description\":\"Relevance \
@@ -7734,7 +8774,7 @@ let service_schemas =
    uploadable. What more the system can do with a type (render, annotate, \
    extract text, author) is curated per type in @xynolog/core's media-type \
    registry, which is keyed by this \
-   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
+   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"audio/mp4\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
    markup defining the region (must include xmlns \
    attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TagCategory\":{\"description\":\"A \
    single category within a tag schema (e.g. 'Issue' in IRAC, 'distinguished' \
@@ -7782,7 +8822,81 @@ let service_schemas =
    this body is included\"},\"format\":{\"description\":\"MIME type (defaults \
    to text/plain)\",\"type\":\"string\"},\"language\":{\"description\":\"BCP \
    47 language \
-   tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"UnitCursor\":{\"description\":\"The \
+   tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"ToolArgument\":{\"description\":\"A \
+   value within a tool call's arguments: any JSON, with no member, at any \
+   depth, under a name a credential goes \
+   by.\",\"type\":[\"object\",\"array\",\"string\",\"number\",\"boolean\",\"null\"],\"additionalProperties\":{\"$ref\":\"#/definitions/ToolArgument\"},\"propertyNames\":{\"not\":{\"enum\":[\"token\",\"cloneToken\",\"accessToken\",\"access_token\",\"refreshToken\",\"refresh_token\",\"apiKey\",\"api_key\",\"clientSecret\",\"client_secret\",\"secret\",\"password\",\"authorization\",\"Authorization\",\"x-api-key\",\"x-goog-api-key\"]}},\"items\":{\"$ref\":\"#/definitions/ToolArgument\"}},\"ToolArguments\":{\"description\":\"A \
+   tool call's arguments, by name, as the model gave them, in no model API's \
+   shape. A member under a name a credential goes by is refused, however deep \
+   in them it is; a credential under any other name is recorded as any \
+   argument \
+   is.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/ToolArgument\"},\"propertyNames\":{\"not\":{\"enum\":[\"token\",\"cloneToken\",\"accessToken\",\"access_token\",\"refreshToken\",\"refresh_token\",\"apiKey\",\"api_key\",\"clientSecret\",\"client_secret\",\"secret\",\"password\",\"authorization\",\"Authorization\",\"x-api-key\",\"x-goog-api-key\"]}}},\"ToolCall\":{\"description\":\"A \
+   model's call of a tool: which tool, and with \
+   what.\",\"type\":\"object\",\"properties\":{\"callId\":{\"$ref\":\"#/definitions/CallId\"},\"tool\":{\"description\":\"The \
+   tool's name, as the model was given \
+   it.\",\"type\":\"string\",\"minLength\":1},\"arguments\":{\"$ref\":\"#/definitions/ToolArguments\"}},\"required\":[\"callId\",\"tool\",\"arguments\"],\"additionalProperties\":false},\"ToolCallMade\":{\"description\":\"A \
+   tool call of a run, with what became of \
+   it.\",\"type\":\"object\",\"properties\":{\"callId\":{\"$ref\":\"#/definitions/CallId\"},\"tool\":{\"description\":\"The \
+   tool's name, as the model was given \
+   it.\",\"type\":\"string\",\"minLength\":1},\"arguments\":{\"$ref\":\"#/definitions/ToolArguments\"},\"result\":{\"$ref\":\"#/definitions/ToolCallResult\",\"description\":\"What \
+   became of it. Absent until that is recorded: the call was cut off, or is \
+   under \
+   way.\"}},\"required\":[\"callId\",\"tool\",\"arguments\"],\"additionalProperties\":false},\"ToolCallOutcome\":{\"description\":\"What \
+   became of a tool call: the tool `returned`, it `failed`, or the person \
+   `declined` the call, so that it was never \
+   made.\",\"type\":\"string\",\"enum\":[\"returned\",\"failed\",\"declined\"]},\"ToolCallResult\":{\"description\":\"What \
+   became of a tool call, and what the model was told, as the conversation's \
+   log recorded \
+   it.\",\"type\":\"object\",\"properties\":{\"outcome\":{\"$ref\":\"#/definitions/ToolCallOutcome\"},\"told\":{\"description\":\"What \
+   the model was told of it, word for word: the tool's result, its failure, or \
+   that the person \
+   declined.\",\"type\":\"string\"},\"by\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   recorded it: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What they recorded it with, \
+   by their own account: the application, or the program that ran the tool. \
+   Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"returned\":{\"description\":\"When \
+   it was \
+   recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"outcome\",\"told\",\"by\",\"returned\"],\"additionalProperties\":false},\"ToolCallsMade\":{\"description\":\"The \
+   tools a model called at once in a run, and what it said beside \
+   them.\",\"type\":\"object\",\"properties\":{\"said\":{\"description\":\"What \
+   the model said beside its calls, in its own words. Absent when it said \
+   nothing.\",\"type\":\"string\",\"minLength\":1},\"calls\":{\"description\":\"Each \
+   call, in the order the model made \
+   them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ToolCallMade\"},\"minItems\":1},\"by\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   recorded the calls: the event's \
+   `userId`.\"},\"instrument\":{\"description\":\"What the calls were made \
+   with, by their own account. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"called\":{\"description\":\"When \
+   the calls were recorded, before any was \
+   run.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"calls\",\"by\",\"called\"],\"additionalProperties\":false},\"ToolReturnedPayload\":{\"description\":\"Payload \
+   for conversation:tool-returned domain event: what became of one tool call, \
+   and what the model was \
+   told.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"runId\":{\"$ref\":\"#/definitions/RunId\"},\"callId\":{\"$ref\":\"#/definitions/CallId\"},\"outcome\":{\"$ref\":\"#/definitions/ToolCallOutcome\"},\"told\":{\"description\":\"What \
+   the model was told of it, word for word: the tool's result, its failure, or \
+   that the person \
+   declined.\",\"type\":\"string\"}},\"required\":[\"conversationId\",\"runId\",\"callId\",\"outcome\",\"told\"]},\"ToolsCalledPayload\":{\"description\":\"Payload \
+   for conversation:tools-called domain event: a model called tools, all at \
+   once. It is recorded before any of them is \
+   run.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"runId\":{\"$ref\":\"#/definitions/RunId\"},\"said\":{\"description\":\"What \
+   the model said beside its calls, in its own words. Absent when it said \
+   nothing.\",\"type\":\"string\",\"minLength\":1},\"calls\":{\"description\":\"Each \
+   call, in the order the model made \
+   them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ToolCall\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"calls\"]},\"TurnAddedPayload\":{\"description\":\"Payload \
+   for yield:turn-added domain event: a message joined a \
+   conversation.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"turnId\":{\"$ref\":\"#/definitions/TurnId\"},\"priorTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   turn this one comes after. Absent for a turn that comes after none: the \
+   conversation's first, or a second beginning of \
+   it.\"},\"message\":{\"$ref\":\"#/definitions/ResourceAtChecksum\",\"description\":\"The \
+   resource that is the turn's message, and the content it then \
+   had.\"},\"runId\":{\"$ref\":\"#/definitions/RunId\",\"description\":\"The \
+   run of a model that made the message. The turn ends it. Absent when no run \
+   did.\"}},\"required\":[\"conversationId\",\"turnId\",\"message\"]},\"TurnId\":{\"description\":\"A \
+   turn's id, which is its own within its conversation. 1 to 128 of the \
+   letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. \
+   Whoever adds the turn chooses it, and sends it again with every attempt at \
+   that \
+   turn.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"UnitCursor\":{\"description\":\"The \
    furthest a single unit got, and what it had counted when it got there. A \
    unit left partway is resumed from its cursor rather than redone. A finished \
    unit keeps its cursor: `next` at the length of the text, `size` the size \
@@ -7922,16 +9036,18 @@ let service_schemas =
    the pass found and \
    did.\",\"type\":\"object\",\"properties\":{\"resourcesChecked\":{\"description\":\"How \
    many resources it \
+   checked.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"conversationsChecked\":{\"description\":\"How \
+   many conversations it \
    checked.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"divergent\":{\"description\":\"How \
-   many of them were divergent: the graph held them otherwise than the \
+   many of either were divergent: the graph held them otherwise than the \
    record.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"healed\":{\"description\":\"How \
-   many divergent resources it \
+   many of the divergent it \
    rebuilt.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"healFailures\":{\"description\":\"How \
    many it did not heal, because the rebuild stopped at an event it could not \
    apply.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"orphaned\":{\"description\":\"How \
    many orphaned views it found: resources the catalog lists and the record \
    holds no events for. Each is counted, and not \
-   healed.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourcesChecked\",\"divergent\",\"healed\",\"healFailures\",\"orphaned\"],\"additionalProperties\":false},\"error\":{\"description\":\"Why \
+   healed.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourcesChecked\",\"conversationsChecked\",\"divergent\",\"healed\",\"healFailures\",\"orphaned\"],\"additionalProperties\":false},\"error\":{\"description\":\"Why \
    it \
    failed.\",\"type\":\"string\"}},\"required\":[\"phase\"],\"additionalProperties\":false}},\"required\":[\"status\",\"kb\",\"following\",\"reconcile\"],\"additionalProperties\":false},\"WorkerActiveJob\":{\"description\":\"The \
    job an engine holds: which it is, of what type, and since \
@@ -8042,7 +9158,25 @@ let service_schemas =
    agent's DID at this knowledge base, as its gateway named \
    it.\",\"type\":\"string\",\"minLength\":1},\"engines\":{\"description\":\"One \
    entry for each of the entry's engines, in its \
-   order.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/WorkerEngineHealth\"},\"minItems\":1}},\"required\":[\"domain\",\"state\"],\"additionalProperties\":false},\"YieldCloneCreateCommand\":{\"description\":\"Bus \
+   order.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/WorkerEngineHealth\"},\"minItems\":1}},\"required\":[\"domain\",\"state\"],\"additionalProperties\":false},\"YieldAddTurnCommand\":{\"description\":\"Bus \
+   command to add a turn whose message is a resource the knowledge base \
+   already holds. A message that is not there yet is uploaded with its turn, \
+   at `PUT \
+   /conversations/{conversationId}/turns/{turnId}`.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"turnId\":{\"$ref\":\"#/definitions/TurnId\"},\"priorTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
+   turn this one comes after. Absent for a turn that comes after none: the \
+   conversation's first, or a second beginning of \
+   it.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
+   resource that is the turn's \
+   message.\"},\"runId\":{\"$ref\":\"#/definitions/RunId\",\"description\":\"The \
+   run of a model that made the message. The turn ends it. Absent when no run \
+   did.\"},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"turnId\",\"resourceId\"]},\"YieldCloneCreateCommand\":{\"description\":\"Bus \
    command to create a cloned resource from a clone token. The copy's bytes \
    are a file of the working tree BEFORE this command is emitted, because \
    bytes never travel over the bus \226\128\148 the command carries the \

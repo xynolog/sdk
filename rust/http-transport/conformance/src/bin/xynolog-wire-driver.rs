@@ -25,7 +25,8 @@ use xynolog::types::{
     ByteSource, ConformanceDriverLine, ConformanceDriverLineErrorStream,
     ConformanceDriverLineFrame, ConformanceDriverLineFrameFrame, ConformanceDriverLineProgress,
     ConformanceDriverLineProgressProgress, ConformanceDriverLineState, PutBinaryRequest,
-    PutRepresentationRequest, ResourceId, UploadProgress, byte_source_of,
+    PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceId, UploadProgress,
+    byte_source_of,
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog_conformance_drivers::{
@@ -246,11 +247,15 @@ impl Wire {
             "upload-held" => self.put(&args, Some(id), Given::Held).await,
             "resize-held" => resize_held(&args),
             "put-representation" => self.put_representation(&args).await,
+            "put-message" => self.put_message(&args).await,
+            "put-given-text" => self.put_given_text(&args).await,
             "get" => self.get(&args, false).await,
             "get-stream" => self.get(&args, true).await,
             "graph" => self.graph(&args).await,
             "annotations" => self.annotations(&args).await,
             "anchored-text" => self.anchored_text(&args).await,
+            "conversation" => self.conversation(&args).await,
+            "conversation-run" => self.conversation_run(&args).await,
             "health"
             | "status"
             | "current-user"
@@ -401,6 +406,65 @@ impl Wire {
             .await?;
         serde_json::to_value(added)
             .map_err(|e| Ended::Misuse(format!("the representation does not serialize: {e}")))
+    }
+
+    async fn put_message(&self, args: &Arguments) -> Result<Value, Ended> {
+        let client = self.client()?;
+        let request = PutMessageRequest {
+            prior_turn_id: optional_identifier(args, "priorTurnId")?,
+            run_id: optional_identifier(args, "runId")?,
+            instrument: optional(args, "instrument")?,
+            ..PutMessageRequest::new(
+                text(args, "name")?,
+                byte_source_of(decoded(args)?),
+                text(args, "format")?,
+            )
+        };
+        let created = client
+            .content
+            .put_message(
+                &identifier(args, "conversation")?,
+                &identifier(args, "turn")?,
+                request,
+            )
+            .await?;
+        Ok(json!({ "resourceId": created.resource_id }))
+    }
+
+    async fn put_given_text(&self, args: &Arguments) -> Result<Value, Ended> {
+        let client = self.client()?;
+        let created = client
+            .content
+            .put_given_text(PutGivenTextRequest {
+                made_as: serde_json::from_value(Value::from(text(args, "madeAs")?))
+                    .map_err(|e| Ended::Misuse(format!("madeAs: {e}")))?,
+                file: byte_source_of(decoded(args)?),
+            })
+            .await?;
+        Ok(json!({ "resourceId": created.resource_id }))
+    }
+
+    async fn conversation(&self, args: &Arguments) -> Result<Value, Ended> {
+        let client = self.client()?;
+        let conversation = client
+            .content
+            .get_conversation(&identifier(args, "conversation")?)
+            .await?;
+        serde_json::to_value(conversation)
+            .map_err(|e| Ended::Misuse(format!("the conversation does not serialize: {e}")))
+    }
+
+    async fn conversation_run(&self, args: &Arguments) -> Result<Value, Ended> {
+        let client = self.client()?;
+        let run = client
+            .content
+            .get_conversation_run(
+                &identifier(args, "conversation")?,
+                &identifier(args, "run")?,
+            )
+            .await?;
+        serde_json::to_value(run)
+            .map_err(|e| Ended::Misuse(format!("the run does not serialize: {e}")))
     }
 
     async fn get(&self, args: &Arguments, as_stream: bool) -> Result<Value, Ended> {
@@ -575,11 +639,15 @@ impl Driver for Wire {
         "upload-held",
         "resize-held",
         "put-representation",
+        "put-message",
+        "put-given-text",
         "get",
         "get-stream",
         "graph",
         "annotations",
         "anchored-text",
+        "conversation",
+        "conversation-run",
         "health",
         "status",
         "current-user",

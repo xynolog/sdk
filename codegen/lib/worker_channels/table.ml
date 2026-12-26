@@ -47,18 +47,11 @@ let all (spec : Spec.t) =
         m.members)
     spec.tables.client_surface.modules
 
-let series = function
-  | [] -> ""
-  | [ one ] -> one
-  | many ->
-      let rev = List.rev many in
-      String.concat ", " (List.rev (List.tl rev)) ^ " and " ^ List.hd rev
-
 (* What a constant names, in words: "the replies of job:claim, then job:queued
    and job:cancel-requested". *)
 let described (t : t) =
-  "the replies of " ^ series t.replies_of
-  ^ match t.others with [] -> "" | others -> ", then " ^ series others
+  "the replies of " ^ Text.series t.replies_of
+  ^ match t.others with [] -> "" | others -> ", then " ^ Text.series others
 
 let doc (t : t) =
   "The channels a stream names for " ^ file ^ "'s " ^ t.member ^ ": "

@@ -199,7 +199,7 @@ runActor http = do
       worker <- spawn http $ do
         encoded <- jsonBody SubscribeToBus body
         trace <- Telemetry.outgoingHeaders
-        asked <- request http SubscribeToBus Nothing [] token trace encoded
+        asked <- request http SubscribeToBus [] [] token trace encoded
         let consume response = do
               when
                 (statusCode (responseStatus response) /= routeStatus SubscribeToBus)

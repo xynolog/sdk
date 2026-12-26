@@ -24,6 +24,7 @@ import (
 	"iter"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -176,6 +177,33 @@ func (a args) jid(name string) api.JobId {
 	return id
 }
 
+func (a args) cid(name string) api.ConversationId {
+	a.t.Helper()
+	id, err := api.ParseConversationId(a.text(name))
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	return id
+}
+
+func (a args) tid(name string) api.TurnId {
+	a.t.Helper()
+	id, err := api.ParseTurnId(a.text(name))
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	return id
+}
+
+func (a args) runID(name string) api.RunId {
+	a.t.Helper()
+	id, err := api.ParseRunId(a.text(name))
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	return id
+}
+
 // instrument is what the case does the act with, nil when it states none.
 func (a args) instrument() *[]api.Instrument {
 	a.t.Helper()
@@ -220,6 +248,23 @@ type statedFile struct {
 
 func (f statedFile) request() api.PutRepresentationRequest {
 	return api.PutRepresentationRequest{File: api.ByteSourceOf([]byte(f.File)), Format: f.Format, Rel: f.Rel, StorageUri: f.StorageURI, Instrument: f.Instrument}
+}
+
+// statedMessage is a turn's message as a case states it, its bytes as text.
+type statedMessage struct {
+	Name        string            `json:"name"`
+	File        string            `json:"file"`
+	Format      string            `json:"format"`
+	PriorTurnID *api.TurnId       `json:"priorTurnId"`
+	RunID       *api.RunId        `json:"runId"`
+	Instrument  *[]api.Instrument `json:"instrument"`
+}
+
+// statedGivenText is a text a model is given as a case states it, its bytes
+// as text.
+type statedGivenText struct {
+	MadeAs api.GivenTextKind `json:"madeAs"`
+	File   string            `json:"file"`
 }
 
 // contentOf is the text an upload was given as source.
@@ -273,6 +318,15 @@ var calls = map[string]call{
 	},
 	"browse.resources": func(ctx context.Context, c *xynolog.Client, a args) {
 		fresh(ctx, c.Browse.Resources(optional[api.BrowseResourcesRequest](a, "filters")))
+	},
+	"browse.conversations": func(ctx context.Context, c *xynolog.Client, a args) {
+		fresh(ctx, c.Browse.Conversations(optional[api.BrowseConversationsRequest](a, "filters")))
+	},
+	"browse.conversation": func(ctx context.Context, c *xynolog.Client, a args) {
+		fresh(ctx, c.Browse.Conversation(a.cid("conversationId")))
+	},
+	"browse.conversationRun": func(ctx context.Context, c *xynolog.Client, a args) {
+		fresh(ctx, c.Browse.ConversationRun(a.cid("conversationId"), a.runID("runId")))
 	},
 	"browse.annotations": func(ctx context.Context, c *xynolog.Client, a args) {
 		fresh(ctx, c.Browse.Annotations(a.rid("resourceId")))
@@ -330,6 +384,9 @@ var calls = map[string]call{
 	},
 	"mark.updateEntityTypes": func(ctx context.Context, c *xynolog.Client, a args) {
 		_ = c.Mark.UpdateEntityTypes(ctx, a.rid("resourceId"), a.texts("current"), a.texts("updated"), a.instrument())
+	},
+	"mark.nameConversation": func(ctx context.Context, c *xynolog.Client, a args) {
+		_ = c.Mark.NameConversation(ctx, a.cid("conversationId"), a.text("name"), a.instrument())
 	},
 	"mark.delegate": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Mark.Delegate(a.rid("resourceId"), decodeInto[api.MarkJobParams](a, a.given["params"])).Wait(ctx)
@@ -396,6 +453,19 @@ var calls = map[string]call{
 		a.into("data", &data)
 		_, _ = c.Yield.Representation(ctx, a.rid("resourceId"), data.request()).Wait(ctx)
 	},
+	"yield.message": func(ctx context.Context, c *xynolog.Client, a args) {
+		data := *optional[statedMessage](a, "data")
+		_, _ = c.Yield.Message(ctx, a.cid("conversationId"), a.tid("turnId"), api.PutMessageRequest{
+			Name: data.Name, File: api.ByteSourceOf([]byte(data.File)), Format: data.Format, PriorTurnId: data.PriorTurnID, RunId: data.RunID, Instrument: data.Instrument,
+		}).Wait(ctx)
+	},
+	"yield.turn": func(ctx context.Context, c *xynolog.Client, a args) {
+		_ = c.Yield.Turn(ctx, a.cid("conversationId"), a.tid("turnId"), a.rid("resourceId"), optional[api.TurnId](a, "priorTurnId"), optional[api.RunId](a, "runId"), a.instrument())
+	},
+	"yield.givenText": func(ctx context.Context, c *xynolog.Client, a args) {
+		data := *optional[statedGivenText](a, "data")
+		_, _ = c.Yield.GivenText(ctx, api.PutGivenTextRequest{MadeAs: data.MadeAs, File: api.ByteSourceOf([]byte(data.File))}).Wait(ctx)
+	},
 	"yield.delegate": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Yield.Delegate(decodeInto[api.GenerationJobParams](a, a.given["params"]), optional[int](a, "stallDeadlineMs")).Wait(ctx)
 	},
@@ -444,6 +514,19 @@ var calls = map[string]call{
 		for range claims.All() {
 			return
 		}
+	},
+	"conversation.startRun": func(ctx context.Context, c *xynolog.Client, a args) {
+		_ = c.Conversation.StartRun(ctx, a.cid("conversationId"), a.runID("runId"), a.tid("answersTurnId"), a.tid("shownFromTurnId"),
+			*optional[[]api.ResourceId](a, "givenResourceIds"), optional[api.TurnId](a, "callsShownFromTurnId"), a.instrument())
+	},
+	"conversation.callTools": func(ctx context.Context, c *xynolog.Client, a args) {
+		_ = c.Conversation.CallTools(ctx, a.cid("conversationId"), a.runID("runId"), *optional[[]api.ToolCall](a, "calls"), optional[string](a, "said"), a.instrument())
+	},
+	"conversation.returnTool": func(ctx context.Context, c *xynolog.Client, a args) {
+		_ = c.Conversation.ReturnTool(ctx, a.cid("conversationId"), a.runID("runId"), *optional[api.CallId](a, "callId"), api.ToolCallOutcome(a.text("outcome")), a.text("told"), a.instrument())
+	},
+	"conversation.endRun": func(ctx context.Context, c *xynolog.Client, a args) {
+		_ = c.Conversation.EndRun(ctx, a.cid("conversationId"), a.runID("runId"), api.RunEnd(a.text("outcome")), optional[string](a, "reason"), a.instrument())
 	},
 	"auth.me": func(ctx context.Context, c *xynolog.Client, a args) { _, _ = c.Auth.Me(ctx) },
 	"auth.mediaToken": func(ctx context.Context, c *xynolog.Client, a args) {
@@ -677,6 +760,27 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 		case made.Added != nil:
 			given = givenFile(t, why, *made.Added)
 			given["resourceId"] = made.Resource.String()
+		case made.Message != nil:
+			given = map[string]any{
+				"conversationId": made.Conversation.String(), "turnId": made.Turn.String(),
+				"name": made.Message.Name, "content": contentOf(t, why, made.Message.File), "format": made.Message.Format,
+			}
+			if made.Message.PriorTurnId != nil {
+				given["priorTurnId"] = made.Message.PriorTurnId.String()
+			}
+			if made.Message.RunId != nil {
+				given["runId"] = made.Message.RunId.String()
+			}
+			if made.Message.Instrument != nil {
+				given["instrument"] = *made.Message.Instrument
+			}
+		case made.GivenText != nil:
+			given = map[string]any{"madeAs": made.GivenText.MadeAs, "content": contentOf(t, why, made.GivenText.File)}
+		case !made.Conversation.IsZero():
+			given = map[string]any{"conversationId": made.Conversation.String()}
+			if !made.Run.IsZero() {
+				given["runId"] = made.Run.String()
+			}
 		default:
 			given = map[string]any{"resourceId": made.Resource.String()}
 			if made.Checksum != nil {
@@ -878,5 +982,29 @@ func TestAMethodDoesWhatItsRowSays(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The arguments a model gives a tool reach the wire as they are: a null is
+// sent, and an integer has no fraction. The table's comparison reads every
+// number as a double, so this one is of the text.
+func TestAToolCallsArgumentsReachTheWireAsTheyAre(t *testing.T) {
+	w := newSurfaceWorld(nil)
+	defer w.over()
+	const arguments = `"arguments":{"exact":false,"limit":5,"query":"the river","types":["Place"],"within":{"shelf":null}}`
+	a := args{t: t, method: "conversation.callTools", given: map[string]json.RawMessage{
+		"conversationId": json.RawMessage(`"c-1"`), "runId": json.RawMessage(`"run-1"`),
+		"calls": json.RawMessage(`[{"callId":"call-1","tool":"match_search",` + arguments + `}]`),
+	}}
+	w.start(func(ctx context.Context) { calls["conversation.callTools"](ctx, w.client, a) })
+	sent := eventually(t, "the calls recorded", func() (xynologtest.RequestLogEntry, bool) {
+		requests := w.transport.RequestLog()
+		if len(requests) == 0 {
+			return xynologtest.RequestLogEntry{}, false
+		}
+		return requests[0], true
+	})
+	if !strings.Contains(string(sent.Payload), arguments) {
+		t.Errorf("what was sent is\n%s, want it to hold\n%s", sent.Payload, arguments)
 	}
 }

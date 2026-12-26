@@ -46,8 +46,11 @@ let row (r : Table.row) =
          ];
          (match
             List.filter_map
-              (fun (field, w) -> Option.map (fun w -> G.keyed field (way w)) w)
-              [ ("Resource", r.resource); ("Annotation", r.annotation) ]
+              (fun (word, w) ->
+                Option.map
+                  (fun w -> G.keyed (String.capitalize_ascii word) (way w))
+                  w)
+              r.names
           with
          | [] -> []
          | names ->

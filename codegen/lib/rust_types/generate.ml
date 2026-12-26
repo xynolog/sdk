@@ -1096,14 +1096,7 @@ and structure st name ~parameters:generic_parameters ~wire
                          "The `%s` that states %s and nothing else." name
                          (if !parameters = [] then "what it must" else "these");
                      ]
-                   ~attrs:
-                     (if List.length !parameters > 7 then
-                        [
-                          R.List
-                            ( [ "allow" ],
-                              [ R.Word [ "clippy"; "too_many_arguments" ] ] );
-                        ]
-                      else [])
+                   ~attrs:(R.many_arguments !parameters)
                    ~vis:Pub "new" ~params:!parameters ~ret:(ty "Self")
                    [ R.Tail (R.Struct ([ "Self" ], !set, None)) ]);
             ];

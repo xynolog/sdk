@@ -59,14 +59,22 @@ type referringKey struct {
 	filters  sentKey
 }
 
+// runKey is a run over a conversation.
+type runKey struct {
+	conversation api.ConversationId
+	run          api.RunId
+}
+
 // cacheSubject is what an event names: which of a split channel's rows it
 // is, the keys a row that reaches its subject acts on, and the value an
 // enriched event carries.
 type cacheSubject struct {
-	when       CacheRefreshWhen
-	resource   api.ResourceId
-	annotation api.AnnotationId
-	written    *api.Annotation
+	when         CacheRefreshWhen
+	resource     api.ResourceId
+	annotation   api.AnnotationId
+	conversation api.ConversationId
+	run          api.RunId
+	written      *api.Annotation
 }
 
 // live is a client's caches.
@@ -95,6 +103,9 @@ type live struct {
 	engines          *Cache[whole, enginesValue]
 	events           *Cache[api.ResourceId, eventsValue]
 	referencedBy     *Cache[referringKey, referencedByValue]
+	conversations    *Cache[sentKey, conversationsValue]
+	conversation     *Cache[api.ConversationId, conversationValue]
+	conversationRun  *Cache[runKey, conversationRunValue]
 	matchedResources *Cache[searchKey, matchedResourcesValue]
 
 	// limits is what each inference key holder reports, joined with the
@@ -157,6 +168,20 @@ func newLive(l *links, content ContentTransport) *live {
 		}
 		answer, err := Request(ctx, l.wire, bus.GatherReferencedByRequested, request)
 		return answer.Response, err
+	}, l.run, nil)
+	v.conversations = NewCache(func(ctx context.Context, key sentKey) (api.ListConversationsResponse, error) {
+		var request api.BrowseConversationsRequest
+		if err := key.into(&request); err != nil {
+			return api.ListConversationsResponse{}, err
+		}
+		answer, err := Request(ctx, l.wire, bus.BrowseConversationsRequested, request)
+		return answer.Response, err
+	}, l.run, nil)
+	v.conversation = NewCache(func(ctx context.Context, id api.ConversationId) (api.Conversation, error) {
+		return content.GetConversation(ctx, id)
+	}, l.run, nil)
+	v.conversationRun = NewCache(func(ctx context.Context, key runKey) (api.ConversationRunDetail, error) {
+		return content.GetConversationRun(ctx, key.conversation, key.run)
 	}, l.run, nil)
 	v.matchedResources = NewCache(func(ctx context.Context, key searchKey) (api.MatchResourcesResponse, error) {
 		request := api.MatchResourcesRequest{Search: key.search}
@@ -465,7 +490,7 @@ type liveCache interface {
 
 // caches is every cache of the client's.
 func (v *live) caches() []liveCache {
-	return []liveCache{v.resource, v.resources, v.annotations, v.annotation, v.entityTypes, v.tagSchemas, v.engines, v.limits, v.events, v.referencedBy, v.matchedResources}
+	return []liveCache{v.resource, v.resources, v.annotations, v.annotation, v.entityTypes, v.tagSchemas, v.engines, v.limits, v.events, v.referencedBy, v.conversations, v.conversation, v.conversationRun, v.matchedResources}
 }
 
 // persistenceSettled reports whether every cache the client keeps is at

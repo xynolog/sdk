@@ -84,6 +84,7 @@ let route (r : Model.route) =
           [
             G.keyed "Method" (G.Quoted r.method_);
             G.keyed "Path" (G.Quoted r.path);
+            G.keyed "Keyed" (G.Name (string_of_bool r.keyed));
           ]))
 
 let media (m : Model.t) =
@@ -151,6 +152,27 @@ let client_secret_form (m : Model.t) =
               (List.map value m.client_secret_form);
           ]))
 
+let given_text_formats (m : Model.t) =
+  G.Var
+    (G.spec
+       ~doc:
+         (G.prose
+            "givenTextFormats is the media type a text a model is given is \
+             sent as, by which text it is: what the knowledge base keeps it \
+             as.")
+       "givenTextFormats"
+       (G.lines
+          ~of_:
+            (G.Map (G.Named ("api." ^ Model.given_text_kind), G.Named "string"))
+          (List.map
+             (fun (value, format) ->
+               G.element
+                 ~key:
+                   (G.Name
+                      ("api." ^ Model.given_text_kind ^ Naming.variant value))
+                 (G.Quoted format))
+             m.given_text_formats)))
+
 let headers way about named =
   G.Consts
     {
@@ -179,9 +201,10 @@ let file (m : Model.t) =
                   params = [];
                   doc =
                     G.prose
-                      "GatewayRoute is an operation of the gateway: its method \
-                       and its path, a {name} for each parameter, which the \
-                       caller fills.";
+                      "GatewayRoute is an operation of the gateway: its \
+                       method, its path, a {name} for each parameter, which \
+                       the caller fills, and whether it is asked with an \
+                       Idempotency-Key.";
                   name = "GatewayRoute";
                   def =
                     G.Struct
@@ -192,6 +215,12 @@ let file (m : Model.t) =
                               doc = [];
                               names = [ "Method"; "Path" ];
                               type_ = G.Named "string";
+                              tag = None;
+                            };
+                            {
+                              doc = [];
+                              names = [ "Keyed" ];
+                              type_ = G.Named "bool";
                               tag = None;
                             };
                           ];
@@ -277,6 +306,7 @@ let file (m : Model.t) =
                     spacing = Packed;
                   };
                 client_secret_form m;
+                given_text_formats m;
               ];
         };
   }

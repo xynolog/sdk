@@ -12,6 +12,17 @@ struct BrowseNamespace: BrowseNamespaceProtocol {
     live.listedResources.observe(filters ?? BrowseResourcesRequest())
   }
   func engines() -> Cached<EnginesWithLimits> { live.enginesWithLimits }
+  func conversations(filters: BrowseConversationsRequest?) -> Cached<ListConversationsResponse> {
+    live.conversations.observe(filters ?? BrowseConversationsRequest())
+  }
+  func conversation(_ conversationId: ConversationId) -> Cached<Conversation> {
+    live.conversation.observe(conversationId)
+  }
+  func conversationRun(conversationId: ConversationId, runId: RunId) -> Cached<
+    ConversationRunDetail
+  > {
+    live.conversationRun.observe(LiveQueries.RunKey(conversation: conversationId, run: runId))
+  }
 
   func resource(_ resourceId: ResourceId) -> Cached<ResourceDescriptor> {
     live.resources.observe(resourceId)

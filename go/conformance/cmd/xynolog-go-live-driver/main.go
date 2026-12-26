@@ -87,30 +87,6 @@ func failed(err error) api.ConformanceDriverLineEmissionEmissionStateFailed {
 	return api.ConformanceDriverLineEmissionEmissionStateFailed{Status: api.ConformanceDriverLineEmissionEmissionStateFailedStatusFailed, Error: failure(err)}
 }
 
-func resourceOf(args protocol.Arguments, name string) (api.ResourceId, error) {
-	text, err := protocol.Text(args, name)
-	if err != nil {
-		return api.ResourceId{}, err
-	}
-	id, err := api.ParseResourceId(text)
-	if err != nil {
-		return api.ResourceId{}, protocol.Misused("%s is not a resource's id: %v", name, err)
-	}
-	return id, nil
-}
-
-func annotationOf(args protocol.Arguments, name string) (api.AnnotationId, error) {
-	text, err := protocol.Text(args, name)
-	if err != nil {
-		return api.AnnotationId{}, err
-	}
-	id, err := api.ParseAnnotationId(text)
-	if err != nil {
-		return api.AnnotationId{}, protocol.Misused("%s is not an annotation's id: %v", name, err)
-	}
-	return id, nil
-}
-
 // object is the argument name, an object of arguments.
 func object(args protocol.Arguments, name string) (protocol.Arguments, error) {
 	var inner protocol.Arguments
@@ -120,9 +96,10 @@ func object(args protocol.Arguments, name string) (protocol.Arguments, error) {
 	return inner, nil
 }
 
-// filters is the filters a case states for a list of resources, for a search,
-// or for what refers to a resource, as T, the filters that query takes. A filter T has no member for is
-// the suite's mistake.
+// filters is the filters a case states for a list of resources or of
+// conversations, for a search, or for what refers to a resource, as T, the
+// filters that query takes. A filter T has no member for is the suite's
+// mistake.
 func filters[T any](q protocol.Arguments) (*T, error) {
 	raw, given := q["filters"]
 	if !given {
@@ -146,35 +123,35 @@ func queryOf(c *xynolog.Client, q protocol.Arguments) (query, error) {
 	}
 	switch xynolog.CacheQuery(name) {
 	case xynolog.CacheQueryResource:
-		resource, err := resourceOf(q, "resource")
+		resource, err := protocol.ID(q, "resource", api.ParseResourceId)
 		if err != nil {
 			return query{}, err
 		}
 		return liveQuery(c.Browse.Resource(resource), itself[api.ResourceDescriptor]), nil
 	case xynolog.CacheQueryAnnotations:
-		resource, err := resourceOf(q, "resource")
+		resource, err := protocol.ID(q, "resource", api.ParseResourceId)
 		if err != nil {
 			return query{}, err
 		}
 		return liveQuery(c.Browse.Annotations(resource), itself[[]api.Annotation]), nil
 	case xynolog.CacheQueryAnnotation:
-		resource, err := resourceOf(q, "resource")
+		resource, err := protocol.ID(q, "resource", api.ParseResourceId)
 		if err != nil {
 			return query{}, err
 		}
-		annotation, err := annotationOf(q, "annotation")
+		annotation, err := protocol.ID(q, "annotation", api.ParseAnnotationId)
 		if err != nil {
 			return query{}, err
 		}
 		return liveQuery(c.Browse.Annotation(resource, annotation), itself[api.Annotation]), nil
 	case xynolog.CacheQueryEvents:
-		resource, err := resourceOf(q, "resource")
+		resource, err := protocol.ID(q, "resource", api.ParseResourceId)
 		if err != nil {
 			return query{}, err
 		}
 		return liveQuery(c.Browse.Events(resource), itself[[]api.AttributedEvent]), nil
 	case xynolog.CacheQueryReferencedBy:
-		resource, err := resourceOf(q, "resource")
+		resource, err := protocol.ID(q, "resource", api.ParseResourceId)
 		if err != nil {
 			return query{}, err
 		}
@@ -189,6 +166,28 @@ func queryOf(c *xynolog.Client, q protocol.Arguments) (query, error) {
 			return query{}, err
 		}
 		return liveQuery(c.Browse.Resources(listed), itself[api.ListResourcesResponse]), nil
+	case xynolog.CacheQueryConversations:
+		listed, err := filters[api.BrowseConversationsRequest](q)
+		if err != nil {
+			return query{}, err
+		}
+		return liveQuery(c.Browse.Conversations(listed), itself[api.ListConversationsResponse]), nil
+	case xynolog.CacheQueryConversation:
+		conversation, err := protocol.ID(q, "conversation", api.ParseConversationId)
+		if err != nil {
+			return query{}, err
+		}
+		return liveQuery(c.Browse.Conversation(conversation), itself[api.Conversation]), nil
+	case xynolog.CacheQueryConversationRun:
+		conversation, err := protocol.ID(q, "conversation", api.ParseConversationId)
+		if err != nil {
+			return query{}, err
+		}
+		run, err := protocol.ID(q, "run", api.ParseRunId)
+		if err != nil {
+			return query{}, err
+		}
+		return liveQuery(c.Browse.ConversationRun(conversation, run), itself[api.ConversationRunDetail]), nil
 	case xynolog.CacheQueryMatchedResources:
 		search, err := protocol.Text(q, "search")
 		if err != nil {
@@ -302,11 +301,11 @@ func (l *live) Run(ctx context.Context, _ uint64, op string, args protocol.Argum
 		if err != nil {
 			return nil, err
 		}
-		resource, err := resourceOf(args, "resource")
+		resource, err := protocol.ID(args, "resource", api.ParseResourceId)
 		if err != nil {
 			return nil, err
 		}
-		annotation, err := annotationOf(args, "annotation")
+		annotation, err := protocol.ID(args, "annotation", api.ParseAnnotationId)
 		if err != nil {
 			return nil, err
 		}
@@ -540,7 +539,7 @@ func (l *live) markDelegate(args protocol.Arguments) error {
 	if err != nil {
 		return err
 	}
-	resource, err := resourceOf(args, "resource")
+	resource, err := protocol.ID(args, "resource", api.ParseResourceId)
 	if err != nil {
 		return err
 	}

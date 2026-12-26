@@ -1,5 +1,11 @@
 type rule = Boot | Job | Transport | Refresh | Follow
 
+let repeatable ~meth ~keyed =
+  keyed
+  || List.mem
+       (String.uppercase_ascii meth)
+       Retry_rules.table.transport.idempotent_methods
+
 (* Each rule asks protocol/specs/src/retry/rules.json, the SDK's
    [Retry_rules.table]. *)
 let retryable rule ?status ?meth ?(keyed = false) ?code () =
@@ -23,13 +29,9 @@ let retryable rule ?status ?meth ?(keyed = false) ?code () =
       else among rules.refresh.statuses || from rules.refresh.status_from
   | Transport ->
       among rules.transport.statuses
-      && (keyed
-         || Option.fold ~none:false
-              ~some:(fun meth ->
-                List.mem
-                  (String.uppercase_ascii meth)
-                  rules.transport.idempotent_methods)
-              meth)
+      && Option.fold ~none:keyed
+           ~some:(fun meth -> repeatable ~meth ~keyed)
+           meth
 
 let retry_after_ms header =
   let digits = String.trim header in

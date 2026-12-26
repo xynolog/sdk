@@ -48,10 +48,21 @@ public protocol ContentTransport: Sendable {
   func getAnnotations(_ resource: ResourceId) async throws -> GetAnnotationsResponse
   func getResourceGraph(_ resource: ResourceId) async throws -> GetResourceResponse
   func getAnchoredText(_ resource: ResourceId) async throws -> AnchoredTextAnswer
+  /// A conversation: its turns, and the runs over it with how each stands.
+  func getConversation(_ conversation: ConversationId) async throws -> Conversation
+  /// A run over a conversation, with each tool it called.
+  func getConversationRun(conversation: ConversationId, run: RunId) async throws
+    -> ConversationRunDetail
   /// Creates a resource, with its further files when the request has any.
   func putBinary(_ request: PutBinaryRequest) -> Upload<CreateResourceResponse>
   /// Adds one more file to a resource, beside its display.
   func putRepresentation(resource: ResourceId, request: PutRepresentationRequest) -> Upload<
     AddRepresentationResponse
   >
+  /// Adds a turn to a conversation: its message, which becomes a resource. A message sent again
+  /// under one turn's id is that turn.
+  func putMessage(conversation: ConversationId, turn: TurnId, request: PutMessageRequest)
+    -> Upload<CreateResourceResponse>
+  /// Keeps a text a model is given, which becomes a resource. The same text is one resource.
+  func putGivenText(_ request: PutGivenTextRequest) -> Upload<CreateResourceResponse>
 }

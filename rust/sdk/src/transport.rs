@@ -7,7 +7,7 @@
 //!   the failures it met, the resource scopes it holds and the replies it
 //!   awaits.
 //! - `ContentTransport`: bytes, which never ride the bus, a resource's
-//!   description and its anchored text.
+//!   description and its anchored text, and a conversation and its runs.
 //! - `GatewayOperations`: what a gateway answers for itself. A transport with
 //!   no gateway behind it does not implement it.
 //!
@@ -26,12 +26,14 @@ use crate::required::{fault_of, schema};
 use crate::types::ConnectionState;
 use crate::types::ResourceRepresentationStream;
 use crate::types::{
-    AddRepresentationResponse, AnchoredTextAnswer, CreateResourceResponse, GetAnnotationsResponse,
-    GetResourceResponse, HealthResponse, MediaTokenResponse, ProtectedResourceMetadata,
-    PutBinaryRequest, PutRepresentationRequest, ResourceRepresentation, StatusResponse,
+    AddRepresentationResponse, AnchoredTextAnswer, Conversation, ConversationRunDetail,
+    CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse, HealthResponse,
+    MediaTokenResponse, ProtectedResourceMetadata, PutBinaryRequest, PutGivenTextRequest,
+    PutMessageRequest, PutRepresentationRequest, ResourceRepresentation, StatusResponse,
     UploadProgress, UploadProgressFinished, UserResponse,
 };
-use crate::types::{BusFrame, Envelope, Fault, FrameRefusal, ResourceId, Schema, TraceCarrier};
+use crate::types::{BusFrame, Envelope, Fault, FrameRefusal, Schema, TraceCarrier};
+use crate::types::{ConversationId, ResourceId, RunId, TurnId};
 use futures_core::Stream;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -607,7 +609,7 @@ impl<T: Send + 'static> IntoFuture for Upload<T> {
 }
 
 /// Bytes, which never ride the bus, a resource's description as linked data,
-/// its annotations and its anchored text.
+/// its annotations and its anchored text, and a conversation and its runs.
 pub trait ContentTransport: Send + Sync + 'static {
     /// Upload `request`'s bytes as a new resource's display, and its further
     /// files with it.
@@ -619,6 +621,19 @@ pub trait ContentTransport: Send + Sync + 'static {
         resource_id: &ResourceId,
         request: PutRepresentationRequest,
     ) -> Upload<AddRepresentationResponse>;
+
+    /// Upload a message as a turn of a conversation: the turn's ids name the
+    /// upload, so one sent again is the same turn.
+    fn put_message(
+        &self,
+        conversation_id: &ConversationId,
+        turn_id: &TurnId,
+        request: PutMessageRequest,
+    ) -> Upload<CreateResourceResponse>;
+
+    /// Upload a text a model is given beside a conversation. The same text is
+    /// one resource, whoever sends it.
+    fn put_given_text(&self, request: PutGivenTextRequest) -> Upload<CreateResourceResponse>;
 
     /// A resource's bytes, unchanged, with their media type: its display's,
     /// or, given a `checksum`, those of the representation that has it.
@@ -654,6 +669,20 @@ pub trait ContentTransport: Send + Sync + 'static {
         &'a self,
         resource_id: &'a ResourceId,
     ) -> BoxFuture<'a, Result<AnchoredTextAnswer, TransportError>>;
+
+    /// A conversation: its turns, and the runs of models over it.
+    fn get_conversation<'a>(
+        &'a self,
+        conversation_id: &'a ConversationId,
+    ) -> BoxFuture<'a, Result<Conversation, TransportError>>;
+
+    /// One run over a conversation, with each tool it called and what came of
+    /// the call.
+    fn get_conversation_run<'a>(
+        &'a self,
+        conversation_id: &'a ConversationId,
+        run_id: &'a RunId,
+    ) -> BoxFuture<'a, Result<ConversationRunDetail, TransportError>>;
 }
 
 // ── The gateway's own operations ────────────────────────────────────────

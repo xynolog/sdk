@@ -33,6 +33,7 @@ module Gather = Client.Gather
 module Match = Client.Match
 module Beckon = Client.Beckon
 module Job = Client.Job
+module Conversation = Client.Conversation
 module Auth = Client.Auth
 module System = Client.System
 module Running = Running

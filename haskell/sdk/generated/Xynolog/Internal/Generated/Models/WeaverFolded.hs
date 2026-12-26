@@ -19,16 +19,18 @@ instance FromJSON WeaverFolded where parseJSON = withObject "WeaverFolded" (\fie
 
 instance ToJSON WeaverFolded where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (weaverFoldedComment value))], [("follows", toJSON (weaverFoldedFollows value))], [("events", toJSON (weaverFoldedEvents value))]]))
 
-data WeaverFoldedFollowsItem = WeaverFoldedFollowsItemResource | WeaverFoldedFollowsItemVocabulary | WeaverFoldedFollowsItemPrincipal deriving (Eq, Show)
+data WeaverFoldedFollowsItem = WeaverFoldedFollowsItemResource | WeaverFoldedFollowsItemVocabulary | WeaverFoldedFollowsItemPrincipal | WeaverFoldedFollowsItemConversation deriving (Eq, Show)
 
-instance FromJSON WeaverFoldedFollowsItem where parseJSON = \value -> if value == String "resource" then pure WeaverFoldedFollowsItemResource else if value == String "vocabulary" then pure WeaverFoldedFollowsItemVocabulary else if value == String "principal" then pure WeaverFoldedFollowsItemPrincipal else fail "unknown enumeration member"
+instance FromJSON WeaverFoldedFollowsItem where parseJSON = \value -> if value == String "resource" then pure WeaverFoldedFollowsItemResource else if value == String "vocabulary" then pure WeaverFoldedFollowsItemVocabulary else if value == String "principal" then pure WeaverFoldedFollowsItemPrincipal else if value == String "conversation" then pure WeaverFoldedFollowsItemConversation else fail "unknown enumeration member"
 
 instance ToJSON WeaverFoldedFollowsItem where
   toJSON WeaverFoldedFollowsItemResource = String "resource"
   toJSON WeaverFoldedFollowsItemVocabulary = String "vocabulary"
   toJSON WeaverFoldedFollowsItemPrincipal = String "principal"
+  toJSON WeaverFoldedFollowsItemConversation = String "conversation"
 
 weaverFoldedFollowsItemText :: WeaverFoldedFollowsItem -> Text
 weaverFoldedFollowsItemText WeaverFoldedFollowsItemResource = "resource"
 weaverFoldedFollowsItemText WeaverFoldedFollowsItemVocabulary = "vocabulary"
 weaverFoldedFollowsItemText WeaverFoldedFollowsItemPrincipal = "principal"
+weaverFoldedFollowsItemText WeaverFoldedFollowsItemConversation = "conversation"

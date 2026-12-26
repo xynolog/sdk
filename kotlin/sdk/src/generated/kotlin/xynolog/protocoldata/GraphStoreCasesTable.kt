@@ -104,6 +104,49 @@ public data class GraphStoreCasesAnnotationDeleted(
     }
 }
 
+/** `turn_stored` of the model of GraphStoreCases. */
+@Generated
+@Serializable
+public data class GraphStoreCasesTurnStored(
+    public val write: String,
+    public val conversationId: String,
+    public val turnId: String,
+    public val priorTurnId: String? = null,
+    public val resourceId: String,
+    public val created: String,
+    public val refused: String? = null,
+) {
+    init {
+        require(write == "turnStored") { "GraphStoreCasesTurnStored states write as \"turnStored\"" }
+    }
+}
+
+/** `texts_given` of the model of GraphStoreCases. */
+@Generated
+@Serializable
+public data class GraphStoreCasesTextsGiven(
+    public val write: String,
+    public val conversationId: String,
+    public val resourceIds: List<String>,
+    public val refused: String? = null,
+) {
+    init {
+        require(write == "textsGiven") { "GraphStoreCasesTextsGiven states write as \"textsGiven\"" }
+    }
+}
+
+/** `conversation_deleted` of the model of GraphStoreCases. */
+@Generated
+@Serializable
+public data class GraphStoreCasesConversationDeleted(
+    public val write: String,
+    public val conversationId: String,
+) {
+    init {
+        require(write == "conversationDeleted") { "GraphStoreCasesConversationDeleted states write as \"conversationDeleted\"" }
+    }
+}
+
 /** `cleared` of the model of GraphStoreCases. */
 @Generated
 @Serializable
@@ -153,6 +196,24 @@ public sealed interface GraphStoreCasesWritesItem {
     @Serializable(with = GraphStoreCasesWritesItem.AnnotationDeleted.Serializer::class)
     public data class AnnotationDeleted(public val value: GraphStoreCasesAnnotationDeleted) : GraphStoreCasesWritesItem {
         internal object Serializer : WrapperSerializer<GraphStoreCasesWritesItem.AnnotationDeleted, GraphStoreCasesAnnotationDeleted>(GraphStoreCasesWritesItem.AnnotationDeleted::class, GraphStoreCasesAnnotationDeleted.serializer(), { GraphStoreCasesWritesItem.AnnotationDeleted(it) }, GraphStoreCasesWritesItem.AnnotationDeleted::value)
+    }
+
+    /** The case Turn_stored: its payload, as `value`. */
+    @Serializable(with = GraphStoreCasesWritesItem.TurnStored.Serializer::class)
+    public data class TurnStored(public val value: GraphStoreCasesTurnStored) : GraphStoreCasesWritesItem {
+        internal object Serializer : WrapperSerializer<GraphStoreCasesWritesItem.TurnStored, GraphStoreCasesTurnStored>(GraphStoreCasesWritesItem.TurnStored::class, GraphStoreCasesTurnStored.serializer(), { GraphStoreCasesWritesItem.TurnStored(it) }, GraphStoreCasesWritesItem.TurnStored::value)
+    }
+
+    /** The case Texts_given: its payload, as `value`. */
+    @Serializable(with = GraphStoreCasesWritesItem.TextsGiven.Serializer::class)
+    public data class TextsGiven(public val value: GraphStoreCasesTextsGiven) : GraphStoreCasesWritesItem {
+        internal object Serializer : WrapperSerializer<GraphStoreCasesWritesItem.TextsGiven, GraphStoreCasesTextsGiven>(GraphStoreCasesWritesItem.TextsGiven::class, GraphStoreCasesTextsGiven.serializer(), { GraphStoreCasesWritesItem.TextsGiven(it) }, GraphStoreCasesWritesItem.TextsGiven::value)
+    }
+
+    /** The case Conversation_deleted: its payload, as `value`. */
+    @Serializable(with = GraphStoreCasesWritesItem.ConversationDeleted.Serializer::class)
+    public data class ConversationDeleted(public val value: GraphStoreCasesConversationDeleted) : GraphStoreCasesWritesItem {
+        internal object Serializer : WrapperSerializer<GraphStoreCasesWritesItem.ConversationDeleted, GraphStoreCasesConversationDeleted>(GraphStoreCasesWritesItem.ConversationDeleted::class, GraphStoreCasesConversationDeleted.serializer(), { GraphStoreCasesWritesItem.ConversationDeleted(it) }, GraphStoreCasesWritesItem.ConversationDeleted::value)
     }
 
     /** The case Cleared: its payload, as `value`. */
@@ -222,6 +283,33 @@ internal object GraphStoreCasesWritesItemSerializer : SignatureUnionSerializer<G
         listOf(
             Signature(
                 kind = Kind.OBJECT,
+                required = listOf("write", "conversationId", "turnId", "resourceId", "created"),
+                allowed = listOf("write", "conversationId", "turnId", "priorTurnId", "resourceId", "created", "refused"),
+                fixed = listOf("write" to listOf(Literal.Text("turnStored"))),
+                values = null,
+            ),
+        ),
+        listOf(
+            Signature(
+                kind = Kind.OBJECT,
+                required = listOf("write", "conversationId", "resourceIds"),
+                allowed = listOf("write", "conversationId", "resourceIds", "refused"),
+                fixed = listOf("write" to listOf(Literal.Text("textsGiven"))),
+                values = null,
+            ),
+        ),
+        listOf(
+            Signature(
+                kind = Kind.OBJECT,
+                required = listOf("write", "conversationId"),
+                allowed = listOf("write", "conversationId"),
+                fixed = listOf("write" to listOf(Literal.Text("conversationDeleted"))),
+                values = null,
+            ),
+        ),
+        listOf(
+            Signature(
+                kind = Kind.OBJECT,
                 required = listOf("write"),
                 allowed = listOf("write"),
                 fixed = listOf("write" to listOf(Literal.Text("cleared"))),
@@ -237,6 +325,9 @@ internal object GraphStoreCasesWritesItemSerializer : SignatureUnionSerializer<G
             GraphStoreCasesWritesItem.AnnotationStored.serializer(),
             GraphStoreCasesWritesItem.AnnotationUpdated.serializer(),
             GraphStoreCasesWritesItem.AnnotationDeleted.serializer(),
+            GraphStoreCasesWritesItem.TurnStored.serializer(),
+            GraphStoreCasesWritesItem.TextsGiven.serializer(),
+            GraphStoreCasesWritesItem.ConversationDeleted.serializer(),
             GraphStoreCasesWritesItem.Cleared.serializer(),
         )
     },
@@ -331,6 +422,28 @@ public enum class GraphStoreCasesMotivation(
     Tagging("tagging"),
 }
 
+/** `kind` of the model of GraphStoreCases. */
+@Generated
+@Serializable
+public enum class GraphStoreCasesKind(
+    /** The value as the wire spells it. */
+    public val value: String,
+) {
+    @SerialName("annotation")
+    Annotation("annotation"),
+
+    @SerialName("conversation")
+    Conversation("conversation"),
+}
+
+/** `answers_item` of the model of GraphStoreCases. */
+@Generated
+@Serializable
+public data class GraphStoreCasesAnswersItem(
+    public val kind: GraphStoreCasesKind,
+    public val id: String,
+)
+
 /** `referenced_by` of the model of GraphStoreCases. */
 @Generated
 @Serializable
@@ -338,10 +451,42 @@ public data class GraphStoreCasesReferencedBy(
     public val read: String,
     public val resourceId: String,
     public val motivation: GraphStoreCasesMotivation? = null,
-    public val answers: List<String>,
+    public val answers: List<GraphStoreCasesAnswersItem>,
 ) {
     init {
         require(read == "referencedBy") { "GraphStoreCasesReferencedBy states read as \"referencedBy\"" }
+    }
+}
+
+/** `turns_item` of the model of GraphStoreCases. */
+@Generated
+@Serializable
+public data class GraphStoreCasesTurnsItem(
+    public val turnId: String,
+    public val priorTurnId: String? = null,
+    public val resourceId: String,
+)
+
+/** `conversation_read_answers` of the model of GraphStoreCases. */
+@Generated
+@Serializable
+public data class GraphStoreCasesConversationReadAnswers(
+    public val conversationId: String,
+    public val created: String,
+    public val turns: List<GraphStoreCasesTurnsItem>,
+    public val given: List<String>,
+)
+
+/** `conversation_read` of the model of GraphStoreCases. */
+@Generated
+@Serializable
+public data class GraphStoreCasesConversationRead(
+    public val read: String,
+    public val conversationId: String,
+    public val answers: GraphStoreCasesConversationReadAnswers? = null,
+) {
+    init {
+        require(read == "conversationRead") { "GraphStoreCasesConversationRead states read as \"conversationRead\"" }
     }
 }
 
@@ -366,10 +511,10 @@ public data class GraphStoreCasesConnections(
     }
 }
 
-/** `answers_item` of the model of GraphStoreCases. */
+/** `entity_types_counted_answers_item` of the model of GraphStoreCases. */
 @Generated
 @Serializable
-public data class GraphStoreCasesAnswersItem(
+public data class GraphStoreCasesEntityTypesCountedAnswersItem(
     public val type: String,
     public val count: Long,
 )
@@ -379,7 +524,7 @@ public data class GraphStoreCasesAnswersItem(
 @Serializable
 public data class GraphStoreCasesEntityTypesCounted(
     public val read: String,
-    public val answers: List<GraphStoreCasesAnswersItem>,
+    public val answers: List<GraphStoreCasesEntityTypesCountedAnswersItem>,
 ) {
     init {
         require(read == "entityTypesCounted") { "GraphStoreCasesEntityTypesCounted states read as \"entityTypesCounted\"" }
@@ -418,6 +563,12 @@ public sealed interface GraphStoreCasesReadsItem {
     @Serializable(with = GraphStoreCasesReadsItem.ReferencedBy.Serializer::class)
     public data class ReferencedBy(public val value: GraphStoreCasesReferencedBy) : GraphStoreCasesReadsItem {
         internal object Serializer : WrapperSerializer<GraphStoreCasesReadsItem.ReferencedBy, GraphStoreCasesReferencedBy>(GraphStoreCasesReadsItem.ReferencedBy::class, GraphStoreCasesReferencedBy.serializer(), { GraphStoreCasesReadsItem.ReferencedBy(it) }, GraphStoreCasesReadsItem.ReferencedBy::value)
+    }
+
+    /** The case Conversation_read: its payload, as `value`. */
+    @Serializable(with = GraphStoreCasesReadsItem.ConversationRead.Serializer::class)
+    public data class ConversationRead(public val value: GraphStoreCasesConversationRead) : GraphStoreCasesReadsItem {
+        internal object Serializer : WrapperSerializer<GraphStoreCasesReadsItem.ConversationRead, GraphStoreCasesConversationRead>(GraphStoreCasesReadsItem.ConversationRead::class, GraphStoreCasesConversationRead.serializer(), { GraphStoreCasesReadsItem.ConversationRead(it) }, GraphStoreCasesReadsItem.ConversationRead::value)
     }
 
     /** The case Connections: its payload, as `value`. */
@@ -484,6 +635,15 @@ internal object GraphStoreCasesReadsItemSerializer : SignatureUnionSerializer<Gr
         listOf(
             Signature(
                 kind = Kind.OBJECT,
+                required = listOf("read", "conversationId"),
+                allowed = listOf("read", "conversationId", "answers"),
+                fixed = listOf("read" to listOf(Literal.Text("conversationRead"))),
+                values = null,
+            ),
+        ),
+        listOf(
+            Signature(
+                kind = Kind.OBJECT,
                 required = listOf("read", "resourceId", "answers"),
                 allowed = listOf("read", "resourceId", "answers"),
                 fixed = listOf("read" to listOf(Literal.Text("connections"))),
@@ -507,6 +667,7 @@ internal object GraphStoreCasesReadsItemSerializer : SignatureUnionSerializer<Gr
             GraphStoreCasesReadsItem.AnnotationRead.serializer(),
             GraphStoreCasesReadsItem.AnnotationsOfResource.serializer(),
             GraphStoreCasesReadsItem.ReferencedBy.serializer(),
+            GraphStoreCasesReadsItem.ConversationRead.serializer(),
             GraphStoreCasesReadsItem.Connections.serializer(),
             GraphStoreCasesReadsItem.EntityTypesCounted.serializer(),
         )

@@ -77,17 +77,16 @@ describe('ResourceViewer — a resource with no display', () => {
     };
   };
 
-  it.each([
-    [false, 'Preview not available: the resource has no display'],
-    [true, 'Annotation not supported: the resource has no display'],
-  ])(
+  it.each([false, true])(
     'with annotateMode %s, shows no content, says there is no display, and offers no download of one',
-    (annotateMode, message) => {
+    (annotateMode) => {
       renderInEnglish(
         <ResourceViewer {...noDisplay()} annotateMode={annotateMode} />,
       );
 
-      expect(screen.getByText(message)).toBeInTheDocument();
+      expect(
+        screen.getByText('Preview not available: the resource has no display'),
+      ).toBeInTheDocument();
       expect(screen.queryByTestId('default-text')).not.toBeInTheDocument();
       expect(screen.queryByText(/the-body/)).not.toBeInTheDocument();
       expect(screen.queryByText('Download File')).not.toBeInTheDocument();

@@ -141,6 +141,81 @@ let files =
           (H.files_of [ ("Binary", binary) ] (stated upload)));
   ]
 
+let paths =
+  let file = "paths/things.json" in
+  [
+    case "a path names what the SDKs fill" (fun () ->
+        Alcotest.(check bool)
+          "filled" true
+          (M.filled_by_hand file "/conversations/{conversationId}/runs/{runId}"
+          = Ok ()));
+    case "a path that names anything else is refused" (fun () ->
+        match M.filled_by_hand file "/things/{id}/{thingId}" with
+        | Ok () -> Alcotest.fail "read a path it should refuse"
+        | Error errors ->
+            Alcotest.(check (list string))
+              "why"
+              [
+                "names the path parameter {thingId}; the SDKs fill {id}, \
+                 {conversationId}, {turnId} and {runId}";
+              ]
+              (List.map (fun (e : Decode.error) -> e.message) errors));
+  ]
+
+(* Which operations a client asks with an [Idempotency-Key]: an emit, and
+   each upload whose path does not name it already. *)
+let keyed =
+  [
+    case "an operation is keyed where it takes an Idempotency-Key" (fun () ->
+        let model = or_fail (M.derive spec) in
+        Alcotest.(check (list string))
+          "keyed"
+          [ "emitOnBus"; "uploadResource"; "uploadRepresentation" ]
+          (List.filter_map
+             (fun (r : M.route) ->
+               if r.keyed then Some r.operation_id else None)
+             model.routes));
+  ]
+
+(* The media type a given text is sent as is the one the knowledge base's own
+   cases keep its kind as. *)
+let given =
+  let module T = Tables.Archivist_conversation_file_cases in
+  let stated = spec.tables.archivist_conversation_file_cases.given in
+  let refused why cases () =
+    match M.given_text_formats cases with
+    | Ok _ -> Alcotest.fail "read what it should refuse"
+    | Error errors ->
+        Alcotest.(check (list string))
+          "why" [ why ]
+          (List.map (fun (e : Decode.error) -> e.message) errors)
+  in
+  [
+    case "each kind of given text has the media type it is kept as" (fun () ->
+        Alcotest.(check (list (pair string string)))
+          "formats"
+          [
+            ("instructions", "text/plain");
+            ("tool-definitions", "application/json");
+          ]
+          (or_fail (M.derive spec)).given_text_formats);
+    case "a kind no case keeps is refused"
+      (refused "states no media type of a text given as tool-definitions"
+         (List.filter
+            (fun (c : T.given_item) -> c.made_as = Instructions)
+            stated));
+    case "a kind kept as two media types is refused"
+      (refused "states more than one media type of a text given as instructions"
+         ({ (List.hd stated) with format = "text/markdown" } :: stated));
+  ]
+
 let () =
   Alcotest.run "uploads"
-    [ ("uploads", uploads); ("names", names); ("files", files) ]
+    [
+      ("uploads", uploads);
+      ("names", names);
+      ("files", files);
+      ("paths", paths);
+      ("keyed", keyed);
+      ("given", given);
+    ]

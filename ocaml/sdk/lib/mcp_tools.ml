@@ -159,7 +159,13 @@ let tools : tool list =
            writer's choosing, each with a number, true or false, or a text of \
            at most 256 code points. A name a credential goes by is refused; a \
            credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"OneOrMoreAgents\":{\"description\":\"One \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
+           a resource was made as, when it was made for a conversation: a \
+           `message` of one, or a text a model was given, its `instructions` \
+           or its `tool-definitions`. It is the Archivist's word, written when \
+           the resource is made, and names no conversation: which one points \
+           to the resource is in the conversation's own \
+           log.\",\"type\":\"string\",\"enum\":[\"message\",\"instructions\",\"tool-definitions\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
@@ -268,7 +274,12 @@ let tools : tool list =
            Entity types for this \
            resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"madeAs\":{\"$ref\":\"#/$defs/MadeAs\",\"description\":\"What \
+           the resource was made as, when it was made for a conversation, as \
+           its `yield:created` records it. Absent for any other: a clone of a \
+           message is a document of its own, and a document a turn points to \
+           stays \
+           one.\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
@@ -377,7 +388,13 @@ let tools : tool list =
            writer's choosing, each with a number, true or false, or a text of \
            at most 256 code points. A name a credential goes by is refused; a \
            credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"OneOrMoreAgents\":{\"description\":\"One \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
+           a resource was made as, when it was made for a conversation: a \
+           `message` of one, or a text a model was given, its `instructions` \
+           or its `tool-definitions`. It is the Archivist's word, written when \
+           the resource is made, and names no conversation: which one points \
+           to the resource is in the conversation's own \
+           log.\",\"type\":\"string\",\"enum\":[\"message\",\"instructions\",\"tool-definitions\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
@@ -486,7 +503,12 @@ let tools : tool list =
            Entity types for this \
            resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"madeAs\":{\"$ref\":\"#/$defs/MadeAs\",\"description\":\"What \
+           the resource was made as, when it was made for a conversation, as \
+           its `yield:created` records it. Absent for any other: a clone of a \
+           message is a document of its own, and a document a turn points to \
+           stays \
+           one.\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
@@ -599,7 +621,13 @@ let tools : tool list =
            writer's choosing, each with a number, true or false, or a text of \
            at most 256 code points. A name a credential goes by is refused; a \
            credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"OneOrMoreAgents\":{\"description\":\"One \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
+           a resource was made as, when it was made for a conversation: a \
+           `message` of one, or a text a model was given, its `instructions` \
+           or its `tool-definitions`. It is the Archivist's word, written when \
+           the resource is made, and names no conversation: which one points \
+           to the resource is in the conversation's own \
+           log.\",\"type\":\"string\",\"enum\":[\"message\",\"instructions\",\"tool-definitions\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
@@ -708,7 +736,12 @@ let tools : tool list =
            Entity types for this \
            resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"madeAs\":{\"$ref\":\"#/$defs/MadeAs\",\"description\":\"What \
+           the resource was made as, when it was made for a conversation, as \
+           its `yield:created` records it. Absent for any other: a clone of a \
+           message is a document of its own, and a document a turn points to \
+           stays \
+           one.\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
@@ -873,13 +906,16 @@ let tools : tool list =
            resource\"}},\"required\":[\"source\"]},\"BodyPurpose\":{\"description\":\"W3C \
            Web Annotation body purpose vocabulary - \
            https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
-           Web Annotation FragmentSelector for media fragment identifiers (RFC \
-           3778 for \
-           PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
-           fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-           PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
+           Web Annotation FragmentSelector: a part of a PDF, named by an RFC \
+           3778 fragment, or of audio or video, named by a Media Fragments \
+           one. The resource's media type says which of the two its value is \
+           read as, whether or not `conformsTo` \
+           does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
+           fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of \
+           a PDF, 't=12.5,17' of audio or \
+           video)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\",\"t=12.5,17\"]},\"conformsTo\":{\"description\":\"URI \
            identifying the fragment syntax \
-           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"Instrument\":{\"description\":\"One \
+           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\",\"http://www.w3.org/TR/media-frags/\"]}},\"required\":[\"type\",\"value\"]},\"Instrument\":{\"description\":\"One \
            thing an act was done with: a model, a text extractor, an \
            application, a pen. It is what the one who acted says, recorded as \
            theirs and not checked. Who acted is never said here: that is the \
@@ -1107,13 +1143,16 @@ let tools : tool list =
            resource\"}},\"required\":[\"source\"]},\"BodyPurpose\":{\"description\":\"W3C \
            Web Annotation body purpose vocabulary - \
            https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
-           Web Annotation FragmentSelector for media fragment identifiers (RFC \
-           3778 for \
-           PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
-           fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-           PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
+           Web Annotation FragmentSelector: a part of a PDF, named by an RFC \
+           3778 fragment, or of audio or video, named by a Media Fragments \
+           one. The resource's media type says which of the two its value is \
+           read as, whether or not `conformsTo` \
+           does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
+           fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of \
+           a PDF, 't=12.5,17' of audio or \
+           video)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\",\"t=12.5,17\"]},\"conformsTo\":{\"description\":\"URI \
            identifying the fragment syntax \
-           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"GatheredContext\":{\"description\":\"Context \
+           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\",\"http://www.w3.org/TR/media-frags/\"]}},\"required\":[\"type\",\"value\"]},\"GatheredContext\":{\"description\":\"Context \
            gathered for a gather.* call \226\128\148 consumed by yield.* \
            (generation) and the matcher. A shared base (graph, \
            semanticContext, metadata, inferredRelationshipSummary) plus a \
@@ -1238,7 +1277,13 @@ let tools : tool list =
            out of it: the most nodes it holds, 500; the most edges, 1000; or, \
            beyond the first link out, the most resource nodes, 200. Present, \
            and true, only \
-           then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
+           then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"MadeAs\":{\"description\":\"What \
+           a resource was made as, when it was made for a conversation: a \
+           `message` of one, or a text a model was given, its `instructions` \
+           or its `tool-definitions`. It is the Archivist's word, written when \
+           the resource is made, and names no conversation: which one points \
+           to the resource is in the conversation's own \
+           log.\",\"type\":\"string\",\"enum\":[\"message\",\"instructions\",\"tool-definitions\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
            https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
@@ -1349,7 +1394,12 @@ let tools : tool list =
            Entity types for this \
            resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"madeAs\":{\"$ref\":\"#/$defs/MadeAs\",\"description\":\"What \
+           the resource was made as, when it was made for a conversation, as \
+           its `yield:created` records it. Absent for any other: a clone of a \
+           message is a document of its own, and a document a turn points to \
+           stays \
+           one.\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
@@ -1581,13 +1631,16 @@ let tools : tool list =
            resource\"}},\"required\":[\"source\"]},\"BodyPurpose\":{\"description\":\"W3C \
            Web Annotation body purpose vocabulary - \
            https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
-           Web Annotation FragmentSelector for media fragment identifiers (RFC \
-           3778 for \
-           PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
-           fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-           PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
+           Web Annotation FragmentSelector: a part of a PDF, named by an RFC \
+           3778 fragment, or of audio or video, named by a Media Fragments \
+           one. The resource's media type says which of the two its value is \
+           read as, whether or not `conformsTo` \
+           does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
+           fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of \
+           a PDF, 't=12.5,17' of audio or \
+           video)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\",\"t=12.5,17\"]},\"conformsTo\":{\"description\":\"URI \
            identifying the fragment syntax \
-           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"GatheredContext\":{\"description\":\"Context \
+           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\",\"http://www.w3.org/TR/media-frags/\"]}},\"required\":[\"type\",\"value\"]},\"GatheredContext\":{\"description\":\"Context \
            gathered for a gather.* call \226\128\148 consumed by yield.* \
            (generation) and the matcher. A shared base (graph, \
            semanticContext, metadata, inferredRelationshipSummary) plus a \
@@ -1712,7 +1765,13 @@ let tools : tool list =
            out of it: the most nodes it holds, 500; the most edges, 1000; or, \
            beyond the first link out, the most resource nodes, 200. Present, \
            and true, only \
-           then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
+           then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"MadeAs\":{\"description\":\"What \
+           a resource was made as, when it was made for a conversation: a \
+           `message` of one, or a text a model was given, its `instructions` \
+           or its `tool-definitions`. It is the Archivist's word, written when \
+           the resource is made, and names no conversation: which one points \
+           to the resource is in the conversation's own \
+           log.\",\"type\":\"string\",\"enum\":[\"message\",\"instructions\",\"tool-definitions\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
            https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
@@ -1823,7 +1882,12 @@ let tools : tool list =
            Entity types for this \
            resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"madeAs\":{\"$ref\":\"#/$defs/MadeAs\",\"description\":\"What \
+           the resource was made as, when it was made for a conversation, as \
+           its `yield:created` records it. Absent for any other: a clone of a \
+           message is a document of its own, and a document a turn points to \
+           stays \
+           one.\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
@@ -1916,10 +1980,9 @@ let tools : tool list =
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
          in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"limit\":{\"description\":\"The \
-         most annotations a page \
+         most entries a page \
          has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":100},\"offset\":{\"description\":\"How \
-         many of the annotations that refer to the resource are passed over \
-         before the page \
+         many of what refers to the resource are passed over before the page \
          begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
@@ -1930,12 +1993,13 @@ let tools : tool list =
          rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
-          "{\"type\":\"object\",\"properties\":{\"graph\":{\"$ref\":\"#/$defs/GetResourceResponse\"},\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/GetReferencedByResponseReferencedByItem\"}},\"total\":{\"description\":\"How \
-           many annotations refer to the resource in all, of the motivation \
-           the request states where it states one, and not only on this \
+          "{\"type\":\"object\",\"properties\":{\"graph\":{\"$ref\":\"#/$defs/GetResourceResponse\"},\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/IncomingReference\"}},\"total\":{\"description\":\"How \
+           many annotations and conversations refer to the resource in all, or \
+           annotations alone, of the motivation the request states, where it \
+           states one, and not only on this \
            page.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"How \
-           many of the annotations that refer to the resource were passed over \
-           before this page, as the request \
+           many of what refers to the resource were passed over before this \
+           page, as the request \
            stated.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
            limit the page was made \
            with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"graph\",\"referencedBy\",\"total\",\"offset\",\"limit\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Who \
@@ -2034,7 +2098,17 @@ let tools : tool list =
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"description\":\"What \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationReference\":{\"description\":\"An \
+           annotation elsewhere that refers to a \
+           resource.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"id\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Reference \
+           annotation ID\"},\"resourceName\":{\"description\":\"Name of the \
+           resource containing the reference. Absent where no description of \
+           that resource is held, and where its name is \
+           empty.\",\"type\":\"string\",\"minLength\":1},\"target\":{\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"ID \
+           of resource containing the \
+           reference\"},\"selector\":{\"type\":\"object\",\"properties\":{\"exact\":{\"description\":\"The \
+           selected text that references this \
+           resource\",\"type\":\"string\"}},\"required\":[\"exact\"]}},\"required\":[\"source\",\"selector\"]}},\"required\":[\"kind\",\"id\",\"target\"]},\"AnnotationSelector\":{\"description\":\"What \
            the `selector` of a target, or of a body that links to a passage, \
            holds: one W3C selector, or several of the same \
            segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
@@ -2051,24 +2125,36 @@ let tools : tool list =
            selector to identify a specific segment of the source \
            resource\"}},\"required\":[\"source\"]},\"BodyPurpose\":{\"description\":\"W3C \
            Web Annotation body purpose vocabulary - \
-           https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
-           Web Annotation FragmentSelector for media fragment identifiers (RFC \
-           3778 for \
-           PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
-           fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-           PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
+           https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"ConversationId\":{\"description\":\"A \
+           conversation's id: a name, never a path. 1 to 128 of the letters \
+           `a`\226\128\147`z`, the digits, `_` and `-`. It names the folder \
+           the conversation is kept in, and has no capital, since a file \
+           system may ignore case: two ids that differed in nothing else would \
+           name one folder. Whoever begins a conversation chooses it, and \
+           another conversation of the knowledge base has \
+           another.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9_-]{1,128}$\"},\"ConversationReference\":{\"description\":\"A \
+           conversation that refers to a resource: the resource is the message \
+           of one of its turns, or a text a model was given in it. It is one \
+           entry, however many of its turns and runs refer to the \
+           resource.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"conversation\"]},\"conversationId\":{\"$ref\":\"#/$defs/ConversationId\"},\"title\":{\"description\":\"What \
+           to call the conversation, as Conversation's `title` is. Absent \
+           where the Archivist did not \
+           say.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"kind\",\"conversationId\"]},\"FragmentSelector\":{\"description\":\"W3C \
+           Web Annotation FragmentSelector: a part of a PDF, named by an RFC \
+           3778 fragment, or of audio or video, named by a Media Fragments \
+           one. The resource's media type says which of the two its value is \
+           read as, whether or not `conformsTo` \
+           does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
+           fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of \
+           a PDF, 't=12.5,17' of audio or \
+           video)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\",\"t=12.5,17\"]},\"conformsTo\":{\"description\":\"URI \
            identifying the fragment syntax \
-           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"GetReferencedByResponseReferencedByItem\":{\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Reference \
-           annotation ID\"},\"resourceName\":{\"description\":\"Name of the \
-           resource containing the reference. Absent where no description of \
-           that resource is held, and where its name is \
-           empty.\",\"type\":\"string\",\"minLength\":1},\"target\":{\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"ID \
-           of resource containing the \
-           reference\"},\"selector\":{\"type\":\"object\",\"properties\":{\"exact\":{\"description\":\"The \
-           selected text that references this \
-           resource\",\"type\":\"string\"}},\"required\":[\"exact\"]}},\"required\":[\"source\",\"selector\"]}},\"required\":[\"id\",\"target\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
+           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\",\"http://www.w3.org/TR/media-frags/\"]}},\"required\":[\"type\",\"value\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
            annotations for the resource (highlights, references, assessments, \
-           etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"Instrument\":{\"description\":\"One \
+           etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"IncomingReference\":{\"description\":\"What \
+           refers to a resource from elsewhere: an annotation, or a \
+           conversation. Tell them apart by \
+           `kind`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AnnotationReference\"},{\"$ref\":\"#/$defs/ConversationReference\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"annotation\":\"#/$defs/AnnotationReference\",\"conversation\":\"#/$defs/ConversationReference\"}}},\"Instrument\":{\"description\":\"One \
            thing an act was done with: a model, a text extractor, an \
            application, a pen. It is what the one who acted says, recorded as \
            theirs and not checked. Who acted is never said here: that is the \
@@ -2085,7 +2171,13 @@ let tools : tool list =
            writer's choosing, each with a number, true or false, or a text of \
            at most 256 code points. A name a credential goes by is refused; a \
            credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"Motivation\":{\"description\":\"Xynolog-supported \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
+           a resource was made as, when it was made for a conversation: a \
+           `message` of one, or a text a model was given, its `instructions` \
+           or its `tool-definitions`. It is the Archivist's word, written when \
+           the resource is made, and names no conversation: which one points \
+           to the resource is in the conversation's own \
+           log.\",\"type\":\"string\",\"enum\":[\"message\",\"instructions\",\"tool-definitions\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
            https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
@@ -2196,7 +2288,12 @@ let tools : tool list =
            Entity types for this \
            resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"madeAs\":{\"$ref\":\"#/$defs/MadeAs\",\"description\":\"What \
+           the resource was made as, when it was made for a conversation, as \
+           its `yield:created` records it. Absent for any other: a clone of a \
+           message is a document of its own, and a document a turn points to \
+           stays \
+           one.\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
@@ -2297,13 +2394,16 @@ let tools : tool list =
          resource\"}},\"required\":[\"source\"]},\"BodyPurpose\":{\"description\":\"W3C \
          Web Annotation body purpose vocabulary - \
          https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
-         Web Annotation FragmentSelector for media fragment identifiers (RFC \
-         3778 for \
-         PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
-         fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-         PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
+         Web Annotation FragmentSelector: a part of a PDF, named by an RFC \
+         3778 fragment, or of audio or video, named by a Media Fragments one. \
+         The resource's media type says which of the two its value is read as, \
+         whether or not `conformsTo` \
+         does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
+         fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a \
+         PDF, 't=12.5,17' of audio or \
+         video)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\",\"t=12.5,17\"]},\"conformsTo\":{\"description\":\"URI \
          identifying the fragment syntax \
-         specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
+         specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\",\"http://www.w3.org/TR/media-frags/\"]}},\"required\":[\"type\",\"value\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
          W3C Web Annotation motivations - \
          https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
@@ -2706,7 +2806,13 @@ let tools : tool list =
            writer's choosing, each with a number, true or false, or a text of \
            at most 256 code points. A name a credential goes by is refused; a \
            credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"OneOrMoreAgents\":{\"description\":\"One \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
+           a resource was made as, when it was made for a conversation: a \
+           `message` of one, or a text a model was given, its `instructions` \
+           or its `tool-definitions`. It is the Archivist's word, written when \
+           the resource is made, and names no conversation: which one points \
+           to the resource is in the conversation's own \
+           log.\",\"type\":\"string\",\"enum\":[\"message\",\"instructions\",\"tool-definitions\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
@@ -2815,7 +2921,12 @@ let tools : tool list =
            Entity types for this \
            resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"madeAs\":{\"$ref\":\"#/$defs/MadeAs\",\"description\":\"What \
+           the resource was made as, when it was made for a conversation, as \
+           its `yield:created` records it. Absent for any other: a clone of a \
+           message is a document of its own, and a document a turn points to \
+           stays \
+           one.\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
@@ -2901,13 +3012,16 @@ let tools : tool list =
          operations\"}},\"required\":[\"op\"]},\"BodyPurpose\":{\"description\":\"W3C \
          Web Annotation body purpose vocabulary - \
          https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
-         Web Annotation FragmentSelector for media fragment identifiers (RFC \
-         3778 for \
-         PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
-         fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-         PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
+         Web Annotation FragmentSelector: a part of a PDF, named by an RFC \
+         3778 fragment, or of audio or video, named by a Media Fragments one. \
+         The resource's media type says which of the two its value is read as, \
+         whether or not `conformsTo` \
+         does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
+         fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a \
+         PDF, 't=12.5,17' of audio or \
+         video)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\",\"t=12.5,17\"]},\"conformsTo\":{\"description\":\"URI \
          identifying the fragment syntax \
-         specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"ResourceId\":{\"description\":\"A \
+         specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\",\"http://www.w3.org/TR/media-frags/\"]}},\"required\":[\"type\",\"value\"]},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -3097,7 +3211,7 @@ let tools : tool list =
          and uploadable. What more the system can do with a type (render, \
          annotate, extract text, author) is curated per type in \
          @xynolog/core's media-type registry, which is keyed by this \
-         enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]}}}";
+         enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"audio/mp4\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]}}}";
       output =
         Some
           "{\"description\":\"A `yield` job's worker says the job is complete, \

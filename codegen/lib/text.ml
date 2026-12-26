@@ -234,3 +234,18 @@ let pascal word =
       | _ -> upper := true)
     word;
   Buffer.contents b
+
+(* [words] as prose lists them: "a, b and c". *)
+let series = function
+  | [] -> ""
+  | [ one ] -> one
+  | many ->
+      let rev = List.rev many in
+      String.concat ", " (List.rev (List.tl rev)) ^ " and " ^ List.hd rev
+
+(* [word] behind its indefinite article, told by its first letter. *)
+let with_article word =
+  (match word.[0] with
+    | 'A' | 'E' | 'I' | 'O' | 'a' | 'e' | 'i' | 'o' -> "an "
+    | _ -> "a ")
+  ^ word

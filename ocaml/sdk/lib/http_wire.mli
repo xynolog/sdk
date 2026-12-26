@@ -82,6 +82,13 @@ val graph : t -> Identifiers.Resource_id.t -> string
 val annotations : t -> Identifiers.Resource_id.t -> string
 val anchored_text : t -> Identifiers.Resource_id.t -> string
 
+val conversation : t -> Identifiers.Conversation_id.t -> string
+(** Reads a conversation: its turns, and the runs of models over it. *)
+
+val conversation_run :
+  t -> Identifiers.Conversation_id.t -> Identifiers.Run_id.t -> string
+(** Reads one run over a conversation. *)
+
 val with_content :
   t ->
   ?streaming:bool ->
@@ -120,6 +127,27 @@ val put_representation :
   string
 (** Uploads one more file of a resource, beside its display, as {!put} uploads a
     resource. *)
+
+val put_message :
+  t ->
+  Identifiers.Conversation_id.t ->
+  Identifiers.Turn_id.t ->
+  Records.Put_message_request.t ->
+  on_progress:(Records.Upload_progress.t -> unit) ->
+  string
+(** Uploads a message, as {!put} uploads a resource, to its turn of the
+    conversation. It carries no [Idempotency-Key]: its path names it, so it is
+    sent again as a keyed upload is. A format that holds a line break fails it
+    as [Error], never sent. *)
+
+val put_given_text :
+  t ->
+  Records.Put_given_text_request.t ->
+  on_progress:(Records.Upload_progress.t -> unit) ->
+  string
+(** Uploads a text a model is given, as {!put} uploads a resource. It carries no
+    [Idempotency-Key], and is sent again only with a renewed credential, once
+    the gateway refused the one it was sent with. *)
 
 val check_user : t -> string -> (string, failure) result
 (** Who the gateway names [token] by, as a session asks it: a

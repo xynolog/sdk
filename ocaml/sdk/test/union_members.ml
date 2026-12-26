@@ -1312,6 +1312,8 @@ let unions =
                     Text_value "annotation";
                     Text_value "filters";
                     Text_value "resource-filters";
+                    Text_value "conversation";
+                    Text_value "conversation-run";
                   ] );
                 ("persisted", [ Boolean_value true ]);
               ];
@@ -1332,6 +1334,8 @@ let unions =
                     Text_value "annotation";
                     Text_value "filters";
                     Text_value "resource-filters";
+                    Text_value "conversation";
+                    Text_value "conversation-run";
                   ] );
                 ("persisted", [ Boolean_value true ]);
               ];
@@ -1615,6 +1619,27 @@ let unions =
           };
         ];
       ] );
+    ( "Incoming_reference",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "kind"; "id"; "target" ];
+            allowed = None;
+            fixed = [ ("kind", [ Text_value "annotation" ]) ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "kind"; "conversationId" ];
+            allowed = None;
+            fixed = [ ("kind", [ Text_value "conversation" ]) ];
+            values = None;
+          };
+        ];
+      ] );
     ( "Job_stored_progress",
       [
         [
@@ -1815,6 +1840,8 @@ let unions =
                     Text_value "description";
                     Text_value "annotations";
                     Text_value "anchored-text";
+                    Text_value "conversation";
+                    Text_value "conversation-run";
                     Text_value "uploaded";
                     Text_value "added";
                     Text_value "refuse";
@@ -2643,6 +2670,7 @@ let unions =
                     Text_value "audio/webm";
                     Text_value "audio/aac";
                     Text_value "audio/flac";
+                    Text_value "audio/mp4";
                     Text_value "text/javascript";
                     Text_value "application/javascript";
                     Text_value "text/x-typescript";

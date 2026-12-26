@@ -84,6 +84,10 @@ export const BUS_OPERATIONS = {
     result: 'browse:directory-result',
     failure: 'browse:directory-failed',
   },
+  'browse:conversations-requested': {
+    result: 'browse:conversations-result',
+    failure: 'browse:conversations-failed',
+  },
 
   // ── FRAME (KB schema writes) ────────────────────────────────────
   'frame:add-entity-type': {
@@ -136,6 +140,24 @@ export const BUS_OPERATIONS = {
   // worker-side: the worker claims a queued job (not an SDK call)
   'job:claim': { result: 'job:claimed', failure: 'job:claim-failed' },
 
+  // ── CONVERSATIONS ───────────────────────────────────────────────
+  'conversation:start-run': {
+    result: 'conversation:start-run-ok',
+    failure: 'conversation:start-run-failed',
+  },
+  'conversation:call-tools': {
+    result: 'conversation:call-tools-ok',
+    failure: 'conversation:call-tools-failed',
+  },
+  'conversation:return-tool': {
+    result: 'conversation:return-tool-ok',
+    failure: 'conversation:return-tool-failed',
+  },
+  'conversation:end-run': {
+    result: 'conversation:end-run-ok',
+    failure: 'conversation:end-run-failed',
+  },
+
   // ── MARK ────────────────────────────────────────────────────────
   'mark:create-request': {
     result: 'mark:create-ok',
@@ -151,6 +173,10 @@ export const BUS_OPERATIONS = {
   'mark:update-entity-types': {
     result: 'mark:update-entity-types-ok',
     failure: 'mark:update-entity-types-failed',
+  },
+  'mark:name-conversation': {
+    result: 'mark:name-conversation-ok',
+    failure: 'mark:name-conversation-failed',
   },
 
   // ── MATCH ───────────────────────────────────────────────────────
@@ -203,6 +229,10 @@ export const BUS_OPERATIONS = {
     result: 'yield:clone-token-generated',
     failure: 'yield:clone-token-failed',
   },
+  'yield:add-turn': {
+    result: 'yield:add-turn-ok',
+    failure: 'yield:add-turn-failed',
+  },
 } as const satisfies Partial<Record<EmittableChannel, BusOperationSpec>>;
 
 /** The request-channel key of a registered operation — what `Bus.request` takes. */
@@ -234,6 +264,7 @@ export const REPLY_NAMES = {
   'browse:profiles-requested': [],
   'browse:kb-requested': [],
   'browse:directory-requested': [],
+  'browse:conversations-requested': [],
   'frame:add-entity-type': [],
   'frame:add-tag-schema': [],
   'gather:requested': ['annotationId'],
@@ -247,12 +278,17 @@ export const REPLY_NAMES = {
   'job:limits-requested': [],
   'job:cancel-requested': [],
   'job:claim': [],
+  'conversation:start-run': [],
+  'conversation:call-tools': [],
+  'conversation:return-tool': [],
+  'conversation:end-run': [],
   'mark:create-request': [],
   'mark:commit': [],
   'mark:delete': [],
   'mark:archive': [],
   'mark:unarchive': [],
   'mark:update-entity-types': [],
+  'mark:name-conversation': [],
   'match:search-requested': ['referenceId'],
   'match:resources-requested': [],
   'match:limits-requested': [],
@@ -264,6 +300,7 @@ export const REPLY_NAMES = {
   'yield:clone-create': [],
   'yield:clone-resource-requested': [],
   'yield:clone-token-requested': [],
+  'yield:add-turn': [],
 } as const satisfies {
   readonly [Op in BusOperationKey]: readonly (keyof EventMap[Op] &
     keyof EventMap[(typeof BUS_OPERATIONS)[Op]['result'] & EventName])[];
@@ -296,6 +333,7 @@ export const FAILURE_NAMES = {
   'browse:profiles-requested': [],
   'browse:kb-requested': [],
   'browse:directory-requested': ['path'],
+  'browse:conversations-requested': [],
   'frame:add-entity-type': [],
   'frame:add-tag-schema': [],
   'gather:requested': ['annotationId'],
@@ -309,12 +347,17 @@ export const FAILURE_NAMES = {
   'job:limits-requested': [],
   'job:cancel-requested': [],
   'job:claim': [],
+  'conversation:start-run': [],
+  'conversation:call-tools': [],
+  'conversation:return-tool': [],
+  'conversation:end-run': [],
   'mark:create-request': [],
   'mark:commit': [],
   'mark:delete': [],
   'mark:archive': [],
   'mark:unarchive': [],
   'mark:update-entity-types': [],
+  'mark:name-conversation': [],
   'match:search-requested': ['referenceId'],
   'match:resources-requested': [],
   'match:limits-requested': [],
@@ -326,6 +369,7 @@ export const FAILURE_NAMES = {
   'yield:clone-create': [],
   'yield:clone-resource-requested': [],
   'yield:clone-token-requested': [],
+  'yield:add-turn': [],
 } as const satisfies {
   readonly [Op in BusOperationKey]: readonly (keyof EventMap[Op] &
     keyof EventMap[(typeof BUS_OPERATIONS)[Op]['failure'] & EventName])[];

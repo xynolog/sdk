@@ -7,11 +7,18 @@ struct LiveQueries: Sendable {
     let annotation: AnnotationId
   }
 
+  struct RunKey: Hashable, Sendable {
+    let conversation: ConversationId
+    let run: RunId
+  }
+
   /// What an event names by its row's ways: the keys a `subject` row reaches, and the annotation
   /// it carries.
   private struct Subject {
     var resource: ResourceId?
     var annotation: AnnotationId?
+    var conversation: ConversationId?
+    var run: RunId?
     var written: Annotation?
   }
 
@@ -21,6 +28,9 @@ struct LiveQueries: Sendable {
   let events: Cache<ResourceId, [AttributedEvent]>
   let referencedBy: Cache<GatherReferencedByRequest, GetReferencedByResponse>
   let annotations: Cache<ResourceId, KeptAnnotations>
+  let conversations: Cache<BrowseConversationsRequest, ListConversationsResponse>
+  let conversation: Cache<ConversationId, Conversation>
+  let conversationRun: Cache<RunKey, ConversationRunDetail>
   let listedResources: Cache<BrowseResourcesRequest, ListResourcesResponse>
   let matchedResources: Cache<MatchResourcesRequest, MatchResourcesResponse>
   let engines: Cached<[EngineEntry]>
@@ -37,6 +47,10 @@ struct LiveQueries: Sendable {
   ) {
     self.keeping = keeping
     let owed = keeping?.underway
+    let contentTransport: @Sendable () throws -> any ContentTransport = {
+      guard let content else { throw TransportError(.error, "No content transport is configured") }
+      return content
+    }
     listedResources = Cache(
       lifetime: lifetime, owed: owed, invalidationWindowMs: invalidationWindowMs, clock: clock
     ) { request in
@@ -95,17 +109,28 @@ struct LiveQueries: Sendable {
       fetch: { request in
         try await wire.request(Operations.gatherReferencedByRequested, request).response
       })
+    conversations = Cache(
+      lifetime: lifetime, owed: owed, invalidationWindowMs: invalidationWindowMs, clock: clock
+    ) { request in
+      try await wire.request(Operations.browseConversationsRequested, request).response
+    }
+    conversation = Cache(
+      lifetime: lifetime, owed: owed, invalidationWindowMs: invalidationWindowMs, clock: clock
+    ) { conversation in
+      try await contentTransport().getConversation(conversation)
+    }
+    conversationRun = Cache(
+      lifetime: lifetime, owed: owed, invalidationWindowMs: invalidationWindowMs, clock: clock
+    ) { key in
+      try await contentTransport().getConversationRun(
+        conversation: key.conversation, run: key.run)
+    }
     annotations = Cache(
       lifetime: lifetime, hold: { await transport.subscribeToResource($0) },
       kept: { key in keeping.map { KeptValue(keeping: $0, query: .annotations, key: key) } },
       owed: owed,
       invalidationWindowMs: invalidationWindowMs, clock: clock,
-      fetch: { resource in
-        guard let content else {
-          throw TransportError(.error, "No content transport is configured")
-        }
-        return try await content.getAnnotations(resource)
-      })
+      fetch: { resource in try await contentTransport().getAnnotations(resource) })
     details = Cache(
       lifetime: lifetime, hold: { await transport.subscribeToResource($0.resource) },
       kept: { key in
@@ -203,6 +228,8 @@ struct LiveQueries: Sendable {
       Subject(
         resource: member(row.resource, of: payload, as: ResourceId.self),
         annotation: member(row.annotation, of: payload, as: AnnotationId.self),
+        conversation: member(row.conversation, of: payload, as: ConversationId.self),
+        run: member(row.run, of: payload, as: RunId.self),
         written: member(row.carries, of: payload, as: Annotation.self))
     )
   }
@@ -255,8 +282,8 @@ struct LiveQueries: Sendable {
         }
         return current
       }
-    case .resource, .events, .referencedBy, .resources, .matchedResources, .entityTypes,
-      .tagSchemas, .engines:
+    case .resource, .events, .referencedBy, .conversations, .conversation, .conversationRun,
+      .resources, .matchedResources, .entityTypes, .tagSchemas, .engines:
       preconditionFailure("The refresh table writes \(query.rawValue), which no event carries")
     }
   }
@@ -273,8 +300,8 @@ struct LiveQueries: Sendable {
           preconditionFailure("An annotation's id could not be kept: \(error)")
         }
       }
-    case .resource, .annotations, .events, .referencedBy, .resources, .matchedResources,
-      .entityTypes, .tagSchemas, .engines:
+    case .resource, .annotations, .events, .referencedBy, .conversations, .conversation,
+      .conversationRun, .resources, .matchedResources, .entityTypes, .tagSchemas, .engines:
       preconditionFailure(
         "The refresh table removes \(query.rawValue), which no event reports gone")
     }
@@ -295,6 +322,16 @@ struct LiveQueries: Sendable {
         subject.resource == nil || subject.resource == page.resourceId
       }
       for page in pages { await page.refreshIfKnown(coalescing: coalescing) }
+    case .conversations: await conversations.refresh(nil, coalescing: coalescing)
+    case .conversation:
+      await conversation.refresh(subject.conversation, coalescing: coalescing)
+    case .conversationRun:
+      // The run the event names, or, when it names none, each run held of its conversation.
+      let runs = conversationRun.matching { key in
+        (subject.conversation == nil || subject.conversation == key.conversation)
+          && (subject.run == nil || subject.run == key.run)
+      }
+      for run in runs { await run.refreshIfKnown(coalescing: coalescing) }
     case .annotations: await annotations.refresh(subject.resource, coalescing: coalescing)
     case .annotation:
       for detail in annotationEntries(subject) {

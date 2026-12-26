@@ -137,8 +137,8 @@ let file ~kinds ~held (spec : Spec.t) (methods : M.method_ list) =
       (R.snake p.name, if p.required then type_ else generic "Option" [ type_ ])
   in
   let declared (m : M.method_) =
-    R.fn_ (R.snake m.name)
-      ~params:(R.Self_ref :: List.map (parameter m) m.parameters)
+    let params = R.Self_ref :: List.map (parameter m) m.parameters in
+    R.fn_ (R.snake m.name) ~attrs:(R.many_arguments params) ~params
       ~ret:(gives m) []
   in
   let traits =
