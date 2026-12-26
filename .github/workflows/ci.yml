@@ -71,6 +71,9 @@ jobs:
       - name: The bundle verifier refuses a bundle without Protocol's printed tree, one whose count or digest is not its manifest's, and a published artifact that carries a loader
         run: python3 scripts/test_verify_artifact_bundle.py
 
+      - name: Hackage is asked again when it refuses, and fails the run when it goes on refusing
+        run: python3 scripts/test_cabal_update.py
+
       - name: The source archive holds no broken symlink
         run: |
           archive="$(mktemp -d)"

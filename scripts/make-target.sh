@@ -349,7 +349,7 @@ case "${1:-}" in
     if [[ "$1" == haskell-dependencies ]]; then
       in_container "$image" '
         cd /tmp/sdk/haskell/sdk
-        cabal update
+        bash ../scripts/cabal-update.sh
         bash run.sh --only-dependencies' --memory 4g --volume "$cabal_home:/cabal" --env CABAL_DIR=/cabal
     else
       # The package's build directory outlives the container too, one for
@@ -368,7 +368,7 @@ case "${1:-}" in
         rm -rf dist-newstyle
         ln -s /haskell-build dist-newstyle
         find . -name "*.c" -exec touch {} +
-        cabal update
+        bash ../scripts/cabal-update.sh
         bash run.sh /tmp/sdk
         mv coverage.lcov /coverage/haskell.lcov
         find /haskell-build -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
@@ -619,7 +619,7 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
           rm -rf dist-newstyle
           ln -s /haskell-build dist-newstyle
           find . -name "*.c" -exec touch {} +
-          cabal update
+          bash ../scripts/cabal-update.sh
           cabal build --enable-tests --enable-coverage xynolog-haskell-wire-driver xynolog-haskell-live-driver
           mkdir /tmp/drivers
           for role in wire live; do
