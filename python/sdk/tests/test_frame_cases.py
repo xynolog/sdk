@@ -15,13 +15,19 @@ import asyncio
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from aio import run, soon, turns
 from checkout import PROTOCOL
 from gateway_server import GatewayServer
 from json_values import JsonObject
 from pydantic import JsonValue, TypeAdapter, ValidationError
+from xynolog_protocol_data import (
+    BusFrameCasesCasesItem,
+    BusFrameCasesDelivered,
+    BusFrameCasesFrameRefused,
+    BusFrameCasesLineRefused,
+)
 
-from xynolog import protocol_data
 from xynolog.bus import Bus, Heard, Typed
 from xynolog.channels import BECKON_FOCUS, GATHER_FAILED
 from xynolog.errors import TransportError
@@ -29,19 +35,13 @@ from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import ResourceId
 from xynolog.model import written
 from xynolog.operations import BROWSE_RESOURCE_REQUESTED
-from xynolog.protocol_data import (
-    BusFrameCasesCasesItem,
-    BusFrameCasesDelivered,
-    BusFrameCasesFrameRefused,
-    BusFrameCasesLineRefused,
-)
 from xynolog.required import said
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
 from xynolog.types import BeckonFocusEvent, BrowseResourceResult, CommandError, Delivered, Fault, FrameRefusal, GatherFailed, RetryBudget
 from xynolog.watched import Variable, reached
 
-TABLE: Final = protocol_data.bus_frame_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.bus_frame_cases(PROTOCOL)
 DELIVERED: Final = [case for case in TABLE.cases if isinstance(case, BusFrameCasesDelivered)]
 REFUSED: Final = [case for case in TABLE.cases if not isinstance(case, BusFrameCasesDelivered)]
 

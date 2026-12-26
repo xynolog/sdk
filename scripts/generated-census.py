@@ -75,8 +75,9 @@ UNMARKED = {
 BUILD_STEPS = {
     # npm runs a package's build, what it runs by `npm run`, and its lifecycle scripts.
     "typescript/package.json: scripts.build:packages = npm run build --workspace=@xynolog/core && npm run build "
-    "--workspace=@xynolog/observability && npm run build --workspace=@xynolog/http-transport && npm run build "
-    "--workspace=@xynolog/sdk && npm run build --workspace=@xynolog/react-ui": "builds each package in turn",
+    "--workspace=@xynolog/protocol-data && npm run build --workspace=@xynolog/observability && npm run build "
+    "--workspace=@xynolog/http-transport && npm run build --workspace=@xynolog/sdk && npm run build "
+    "--workspace=@xynolog/react-ui": "builds each package in turn",
     "typescript/core/package.json: scripts.build = npm run typecheck && tsup && tsc -p tsconfig.build.json && rollup -c "
     "rollup.dts.config.mjs && rm -rf dist-types": "type-checks, bundles, and bundles the declarations",
     "typescript/core/package.json: scripts.typecheck = tsc --noEmit": "type-checks",
@@ -86,6 +87,9 @@ BUILD_STEPS = {
     "typescript/observability/package.json: scripts.build = npm run typecheck && tsup && tsc -p tsconfig.build.json && rollup "
     "-c rollup.dts.config.mjs && rm -rf dist-types": "type-checks, bundles, and bundles the declarations",
     "typescript/observability/package.json: scripts.typecheck = tsc --noEmit": "type-checks",
+    "typescript/protocol-data/package.json: scripts.build = npm run typecheck && tsup && tsc -p tsconfig.build.json && rollup "
+    "-c rollup.dts.config.mjs && rm -rf dist-types": "type-checks, bundles, and bundles the declarations",
+    "typescript/protocol-data/package.json: scripts.typecheck = tsc --noEmit": "type-checks",
     "typescript/react-ui/package.json: scripts.build = npm run lint:css && npm run typecheck && tsup && tsc -p "
     "tsconfig.build.json && rollup -c rollup.dts.config.mjs && rm -rf dist-types": (
         "lints, type-checks, bundles, and bundles the declarations"
@@ -138,6 +142,8 @@ BUILD_STEPS = {
         "compiles the analyzer's cases in the tests"
     ),
     # Python's build backend, and any build hook.
+    "python/protocol-data/pyproject.toml: build-backend hatchling.build": "builds the wheel and the sdist, with no hook",
+    "python/protocol-data/pyproject.toml: build requires hatchling>=1.27": "the build backend",
     "python/sdk/pyproject.toml: build-backend hatchling.build": "builds the wheel and the sdist, with no hook",
     "python/sdk/pyproject.toml: build requires hatchling>=1.27": "the build backend",
     # Cabal's build type and build tools.

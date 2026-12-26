@@ -3,14 +3,14 @@
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
+from xynolog_protocol_data import AnnotationsIdCasesCasesItem, AnnotationsIdCasesDerived, AnnotationsIdCasesRefused
 
-from xynolog import protocol_data
 from xynolog._annotation_id import annotation_id_for
 from xynolog.identifiers import ResourceId
-from xynolog.protocol_data import AnnotationsIdCasesCasesItem, AnnotationsIdCasesDerived, AnnotationsIdCasesRefused
 
-TABLE: Final = protocol_data.annotations_id_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.annotations_id_cases(PROTOCOL)
 
 PAST: Final = "past 2\\^53"
 

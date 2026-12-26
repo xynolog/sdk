@@ -15,14 +15,16 @@ from itertools import combinations
 from typing import Final, TypeAliasType, get_args
 
 import pytest
+import xynolog_protocol_data
 from aio import run, settle, soon
 from checkout import PACKAGE, PROTOCOL
 from gateway_server import Answer, GatewayServer
 from json_values import JsonObject
 from pydantic import JsonValue, TypeAdapter
 from shown import CARRIED, parts_of
+from xynolog_protocol_data import BusLogCasesCasesItem
 
-from xynolog import model, protocol_data, telemetry
+from xynolog import model, telemetry
 from xynolog._bus_log import bus_lingered, bus_log, enabled
 from xynolog._bus_log_line import BUS_PARTS, BusPart
 from xynolog.channels import CHANNELS
@@ -30,7 +32,6 @@ from xynolog.errors import XynologError
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import ConversationId, ResourceId, RunId, TurnId
 from xynolog.model import WireModel
-from xynolog.protocol_data import BusLogCasesCasesItem
 from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
 from xynolog.transport import byte_source_of
 from xynolog.types import (
@@ -203,7 +204,7 @@ def test_the_lines_the_readme_shows_are_lines_the_log_writes(capsys: pytest.Capt
 
 # ── a credential ────────────────────────────────────────────────────────
 
-TABLE: Final = protocol_data.bus_log_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.bus_log_cases(PROTOCOL)
 NAMES: Final = TABLE.names
 CASES: Final = TABLE.cases
 JSON: Final = TypeAdapter[JsonValue](JsonValue)

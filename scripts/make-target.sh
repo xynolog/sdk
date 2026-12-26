@@ -241,7 +241,7 @@ case "${1:-}" in
     in_container "$image" '
       cd /tmp/sdk/rust
       cargo fmt --all --check
-      rustfmt --edition 2024 --check sdk/src/generated/*.rs
+      rustfmt --edition 2024 --check sdk/src/generated/*.rs protocol-data/src/generated/*.rs
       cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
       # cargo-llvm-cov runs every test but the doctests, which it measures on

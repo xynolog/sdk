@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# rust-crates.sh package|publish <version> — the crates published to crates.io,
-# at <version>, in a Rust container whose /source is the SDK checkout:
+# rust-crates.sh package|publish <version> — the Rust SDK's crates, at
+# <version>, in a Rust container whose /source is the SDK checkout:
 #
-#   package  builds the workspace, rejecting every warning, and writes each
-#            crate's archive to /artifacts (scripts/publish-local.sh).
-#   publish  packages each crate the same way and refuses unless every archive
-#            is the one the release's bundle at /bundle holds; then publishes
-#            them with $CARGO_REGISTRY_TOKEN (publish.yml). It builds nothing,
-#            so no dependency's build script runs while the token is here.
+#   package  builds the workspace, rejecting every warning, and writes the
+#            archive of each crate a bundle carries to /artifacts
+#            (scripts/publish-local.sh).
+#   publish  packages each crate crates.io takes the same way and refuses
+#            unless every archive is the one the release's bundle at /bundle
+#            holds; then publishes them with $CARGO_REGISTRY_TOKEN
+#            (publish.yml). It builds nothing, so no dependency's build script
+#            runs while the token is here.
 set -euo pipefail
 
 usage='usage: rust-crates.sh package|publish <version>'
@@ -38,8 +40,10 @@ else
   cargo metadata --format-version 1 > /dev/null
 fi
 
-# Dependencies before consumers, the order crates.io takes them in.
-crates=(xynolog xynolog-telemetry xynolog-http-transport)
+# Each crate after the ones it depends on, the order crates.io takes them in.
+which=published
+if [[ "$command" == package ]]; then which=bundled; fi
+crates="$(bash "$SCRATCH/rust/scripts/crates.sh" "$which")"
 
 # Cargo for one crate, with its workspace dependencies patched to their paths,
 # so none is looked up on crates.io before it is there.
@@ -52,7 +56,7 @@ cargo_crate() {
       cargo "$@" --package "$crate"
       return
       ;;
-    xynolog-telemetry)
+    xynolog-telemetry | xynolog-protocol-data)
       cat > "$patch" <<PATCH
 [patch.crates-io]
 xynolog = { path = "$SCRATCH/rust/sdk" }
@@ -83,7 +87,7 @@ released() {
 
 # Cargo writes one .crate archive per crate to target/package; no registry is
 # involved.
-for crate in "${crates[@]}"; do
+for crate in $crates; do
   cargo_crate "$crate" package --locked --no-verify --all-features
   archive="$CARGO_TARGET_DIR/package/$crate-$version.crate"
   if [[ ! -f "$archive" ]]; then
@@ -105,6 +109,6 @@ if [[ "$command" == package ]]; then
 fi
 
 : "${CARGO_REGISTRY_TOKEN:?publishing needs a crates.io token in CARGO_REGISTRY_TOKEN}"
-for crate in "${crates[@]}"; do
+for crate in $crates; do
   cargo_crate "$crate" publish --locked --no-verify --all-features
 done

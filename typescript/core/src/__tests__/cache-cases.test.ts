@@ -23,7 +23,7 @@ import {
 } from '../cache-refresh';
 import { readJson } from '../read-json';
 import { faultOf, isSchemaName } from '../required';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.sessionCacheCases(inject('protocol'));
 const stored = protocolData.sessionStored(inject('protocol'));

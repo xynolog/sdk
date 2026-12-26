@@ -83,15 +83,22 @@ def files(language: str) -> list[Built]:
     version = sdk_version.version(language)
     if language == "typescript":
         return [
-            Built(STATE / "npm/packages" / f"{name.removeprefix('@').replace('/', '-')}-{version}.tgz", "npm", name, True)
+            Built(STATE / "npm/packages" / f"{name.removeprefix('@').replace('/', '-')}-{version}.tgz", "npm", name, package["publish"])
             for name, package in sdk_version.config()["packages"].items()
-            if package["publish"]
         ]
     if language == "python":
-        return [Built(p, "python", "xynolog", True) for p in sorted((STATE / "python/packages").glob(f"xynolog-{version}*"))]
+        packages = STATE / "python/packages"
+        return [
+            Built(path, "python", name, published)
+            for name, (_, published) in sdk_version.python_packages().items()
+            for path in sorted(packages.glob(f"{name.replace('-', '_')}-{version}*"))
+        ]
     if language == "rust":
-        names = ["xynolog", "xynolog-telemetry", "xynolog-http-transport"]
-        return [Built(STATE / "rust/packages" / f"{name}-{version}.crate", "cargo", name, True) for name in names]
+        published = sdk_version.crates("published")
+        return [
+            Built(STATE / "rust/packages" / f"{name}-{version}.crate", "cargo", name, name in published)
+            for name in sdk_version.crates("bundled")
+        ]
     if language == "go":
         root = STATE / "go-proxy/github.com/xynolog/sdk/go/@v"
         return [

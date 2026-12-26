@@ -19,11 +19,6 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::JOB_CLAIM_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::prelude::*;
-use xynolog::protocol_data::{
-    self, ClientSurfaceContent, ClientSurfaceEmit, ClientSurfaceFixtures, ClientSurfaceGateway,
-    ClientSurfaceItemVia, ClientSurfaceLocal, ClientSurfaceObserves, ClientSurfaceRequest,
-    ClientSurfaceThenItem, ClientSurfaceThenItemContent, ClientSurfaceThenItemRequest,
-};
 use xynolog::testing::as_id;
 use xynolog::testing::{
     ContentCall, FaultyTransport, InMemoryContent, StubGateway, TestClientOptions,
@@ -34,6 +29,11 @@ use xynolog::types::{
     CreateFromTokenOptions, Envelope, GatherAnnotationOptions, Instrument, PutBinaryRequest,
     PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceId, TurnId,
     byte_source_of,
+};
+use xynolog_protocol_data::{
+    ClientSurfaceContent, ClientSurfaceEmit, ClientSurfaceFixtures, ClientSurfaceGateway,
+    ClientSurfaceItemVia, ClientSurfaceLocal, ClientSurfaceObserves, ClientSurfaceRequest,
+    ClientSurfaceThenItem, ClientSurfaceThenItemContent, ClientSurfaceThenItemRequest,
 };
 
 /// The table's fixtures, by name. Each is named here: a fixture the table
@@ -895,8 +895,8 @@ async fn held_to(world: &World, at: usize, via: &ClientSurfaceItemVia, sends: &V
 // host.
 #[tokio::test(start_paused = true)]
 async fn every_method_does_what_its_row_says() {
-    let table =
-        protocol_data::client_surface(&protocol::root()).expect("the table reads as its type");
+    let table = xynolog_protocol_data::client_surface(&protocol::root())
+        .expect("the table reads as its type");
     let fixtures = &fixtures(&table.fixtures);
 
     for namespace in &table.namespaces {

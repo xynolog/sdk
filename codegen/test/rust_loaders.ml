@@ -1,4 +1,4 @@
-(* Rust's typed loaders (xynolog::protocol_data) of the pinned Protocol: a
+(* Rust's typed loaders (xynolog_protocol_data) of the pinned Protocol: a
    table Roots gives a type (the catalog's [typed]) is read as the type
    types.rs declares by that name, and every other table as the type its
    loader declares beside it, so no table has two types. *)
@@ -19,7 +19,7 @@ let protocol =
   | Error errors -> failed errors
 
 let catalog = Catalog.of_protocol protocol
-let path = "rust/sdk/src/generated/protocol_data.rs"
+let path = "rust/protocol-data/src/generated/protocol_data.rs"
 
 let written =
   match Loaders.files ~root:".." protocol with

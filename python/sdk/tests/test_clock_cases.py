@@ -21,6 +21,7 @@ from typing import Final, Literal, NoReturn, Self, final, override
 
 import httpx
 import pytest
+import xynolog_protocol_data
 from aio import StillLoop, run_still, turns
 from checkout import PROTOCOL
 from json_values import JsonObject
@@ -28,8 +29,17 @@ from kb import RESOURCE, NothingRuns, asked_for, event, knowing, knowing_content
 from pydantic import JsonValue, TypeAdapter
 from timing_rows import timing_row
 from tokens import token
+from xynolog_protocol_data import (
+    ClientClockCasesCasesItem,
+    ClientClockCasesCounted,
+    ClientClockCasesGiven,
+    ClientClockCasesObject,
+    ClientClockCasesPass,
+    ClientClockCasesPassPass,
+    ClientClockCasesStepsItem,
+)
 
-from xynolog import protocol_data, retry, timing
+from xynolog import retry, timing
 from xynolog.bus import request
 from xynolog.cache import Cache, CachePersister
 from xynolog.channels import BRIDGED_CHANNELS
@@ -42,15 +52,6 @@ from xynolog.http.gateway_http import GET_CURRENT_USER
 from xynolog.http.oauth import sign_in_with_device_grant
 from xynolog.http.transport import HttpTransport
 from xynolog.operations import BROWSE_EVENTS_REQUESTED
-from xynolog.protocol_data import (
-    ClientClockCasesCasesItem,
-    ClientClockCasesCounted,
-    ClientClockCasesGiven,
-    ClientClockCasesObject,
-    ClientClockCasesPass,
-    ClientClockCasesPassPass,
-    ClientClockCasesStepsItem,
-)
 from xynolog.session import MemorySignIn, XynologSession
 from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway, create_test_client, refuse_unscripted_operation
 from xynolog.timing import ClientTiming, TransportTiming
@@ -71,7 +72,7 @@ from xynolog.types import (
 )
 from xynolog.watched import Variable
 
-TABLE: Final = protocol_data.client_clock_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.client_clock_cases(PROTOCOL)
 
 SETTLE_TURNS: Final = 200
 """How many turns of the loop a settle lets pass: enough for what any case sets going to run as far as it can without the clock moving."""

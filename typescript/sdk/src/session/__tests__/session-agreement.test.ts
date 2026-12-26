@@ -27,7 +27,7 @@ import {
   setStoredSession,
 } from '../storage';
 import { refreshDelayMs, userId } from '@xynolog/core';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.sessionCases(inject('protocol'));
 

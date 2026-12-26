@@ -11,6 +11,7 @@ from typing import Final
 from urllib.parse import parse_qs
 
 import pytest
+import xynolog_protocol_data
 from aio import pass_time, run, soon
 from checkout import PROTOCOL
 from cryptography.exceptions import InvalidSignature
@@ -22,7 +23,6 @@ from issuer import TOKEN, issuer_of, says, trusting
 from pydantic import JsonValue, TypeAdapter
 from tokens import token
 
-from xynolog import protocol_data
 from xynolog.errors import SignInError
 from xynolog.http import KeyCredential, NotAnRsaKey, ServiceToken, UnreadableKey, private_key_from_pem
 from xynolog.http._client_assertion import thumbprint
@@ -30,7 +30,7 @@ from xynolog.http._client_assertion_facts import JWT_BEARER, LIFETIME_SECONDS
 from xynolog.timing import TransportTiming
 
 _JSON = TypeAdapter[JsonValue](JsonValue)
-TABLE: Final = protocol_data.session_client_assertion_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.session_client_assertion_cases(PROTOCOL)
 CLIENT = "xynolog-worker-alice-laptop"
 
 

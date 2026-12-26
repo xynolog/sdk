@@ -82,6 +82,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.0.5",
+    "@xynolog/protocol-data": "*",
     "autoprefixer": "^10.6.2",
     "axe-core": "^4.14.0",
     "cssnano": "^10.0.2",

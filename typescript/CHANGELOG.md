@@ -92,9 +92,6 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance driver's `put` and `upload` take an `instrument`, and so
   does each of their `representations`. The worker conformance driver's
   `start`, `commit`, `complete` and `fail` take one.
-- The bus registry states which commands may say what they were done with
-  (protocol#279): `@xynolog/core/protocol-data`'s `BusRegistryTable` gains
-  `instrument`.
 - `@xynolog/react-ui` shows what an act was done with, each thing by its name:
   `HighlightEntry`, `CommentEntry`, `AssessmentEntry`, `TagEntry` and
   `ReferenceEntry` in the line that names the maker, `HistoryEvent` beside the
@@ -158,6 +155,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `@xynolog/core/protocol-data` is gone from `@xynolog/core`: only
+  tests read Protocol's printed tree. The tests of Xynolog's own repositories
+  read it through `@xynolog/protocol-data`, a package that is only in the
+  SDK's artifact bundle and that no registry holds. The types of the tables the
+  SDK carries stay, and `Shape`, what `readOfShape` reads a value as, is now
+  exported.
 - **Breaking:** Protocol c307272 (protocol#267): the `originatedFrom` of a
   `ResourceDescriptor` and of a `ScoredResource` is a `ResourceOrigin`, where
   it was a `string` that no released service wrote. A reader built on an SDK
@@ -259,9 +262,6 @@ the coming release's, and gathers its changes as they land.
   content does not load. `BrowseView` and `AnnotateView` give it to every
   renderer, a host's own among them. A program that mounts the canvas or a
   renderer itself must give one.
-- Protocol 9068158 (protocol#282): `annotationsSvgSizeCases` reads Protocol's
-  new `annotations/svg-size-cases.json`, the size of an SVG, in whose pixels a
-  region of it is counted, as `AnnotationsSvgSizeCasesTable`.
 - **Breaking:** Protocol 869db68 (protocol#284): audio and video can be
   annotated, at a span of their time. In `MEDIA_TYPES` the `render` of each of
   their types is `audio` or `video` and its `anchoring` `media-fragment`, where
@@ -280,10 +280,6 @@ the coming release's, and gathers its changes as they land.
   says what a render mode is annotated with, if anything.
 - `BrowseView` has a Mode control only where it is given an `onModeChange`.
   Without one, the control did nothing.
-- Protocol 869db68 (protocol#284): `annotationsMediaFragmentCases` reads
-  Protocol's new `annotations/media-fragment-cases.json`, the spans of a
-  recording that a `FragmentSelector` names, and how one is written, as
-  `AnnotationsMediaFragmentCasesTable`.
 - **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
   which `SupportedMediaType` gains. A `switch` or a `Record` that must name each
   names it too.

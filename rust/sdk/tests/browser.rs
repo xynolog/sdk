@@ -27,10 +27,6 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming};
 use xynolog::errors::{SessionError, SessionErrorCode, TransportError, TransportErrorCode};
 use xynolog::prelude::*;
-use xynolog::protocol_data::{
-    self, SessionOpenResourceCasesKb, SessionOpenResourceCasesResourcesValue,
-    SessionRegistryErrorsCasesSaidItem, SessionRegistryErrorsCasesWhile,
-};
 use xynolog::session::{
     ACTIVE_KEY, KNOWLEDGE_BASES_KEY, LAST_VIEWED_RESOURCE_BY_KB_KEY, MemorySignIn,
     OPEN_RESOURCES_BY_KB_KEY, SessionFactory, SessionFactoryOptions, SignInKept, XynologBrowser,
@@ -53,6 +49,10 @@ use xynolog::types::{
 use xynolog::types::{
     HttpEndpoint, HttpEndpointProtocol, KbEndpoint, KbRead, KnowledgeBase, NewKnowledgeBase,
     UserResponse,
+};
+use xynolog_protocol_data::{
+    SessionOpenResourceCasesKb, SessionOpenResourceCasesResourcesValue,
+    SessionRegistryErrorsCasesSaidItem, SessionRegistryErrorsCasesWhile,
 };
 
 // ── The knowledge bases behind the factory ──────────────────────────────
@@ -1644,7 +1644,7 @@ fn ids(listed: &[String]) -> BTreeSet<String> {
 /// itself, and closes only those it says are gone.
 #[tokio::test(start_paused = true)]
 async fn open_resource_cases() {
-    let table = protocol_data::session_open_resource_cases(&protocol::root())
+    let table = xynolog_protocol_data::session_open_resource_cases(&protocol::root())
         .expect("the table reads as its type");
     let cases = table.cases;
     assert!(!cases.is_empty(), "open-resource-cases.json has no case");
@@ -2280,7 +2280,7 @@ async fn until(why: &str, waited_for: &str, done: impl Fn() -> bool) {
 /// handed to the registry by a factory that reads none of its errors.
 #[tokio::test(start_paused = true)]
 async fn registry_errors_cases() {
-    let table = protocol_data::session_registry_errors_cases(&protocol::root())
+    let table = xynolog_protocol_data::session_registry_errors_cases(&protocol::root())
         .expect("the table reads as its type");
     let cases = table.cases;
     assert!(!cases.is_empty(), "registry-errors-cases.json has no case");
@@ -2376,7 +2376,7 @@ async fn registry_errors_cases() {
 /// failure of its client's closing save included.
 #[tokio::test(start_paused = true)]
 async fn registry_errors_closing_cases() {
-    let table = protocol_data::session_registry_errors_cases(&protocol::root())
+    let table = xynolog_protocol_data::session_registry_errors_cases(&protocol::root())
         .expect("the table reads as its type");
     let closing = table.closing;
     assert!(

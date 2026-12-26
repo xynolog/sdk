@@ -4,12 +4,11 @@
 mod protocol;
 
 use xynolog::locales::LOCALES;
-use xynolog::protocol_data;
 
 #[test]
 fn the_languages_are_the_registrys_each_whole_and_in_its_order() {
-    let registry =
-        protocol_data::locales_registry(&protocol::root()).expect("the registry reads as its type");
+    let registry = xynolog_protocol_data::locales_registry(&protocol::root())
+        .expect("the registry reads as its type");
     let stated: Vec<_> = registry
         .locales
         .iter()

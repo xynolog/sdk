@@ -50,7 +50,7 @@ import {
   withSpan,
 } from '@xynolog/observability';
 import { isObject } from '../../../core/src/__tests__/case-values';
-import type { Json } from '@xynolog/core/protocol-data';
+import type { Json } from '@xynolog/protocol-data';
 import { XynologClient } from '../client';
 import { JOB_CLAIM_CHANNELS } from '../worker-channels';
 import { heldInCases } from './fixtures/worker-cases';

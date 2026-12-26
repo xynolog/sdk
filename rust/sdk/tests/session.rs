@@ -24,10 +24,6 @@ use xynolog::errors::{
     SessionError, SessionErrorCode, SessionSaid, SignInError, SignInErrorCode, TransportError,
     XynologError,
 };
-use xynolog::protocol_data::{
-    self, SessionCasesEnds, SessionCasesGatewayItem, SessionCasesIssuerItem, SessionCasesItemThen,
-    SessionCasesRefusalItem, SessionCasesRefused,
-};
 use xynolog::session::{
     OpenedSession, SessionSignals, SignInKept, XynologSession, XynologSessionConfig, kept_in,
     store_session, stored_session,
@@ -44,6 +40,10 @@ use xynolog::timing::{MAX_RECONNECT, TransportTiming};
 use xynolog::transport::{BoxFuture, Events};
 use xynolog::types::{AccessToken, SessionEndReason, StoredSession};
 use xynolog::types::{HttpEndpointProtocol, KbTarget, UserResponse};
+use xynolog_protocol_data::{
+    SessionCasesEnds, SessionCasesGatewayItem, SessionCasesIssuerItem, SessionCasesItemThen,
+    SessionCasesRefusalItem, SessionCasesRefused,
+};
 
 const KB: &str = "kb-alpha";
 
@@ -691,7 +691,7 @@ fn then_ends_as_stated(
 /// protocol/specs/src/session/cases.json states it for every SDK (`refusal`).
 #[tokio::test(start_paused = true)]
 async fn a_refused_session_renews_and_asks_as_each_case_of_the_shared_table_states() {
-    let cases = protocol_data::session_cases(&protocol::root())
+    let cases = xynolog_protocol_data::session_cases(&protocol::root())
         .expect("the table reads as its type")
         .refusal;
     assert!(!cases.is_empty(), "the table has no refusal case");

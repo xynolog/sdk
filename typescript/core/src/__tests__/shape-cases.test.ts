@@ -8,7 +8,7 @@
 import { describe, it, expect, inject } from 'vitest';
 import { codeVocabularies } from '../error-codes';
 import { faultOf, isSchemaName } from '../required';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const root = inject('protocol');
 const table = protocolData.clientShapeCases(root);

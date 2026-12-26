@@ -9,15 +9,15 @@ import json
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
+from xynolog_protocol_data import JsonBinaryCasesCasesItem
 
-from xynolog import protocol_data
 from xynolog.model import json_text, written
-from xynolog.protocol_data import JsonBinaryCasesCasesItem
 from xynolog.required import read_as
 from xynolog.types import Fault, ResourceRepresentation
 
-TABLE: Final = protocol_data.json_binary_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.json_binary_cases(PROTOCOL)
 
 
 def test_the_runner_found_the_table_s_cases() -> None:

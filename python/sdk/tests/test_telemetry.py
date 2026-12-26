@@ -19,6 +19,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+import xynolog_protocol_data
 from aio import run, soon
 from checkout import PROTOCOL
 from gateway_server import GatewayServer
@@ -38,7 +39,7 @@ from opentelemetry.trace import SpanKind
 from pydantic import JsonValue
 from test_corpus_payloads import BOUND, resolved
 
-from xynolog import protocol_data, telemetry
+from xynolog import telemetry
 from xynolog.claims import JOB_CLAIM_CHANNELS
 from xynolog.client import XynologClient
 from xynolog.errors import TransportError
@@ -426,7 +427,7 @@ async def delivered_in_no_trace() -> Frame:
     The `sdk` suite's `telemetry`, its backend's `emit`.
     """
     (sent,) = objects(
-        [step["with"] for step in case_steps(protocol_data.sdk_suite(PROTOCOL), "telemetry") if step.get("backend") == "emit"],
+        [step["with"] for step in case_steps(xynolog_protocol_data.sdk_suite(PROTOCOL), "telemetry") if step.get("backend") == "emit"],
         "what its gateway sends",
     )
     channel = text(sent["channel"], "its channel")
@@ -449,7 +450,7 @@ def job_trace_traceless() -> dict[str, JsonValue]:
     its worker `accepts`.
     """
     names: dict[str, JsonValue] = dict(BOUND)
-    for step in case_steps(protocol_data.worker_suite(PROTOCOL), "job-trace-traceless"):
+    for step in case_steps(xynolog_protocol_data.worker_suite(PROTOCOL), "job-trace-traceless"):
         if isinstance(bindings := step.get("let"), dict):
             names.update({name: resolved(bound, names) for name, bound in bindings.items()})
     return names

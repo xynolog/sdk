@@ -1,6 +1,6 @@
 /**
  * A file of Protocol's printed tree, read as what it is: the reading every
- * loader of `@xynolog/core/protocol-data` makes. A loader names its file's
+ * loader of `@xynolog/protocol-data` makes. A loader names its file's
  * path within the tree and what the file requires of its value; the caller
  * names the tree's root, where it is laid. A file that is missing, that is no
  * JSON, or whose value has a fault as its table's throws: a table that does
@@ -8,8 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { said } from './fault-said';
-import { readOfShape, type Shape } from './required';
+import { readOfShape, said, type Shape } from '@xynolog/core';
 
 /** A JSON value. */
 export type Json =

@@ -6,8 +6,8 @@
 mod protocol;
 
 use xynolog::knowledge_graph_views::derive_views;
-use xynolog::protocol_data::{self, LibrarianDeriveViewsCasesKnowledgeGraphViews};
 use xynolog::types::{AnnotationId, KnowledgeGraph, KnowledgeGraphViews, ResourceId};
+use xynolog_protocol_data::LibrarianDeriveViewsCasesKnowledgeGraphViews;
 
 /// A case's views, as the type `derive_views` gives them as.
 fn stated(views: &LibrarianDeriveViewsCasesKnowledgeGraphViews) -> KnowledgeGraphViews {
@@ -17,7 +17,7 @@ fn stated(views: &LibrarianDeriveViewsCasesKnowledgeGraphViews) -> KnowledgeGrap
 
 #[test]
 fn every_case_reads_its_graph_into_its_views() {
-    let table = protocol_data::librarian_derive_views_cases(&protocol::root())
+    let table = xynolog_protocol_data::librarian_derive_views_cases(&protocol::root())
         .expect("the table reads as its type");
     let cases = &table.cases;
     assert!(!cases.is_empty(), "derive-views-cases.json states no case");

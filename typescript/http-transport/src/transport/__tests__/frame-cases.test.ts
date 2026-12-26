@@ -26,7 +26,7 @@ import {
 } from '@xynolog/core';
 import { createActorStateUnit } from '../actor-state-unit';
 import { mockFetch, mockSSEResponse, sseChunk } from './helpers/mock-conn';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.busFrameCases(inject('protocol'));
 

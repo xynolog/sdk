@@ -408,6 +408,7 @@ export {
   membersOf,
   readOfShape,
 } from './required';
+export type { Shape } from './required';
 export { said } from './fault-said';
 
 // Knowledge-graph view derivation — pure fn over the KnowledgeGraph type,

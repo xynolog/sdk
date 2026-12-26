@@ -10,7 +10,7 @@ import { deriveViews } from '../knowledge-graph-views';
 import { said } from '../fault-said';
 import { faultOf } from '../required';
 import type { KnowledgeGraph } from '../types';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.librarianDeriveViewsCases(inject('protocol'));
 

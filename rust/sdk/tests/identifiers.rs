@@ -10,7 +10,6 @@ use serde::de::DeserializeOwned;
 use serde_json::json;
 use std::fmt::Debug;
 use std::str::FromStr;
-use xynolog::protocol_data;
 use xynolog::types::{
     AnnotationId, CallId, ConversationId, IdentifiersKindsKindsItem, InvalidIdentifier, JobId,
     KbDid, PrincipalDid, ResourceId, RunId, TurnId, UserId,
@@ -55,8 +54,8 @@ where
 
 #[test]
 fn each_kind_of_id_is_held_to_the_cases_every_sdk_runs() {
-    let table =
-        protocol_data::identifiers_kinds(&protocol::root()).expect("the table reads as its type");
+    let table = xynolog_protocol_data::identifiers_kinds(&protocol::root())
+        .expect("the table reads as its type");
     for kind in &table.kinds {
         let name = kind.schema.as_str();
         // A kind this does not name is one no test holds: it fails here.

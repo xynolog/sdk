@@ -16,16 +16,16 @@ use xynolog::channels::{
 use xynolog::client::ClientTiming;
 use xynolog::errors::{BusRequestError, TransportError, TransportErrorCode};
 use xynolog::event_bus::EventBus;
-use xynolog::protocol_data::{
-    self, BusAnswerCasesBusFrame, BusAnswerCasesCasesItem, BusAnswerCasesHandled,
-    BusAnswerCasesOperationName,
-};
 use xynolog::testing::FaultyTransport;
 use xynolog::trace::active_trace;
 use xynolog::transport::{
     BoxFuture, FailureListener, Failures, Frame, Frames, PendingReply, ResourceHold, Transport,
 };
 use xynolog::types::{BusFrame, CommandError, ConnectionState, Envelope, ResourceId, TraceCarrier};
+use xynolog_protocol_data::{
+    BusAnswerCasesBusFrame, BusAnswerCasesCasesItem, BusAnswerCasesHandled,
+    BusAnswerCasesOperationName,
+};
 
 /// A frame as the table writes it, as the bus carries it.
 fn bus_frame(frame: &BusAnswerCasesBusFrame) -> BusFrame {
@@ -121,8 +121,8 @@ async fn answered<R: Request>(case: &BusAnswerCasesCasesItem) {
 
 #[tokio::test]
 async fn every_case_of_the_table_sends_what_it_says() {
-    let table =
-        protocol_data::bus_answer_cases(&protocol::root()).expect("the table reads as its type");
+    let table = xynolog_protocol_data::bus_answer_cases(&protocol::root())
+        .expect("the table reads as its type");
     assert!(!table.cases.is_empty());
     for case in &table.cases {
         match case.operation {

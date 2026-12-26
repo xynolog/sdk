@@ -26,7 +26,7 @@ import {
   isTag,
 } from '../web-annotation-utils';
 import type { Annotation } from '../types';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.annotationsReaderCases(inject('protocol'));
 

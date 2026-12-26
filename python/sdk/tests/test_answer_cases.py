@@ -10,21 +10,22 @@ from collections.abc import Coroutine
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from aio import run
 from checkout import PROTOCOL
 from json_values import JsonObject
+from xynolog_protocol_data import BusAnswerCasesAnswers, BusAnswerCasesCasesItem, BusAnswerCasesFails, BusAnswerCasesRaises
 
-from xynolog import operations, protocol_data
+from xynolog import operations
 from xynolog.bus import Bus, heard
 from xynolog.channel import Operation
 from xynolog.model import WireModel, written
-from xynolog.protocol_data import BusAnswerCasesAnswers, BusAnswerCasesCasesItem, BusAnswerCasesFails, BusAnswerCasesRaises
 from xynolog.testing import FaultyTransport
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
 from xynolog.types import CommandError, Delivered
 
-TABLE: Final = protocol_data.bus_answer_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.bus_answer_cases(PROTOCOL)
 """A case's `handled` is what the handler does when it is handed the request; left out, it is never handed one. Its `sends`
 is what the answer sends; null when it sends nothing."""
 

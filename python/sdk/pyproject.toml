@@ -9,7 +9,7 @@ description = "The Python SDK for Xynolog, an open platform for building trusted
 readme = "README.md"
 requires-python = ">=3.12"
 # The licence's text is the repository's LICENSE, which
-# python/sdk/scripts/build-python-sdk.sh copies beside this file before it builds:
+# python/scripts/build-package.sh copies beside this file before it builds:
 # hatchling takes a file of that name as the distributions' licence file.
 license = "Apache-2.0"
 keywords = ["xynolog", "knowledge-base", "annotation", "agents", "sdk"]
@@ -66,7 +66,13 @@ dev = [
     "pytest>=9.1,<10",
     "pytest-cov==7.1.0",
     "ruff==0.17.7",
+    "xynolog-protocol-data",
 ]
+
+# The tests' reader of Protocol's printed tree, which the bundle carries beside
+# this package.
+[tool.uv.sources]
+xynolog-protocol-data = { path = "../protocol-data", editable = true }
 
 # `uv sync` makes the environment the checkers and the tests run in, and they
 # read the drivers too. The suite's own, `uv sync --no-dev`, leaves `dev` out.
@@ -75,7 +81,7 @@ default-groups = ["conformance", "dev"]
 
 # The checkout's version is the release's, from version.json, by the SDK's one
 # derivation. A build stamps its copy with the version that build gives the
-# package (python/sdk/scripts/build-python-sdk.sh).
+# package (python/scripts/build-package.sh).
 [tool.hatch.version]
 source = "code"
 path = "../../scripts/sdk_version.py"

@@ -36,7 +36,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 
 class Package(TypedDict):
@@ -139,14 +139,24 @@ def version(language: str) -> str:
     return development(data, language, time, git("rev-parse", "HEAD"))
 
 
-def published_crates() -> list[str]:
-    """The Rust crates published to crates.io, as published-crates.sh names them."""
+def crates(which: Literal["bundled", "published"]) -> list[str]:
+    """The Rust crates a bundle carries, or those of them crates.io takes, as crates.sh names them."""
     return subprocess.run(
-        ["bash", str(ROOT / "rust/scripts/published-crates.sh")],
+        ["bash", str(ROOT / "rust/scripts/crates.sh"), which],
         stdout=subprocess.PIPE,
         text=True,
         check=True,
     ).stdout.split()
+
+
+def python_packages() -> dict[str, tuple[Path, bool]]:
+    """Each Python package's pyproject.toml, and whether PyPI takes it: it refuses one with this classifier."""
+    found: dict[str, tuple[Path, bool]] = {}
+    for manifest in sorted((ROOT / "python").glob("*/pyproject.toml")):
+        text = manifest.read_text()
+        (name,) = re.findall(r'(?m)^name = "([^"]+)"$', text)
+        found[name] = (manifest, '"Private :: Do Not Upload"' not in text)
+    return found
 
 
 def manifests(data: Config) -> list[tuple[str, str | None, str]]:
@@ -163,7 +173,7 @@ def manifests(data: Config) -> list[tuple[str, str | None, str]]:
             pinned = re.search(r'version = "([^"]*)"', line)
             found.append((f"rust/Cargo.toml {line.split()[0]}", pinned.group(1) if pinned else None, "rust"))
     lock = (ROOT / "rust/Cargo.lock").read_text()
-    for crate in published_crates():
+    for crate in crates("bundled"):
         entry = re.search(rf'(?m)^name = "{re.escape(crate)}"\nversion = "([^"]*)"$', lock)
         found.append((f"rust/Cargo.lock {crate}", entry.group(1) if entry else None, "rust"))
     for package in data["packages"].values():

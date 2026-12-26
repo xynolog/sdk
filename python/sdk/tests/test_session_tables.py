@@ -8,15 +8,15 @@ claims. `tokenExpiry`: reading `exp` out of one. The session's own conduct,
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
 from tokens import jwt
+from xynolog_protocol_data import SessionCasesRefreshScheduleItem, SessionCasesTokenExpiryItem
 
-from xynolog import protocol_data
 from xynolog.model import written
-from xynolog.protocol_data import SessionCasesRefreshScheduleItem, SessionCasesTokenExpiryItem
 from xynolog.session import refresh_delay, token_expiry
 
-TABLE: Final = protocol_data.session_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.session_cases(PROTOCOL)
 
 
 def token_of(row: SessionCasesRefreshScheduleItem) -> str:

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# cargo-version.sh <version> — put the crates published to crates.io at
+# cargo-version.sh <version> — put the crates an SDK bundle carries at
 # <version>, everywhere cargo reads it:
 #
-#   Cargo.toml   [workspace.package] version, which each published crate takes
+#   Cargo.toml   [workspace.package] version, which each of them takes
 #                (`version.workspace = true`), and the version beside each
-#                path of [workspace.dependencies] that names one of them
-#   Cargo.lock   each published crate's own entry
+#                path of [workspace.dependencies] that names one crates.io takes
+#   Cargo.lock   each one's own entry
 #
-# Which crates are published is read from the workspace's manifests, never
-# listed here. scripts/sdk_version.py write runs this on the checkout, with the
+# Which crates they are is read from the workspace's manifests (crates.sh),
+# never listed here. scripts/sdk_version.py write runs this on the checkout, with the
 # release's version, and scripts/rust-crates.sh on a build's copy, with
 # the version that build gives the crates: the release's, or a development
 # version (scripts/sdk_version.py).
@@ -22,11 +22,11 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
   exit 2
 fi
 
-published=""
+bundled=""
 while IFS= read -r crate; do
-  published="$published $crate"
-done < <(rust/scripts/published-crates.sh)
-if [[ -z "$published" ]]; then
+  bundled="$bundled $crate"
+done < <(rust/scripts/crates.sh bundled)
+if [[ -z "$bundled" ]]; then
   echo "cargo-version.sh: no member of the workspace takes the workspace's version" >&2
   exit 1
 fi
@@ -40,12 +40,12 @@ awk -v v="$version" '
 ' rust/Cargo.toml > rust/Cargo.toml.tmp
 mv rust/Cargo.toml.tmp rust/Cargo.toml
 
-awk -v v="$version" -v published="$published " '
-  /^name = / { name = $3; gsub(/"/, "", name); ours = index(published, " " name " ") > 0 }
+awk -v v="$version" -v bundled="$bundled " '
+  /^name = / { name = $3; gsub(/"/, "", name); ours = index(bundled, " " name " ") > 0 }
   ours && /^version = / { $0 = "version = \"" v "\""; ours = 0; entries++ }
   { print }
-  END { if (entries != split(published, _, " ")) { print "cargo-version.sh: Cargo.lock does not hold an entry for each of:" published > "/dev/stderr"; exit 1 } }
+  END { if (entries != split(bundled, _, " ")) { print "cargo-version.sh: Cargo.lock does not hold an entry for each of:" bundled > "/dev/stderr"; exit 1 } }
 ' rust/Cargo.lock > rust/Cargo.lock.tmp
 mv rust/Cargo.lock.tmp rust/Cargo.lock
 
-echo "  rust/Cargo.toml, Cargo.lock:$published -> $version"
+echo "  rust/Cargo.toml, Cargo.lock:$bundled -> $version"

@@ -11,16 +11,16 @@ use std::ops::RangeInclusive;
 use std::time::{SystemTime, UNIX_EPOCH};
 use xynolog::annotations::{Spanned, annotation_of_resource, annotation_of_span};
 use xynolog::errors::SpanRefusal;
-use xynolog::protocol_data::{
-    self, AnnotationsBuilderCases, AnnotationsBuilderCasesCasesItem,
-    AnnotationsBuilderCasesMotivation, AnnotationsBuilderCasesSpan,
-};
 use xynolog::types::{
     AnchoredText, Annotation, AnnotationBodies, Motivation, ResourceId, TextSpan,
 };
+use xynolog_protocol_data::{
+    AnnotationsBuilderCases, AnnotationsBuilderCasesCasesItem, AnnotationsBuilderCasesMotivation,
+    AnnotationsBuilderCasesSpan,
+};
 
 fn table() -> AnnotationsBuilderCases {
-    protocol_data::annotations_builder_cases(&protocol::root())
+    xynolog_protocol_data::annotations_builder_cases(&protocol::root())
         .expect("the table reads as its type")
 }
 
@@ -271,8 +271,8 @@ fn every_resource_of_the_table_is_annotated_as_the_table_says() {
 
 #[test]
 fn the_refusals_the_table_has_a_case_of_are_the_codes_of_the_specs_vocabulary_and_all_of_them() {
-    let codes =
-        protocol_data::errors_codes(&protocol::root()).expect("the table reads as its type");
+    let codes = xynolog_protocol_data::errors_codes(&protocol::root())
+        .expect("the table reads as its type");
     let mut vocabulary: Vec<&str> = codes
         .span_refusal
         .codes
@@ -327,7 +327,7 @@ fn the_module_builds_with_what_the_table_names_and_with_nothing_else() {
             .lines()
             .any(|line| line.starts_with("pub use ") || line.starts_with("pub mod "))
     );
-    let readers = protocol_data::annotations_reader_cases(&protocol::root())
+    let readers = xynolog_protocol_data::annotations_reader_cases(&protocol::root())
         .expect("the table reads as its type");
     let readers = names(&readers.readers);
     // A public function of the module that is no reader is a builder.

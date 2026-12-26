@@ -7,7 +7,7 @@
 import { describe, it, expect, inject } from 'vitest';
 import { RETRY_RULES } from '../retry-rules';
 import { retryAfterMs } from '../retry';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.retryCases(inject('protocol'));
 

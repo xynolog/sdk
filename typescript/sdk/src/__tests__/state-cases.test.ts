@@ -79,7 +79,7 @@ import {
   type SessionSignals,
 } from '../session/session-signals';
 import type { KbIdentityConflict, SessionEndReason } from '@xynolog/core';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.clientStateUnits(inject('protocol'));
 const surface = protocolData.clientSurface(inject('protocol'));

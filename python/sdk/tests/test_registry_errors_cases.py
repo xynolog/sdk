@@ -20,6 +20,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Final, final, override
 
 import pytest
+import xynolog_protocol_data
 from aio import Heard, run, run_still, soon
 from checkout import PROTOCOL
 from gateway_server import GatewayServer
@@ -28,8 +29,14 @@ from json_values import JsonObject, text
 from pydantic import TypeAdapter
 from storages import Refusing
 from tokens import token
+from xynolog_protocol_data import (
+    SessionRegistryErrorsCasesCasesItem,
+    SessionRegistryErrorsCasesClosingItem,
+    SessionRegistryErrorsCasesOwn,
+    SessionRegistryErrorsCasesSaidItem,
+    SessionRegistryErrorsCasesTransport,
+)
 
-from xynolog import protocol_data
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.error_codes import TransportErrorCode, XynologSessionErrorCode
 from xynolog.errors import SessionError, TransportError
@@ -37,13 +44,6 @@ from xynolog.events import Broadcast, Events
 from xynolog.http.session import HttpSessionFactory
 from xynolog.identifiers import KbDid
 from xynolog.model import written
-from xynolog.protocol_data import (
-    SessionRegistryErrorsCasesCasesItem,
-    SessionRegistryErrorsCasesClosingItem,
-    SessionRegistryErrorsCasesOwn,
-    SessionRegistryErrorsCasesSaidItem,
-    SessionRegistryErrorsCasesTransport,
-)
 from xynolog.registry import (
     SessionFactory,
     SessionFactoryOptions,
@@ -62,7 +62,7 @@ from xynolog.transport import Transport
 from xynolog.types import AccessToken, HttpEndpoint, KbTarget, KnowledgeBase, PermissionDenied, StoredSession
 from xynolog.watched import Variable, reached
 
-TABLE: Final = protocol_data.session_registry_errors_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.session_registry_errors_cases(PROTOCOL)
 OWN: Final = TypeAdapter[XynologSessionErrorCode](XynologSessionErrorCode)
 FAILURE: Final = TypeAdapter[TransportErrorCode](TransportErrorCode)
 

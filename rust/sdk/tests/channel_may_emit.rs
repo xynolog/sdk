@@ -9,7 +9,6 @@ mod protocol;
 
 use std::collections::BTreeSet;
 use xynolog::channels::{CHANNEL_FACTS, MayEmit, facts};
-use xynolog::protocol_data;
 
 fn may_emit(channel: &str) -> MayEmit {
     facts(channel)
@@ -19,7 +18,8 @@ fn may_emit(channel: &str) -> MayEmit {
 
 #[test]
 fn each_channels_facts_say_who_may_emit_it_as_the_registry_does() {
-    let registry = protocol_data::bus_registry(&protocol::root()).expect("the bus registry");
+    let registry =
+        xynolog_protocol_data::bus_registry(&protocol::root()).expect("the bus registry");
     let stated = &registry.may_emit;
     let mut decided: BTreeSet<&str> = BTreeSet::new();
     for channel in &stated.anyone {

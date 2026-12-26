@@ -3,16 +3,16 @@
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
+from xynolog_protocol_data import ResourcesReaderCasesRead, ResourcesReaderCasesRefused
 
-from xynolog import protocol_data
 from xynolog.model import written
-from xynolog.protocol_data import ResourcesReaderCasesRead, ResourcesReaderCasesRefused
 from xynolog.required import fault_of
 from xynolog.resources import primary_media_type, primary_representation, resource_entity_types
 from xynolog.types import Fault, Representation, ResourceDescriptor
 
-TABLE: Final = protocol_data.resources_reader_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.resources_reader_cases(PROTOCOL)
 READ: Final = [case for case in TABLE.cases if isinstance(case, ResourcesReaderCasesRead)]
 REFUSED: Final = [case for case in TABLE.cases if isinstance(case, ResourcesReaderCasesRefused)]
 

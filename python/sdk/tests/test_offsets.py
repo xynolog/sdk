@@ -8,13 +8,13 @@ found by the search the builders use, and read back by a plain slice.
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
+from xynolog_protocol_data import TextOffsetCasesCasesItem
 
-from xynolog import protocol_data
 from xynolog._spans import places
-from xynolog.protocol_data import TextOffsetCasesCasesItem
 
-TABLE: Final = protocol_data.text_offset_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.text_offset_cases(PROTOCOL)
 
 
 def test_the_runner_found_the_table_s_cases() -> None:

@@ -1,11 +1,13 @@
 # The published Rust SDK crates share one workspace, lockfile and toolchain.
 [workspace]
 resolver = "3"
+# Dependencies before their consumers, the order crates.io takes them in.
 members = [
-    "http-transport",
-    "http-transport/conformance",
     "sdk",
     "telemetry",
+    "http-transport",
+    "http-transport/conformance",
+    "protocol-data",
 ]
 
 # What the crates published to crates.io share. `version` is the coming
@@ -26,6 +28,9 @@ rust-version = "1.89"
 [workspace.dependencies]
 xynolog = { path = "sdk", version = "0.8.5" }
 xynolog-http-transport = { path = "http-transport" }
+# Tests alone take it. Named by path with no version, it is left out of the
+# manifest a published crate carries.
+xynolog-protocol-data = { path = "protocol-data" }
 xynolog-telemetry = { path = "telemetry", version = "0.8.5" }
 axum = { version = "0.8.9", default-features = false }
 base64 = "0.23.1"

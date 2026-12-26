@@ -29,18 +29,6 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{DelegationFailure, XynologError};
 use xynolog::prelude::*;
-use xynolog::protocol_data::{
-    self, ClientStateUnits, ClientStateUnitsAnswer, ClientStateUnitsAnswerSearch,
-    ClientStateUnitsAnswers, ClientStateUnitsBusDestroyed, ClientStateUnitsCasesItem,
-    ClientStateUnitsCorrelationId, ClientStateUnitsCorrelationIdObject, ClientStateUnitsDeliver,
-    ClientStateUnitsDispose, ClientStateUnitsEnded, ClientStateUnitsExpect,
-    ClientStateUnitsFixtures, ClientStateUnitsHeard, ClientStateUnitsHeardItem,
-    ClientStateUnitsInvoke, ClientStateUnitsMadeValue, ClientStateUnitsObject,
-    ClientStateUnitsPass, ClientStateUnitsReopen, ClientStateUnitsSay, ClientStateUnitsSearched,
-    ClientStateUnitsSentCount, ClientStateUnitsSentPayloads, ClientStateUnitsStepsItem,
-    ClientStateUnitsStepsItemPass, ClientStateUnitsStepsItemString, ClientStateUnitsTransport,
-    ClientSurface, ClientTimingItemValue,
-};
 use xynolog::session::SessionSignals;
 use xynolog::state::{
     BeckonStateUnit, GatherStateUnit, HoverDwell, JobsStateUnit, MarkStateUnit, MatchStateUnit,
@@ -57,22 +45,36 @@ use xynolog::types::{
     GatherAnnotationOptions, GatherResourceOptions, GenerationJobParams, JobsState, MarkJobParams,
 };
 use xynolog::types::{KbIdentityConflict, SessionEndReason};
+use xynolog_protocol_data::{
+    ClientStateUnits, ClientStateUnitsAnswer, ClientStateUnitsAnswerSearch,
+    ClientStateUnitsAnswers, ClientStateUnitsBusDestroyed, ClientStateUnitsCasesItem,
+    ClientStateUnitsCorrelationId, ClientStateUnitsCorrelationIdObject, ClientStateUnitsDeliver,
+    ClientStateUnitsDispose, ClientStateUnitsEnded, ClientStateUnitsExpect,
+    ClientStateUnitsFixtures, ClientStateUnitsHeard, ClientStateUnitsHeardItem,
+    ClientStateUnitsInvoke, ClientStateUnitsMadeValue, ClientStateUnitsObject,
+    ClientStateUnitsPass, ClientStateUnitsReopen, ClientStateUnitsSay, ClientStateUnitsSearched,
+    ClientStateUnitsSentCount, ClientStateUnitsSentPayloads, ClientStateUnitsStepsItem,
+    ClientStateUnitsStepsItemPass, ClientStateUnitsStepsItemString, ClientStateUnitsTransport,
+    ClientSurface, ClientTimingItemValue,
+};
 
 /// How many turns of the runtime a settle lets pass: enough for what any case
 /// sets going to run to its end, as a paused clock lets it.
 const SETTLE_TURNS: usize = 200;
 
 static TABLE: LazyLock<ClientStateUnits> = LazyLock::new(|| {
-    protocol_data::client_state_units(&protocol::root())
+    xynolog_protocol_data::client_state_units(&protocol::root())
         .expect("the state-unit table reads as its type")
 });
 
 static NAMES: LazyLock<ClientSurface> = LazyLock::new(|| {
-    protocol_data::client_surface(&protocol::root()).expect("the names table reads as its type")
+    xynolog_protocol_data::client_surface(&protocol::root())
+        .expect("the names table reads as its type")
 });
 
-static TIMING: LazyLock<protocol_data::ClientTiming> = LazyLock::new(|| {
-    protocol_data::client_timing(&protocol::root()).expect("the timing table reads as its type")
+static TIMING: LazyLock<xynolog_protocol_data::ClientTiming> = LazyLock::new(|| {
+    xynolog_protocol_data::client_timing(&protocol::root())
+        .expect("the timing table reads as its type")
 });
 
 /// Let what is ready run, and what that makes ready, without moving the clock.

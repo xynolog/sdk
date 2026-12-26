@@ -17,6 +17,7 @@ from functools import partial
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from aio import Heard, StillLoop, pass_time, run, run_still, soon, turns, until
 from checkout import PROTOCOL
 from json_values import JsonObject, objects, text
@@ -26,7 +27,7 @@ from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
 from pydantic import JsonValue, TypeAdapter
 from test_corpus_payloads import BOUND, resolved
 
-from xynolog import protocol_data, telemetry
+from xynolog import telemetry
 from xynolog.bus import reply_channels_for
 from xynolog.claims import (
     JOB_CLAIM_CHANNELS,
@@ -92,7 +93,7 @@ EVERYTHING: Final = _FILTERS.validate_python(
 TAGGING: Final = _FILTERS.validate_python([{"jobType": "mark", "params": {"motivation": "tagging"}}])
 
 RESOURCE: Final = ResourceId("res-1")
-WORKER_SUITE: Final = protocol_data.worker_suite(PROTOCOL)
+WORKER_SUITE: Final = xynolog_protocol_data.worker_suite(PROTOCOL)
 
 
 def steps(case: str) -> list[JsonObject]:
@@ -393,7 +394,7 @@ async def ended(committing: asyncio.Task[None]) -> RequestFailureCode | None:
 
 
 def test_whether_a_job_matches_a_filter_is_the_tables_answer() -> None:
-    cases = protocol_data.jobs_filter_cases(PROTOCOL).cases
+    cases = xynolog_protocol_data.jobs_filter_cases(PROTOCOL).cases
     for case in cases:
         assert isinstance(case.filter, dict), f"{case.why}: its filter is no object"
         assert job_matches_filter(case.filter, written(case.job)) is case.matches, case.why
@@ -401,7 +402,7 @@ def test_whether_a_job_matches_a_filter_is_the_tables_answer() -> None:
 
 
 def test_whether_a_failed_job_is_retried_is_the_tables_answer() -> None:
-    cases = protocol_data.jobs_retry_cases(PROTOCOL).cases
+    cases = xynolog_protocol_data.jobs_retry_cases(PROTOCOL).cases
     assert cases
     for case in cases:
         assert will_retry_after(case.retry_count, case.max_retries, case.failure_class) is case.retries, case.why

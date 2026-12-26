@@ -10,4 +10,4 @@ from typing import Final
 PACKAGE: Final = Path(__file__).resolve().parents[1]
 ROOT: Final = PACKAGE.parents[1]
 PROTOCOL: Final = ROOT / "protocol"
-"""The root every test hands `xynolog.protocol_data`, the one reader of the tree."""
+"""The root every test hands `xynolog_protocol_data`, the one reader of the tree."""

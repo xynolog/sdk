@@ -13,11 +13,12 @@ use xynolog::annotations::{
     is_stub_reference, is_tag, tag_category, tag_schema_id, target_selector, target_source,
     text_quote_selector,
 };
-use xynolog::protocol_data::{self, AnnotationsReaderCases, AnnotationsReaderCasesReads};
 use xynolog::types::Annotation;
+use xynolog_protocol_data::{AnnotationsReaderCases, AnnotationsReaderCasesReads};
 
 fn table() -> AnnotationsReaderCases {
-    protocol_data::annotations_reader_cases(&protocol::root()).expect("the table reads as its type")
+    xynolog_protocol_data::annotations_reader_cases(&protocol::root())
+        .expect("the table reads as its type")
 }
 
 /// `Err` saying both where what a reader gave is not what the table states.

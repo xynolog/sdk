@@ -7,9 +7,9 @@
 mod protocol;
 
 use xynolog::claims::will_retry_after;
-use xynolog::protocol_data::{self, JobsRetryCasesFailureClass};
 use xynolog::testing::as_id;
 use xynolog::types::{FailureClass, JobMetadata, JobType};
+use xynolog_protocol_data::JobsRetryCasesFailureClass;
 
 /// A failure class as the table names it.
 fn failure_class(named: JobsRetryCasesFailureClass) -> FailureClass {
@@ -22,8 +22,8 @@ fn failure_class(named: JobsRetryCasesFailureClass) -> FailureClass {
 
 #[test]
 fn retry_cases() {
-    let table =
-        protocol_data::jobs_retry_cases(&protocol::root()).expect("the table reads as its type");
+    let table = xynolog_protocol_data::jobs_retry_cases(&protocol::root())
+        .expect("the table reads as its type");
     assert!(!table.cases.is_empty(), "the table has no cases");
     for case in &table.cases {
         let metadata = JobMetadata {

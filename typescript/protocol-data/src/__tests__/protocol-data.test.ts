@@ -1,10 +1,10 @@
 /**
- * Every file `@xynolog/core/protocol-data` reads, read from the printed tree
+ * Every file `@xynolog/protocol-data` reads, read from the printed tree
  * the tests lay: each table as its model, each schema by its `$id`, each
  * OpenAPI document, and each case of each suite of the conformance corpus.
  */
 import { describe, expect, inject, it } from 'vitest';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '../index';
 
 const root = inject('protocol');
 

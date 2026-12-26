@@ -4,17 +4,17 @@ import random
 from typing import Final, get_args
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
 from json_values import JsonObject, objects, text
+from xynolog_protocol_data import AnnotationsReconcileCasesCasesItem
 
-from xynolog import protocol_data
 from xynolog._spans import nearest_stretch
 from xynolog.annotations import AnchorMethod, MatchQuality, QuotedText, ReconciledSpan, annotation_of_span, reconcile, text_quote_selector
 from xynolog.identifiers import ResourceId
-from xynolog.protocol_data import AnnotationsReconcileCasesCasesItem
 from xynolog.types import AnnotationTarget, ReconciledSpanFuzzyMatch
 
-TABLE: Final = protocol_data.annotations_reconcile_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.annotations_reconcile_cases(PROTOCOL)
 FOUND: Final = objects([case.reconciled for case in TABLE.cases if case.reconciled is not None], "the spans the table reconciles")
 
 

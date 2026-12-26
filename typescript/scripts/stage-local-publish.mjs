@@ -10,7 +10,7 @@ const [operation, destination] = process.argv.slice(2);
 if (!['verify', 'stage'].includes(operation) || (operation === 'stage' && !destination)) {
   throw new Error('Usage: stage-local-publish.mjs verify | stage <directory>');
 }
-for (const entry of Object.values(version.packages).filter((entry) => entry.publish)) {
+for (const entry of Object.values(version.packages)) {
   const manifest = JSON.parse(readFileSync(join(root, entry.dir, 'package.json'), 'utf8'));
   verifyPublication(join(root, entry.dir), manifest, entry.dir);
 }
@@ -27,7 +27,5 @@ if (operation === 'stage') {
   copy('version.json');
   copy('LICENSE');
   copy('typescript/scripts');
-  for (const entry of Object.values(version.packages)) {
-    copy(entry.publish ? entry.dir : `${entry.dir}/package.json`);
-  }
+  for (const entry of Object.values(version.packages)) copy(entry.dir);
 }

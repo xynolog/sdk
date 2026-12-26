@@ -10,19 +10,19 @@ import base64
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey, RSAPublicNumbers
-
-from xynolog import protocol_data
-from xynolog.http._client_assertion import claims, header, thumbprint
-from xynolog.model import written
-from xynolog.protocol_data import (
+from xynolog_protocol_data import (
     SessionClientAssertionCasesCasesItem,
     SessionClientAssertionCasesJwk,
     SessionClientAssertionCasesThumbprintsItem,
 )
 
-TABLE: Final = protocol_data.session_client_assertion_cases(PROTOCOL)
+from xynolog.http._client_assertion import claims, header, thumbprint
+from xynolog.model import written
+
+TABLE: Final = xynolog_protocol_data.session_client_assertion_cases(PROTOCOL)
 
 
 def number(member: str) -> int:

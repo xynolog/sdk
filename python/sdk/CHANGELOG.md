@@ -94,8 +94,6 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance driver's `put` and `upload` take an `instrument`, and so
   does each of their `representations`. The worker conformance driver's
   `start`, `commit`, `complete` and `fail` take one.
-- The bus registry states which commands may say what they were done with
-  (protocol#279): `xynolog.protocol_data.BusRegistryTable` gains `instrument`.
 - `PrincipalDid` (protocol#296): the DID of a person or of an agent, a kind of
   id of its own, among `xynolog.identifiers`.
 - `ArchivistStreamName` (protocol#296): what a log of a knowledge base's record
@@ -156,6 +154,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the module `xynolog.protocol_data` is gone from the
+  distribution: only tests read Protocol's printed tree. The tests of Xynolog's
+  own repositories read it through `xynolog-protocol-data`, imported as
+  `xynolog_protocol_data`, a distribution that is only in the SDK's artifact
+  bundle and that PyPI does not hold. The types of the tables the SDK carries
+  stay.
 - **Breaking:** the `rel` of a `Representation` says what it is for, and only
   that (protocol#277): `display`, `source`, `thumbnail`, `preview`, `optimized`,
   `anchored-text` or `other`. `original` and `derived` are gone. An SDK of this
@@ -226,18 +230,6 @@ the coming release's, and gathers its changes as they land.
 - An upload of a file whose `format` holds a line break fails with a
   `TransportError` coded `error` before it begins. The rest of the format was
   sent as a header of the file's part.
-- Protocol 9068158 (protocol#282): `protocol_data.annotations_svg_size_cases`
-  reads Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in
-  whose pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The
-  SDK draws no region, so it runs none of its cases. That GIF, WebP, SVG, BMP,
-  TIFF and ICO are viewed and annotated as PNG is changes nothing the SDK does.
-- Protocol 869db68 (protocol#284):
-  `protocol_data.annotations_media_fragment_cases` reads Protocol's new
-  `annotations/media-fragment-cases.json`, the spans of a recording that a
-  `FragmentSelector` names, and how one is written, as
-  `AnnotationsMediaFragmentCasesTable`. The SDK reads no span and writes none,
-  so it runs none of its cases. That audio and video have a viewer and can be
-  annotated changes nothing the SDK does.
 - Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`, which
   `types.SupportedMediaType` gains.
 - **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive

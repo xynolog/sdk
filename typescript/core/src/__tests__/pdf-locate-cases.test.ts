@@ -10,7 +10,7 @@ import { describe, it, expect, inject } from 'vitest';
 import { locate } from '../pdf-anchoring';
 import { createFragmentSelector } from '../pdf-coordinates';
 import type { AnchoredText } from '../types';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.annotationsPdfLocateCases(inject('protocol'));
 

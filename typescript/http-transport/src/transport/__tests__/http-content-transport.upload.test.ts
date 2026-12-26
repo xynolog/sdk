@@ -52,7 +52,7 @@ import {
   type XynologError,
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 import { HttpContentTransport } from '../http-content-transport';
 import { HttpTransport } from '../http-transport';
 

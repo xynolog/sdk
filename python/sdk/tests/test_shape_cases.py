@@ -7,17 +7,18 @@ its first fault is the one the case states, or none.
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
 from json_values import strings
 from pydantic import JsonValue
+from xynolog_protocol_data import ClientShapeCasesCasesItem, ClientShapeCasesShapeRefused
 
-from xynolog import protocol_data, types
+from xynolog import types
 from xynolog.error_codes import CODE_VOCABULARIES
-from xynolog.protocol_data import ClientShapeCasesCasesItem, ClientShapeCasesShapeRefused
 from xynolog.required import fault_of
 from xynolog.types import Fault
 
-TABLE: Final = protocol_data.client_shape_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.client_shape_cases(PROTOCOL)
 
 
 def test_the_runner_found_the_table_s_cases() -> None:
@@ -36,8 +37,8 @@ def coded_members(schema_name: str) -> dict[str, list[str]]:
 
     Each vocabulary it names, by its member, empty for the value itself.
     """
-    (schema_id,) = [schema_id for schema_id in protocol_data.SCHEMA_IDS if schema_id.endswith(f"/{schema_name}.json")]
-    schema = protocol_data.schema(PROTOCOL, schema_id)
+    (schema_id,) = [schema_id for schema_id in xynolog_protocol_data.SCHEMA_IDS if schema_id.endswith(f"/{schema_name}.json")]
+    schema = xynolog_protocol_data.schema(PROTOCOL, schema_id)
     assert isinstance(schema, dict), f"{schema_name} is no object"
     properties = schema.get("properties", {})
     assert isinstance(properties, dict), f"{schema_name}'s properties are not an object"

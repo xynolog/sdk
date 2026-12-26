@@ -7,14 +7,14 @@ is the first-party worker's, and no SDK's.
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
+from xynolog_protocol_data import AnnotationsPdfLocateCasesCasesItem
 
-from xynolog import protocol_data
 from xynolog._pdf_locate import fragment_of, locate
-from xynolog.protocol_data import AnnotationsPdfLocateCasesCasesItem
 from xynolog.types import AnchoredText, PdfCoordinate, PdfTextItem
 
-TABLE: Final = protocol_data.annotations_pdf_locate_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.annotations_pdf_locate_cases(PROTOCOL)
 
 
 def test_the_runner_found_the_table_s_cases() -> None:

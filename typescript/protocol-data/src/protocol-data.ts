@@ -3,8 +3,7 @@
 
 import { printed, printedJson, printedSuite } from './printed-tree';
 import type { Json, SuiteCase } from './printed-tree';
-import type { Shape } from './required';
-import type { components, tables } from './types';
+import type { Shape, components, tables } from '@xynolog/core';
 
 export type { Json, SuiteCase } from './printed-tree';
 

@@ -8,8 +8,8 @@ import { describe, it, expect, inject } from 'vitest';
 import { createSvgSelector, parseSvgSelector } from '../svg-utils';
 import type { SvgShape } from '../svg-utils';
 import { parseFragmentSelector } from '../pdf-coordinates';
-import * as protocolData from '../protocol-data';
-import type { AnnotationsRegionCasesShape } from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
+import type { AnnotationsRegionCasesShape } from '@xynolog/protocol-data';
 
 const table = protocolData.annotationsRegionCases(inject('protocol'));
 

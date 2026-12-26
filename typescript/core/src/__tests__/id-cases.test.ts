@@ -7,8 +7,7 @@
 
 import { describe, it, expect, inject } from 'vitest';
 import { annotationIdFor } from '../annotation-id';
-import { asStated } from '../printed-tree';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.annotationsIdCases(inject('protocol'));
 
@@ -23,7 +22,10 @@ describe('the id of an annotation', () => {
       resourceId: stated.resourceId,
       motivation: stated.motivation,
       anchor: stated.anchor,
-      body: stated.body === undefined ? undefined : asStated(stated.body),
+      body:
+        stated.body === undefined
+          ? undefined
+          : protocolData.asStated(stated.body),
     };
     if ('refused' in stated)
       it(stated.why, () => {

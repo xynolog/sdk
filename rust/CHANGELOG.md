@@ -102,8 +102,6 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance driver's `put` and its uploads take an `instrument`, and
   so does each of their `representations`. The worker conformance driver's
   `start`, `commit`, `complete` and `fail` take one.
-- The bus registry states which commands may say what they were done with
-  (protocol#279): `xynolog::protocol_data::BusRegistry` gains `instrument`.
 - `types::PrincipalDid` (protocol#296): the DID of a person or of an agent, a
   kind of id of its own, which parses from its text.
 - `types::ArchivistStreamName` (protocol#296): what a log of a knowledge base's
@@ -184,6 +182,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `xynolog::protocol_data` is gone from the crate: only tests read
+  Protocol's printed tree. The tests of Xynolog's own repositories read it
+  through `xynolog-protocol-data`, a crate that is only in the SDK's artifact
+  bundle and that crates.io does not hold. The types of the tables the SDK
+  carries stay.
 - **Breaking:** Protocol c307272 (protocol#267): the `originated_from` of a
   `types::ResourceDescriptor` and of a `types::ScoredResource` is a
   `ResourceOrigin`, where it was a `String` that no released service wrote. A
@@ -276,21 +279,11 @@ the coming release's, and gathers its changes as they land.
   (Protocol 9068158, protocol#282): in `media_types` the `render` of each is
   `RenderMode::Image` and its `anchoring` `AnchoringModel::Spatial`, where both
   were `None`.
-- Protocol 9068158 (protocol#282): `protocol_data::annotations_svg_size_cases`
-  reads Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in
-  whose pixels a region of it is counted, as `AnnotationsSvgSizeCases`. The SDK
-  draws no region, so it runs none of its cases.
 - **Breaking:** Protocol 869db68 (protocol#284): audio and video can be
   annotated, at a span of their time. In `media_types` the `render` of each of
   their types is `RenderMode::Audio` or `RenderMode::Video` and its `anchoring`
   `AnchoringModel::MediaFragment`, where both were `None`. A `match` that must
   name each needs arms for the three.
-- Protocol 869db68 (protocol#284):
-  `protocol_data::annotations_media_fragment_cases` reads Protocol's new
-  `annotations/media-fragment-cases.json`, the spans of a recording that a
-  `FragmentSelector` names, and how one is written, as
-  `AnnotationsMediaFragmentCases`. The SDK reads no span and writes none, so it
-  runs none of its cases.
 - **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
   which `types::SupportedMediaType` gains as `AudioMp4`. A match that lists
   every one states it.

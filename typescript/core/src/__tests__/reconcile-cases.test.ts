@@ -7,7 +7,7 @@
 import { describe, it, expect, inject } from 'vitest';
 import { reconcile } from '../annotation-builders';
 import type { QuotedText } from '../types';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.annotationsReconcileCases(inject('protocol'));
 

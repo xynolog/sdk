@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { asStated, printed } from '../printed-tree';
 import type { Json } from '../printed-tree';
-import type { Shape } from '../required';
+import type { Shape } from '@xynolog/core';
 
 const root = mkdtempSync(join(tmpdir(), 'printed-tree-'));
 afterAll(() => rmSync(root, { recursive: true }));

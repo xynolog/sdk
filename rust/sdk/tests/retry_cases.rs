@@ -4,14 +4,14 @@
 
 mod protocol;
 
-use xynolog::protocol_data::{self, RetryCases, RetryCasesRulesItem};
 use xynolog::retry::{
     BOOT, FOLLOW, JOB, REFRESH, RETRY_RULES, RetryFacts, RetryRule, TRANSPORT, retry_after,
 };
 use xynolog::types::RequestFailureCode;
+use xynolog_protocol_data::{RetryCases, RetryCasesRulesItem};
 
 fn table() -> RetryCases {
-    protocol_data::retry_cases(&protocol::root()).expect("the table reads as its type")
+    xynolog_protocol_data::retry_cases(&protocol::root()).expect("the table reads as its type")
 }
 
 /// What a row asks: the rule it asks, about which facts, the answer it

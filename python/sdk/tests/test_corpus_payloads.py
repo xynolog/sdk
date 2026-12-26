@@ -30,11 +30,11 @@ import json
 from collections.abc import Iterator, Mapping
 from typing import Final
 
+import xynolog_protocol_data
 from checkout import PROTOCOL
 from json_values import JsonObject
 from pydantic import JsonValue, ValidationError
 
-from xynolog import protocol_data
 from xynolog.bus import heard
 from xynolog.channel import AnyChannel, Channel, RecordedChannel, ScopedChannel
 from xynolog.channels import CHANNELS
@@ -50,7 +50,7 @@ from xynolog.types import (
     FrameRefusal,
 )
 
-CORPORA: Final = {"sdk": protocol_data.sdk_suite(PROTOCOL), "worker": protocol_data.worker_suite(PROTOCOL)}
+CORPORA: Final = {"sdk": xynolog_protocol_data.sdk_suite(PROTOCOL), "worker": xynolog_protocol_data.worker_suite(PROTOCOL)}
 
 BOUND: Final[Mapping[str, JsonValue]] = {
     **{name: name for name in ("r1", "r2", "r3", "a1", "a2")},

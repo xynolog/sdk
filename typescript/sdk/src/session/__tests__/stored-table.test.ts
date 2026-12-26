@@ -52,7 +52,7 @@ import {
   setStoredSession,
 } from '../storage';
 import type { StoredSession } from '@xynolog/core';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const root = inject('protocol');
 const table = protocolData.sessionStored(root);

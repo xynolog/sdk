@@ -16,16 +16,16 @@ from typing import Final, final, override
 
 import httpx
 import pytest
+import xynolog_protocol_data
 from aio import Heard, pass_time, run, soon, turns
 from checkout import PROTOCOL
 from tokens import expired, jwt, token
+from xynolog_protocol_data import SessionCasesItemThen, SessionCasesRefusalItem, SessionCasesStartupItem, SessionCasesThen
 
-from xynolog import protocol_data
 from xynolog.errors import BusRequestError, SessionError, SignInError, TransportError, XynologError
 from xynolog.events import Broadcast, Events
 from xynolog.http.gateway_http import GET_CURRENT_USER
 from xynolog.http.transport import HttpTransport
-from xynolog.protocol_data import SessionCasesItemThen, SessionCasesRefusalItem, SessionCasesStartupItem, SessionCasesThen
 from xynolog.session import MemorySignIn, Refresh, Validate, XynologSession
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
@@ -33,7 +33,7 @@ from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MAX_RECONNECT_MS,
 from xynolog.types import AccessToken, ErrorResponse, HttpEndpoint, KbTarget, SessionEndReason, StoredSession, UserResponse
 from xynolog.watched import Variable
 
-TABLE: Final = protocol_data.session_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.session_cases(PROTOCOL)
 
 FIRST_RETRY_HELD: Final = 1.2 * TransportTiming().reconnect_ms / 1000
 """Seconds past the latest the first renewal on the backoff falls due, its whole step, and short of the earliest a second can."""

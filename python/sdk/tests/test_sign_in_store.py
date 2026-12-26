@@ -22,26 +22,26 @@ from typing import Final, final, override
 from urllib.parse import parse_qs
 
 import pytest
+import xynolog_protocol_data
 from aio import run, soon
 from checkout import PROTOCOL
 from gateway_server import GatewayServer
 from issuer import TOKEN, says
 from json_values import JsonObject
 from tokens import jwt, token
+from xynolog_protocol_data import SignInStoreCasesKept, SignInStoreCasesLayoutItem, SignInStoreCasesRenewalsItem
 
-from xynolog import protocol_data
 from xynolog._sign_in_store_names import LOCK_NAME, LOCK_OFFSET_HIGH
 from xynolog.errors import SignInError
 from xynolog.http.oauth import renew_kept
 from xynolog.model import json_value, written
-from xynolog.protocol_data import SignInStoreCasesKept, SignInStoreCasesLayoutItem, SignInStoreCasesRenewalsItem
 from xynolog.session import MemorySignIn, SignInKept
 from xynolog.sign_in import SignIn
 from xynolog.sign_in_store import FILE_NAME, SignInStore
 from xynolog.timing import TransportTiming
 from xynolog.types import AccessToken, StoredSession
 
-TABLE: Final = protocol_data.sign_in_store_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.sign_in_store_cases(PROTOCOL)
 ISSUER = "https://issuer.test/realms/xynolog"
 
 

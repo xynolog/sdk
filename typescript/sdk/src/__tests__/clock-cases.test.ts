@@ -64,7 +64,7 @@ import {
 } from '../testing';
 import { mockAnnotation } from './fixtures/annotation';
 import type { UserResponse } from '@xynolog/core';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.clientClockCases(inject('protocol'));
 const timing = protocolData.clientTiming(inject('protocol'));

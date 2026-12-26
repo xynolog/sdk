@@ -12,24 +12,24 @@ from collections.abc import Hashable, Iterable, Sequence
 from typing import Final, Protocol, assert_never
 
 import pytest
+import xynolog_protocol_data
 from aio import pass_time, run
 from checkout import PROTOCOL
 from kb import NothingRuns, nothing_fetched
 from pydantic import JsonValue, TypeAdapter
 from storages import Refusing
-
-from xynolog import protocol_data
-from xynolog.cache import Cache
-from xynolog.client import CachePersistence
-from xynolog.identifiers import AnnotationId, ResourceId
-from xynolog.model import WireModel, written
-from xynolog.namespaces.live import KeptPersisters
-from xynolog.protocol_data import (
+from xynolog_protocol_data import (
     SessionCacheCasesCasesItem,
     SessionCacheCasesPlacesItem,
     SessionCacheCasesRefusedWritesItem,
     SessionCacheCasesWritesItem,
 )
+
+from xynolog.cache import Cache
+from xynolog.client import CachePersistence
+from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.model import WireModel, written
+from xynolog.namespaces.live import KeptPersisters
 from xynolog.resume import CoupledBookmarks
 from xynolog.storage import MemoryStorage, SessionStorage, StoragePersister
 from xynolog.storage_keys import cache_key, last_event_id_key, person_key
@@ -37,7 +37,7 @@ from xynolog.stored import KeptQuery, WholeKey
 from xynolog.timing import SAVE_DEBOUNCE_MS
 from xynolog.types import Annotation, GetAnnotationsResponse, ResourceDescriptor, TagSchema
 
-TABLE: Final = protocol_data.session_cache_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.session_cache_cases(PROTOCOL)
 
 type Entry = tuple[JsonValue, JsonValue]
 """An entry: its key as the document writes it, and its value."""

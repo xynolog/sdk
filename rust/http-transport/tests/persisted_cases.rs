@@ -42,14 +42,6 @@ use xynolog::event_bus::EventBus;
 use xynolog::gateway_http::{EMIT_ON_BUS, GET_CURRENT_USER, SUBSCRIBE_TO_BUS};
 use xynolog::identity::kb_did;
 use xynolog::prelude::*;
-use xynolog::protocol_data::{
-    self, SessionPersistedCases, SessionPersistedCasesBy, SessionPersistedCasesCrossTabItem,
-    SessionPersistedCasesFirst, SessionPersistedCasesForgetItem, SessionPersistedCasesGateway,
-    SessionPersistedCasesInProcessItem, SessionPersistedCasesKeysItem,
-    SessionPersistedCasesRemoves, SessionPersistedCasesResumeFromItem,
-    SessionPersistedCasesSignedIn, SessionPersistedCasesStartupItem, SessionPersistedCasesStored,
-    SessionStored,
-};
 use xynolog::refresh::CacheQuery;
 use xynolog::session::{
     SessionFactory, SessionFactoryOptions, SessionSignals, XynologBrowser, XynologBrowserConfig,
@@ -72,17 +64,28 @@ use xynolog::types::{
 };
 use xynolog_http_transport::session::HttpSessionFactory;
 use xynolog_http_transport::transport::TransportTiming;
+use xynolog_protocol_data::{
+    SessionPersistedCases, SessionPersistedCasesBy, SessionPersistedCasesCrossTabItem,
+    SessionPersistedCasesFirst, SessionPersistedCasesForgetItem, SessionPersistedCasesGateway,
+    SessionPersistedCasesInProcessItem, SessionPersistedCasesKeysItem,
+    SessionPersistedCasesRemoves, SessionPersistedCasesResumeFromItem,
+    SessionPersistedCasesSignedIn, SessionPersistedCasesStartupItem, SessionPersistedCasesStored,
+    SessionStored,
+};
 
 fn table() -> SessionPersistedCases {
-    protocol_data::session_persisted_cases(&protocol::root()).expect("the table reads as its type")
+    xynolog_protocol_data::session_persisted_cases(&protocol::root())
+        .expect("the table reads as its type")
 }
 
 fn refresh_table() -> ClientRefresh {
-    protocol_data::client_refresh(&protocol::root()).expect("the refresh table reads as its type")
+    xynolog_protocol_data::client_refresh(&protocol::root())
+        .expect("the refresh table reads as its type")
 }
 
 fn stored_table() -> SessionStored {
-    protocol_data::session_stored(&protocol::root()).expect("the stored table reads as its type")
+    xynolog_protocol_data::session_stored(&protocol::root())
+        .expect("the stored table reads as its type")
 }
 
 /// The knowledge base every part but `keys` is of.

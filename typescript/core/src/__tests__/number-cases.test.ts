@@ -24,7 +24,7 @@ import { ContentFormat } from '../held-kinds';
 import { jobId, resourceId } from '../identifiers';
 import { refuseNonFinite } from '../refuse-non-finite';
 import { said } from '../fault-said';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.jsonNumberCases(inject('protocol'));
 

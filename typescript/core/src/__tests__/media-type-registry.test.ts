@@ -21,7 +21,7 @@ import {
   yieldsGeometryOf,
 } from '../media-types';
 import { storageFileName } from '../storage-uri';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const cases = protocolData.mediaTypesCases(inject('protocol'));
 const registry = protocolData.mediaTypesRegistry(inject('protocol'));

@@ -11,7 +11,7 @@ import {
   DEFAULT_TRANSPORT_TIMING,
   membersOf,
 } from '@xynolog/core';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 import { Misuse, timingOf, type Arguments } from './worker-arguments.ts';
 
 const isArguments = (value: unknown): value is Arguments =>

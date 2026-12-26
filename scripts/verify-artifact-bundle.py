@@ -17,7 +17,7 @@ from typing import TypedDict
 
 # The languages whose loaders have left their SDK packages. Each SDK's move adds its language, and the last of them
 # deletes this, so that every language is held.
-HELD: frozenset[str] = frozenset({"csharp", "haskell", "kotlin", "ocaml", "swift"})
+HELD: frozenset[str] = frozenset({"csharp", "haskell", "kotlin", "ocaml", "python", "rust", "swift", "typescript"})
 
 # A loader's file or directory, as each language spells its name.
 LOADER = re.compile(r"protocol[-_]?data", re.IGNORECASE)

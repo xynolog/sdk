@@ -45,7 +45,7 @@ from typing import Final
 from checkout import PACKAGE
 
 GENERATED = "# Generated from "
-SOURCES = sorted(path for top in ("src", "tests", "conformance", "scripts") for path in (PACKAGE / top).rglob("*.py"))
+SOURCES = sorted(path for top in ("src", "tests", "conformance") for path in (PACKAGE / top).rglob("*.py"))
 REFUSALS = PACKAGE / "tests/refusals"
 
 # What mypy refuses and pyright has no rule for.
@@ -508,7 +508,6 @@ _LITERAL = "the test's own JSON text, read by the model it tests"
 
 # Each source that reads JSON text other than through `json_value`, how many times, and why. Nothing else may.
 JSON_READERS: Final[dict[str, tuple[int, str]]] = {
-    "src/xynolog/_printed.py": (1, "Protocol's printed tree, which only a test reads, each file as the type protocol_data names"),
     "src/xynolog/model.py": (1, "line_value, the reader of the stream's lines, which json_value reads with"),
     "src/xynolog/required.py": (1, "the required-shape table the generator wrote into the package"),
     "tests/gateway_server.py": (2, _SENT),

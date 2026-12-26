@@ -1,8 +1,7 @@
 """How a file of Protocol's printed tree is read, by its path from the tree's root, which the caller names.
 
-`xynolog.protocol_data`, which is generated, names each file of the tree and
-the type it is read as, and reads it here. A program that runs reads no
-Protocol: only a test reads the tree, where its suite lays it.
+`xynolog_protocol_data`, which is generated, names each file of the tree and
+the type it is read as, and reads it here.
 """
 
 import json
@@ -12,7 +11,6 @@ from pathlib import Path
 from types import MappingProxyType
 
 from pydantic import JsonValue
-
 from xynolog._annotation_id import GREATEST_WHOLE
 from xynolog.model import WireModel, json_value
 

@@ -72,13 +72,13 @@ Once the release is tagged, CI fails until the coming release moves on: `python3
 
 ### TypeScript
 
-`typescript/` holds the five npm packages, one directory each: `sdk`, `core`, `http-transport`, `observability` and `react-ui`. `make typescript` builds and stages its packages, and `make test-typescript` runs its tests, type checks, lints and format checks, in its toolchain's container.
+`typescript/` holds the five npm packages, one directory each: `sdk`, `core`, `http-transport`, `observability` and `react-ui`. Beside them, `protocol-data` is the tests' reader of Protocol's printed tree, which only the SDK's artifact bundle carries. `make typescript` builds and stages its packages, and `make test-typescript` runs its tests, type checks, lints and format checks, in its toolchain's container.
 
 #### What a change to `@xynolog/core` must keep
 
 - **The spec is the source.** Each module that opens `Generated from …; do not edit.`, `src/types.ts` among them, is generated from [`protocol/definitions`](https://github.com/xynolog/protocol/tree/main/definitions), and never edited. Those modules are committed, and `make generate` writes them. Change the spec, then run `make generate`. A type written by hand that restates a schema is a second copy that nothing keeps true: use the spec's type, under the spec's name.
 - **The main import runs in a browser.** It uses no Node builtin. The test issuer is reachable only by its subpath, because of the weight `jose` would add to every bundle, and `npm run lint:core-subpaths` fails a re-export of it from the root.
-- **It depends on no other Xynolog package.** Everything else depends on it.
+- **It depends on no other Xynolog package.** Everything else depends on it. Its tests read Protocol's printed tree through `protocol-data`'s source, over its own (`tsconfig.json`'s `paths`).
 - **An id is made only by its constructor or its guard.** One kind is never assignable to another.
 - **Its tests read every package.** Three census tests here walk the source of all of `packages/`, `apps/` and `images/`, tests included, so a change somewhere else can fail this package's suite.
 
@@ -127,13 +127,13 @@ This library follows strict quality standards:
 
 ### Python
 
-`python/` holds the `xynolog` distribution, in `python/sdk`. `make python` builds and stages its packages, and `make test-python` runs its tests, type checks, lints and format checks, in its toolchain's container.
+`python/` holds the `xynolog` distribution, in `python/sdk`. Beside it, `python/protocol-data` holds `xynolog-protocol-data`, the tests' reader of Protocol's printed tree, which only the SDK's artifact bundle carries. `make python` builds and stages its packages, and `make test-python` runs its tests, type checks, lints and format checks, in its toolchain's container.
 
 The package is [`python/sdk`](https://github.com/xynolog/sdk/tree/main/python/sdk) of the [Xynolog repository](https://github.com/xynolog/sdk), and [Testing](https://github.com/xynolog/docs/blob/main/contributor/TESTING.md) says how its checks and its tests are run. The programs its README shows are files of its tests, word for word: both type checkers check them, and each one is run.
 
 ### Rust
 
-`rust/` holds the three crates of one workspace: `sdk`, `http-transport` and `telemetry`. `make rust` builds and stages its packages, and `make test-rust` runs its tests, type checks, lints and format checks, in its toolchain's container.
+`rust/` holds the three crates of one workspace: `sdk`, `http-transport` and `telemetry`. In the same workspace, `protocol-data` is the tests' reader of Protocol's printed tree, which only the SDK's artifact bundle carries. `make rust` builds and stages its packages, and `make test-rust` runs its tests, type checks, lints and format checks, in its toolchain's container.
 
 #### Contributing to `xynolog-http-transport`
 

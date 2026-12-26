@@ -18,20 +18,14 @@ from collections.abc import Callable, Mapping
 from typing import Final, final
 
 import pytest
+import xynolog_protocol_data
 from aio import run, soon
 from checkout import PROTOCOL
 from json_values import JsonObject
 from pydantic import JsonValue
 from surface_arguments import Args, Client
 from surface_calls import CALLS, EVENTS
-
-from xynolog import protocol_data
-from xynolog.channels import BRIDGED_CHANNELS
-from xynolog.claims import JOB_CLAIM_CHANNELS
-from xynolog.client import XynologClient
-from xynolog.identifiers import ResourceId
-from xynolog.model import written
-from xynolog.protocol_data import (
+from xynolog_protocol_data import (
     ClientSurfaceCasesItem,
     ClientSurfaceContent,
     ClientSurfaceEmit,
@@ -45,6 +39,12 @@ from xynolog.protocol_data import (
     ClientSurfaceThenItemContent,
     ClientSurfaceThenItemRequest,
 )
+
+from xynolog.channels import BRIDGED_CHANNELS
+from xynolog.claims import JOB_CLAIM_CHANNELS
+from xynolog.client import XynologClient
+from xynolog.identifiers import ResourceId
+from xynolog.model import written
 from xynolog.testing import (
     ContentCall,
     FaultyTransport,
@@ -66,7 +66,7 @@ from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
 from xynolog.types import PutMessageRequest, PutRepresentationRequest
 
-TABLE: Final = protocol_data.client_surface(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.client_surface(PROTOCOL)
 FIXTURES: Final[Mapping[str, JsonValue]] = TABLE.fixtures.model_dump(mode="json", by_alias=True)
 """Each fixture of the table, by its name."""
 

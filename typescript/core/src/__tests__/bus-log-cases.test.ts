@@ -19,7 +19,7 @@ import {
 } from 'vitest';
 import { busLog } from '../bus-log';
 import { isObject } from '../type-guards';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.busLogCases(inject('protocol'));
 

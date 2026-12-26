@@ -3,15 +3,15 @@
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
 from pydantic import TypeAdapter
+from xynolog_protocol_data import SignInStoreCasesCasesItem
 
-from xynolog import protocol_data
-from xynolog.protocol_data import SignInStoreCasesCasesItem
 from xynolog.sign_in_store import state_dir
 from xynolog.types import System
 
-TABLE: Final = protocol_data.sign_in_store_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.sign_in_store_cases(PROTOCOL)
 SYSTEM: TypeAdapter[System] = TypeAdapter[System](System)
 
 

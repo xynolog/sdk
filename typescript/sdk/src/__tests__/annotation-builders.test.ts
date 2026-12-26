@@ -14,7 +14,7 @@ import {
   reconcile,
   SpanRefusedError,
 } from '../index';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.annotationsBuilderCases(inject('protocol'));
 

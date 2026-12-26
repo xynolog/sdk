@@ -28,9 +28,8 @@
 //! how a knowledge base names its principals and the realm's roles; the bus
 //! log; a trace as the wire carries one and as the OpenTelemetry API
 //! runs work in it (`trace`); a JSON number as every Xynolog SDK writes
-//! it (`json_number`); where an offset into a text, in code points, meets
-//! the text's string (`text_offsets`); and Protocol's printed tree, laid over a checkout,
-//! read into these types (`protocol_data`). It does no HTTP and records no span:
+//! it (`json_number`); and where an offset into a text, in code points, meets
+//! the text's string (`text_offsets`). It does no HTTP and records no span:
 //! `xynolog-http-transport` carries it over a gateway.
 
 // No unsafe code, but on Windows the one call that gives the sign-in store's
@@ -75,7 +74,15 @@ pub mod prelude;
 #[cfg(test)]
 #[path = "../tests/protocol/mod.rs"]
 mod protocol;
-pub mod protocol_data;
+// The tree's reader (`xynolog-protocol-data`), compiled in, so that what these
+// tests read is of this build's types: the crate's own are of the library its
+// dependency builds. The reader names this crate `xynolog`.
+#[cfg(test)]
+extern crate self as xynolog;
+#[cfg(test)]
+#[path = "../../protocol-data/src/lib.rs"]
+#[allow(dead_code)]
+mod protocol_data;
 pub mod refresh;
 mod required;
 pub mod resources;

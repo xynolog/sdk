@@ -12,11 +12,20 @@ from operator import methodcaller
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
 from json_values import JsonObject, objects
 from pydantic import JsonValue, TypeAdapter, ValidationError
+from xynolog_protocol_data import (
+    AnnotationsBuilderCasesCasesItem,
+    AnnotationsBuilderCasesPdfBuilt,
+    AnnotationsBuilderCasesPdfRefused,
+    AnnotationsBuilderCasesResourcesItem,
+    AnnotationsBuilderCasesTextBuilt,
+    AnnotationsBuilderCasesTextRefused,
+)
 
-from xynolog import annotations, error_codes, errors, protocol_data
+from xynolog import annotations, error_codes, errors
 from xynolog.annotations import (
     SpanRefusal,
     SpanRefusedError,
@@ -28,17 +37,9 @@ from xynolog.annotations import (
 )
 from xynolog.identifiers import ResourceId
 from xynolog.model import written
-from xynolog.protocol_data import (
-    AnnotationsBuilderCasesCasesItem,
-    AnnotationsBuilderCasesPdfBuilt,
-    AnnotationsBuilderCasesPdfRefused,
-    AnnotationsBuilderCasesResourcesItem,
-    AnnotationsBuilderCasesTextBuilt,
-    AnnotationsBuilderCasesTextRefused,
-)
 from xynolog.types import AnchoredText, Annotation, AnnotationBodies, MarkCommitCommand, TextualBody
 
-TABLE: Final = protocol_data.annotations_builder_cases(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.annotations_builder_cases(PROTOCOL)
 BUILT: Final = [case for case in TABLE.cases if isinstance(case, AnnotationsBuilderCasesTextBuilt | AnnotationsBuilderCasesPdfBuilt)]
 REFUSED: Final = [case for case in TABLE.cases if isinstance(case, AnnotationsBuilderCasesTextRefused | AnnotationsBuilderCasesPdfRefused)]
 BODIES: TypeAdapter[AnnotationBodies] = TypeAdapter(AnnotationBodies)
@@ -144,7 +145,7 @@ def test_there_is_a_builder_here_for_each_the_table_names_and_no_other() -> None
 
 
 def test_the_module_offers_its_readers_its_builders_and_the_types_the_builders_take_and_give() -> None:
-    readers = protocol_data.annotations_reader_cases(PROTOCOL).readers
+    readers = xynolog_protocol_data.annotations_reader_cases(PROTOCOL).readers
     functions = {name for name in annotations.__all__ if inspect.isfunction(getattr(annotations, name))}
     assert functions == {as_python_spells(name) for name in [*readers, *TABLE.builders]}
     assert set(annotations.__all__) - functions == {

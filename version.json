@@ -5,6 +5,10 @@
       "dir": "typescript/core",
       "publish": true
     },
+    "@xynolog/protocol-data": {
+      "dir": "typescript/protocol-data",
+      "publish": false
+    },
     "@xynolog/observability": {
       "dir": "typescript/observability",
       "publish": true

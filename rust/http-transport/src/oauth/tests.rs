@@ -19,16 +19,15 @@ use std::error::Error;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use xynolog::errors::SignInError;
-use xynolog::protocol_data::{
-    self, SignInStoreCasesDoes, SignInStoreCasesKept, SignInStoreCasesRenewalsItem,
-    SignInStoreCasesWhen,
-};
 use xynolog::session::{MemorySignIn, SignInKept, kept_in, person_key};
 use xynolog::sign_in_store::{FILE_NAME, SignInStore};
 use xynolog::storage::{InMemorySessionStorage, SessionStorage};
 use xynolog::timing::REFRESH_RETRY;
 use xynolog::transport::BoxFuture;
 use xynolog::types::{AccessToken, StoredSession};
+use xynolog_protocol_data::{
+    SignInStoreCasesDoes, SignInStoreCasesKept, SignInStoreCasesRenewalsItem, SignInStoreCasesWhen,
+};
 
 const ALICE: &str = "did:web:example.org:users:alice";
 
@@ -678,7 +677,7 @@ async fn renewed_as_the_row_says(row: &SignInStoreCasesRenewalsItem, store: &str
 
 #[tokio::test]
 async fn every_renewal_is_the_tables() {
-    let table = protocol_data::sign_in_store_cases(&crate::protocol::root())
+    let table = xynolog_protocol_data::sign_in_store_cases(&crate::protocol::root())
         .expect("the table reads as its type");
     assert!(!table.renewals.is_empty(), "the table has no renewals");
     let mut wrong = Vec::new();

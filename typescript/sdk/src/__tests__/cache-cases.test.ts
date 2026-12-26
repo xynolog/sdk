@@ -26,7 +26,7 @@ import {
   type SessionStorage,
 } from '../session/session-storage';
 import { cacheKey, lastEventIdKey, personKey } from '../session/storage';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.sessionCacheCases(inject('protocol'));
 

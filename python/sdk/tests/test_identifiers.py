@@ -9,10 +9,10 @@ states the rule a second time.
 from typing import Final
 
 import pytest
+import xynolog_protocol_data
 from checkout import PROTOCOL
 from pydantic import TypeAdapter, ValidationError
 
-from xynolog import protocol_data
 from xynolog.identifiers import (
     AnnotationId,
     CallId,
@@ -54,7 +54,7 @@ KINDS: dict[str, Kind] = {
     "CallId": CallId,
 }
 
-TABLE: Final = protocol_data.identifiers_kinds(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.identifiers_kinds(PROTOCOL)
 ACCEPTED: Final = [(kind.schema_, case.id, case.why) for kind in TABLE.kinds for case in kind.accepts]
 """Each `(kind, string, why)` the table lists under `accepts`."""
 REFUSED: Final = [(kind.schema_, case.id, case.why) for kind in TABLE.kinds for case in kind.refuses]

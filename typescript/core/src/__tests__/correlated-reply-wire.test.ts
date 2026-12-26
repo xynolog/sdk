@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect, inject } from 'vitest';
-import * as protocolData from '../protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const root = inject('protocol');
 const busSubscribeRequest = protocolData.schema(

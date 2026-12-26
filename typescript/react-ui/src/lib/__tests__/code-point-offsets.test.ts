@@ -52,7 +52,7 @@ import {
   applyHighlights,
   toOverlayAnnotations,
 } from '../annotation-overlay';
-import * as protocolData from '@xynolog/core/protocol-data';
+import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.textOffsetCases(inject('protocol'));
 

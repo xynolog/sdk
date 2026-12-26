@@ -27,6 +27,7 @@ from typing import Final, final, override
 
 import kb
 import pytest
+import xynolog_protocol_data
 from aio import run, soon
 from checkout import PROTOCOL
 from gateway_server import Answer, GatewayServer
@@ -34,12 +35,7 @@ from issuer import ME, REFUSED, TOKEN, says, trusting
 from json_values import JsonObject, text
 from pydantic import JsonValue, TypeAdapter
 from tokens import expired, token
-
-from xynolog import protocol_data
-from xynolog.channels import BRIDGED_CHANNELS
-from xynolog.http.session import HttpSessionFactory, session_from_kept
-from xynolog.identifiers import KbDid, ResourceId
-from xynolog.protocol_data import (
+from xynolog_protocol_data import (
     SessionPersistedCasesCrossTabItem,
     SessionPersistedCasesForgetItem,
     SessionPersistedCasesInProcessItem,
@@ -48,6 +44,10 @@ from xynolog.protocol_data import (
     SessionPersistedCasesStartupItem,
     SessionPersistedCasesStored,
 )
+
+from xynolog.channels import BRIDGED_CHANNELS
+from xynolog.http.session import HttpSessionFactory, session_from_kept
+from xynolog.identifiers import KbDid, ResourceId
 from xynolog.registry import (
     SessionFactory,
     SessionFactoryOptions,
@@ -80,8 +80,8 @@ from xynolog.watched import reached
 
 _JSON: Final = TypeAdapter[JsonValue](JsonValue)
 
-TABLE: Final = protocol_data.session_persisted_cases(PROTOCOL)
-STORED: Final = protocol_data.session_stored(PROTOCOL)
+TABLE: Final = xynolog_protocol_data.session_persisted_cases(PROTOCOL)
+STORED: Final = xynolog_protocol_data.session_stored(PROTOCOL)
 KB: Final = "kb-a"
 
 

@@ -17,7 +17,6 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
 use xynolog::prelude::*;
-use xynolog::protocol_data::{self, SessionStored};
 use xynolog::refresh::CacheQuery;
 use xynolog::resume::CoupledBookmarks;
 use xynolog::session::{cache_key, last_event_id_key};
@@ -39,6 +38,7 @@ use xynolog::types::{
 };
 use xynolog::types::{BusFrame, Envelope};
 use xynolog::types::{CacheState, ClientRefreshQueriesItem};
+use xynolog_protocol_data::SessionStored;
 
 const WINDOW: Duration = Duration::from_millis(100);
 
@@ -46,7 +46,7 @@ const WINDOW: Duration = Duration::from_millis(100);
 const PERSON: &str = "a-person-key";
 
 fn stored() -> SessionStored {
-    protocol_data::session_stored(&protocol::root()).expect("the table reads as its type")
+    xynolog_protocol_data::session_stored(&protocol::root()).expect("the table reads as its type")
 }
 
 /// Where what a `prefix` of session/stored.json names is kept for `kb` and
@@ -1603,8 +1603,8 @@ async fn b17_a_client_keeps_the_queries_the_table_marks_persisted_and_no_other()
     client.browse.engines().fresh().await.expect("the engines");
     client.close().await;
 
-    let refresh =
-        protocol_data::client_refresh(&protocol::root()).expect("the table reads as its type");
+    let refresh = xynolog_protocol_data::client_refresh(&protocol::root())
+        .expect("the table reads as its type");
     let caches = stored_key(&stored().cache_key_prefix.prefix, "kb-1", PERSON);
     let mut persisted: Vec<String> = refresh
         .queries

@@ -5,16 +5,16 @@
 
 mod protocol;
 
-use xynolog::protocol_data::{
-    self, ResourcesReaderCasesCasesItem, ResourcesReaderCasesRead, ResourcesReaderCasesReason,
-    ResourcesReaderCasesRefused,
-};
 use xynolog::resources::{primary_media_type, primary_representation, resource_entity_types};
 use xynolog::types::{Representation, ResourceDescriptor, ResourceDescriptorRepresentations};
+use xynolog_protocol_data::{
+    ResourcesReaderCasesCasesItem, ResourcesReaderCasesRead, ResourcesReaderCasesReason,
+    ResourcesReaderCasesRefused,
+};
 
 #[test]
 fn every_reader_gives_what_the_table_says_for_every_resource() {
-    let table = protocol_data::resources_reader_cases(&protocol::root())
+    let table = xynolog_protocol_data::resources_reader_cases(&protocol::root())
         .expect("the table reads as its type");
     let (mut one, mut listed, mut none) = (0, 0, 0);
     let (mut typed, mut untyped, mut lacking, mut malformed) = (0, 0, 0, 0);
