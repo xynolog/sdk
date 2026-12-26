@@ -430,9 +430,7 @@ let facts_struct registry =
       ("may_emit", R.named "MayEmit", W.may_emit);
       ("instrument", R.named "bool", W.instrument registry);
       ("delivery", maybe (R.named delivery.type_), W.delivery);
-      ( "stamps",
-        static_strs,
-        W.stamps registry ^ " It is left out of what a reader is given." );
+      ("stamps", static_strs, W.stamps registry);
     ]
 
 let facts (bus : Registry.t) =
@@ -461,13 +459,6 @@ let facts (bus : Registry.t) =
       (R.Ref (None, R.Slice (R.Tuple_of [ R.str_ty; R.named "ChannelFacts" ])))
       (R.Ref_of (R.Array (List.map Facts.row bus.channels)));
   ]
-
-(* The names of the channels whose record [holds], in the table's order. *)
-let named (bus : Registry.t) holds =
-  strings
-    (List.filter_map
-       (fun (c : Registry.channel) -> if holds c then Some c.name else None)
-       bus.channels)
 
 let channels (bus : Registry.t) =
   let reg = bus.registry in
@@ -514,7 +505,7 @@ let channels (bus : Registry.t) =
                       failure, and the events sent to every client.";
                    ]
                  "BRIDGED_CHANNELS" str_slice
-                 (named bus Registry.bridged);
+                 (strings (Registry.names_of bus Registry.bridged));
                constant
                  ~doc:
                    [
@@ -522,7 +513,7 @@ let channels (bus : Registry.t) =
                       resource adds to a client's stream.";
                    ]
                  "RESOURCE_SCOPED_CHANNELS" str_slice
-                 (named bus Registry.resource_scoped);
+                 (strings (Registry.names_of bus Registry.resource_scoped));
                constant
                  ~doc:
                    [
@@ -533,7 +524,7 @@ let channels (bus : Registry.t) =
                       a passing frame).";
                    ]
                  "PERSISTED_EVENT_TYPES" str_slice
-                 (named bus Registry.persisted);
+                 (strings (Registry.names_of bus Registry.persisted));
                constant ~doc:[ reg.trace.meaning ] "TRACE_FIELD" R.str_ty
                  (R.Str reg.trace.field);
                constant ~doc:[ User_stamp.about ] "USER_FIELD" R.str_ty

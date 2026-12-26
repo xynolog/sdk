@@ -294,7 +294,7 @@ pub struct ChannelFacts {
     pub instrument: bool,
     /// Absent exactly when the channel never crosses the wire.
     pub delivery: Option<ChannelDelivery>,
-    /// The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's. It is left out of what a reader is given.
+    /// The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's, and is left out of what a reader is given.
     pub stamps: &'static [&'static str],
 }
 

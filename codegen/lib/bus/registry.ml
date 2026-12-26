@@ -460,6 +460,16 @@ let derive ~ids ~component ~user_field (reg : R.t) =
       let limits_problem message =
         [ { Decode.file; pointer = "/operations"; message } ]
       in
+      (* An SDK sends every request it has an operation for. *)
+      List.iteri
+        (fun i (o : R.operations_item) ->
+          if (channel o.request).may_emit = Nobody then
+            refuse
+              (Printf.sprintf "/operations/%d/request" i)
+              (Printf.sprintf
+                 "is %s, which mayEmit lets nobody emit, so nobody could ask"
+                 o.request))
+        reg.operations;
       let mismatched =
         match limits with
         | [] -> limits_problem "no operation is named <flow>:limits-requested"
@@ -507,14 +517,28 @@ let recorded (bus : t) =
     bus.channels
 
 (* The sets of channels an SDK names, each by what a channel's record holds:
-   [bridged], those a full client hears on no scope, which are every
-   operation's replies and what is sent to everyone; [resource_scoped], those a
-   resource's scope carries; and [persisted], those of the record. *)
-let bridged (c : channel) =
-  c.delivery = Some Correlated || c.audience = Some Everyone
-
+   [broadcast], what is sent to everyone; [bridged], those a full client hears
+   on no scope, which are the broadcasts and every operation's replies;
+   [resource_scoped], those a resource's scope carries; [persisted], those of
+   the record; [enriched], those of them published with the annotation the
+   event changed; and [in_no_resource], those of them whose event is in no
+   resource's stream. *)
+let broadcast (c : channel) = c.audience = Some Everyone
+let bridged (c : channel) = c.delivery = Some Correlated || broadcast c
 let resource_scoped (c : channel) = c.audience = Some Scoped
 let persisted (c : channel) = Option.is_some (recorded_event c)
+
+let recorded_where holds (c : channel) =
+  Option.fold ~none:false ~some:holds (recorded_event c)
+
+let enriched = recorded_where (fun event -> event.enriched)
+let in_no_resource = recorded_where (fun event -> event.stream.kind <> Resource)
+
+(* The names of the channels whose record [holds], in the table's order. *)
+let names_of (bus : t) holds =
+  List.filter_map
+    (fun (c : channel) -> if holds c then Some c.name else None)
+    bus.channels
 
 (* The registry Protocol's [spec] states, and the stamp its UserId kind
    names. *)

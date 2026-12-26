@@ -982,6 +982,28 @@ let census =
              (fun (c : Bus.Registry.channel) ->
                if c.name = named then Some c.name else None)
              (pinned ()).channels));
+    case "the member the facts' words name is the enriched event's" (fun () ->
+        let spec =
+          match Pinned.protocol with
+          | Ok { Protocol.spec; _ } -> spec
+          | Error errors ->
+              Alcotest.fail
+                (String.concat "\n" (List.map Decode.error_to_string errors))
+        in
+        let component = Bus.Registry.stored_event_component ~enriched:true in
+        let rec declared (schema : Schema.t) =
+          Bus.Registry.properties schema
+          @
+          match schema with
+          | Schema { all_of = Some parts; _ } -> List.concat_map declared parts
+          | Schema _ | Boolean_schema _ -> []
+        in
+        Alcotest.(check bool)
+          "declared" true
+          (match Bus.Registry.component spec component with
+          | Some schema ->
+              List.mem Bus.Fact_words.enriched_member (declared schema)
+          | None -> false));
     case "Rust's type of a channel says what the registry says of it" (fun () ->
         let text =
           match Bus.Rust.channels (every_derived ()) with
@@ -1070,6 +1092,37 @@ let census =
                  | Role role -> "role " ^ role
                  | Nobody -> "nobody" ))
              bus.channels));
+    case "each set of channels an SDK names" (fun () ->
+        let bus = every_derived () in
+        Alcotest.(check (list (pair string (list string))))
+          "sets"
+          [
+            ("broadcast", [ "demo:happened"; "demo:noted" ]);
+            ( "bridged",
+              [
+                "demo:limits-result";
+                "demo:limits-failed";
+                "demo:happened";
+                "demo:work-result";
+                "demo:work-failed";
+                "demo:noted";
+              ] );
+            ("resource-scoped", [ "demo:recorded" ]);
+            ("persisted", [ "demo:recorded"; "demo:noted" ]);
+            ("enriched", [ "demo:recorded" ]);
+            ("in no resource's stream", [ "demo:recorded"; "demo:noted" ]);
+          ]
+          (List.map
+             (fun (set, holds) -> (set, Bus.Registry.names_of bus holds))
+             Bus.Registry.
+               [
+                 ("broadcast", broadcast);
+                 ("bridged", bridged);
+                 ("resource-scoped", resource_scoped);
+                 ("persisted", persisted);
+                 ("enriched", enriched);
+                 ("in no resource's stream", in_no_resource);
+               ]));
     case "which channels take an instrument" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list string))
@@ -1087,6 +1140,19 @@ let census =
           (List.map
              (fun name -> (name, (bus.channel name).stamps))
              [ "demo:recorded"; "demo:directed" ]));
+    case "an operation's request nobody may emit"
+      (refuses
+         {
+           base with
+           may_emit =
+             {
+               base.may_emit with
+               anyone = [];
+               nobody = [ "demo:limits-requested" ];
+             };
+         }
+         "/operations/0/request: is demo:limits-requested, which mayEmit lets \
+          nobody emit, so nobody could ask");
     case "a channel with no place in the event map"
       (refuses
          (base
