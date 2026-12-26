@@ -504,6 +504,16 @@ let recorded (bus : t) =
       Option.map (fun event -> (c.name, event)) (recorded_event c))
     bus.channels
 
+(* The sets of channels an SDK names, each by what a channel's record holds:
+   [bridged], those a full client hears on no scope, which are every
+   operation's replies and what is sent to everyone; [resource_scoped], those a
+   resource's scope carries; and [persisted], those of the record. *)
+let bridged (c : channel) =
+  c.delivery = Some Correlated || c.audience = Some Everyone
+
+let resource_scoped (c : channel) = c.audience = Some Scoped
+let persisted (c : channel) = Option.is_some (recorded_event c)
+
 (* The registry Protocol's [spec] states, and the stamp its UserId kind
    names. *)
 let of_spec (spec : Spec.t) =

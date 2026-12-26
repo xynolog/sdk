@@ -653,8 +653,7 @@ let channels (bus : Registry.t) =
                       failure, and the events sent to every client.";
                    ]
                  "BRIDGED_CHANNELS" str_slice
-                 (named bus (fun c ->
-                      c.delivery = Some Correlated || c.audience = Some Everyone));
+                 (named bus Registry.bridged);
                constant
                  ~doc:
                    [
@@ -662,7 +661,7 @@ let channels (bus : Registry.t) =
                       resource adds to a client's stream.";
                    ]
                  "RESOURCE_SCOPED_CHANNELS" str_slice
-                 (named bus (fun c -> c.audience = Some Scoped));
+                 (named bus Registry.resource_scoped);
                constant
                  ~doc:
                    [
@@ -673,8 +672,7 @@ let channels (bus : Registry.t) =
                       a passing frame).";
                    ]
                  "PERSISTED_EVENT_TYPES" str_slice
-                 (named bus (fun c ->
-                      Option.is_some (Registry.recorded_event c)));
+                 (named bus Registry.persisted);
                constant ~doc:[ reg.trace.meaning ] "TRACE_FIELD" R.str_ty
                  (R.Str reg.trace.field);
                constant ~doc:[ User_stamp.about ] "USER_FIELD" R.str_ty
