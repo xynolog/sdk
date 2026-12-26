@@ -257,7 +257,7 @@
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
     "lib/schema_shapes.ml": "0cd937afc2c2e25b48085246afcdaeb4cbfab748a98fecf206ea0a123fd7649c",
-    "lib/schema_texts.ml": "a5ae0b6e2b380f97ae1ec6a3b7ad6fe43124fcaa48e8a49a9164c3480ebb24db",
+    "lib/schema_texts.ml": "e2d80e443b7393cb791f9415470961d2714f65950d19e0f4cd78d19f1671c72b",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",

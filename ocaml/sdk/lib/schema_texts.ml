@@ -1174,11 +1174,12 @@ let gateway_openapi =
    47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"ContentFormat\":{\"description\":\"Content \
    format as a MIME type, optionally with parameters. The base type \
    (everything before the first ';') MUST be a SupportedMediaType; parameters \
-   such as charset are preserved as metadata. Semantic validation happens in \
-   code at the create/yield boundary \226\128\148 there is deliberately no \
-   pattern here, the vocabulary lives in SupportedMediaType. Examples: \
-   text/plain, text/plain; charset=iso-8859-1, text/markdown; \
-   charset=windows-1252, image/png, \
+   such as charset are preserved as metadata. It holds no ASCII control code \
+   but a tab: a file is answered with it as its Content-Type, which carries \
+   none. Semantic validation happens in code at the create/yield boundary \
+   \226\128\148 there is deliberately no pattern here, the vocabulary lives in \
+   SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, \
+   text/markdown; charset=windows-1252, image/png, \
    application/pdf\",\"type\":\"string\",\"examples\":[\"text/plain; \
    charset=utf-8\"]},\"ContextualSummaryResponse\":{\"type\":\"object\",\"properties\":{\"summary\":{\"type\":\"string\"},\"relevantFields\":{\"description\":\"What \
    the summary is of: the resource the annotation is on, and the annotation's \
@@ -6042,11 +6043,12 @@ let service_schemas =
    moves.\",\"type\":\"string\",\"enum\":[\"initial\",\"connecting\",\"open\",\"reconnecting\",\"degraded\",\"unauthenticated\",\"closed\"]},\"ContentFormat\":{\"description\":\"Content \
    format as a MIME type, optionally with parameters. The base type \
    (everything before the first ';') MUST be a SupportedMediaType; parameters \
-   such as charset are preserved as metadata. Semantic validation happens in \
-   code at the create/yield boundary \226\128\148 there is deliberately no \
-   pattern here, the vocabulary lives in SupportedMediaType. Examples: \
-   text/plain, text/plain; charset=iso-8859-1, text/markdown; \
-   charset=windows-1252, image/png, \
+   such as charset are preserved as metadata. It holds no ASCII control code \
+   but a tab: a file is answered with it as its Content-Type, which carries \
+   none. Semantic validation happens in code at the create/yield boundary \
+   \226\128\148 there is deliberately no pattern here, the vocabulary lives in \
+   SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, \
+   text/markdown; charset=windows-1252, image/png, \
    application/pdf\",\"type\":\"string\",\"examples\":[\"text/plain; \
    charset=utf-8\"]},\"ContextualSummaryResponse\":{\"type\":\"object\",\"properties\":{\"summary\":{\"type\":\"string\"},\"relevantFields\":{\"description\":\"What \
    the summary is of: the resource the annotation is on, and the annotation's \
