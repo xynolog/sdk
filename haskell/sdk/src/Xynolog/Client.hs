@@ -97,7 +97,7 @@ construct carrier contents gateway options timing transportTiming keeping places
     bracketOnError (Transport.bridgeInto carrier local) id $ \disconnect -> do
       let typed = Bus.newBus options timing carrier
           settings = settingsOf timing transportTiming
-      bracketOnError (Delegation.newFollower typed local options settings) Delegation.dispose $ \follower ->
+      bracketOnError (Delegation.newFollower typed local carrier options settings) Delegation.dispose $ \follower ->
         bracketOnError (Browse.newBrowse typed local carrier contents options) Browse.dispose $ \browseQueries ->
           bracketOnError (Gather.newGather typed carrier options) Gather.dispose $ \gatherQueries ->
             bracketOnError (Match.newMatch typed local options) Match.dispose $ \matchQueries -> do

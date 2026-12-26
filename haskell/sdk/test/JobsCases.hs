@@ -127,7 +127,7 @@ held unit = Time.settle >> atomically (State.current (Jobs.state unit))
 
 -- | A client's own timing, which is not the protocol's.
 patient :: Settings.ClientTiming
-patient = Settings.protocolClientTiming {Settings.jobStatusPollMs = 17000}
+patient = Settings.protocolClientTiming {Settings.jobAskAgainMs = 17000}
 
 -- | What the shared cases do not state of a unit of jobs: the end of its state
 -- and its work, its making while the stream is down, and whose timing it waits
@@ -194,7 +194,7 @@ jobsCases = do
     before <- listings rig
     pass rig 1
     after <- listings rig
-    require "a jobs unit did not wait its client's own jobStatusPollMs to list again" (before == 1 && after == 2)
+    require "a jobs unit did not wait its client's own jobAskAgainMs to list again" (before == 1 && after == 2)
     Jobs.dispose unit
 
   withRig "a jobs unit whose stream opens again" patient $ \rig -> do

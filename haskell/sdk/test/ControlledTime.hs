@@ -1,4 +1,4 @@
-module ControlledTime (ControlledTime, newTime, now, waitUntil, awaitDue, settle, advance, within, failingIfHung) where
+module ControlledTime (ControlledTime, newTime, now, waitUntil, awaitDue, awaited, settle, advance, within, failingIfHung) where
 
 import Control.Concurrent (myThreadId, yield)
 import Control.Concurrent.STM
@@ -31,6 +31,10 @@ waitUntil (ControlledTime clock counter waiting) due =
 -- does not depend on how the worker's threads look on the way there.
 awaitDue :: ControlledTime -> Integer -> IO ()
 awaitDue (ControlledTime _ _ waiting) due = atomically (readTVar waiting >>= check . elem due . Map.elems)
+
+-- How many workers wait for an instant.
+awaited :: ControlledTime -> IO Int
+awaited (ControlledTime _ _ waiting) = Map.size <$> readTVarIO waiting
 
 -- Settle the real IO runtime; no elapsed time and no fixed number of yields
 -- stand in for a worker reaching its next blocking wait.
