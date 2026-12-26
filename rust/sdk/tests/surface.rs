@@ -558,12 +558,6 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             let job_id = args.text("jobId");
             go!(client.job.status(&as_id(&job_id)))
         }
-        ("job", "pollUntilComplete") => {
-            let job_id = args.text("jobId");
-            go!(client
-                .job
-                .poll_until_complete(&as_id(&job_id), args.given("options"), None))
-        }
         ("job", "list") => go!(client.job.list(args.typed("page"))),
         ("job", "cancel") => {
             let job_id = args.text("jobId");

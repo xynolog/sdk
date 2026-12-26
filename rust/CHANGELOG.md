@@ -170,13 +170,12 @@ the coming release's, and gathers its changes as they land.
   `ResourceCreatedPayload` gain an `originated_from`, so a struct literal of
   any of them states it.
 - **Breaking:** a job's status is the job as the queue holds it (protocol#268):
-  `job.status`, `job.poll_until_complete` and its `on_status` give a
-  `types::Job`, where they gave a `types::JobStatusResponse`, which is gone, as
-  `JobStatusResponseStatus` is. A match on it gives the state the job is in,
-  such as a `JobComplete`. Its id, type, requester and creation time are in its
-  `metadata`, and its `params` are there too. A dispatcher that answers the old
-  shape is refused: a follower that asks one for a job's status ends with
-  `error`.
+  `job.status` gives a `types::Job`, where it gave a
+  `types::JobStatusResponse`, which is gone, as `JobStatusResponseStatus` is. A
+  match on it gives the state the job is in, such as a `JobComplete`. Its id,
+  type, requester and creation time are in its `metadata`, and its `params` are
+  there too. A dispatcher that answers the old shape is refused: a follower that
+  asks one for a job's status ends with `error`.
 - **Breaking:** a `types::YieldJobDone` states its `citations`, those made, and
   its `citations_dropped`, those the model wrote that were not (protocol#271).
   A worker that completes a `yield` job states both, and a completion without
@@ -226,11 +225,10 @@ the coming release's, and gathers its changes as they land.
   representation is added to a resource or removed from it. A match that lists
   every `refresh::RefreshTrigger` states the two.
 - `mark.delegate` and `yield_.delegate` follow `job:conclude` (protocol#273). A
-  cancellation ends the delegation with `job.cancelled` when it is announced,
-  not at the next ask for the job's status. The conclusion of a job whose
-  worker went silent is given as the `job:fail` it stands for: a
-  `JobEvent::Failed` when the queue will try the job again, and `job.failed`
-  with its `failure_class` when it will not.
+  cancellation ends the delegation with `job.cancelled` when it is announced.
+  The conclusion of a job whose worker went silent is given as the `job:fail`
+  it stands for: a `JobEvent::Failed` when the queue will try the job again,
+  and `job.failed` with its `failure_class` when it will not.
 - A delegated job's events are given in the order its frames came, whichever
   of its channels each came on. Frames of two channels that were waiting at
   once could be given out of it.
@@ -399,6 +397,30 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential.
+- `mark.delegate` and `yield_.delegate` are told how their job goes, and ask for
+  its status on no timer (protocol#309). They read `job:announce` beside the
+  frames a worker sends, so a job's end is learned though the frame that said it
+  was lost. They ask for the status only where they may have missed something:
+  the stream opened again after a drop, a frame was refused, their reader fell
+  behind, or the queue let go of the job. An ask that failed and may yet be
+  answered is made again after `job_ask_again`.
+- **Breaking:** the stall deadline of `yield_.delegate` runs only while the job
+  does (protocol#309). A generation that waits for a worker, the first time or
+  to be tried again, is not given up on however long it waits, where one that
+  waited past its deadline was cancelled. So the `job_id` of an
+  `errors::JobError` is a `JobId`, where it was an `Option` that a generation
+  which stalled could leave `None`.
+- **Breaking:** the `job_status_poll` of `ClientTiming` is `job_ask_again`, and
+  how long a `state::JobsStateUnit` waits to list again after a failure that may
+  pass, as before (protocol#309).
+
+### Removed
+
+- **Breaking:** `job.poll_until_complete`, which `prelude::JobNamespace` no
+  longer has, `types::JobPollOptions`, `timing::JOB_POLL`,
+  `timing::JOB_POLL_TIMEOUT` and the `job_silence` of `ClientTiming`
+  (protocol#309). `mark.delegate` and `yield_.delegate` give a job's end when it
+  comes, and a `state::JobsStateUnit` each change of every job.
 
 ### Fixed
 

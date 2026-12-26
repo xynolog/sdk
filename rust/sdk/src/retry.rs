@@ -127,10 +127,14 @@ pub const REFRESH: RetryRule = RetryRule {
 };
 
 /// A job's follower's ask for the job's status (`job:status-requested`),
-/// asked about the code the ask failed with: one of the table's
-/// `follow.codes` is asked again at the follower's next poll, and any other
-/// ends the follower with it, never the job (protocol/contract/JOBS.md
-/// § Following a job). And a listing of every job
+/// asked about the code the ask failed with. The follower may have missed how
+/// its job ended, so a failure that may pass, one of the table's
+/// `follow.codes`, is asked again after `job_ask_again`: a reply that did not
+/// come in time, an answering service not yet connected, a limit, a gateway
+/// that could not be reached. Any other ends the follower with its code, never
+/// the job: asking again cannot mend it, and a follower that asked forever
+/// would never say so (protocol/contract/JOBS.md § Following a job). And a
+/// listing of every job
 /// (`crate::state::JobsStateUnit`), asked the same: one that failed with such
 /// a code is begun again after the same wait, and after any other the jobs
 /// are listed at the stream's next opening, or the next announcement that

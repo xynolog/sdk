@@ -266,14 +266,12 @@ pub fn client_row(timing: &mut ClientTiming, stated: &Arguments, row: &str) -> R
     let ClientTiming {
         bus_request_timeout,
         invalidation_window,
-        job_silence,
-        job_status_poll,
+        job_ask_again,
     } = timing;
     let member = match row {
         "busRequestTimeoutMs" => bus_request_timeout,
         "invalidationWindowMs" => invalidation_window,
-        "jobSilenceMs" => job_silence,
-        "jobStatusPollMs" => job_status_poll,
+        "jobAskAgainMs" => job_ask_again,
         _ => return Ok(false),
     };
     *member = milliseconds(stated, row)?;
