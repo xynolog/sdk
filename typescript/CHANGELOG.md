@@ -408,28 +408,6 @@ the coming release's, and gathers its changes as they land.
   `TransportError` coded `conflict`, its `details` a `status` of 409, as they
   do at a gateway, and nothing of that upload is stored. A test that uploads
   twice gives each upload a `storageUri` of its own.
-- `mark.delegate` and `yield.delegate` are told how their job goes, and ask for
-  its status on no timer (protocol#309). They read `job:announce` beside the
-  frames a worker sends, so a job's end is learned though the frame that said it
-  was lost. They ask for the status only where they may have missed something:
-  the stream opened again after a drop, a frame was refused, or the queue let go
-  of the job. An ask that failed and may yet be answered is made again after
-  `jobAskAgainMs`.
-- **Breaking:** the stall deadline of `yield.delegate` runs only while the job
-  does (protocol#309). A generation that waits for a worker, the first time or
-  to be tried again, is not given up on however long it waits, where one that
-  waited past its deadline was cancelled. So a `GenerationStallError` always has
-  the `jobId` of the job that stalled, where it could be `null`.
-- **Breaking:** the `jobStatusPollMs` of `ClientTiming` is `jobAskAgainMs`, and
-  how long `createJobsStateUnit` waits to list again after a failure that may
-  pass, as before (protocol#309).
-
-### Removed
-
-- **Breaking:** `job.pollUntilComplete`, `JobPollOptions`, `JOB_POLL_MS`,
-  `JOB_POLL_TIMEOUT_MS` and the `jobSilenceMs` of `ClientTiming`
-  (protocol#309). `mark.delegate` and `yield.delegate` give a job's end when it
-  comes, and `createJobsStateUnit` each change of every job.
 - **Breaking:** what is given an address and nothing else, such as an image, a
   player or a download link, is given one that opens one file (protocol#314).
   `auth.mediaUrl(resourceId, checksum)` takes the place of
@@ -470,6 +448,28 @@ the coming release's, and gathers its changes as they land.
   address is `''` now says that it failed to load, where nothing was shown. It
   mounts it once the content has come or could not be had, since `undefined` is
   not shown as loading.
+- `mark.delegate` and `yield.delegate` are told how their job goes, and ask for
+  its status on no timer (protocol#309). They read `job:announce` beside the
+  frames a worker sends, so a job's end is learned though the frame that said it
+  was lost. They ask for the status only where they may have missed something:
+  the stream opened again after a drop, a frame was refused, or the queue let go
+  of the job. An ask that failed and may yet be answered is made again after
+  `jobAskAgainMs`.
+- **Breaking:** the stall deadline of `yield.delegate` runs only while the job
+  does (protocol#309). A generation that waits for a worker, the first time or
+  to be tried again, is not given up on however long it waits, where one that
+  waited past its deadline was cancelled. So a `GenerationStallError` always has
+  the `jobId` of the job that stalled, where it could be `null`.
+- **Breaking:** the `jobStatusPollMs` of `ClientTiming` is `jobAskAgainMs`, and
+  how long `createJobsStateUnit` waits to list again after a failure that may
+  pass, as before (protocol#309).
+
+### Removed
+
+- **Breaking:** `job.pollUntilComplete`, `JobPollOptions`, `JOB_POLL_MS`,
+  `JOB_POLL_TIMEOUT_MS` and the `jobSilenceMs` of `ClientTiming`
+  (protocol#309). `mark.delegate` and `yield.delegate` give a job's end when it
+  comes, and `createJobsStateUnit` each change of every job.
 
 ### Fixed
 

@@ -347,6 +347,24 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesRefusalsStorageUriTaken`,
   `archivistMessagesHttpUploadPlaceEmpty` and
   `archivistMessagesHttpRepresentationPlaceEmpty`.
+- **Breaking:** an address that opens one file takes the place of the media
+  token (protocol#314). `auth.mediaUrl(resourceId:checksum:)` takes the place of
+  `auth.mediaToken` and gives a `MediaUrl`. Its `url`, under the gateway's base
+  URL, opens the one file of the resource that has the `checksum`, for what is
+  given an address and nothing else, such as a media player or a download link.
+  It does so for as long as its `expiresInSeconds` says, counted from when it
+  was asked for, and each call asks the gateway for a new one. The token opened
+  every file of a resource, and a program made the address of it itself. A
+  gateway of the same Protocol is needed.
+- **Breaking:** `GatewayOperations`, and `HttpTransport` with it, has
+  `getMediaUrl(_:checksum:)` in place of `getMediaToken(_:)`, and
+  `AuthNamespaceProtocol` has `mediaUrl(resourceId:checksum:)`: a type of your
+  own that conforms to one must have them too. The initializer of
+  `MediaTokenRequest` takes a `checksum`, and that of `MediaTokenResponse` an
+  `expiresInSeconds` (protocol#314).
+- The sdk conformance driver takes `media-url`, a `resource` and a `checksum`,
+  in place of `media-token`, for Protocol's `sdk/wire/media-url`.
+  `ConformanceStepBackendBackend` gains `addressOpened` (protocol#314).
 - `mark.delegate` and `yield.delegate` are told how their job goes, and ask for
   its status on no timer (protocol#309). They read `job:announce` beside the
   frames a worker sends, so a job's end is learned though the frame that said it
@@ -370,24 +388,6 @@ the coming release's, and gathers its changes as they land.
   `Timings.jobPollTimeoutMs` and the `jobSilenceMs` of `ClientTiming`
   (protocol#309). `mark.delegate` and `yield.delegate` give a job's end when it
   comes, and a `JobsStateUnit` each change of every job.
-- **Breaking:** an address that opens one file takes the place of the media
-  token (protocol#314). `auth.mediaUrl(resourceId:checksum:)` takes the place of
-  `auth.mediaToken` and gives a `MediaUrl`. Its `url`, under the gateway's base
-  URL, opens the one file of the resource that has the `checksum`, for what is
-  given an address and nothing else, such as a media player or a download link.
-  It does so for as long as its `expiresInSeconds` says, counted from when it
-  was asked for, and each call asks the gateway for a new one. The token opened
-  every file of a resource, and a program made the address of it itself. A
-  gateway of the same Protocol is needed.
-- **Breaking:** `GatewayOperations`, and `HttpTransport` with it, has
-  `getMediaUrl(_:checksum:)` in place of `getMediaToken(_:)`, and
-  `AuthNamespaceProtocol` has `mediaUrl(resourceId:checksum:)`: a type of your
-  own that conforms to one must have them too. The initializer of
-  `MediaTokenRequest` takes a `checksum`, and that of `MediaTokenResponse` an
-  `expiresInSeconds` (protocol#314).
-- The sdk conformance driver takes `media-url`, a `resource` and a `checksum`,
-  in place of `media-token`, for Protocol's `sdk/wire/media-url`.
-  `ConformanceStepBackendBackend` gains `addressOpened` (protocol#314).
 
 ### Fixed
 

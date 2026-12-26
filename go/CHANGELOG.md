@@ -353,28 +353,6 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential.
-- `Mark.Delegate` and `Yield.Delegate` are told how their job goes, and ask for
-  its status on no timer (protocol#309). They read `job:announce` beside the
-  frames a worker sends, so a job's end is learned though the frame that said it
-  was lost. They ask for the status only where they may have missed something:
-  the stream opened again after a drop, a frame was refused, or the queue let go
-  of the job. An ask that failed and may yet be answered is made again after
-  `JobAskAgain`.
-- **Breaking:** the stall deadline of `Yield.Delegate` runs only while the job
-  does (protocol#309). A generation that waits for a worker, the first time or
-  to be tried again, is not given up on however long it waits, where one that
-  waited past its deadline was cancelled. So a `*JobError` always has the
-  `JobID` of its job, where one that stalled could have the zero `JobId`.
-- **Breaking:** the `JobStatusPoll` of `ClientTiming` is `JobAskAgain`, and how
-  long a `state.JobsStateUnit` waits to list again after a failure that may
-  pass, as before (protocol#309).
-
-### Removed
-
-- **Breaking:** `Job.PollUntilComplete`, which the interface `JobNamespace` no
-  longer has, `api.JobPollOptions` and the `JobSilence` of `ClientTiming`
-  (protocol#309). `Mark.Delegate` and `Yield.Delegate` give a job's end when it
-  comes, and a `state.JobsStateUnit` each change of every job.
 - **Breaking:** an address opens one file of a resource (protocol#314).
   `Auth.MediaUrl` takes the place of `Auth.MediaToken`, and the `GetMediaUrl`
   of `GatewayOperations` that of `GetMediaToken`. Each takes the `checksum` of
@@ -398,6 +376,28 @@ the coming release's, and gathers its changes as they land.
   `ConformanceStepBackendBackendAddressOpened` (protocol#314).
 - `servicetexts` gains a function for the checksum a media token states,
   `GatewayMediaTokenClaimsChecksum` (protocol#314).
+- `Mark.Delegate` and `Yield.Delegate` are told how their job goes, and ask for
+  its status on no timer (protocol#309). They read `job:announce` beside the
+  frames a worker sends, so a job's end is learned though the frame that said it
+  was lost. They ask for the status only where they may have missed something:
+  the stream opened again after a drop, a frame was refused, or the queue let go
+  of the job. An ask that failed and may yet be answered is made again after
+  `JobAskAgain`.
+- **Breaking:** the stall deadline of `Yield.Delegate` runs only while the job
+  does (protocol#309). A generation that waits for a worker, the first time or
+  to be tried again, is not given up on however long it waits, where one that
+  waited past its deadline was cancelled. So a `*JobError` always has the
+  `JobID` of its job, where one that stalled could have the zero `JobId`.
+- **Breaking:** the `JobStatusPoll` of `ClientTiming` is `JobAskAgain`, and how
+  long a `state.JobsStateUnit` waits to list again after a failure that may
+  pass, as before (protocol#309).
+
+### Removed
+
+- **Breaking:** `Job.PollUntilComplete`, which the interface `JobNamespace` no
+  longer has, `api.JobPollOptions` and the `JobSilence` of `ClientTiming`
+  (protocol#309). `Mark.Delegate` and `Yield.Delegate` give a job's end when it
+  comes, and a `state.JobsStateUnit` each change of every job.
 
 ## 0.8.4
 

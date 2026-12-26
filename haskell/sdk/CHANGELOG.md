@@ -349,6 +349,27 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential (protocol#303).
+- **Breaking:** the address a media player, an `<img>` or a download link is
+  given opens one file of a resource (protocol#314). `Auth.mediaUrl` takes the
+  place of `Auth.mediaToken`: it takes the resource and the checksum of the
+  file, and gives a `MediaUrl`, whose `mediaUrlUrl` is the whole address, under
+  the client's base URL, where `Auth.mediaToken` gave a token to make one of. It
+  is good for as long as `mediaUrlExpiresInSeconds` says, counted from when it
+  was asked for, and each call asks for a new one. `AuthNamespaceMediaUrl` takes
+  the place of `AuthNamespaceMediaToken`, and a `GatewayOperations` has a
+  `getMediaUrl` where it had a `getMediaToken`. `MediaTokenRequest` gains its
+  `mediaTokenRequestChecksum`, `MediaTokenResponse` its
+  `mediaTokenResponseExpiresInSeconds`, and `GatewayMediaTokenClaims` its
+  `gatewayMediaTokenClaimsChecksum`, a `GatewayMediaTokenClaimsChecksum`, whose
+  text `gatewayMediaTokenClaimsChecksumText` gives, so a record of any of them
+  built whole states it. It needs a gateway of the same Protocol: an answer that
+  does not say how long its token is good for is refused.
+- **Breaking:** the sdk conformance driver takes `media-url`, with a `resource`
+  and a `checksum`, in place of `media-token`, for Protocol's
+  `sdk/wire/media-url` (protocol#314). `ConformanceStepBackendBackend` gains
+  `ConformanceStepBackendBackendAddressOpened`, and `Xynolog.ServiceTexts` a
+  function for the checksum a media token states,
+  `gatewayMediaTokenClaimsChecksum`.
 - `Mark.delegate` and `Yield.delegate` are told how their job goes, and ask for
   its status on no timer (protocol#309). They read `job:announce` beside the
   frames a worker sends, so a job's end is learned though the frame that said it
@@ -373,27 +394,6 @@ the coming release's, and gathers its changes as they land.
   the `jobSilenceMs` of `ClientTiming` (protocol#309). `Mark.delegate` and
   `Yield.delegate` give a job's end when it comes, and `Xynolog.State.Jobs` each
   change of every job.
-- **Breaking:** the address a media player, an `<img>` or a download link is
-  given opens one file of a resource (protocol#314). `Auth.mediaUrl` takes the
-  place of `Auth.mediaToken`: it takes the resource and the checksum of the
-  file, and gives a `MediaUrl`, whose `mediaUrlUrl` is the whole address, under
-  the client's base URL, where `Auth.mediaToken` gave a token to make one of. It
-  is good for as long as `mediaUrlExpiresInSeconds` says, counted from when it
-  was asked for, and each call asks for a new one. `AuthNamespaceMediaUrl` takes
-  the place of `AuthNamespaceMediaToken`, and a `GatewayOperations` has a
-  `getMediaUrl` where it had a `getMediaToken`. `MediaTokenRequest` gains its
-  `mediaTokenRequestChecksum`, `MediaTokenResponse` its
-  `mediaTokenResponseExpiresInSeconds`, and `GatewayMediaTokenClaims` its
-  `gatewayMediaTokenClaimsChecksum`, a `GatewayMediaTokenClaimsChecksum`, whose
-  text `gatewayMediaTokenClaimsChecksumText` gives, so a record of any of them
-  built whole states it. It needs a gateway of the same Protocol: an answer that
-  does not say how long its token is good for is refused.
-- **Breaking:** the sdk conformance driver takes `media-url`, with a `resource`
-  and a `checksum`, in place of `media-token`, for Protocol's
-  `sdk/wire/media-url` (protocol#314). `ConformanceStepBackendBackend` gains
-  `ConformanceStepBackendBackendAddressOpened`, and `Xynolog.ServiceTexts` a
-  function for the checksum a media token states,
-  `gatewayMediaTokenClaimsChecksum`.
 
 ### Fixed
 

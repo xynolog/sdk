@@ -404,29 +404,6 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential.
-- `Client.Mark.delegate` and `Client.Yield.delegate` are told how their job
-  goes, and ask for its status on no timer (protocol#309). They read
-  `job:announce` beside the frames a worker sends, so a job's end is learned
-  though the frame that said it was lost. They ask for the status only where
-  they may have missed something: the stream opened again after a drop, a frame
-  was refused, or the queue let go of the job. An ask that failed and may yet be
-  answered is made again after `job_ask_again_ms`.
-- **Breaking:** the stall deadline of `Client.Yield.delegate` runs only while
-  the job does (protocol#309). A generation that waits for a worker, the first
-  time or to be tried again, is not given up on however long it waits, where one
-  that waited past its deadline was cancelled.
-- **Breaking:** the `job_status_poll_ms` of a `Client_timing.client` is
-  `job_ask_again_ms`, and how long `State_units.Jobs` waits to list again after
-  a failure that may pass, as before (protocol#309).
-
-### Removed
-
-- **Breaking:** `Client.Job.poll_until_complete`, `Records.Job_poll_options`,
-  `Models.job_poll_options`, `Client_timing.job_poll_ms`,
-  `Client_timing.job_poll_timeout_ms` and the `job_silence_ms` of a
-  `Client_timing.client` (protocol#309). `Client.Mark.delegate` and
-  `Client.Yield.delegate` give a job's end when it comes, and `State_units.Jobs`
-  each change of every job.
 - **Breaking:** the address an image, a media player or a download link is given
   opens one file of a resource (protocol#314). `Client.Auth.media_url` takes the
   place of `Client.Auth.media_token`, which gave a token to make an address of:
@@ -466,6 +443,29 @@ the coming release's, and gathers its changes as they land.
   resource, or no representation. `Request_outcome.unreadable` takes that
   `?fault`, and `Http_wire.unreadable` makes the same failure as the
   transport's.
+- `Client.Mark.delegate` and `Client.Yield.delegate` are told how their job
+  goes, and ask for its status on no timer (protocol#309). They read
+  `job:announce` beside the frames a worker sends, so a job's end is learned
+  though the frame that said it was lost. They ask for the status only where
+  they may have missed something: the stream opened again after a drop, a frame
+  was refused, or the queue let go of the job. An ask that failed and may yet be
+  answered is made again after `job_ask_again_ms`.
+- **Breaking:** the stall deadline of `Client.Yield.delegate` runs only while
+  the job does (protocol#309). A generation that waits for a worker, the first
+  time or to be tried again, is not given up on however long it waits, where one
+  that waited past its deadline was cancelled.
+- **Breaking:** the `job_status_poll_ms` of a `Client_timing.client` is
+  `job_ask_again_ms`, and how long `State_units.Jobs` waits to list again after
+  a failure that may pass, as before (protocol#309).
+
+### Removed
+
+- **Breaking:** `Client.Job.poll_until_complete`, `Records.Job_poll_options`,
+  `Models.job_poll_options`, `Client_timing.job_poll_ms`,
+  `Client_timing.job_poll_timeout_ms` and the `job_silence_ms` of a
+  `Client_timing.client` (protocol#309). `Client.Mark.delegate` and
+  `Client.Yield.delegate` give a job's end when it comes, and `State_units.Jobs`
+  each change of every job.
 
 ### Fixed
 
