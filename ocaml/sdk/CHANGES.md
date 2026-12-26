@@ -335,6 +335,11 @@ the coming release's, and gathers its changes as they land.
   `archivist_messages_refusals_storage_uri_taken`,
   `archivist_messages_http_upload_place_empty` and
   `archivist_messages_http_representation_place_empty`.
+- **Breaking:** `Wire_stream.Invalid_frame` and `Wire_stream.Unknown_channel`
+  state the event's `id`, as `Wire_stream.Frame` does.
+- A listener that waits no longer keeps the stream from being read. What comes
+  meanwhile is kept in memory, and given to the listeners in order once it
+  returns.
 
 ### Fixed
 
@@ -344,6 +349,15 @@ the coming release's, and gathers its changes as they land.
 - A client whose stream drops while a replacement for it is opening reads its
   views again, however soon the replacement opens. When it opened at once, the
   drop went unseen, and what was said during it was missed.
+- Every listener is given each event, though one of them waits while the client
+  replaces its stream, as it does when it takes up a resource's scope. Closing
+  the old stream cancelled the listener that waited, and those after it were
+  never given the event.
+- `Bus.answer`, called from a listener, sends its answer whole though the client
+  replaces its stream meanwhile. The old stream's end cut it off, and nobody was
+  answered.
+- A refused frame that both streams carry is given to the listeners once, and
+  one that names no channel is reported once. Each was given twice.
 
 ## 0.8.4
 

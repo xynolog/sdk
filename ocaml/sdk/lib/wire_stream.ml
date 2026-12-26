@@ -17,11 +17,16 @@ type frame =
 
 type refusal =
   | Invalid_frame of {
+      id : string option;
       route : route option;
       payload : Yojson.Safe.t option;
       fault : Models.decode_error;
     }
-  | Unknown_channel of { route : route; payload : Yojson.Safe.t }
+  | Unknown_channel of {
+      id : string option;
+      route : route;
+      payload : Yojson.Safe.t;
+    }
 
 let channels =
   List.to_seq Bus_registry.channels
@@ -110,7 +115,7 @@ let decode id source =
   match read_frame source with
   | Error fault ->
       let route, payload = recover source in
-      Error (Invalid_frame { route; payload; fault })
+      Error (Invalid_frame { id; route; payload; fault })
   | Ok model -> (
       let fields = Records.Bus_frame.of_model model in
       let route =
@@ -129,6 +134,7 @@ let decode id source =
           Error
             (Invalid_frame
                {
+                 id;
                  route = Some route;
                  payload = None;
                  fault =
@@ -138,7 +144,7 @@ let decode id source =
       | None -> (
           let source = safe (`Assoc fields.payload) in
           match Hashtbl.find_opt channels route.channel with
-          | None -> Error (Unknown_channel { route; payload = source })
+          | None -> Error (Unknown_channel { id; route; payload = source })
           | Some (Bus_registry.Channel channel) ->
               let raw, trace = take_trace fields.payload in
               let payload =
@@ -236,12 +242,12 @@ let normalized = function
   | Ok (Frame { route; source; payload = Error fault; _ }) ->
       Error (Refused (payload_refused route source fault))
   | Ok frame -> Ok frame
-  | Error (Invalid_frame { route; payload; fault }) -> (
+  | Error (Invalid_frame { route; payload; fault; _ }) -> (
       let fault = Refusals.fault_of fault in
       match route with
       | None -> Error (Not_a_frame fault)
       | Some route -> Error (refused route payload fault.member fault.reason))
-  | Error (Unknown_channel { route; payload }) ->
+  | Error (Unknown_channel { route; payload; _ }) ->
       Error
         (refused route (Some payload) Gateway_http.Bus_frame.channel Malformed)
 

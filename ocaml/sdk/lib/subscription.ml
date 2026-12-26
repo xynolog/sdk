@@ -65,6 +65,13 @@ type request_error =
   | Unsubscribed
   | Frame_refusal of Records.Frame_refusal.t
 
+(* An event as a stream's reader took it, and whether a handoff had retired
+   the stream by then. *)
+type received = {
+  event : (Wire_stream.frame, Wire_stream.refusal) result;
+  lingering : bool;
+}
+
 type t = {
   clock : Clock.t;
   timing : Client_timing.transport;
@@ -76,6 +83,7 @@ type t = {
   mutable scopes_changed : unit Promise.t * unit Promise.u;
   connect : sw:Switch.t -> snapshot -> (Eio.Buf_read.t, open_error) result;
   on_event : (Wire_stream.frame, Wire_stream.refusal) result -> unit;
+  received : received Eio.Stream.t;
   positions : (string, string) Hashtbl.t;
   seen : (string, unit) Hashtbl.t;
   recent : string Queue.t;
@@ -209,6 +217,13 @@ let hold_scope t scope =
     if t.state <> Enums.Connection_state.Closed && changed held remaining then
       schedule_scope_change t ~addition:false
 
+let id = function
+  | Ok (Wire_stream.Frame { id; _ })
+  | Error
+      ( Wire_stream.Invalid_frame { id; _ }
+      | Wire_stream.Unknown_channel { id; _ } ) ->
+      id
+
 let route = function
   | Ok (Wire_stream.Frame { route; _ }) -> Some route
   | Error (Wire_stream.Invalid_frame { route; _ }) -> route
@@ -240,8 +255,10 @@ let advance_position t scope id =
           previous
       then Hashtbl.replace t.positions key id
 
-let first_delivery t = function
-  | Ok (Wire_stream.Frame { id = Some id; _ }) ->
+let first_delivery t event =
+  match id event with
+  | None -> true
+  | Some id ->
       if Hashtbl.mem t.seen id then false
       else (
         Hashtbl.add t.seen id ();
@@ -249,7 +266,6 @@ let first_delivery t = function
         if Queue.length t.recent > t.timing.seen_event_ids_count then
           Hashtbl.remove t.seen (Queue.take t.recent);
         true)
-  | _ -> true
 
 (* After the handlers: a save that runs while one of them yields cannot write
    a place ahead of the refetch its event starts. *)
@@ -263,9 +279,9 @@ let note_position t = function
 
 (* Each frame is received in its bus.recv span, in the trace it was sent
    under, and one that carried none in the trace its recv span begins. Its bus
-   log line is written in the trace it is delivered in, and, when [retired]
-   delivered it, followed by its LINGER line. *)
-let dispatch t ~retired event =
+   log line is written in the trace it is delivered in, and, when it is
+   [lingering], followed by its LINGER line. *)
+let dispatch t { event; lingering } =
   if first_delivery t event then
     let deliver event =
       (match Option.bind (route event) (fun route -> route.correlation_id) with
@@ -306,8 +322,7 @@ let dispatch t ~retired event =
                            Bus_log.trace_id trace.traceparent))
                     (Yojson.Safe.from_string (Bus_registry.encode payload));
                   (* What closing a retired stream at once would have lost. *)
-                  if Promise.is_resolved retired then
-                    Bus_log.write_linger ~channel:route.channel
+                  if lingering then Bus_log.write_linger ~channel:route.channel
               | _ -> ());
               deliver event)
         in
@@ -323,6 +338,16 @@ let dispatch t ~retired event =
         | trace -> received trace event)
     | _ -> deliver event
 
+(* One fiber delivers what every stream carried, in the order it was read. No
+   stream's end cuts a handler off, and a stream is read on while one waits, so
+   what a retired stream carried until it is closed is not lost with it. *)
+let rec deliver_received t =
+  let received = Eio.Stream.take t.received in
+  if Promise.is_resolved t.closing then `Stop_daemon
+  else (
+    dispatch t received;
+    deliver_received t)
+
 let read_stream t ~retired input =
   let rec loop () =
     if Promise.is_resolved t.closing then ()
@@ -331,7 +356,8 @@ let read_stream t ~retired input =
       | exception Eio.Io _ -> ()
       | None -> ()
       | Some event ->
-          dispatch t ~retired event;
+          Eio.Stream.add t.received
+            { event; lingering = Promise.is_resolved retired };
           loop ()
   in
   loop ()
@@ -414,6 +440,7 @@ let rec await_scope_change t =
 
 let run t =
   Switch.run @@ fun lifetime ->
+  Fiber.fork_daemon ~sw:lifetime (fun () -> deliver_received t);
   let recovered = ref None in
   let end_outage () =
     Option.iter (fun wake -> Promise.resolve wake ()) !recovered;
@@ -535,6 +562,7 @@ let start ~timing ?telemetry ~sw ~clock ~client_id ~global ~scopes ~connect
       scopes_changed = Promise.create ();
       connect;
       on_event;
+      received = Eio.Stream.create max_int;
       positions = Hashtbl.create 8;
       seen = Hashtbl.create timing.seen_event_ids_count;
       recent = Queue.create ();

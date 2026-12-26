@@ -56,7 +56,12 @@ module type S = sig
     unit ->
     t
   (** The opener returns a subscription response body owned by its switch. A
-      retryable refusal or connection error is reported as [Retry]. *)
+      retryable refusal or connection error is reported as [Retry].
+
+      [on_event] is given each event once, one after another, in the order they
+      were read. One that waits holds up those behind it, which are kept in
+      memory until it returns, whichever stream carried them. Closing the
+      subscription cancels it. *)
 
   val hold_scope : t -> scope -> unit -> unit
   (** Hold the listed channels on a resource. The returned function releases

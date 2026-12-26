@@ -205,3 +205,7 @@ val gateway :
 
 val on_frame :
   t -> ((Wire_stream.frame, Wire_stream.refusal) result -> unit) -> unsubscribe
+(** Registers a listener for every event of the stream, the refused among them,
+    each given once. Listeners are called one after another, so one that waits
+    holds up the others and every later event, until it returns or the client is
+    closed, which cancels it. *)

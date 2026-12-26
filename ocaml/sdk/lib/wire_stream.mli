@@ -27,11 +27,16 @@ type frame =
     frame's own, and its refusal carries no payload. *)
 type refusal =
   | Invalid_frame of {
+      id : string option;
       route : route option;
       payload : Yojson.Safe.t option;
       fault : Models.decode_error;
     }
-  | Unknown_channel of { route : route; payload : Yojson.Safe.t }
+  | Unknown_channel of {
+      id : string option;
+      route : route;
+      payload : Yojson.Safe.t;
+    }
 
 val read : Eio.Buf_read.t -> (frame, refusal) result option
 (** Read the next bus event. A refused event is consumed, so the same reader can

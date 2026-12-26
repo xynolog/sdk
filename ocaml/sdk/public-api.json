@@ -143,7 +143,7 @@
     "lib/client.ml": "19643baf290e8cf712f734c5f4204cacd61c46ccde29d1f82e8c0bb539c8d5ed",
     "lib/client.mli": "d92e6e6ee18c41d9935ae4cad1a13ddfe36d221c29b1da6512a8f0a77bf28146",
     "lib/client_core.ml": "cab5c75564ec58b22aa4b5f494438d1152a9d34ba074657f5b4c1245a2d3e3b3",
-    "lib/client_core.mli": "2c3beaacf20f843467cac11154fb3a0cd346df6978a9d5b88ede3a7b431544f8",
+    "lib/client_core.mli": "84aab9765ce957bc40cd128ba89cee7611c17cb40924a187f51517e635e82c76",
     "lib/client_query.ml": "a29134e1677ab613746fb36edcf090bceeefb2463a10529efc90c5ce44d941ff",
     "lib/client_record.ml": "35fade505a0020f728ebe972f9297f753056dabedca2421f316864f79cfcbdcd",
     "lib/client_timing.ml": "49180d4e69319f9e12e7be1f4736f876f2a2babd3fb47826a7a2dbe7706e61db",
@@ -301,9 +301,9 @@
     "lib/store_policy.ml": "c7221eaad562a96c2aeed8be431554b75fee2ef1d37e64fa186ec534ecc5b3d8",
     "lib/strict_json.ml": "564f70d90956f29d285dfe929e4c6cdfcf02eb6571944730036337c3ad0a55de",
     "lib/strict_json.mli": "a50ccda2263db02cbb7fdf002155f0ae373d33eb4153f7dbf7102f3f4fcb4a92",
-    "lib/subscription.ml": "f5f24313412571fc28c273f781e74ea186d504889fea9bc28af6597eb8d6a101",
+    "lib/subscription.ml": "b8522f0a54b216f6bffe01224adcff3ce553392852735c404a5d71b865fa3556",
     "lib/subscription.mli": "6b1115059b3541393ca1ba133e3a491f1247a9696a03f5e020a9214deded2e4c",
-    "lib/subscription_intf.ml": "99532bce85666f199b4bf5e6ebc35d1d2638dc47121576281812a9dc5d964b85",
+    "lib/subscription_intf.ml": "b97b9bd08da1488a44de98da9c2e9ab6fa7e26546e6f3f1ffa26809cb713b5e8",
     "lib/system.ml": "2f16fcfcfd61896b7cc514d518af2c79ceeeb9e1f24be300d71f05bd2ac4deb0",
     "lib/table_codec.ml": "abe46116cdc8318a4227104abfd555a217d90120780292ee7e4f974963ecbc0d",
     "lib/telemetry.ml": "34a37e065b0e01d85e631334204d4f6df3432544a3909227ee3e9722841c6e61",
@@ -323,8 +323,8 @@
     "lib/upload.mli": "f5cea79936ef97a12e2c64349af41746fe09816616e13f8709f3f72f163a838f",
     "lib/weaver_folded.ml": "5014e9493b1694a4ec6309a467b9e2247417b620a44db11476998c882c1ef5d3",
     "lib/weaver_messages.ml": "ec565cabb35d1c94f556f53d7adad47e4e986ef49a58cb6082ad483b56989b13",
-    "lib/wire_stream.ml": "388e6d20998f9e514d35d75b16ce8a1c855e1cadf0b26f06e1e5546dd3e3fd7b",
-    "lib/wire_stream.mli": "3aeb20d06d8fd9234f6822c234fa2f6e27c0d33769faebc41c94e233ed96fb03",
+    "lib/wire_stream.ml": "06a46cd504fec202db2b7d4d51e8946ec7d13381f99f73e2dd73a9e9c0e44305",
+    "lib/wire_stream.mli": "4d700a330c211d586fe30a5c0664d42801619cf4ddad96f20e57e99107ffe03a",
     "lib/worker.ml": "1b4bb7efe0672c58eb36f0453d0d832e08143c59813f2d673fdb915a26219c46",
     "lib/worker.mli": "940b1279a23de2cbd73d61d76cfb253355df7450a331c26a71d806f3ae653a51",
     "lib/worker_answer_formats.ml": "713d5e6500ce02845631a23dd01bc07b6917ca82aa94da798c42425cc9bcdde8",
@@ -38056,7 +38056,7 @@
     {
       "kind": "type",
       "path": "Xynolog.Wire_stream.refusal",
-      "declaration": "type refusal =\n    Invalid_frame of { route : route option; payload : Yojson.Safe.t option;\n      fault : Xynolog__.Models.decode_error;\n    }\n  | Unknown_channel of { route : route; payload : Yojson.Safe.t; }",
+      "declaration": "type refusal =\n    Invalid_frame of { id : string option; route : route option;\n      payload : Yojson.Safe.t option; fault : Xynolog__.Models.decode_error;\n    }\n  | Unknown_channel of { id : string option; route : route;\n      payload : Yojson.Safe.t;\n    }",
       "representation": "variant",
       "constructors": [
         "Invalid_frame",
@@ -38066,6 +38066,7 @@
         {
           "name": "Invalid_frame",
           "fields": [
+            "id",
             "route",
             "payload",
             "fault"
@@ -38075,6 +38076,7 @@
         {
           "name": "Unknown_channel",
           "fields": [
+            "id",
             "route",
             "payload"
           ],
