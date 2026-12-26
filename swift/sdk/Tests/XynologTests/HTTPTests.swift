@@ -1975,12 +1975,14 @@ extension InstalledTelemetry {
       try await client.conversation.callTools(
         conversationId: ConversationId("c-1"), runId: RunId("run-1"), calls: calls)
     }
-    let correlation = try await withinTestDeadline {
-      while true {
-        if let id = await transport.pendingIDForTest() { return id }
-        try await Task.sleep(for: .milliseconds(5))
-      }
+    // The gateway answers a request it has read. A reply that comes before then ends the test with
+    // the emit still on its way, and disposing the client gives it up.
+    let sent = try await withinTestDeadline {
+      for await bodies in log.bodies { if let body = bodies.first { return body } }
+      throw ShapeFailure.shape("The gateway was sent no request")
     }
+    let correlation = try #require(
+      try readJSON(BusEmitRequest.self, from: Data(sent.utf8)).correlationId)
     try await transport.deliverForTest(
       BusFrame(
         channel: Operations.conversationCallTools.result.name, correlationId: correlation,
