@@ -1083,7 +1083,11 @@ let writers =
                Bus.Registry.Envelope { component = "A" };
                Void;
                Stored_event
-                 { payload = "P"; enriched = false; stream = Resource };
+                 {
+                   payload = "P";
+                   enriched = false;
+                   stream = { kind = Resource; named_by = Some "/resourceId" };
+                 };
                Schema { component = "Missing" };
              ]));
   ]

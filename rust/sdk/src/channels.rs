@@ -1,6 +1,11 @@
 //! The bus's channels as a client meets them, generated from the registry
 //! (protocol/specs/src/bus/registry.json).
 //!
+//! - The facts of each channel, by its name (`CHANNEL_FACTS`, `facts`): what
+//!   its payload is and is validated against, its kind, audience and effect,
+//!   whether it never crosses the wire, who may emit it and whether they may
+//!   say what they did it with, how it is delivered, and the stamps its payload
+//!   declares.
 //! - Which channels a client hears globally, and which a resource's scope
 //!   carries. The two are disjoint: a channel in both would reach a client
 //!   twice, under two ids.
@@ -17,8 +22,8 @@
 //!   (`Request`), and a channel that carries an event of the record names the
 //!   type of the event's own payload (`Recorded`), and gives it out of a
 //!   stored event of its own type and of no other.
-//! - How each channel is delivered, as a trait of its type: `Scoped` for one a
-//!   resource's scope carries, `Unscoped` for every other. A read of a scoped
+//! - Whether a resource's scope carries each channel, as a trait of its type:
+//!   `Scoped` for one it does, `Unscoped` for every other. A read of a scoped
 //!   channel names its resource, and one that names none does not compile.
 
 use crate::required::{Held, read_as};
@@ -29,10 +34,6 @@ use serde::{Deserialize, Serialize};
 pub trait Channel: 'static {
     /// The channel's name on the wire.
     const NAME: &'static str;
-    /// The stamps a gateway puts on a payload (`_userId`, `_roles`) that this
-    /// channel's payload type declares, and so reads. Any other is the bus's,
-    /// not the payload's, and is left out of what is decoded.
-    const STAMPS: &'static [&'static str];
     /// The type of its payload.
     type Payload: Serialize + DeserializeOwned + Send + 'static;
 }
@@ -94,6 +95,14 @@ pub struct Response<T> {
 pub struct Empty {}
 
 include!("generated/channels.rs");
+
+/// The facts of the channel named `channel`, as the registry states them.
+pub fn facts(channel: &str) -> Option<&'static ChannelFacts> {
+    CHANNEL_FACTS
+        .iter()
+        .find(|(name, _)| *name == channel)
+        .map(|(_, facts)| facts)
+}
 
 #[cfg(test)]
 mod corpus_payloads;

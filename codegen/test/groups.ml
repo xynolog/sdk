@@ -615,7 +615,7 @@ module Census = struct
           event;
           payload;
           enriched;
-          stream;
+          stream = { kind; named_by };
           validate;
           docs;
           schema_docs;
@@ -626,7 +626,7 @@ module Census = struct
              {
                payload;
                enriched = Option.is_some enriched;
-               stream = stream.kind;
+               stream = { kind; named_by };
              })
           validate docs schema_docs
     | Void { channel; validate; docs; schema_docs } ->
@@ -671,12 +671,12 @@ module Census = struct
       (* One member, which the record's may_emit carries: Protocol's May_emit
          derives it of these, the operations and the in-process channels. *)
       instrument = { doc = _; field = _; takes; takes_none };
-      (* field is one name, of no channel, which each payload's own schema
-         has; and why a channel takes none is its reader's, of no channel's
-         payload. *)
-      trace = _;
+      (* Whether a channel takes one is all the record holds. field is one
+         name, of no channel, which each payload's own schema has, and why a
+         channel takes none is prose for the registry's reader. *)
+      trace = { meaning = _; field = _ };
       (* One member of every frame a relay carries, of no channel. *)
-      stamps = _;
+      stamps = { meaning = _; emitter = _; roles = _ };
     (* One pair of member names the gateway writes on every emit, of no
          channel; the stamps a channel's payload declares are the record's,
          derived of its component schema. *)
@@ -730,10 +730,15 @@ module Census = struct
              result;
              failure;
              answered_by = _;
-             docs = _ (* Each is the operation's, of none of its channels. *);
+             docs =
+               { lead = _; trailing = _ }
+               (* Each is the operation's, of none of its channels. *);
            } ->
-        (* A channel's part in an operation is what its delivery is derived
-           of: a request passes, and its replies are correlated. *)
+        (* A channel's part in an operation, its request, its result or its
+           failure, is the operation's to say, in each SDK's table of
+           operations, and is no fact of the record. Delivery does not give
+           it: a result and a failure are both correlated. It is derived of
+           it, and is held to it here. *)
         holds (request ^ ": delivery")
           ((bus.channel request).delivery = Some B.Passing);
         List.iter
@@ -757,9 +762,35 @@ end
 
 (* A registry that holds every shape of channel, every place on each axis and
    each way mayEmit decides who may emit, an operation a worker answers among
-   them, beside the base's operation, event and in-process channel. *)
+   them, beside the base's operation, event and in-process channel. Of what a
+   shape may state or not, it holds one channel that does and one that does
+   not: a stored event carried enriched, whose stream a member of it names, and
+   one that is neither, and a schema that nothing is validated against. *)
 let every =
-  let schema_docs = docs in
+  let docs : R.docs =
+    {
+      lead =
+        [
+          String;
+          Section { section = "Of the listing" };
+          Comment { comment = [ String "Of the lines after it." ] };
+          Doc
+            {
+              doc =
+                [
+                  String "Of the channel itself.";
+                  Object { items = [ "One thing."; "Another." ] };
+                ];
+            };
+        ];
+      trailing = "Of the event.";
+    }
+  and schema_docs : R.docs =
+    {
+      lead = [ Doc { doc = [ String "Of the channel's schema." ] } ];
+      trailing = "Of the schema.";
+    }
+  in
   base
   |> operations (fun os ->
       os
@@ -797,6 +828,25 @@ let every =
               docs;
               schema_docs;
             };
+          Stored_event
+            {
+              channel = "demo:noted";
+              event = "demo:noted";
+              payload = "DemoPayload";
+              enriched = None;
+              stream = { kind = Vocabulary; named_by = None };
+              validate = None;
+              docs;
+              schema_docs;
+            };
+          Schema
+            {
+              channel = "demo:told";
+              schema = "DemoEvent";
+              validate = None;
+              docs;
+              schema_docs;
+            };
           Void
             { channel = "demo:signalled"; validate = None; docs; schema_docs };
           Empty { channel = "demo:emptied"; validate = None; docs; schema_docs };
@@ -809,6 +859,8 @@ let every =
           "demo:work-failed";
           "demo:directed";
           "demo:recorded";
+          "demo:noted";
+          "demo:told";
           "demo:signalled";
           "demo:emptied";
         ])
@@ -820,13 +872,16 @@ let every =
       {
         r.kind with
         command = [ "demo:directed" ];
-        event = r.kind.event @ [ "demo:recorded"; "demo:emptied" ];
+        event =
+          r.kind.event
+          @ [ "demo:recorded"; "demo:noted"; "demo:told"; "demo:emptied" ];
       };
     audience =
       {
         r.audience with
+        everyone = r.audience.everyone @ [ "demo:noted" ];
         scoped = [ "demo:recorded" ];
-        declared = [ "demo:directed"; "demo:emptied" ];
+        declared = [ "demo:directed"; "demo:told"; "demo:emptied" ];
       };
     effect_ =
       { r.effect_ with reads = [ "demo:work-requested"; "demo:directed" ] };
@@ -847,7 +902,7 @@ let every =
                 ];
             };
           ];
-        nobody = [ "demo:emptied" ];
+        nobody = [ "demo:noted"; "demo:told"; "demo:emptied" ];
       };
     instrument =
       {
@@ -874,10 +929,89 @@ let every_derived () =
   | Ok bus -> bus
   | Error errors -> Alcotest.fail (String.concat "\n" errors)
 
+(* Each value a channel of the pinned registry has on an axis is in the axis's
+   list (Bus.Fact_words), which a writer declares a language's values from: the
+   list can miss one that the axis has words for, and the compiler does not
+   say so. *)
+let each_value_is_listed (bus : Bus.Registry.t) =
+  let module B = Bus.Registry in
+  let module W = Bus.Fact_words in
+  let listed what (axis : _ W.axis) value =
+    List.iter
+      (fun (c : B.channel) ->
+        Option.iter
+          (fun value ->
+            if not (List.mem value axis.values) then
+              Alcotest.failf "%s: %s: %s is not listed" c.name what
+                (axis.in_words value).wire)
+          (value c))
+      bus.channels
+  in
+  listed "stream" W.stream_kind (fun c ->
+      Option.map
+        (fun (event : B.stored_event) -> event.stream.kind)
+        (B.recorded_event c));
+  listed "kind" W.kind (fun c -> c.kind);
+  listed "audience" W.audience (fun c -> c.audience);
+  listed "effect" W.effect_ (fun c -> c.effect_);
+  listed "delivery" W.delivery (fun c -> c.delivery)
+
+let pinned () =
+  match
+    Result.bind Pinned.protocol (fun { Protocol.spec; _ } ->
+        Bus.Registry.of_spec spec)
+  with
+  | Ok bus -> bus
+  | Error errors ->
+      Alcotest.fail
+        (String.concat "\n" (List.map Decode.error_to_string errors))
+
 let census =
   [
     case "the record carries every member of the registry's model" (fun () ->
         Census.registry (every_derived ()));
+    case "the record carries every member of the pinned registry" (fun () ->
+        Census.registry (pinned ()));
+    case "every value a channel has is in its axis's list" (fun () ->
+        each_value_is_listed (pinned ()));
+    case "the channel the facts' words name is the registry's" (fun () ->
+        let named = Bus.Fact_words.resume_gap in
+        Alcotest.(check (list string))
+          "named" [ named ]
+          (List.filter_map
+             (fun (c : Bus.Registry.channel) ->
+               if c.name = named then Some c.name else None)
+             (pinned ()).channels));
+    case "Rust's type of a channel says what the registry says of it" (fun () ->
+        let text =
+          match Bus.Rust.channels (every_derived ()) with
+          | Ok { Output.text; _ } -> text
+          | Error _ -> Alcotest.fail "Rust refuses the registry"
+        in
+        let before_type =
+          let lines = String.split_on_char '\n' text in
+          let rec until above = function
+            | "pub struct DemoRecorded;" :: _ -> above
+            | line :: rest when String.starts_with ~prefix:"///" line ->
+                until (line :: above) rest
+            | _ :: rest -> until [] rest
+            | [] -> Alcotest.fail "no type is DemoRecorded"
+          in
+          List.rev (until [] lines)
+        in
+        Alcotest.(check (list string))
+          "its doc"
+          [
+            "/// `demo:recorded`";
+            "///";
+            "/// Of the channel itself.";
+            "///";
+            "/// - One thing.";
+            "/// - Another.";
+            "///";
+            "/// Of the channel's schema.";
+          ]
+          before_type);
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list (pair string (option string))))
@@ -893,6 +1027,8 @@ let census =
             ("demo:work-failed", Some "correlated");
             ("demo:directed", Some "passing");
             ("demo:recorded", Some "positioned");
+            ("demo:noted", Some "passing");
+            ("demo:told", Some "passing");
             ("demo:signalled", None);
             ("demo:emptied", Some "passing");
           ]
@@ -921,6 +1057,8 @@ let census =
             ("demo:work-failed", "role xynolog-worker");
             ("demo:directed", "anyone");
             ("demo:recorded", "role xynolog-worker");
+            ("demo:noted", "nobody");
+            ("demo:told", "nobody");
             ("demo:signalled", "nobody");
             ("demo:emptied", "nobody");
           ]

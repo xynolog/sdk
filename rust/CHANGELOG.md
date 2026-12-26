@@ -159,6 +159,21 @@ the coming release's, and gathers its changes as they land.
   `seed_conversation_run` stored them.
 - The sdk conformance drivers take `put-message`, `put-given-text`,
   `conversation` and `conversation-run`, and observe the three queries.
+- `channels::CHANNEL_FACTS`: every channel, by its name and in the order of the
+  bus registry's event map, with its `channels::ChannelFacts`. A channel's
+  facts are what its payload is (`shape`, a `ChannelShape`), the schema a
+  payload emitted on it is validated against (`validate`), its `kind`,
+  `audience` and `effect`, whether it never crosses the wire (`in_process`),
+  who may emit it (`may_emit`), whether its emitter may say what they did it
+  with (`instrument`), how it is delivered (`delivery`), and the stamps its
+  payload's schema declares (`stamps`). An event of the record's `shape` gives
+  its `RecordStream`: what the stream it is in is of (`kind`, a
+  `RecordStreamKind`), and the member of the event that says which one
+  (`named_by`). `ChannelKind`, `ChannelAudience` and `ChannelEffect` are the
+  words the others take.
+- `channels::facts` gives the facts of the channel a name is of, or none.
+- Where the bus registry says something of a channel itself, its type in
+  `channels` says it too: `MarkCommit`, `WeaveApplied` and `BusResumeGap`.
 
 ### Changed
 
@@ -313,9 +328,9 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** an agent does not say what it is called (protocol#289): its
   issuer does, in the `name` claim of its token, by which readers name it, as
   they name a person. Nobody may emit `principal:profile`, `session:joined` or
-  `session:left`: their `may_emit` is `channels::MayEmit::Nobody`,
-  `channels::CHANNEL_SCHEMAS` names no schema for them, and the gateway refuses
-  an emit of one. A worker's account needs the role `xynolog-worker` alone.
+  `session:left`: their `may_emit` is `channels::MayEmit::Nobody`, their
+  `validate` is `None`, and the gateway refuses an emit of one. A worker's
+  account needs the role `xynolog-worker` alone.
 - **Breaking:** each call that takes an `instrument` states it, `None` for none,
   and what implements `prelude::FrameNamespace`, `prelude::MarkNamespace` or
   `prelude::BindNamespace` takes it too. A struct literal of a type that has
@@ -399,6 +414,20 @@ the coming release's, and gathers its changes as they land.
   path names it, so it carries none and is sent again as any other; a text a
   model is given carries none, and the client does not send it again but with a
   renewed credential.
+- **Breaking:** `channels::CHANNEL_FACTS` takes the place of
+  `channels::CHANNEL_ATTRIBUTES` and `channels::CHANNEL_SCHEMAS`, which are
+  gone, as `ChannelAttributes` and `ChannelDirection` are. `CHANNEL_SCHEMAS`
+  gave a channel's `validate`. Of an attribute, `may_emit` and `delivery` are
+  fields of the same name and type; `writes` was `Some(true)` where `effect` is
+  `Some(ChannelEffect::Writes)`, `Some(false)` where it is
+  `Some(ChannelEffect::Reads)`, and `None` where it is `None`; `recorded` was a
+  `shape` of `ChannelShape::StoredEvent`; and `direction` was outbound for a
+  channel with an `effect`, in-process for one that is `in_process`, and
+  inbound for every other.
+- **Breaking:** `channels::Channel` has no `STAMPS`. The stamps a channel's
+  payload declares are its facts' `stamps`.
+- `channels::BRIDGED_CHANNELS` and `channels::RESOURCE_SCOPED_CHANNELS` name the
+  channels they did, in the order of the bus registry's event map.
 
 ### Fixed
 

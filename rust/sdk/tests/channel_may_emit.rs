@@ -1,5 +1,5 @@
 //! Who may emit each channel through the gateway's `POST /bus/emit`, against
-//! protocol/specs/src/bus/registry.json's `mayEmit`: each channel's attributes
+//! protocol/specs/src/bus/registry.json's `mayEmit`: each channel's facts
 //! say the member of `mayEmit` that names it; for an operation's result and
 //! failure that no role lists, the role `mayEmit.replies` names; and for an
 //! in-process channel, nobody (protocol/contract/RBAC.md § Who may emit a
@@ -8,19 +8,17 @@
 mod protocol;
 
 use std::collections::BTreeSet;
-use xynolog::channels::{CHANNEL_ATTRIBUTES, MayEmit};
+use xynolog::channels::{CHANNEL_FACTS, MayEmit, facts};
 use xynolog::protocol_data;
 
 fn may_emit(channel: &str) -> MayEmit {
-    CHANNEL_ATTRIBUTES
-        .iter()
-        .find(|(name, _)| *name == channel)
-        .map(|(_, attributes)| attributes.may_emit)
-        .unwrap_or_else(|| panic!("{channel} has no attributes"))
+    facts(channel)
+        .unwrap_or_else(|| panic!("{channel} has no facts"))
+        .may_emit
 }
 
 #[test]
-fn each_channels_attributes_say_who_may_emit_it_as_the_registry_does() {
+fn each_channels_facts_say_who_may_emit_it_as_the_registry_does() {
     let registry = protocol_data::bus_registry(&protocol::root()).expect("the bus registry");
     let stated = &registry.may_emit;
     let mut decided: BTreeSet<&str> = BTreeSet::new();
@@ -63,9 +61,9 @@ fn each_channels_attributes_say_who_may_emit_it_as_the_registry_does() {
         assert_eq!(may_emit(channel), MayEmit::Nobody, "{channel}");
         decided.insert(channel);
     }
-    let attributed: BTreeSet<&str> = CHANNEL_ATTRIBUTES.iter().map(|(name, _)| *name).collect();
+    let with_facts: BTreeSet<&str> = CHANNEL_FACTS.iter().map(|(name, _)| *name).collect();
     assert_eq!(
-        decided, attributed,
-        "the channels the registry decides who may emit are the channels with attributes"
+        decided, with_facts,
+        "the channels the registry decides who may emit are the channels with facts"
     );
 }

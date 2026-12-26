@@ -17,16 +17,19 @@ type carried = Component of string | Response of string | Nothing
 
 (* A channel's place on the registry's axes, each absent where the registry
    gives the channel none: an operation's channels have no kind and no
-   audience, an in-process channel neither, and only a request or a command is
-   emitted at the gateway, so only those have an effect. *)
+   audience, and an in-process channel neither. Only a request or a command
+   has an effect, as they ask the knowledge base to act: a reply and an event
+   report what has already happened, and an in-process channel never reaches
+   the gateway. *)
 type kind = Command | Event
 type audience = Everyone | Scoped | Declared
 type effect_ = Writes | Reads
 
 (* What the registry states of a stored event of the record: the component
-   schema of its payload, whether it is carried enriched, and what the stream
-   it is recorded in is of. *)
-type stored_event = { payload : string; enriched : bool; stream : R.kind }
+   schema of its payload, whether it is carried enriched, and the stream it is
+   recorded in: what the stream is of, and the member of the event that says
+   which one, where the record has more than one of the kind. *)
+type stored_event = { payload : string; enriched : bool; stream : R.stream }
 
 (* What a channel's payload is: a component schema, a [{ response }] whose
    response is one, a stored event of the record, or nothing a schema states,
@@ -55,8 +58,8 @@ type channel = {
          May_emit derives it of mayEmit, the operations' replies and the
          in-process channels. *)
   instrument : bool;
-      (* Whether what is emitted on it may say what it was done with, in the
-         member the registry's instrument.field names. *)
+      (* Whether its emitter may say what they did it with, in the member
+         the registry's instrument.field names. *)
   delivery : delivery option; (* Absent on a channel that never crosses. *)
   stamps : string list;
       (* The stamps the schema of what it carries declares: its properties
@@ -305,8 +308,7 @@ let shape : R.channels_item -> shape = function
   | Schema { schema; _ } -> Schema { component = schema }
   | Envelope { schema; _ } -> Envelope { component = schema }
   | Stored_event { payload; enriched; stream; _ } ->
-      Stored_event
-        { payload; enriched = Option.is_some enriched; stream = stream.kind }
+      Stored_event { payload; enriched = Option.is_some enriched; stream }
   | Void _ -> Void
   | Empty _ -> Empty
 
@@ -484,8 +486,8 @@ let derive ~ids ~component ~user_field (reg : R.t) =
             }
       | _, problems -> Error problems)
 
-(* The records in the order channelOrder.schemas lists the channels: the
-   order each SDK lists what the gateway validates a channel's payload
+(* The records in the order channelOrder.schemas lists the channels, for an
+   SDK that lists apart what the gateway validates each channel's payload
    against. *)
 let in_schemas_order (bus : t) =
   List.map bus.channel bus.registry.channel_order.schemas
@@ -503,6 +505,16 @@ let recorded (bus : t) =
     (fun (c : channel) ->
       Option.map (fun event -> (c.name, event)) (recorded_event c))
     bus.channels
+
+(* The sets of channels an SDK names, each by what a channel's record holds:
+   [bridged], those a full client hears on no scope, which are every
+   operation's replies and what is sent to everyone; [resource_scoped], those a
+   resource's scope carries; and [persisted], those of the record. *)
+let bridged (c : channel) =
+  c.delivery = Some Correlated || c.audience = Some Everyone
+
+let resource_scoped (c : channel) = c.audience = Some Scoped
+let persisted (c : channel) = Option.is_some (recorded_event c)
 
 (* The registry Protocol's [spec] states, and the stamp its UserId kind
    names. *)
