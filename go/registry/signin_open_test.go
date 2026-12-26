@@ -38,7 +38,17 @@ func ended[T any](watched xynolog.Watched[T]) bool {
 
 func TestWhatAHostShowsAboutASessionIsThereExactlyWhenTheSessionIs(t *testing.T) {
 	bubble(t, func(t *testing.T, w *world) {
-		browser := w.with(kbOfA()).browser()
+		w.with(kbOfA())
+		// A registry brings its session up in the background as it is made, so
+		// one that is up at once may be there already. This one's gateway takes a
+		// moment to answer: once nothing else can run, the session is built and
+		// not yet up.
+		w.factory.sessions.AnswersAfter(2 * time.Second)
+		browser := w.browser()
+		synctest.Wait()
+		if len(w.factory.sessions.Transports(kbA)) != 1 || sessionOf(browser) != "" {
+			t.Fatal("the session is not on its way")
+		}
 		if browser.ActiveSignals().Value() != nil {
 			t.Fatal("signals are shown with no session")
 		}
