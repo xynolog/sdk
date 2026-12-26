@@ -767,8 +767,30 @@ end
    not: a stored event carried enriched, whose stream a member of it names, and
    one that is neither, and a schema that nothing is validated against. *)
 let every =
-  let docs : R.docs = { lead = [ String ]; trailing = "Of the event." }
-  and schema_docs : R.docs = { lead = []; trailing = "Of the schema." } in
+  let docs : R.docs =
+    {
+      lead =
+        [
+          String;
+          Section { section = "Of the listing" };
+          Comment { comment = [ String "Of the lines after it." ] };
+          Doc
+            {
+              doc =
+                [
+                  String "Of the channel itself.";
+                  Object { items = [ "One thing."; "Another." ] };
+                ];
+            };
+        ];
+      trailing = "Of the event.";
+    }
+  and schema_docs : R.docs =
+    {
+      lead = [ Doc { doc = [ String "Of the channel's schema." ] } ];
+      trailing = "Of the schema.";
+    }
+  in
   base
   |> operations (fun os ->
       os
@@ -952,6 +974,36 @@ let census =
         Census.registry (pinned ()));
     case "every value a channel has is in its axis's list" (fun () ->
         each_value_is_listed (pinned ()));
+    case "Rust's type of a channel says what the registry says of it" (fun () ->
+        let text =
+          match Bus.Rust.channels (every_derived ()) with
+          | Ok { Output.text; _ } -> text
+          | Error _ -> Alcotest.fail "Rust refuses the registry"
+        in
+        let before_type =
+          let lines = String.split_on_char '\n' text in
+          let rec until above = function
+            | "pub struct DemoRecorded;" :: _ -> above
+            | line :: rest when String.starts_with ~prefix:"///" line ->
+                until (line :: above) rest
+            | _ :: rest -> until [] rest
+            | [] -> Alcotest.fail "no type is DemoRecorded"
+          in
+          List.rev (until [] lines)
+        in
+        Alcotest.(check (list string))
+          "its doc"
+          [
+            "/// `demo:recorded`";
+            "///";
+            "/// Of the channel itself.";
+            "///";
+            "/// - One thing.";
+            "/// - Another.";
+            "///";
+            "/// Of the channel's schema.";
+          ]
+          before_type);
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list (pair string (option string))))

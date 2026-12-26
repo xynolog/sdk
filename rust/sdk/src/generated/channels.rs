@@ -4551,6 +4551,10 @@ impl Channel for MarkCreateFailed {
 }
 impl Unscoped for MarkCreateFailed {}
 /// `mark:commit`
+///
+/// Persist a detection unit's annotations as ONE acknowledged batch. Answered only after every
+/// annotation is in the event log, so a worker can gate unit completion on durability instead of on
+/// emission — which is what makes an Archivist outage a delay rather than silent data loss.
 pub struct MarkCommit;
 impl Channel for MarkCommit {
     const NAME: &'static str = "mark:commit";
@@ -5743,6 +5747,11 @@ impl Channel for ConversationEndRunFailed {
 }
 impl Unscoped for ConversationEndRunFailed {}
 /// `weave:applied`
+///
+/// Emitted by the Weaver after applying an event (or a batch's last event) for a resource to the
+/// graph. `sequenceNumber` is the resource-stream sequence of the last applied event. Folded by the
+/// Librarian's `WeaveProgress` into a process-local applied map that its `when_applied` barrier
+/// awaits. The Weaver runs as its own process, so the signal reaches the fold over the bus.
 pub struct WeaveApplied;
 impl Channel for WeaveApplied {
     const NAME: &'static str = "weave:applied";
@@ -5827,6 +5836,11 @@ impl Channel for SettingsHoverDelayChanged {
 }
 impl Unscoped for SettingsHoverDelayChanged {}
 /// `bus:resume-gap`
+///
+/// Written by the `/bus/subscribe` handler when a scoped entry's `lastEventId` cannot be honoured —
+/// the watermark is unparseable or names another scope, the record no longer holds the events after
+/// it, or the record could not be read. The client falls back to invalidating what it caches for
+/// that scope and re-reading it.
 pub struct BusResumeGap;
 impl Channel for BusResumeGap {
     const NAME: &'static str = "bus:resume-gap";

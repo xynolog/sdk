@@ -171,6 +171,8 @@ the coming release's, and gathers its changes as they land.
   `RecordStreamKind`), and the member of the event that says which one
   (`named_by`). `ChannelKind`, `ChannelAudience` and `ChannelEffect` are the
   words the others take.
+- Where the bus registry says something of a channel itself, its type in
+  `channels` says it too: `MarkCommit`, `WeaveApplied` and `BusResumeGap`.
 
 ### Changed
 

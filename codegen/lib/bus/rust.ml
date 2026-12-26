@@ -128,6 +128,17 @@ let carried (c : Registry.channel) =
       ( R.named "Empty",
         R.Struct ([ "Shape" ], [ ("kinds", object_kind) ], Some (R.p "NONE")) )
 
+(* What the registry says of the channel itself, under its name: each [Doc] of
+   its docs, a blank line before each. *)
+let about_channel (c : Registry.channel) =
+  List.concat_map
+    (fun (block : Reg.lead_item) ->
+      match block with
+      | Doc { doc } ->
+          "" :: Text.paragraphs ~lead:"/// " ~width:100 (Registry.prose doc)
+      | String | Section _ | Comment _ -> [])
+    (c.docs.lead @ c.schema_docs.lead)
+
 let channel_items (c : Registry.channel) =
   let marker = marker c.name in
   let payload, _ = carried c in
@@ -136,7 +147,12 @@ let channel_items (c : Registry.channel) =
   in
   [
     R.Unit_struct
-      { attrs = []; doc = [ "`" ^ c.name ^ "`" ]; vis = Pub; name = marker };
+      {
+        attrs = [];
+        doc = [ String.concat "\n" (("`" ^ c.name ^ "`") :: about_channel c) ];
+        vis = Pub;
+        name = marker;
+      };
     R.Impl
       {
         generics = [];
@@ -350,9 +366,9 @@ module Facts = struct
          stamps;
          docs = _;
          schema_docs = _;
-       (* The headings and remarks that divide the registry's channels where
-            they are listed one to a line under them. No Rust file lists them
-            so. *)
+       (* A [Doc] of either is on the channel's type (about_channel). The
+            sections, the comments, the gaps and the trailing notes are of a
+            listing of the channels one to a line, and no Rust file has one. *)
        } :
         Registry.channel) =
     R.Tuple
