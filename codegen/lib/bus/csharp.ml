@@ -1,6 +1,6 @@
-(* The C# SDK's bus: each channel typed by its payload, the channels of the
-   scoped and the everyone audiences and of the record, each channel's
-   reading by name, each operation typed by its three channels and named with
+(* The C# SDK's bus: each channel typed by its payload, the facts of each by its
+   name, the channels a full client hears, those a resource's scope carries and
+   those of the record, each channel's reading by name, each operation typed by its three channels and named with
    its failure's schema, the limits operations, and what each result states
    beside its response. A channel
    that carries no component carries one the registry makes: the empty
@@ -119,77 +119,325 @@ let readings (bus : Registry.t) =
                    bus.channels));
        })
 
-(* Each event of the record, by its type, and the component schema of the
-   payload it carries. *)
-let persisted_payloads (bus : Registry.t) =
-  let text = C.T "string" in
-  property ~modifiers:[ Public; Static ]
-    (C.Generic
-       ("global::System.Collections.Generic.IReadOnlyDictionary", [ text; text ]))
-    "PersistedEventPayloads"
-    (C.New
-       {
-         type_ =
-           Some
-             (C.Generic
-                ("global::System.Collections.Generic.Dictionary", [ text; text ]));
-         args = Some [ Arg (Name "global::System.StringComparer.Ordinal") ];
-         init =
-           Some
-             (Keyed
-                (List.map
-                   (fun (event, (stored : Registry.stored_event)) ->
-                     (C.Str event, C.Str stored.payload))
-                   (Registry.recorded bus)));
-       })
+(* What C# says of each channel: every fact of its record. *)
 
-(* Each channel, by its name, and the component schema the gateway validates a
-   payload emitted on it against: null where it validates none. *)
-let channel_schemas (bus : Registry.t) =
-  let text = C.T "string" in
-  let schema = C.Nullable text in
-  property ~modifiers:[ Public; Static ]
-    (C.Generic
-       ( "global::System.Collections.Generic.IReadOnlyDictionary",
-         [ text; schema ] ))
-    "ChannelSchemas"
-    (C.New
-       {
-         type_ =
-           Some
-             (C.Generic
-                ( "global::System.Collections.Generic.Dictionary",
-                  [ text; schema ] ));
-         args = Some [ Arg (Name "global::System.StringComparer.Ordinal") ];
-         init =
-           Some
-             (Keyed
-                (List.map
-                   (fun (c : Registry.channel) ->
-                     ( C.Str c.name,
-                       match c.validate with
-                       | Some schema -> C.Str schema
-                       | None -> C.Null ))
-                   (Registry.in_schemas_order bus)));
-       })
+(* A fact that is one of a few values, as an enumeration. *)
+type 'value words = { type_ : string; axis : 'value Fact_words.axis }
+
+let words_type { type_; axis } =
+  C.Described
+    {
+      summary = axis.about;
+      params = [];
+      decl =
+        Enum
+          {
+            attributes = [];
+            modifiers = [ Public ];
+            name = type_;
+            members =
+              List.map
+                (fun value ->
+                  let { Fact_words.wire; meaning } = axis.in_words value in
+                  (Some meaning, [], Text.pascal wire))
+                axis.values;
+          };
+    }
+
+let stream_kind = { type_ = "RecordStreamKind"; axis = Fact_words.stream_kind }
+let kind = { type_ = "ChannelKind"; axis = Fact_words.kind }
+let audience = { type_ = "ChannelAudience"; axis = Fact_words.audience }
+let effect_ = { type_ = "ChannelEffect"; axis = Fact_words.effect_ }
+let delivery = { type_ = "ChannelDelivery"; axis = Fact_words.delivery }
+let text = C.T "string"
+
+(* A record of values given by place, each a name, a type and what it is. *)
+let given ?base ~doc name values =
+  C.Described
+    {
+      summary = doc;
+      params = List.map (fun (name, _, doc) -> (name, doc)) values;
+      decl =
+        Type
+          {
+            attributes = [];
+            modifiers = [ Public; Sealed ];
+            kind = Record;
+            name;
+            generics = [];
+            params =
+              (match values with
+              | [] -> None
+              | _ ->
+                  Some
+                    (List.map
+                       (fun (name, type_, _) -> { C.by = `Value; type_; name })
+                       values));
+            base;
+            body = None;
+          };
+    }
+
+(* A fact whose cases may carry a value: a record closed to any other case,
+   each case within it. *)
+let cases ~about name cases =
+  C.Described
+    {
+      summary = about;
+      params = [];
+      decl =
+        Type
+          {
+            attributes = [];
+            modifiers = [ Public; Closed ];
+            kind = Record;
+            name;
+            generics = [];
+            params = None;
+            base = None;
+            body =
+              Some
+                ( Packed,
+                  List.map
+                    (fun (case, doc, values) ->
+                      C.Nested (given ~base:(C.T name) ~doc case values))
+                    cases );
+          };
+    }
+
+let may_emit_cases =
+  let open Fact_words.Emitters in
+  cases ~about "MayEmit"
+    [
+      ("Anyone", anyone, []);
+      ("Role", role, [ ("Name", text, "The role, as a token names it.") ]);
+      ("Nobody", nobody, []);
+    ]
+
+let shape_cases =
+  let open Fact_words.Shape in
+  let component = ("Component", text, "The component's name.") in
+  cases
+    ~about:(about ^ " Namespace Xynolog.Types has its type under the same name.")
+    "ChannelShape"
+    [
+      ("Schema", schema, [ component ]);
+      ("Envelope", envelope, [ component ]);
+      ( "StoredEvent",
+        stored_event,
+        let open Fact_words.Stored_event in
+        [
+          ("Payload", text, payload);
+          ("Enriched", C.T "bool", enriched);
+          ("Stream", C.T "RecordStream", stream);
+        ] );
+      ("Void", void, []);
+      ("Empty", empty, []);
+    ]
+
+let strings =
+  C.Generic ("global::System.Collections.Generic.IReadOnlyList", [ text ])
+
+let facts_type (bus : Registry.t) =
+  let module W = Fact_words.Channel in
+  let one_of words = C.Nullable (C.T words.type_) in
+  C.Described
+    {
+      summary = W.about;
+      params = [];
+      decl =
+        Type
+          {
+            attributes = [];
+            modifiers = [ Public; Sealed ];
+            kind = Record;
+            name = "ChannelFacts";
+            generics = [];
+            params = None;
+            base = None;
+            body =
+              Some
+                ( Packed,
+                  List.map
+                    (fun (name, type_, doc) ->
+                      C.Documented
+                        ( doc,
+                          Property
+                            {
+                              attributes = [];
+                              modifiers = [ Public; Required ];
+                              type_;
+                              name;
+                              accessors = [ Get; Init ];
+                              value = None;
+                            } ))
+                    [
+                      ("Shape", C.T "ChannelShape", W.shape);
+                      ("Validate", C.Nullable text, W.validate);
+                      ("Kind", one_of kind, W.kind);
+                      ("Audience", one_of audience, W.audience);
+                      ("Effect", one_of effect_, W.effect_);
+                      ("InProcess", C.T "bool", W.in_process);
+                      ("MayEmit", C.T "MayEmit", W.may_emit);
+                      ("Instrument", C.T "bool", W.instrument bus.registry);
+                      ("Delivery", one_of delivery, W.delivery);
+                      ("Stamps", strings, W.stamps bus.registry);
+                    ] );
+          };
+    }
+
+let facts_types bus =
+  [
+    facts_type bus;
+    shape_cases;
+    given ~doc:Fact_words.Stream.about "RecordStream"
+      [
+        ("Kind", C.T stream_kind.type_, Fact_words.Stream.kind);
+        ("NamedBy", C.Nullable text, Fact_words.Stream.named_by);
+      ];
+    words_type stream_kind;
+    words_type kind;
+    words_type audience;
+    words_type effect_;
+    words_type delivery;
+    may_emit_cases;
+  ]
+
+(* The writer's half of the census that codegen/test/groups.ml holds the
+   record to Protocol's registry by, as Rust's [Facts] is: each pattern names
+   every field of what it reads, and a field or a case the record gains fails
+   this file's build until C# prints it, or until it is bound to [_] with why
+   C# does not. *)
+module Facts = struct
+  [@@@ocaml.warning "@8@9@27"]
+
+  let made type_ values =
+    C.New
+      {
+        type_ = Some type_;
+        args = Some (List.map (fun value -> C.Arg value) values);
+        init = None;
+      }
+
+  let case type_ name = made (C.Member_type (C.T type_, name))
+  let option f = function Some value -> f value | None -> C.Null
+  let string value = C.Str value
+
+  let word { type_; axis } value : C.expr =
+    Static (C.T type_, Text.pascal (axis.in_words value).Fact_words.wire)
+
+  let may_emit : May_emit.t -> C.expr = function
+    | Anyone -> case "MayEmit" "Anyone" []
+    | Role role -> case "MayEmit" "Role" [ string role ]
+    | Nobody -> case "MayEmit" "Nobody" []
+
+  let shape : Registry.shape -> C.expr = function
+    | Schema { component } -> case "ChannelShape" "Schema" [ string component ]
+    | Envelope { component } ->
+        case "ChannelShape" "Envelope" [ string component ]
+    | Stored_event { payload; enriched; stream = { kind; named_by } } ->
+        case "ChannelShape" "StoredEvent"
+          [
+            string payload;
+            Bool enriched;
+            made (C.T "RecordStream")
+              [ word stream_kind kind; option string named_by ];
+          ]
+    | Void -> case "ChannelShape" "Void" []
+    | Empty -> case "ChannelShape" "Empty" []
+
+  (* A channel's name, by which the table gives its facts, and those facts. *)
+  let row
+      ({
+         name;
+         shape = carries;
+         validate;
+         kind = is;
+         audience = hears;
+         effect_ = does;
+         in_process;
+         may_emit = emitter;
+         instrument;
+         delivery = delivered;
+         stamps;
+         docs = _;
+         schema_docs = _;
+       (* What either says of the channel itself is on the channel's value.
+            The rest is of a listing of the channels one to a line, and no C#
+            file has one. *)
+       } :
+        Registry.channel) =
+    ( string name,
+      C.New
+        {
+          type_ = None;
+          args = Some [];
+          init =
+            Some
+              (Members
+                 [
+                   ("Shape", shape carries);
+                   ("Validate", option string validate);
+                   ("Kind", option (word kind) is);
+                   ("Audience", option (word audience) hears);
+                   ("Effect", option (word effect_) does);
+                   ("InProcess", Bool in_process);
+                   ("MayEmit", may_emit emitter);
+                   ("Instrument", Bool instrument);
+                   ("Delivery", option (word delivery) delivered);
+                   ("Stamps", Collection (List.map string stamps));
+                 ]);
+        } )
+end
+
+let facts (bus : Registry.t) =
+  let of_ = [ text; C.T "ChannelFacts" ] in
+  C.Documented
+    ( "Each channel's facts, by its name.",
+      property ~modifiers:[ Public; Static ]
+        (C.Generic
+           ("global::System.Collections.Generic.IReadOnlyDictionary", of_))
+        "ChannelFacts"
+        (C.New
+           {
+             type_ =
+               Some
+                 (C.Generic
+                    ("global::System.Collections.Generic.Dictionary", of_));
+             args = Some [ Arg (Name "global::System.StringComparer.Ordinal") ];
+             init = Some (Keyed (List.map Facts.row bus.channels));
+           }) )
+
+(* [member] after what the registry says of the channel [c] itself, where it
+   says anything, as the one line a summary is. *)
+let about c member =
+  match
+    List.concat_map
+      (List.concat_map (function
+        | Text.Words words -> [ words ]
+        | Items items -> items))
+      (Registry.about c)
+  with
+  | [] -> member
+  | said -> C.Documented (String.concat " " said, member)
 
 let channels (bus : Registry.t) =
   List.map
     (fun (c : Registry.channel) ->
-      property ~modifiers:[ Public; Static ]
-        (C.Generic ("BusChannel", [ C.T (payload c) ]))
-        (member c.name)
-        (C.New
-           {
-             type_ = None;
-             args =
-               Some
-                 [
-                   Arg (Str c.name);
-                   Arg (Bool (c.audience = Some Registry.Scoped));
-                 ];
-             init = None;
-           }))
+      about c
+      @@ property ~modifiers:[ Public; Static ]
+           (C.Generic ("BusChannel", [ C.T (payload c) ]))
+           (member c.name)
+           (C.New
+              {
+                type_ = None;
+                args =
+                  Some
+                    [
+                      Arg (Str c.name); Arg (Bool (Registry.resource_scoped c));
+                    ];
+                init = None;
+              }))
     bus.channels
   @ [ readings bus ]
 
@@ -298,13 +546,20 @@ let operations (bus : Registry.t) =
         };
     ]
 
-(* A list of channels, by name. *)
-let named name channels =
-  property ~modifiers:[ Internal; Static ]
-    (C.Generic
-       ("global::System.Collections.Generic.IReadOnlyList", [ C.T "string" ]))
-    name
-    (C.Collection (List.map (fun channel -> C.Str channel) channels))
+(* The channels a predicate holds of, by name. *)
+let set (bus : Registry.t) name holds =
+  property ~modifiers:[ Internal; Static ] strings name
+    (C.Collection
+       (List.map (fun channel -> C.Str channel) (Registry.names_of bus holds)))
+
+let constant name value =
+  C.Field
+    {
+      modifiers = [ Internal; Const ];
+      type_ = text;
+      name;
+      value = Some (C.Str value);
+    }
 
 let static_class name members =
   C.Type
@@ -333,19 +588,14 @@ let file (bus : Registry.t) =
           decls =
             [
               static_class "BusChannels"
-                (C.Field
-                   {
-                     modifiers = [ Internal; Const ];
-                     type_ = C.T "string";
-                     name = "UserField";
-                     value = Some (C.Str bus.user_field);
-                   }
-                :: named "Scoped" bus.registry.audience.scoped
-                :: named "Everyone" bus.registry.audience.everyone
-                :: named "Recorded" (List.map fst (Registry.recorded bus))
-                :: persisted_payloads bus :: channel_schemas bus :: channels bus
-                );
+                (constant "UserField" bus.user_field
+                :: constant "TraceField" bus.registry.trace.field
+                :: set bus "Bridged" Registry.bridged
+                :: set bus "Scoped" Registry.resource_scoped
+                :: set bus "Recorded" Registry.persisted
+                :: facts bus :: channels bus);
               static_class "BusOperations" (operations bus);
-            ];
+            ]
+            @ facts_types bus;
         };
   }

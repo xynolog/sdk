@@ -170,13 +170,39 @@ let cases =
                  base = Some (T "U");
                  body = None;
                })));
+    case "what a type and each of its parameters are is said before it"
+      (writes
+         "/// <summary>It is &lt;a&gt;.</summary>\n\
+          /// <param name=\"Value\">One &amp; only.</param>\n\
+          public sealed record A(long Value);"
+         (decl
+            (Described
+               {
+                 summary = "It is <a>.";
+                 params = [ ("Value", "One & only.") ];
+                 decl =
+                   Type
+                     {
+                       attributes = [];
+                       modifiers = [ Public; Sealed ];
+                       kind = Record;
+                       name = "A";
+                       generics = [];
+                       params =
+                         Some
+                           [ { by = `Value; type_ = T "long"; name = "Value" } ];
+                       base = None;
+                       body = None;
+                     };
+               })));
     case
-      "an enum's members are a line each, each after its attributes, and an \
-       attribute above it"
+      "an enum's members are a line each, each after its summary and its \
+       attributes, and an attribute above it"
       (writes
          "[global::System.Text.Json.Serialization.JsonConverter(typeof(KJsonConverter))]\n\
           public enum K\n\
           {\n\
+         \    /// <summary>It is &lt;a&gt;.</summary>\n\
          \    [N(\"a\")] A,\n\
          \    B,\n\
           }"
@@ -194,7 +220,12 @@ let cases =
                  modifiers = [ Public ];
                  name = "K";
                  members =
-                   [ ([ { name = "N"; args = [ Str "a" ] } ], "A"); ([], "B") ];
+                   [
+                     ( Some "It is <a>.",
+                       [ { name = "N"; args = [ Str "a" ] } ],
+                       "A" );
+                     (None, [], "B");
+                   ];
                })));
     case "a member's summary is a line above it, what XML reserves escaped"
       (writes

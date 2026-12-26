@@ -1090,6 +1090,22 @@ let census =
             "\t// Of the channel's schema.";
           ]
           (before [] (String.split_on_char '\n' text)));
+    case "C#'s value of a channel says what the registry says of it" (fun () ->
+        let lines =
+          String.split_on_char '\n' (Bus.Csharp.file (every_derived ())).text
+        in
+        let rec before above = function
+          | line :: _
+            when List.mem "DemoRecorded" (String.split_on_char ' ' line) ->
+              above
+          | line :: rest -> before line rest
+          | [] -> Alcotest.fail "no value is DemoRecorded"
+        in
+        Alcotest.(check string)
+          "its doc"
+          "    /// <summary>Of the channel itself. One thing. Another. Of the \
+           channel's schema.</summary>"
+          (before "" lines));
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list (pair string (option string))))

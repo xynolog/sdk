@@ -158,6 +158,18 @@ the coming release's, and gathers its changes as they land.
 - `GatewayMediaTokenClaims` has the `Checksum` of the file a media token opens,
   a new enum, `GatewayMediaTokenClaimsChecksum`, and `ServiceTexts` gains a
   function for it, also `GatewayMediaTokenClaimsChecksum` (protocol#314).
+- `BusChannels.ChannelFacts`: every channel's `ChannelFacts`, by its name. A
+  channel's facts are what its payload is (`Shape`, a `ChannelShape`), the
+  schema a payload emitted on it is validated against (`Validate`), its `Kind`,
+  `Audience` and `Effect`, whether it never crosses the wire (`InProcess`), who
+  may emit it (`MayEmit`), whether its emitter may say what they did it with
+  (`Instrument`), how it is delivered (`Delivery`), and the stamps its payload's
+  schema declares (`Stamps`). An event of the record's `Shape`, a
+  `ChannelShape.StoredEvent`, gives its `RecordStream`: what the stream it is in
+  is of (`Kind`), and the member of the event that says which one (`NamedBy`).
+  What is absent is null.
+- `BusChannels.MarkCommit`, `BusChannels.WeaveApplied` and
+  `BusChannels.BusResumeGap` say what the bus registry says of them.
 
 ### Changed
 
@@ -276,9 +288,8 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** an agent does not say what it is called (protocol#289): its
   issuer does, in the `name` claim of its token, by which readers name it, as
   they name a person. Nobody may emit `principal:profile`, `session:joined` or
-  `session:left`: `BusChannels.ChannelSchemas` names no schema for them, and the
-  gateway refuses an emit of one. A worker's account needs the role
-  `xynolog-worker` alone.
+  `session:left`: the gateway refuses an emit of one. A worker's account needs the
+  role `xynolog-worker` alone.
 - **Breaking:** a type of your own that implements `IFrameNamespace`,
   `IMarkNamespace`, `IBindNamespace` or `IHeldJob` must take the `instrument`
   too. It stands before the `CancellationToken`, so a call that gives none names
@@ -381,6 +392,12 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the `JobStatusPollMs` of `ClientTiming` is `JobAskAgainMs`, and
   how long a `JobsStateUnit` waits to list again after a failure that may pass,
   as before (protocol#309).
+- **Breaking:** `BusChannels.ChannelFacts` takes the place of
+  `BusChannels.ChannelSchemas`, which gave a channel's `Validate`, and of
+  `BusChannels.PersistedEventPayloads`, which gave the `Payload` of an event of
+  the record's `ChannelShape.StoredEvent`.
+- `BusRegistry.BridgedChannels` names the channels it did, in the order of the
+  bus registry's event map.
 
 ### Removed
 

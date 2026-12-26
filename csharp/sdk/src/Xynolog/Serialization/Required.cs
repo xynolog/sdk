@@ -46,18 +46,6 @@ internal static partial class Required
         return FaultOf(schema, value, out var read) is { } fault ? throw new JsonException("a " + schema + " where " + fault.Said()) : read;
     }
 
-    /// <summary>Whether the component schema <paramref name="schema"/> declares <paramref name="member"/>: among its
-    /// members, or those of one of its unions' members or of its parts.</summary>
-    internal static bool Declares(string schema, string member) => Declares(Component(schema), member);
-
-    private static bool Declares(Shape shape, string member)
-    {
-        var own = Resolved(shape);
-        return own.Members?.ContainsKey(member) == true
-            || own.Closed?.Contains(member) == true
-            || (own.OneOf ?? []).Concat(own.AllOf ?? []).Any(part => Declares(part, member));
-    }
-
     /// <summary>The first fault <paramref name="value"/> has as a value of a type; null when it has none, and then
     /// <paramref name="read"/> is what a reader decodes, as <see cref="FaultOf(string, JsonElement, out JsonElement)"/>
     /// says.</summary>
