@@ -273,30 +273,31 @@ Closing the client ends an unfinished operation with `bus.closed`.
 `mark.delegate` and `yield.delegate` return a `Delegation` of that verb's typed
 completion. Iteration reports creation first, then progress, retry setbacks and
 refused frames, and finally completion. Awaiting `completed()` returns just the
-completion. A refused frame of a job's progress, completion, failure or
-conclusion, `JobEvent.refused`, names its channel and its fault; it names no job
-and is no word of one, so the follower goes on and goes on counting the job's
-silence. Where no worker says how a job ended, the dispatcher concludes it: a
-cancellation ends the follower with `job.cancelled`, and the conclusion of a job
-whose worker went silent is followed as the failure it stands for.
-A quiet job is checked through status polling, one request at a time; retry
-setbacks keep the follower alive. A status ask that fails is asked again at the
-next poll only when `retryRules.follow` names its code; any other failure ends
-the follower with that error, a `DelegationFailure`, and leaves the job
-running. A generation's stall deadline grows with its
-requested length unless supplied explicitly. Stalling asks for job cancellation;
-cancelling the follower itself stops observing and leaves the job running.
+completion. The follower is told how its job goes, by the frames its worker
+sends and by the queue's own announcements of it. A frame of either it cannot
+read is `JobEvent.refused`, which names its channel and its fault; it names no
+job and is no word of one, so the follower goes on. Where no worker says how a
+job ended, the dispatcher concludes it: a cancellation ends the follower with
+`job.cancelled`, and the conclusion of a job whose worker went silent is
+followed as the failure it stands for. Retry setbacks keep the follower alive.
+
+The follower asks for the job's status only when it may have missed something:
+the stream opened again after a drop, a frame was refused, or the queue let go
+of the job. It has one request out at a time. An ask that fails is made again
+after `jobAskAgainMs` only when `retryRules.follow` names its code; any other
+failure ends the follower with that error, a `DelegationFailure`, and leaves the
+job running.
+
+A generation's stall deadline grows with its requested length unless supplied
+explicitly, and counts only while its job runs: a job that waits for a worker is
+not given up on. Stalling asks for job cancellation; cancelling the follower
+itself stops observing and leaves the job running.
 
 `job.queued`, `progress`, `complete`, `fail`, `conclude` and `announce` are
 independent typed listeners that start when asked for. `job.status` gives the
 `Job` as the queue holds it, whose case is its status, and `job.list` one page
 of the jobs the queue has, the ended among them, oldest first: a page begins
-`after` the `next` of the one before, and the last has none. `pollUntilComplete`
-gives the job as it ended, reports each answer through its optional callback and
-bounds requests and sleeps by the caller's deadline. Named no `everyMs` in its
-`JobPollOptions`, it asks every `jobPollMs`; named no `withinMs`, it fails as
-timed out `jobPollTimeoutMs` after its first ask, as
-`protocol/specs/src/client/timing.json` states them.
+`after` the `next` of the one before, and the last has none.
 
 Workers configure their HTTP transport with `jobClaimChannels` and add
 `jobCommitChannels` when they write annotations. Iterate `client.job.claim`

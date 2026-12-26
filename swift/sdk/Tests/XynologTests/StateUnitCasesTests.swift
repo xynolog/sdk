@@ -149,8 +149,6 @@ private final class StateCase {
       try await wire.reply(
         to: step.answer, nth: step.nth, on: step.reply, payload: step.payload.object,
         bus: client.bus)
-    case .queueReply(let step):
-      try wire.queue(step.queueReply, step.response.object)
     case .invoke(let step):
       try subject(step.of).invoke(step.invoke, args: step.args)
     case .expect(let step):

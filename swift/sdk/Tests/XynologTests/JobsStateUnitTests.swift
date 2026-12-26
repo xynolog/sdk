@@ -84,8 +84,8 @@ private func following(
   }
 }
 
-@Test func theJobsAreListedAgainAfterTheClientsOwnPoll() async throws {
-  try await following(timing: ClientTiming(jobStatusPollMs: 17_000)) { test in
+@Test func theJobsAreListedAgainAfterTheClientsOwnWait() async throws {
+  try await following(timing: ClientTiming(jobAskAgainMs: 17_000)) { test in
     test.refuseForNow()
     let unit = JobsStateUnit(client: test.client)
     #expect(await test.listings() == 1)

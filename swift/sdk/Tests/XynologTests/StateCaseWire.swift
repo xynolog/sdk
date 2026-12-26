@@ -29,10 +29,6 @@ final class StateCaseWire: Sendable {
     }
   }
 
-  func queue(_ channel: String, _ response: [String: JSONValue]) {
-    script.withLock { $0.replies[channel, default: []].append(response) }
-  }
-
   /// Replies to the `nth` request sent on `channel`, which its caller has settled the case to let
   /// be sent.
   func reply(

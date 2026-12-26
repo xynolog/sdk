@@ -5,7 +5,7 @@ import Testing
 
 /// What Foundation says of each error the SDK throws: its own sentence, never "The operation
 /// couldn't be completed", which it says of an error that is no LocalizedError.
-@Test func eachErrorSaysItsOwnSentenceAsItsLocalizedDescription() {
+@Test func eachErrorSaysItsOwnSentenceAsItsLocalizedDescription() throws {
   let said: [(any Error, String)] = [
     (TransportError(.error, "The gateway closed the stream"), "The gateway closed the stream"),
     (BusRequestError(.busTimeout, "No answer in 30000 ms"), "No answer in 30000 ms"),
@@ -20,7 +20,8 @@ import Testing
     ),
     (
       JobError(
-        reason: .jobFailed, description: "The worker gave up", jobId: nil, failureClass: nil),
+        reason: .jobFailed, description: "The worker gave up", jobId: try JobId("job-1"),
+        failureClass: nil),
       "The worker gave up"
     ),
     (

@@ -50,7 +50,7 @@ public final class JobsStateUnit: StateUnit {
     job = client.job
     self.resourceId = resourceId
     clock = client.clock
-    wait = .milliseconds(client.timing.jobStatusPollMs)
+    wait = .milliseconds(client.timing.jobAskAgainMs)
     let announced = client.job.announce()
     life.onEnd { announced.dispose() }
     life.start { [weak self] in
