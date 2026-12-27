@@ -210,6 +210,9 @@ the coming release's, and gathers its changes as they land.
 - `service_texts` gains a function for each refusal of an anchored text, such as
   `archivist_messages_http_representation_text_replaced`, and for what a worker
   says of a file it reads.
+- `timing::READER_TIMEOUT`, how long what reads a file for a worker may take
+  over one page, and `timing::MAX_GENERATED_BYTES_COUNT`, how large a file a
+  worker makes may be (protocol#308).
 - The sdk conformance drivers take `put-anchored-text` and `anchoredText`, for
   Protocol's `sdk/wire/content-add-anchored-text` and
   `sdk/live/anchored-text-read`.
@@ -538,9 +541,14 @@ the coming release's, and gathers its changes as they land.
   its stamp and its write; the word `Unknown` of `types::AnchoredTextAbsentKind`;
   `timing::ANCHORED_TEXT_REASK` and `timing::GENERATED_TEXT_ASKS_COUNT`; the
   channels `smelt:rebuild-anchors`, `-ok` and `-failed`; `pdfs_at_once` and
-  `anchored_text_dir` of the services' settings; and
-  `testing::InMemoryContent::seed_anchored_text`. `xynolog-telemetry` no longer
-  has `content_get_anchored_text`.
+  `anchored_text_dir` of the services' settings;
+  `testing::InMemoryContent::seed_anchored_text`; and the functions of
+  `service_texts` for what is gone, `archivist_layout_anchored_text_entry_path`,
+  `archivist_messages_http_anchored_text_*`,
+  `smelter_messages_refusals_rebuild_incomplete`,
+  `worker_messages_errors_anchored_declined` and
+  `worker_messages_errors_not_settled`. `xynolog-telemetry` no longer has
+  `content_get_anchored_text`.
 - **Breaking:** `job.poll_until_complete`, which `prelude::JobNamespace` no
   longer has, `types::JobPollOptions`, `timing::JOB_POLL`,
   `timing::JOB_POLL_TIMEOUT` and the `job_silence` of `ClientTiming`

@@ -22,9 +22,9 @@ use xynolog::types::Envelope;
 use xynolog::types::FrameRefusal;
 use xynolog::types::FrameRefusalReason;
 use xynolog::types::{
-    FailureClass, HighlightingJobParams, JobDeclined, JobDeclinedReason, LinkingJobParams,
-    MarkJobCompleteCommand, MarkJobDone, MarkJobResult, TaggingJobParams, YieldJobCompleteCommand,
-    YieldJobResult,
+    AnchoredTextJobParams, FailureClass, HighlightingJobParams, JobDeclined, JobDeclinedReason,
+    LinkingJobParams, MarkJobCompleteCommand, MarkJobDone, MarkJobResult, TaggingJobParams,
+    YieldJobCompleteCommand, YieldJobResult,
 };
 use xynolog::types::{JobEvent, JobEventRefusedData};
 
@@ -1162,6 +1162,39 @@ async fn a_generation_waits_as_long_as_its_length_allows_when_no_deadline_is_sta
     let seen = ended(following).await;
     assert_eq!(kinds(&seen), ["created job-1", "error job.stalled"]);
     assert_eq!(started.elapsed(), Duration::from_secs(300));
+}
+
+/// A page that is read says nothing, and a scan's may take minutes: no silence
+/// is a stall of a job for a text.
+#[tokio::test(start_paused = true)]
+async fn a_job_for_a_text_that_runs_and_says_nothing_is_waited_for() {
+    let (client, transport) = world();
+    let params: AnchoredTextJobParams = serde_json::from_value(
+        json!({ "yields": "anchored-text", "mediaType": "application/pdf" }),
+    )
+    .expect("the params of a job for a text");
+    let following = collected(
+        client
+            .yield_
+            .delegate_anchored_text(&as_id("res-1"), params),
+    );
+    settle().await;
+    announce(&client, as_queued("yield", "running", 2, json!({})));
+
+    tokio::time::sleep(Duration::from_secs(3 * 60 * 60)).await;
+    assert!(!following.is_finished(), "it was given up on");
+    assert_eq!(asked(&transport, "job:cancel-requested"), 0);
+    assert_eq!(asked(&transport, "job:status-requested"), 0);
+
+    client.bus().emit(
+        "job:complete",
+        object(json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "yield" })),
+        Envelope::default(),
+    );
+    assert_eq!(
+        kinds(&ended(following).await),
+        ["created job-1", "complete"]
+    );
 }
 
 #[tokio::test]
