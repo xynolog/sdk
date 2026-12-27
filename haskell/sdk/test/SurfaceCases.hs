@@ -427,6 +427,7 @@ invoke (Rig client _ _ calls) namespace member args = case (namespace, member) o
     sort <- optional "sort" args
     void (Browse.files (Client.browse client) path sort)
   ("browse", "kb") -> void (Browse.kb (Client.browse client))
+  ("browse", "profiles") -> optional "dids" args >>= void . Browse.profiles (Client.browse client)
   ("browse", "click") -> do
     annotation <- field "annotationId" args
     anchorRect <- optional "anchorRect" args

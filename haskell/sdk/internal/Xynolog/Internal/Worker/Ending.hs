@@ -11,7 +11,7 @@ import Data.Text qualified as Text
 import OpenTelemetry.Context qualified as Context
 import Xynolog.Channels (Operation (JobSettleOperation))
 import Xynolog.ErrorCodes (BusRequestCode (..))
-import Xynolog.Errors (BusRequestError (..))
+import Xynolog.Errors (BusRequestError (..), TransportError (..))
 import Xynolog.Internal.Bus qualified as Bus
 import Xynolog.Internal.Required (longestOf)
 import Xynolog.Internal.RetryPolicy (asksAgainAfter)
@@ -75,7 +75,10 @@ failedAs code problem = (busRequestErrorCode <$> fromException problem) == Just 
 
 -- | The words of a request's failure.
 wordsOf :: SomeException -> Text
-wordsOf problem = maybe (Text.pack (displayException problem)) busRequestErrorMessage (fromException problem)
+wordsOf problem = case (fromException problem, fromException problem) of
+  (Just refused, _) -> busRequestErrorMessage refused
+  (_, Just refused) -> transportErrorMessage refused
+  _ -> Text.pack (displayException problem)
 
 -- | What an action gave or failed with. An asynchronous exception goes on.
 trySync :: IO value -> IO (Either SomeException value)

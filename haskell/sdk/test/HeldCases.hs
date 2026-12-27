@@ -1,3 +1,4 @@
+{-# LANGUAGE GADTs #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
@@ -39,7 +40,6 @@ import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Tables (retryRules)
 import Xynolog.Timing (errorsKeptForFirstReaderCount, jobClaimTimeoutMs)
 import Xynolog.Timing.Settings qualified as Settings
-import Xynolog.Transport qualified as Transport
 import Xynolog.Types
 import Xynolog.Worker qualified as Worker
 
@@ -137,8 +137,9 @@ askAgainWait = Settings.jobAskAgainMs Settings.protocolClientTiming
 
 -- | Everything said of a job, in order: what it reached, and its end.
 saidOf :: Stage -> IO [(Text, Value)]
-saidOf stage =
-  concat <$> mapM (\frame -> pure [(busFrameChannel (sentFrame frame), Object (busFramePayloadAdditionalProperties (busFramePayload (sentFrame frame)))) | busFrameChannel (sentFrame frame) `elem` ["job:report-progress", "job:checkpoint", "job:settle"]]) =<< sentSoFar stage
+saidOf stage = do
+  frames <- map sentFrame <$> sentSoFar stage
+  pure [(busFrameChannel frame, Object (busFramePayloadAdditionalProperties (busFramePayload frame))) | frame <- frames, busFrameChannel frame `elem` ["job:report-progress", "job:checkpoint", "job:settle"]]
 
 -- ── A client says which workers it runs, and each claims when it is idle ──
 
@@ -254,7 +255,7 @@ listing =
         reading <- claimingAt stage everything >>= given stage
         quiet
         channelsSent stage >>= \sent' -> equal "sent before it opens" sent' []
-        Transport.setState (input stage) Transport.ConnectionStateOpen
+        opens stage
         _ <- reading
         channelsSent stage >>= \order -> equal "sent once it is open" order ["job:register-workers", "job:claim"]
     ),
@@ -377,7 +378,7 @@ claiming =
         drops stage
         quiet
         channelsSent stage >>= \order -> equal "said while it is down" order ["job:register-workers", "job:claim"]
-        Transport.setState (input stage) Transport.ConnectionStateOpen
+        opens stage
         _ <- awaitSent stage "job:claim" 2
         channelsSent stage >>= \order -> equal "said once it is open" order ["job:register-workers", "job:claim", "job:register-workers", "job:claim"]
     ),
@@ -560,7 +561,7 @@ holdingOne =
         decoded (object ["percentage" .= (40 :: Integer)]) >>= Worker.progress first
         decoded (object ["completedUnits" .= ["Person" :: Text]]) >>= Worker.checkpoint first
         modelA <- used "a"
-        forM_ [("ann-1", modelA), ("ann-2", Nothing), ("ann-3", Just [])] $ \(identity, instrument) ->
+        forM_ [("ann-1", modelA), ("ann-2", Nothing)] $ \(identity, instrument) ->
           decoded (annotated identity) >>= \annotation -> Worker.commit first on [annotation] instrument
         _ <- found 0 >>= \result -> Worker.complete first result Nothing
         second <- held stage claims >>= asMark
@@ -579,7 +580,6 @@ holdingOne =
             ("job:checkpoint", Nothing),
             ("mark:commit", model "a"),
             ("mark:commit", Nothing),
-            ("mark:commit", Just (toJSON ([] :: [Value]))),
             ("job:settle", Nothing),
             ("job:settle", model "b"),
             ("job:settle", model "c"),
@@ -645,6 +645,15 @@ holdingOne =
         equal "the end said once more" (drop 1 ends) [endSaid "job-1" "failed" ["error" .= ("no such category" :: Text)]]
         awaitSent stage "job:claim" 2 >>= \claimed -> equal "the attempt is over" (length claimed) 2
     ),
+    ( "an end that cannot be sent as it was given is said as a failure, and its call is told why",
+      withStage [] $ \stage -> do
+        offer stage (aMark "job-1")
+        job <- claimingAt stage everything >>= held stage >>= asMark
+        -- An instrument, where one is stated, names something.
+        outcome <- found 9 >>= \result -> try (Worker.complete job result (Just []))
+        equal "what its call is told" outcome (Left (TransportError Code.TransportError "outgoing payload is not its channel's" Nothing Nothing))
+        payloadsOn stage "job:settle" >>= \ends -> equal "what is said" ends [endSaid "job-1" "failed" ["error" .= ("outgoing payload is not its channel's" :: Text)]]
+    ),
     ( "the work is signalled when a stop is asked for or its attempt is over",
       do
         let finished = ended (standing 4 []) (object ["outcome" .= ("failed" :: Text), "error" .= ("it took too long" :: Text)])
@@ -671,7 +680,7 @@ holdingOne =
         drops stage
         quiet
         holdNow stage [with (("worker" .= Worker.workerId worker) : stopAsked) (standing 4 [])]
-        Transport.setState (input stage) Transport.ConnectionStateOpen
+        opens stage
         atomically (Worker.withHeldJob job Worker.cancelled >>= check)
         payloadsOn stage "job:status-requested" >>= \asked -> equal "what it asks" asked [object ["jobId" .= ("job-1" :: Text)]]
     ),
@@ -702,7 +711,7 @@ holdingOne =
         _ <- finish job
         again <- try (failing job "too late" Nothing Nothing)
         settledAlready "job:settle" again
-        reported <- decoded (object []) >>= try . Worker.withHeldJob job Worker.progress
+        reported <- decoded (object ["percentage" .= (50 :: Integer)]) >>= try . Worker.withHeldJob job Worker.progress
         settledAlready "job:report-progress" reported
         payloadsOn stage "job:settle" >>= \ends -> equal "its ends" (length ends) 1
     ),
@@ -1128,6 +1137,7 @@ stalls =
             held stage claims >>= \job -> withAsync (finish job) $ \ending -> do
               _ <- awaitSent stage "job:settle" 1
               passing stage claimAnswer
+              passing stage askAgainWait
               _ <- awaitSent stage "job:settle" 2
               void (wait ending)
         equal "stalls" said []
