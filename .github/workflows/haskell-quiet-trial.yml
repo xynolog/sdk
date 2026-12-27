@@ -1,8 +1,8 @@
-name: Haskell's two waits, tried side by side
+name: A test that hangs is named, tried on planted ones
 
 on:
   push:
-    branches: [2026-12-27-haskell_quiet_trial]
+    branches: [2026-12-27-hanging_tests_trial]
 
 permissions:
   contents: read
@@ -11,28 +11,15 @@ permissions:
 jobs:
   trial:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [csharp, kotlin]
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
       - uses: ./.github/actions/sign-in-to-ghcr
-      - id: names
-        run: |
-          source scripts/checkout-build-dir.sh
-          echo "haskell=$(checkout_build_dir "$(pwd -P)" haskell-build)" >> "$GITHUB_OUTPUT"
-          tag="$(python3 build-tools/ci-images.py --root . tag haskell-toolchain)"
-          echo "digest=${tag##*-}" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@v6.1.0
-        with:
-          path: ~/.cache/xynolog/haskell-cabal
-          key: ${{ runner.os }}-${{ runner.arch }}-haskell-${{ steps.names.outputs.digest }}-${{ hashFiles('haskell/sdk/cabal.project', 'haskell/sdk/cabal.project.freeze') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-haskell-
-      - uses: actions/cache/restore@v6.1.0
-        with:
-          path: ${{ steps.names.outputs.haskell }}
-          key: ${{ runner.os }}-${{ runner.arch }}-haskell-build-${{ steps.names.outputs.digest }}-
-      - run: bash scripts/make-target.sh haskell-dependencies
       - uses: ./.github/actions/restore-protocol-tree
-      - run: bash scripts/make-target.sh test-haskell
+      - run: bash scripts/make-target.sh test-${{ matrix.language }}

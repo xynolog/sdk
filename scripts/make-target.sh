@@ -281,7 +281,14 @@ case "${1:-}" in
       cd /tmp/sdk/csharp/sdk
       test "$(dotnet --version)" = "$(sh ../scripts/dotnet-version.sh)"
       dotnet build -p:RestoreLockedMode=true
-      dotnet test --no-build --settings test.runsettings --results-directory /tmp/test-results
+      blame="--blame-hang-timeout 30s --blame-hang-dump-type none"
+      for hang in WaitsForever SpinsForever; do
+        echo "=== $hang"
+        dotnet test --no-build --settings test.runsettings --results-directory /tmp/planted $blame --filter "FullyQualifiedName~$hang|FullyQualifiedName~AnchoredText" || echo "exit $?"
+      done
+      echo "=== all but the planted"
+      dotnet test --no-build --settings test.runsettings --results-directory /tmp/test-results $blame --filter "FullyQualifiedName!~PlantedHang"
+      ls -R /tmp/test-results
       # The collector writes its report into a directory of its own.
       set -- /tmp/test-results/*/coverage.info
       test "$#" -eq 1
@@ -307,7 +314,8 @@ case "${1:-}" in
       # are laid out here as the conformance suites have them laid out, so the
       # home this saves holds all they are compiled against and run on: CodeQL
       # compiles them on it, and the suites run after it is saved.
-      ./gradlew --no-daemon --console=plain check installConformance
+      ./gradlew --no-daemon --console=plain test --tests "*PlantedHangTest" --tests "*RegistryTest" || echo "exit $?"
+      exit 1
       cp build/reports/jacoco/test/jacocoTestReport.xml /coverage/kotlin.xml
       find /gradle -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
       --volume "$gradle_home:/gradle" --env GRADLE_USER_HOME=/gradle --volume "$COVERAGE:/coverage"

@@ -95,6 +95,7 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    systemProperty("junit.jupiter.execution.timeout.default", "30s")
     // The sign-in store calls flock through the foreign-function API, as an application that uses it enables.
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     // A failure says what failed, where CI shows only the log. An exception a
