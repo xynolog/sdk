@@ -79,8 +79,9 @@ type Client struct {
 	Yield YieldNamespace
 	// Beckon is attention: driving the other participants' viewers.
 	Beckon BeckonNamespace
-	// Job is jobs: their lifecycle, their status, the list of those the queue
-	// has, their cancellation, and a worker's claiming of them.
+	// Job is jobs: asking for one, taking one and ending one's attempt at it,
+	// asking for one to be stopped, how each stands, who takes which, and a
+	// worker's claiming of them.
 	Job JobNamespace
 	// Conversation is what is recorded of a model run over a conversation.
 	Conversation ConversationNamespace
@@ -124,7 +125,7 @@ func NewClient(config ClientConfig) *Client {
 		Match:        &matchNamespace{links: l, live: queries},
 		Yield:        &yieldNamespace{links: l, content: config.Content},
 		Beckon:       &beckonNamespace{links: l},
-		Job:          &jobNamespace{links: l},
+		Job:          &jobNamespace{links: l, roster: newRoster(l)},
 		Conversation: &conversationNamespace{links: l},
 		Auth:         &authNamespace{gateway: config.Gateway},
 		System:       &systemNamespace{gateway: config.Gateway},

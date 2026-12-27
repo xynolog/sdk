@@ -103,8 +103,7 @@ func TestWhatATypeOfASchemaRequiresIsItsSchemas(t *testing.T) {
 	failed := reflect.TypeFor[api.GatherFailed]()
 	faults(t, failed, `{"message":"no context"}`, lacks("annotationId"))
 	// A map's values each carry what theirs requires.
-	profiles := reflect.TypeFor[api.BrowseProfilesResult]()
-	faults(t, profiles, `{"response":{"profiles":{"did:web:example.org:users:a":{}}}}`, lacks("response.profiles.name"))
+	faults(t, reflect.TypeFor[api.JobCheckpoint](), `{"completedUnits":[],"unitCursors":{"Person":{}}}`, lacks("unitCursors.next"))
 }
 
 // faultsAs holds the JSON text to the shape written as the table writes one.
@@ -285,7 +284,7 @@ func TestAFramePayloadIsHeldToItsShapeWithoutTheStampsItsChannelDoesNotDeclare(t
 	}
 	// A stamp its channel declares is the payload's, and held to its shape.
 	checkpoint := reflect.TypeFor[api.JobCheckpointCommand]()
-	emitted := []byte(`{"jobId":"job-1","completedUnits":[],"_userId":7,"_roles":["admin"]}`)
+	emitted := []byte(`{"jobId":"job-1","attempt":1,"completedUnits":[],"_userId":7,"_roles":["admin"]}`)
 	if _, fault, _ := ReadFramePayload(emitted, checkpoint, []string{"_userId"}); fault != malformed("_userId") {
 		t.Errorf("a payload whose declared stamp is no text has the fault %+v", fault)
 	}
@@ -295,10 +294,10 @@ func TestATypeWrappingOneOfASchemaHoldsItToTheSchema(t *testing.T) {
 	type response[T any] struct {
 		Response T `json:"response"`
 	}
-	faults(t, reflect.TypeFor[response[api.JobCancelResult]](), `{}`, lacks("response"))
-	faults(t, reflect.TypeFor[response[api.JobCancelResult]](), `{"response":{}}`, lacks("response.cancelled"))
-	faults(t, reflect.TypeFor[response[api.JobCancelResult]](), `{"response":{"cancelled":"yes"}}`, malformed("response.cancelled"))
-	faults(t, reflect.TypeFor[response[api.JobCancelResult]](), `{"response":{"cancelled":true}}`, none)
+	faults(t, reflect.TypeFor[response[api.MarkJobDone]](), `{}`, lacks("response"))
+	faults(t, reflect.TypeFor[response[api.MarkJobDone]](), `{"response":{}}`, lacks("response.found"))
+	faults(t, reflect.TypeFor[response[api.MarkJobDone]](), `{"response":{"found":"two"}}`, malformed("response.found"))
+	faults(t, reflect.TypeFor[response[api.MarkJobDone]](), `{"response":{"found":2}}`, none)
 }
 
 func TestAPayloadIsReadAsATypeOnlyWhenItHasNoFault(t *testing.T) {

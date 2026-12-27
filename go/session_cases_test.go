@@ -163,7 +163,7 @@ func startTable(t *testing.T, stored string, asked []protocoldata.SessionCasesGa
 			t.Fatal(err)
 		}
 	}
-	wire := newWorkerWire()
+	wire := newHandWire()
 	client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
 	session, err := StartSession(context.Background(), SessionConfig{
 		Kb: api.KbTarget{Id: "kb-alpha"}, Client: client, Token: s.token, Kept: s.kept,

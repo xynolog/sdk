@@ -55,10 +55,10 @@ func TestARequiredListLeftNilIsEmittedAsTheEmptyList(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := xynolog.Emit(ctx, w, bus.JobCheckpoint, api.JobCheckpointCommand{JobId: job}, api.Envelope{}); err != nil {
+	if _, _, err := xynolog.Emit(ctx, w, bus.JobCheckpoint, api.JobCheckpointCommand{JobId: job, Attempt: 1}, api.Envelope{}); err != nil {
 		t.Fatal(err)
 	}
-	want := api.JobCheckpointCommand{JobId: job, CompletedUnits: []string{}}
+	want := api.JobCheckpointCommand{JobId: job, Attempt: 1, CompletedUnits: []string{}}
 	for delivered, err := range read {
 		if err != nil {
 			t.Fatalf("the reader was given %v", err)

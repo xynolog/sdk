@@ -443,8 +443,8 @@ func TestAnAnchoredTextIsSentToItsResourcesRepresentations(t *testing.T) {
 		putting api.PutAnchoredTextRequest
 		stated  []formPart
 	}{
-		{"with all it can say", api.PutAnchoredTextRequest{Replaces: new("aaaa"), JobId: &job, Language: new("es"), Instrument: &[]api.Instrument{{Name: "gemma3:27b"}}}, []formPart{
-			{name: "replaces", content: "aaaa"}, {name: "jobId", content: "job-1"}, {name: "language", content: "es"}, {name: "instrument", content: `[{"name":"gemma3:27b"}]`},
+		{"with all it can say", api.PutAnchoredTextRequest{Replaces: new("aaaa"), JobId: &job, Attempt: new(api.JobAttempt(2)), Language: new("es"), Instrument: &[]api.Instrument{{Name: "gemma3:27b"}}}, []formPart{
+			{name: "replaces", content: "aaaa"}, {name: "jobId", content: "job-1"}, {name: "attempt", content: "2"}, {name: "language", content: "es"}, {name: "instrument", content: `[{"name":"gemma3:27b"}]`},
 		}},
 		{"with what it must", api.PutAnchoredTextRequest{}, nil},
 		{"with a language that is empty", api.PutAnchoredTextRequest{Language: new("")}, nil},

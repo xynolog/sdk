@@ -68,14 +68,12 @@ func TestMarkKeepsTheStateUnitAxioms(t *testing.T) {
 			return []xynologtest.Surface{
 				xynologtest.Watching(unit.PendingAnnotation()),
 				xynologtest.Watching(unit.DelegatingMotivation()),
-				xynologtest.Watching(unit.Progress()),
-				xynologtest.Watching(unit.ProgressMotivation()),
+				xynologtest.Watching(unit.Job()),
 				xynologtest.Watching(unit.Failure()),
-				xynologtest.Watching(unit.JobId()),
 			}
 		},
 		Invocations: func(unit *state.MarkStateUnit) []func() {
-			return []func(){func() { unit.RequestDelegate(params) }, unit.CancelPending, unit.DismissProgress}
+			return []func(){func() { unit.RequestDelegate(params, nil) }, unit.CancelPending, unit.DismissJob}
 		},
 	})
 }
@@ -99,14 +97,12 @@ func TestYieldKeepsTheStateUnitAxioms(t *testing.T) {
 		Surfaces: func(unit *state.YieldStateUnit) []xynologtest.Surface {
 			return []xynologtest.Surface{
 				xynologtest.Watching(unit.IsGenerating()),
-				xynologtest.Watching(unit.Progress()),
-				xynologtest.Watching(unit.Outcome()),
+				xynologtest.Watching(unit.Job()),
 				xynologtest.Watching(unit.Failure()),
-				xynologtest.Watching(unit.JobId()),
 			}
 		},
 		Invocations: func(unit *state.YieldStateUnit) []func() {
-			return []func(){func() { unit.Generate(params, nil) }, unit.DismissProgress}
+			return []func(){func() { unit.Generate(params, nil) }, unit.DismissJob}
 		},
 	})
 }
@@ -399,7 +395,7 @@ func TestMarkParamsThatStateNoMotivationTheUnionMapsAreNoJobs(t *testing.T) {
 				defer made.Client.Close()
 				unit := state.NewMarkStateUnit(made.Client, idOf[api.ResourceId](t, "res-1"))
 				defer unit.Close()
-				unit.RequestDelegate(params)
+				unit.RequestDelegate(params, nil)
 				synctest.Wait()
 				if sent := made.Transport.RequestLog(); len(sent) != 0 {
 					t.Fatalf("requests were sent: %v", sent)
@@ -411,8 +407,8 @@ func TestMarkParamsThatStateNoMotivationTheUnionMapsAreNoJobs(t *testing.T) {
 				if delegating := unit.DelegatingMotivation().Value(); delegating != "" {
 					t.Errorf("the unit is delegating %q", delegating)
 				}
-				if progress := unit.ProgressMotivation().Value(); progress != "" {
-					t.Errorf("the unit holds progress of %q", progress)
+				if job := unit.Job().Value(); job != nil {
+					t.Errorf("the unit holds the job %+v", job)
 				}
 			})
 		})

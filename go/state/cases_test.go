@@ -178,19 +178,6 @@ func tableName(name string) string {
 // step answers instead.
 func never(bus.Channel, json.RawMessage) (json.RawMessage, error) { return nil, nil }
 
-// jobs answers a job's creation and its status, and refuses the rest by
-// name.
-func jobs(operation bus.Channel, payload json.RawMessage) (json.RawMessage, error) {
-	switch operation {
-	case "job:create":
-		return json.RawMessage(`{"jobId":"job-1"}`), nil
-	case "job:status-requested":
-		return json.RawMessage(`{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`), nil
-	default:
-		return xynologtest.RefuseUnscriptedOperation(operation, payload)
-	}
-}
-
 // transportOf is the transport a case states. Its stream carries what a
 // client's does: the replies and the broadcasts, never the requests.
 func transportOf(fixtures map[string]any, stated protocoldata.ClientStateUnitsTransport) (*xynologtest.FaultyTransport, error) {
@@ -206,8 +193,6 @@ func transportOf(fixtures map[string]any, stated protocoldata.ClientStateUnitsTr
 		config.Schedule = []xynologtest.FaultAction{xynologtest.DropReply{}}
 		config.MakeResponse = never
 	case protocoldata.ClientStateUnitsAnswersRefuses:
-	case protocoldata.ClientStateUnitsAnswersJobs:
-		config.MakeResponse = jobs
 	default:
 		return nil, fmt.Errorf("no transport answers %q", stated.Answers)
 	}
@@ -465,12 +450,25 @@ func takes[T any](args map[string]any, name string) (T, error) {
 	return decoded[T](stated)
 }
 
+// mayTake is the argument named name, read as T; nil when the call states none.
+func mayTake[T any](args map[string]any, name string) (*T, error) {
+	if _, ok := args[name]; !ok {
+		return nil, nil
+	}
+	stated, err := takes[T](args, name)
+	return &stated, err
+}
+
 // invokers is each method a case calls, by its unit and its name.
 var invokers = map[string]invoker{
-	"mark.requestDelegate": {[]string{"params"}, func(unit xynolog.StateUnit, args map[string]any) error {
+	"mark.requestDelegate": {[]string{"params", "askedOf"}, func(unit xynolog.StateUnit, args map[string]any) error {
 		params, err := takes[api.MarkJobParams](args, "params")
+		if err != nil {
+			return err
+		}
+		askedOf, err := mayTake[api.UserId](args, "askedOf")
 		if err == nil {
-			unit.(*state.MarkStateUnit).RequestDelegate(params)
+			unit.(*state.MarkStateUnit).RequestDelegate(params, askedOf)
 		}
 		return err
 	}},
@@ -478,32 +476,23 @@ var invokers = map[string]invoker{
 		unit.(*state.MarkStateUnit).CancelPending()
 		return nil
 	}},
-	"mark.dismissProgress": {nil, func(unit xynolog.StateUnit, _ map[string]any) error {
-		unit.(*state.MarkStateUnit).DismissProgress()
+	"mark.dismissJob": {nil, func(unit xynolog.StateUnit, _ map[string]any) error {
+		unit.(*state.MarkStateUnit).DismissJob()
 		return nil
 	}},
-	"yield.generate": {[]string{"params", "stallDeadlineMs"}, func(unit xynolog.StateUnit, args map[string]any) error {
+	"yield.generate": {[]string{"params", "askedOf"}, func(unit xynolog.StateUnit, args map[string]any) error {
 		params, err := takes[api.GenerationJobParams](args, "params")
 		if err != nil {
 			return err
 		}
-		var stallMs *int
-		if stated, ok := args["stallDeadlineMs"]; ok {
-			deadline, err := decoded[protocoldata.ClientStateUnitsPass](stated)
-			if err != nil {
-				return err
-			}
-			stall, err := durationOf(deadline)
-			if err != nil {
-				return err
-			}
-			stallMs = new(int(stall.Milliseconds()))
+		askedOf, err := mayTake[api.UserId](args, "askedOf")
+		if err == nil {
+			unit.(*state.YieldStateUnit).Generate(params, askedOf)
 		}
-		unit.(*state.YieldStateUnit).Generate(params, stallMs)
-		return nil
+		return err
 	}},
-	"yield.dismissProgress": {nil, func(unit xynolog.StateUnit, _ map[string]any) error {
-		unit.(*state.YieldStateUnit).DismissProgress()
+	"yield.dismissJob": {nil, func(unit xynolog.StateUnit, _ map[string]any) error {
+		unit.(*state.YieldStateUnit).DismissJob()
 		return nil
 	}},
 	"gather.gatherAnnotation": {[]string{"annotationId", "options"}, func(unit xynolog.StateUnit, args map[string]any) error {
@@ -511,16 +500,11 @@ var invokers = map[string]invoker{
 		if err != nil {
 			return err
 		}
-		var options *api.GatherAnnotationOptions
-		if stated, ok := args["options"]; ok {
-			decodedOptions, err := decoded[api.GatherAnnotationOptions](stated)
-			if err != nil {
-				return err
-			}
-			options = &decodedOptions
+		options, err := mayTake[api.GatherAnnotationOptions](args, "options")
+		if err == nil {
+			unit.(*state.GatherStateUnit).GatherAnnotation(annotation, options)
 		}
-		unit.(*state.GatherStateUnit).GatherAnnotation(annotation, options)
-		return nil
+		return err
 	}},
 	"gather.gatherResource": {[]string{"resourceId"}, func(unit xynolog.StateUnit, args map[string]any) error {
 		resource, err := takes[api.ResourceId](args, "resourceId")
@@ -911,7 +895,10 @@ func (r *run) perform(step protocoldata.ClientStateUnitsStepsItem) error {
 		}
 		r.transport.Deliver(frame)
 	case step.Invoke != nil:
-		return r.invoke(*step.Invoke)
+		err := r.invoke(*step.Invoke)
+		// What it asks for is asked before the next step has the unit ask for more: the table states what was sent in order.
+		synctest.Wait()
+		return err
 	case step.Pass != nil:
 		passing, err := durationOf(step.Pass.Pass)
 		if err != nil {

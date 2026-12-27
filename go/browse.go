@@ -22,7 +22,7 @@ func joined(entries []api.EngineEntry, reported []api.EngineLimits) api.EnginesW
 	}
 	engines := make(api.EnginesWithLimits, 0, len(entries))
 	for _, entry := range entries {
-		engine := api.EngineWithLimits{Engine: entry.Engine, Jobs: entry.Jobs}
+		engine := api.EngineWithLimits{Engine: entry.Engine}
 		if limits, ok := byEngine[entry.Engine]; ok {
 			engine.Limits = &limits
 		}
@@ -86,6 +86,14 @@ func (n *browseNamespace) TagSchemas() *Cached[[]api.TagSchema] {
 // limits. Engines that cannot be had fail the read at once.
 func (n *browseNamespace) Engines() *Cached[api.EnginesWithLimits] {
 	return n.live.enginesWithLimits()
+}
+
+// Profiles is what the knowledge base calls its principals, each a person or a
+// program, by their DIDs, or everybody when dids is nil. A reader that has more
+// DIDs than one asking may name asks in parts.
+func (n *browseNamespace) Profiles(ctx context.Context, dids *[]api.UserId) ([]api.Agent, error) {
+	answer, err := Request(ctx, n.links.wire, bus.BrowseProfilesRequested, api.BrowseProfilesRequest{Dids: dids})
+	return answer.Response.Profiles, err
 }
 
 // Events is a resource's events, each with who it is attributed to.

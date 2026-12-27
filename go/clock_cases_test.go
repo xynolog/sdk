@@ -764,58 +764,18 @@ func renewalSubject(t *testing.T, given protocoldata.ClientClockCasesGiven) cloc
 
 // ── A worker's claims ───────────────────────────────────────────────────
 
-// claimedJob is the job a dispatcher with one job answers job:claim with.
-const claimedJob = `{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice",` +
-	`"created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1","motivation":"highlighting"},` +
-	`"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`
-
 func heldJobStall(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
-	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: xynolog.JobClaimChannels, MakeResponse: func(operation bus.Channel, payload json.RawMessage) (json.RawMessage, error) {
-		if operation == bus.JobClaim.Request().Channel() {
-			return json.RawMessage(claimedJob), nil
-		}
-		return xynologtest.RefuseUnscriptedOperation(operation, payload)
-	}})
-	client, _ := worldOver(t, transport, xynolog.DefaultClientTiming())
-	var marks []api.JobFilter
-	if err := json.Unmarshal([]byte(`[{"jobType":"mark","params":{"motivation":"highlighting"}}]`), &marks); err != nil {
-		t.Fatal(err)
-	}
-	claims := client.Job.Claim(api.ClaimOptions{Accepts: marks})
-	held := make(chan xynolog.HeldJob, 1)
-	ranged := make(chan struct{})
-	t.Cleanup(func() { <-ranged })
+	w := newQueueWorld(t)
+	w.offer(highlightJobs("job-1")...)
+	claims := w.claims(marking("highlighting"))
+	stalled := claims.Stalled()
 	var stalls atomic.Int64
-	heard := make(chan struct{})
-	t.Cleanup(func() { <-heard })
-	t.Cleanup(claims.Close)
-	go func() {
-		defer close(heard)
-		for range claims.Stalled() {
+	background(t, func(context.Context) {
+		for range stalled {
 			stalls.Add(1)
 		}
-	}()
-	go func() {
-		defer close(ranged)
-		for job, err := range claims.All() {
-			if err != nil {
-				t.Errorf("a claim was refused: %v", err)
-				continue
-			}
-			select {
-			case held <- job:
-			default:
-				t.Errorf("a second job was handed out: %s", job.JobId())
-			}
-		}
-	}()
-	synctest.Wait()
-	var job xynolog.HeldJob
-	select {
-	case job = <-held:
-	default:
-		t.Fatal("no job was claimed at the case's start")
-	}
+	})
+	job := readerOf(t, claims).job()
 	return clockSubject{
 		counted: func() int { return int(stalls.Load()) },
 		act:     func() error { return job.Progress(context.Background(), api.JobProgress{Percentage: 50}) },

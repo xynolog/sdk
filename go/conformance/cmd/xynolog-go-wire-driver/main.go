@@ -554,6 +554,24 @@ func base64Bytes(args protocol.Arguments) ([]byte, error) {
 	return content, nil
 }
 
+// workingFor is the job an upload is made for, and the attempt it is made in,
+// each nil when the suite states none.
+func workingFor(args protocol.Arguments) (*api.JobId, *api.JobAttempt, error) {
+	job, err := protocol.OptionalID(args, "jobId", api.ParseJobId)
+	if err != nil {
+		return nil, nil, err
+	}
+	raw, given := args["attempt"]
+	if !given {
+		return job, nil, nil
+	}
+	var attempt api.JobAttempt
+	if json.Unmarshal(raw, &attempt) != nil {
+		return nil, nil, protocol.Misused("attempt must be a whole number")
+	}
+	return job, &attempt, nil
+}
+
 // put is an upload, its bytes given the SDK as source makes them. reporting,
 // it reports its progress as it is sent, under the id of its operation.
 func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool, id uint64, source sourcing) (any, error) {
@@ -611,14 +629,8 @@ func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool,
 		}
 		request.SourceAnnotationId = &annotation
 	}
-	if text, ok, err := protocol.OptionalText(args, "jobId"); err != nil {
+	if request.JobId, request.Attempt, err = workingFor(args); err != nil {
 		return nil, err
-	} else if ok {
-		job, err := api.ParseJobId(text)
-		if err != nil {
-			return nil, protocol.Misused("jobId: %v", err)
-		}
-		request.JobId = &job
 	}
 	if raw, given := args["isDraft"]; given {
 		var draft bool
@@ -747,7 +759,7 @@ func (w *wire) putAnchoredText(ctx context.Context, args protocol.Arguments) (an
 			return nil, err
 		}
 	}
-	if request.JobId, err = protocol.OptionalID(args, "jobId", api.ParseJobId); err != nil {
+	if request.JobId, request.Attempt, err = workingFor(args); err != nil {
 		return nil, err
 	}
 	if request.Instrument, err = protocol.Instrument(args); err != nil {

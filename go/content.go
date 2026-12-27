@@ -278,9 +278,10 @@ var resourceUploadSent = map[string]func(r api.PutBinaryRequest) ([]formPart, er
 	},
 	resourceUploadFieldInstrument:      func(r api.PutBinaryRequest) ([]formPart, error) { return encoded(r.Instrument, r.Instrument != nil) },
 	resourceUploadFieldJobId:           func(r api.PutBinaryRequest) ([]formPart, error) { return identified(r.JobId) },
-	resourceUploadFieldIsDraft:         func(r api.PutBinaryRequest) ([]formPart, error) { return flag(r.IsDraft) },
+	resourceUploadFieldAttempt:         func(r api.PutBinaryRequest) ([]formPart, error) { return spelled(r.Attempt) },
+	resourceUploadFieldIsDraft:         func(r api.PutBinaryRequest) ([]formPart, error) { return spelled(r.IsDraft) },
 	resourceUploadFieldCloneToken:      func(r api.PutBinaryRequest) ([]formPart, error) { return given(r.CloneToken) },
-	resourceUploadFieldArchiveOriginal: func(r api.PutBinaryRequest) ([]formPart, error) { return flag(r.ArchiveOriginal) },
+	resourceUploadFieldArchiveOriginal: func(r api.PutBinaryRequest) ([]formPart, error) { return spelled(r.ArchiveOriginal) },
 }
 
 // representationUploadSent is each member of a RepresentationUpload as a
@@ -319,6 +320,7 @@ var anchoredTextUploadSent = map[string]func(r api.PutAnchoredTextRequest) ([]fo
 		return textPart(*r.Replaces)
 	},
 	anchoredTextUploadFieldJobId:    func(r api.PutAnchoredTextRequest) ([]formPart, error) { return identified(r.JobId) },
+	anchoredTextUploadFieldAttempt:  func(r api.PutAnchoredTextRequest) ([]formPart, error) { return spelled(r.Attempt) },
 	anchoredTextUploadFieldLanguage: func(r api.PutAnchoredTextRequest) ([]formPart, error) { return given(r.Language) },
 	anchoredTextUploadFieldInstrument: func(r api.PutAnchoredTextRequest) ([]formPart, error) {
 		return encoded(r.Instrument, r.Instrument != nil)
@@ -407,8 +409,8 @@ func identified[ID fmt.Stringer](id *ID) ([]formPart, error) {
 	return given(new((*id).String()))
 }
 
-// flag is value's text, sent when it is set.
-func flag(value *bool) ([]formPart, error) {
+// spelled is value's text, sent when it is set.
+func spelled[T bool | api.JobAttempt](value *T) ([]formPart, error) {
 	if value == nil {
 		return nil, nil
 	}

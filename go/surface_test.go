@@ -210,6 +210,12 @@ func (a args) instrument() *[]api.Instrument {
 	return optional[[]api.Instrument](a, "instrument")
 }
 
+// askedOf is whom the case asks for a job by name, nil when it asks nobody.
+func (a args) askedOf() *api.UserId {
+	a.t.Helper()
+	return optional[api.UserId](a, "askedOf")
+}
+
 func decodeInto[T any](a args, raw json.RawMessage) T {
 	a.t.Helper()
 	var value T
@@ -257,8 +263,16 @@ type statedAnchoredText struct {
 	ContentChecksum string            `json:"contentChecksum"`
 	Replaces        *string           `json:"replaces"`
 	JobID           *api.JobId        `json:"jobId"`
+	Attempt         *api.JobAttempt   `json:"attempt"`
 	Language        *string           `json:"language"`
 	Instrument      *[]api.Instrument `json:"instrument"`
+}
+
+// statedWorker is a worker as a case states it: what its program makes of one.
+type statedWorker struct {
+	Accepts []api.JobFilter      `json:"accepts"`
+	Engine  *api.Engine          `json:"engine"`
+	Limits  *api.InferenceLimits `json:"limits"`
 }
 
 // statedMessage is a turn's message as a case states it, its bytes as text.
@@ -345,6 +359,9 @@ var calls = map[string]call{
 	"browse.annotation": func(ctx context.Context, c *xynolog.Client, a args) {
 		fresh(ctx, c.Browse.Annotation(a.rid("resourceId"), a.aid("annotationId")))
 	},
+	"browse.profiles": func(ctx context.Context, c *xynolog.Client, a args) {
+		_, _ = c.Browse.Profiles(ctx, optional[[]api.UserId](a, "dids"))
+	},
 	"browse.entityTypes": func(ctx context.Context, c *xynolog.Client, a args) { fresh(ctx, c.Browse.EntityTypes()) },
 	"browse.tagSchemas":  func(ctx context.Context, c *xynolog.Client, a args) { fresh(ctx, c.Browse.TagSchemas()) },
 	"browse.engines":     func(ctx context.Context, c *xynolog.Client, a args) { fresh(ctx, c.Browse.Engines()) },
@@ -382,7 +399,7 @@ var calls = map[string]call{
 	"browse.openResource":   func(_ context.Context, c *xynolog.Client, a args) { _ = c.Browse.OpenResource(a.rid("resourceId")) },
 	"browse.resourceViewed": func(_ context.Context, c *xynolog.Client, a args) { _ = c.Browse.ResourceViewed(a.rid("resourceId")) },
 	"mark.annotation": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _ = c.Mark.Annotation(ctx, decodeInto[api.CreateAnnotationRequest](a, a.given["input"]), a.instrument())
+		_, _ = c.Mark.Annotation(ctx, decodeInto[api.MarkAnnotationRequest](a, a.given["input"]), a.instrument())
 	},
 	"mark.delete": func(ctx context.Context, c *xynolog.Client, a args) {
 		_ = c.Mark.Delete(ctx, a.rid("resourceId"), a.aid("annotationId"), a.instrument())
@@ -400,7 +417,7 @@ var calls = map[string]call{
 		_ = c.Mark.NameConversation(ctx, a.cid("conversationId"), a.text("name"), a.instrument())
 	},
 	"mark.delegate": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _ = c.Mark.Delegate(a.rid("resourceId"), decodeInto[api.MarkJobParams](a, a.given["params"])).Wait(ctx)
+		_, _ = c.Mark.Delegate(a.rid("resourceId"), decodeInto[api.MarkJobParams](a, a.given["params"]), a.askedOf()).Wait(ctx)
 	},
 	"mark.request": func(_ context.Context, c *xynolog.Client, a args) {
 		_ = c.Mark.Request(a.rid("source"), decodeInto[api.AnnotationSelector](a, a.given["selector"]), api.Motivation(a.text("motivation")))
@@ -468,11 +485,11 @@ var calls = map[string]call{
 		data := *optional[statedAnchoredText](a, "data")
 		_, _ = c.Yield.AnchoredText(ctx, a.rid("resourceId"), api.PutAnchoredTextRequest{
 			File: api.ByteSourceOf([]byte(data.File)), ContentChecksum: data.ContentChecksum, Replaces: data.Replaces,
-			JobId: data.JobID, Language: data.Language, Instrument: data.Instrument,
+			JobId: data.JobID, Attempt: data.Attempt, Language: data.Language, Instrument: data.Instrument,
 		}).Wait(ctx)
 	},
 	"yield.delegateAnchoredText": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _ = c.Yield.DelegateAnchoredText(a.rid("resourceId"), decodeInto[api.AnchoredTextJobParams](a, a.given["params"])).Wait(ctx)
+		_, _ = c.Yield.DelegateAnchoredText(a.rid("resourceId"), decodeInto[api.AnchoredTextJobParams](a, a.given["params"]), a.askedOf()).Wait(ctx)
 	},
 	"yield.message": func(ctx context.Context, c *xynolog.Client, a args) {
 		data := *optional[statedMessage](a, "data")
@@ -488,7 +505,7 @@ var calls = map[string]call{
 		_, _ = c.Yield.GivenText(ctx, api.PutGivenTextRequest{MadeAs: data.MadeAs, File: api.ByteSourceOf([]byte(data.File))}).Wait(ctx)
 	},
 	"yield.delegate": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _ = c.Yield.Delegate(decodeInto[api.GenerationJobParams](a, a.given["params"]), optional[int](a, "stallDeadlineMs")).Wait(ctx)
+		_, _ = c.Yield.Delegate(decodeInto[api.GenerationJobParams](a, a.given["params"]), a.askedOf()).Wait(ctx)
 	},
 	"yield.cloneToken": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Yield.CloneToken(ctx, a.rid("resourceId"))
@@ -523,11 +540,25 @@ var calls = map[string]call{
 		_, _ = c.Job.List(ctx, *optional[api.JobListRequest](a, "page"))
 	},
 	"job.cancel": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _ = c.Job.Cancel(ctx, a.jid("jobId"))
+		_, _ = c.Job.Cancel(ctx, a.jid("jobId"), a.instrument())
 	},
+	"job.create": func(ctx context.Context, c *xynolog.Client, a args) {
+		_, _ = c.Job.Create(ctx, decodeInto[api.JobDescription](a, a.given["job"]), a.askedOf())
+	},
+	"job.take": func(ctx context.Context, c *xynolog.Client, a args) {
+		_, _ = c.Job.Take(ctx, decodeInto[api.Job](a, a.given["job"]), a.instrument())
+	},
+	"job.complete": func(ctx context.Context, c *xynolog.Client, a args) {
+		_, _ = c.Job.Complete(ctx, decodeInto[api.JobRunning](a, a.given["job"]), optional[api.JobResult](a, "result"), a.instrument())
+	},
+	"job.release": func(ctx context.Context, c *xynolog.Client, a args) {
+		_, _ = c.Job.Release(ctx, decodeInto[api.JobRunning](a, a.given["job"]), optional[api.JobReached](a, "reached"), a.instrument())
+	},
+	"job.workers": func(ctx context.Context, c *xynolog.Client, a args) { _, _ = c.Job.Workers(ctx) },
 	// The first thing a worker's claims hand out: claiming begins when they are first ranged over.
 	"job.claim": func(ctx context.Context, c *xynolog.Client, a args) {
-		claims := c.Job.Claim(*optional[api.ClaimOptions](a, "options"))
+		worker := *optional[statedWorker](a, "worker")
+		claims := c.Job.Claim(xynolog.NewWorker(worker.Accepts, worker.Engine, worker.Limits), optional[api.ClaimOptions](a, "options"))
 		defer claims.Close()
 		for range claims.All() {
 			return
@@ -570,35 +601,22 @@ func firstPayload[P any](events iter.Seq2[api.Delivered[P], error]) (P, error) {
 // one carried. The reader is taken when the method is called, before the
 // frame is published.
 var events = map[string]func(c *xynolog.Client) func() (any, error){
-	"job.queued": func(c *xynolog.Client) func() (any, error) {
-		e := c.Job.Queued(context.Background())
-		return func() (any, error) { return firstPayload(e) }
-	},
-	"job.progress": func(c *xynolog.Client) func() (any, error) {
-		e := c.Job.Progress(context.Background())
-		return func() (any, error) { return firstPayload(e) }
-	},
-	"job.complete": func(c *xynolog.Client) func() (any, error) {
-		e := c.Job.Complete(context.Background())
-		return func() (any, error) { return firstPayload(e) }
-	},
-	"job.fail": func(c *xynolog.Client) func() (any, error) {
-		e := c.Job.Fail(context.Background())
-		return func() (any, error) { return firstPayload(e) }
-	},
-	"job.conclude": func(c *xynolog.Client) func() (any, error) {
-		e := c.Job.Conclude(context.Background())
-		return func() (any, error) { return firstPayload(e) }
-	},
 	"job.announce": func(c *xynolog.Client) func() (any, error) {
 		e := c.Job.Announce(context.Background())
 		return func() (any, error) { return firstPayload(e) }
 	},
 }
 
+// everMade is every value the client made for itself in any case, which no two
+// cases, nor two names of a case, are given the same.
+var everMade sync.Map
+
 // surfaceWorld is a client over doubles nothing is scripted to answer but what a
 // case states, which record what was asked of each.
 type surfaceWorld struct {
+	// made is what each name of the case stands for, where it states
+	// {"$fresh": name}: a value the client makes for itself.
+	made      map[string]string
 	transport *xynologtest.FaultyTransport
 	content   *xynologtest.InMemoryContent
 	gateway   *xynologtest.StubGateway
@@ -616,9 +634,58 @@ func newSurfaceWorld(answers xynologtest.MakeResponse) *surfaceWorld {
 		Transport: xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: slices.Concat(bus.BridgedChannels, xynolog.JobClaimChannels), MakeResponse: answers}),
 		Timing:    xynolog.DefaultClientTiming(),
 	})
-	w := &surfaceWorld{transport: made.Transport, content: made.Content, gateway: made.Gateway, client: made.Client}
+	w := &surfaceWorld{made: map[string]string{}, transport: made.Transport, content: made.Content, gateway: made.Gateway, client: made.Client}
 	w.ctx, w.cancel = context.WithCancel(context.Background())
 	return w
+}
+
+// readIn is stated with each {"$fresh": name} replaced by what sent has in its
+// place, once that is held to be a value made for this name of this case.
+func (w *surfaceWorld) readIn(t *testing.T, stated, sent any, why string) any {
+	t.Helper()
+	switch stated := stated.(type) {
+	case map[string]any:
+		if name, isFresh := stated["$fresh"].(string); isFresh && len(stated) == 1 {
+			made, _ := sent.(string)
+			if made == "" {
+				t.Fatalf("%s: no %s was made: %v", why, name, sent)
+			}
+			if _, named := w.made[name]; !named {
+				if _, before := everMade.LoadOrStore(made, true); before {
+					t.Fatalf("%s: the %s %s was made before", why, name, made)
+				}
+				w.made[name] = made
+			}
+			return w.made[name]
+		}
+		has, _ := sent.(map[string]any)
+		read := map[string]any{}
+		for name, member := range stated {
+			read[name] = w.readIn(t, member, has[name], why)
+		}
+		return read
+	case []any:
+		has, _ := sent.([]any)
+		read := make([]any, len(stated))
+		for i, item := range stated {
+			var one any
+			if i < len(has) {
+				one = has[i]
+			}
+			read[i] = w.readIn(t, item, one, why)
+		}
+		return read
+	}
+	return stated
+}
+
+// same fails t unless what was sent is what the case states.
+func (w *surfaceWorld) same(t *testing.T, sent, stated any, why string) {
+	t.Helper()
+	got := normal(t, sent)
+	if want := w.readIn(t, stated, got, why); !reflect.DeepEqual(got, want) {
+		t.Fatalf("%s: what was sent\n got: %v\nwant: %v", why, got, want)
+	}
 }
 
 // signals is every frame emitted that is no request, in order.
@@ -727,9 +794,7 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 		if string(sent.Channel) != named {
 			t.Fatalf("%s: requested on %s, the row says %s", why, sent.Channel, named)
 		}
-		if !reflect.DeepEqual(normal(t, sent.Payload), sends) {
-			t.Fatalf("%s: what was sent\n got: %v\nwant: %v", why, normal(t, sent.Payload), sends)
-		}
+		w.same(t, sent.Payload, sends, why)
 		if sent.Scope != nil {
 			t.Fatalf("%s: it is sent globally, and went on %s's scope", why, *sent.Scope)
 		}
@@ -744,9 +809,7 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 		if string(sent.Channel) != named {
 			t.Fatalf("%s: emitted on %s, the row says %s", why, sent.Channel, named)
 		}
-		if !reflect.DeepEqual(normal(t, sent.Payload), sends) {
-			t.Fatalf("%s: what was sent\n got: %v\nwant: %v", why, normal(t, sent.Payload), sends)
-		}
+		w.same(t, sent.Payload, sends, why)
 		if sent.Scope != nil {
 			t.Fatalf("%s: it is sent globally, and went on %s's scope", why, *sent.Scope)
 		}
@@ -787,6 +850,9 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 			}
 			if made.AnchoredText.JobId != nil {
 				given["jobId"] = made.AnchoredText.JobId.String()
+			}
+			if made.AnchoredText.Attempt != nil {
+				given["attempt"] = *made.AnchoredText.Attempt
 			}
 			if made.AnchoredText.Language != nil {
 				given["language"] = *made.AnchoredText.Language
