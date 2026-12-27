@@ -279,10 +279,15 @@ impl FaultyTransport {
         self.inner.router.awaited()
     }
 
-    /// Change the connection's state, as a wire would.
+    /// Change the connection's state, as a wire would: the state it is in
+    /// already is no change.
     pub fn set_state(&self, state: ConnectionState) {
         if !self.inner.closed.load(Ordering::SeqCst) {
-            self.inner.state.send_replace(state);
+            self.inner.state.send_if_modified(|held| {
+                let changes = *held != state;
+                *held = state;
+                changes
+            });
         }
     }
 

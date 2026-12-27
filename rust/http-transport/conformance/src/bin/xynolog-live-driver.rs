@@ -34,8 +34,8 @@ use xynolog::types::{
     RunId, TagSchema,
 };
 use xynolog_conformance_drivers::{
-    Arguments, Driver, Ended, Running, client_row, count, failed, failure, identifier, locked,
-    object, read_timing, say, serve, text, texts, transport_row,
+    Arguments, Driver, Ended, Running, client_row, failed, failure, identifier, locked, object,
+    read_timing, say, serve, text, texts, transport_row,
 };
 use xynolog_http_transport::client::client;
 use xynolog_http_transport::transport::{HttpTransportConfig, TransportTiming};
@@ -386,14 +386,14 @@ impl Live {
         Ok(Value::Null)
     }
 
-    /// A job followed to its end, observed as a live query is: each event it
-    /// reports is a `ready` state, its failure a `failed` one, its end a
+    /// A job followed to its end, observed as a live query is: each copy of
+    /// the job is a `ready` state, its failure a `failed` one, its end a
     /// completion. `job` gives the job to follow, once the observer's name
     /// is known to be free.
-    fn follow<C: Serialize + Send + 'static>(
+    fn follow(
         &self,
         args: &Arguments,
-        job: impl FnOnce() -> Result<Delegation<C>, Ended>,
+        job: impl FnOnce() -> Result<Delegation, Ended>,
     ) -> Result<Value, Ended> {
         let observer = text(args, "observer")?.to_owned();
         let mut observers = locked(&self.observers);
@@ -405,7 +405,7 @@ impl Live {
         let task = locked(&self.reporters).spawn(async move {
             while let Some(reported) = following.next().await {
                 let state = match reported {
-                    Ok(event) => ready(&event),
+                    Ok(job) => ready(&job),
                     Err(failure) => failed_state(&XynologError::from(failure)),
                 };
                 say(said(&name, state));
@@ -426,21 +426,19 @@ impl Live {
                     .map_err(|e| Ended::Misuse(format!("params: {e}")))?;
             Ok(client
                 .mark
-                .delegate(&identifier::<ResourceId>(args, "resource")?, params))
+                .delegate(&identifier::<ResourceId>(args, "resource")?, params, None))
         })
     }
 
-    /// A `yield` job delegated, whose follower gives up on it once it has run
-    /// for `stallDeadlineMs` and said nothing. `params` is what the job is
-    /// created with, its context among them.
+    /// A `yield` job delegated. `params` is what the job is created with, its
+    /// context among them.
     fn yield_delegate(&self, args: &Arguments) -> Result<Value, Ended> {
         let client = self.client()?;
         self.follow(args, || {
             let params: GenerationJobParams =
                 serde_json::from_value(Value::Object(object(args, "params")?.clone()))
                     .map_err(|e| Ended::Misuse(format!("params: {e}")))?;
-            let stall_deadline_ms = count(args, "stallDeadlineMs")?;
-            Ok(client.yield_.delegate(params, Some(stall_deadline_ms)))
+            Ok(client.yield_.delegate(params, None))
         })
     }
 

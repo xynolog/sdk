@@ -6,55 +6,67 @@
 //! and the worker conformance suite (protocol/conformance/worker) holds it on
 //! the wire.
 //!
-//! THE MODEL. A worker asks the queue at every moment it becomes idle, and
-//! never otherwise. `job:claim` carries the jobs it takes; the dispatcher
-//! answers with the next pending job that matches one of them, or declines.
-//! Queue state is the truth, and no message carries correctness. The idle
-//! moments:
+//! THE MODEL. A program makes a `Worker` for each of its loops, and gives it
+//! to `job.claim` of the client it has. The client says which workers it was
+//! given, and each then asks the queue for a job at every moment it becomes
+//! idle, and never otherwise. The dispatcher answers with a job the worker
+//! takes, which it holds from then on, or declines. Queue state is the truth,
+//! and no message carries correctness. The idle moments:
 //!
-//!   - its claims are first read, once the stream is open;
-//!   - it settles the job it holds, immediately, with no timer;
-//!   - a matching `job:queued` arrives while it holds nothing;
-//!   - the stream opens again: every edge into `Open` after the first.
+//!   - its client's list of workers is answered, and the worker holds
+//!     nothing. The client says the list as its claims are first read, and
+//!     again when its stream opens again;
+//!   - the end of its attempt is answered;
+//!   - an announcement wakes it: of a job that waits and that it takes, or of
+//!     one that it is said to hold and does not.
 //!
-//! `job:queued` is a WAKE-UP with no memory. While the worker holds nothing
-//! it causes a claim; while a claim is in flight it sets a bit that earns
-//! exactly one more claim, so a wake-up cannot be lost in that window; while
-//! a job is held it is ignored, because the settle claims. The check of a
-//! wake-up is a PRE-FILTER: an announcement carries the job description less
-//! its input, so the worker asks its own claim's question of it,
-//! `job_matches_filter`, the comparison the dispatcher makes, and does not
-//! spend a round trip to be declined. An announcement the transport refused
-//! cannot be compared, so it counts as one that matches.
+//! An announcement (`job:announce`) is a WAKE-UP with no memory. While the
+//! worker holds nothing it causes a claim; while a claim is in flight it earns
+//! exactly one more, so a wake-up cannot be lost in that window; while a job
+//! is held it causes none, because the end of the attempt does. The check of a
+//! wake-up is a PRE-FILTER: the worker asks its own filters' question of the
+//! job, `job_matches_filter`, the comparison the dispatcher makes, and does
+//! not spend a round trip to be declined. An announcement the transport
+//! refused cannot be compared, so it counts as one that matches.
 //!
-//! A HELD JOB owns its lifecycle. It says its own start, progress and
-//! checkpoints, and it settles once: `complete`, `fail` and `cancel` each
-//! take the job by value, say the outcome and release it in one call, so
-//! settling twice does not compile. One dropped without being settled is
-//! failed.
+//! AN ATTEMPT ENDS ONCE. `complete`, `fail` and `release` each take the held
+//! job by value, so ending it twice does not compile. An end is said until it
+//! is answered, and the worker holds the job until then: work that is done is
+//! not lost because nobody could write that it is. The call returns the
+//! queue's answer. A job dropped without an end is failed.
+//!
+//! THE JOB IN HAND IS THE WORKER'S, not its client's. An end that was not
+//! answered before the client closed fails its call as `bus.closed`, and the
+//! next client the worker is given to says it, before the worker claims.
+//!
+//! A HELD JOB IS FOLLOWED. The dispatcher stops no job: somebody asks for a
+//! stop, the job says so, and the worker stops. The claims read each
+//! announcement of the job held, and ask for its status when they may have
+//! missed one. The work is told of a stop, and of an attempt that is over at
+//! the queue, by `cancelled`.
 //!
 //! A HELD JOB COMMITS FOR ITSELF. `commit` sends a batch of annotations to
-//! the record, citing the job, and returns once the record has answered. A
-//! batch nobody answered for is sent again, which records nothing twice, and
-//! nothing else is asked. So a worker says neither which job a batch is for
-//! nor how its commits went.
+//! the record, citing the job and the attempt, and returns once the record
+//! has answered. A batch nobody answered for is sent again, which records
+//! nothing twice, and nothing else is asked. So a worker says neither which
+//! job a batch is for nor how its commits went.
 //!
 //! A HELD JOB SAYS WHAT EACH CALL WAS GIVEN, AND KEEPS NONE OF IT
-//! (WORKER-CONTRACT L9). `start`, `commit`, `complete` and `fail` each take
+//! (WORKER-CONTRACT L8). `commit`, `complete`, `fail` and `release` each take
 //! an `instrument`, what the worker did its work with, and send it in their
 //! own message: one given `None` sends none, whatever the call before it was
-//! given. A failure the SDK sends on its own carries none. Who did the work
-//! a worker never says: the knowledge base takes it from the account the
-//! worker acts as.
+//! given. An end the SDK says on its own carries none. Who did the work a
+//! worker never says: the knowledge base takes it from the account the worker
+//! acts as.
 //!
 //! The claiming runs on a task of its own, begun when the claims are first
-//! read. So a cancellation reaches the held job, a stall is looked for, and
-//! every announcement is stamped, while whoever holds the job is busy with
-//! the work and reads nothing.
+//! read. So a stop reaches the held job, a stall is looked for, and every
+//! announcement is read, while whoever holds the job is busy with the work
+//! and reads nothing.
 //!
 //! EACH JOB HAS A TRACE OF ITS OWN (WORKER-CONTRACT T1). A claim is made on
 //! the claiming's own task, where no span of the worker's is current: so it
-//! is in no trace, whatever span the job before it was settled in. A held
+//! is in no trace, whatever span the job before it was ended in. A held
 //! job states the trace its reply arrived in (`trace`), which is the claim's
 //! own once the dispatcher has answered in it: a worker opens its span for
 //! the job in that trace, so the span, and every message the job sends from
@@ -66,81 +78,55 @@
 //! trace, sampled as the installed sampler says; one received in no span that
 //! recorded it is given a fresh trace, unsampled. A job never
 //! sends under no trace: what it sends from code in none, and what the SDK
-//! sends for it on its own, a failure for params that are not its job type's
-//! or for a stop, is sent in the job's trace.
+//! sends for it on its own, is sent in the job's trace.
 
-use crate::bus::Bus;
-use crate::channels::{
-    Channel, JobCancel, JobCancelRequested, JobCheckpoint, JobClaim, JobComplete, JobFail,
-    JobQueued, JobReportProgress, JobStart, MarkCommit,
-};
-use crate::errors::{
-    BusRequestError, BusRequestErrorCode, RequestFailure, TransportError, TransportErrorCode,
-    XynologError,
-};
+mod ending;
+mod held;
+mod roster;
+mod worker;
+
+pub use held::{Held, HeldJob, HeldMarkJob, HeldYieldJob};
+pub(crate) use roster::Roster;
+pub use worker::Worker;
+
+use crate::bus::decoded;
+use crate::channels::{Channel, JobAnnounce, JobClaim, JobStatusRequested};
+use crate::errors::{BusRequestErrorCode, RequestFailure};
 use crate::job_filter::job_matches_filter;
 use crate::kept_for_first_reader::KeptForFirstReader;
 use crate::locked;
-use crate::required::read_as;
-use crate::retry::{FOLLOW, RetryFacts};
-use crate::rfc3339::to_the_millisecond;
 use crate::timing::{
-    HELD_JOB_STALL, HELD_JOB_STALL_CHECK, JOB_CLAIM_TIMEOUT, MARK_COMMIT_AGAIN, MARK_COMMIT_TIMEOUT,
+    ERRORS_KEPT_FOR_FIRST_READER_COUNT, HELD_JOB_STALL, HELD_JOB_STALL_CHECK, JOB_CLAIM_TIMEOUT,
+    MARK_COMMIT_AGAIN, MARK_COMMIT_TIMEOUT,
 };
-use crate::trace::{active_in, begun, continuing};
-use crate::transport::{Events, Transport};
+use crate::trace::continuing;
+use crate::transport::{BoxFuture, Events, Frames};
 use crate::types::{
-    Annotation, AnnotationId, ClaimOptions, ClaimRefusal, Engine, FailureClass,
-    GatheredContextFocus, HeldJobRecord, HeldJobStall, Instrument, JobCancelCommand,
-    JobCancelRequest, JobCheckpointCommand, JobClaimCommand, JobCompleteCommand, JobFailCommand,
-    JobFailure, JobFilter, JobId, JobMetadata, JobParams, JobProgress, JobReached,
-    JobReportProgressCommand, JobRunning, JobStartCommand, JobType, JobYield, MarkCommitCommand,
-    MarkJobCompleteCommand, MarkJobParams, MarkJobResult, ResourceId, Schema, TraceCarrier,
-    UnitCursor, WorkerActiveJob, WorkerEngineHealth, WorkerVitals, YieldJobCompleteCommand,
-    YieldJobParams, YieldJobResult,
+    ClaimOptions, ClaimRefusal, HeldJobStall, Job, JobClaimCommand, JobHeld, JobReply,
+    JobStatusRequest, WorkerEngineHealth, WorkerVitals,
 };
-use crate::types::{ConnectionState, Envelope};
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use ending::{Waits, follows, is};
+use held::Holding;
+use roster::Told;
+use serde_json::{Map, Value, json};
+use std::collections::VecDeque;
 use std::future::Future;
-use std::mem::replace;
-use std::pin::Pin;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::mem::{replace, take};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 use tokio::sync::{Notify, mpsc, watch};
-use tokio::time::{Instant, MissedTickBehavior, sleep_until};
+use tokio::task::JoinSet;
+use tokio::time::{Instant, Interval, MissedTickBehavior, timeout};
+use worker::{At, Own};
 
 include!("generated/worker_channels.rs");
-include!("generated/held_job.rs");
-
-/// Whether a failed attempt is retried: exactly when its class is one the
-/// queue retries and the job has retries left, on the record before the
-/// failure is applied. A failure known to be deterministic is not retried:
-/// the same request cannot succeed on a second attempt. Neither is an answer
-/// the provider withheld: it withholds its answer to the same request again.
-/// A failure of no stated class is retried as a transient one is. Every class
-/// the spec names is answered here, and one it comes to name does not compile
-/// until it is.
-///
-/// Two places need the answer and they must never disagree: the dispatcher's
-/// queue acts on it, and a worker reports it on `job:fail` as `willRetry`, so
-/// a follower of the job knows whether the failure it just saw is the end.
-/// This is the one implementation in Rust, which the Dispatcher uses too, and
-/// protocol/specs/src/jobs/retry-cases.json is the table every language answers alike.
-pub fn will_retry_after(metadata: &JobMetadata, failure_class: Option<FailureClass>) -> bool {
-    let retried = match failure_class {
-        None | Some(FailureClass::Transient) => true,
-        Some(FailureClass::Deterministic | FailureClass::Withheld) => false,
-    };
-    retried && metadata.retry_count < metadata.max_retries
-}
 
 /// The waits a worker keeps, each the value of protocol/specs/src/client/timing.json
 /// unless its `ClaimOptions` state another.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct ClaimTiming {
-    /// How long a claim waits for its answer.
+    /// How long a claim, a list of workers or the end of an attempt waits for
+    /// its answer.
     pub job_claim: Duration,
     /// How long a held job may show no activity before it is stalled.
     pub held_job_stall: Duration,
@@ -167,1144 +153,668 @@ impl ClaimTiming {
     }
 }
 
-/// The error of a job failed because its worker stopped, and not because the
-/// work failed.
-const STOPPED_WHILE_HELD: &str = "The worker stopped while it held the job";
-/// The error of a job whose handle was dropped before it was settled.
-const DROPPED_UNSETTLED: &str = "The worker let go of the job without settling it";
-
 fn whole_millis(span: Duration) -> u64 {
     u64::try_from(span.as_millis()).unwrap_or(u64::MAX)
 }
 
-/// A failure this side made: nothing was sent, or what was sent got no
-/// further.
-fn here(message: String) -> XynologError {
-    TransportError::without_response(message, TransportErrorCode::Error).into()
-}
-
-// ── What the loop and a held job share ──────────────────────────────────
-
-/// A held job as its loop knows it: what its messages name it by, its
-/// budget, and whether it has been settled.
-struct Holding {
-    record: HeldJobRecord,
-    /// Which attempt this is, 1-based.
-    attempt: u64,
-    annotation_id: Option<AnnotationId>,
-    /// What the job yields: a `yield` job's, which its `job:start` states.
-    yields: Option<JobYield>,
-    budget: JobMetadata,
-    /// The trace the reply that handed the job over arrived in, or the one
-    /// begun for it when that reply arrived in none.
-    trace: TraceCarrier,
-    /// Settled once, by whoever is first: the handle, the worker's stop, or
-    /// the handle's drop. A commit that waits for the record ends with it.
-    settled: watch::Sender<bool>,
-    cancelled: watch::Sender<bool>,
-}
-
-impl Holding {
-    /// Settle the job. False when it was settled already.
-    fn settle(&self) -> bool {
-        !self.settled.send_replace(true)
-    }
-
-    fn fail(
-        &self,
-        error: &str,
-        failure: JobFailure,
-        instrument: Option<Vec<Instrument>>,
-    ) -> JobFailCommand {
-        let will_retry = will_retry_after(&self.budget, failure.failure_class);
-        JobFailCommand {
-            instrument,
-            attempt: Some(self.attempt),
-            annotation_id: self.annotation_id.clone(),
-            completed_units: failure.completed_units,
-            unit_cursors: failure.unit_cursors,
-            failure_class: failure.failure_class,
-            will_retry: Some(will_retry),
-            ..JobFailCommand::new(
-                self.record.resource_id.clone(),
-                self.record.job_id.clone(),
-                self.record.job_type,
-                error,
-            )
-        }
-    }
-}
-
-#[derive(Default)]
-struct State {
-    held: Option<Arc<Holding>>,
-    /// Whether a stall has been reported for the job held: one is reported once.
-    stall_reported: bool,
-    last_queued_event_at: Option<SystemTime>,
-    last_claim_at: Option<SystemTime>,
-    last_finished_at: Option<SystemTime>,
-    /// When the work was last active, by the clock a silence is measured on
-    /// and by the one it is told in.
-    last_activity: Option<(Instant, SystemTime)>,
-    held_since: Option<SystemTime>,
-    jobs_completed: u64,
-}
-
-struct Inner {
-    transport: Arc<dyn Transport>,
-    wire: Bus,
-    accepts: Vec<JobFilter>,
-    timing: ClaimTiming,
-    state: Mutex<State>,
-    /// An idle moment the loop cannot see for itself: a settle.
-    settled: Notify,
-    stalls: KeptForFirstReader<HeldJobStall>,
-}
-
-impl Inner {
-    fn holding(&self) -> bool {
-        locked(&self.state).held.is_some()
-    }
-
-    /// The work showed it is alive.
-    fn active(&self) {
-        locked(&self.state).last_activity = Some((Instant::now(), SystemTime::now()));
-    }
-
-    /// Send `batch` until the record answers for it, or until twice
-    /// `mark_commit` from the call is spent (WORKER-CONTRACT A5). A commit
-    /// that is over fails as its last sending did.
-    async fn establish(&self, batch: &MarkCommitCommand) -> Result<(), RequestFailure> {
-        let each = self.timing.mark_commit;
-        let ends = Instant::now() + 2 * each;
-        let (mut timed_out, mut unread) = (false, false);
-        loop {
-            let within = each.min(ends.saturating_duration_since(Instant::now()));
-            let failed = match self.wire.request::<MarkCommit>(batch, Some(within)).await {
-                Ok(_) => return Ok(()),
-                Err(failed) => failed,
-            };
-            let code = failed.code();
-            let again = if code == BusRequestErrorCode::Timeout.into() {
-                if replace(&mut timed_out, true) || within < each {
-                    return Err(failed);
-                }
-                Duration::ZERO
-            } else if FOLLOW.retryable(&RetryFacts {
-                code: Some(code),
-                ..RetryFacts::default()
-            }) || (code == TransportErrorCode::Error.into()
-                && !replace(&mut unread, true))
-            {
-                self.timing.mark_commit_again
-            } else {
-                return Err(failed);
-            };
-            let next = Instant::now() + again;
-            if next >= ends {
-                return Err(failed);
-            }
-            sleep_until(next).await;
-            // A wait can end late: on a machine that slept, or a busy one.
-            if Instant::now() >= ends {
-                return Err(failed);
-            }
-        }
-    }
-
-    /// `holding` is the job this worker holds, from now.
-    fn hold(&self, holding: &Arc<Holding>) {
-        let now = SystemTime::now();
-        let mut state = locked(&self.state);
-        state.held = Some(holding.clone());
-        state.stall_reported = false;
-        state.last_claim_at = Some(now);
-        state.last_activity = Some((Instant::now(), now));
-        state.held_since = Some(now);
-    }
-
-    /// `holding` is settled, and no longer held.
-    fn released(&self, holding: &Arc<Holding>, completed: bool) {
-        {
-            let mut state = locked(&self.state);
-            if !state
-                .held
-                .as_ref()
-                .is_some_and(|held| Arc::ptr_eq(held, holding))
-            {
-                return;
-            }
-            let now = SystemTime::now();
-            state.held = None;
-            state.held_since = None;
-            state.last_finished_at = Some(now);
-            state.last_activity = Some((Instant::now(), now));
-            if completed {
-                state.jobs_completed += 1;
-            }
-        }
-        self.settled.notify_one();
-    }
-
-    /// Fail `holding` for a reason that is not the work's, unless it is
-    /// settled already. The failure states no class, so the record's retry
-    /// budget decides what becomes of the job.
-    async fn fail_held(&self, holding: &Arc<Holding>, error: &str) {
-        if !holding.settle() {
-            return;
-        }
-        let failed = holding.fail(error, JobFailure::default(), None);
-        // In the job's trace, whoever stopped or dropped it (T1).
-        let sending = self.wire.emit::<JobFail>(&failed, Envelope::default());
-        let _ = continuing(Some(&holding.trace), sending).await;
-        self.released(holding, false);
-    }
-
-    /// A cancellation is the held job's only when it names it, and one that
-    /// arrives after the settle signals nothing.
-    fn signal_cancellation(&self, job_id: &JobId) {
-        let held = locked(&self.state).held.clone();
-        if let Some(holding) = held
-            && holding.record.job_id == *job_id
-            && !*holding.settled.borrow()
-        {
-            holding.cancelled.send_replace(true);
-        }
-    }
-
-    fn look_for_stall(&self) {
-        let stall = {
-            let mut state = locked(&self.state);
-            let (Some(holding), Some((active, told)), Some(since)) =
-                (state.held.clone(), state.last_activity, state.held_since)
-            else {
-                return;
-            };
-            let silent_for = active.elapsed();
-            if state.stall_reported || silent_for <= self.timing.held_job_stall {
-                return;
-            }
-            state.stall_reported = true;
-            HeldJobStall {
-                job_id: holding.record.job_id.clone(),
-                job_type: holding.record.job_type,
-                held_since: to_the_millisecond(since),
-                last_activity_at: to_the_millisecond(told),
-                silent_for_ms: whole_millis(silent_for),
-                threshold_ms: whole_millis(self.timing.held_job_stall),
-            }
-        };
-        self.stalls.say(stall);
-    }
-
-    fn vitals(&self) -> WorkerVitals {
-        let state = locked(&self.state);
-        WorkerVitals {
-            last_queued_event_at: state.last_queued_event_at.map(to_the_millisecond),
-            last_claim_at: state.last_claim_at.map(to_the_millisecond),
-            last_finished_at: state.last_finished_at.map(to_the_millisecond),
-            last_activity_at: state
-                .last_activity
-                .map(|(_, told)| to_the_millisecond(told)),
-            active_job: match (&state.held, state.held_since) {
-                (Some(holding), Some(since)) => Some(WorkerActiveJob {
-                    job_id: holding.record.job_id.clone(),
-                    r#type: holding.record.job_type,
-                    since: to_the_millisecond(since),
-                }),
-                _ => None,
-            },
-            jobs_completed: state.jobs_completed,
-        }
-    }
-}
-
-// ── The held job ────────────────────────────────────────────────────────
-
-/// What a held job is made of, whatever its verb. Dropped without having
-/// been settled, it fails its job: the queue retries it at once if its budget
-/// allows, where a job nobody answered for would stay `running` until the
-/// dispatcher's sweep.
-struct Core {
-    inner: Arc<Inner>,
-    holding: Arc<Holding>,
-    /// Whether the job has said anything: `job:start` is its first message.
-    begun: AtomicBool,
-}
-
-impl Core {
-    /// What the job sends, sent in the job's trace whatever trace its sender
-    /// is in, or none (WORKER-CONTRACT T1). A sender inside a span of the
-    /// job's trace, the worker's span for the job, keeps it as the parent of
-    /// what it sends; any other sends it continuing the trace the job states.
-    async fn in_trace<T>(&self, sending: impl Future<Output = T>) -> T {
-        if active_in(&self.holding.trace) {
-            sending.await
-        } else {
-            continuing(Some(&self.holding.trace), sending).await
-        }
-    }
-
-    fn unsettled(&self, saying: &str) -> Result<(), XynologError> {
-        if *self.holding.settled.borrow() {
-            return Err(here(format!(
-                "Job {} is already settled: it cannot say {saying}",
-                self.holding.record.job_id
-            )));
-        }
-        Ok(())
-    }
-
-    /// Say the outcome and release the job, together. The job is released
-    /// whether or not the gateway took the message, because a worker that
-    /// could not say its outcome must still go on claiming: the dispatcher's
-    /// sweep concludes a job whose outcome never arrived.
-    async fn settle<C: Channel>(
-        self,
-        payload: C::Payload,
-        completed: bool,
-    ) -> Result<(), XynologError> {
-        if !self.holding.settle() {
-            // Its worker stopped, and failed it, while the work went on.
-            return Err(here(format!(
-                "Job {} is already settled: it cannot say {}",
-                self.holding.record.job_id,
-                C::NAME
-            )));
-        }
-        let sent = self
-            .in_trace(self.inner.wire.emit::<C>(&payload, Envelope::default()))
-            .await;
-        self.inner.released(&self.holding, completed);
-        sent.map(|_| ()).map_err(XynologError::from)
-    }
-}
-
-impl Drop for Core {
-    fn drop(&mut self) {
-        if *self.holding.settled.borrow() {
-            return;
-        }
-        let (inner, holding) = (self.inner.clone(), self.holding.clone());
-        match tokio::runtime::Handle::try_current() {
-            Ok(runtime) => {
-                runtime.spawn(async move {
-                    inner.fail_held(&holding, DROPPED_UNSETTLED).await;
-                });
-            }
-            // Nothing is left to say it with. The job is released, and the
-            // dispatcher's sweep concludes it.
-            Err(_) => {
-                if holding.settle() {
-                    inner.released(&holding, false);
-                }
-            }
-        }
-    }
-}
-
-/// A job this worker holds, from its claim until it settles it, typed by
-/// its verb's description `V`: `MarkJobParams` for a `mark` job,
-/// `YieldJobParams` for a `yield` job, which say what it yields. `complete`,
-/// `fail` and `cancel`
-/// take it by value: each says the outcome and releases the job together,
-/// and there is no settling it twice. A settle the gateway did not take
-/// still releases the job, and is the error returned.
-pub struct Held<V> {
-    core: Core,
-    // Boxed: a `yield` job's description is many times a `mark` job's, and
-    // the two are the variants of one `HeldJob`.
-    description: Box<V>,
-}
-
-/// A `mark` job this worker holds.
-pub type HeldMarkJob = Held<MarkJobParams>;
-/// A `yield` job this worker holds.
-pub type HeldYieldJob = Held<YieldJobParams>;
-
-/// A job as a filter is compared with it: its type and its parameters
-/// (jobs/filter-cases.json's `job`).
-#[derive(Serialize)]
-struct Described<'a> {
-    #[serde(rename = "jobType")]
-    job_type: JobType,
-    params: &'a JobParams,
-}
-
-impl<V> Held<V> {
-    /// The job as its claim handed it.
-    pub fn record(&self) -> &HeldJobRecord {
-        &self.core.holding.record
-    }
-
-    /// Whether a filter the job was claimed with accepts it. The dispatcher
-    /// hands out only what one does, so a job none accepts is one the two
-    /// disagree about.
-    pub fn accepted(&self) -> bool {
-        let job = Described {
-            job_type: self.job_type(),
-            params: self.params(),
-        };
-        self.core
-            .inner
-            .accepts
-            .iter()
-            .any(|filter| job_matches_filter(filter, &job))
-    }
-
-    /// The job's params as its verb's schema reads them, with what the
-    /// dispatcher adds left out: read once, as the job was claimed
-    /// (WORKER-CONTRACT R3), and never decoded again.
-    pub fn description(&self) -> &V {
-        &self.description
-    }
-
-    /// Which attempt this is, 1-based. Every lifecycle message states it.
-    pub fn attempt(&self) -> u64 {
-        self.core.holding.attempt
-    }
-
-    /// The annotation the job is anchored to: the one a `yield` job's
-    /// context is focused on.
-    pub fn annotation_id(&self) -> Option<&AnnotationId> {
-        self.core.holding.annotation_id.as_ref()
-    }
-
-    /// The trace the job is run in: the one its reply arrived in, or, for a
-    /// reply that arrived in none, the one begun for the job as it was read.
-    pub fn trace(&self) -> &TraceCarrier {
-        &self.core.holding.trace
-    }
-
-    /// Whether a cancellation has named this job: the current answer, and
-    /// the change to it. The work stops where it can, and the worker says
-    /// `cancel`.
-    pub fn cancelled(&self) -> watch::Receiver<bool> {
-        self.core.holding.cancelled.subscribe()
-    }
-
-    /// `job:start`: the job's first message, said once.
-    pub async fn start(&self, instrument: Option<Vec<Instrument>>) -> Result<(), XynologError> {
-        self.core.unsettled(JobStart::NAME)?;
-        if self.core.begun.swap(true, Ordering::SeqCst) {
-            return Err(here(format!(
-                "job:start is a held job's first message, said once: job {} has already said more",
-                self.job_id()
-            )));
-        }
-        let holding = &self.core.holding;
-        let started = JobStartCommand {
-            instrument,
-            yields: holding.yields,
-            annotation_id: holding.annotation_id.clone(),
-            attempt: Some(holding.attempt),
-            ..JobStartCommand::new(
-                holding.record.resource_id.clone(),
-                holding.record.job_id.clone(),
-                holding.record.job_type,
-            )
-        };
-        self.core
-            .in_trace(
-                self.core
-                    .inner
-                    .wire
-                    .emit::<JobStart>(&started, Envelope::default()),
-            )
-            .await?;
-        Ok(())
-    }
-
-    /// `job:report-progress`. Counts as activity.
-    pub async fn progress(&self, progress: JobProgress) -> Result<(), XynologError> {
-        self.core.unsettled(JobReportProgress::NAME)?;
-        self.core.begun.store(true, Ordering::SeqCst);
-        self.core.inner.active();
-        let holding = &self.core.holding;
-        let percentage = progress.percentage;
-        let reported = JobReportProgressCommand {
-            attempt: Some(holding.attempt),
-            annotation_id: holding.annotation_id.clone(),
-            progress: Some(JobProgress {
-                annotation_id: holding
-                    .annotation_id
-                    .clone()
-                    .or(progress.annotation_id.clone()),
-                ..progress
-            }),
-            ..JobReportProgressCommand::new(
-                holding.record.resource_id.clone(),
-                holding.record.job_id.clone(),
-                holding.record.job_type,
-                percentage,
-            )
-        };
-        self.core
-            .in_trace(
-                self.core
-                    .inner
-                    .wire
-                    .emit::<JobReportProgress>(&reported, Envelope::default()),
-            )
-            .await?;
-        Ok(())
-    }
-
-    /// `job:checkpoint`: what a later attempt resumes from. The units
-    /// finished, and the furthest each unit begun got, a finished unit's
-    /// cursor where it ended. Counts as activity.
-    pub async fn checkpoint(
-        &self,
-        checkpoint: crate::types::JobCheckpoint,
-    ) -> Result<(), XynologError> {
-        self.core.unsettled(JobCheckpoint::NAME)?;
-        self.core.begun.store(true, Ordering::SeqCst);
-        self.core.inner.active();
-        let crate::types::JobCheckpoint {
-            completed_units,
-            unit_cursors,
-        } = checkpoint;
-        let reached = JobCheckpointCommand {
-            unit_cursors,
-            ..JobCheckpointCommand::new(self.job_id().clone(), completed_units)
-        };
-        self.core
-            .in_trace(
-                self.core
-                    .inner
-                    .wire
-                    .emit::<JobCheckpoint>(&reached, Envelope::default()),
-            )
-            .await?;
-        Ok(())
-    }
-
-    /// `mark:commit` for this job: a batch of annotations on `resource_id`,
-    /// each recorded with `instrument`. It returns `Ok` once the record has
-    /// answered that it holds the batch.
-    ///
-    /// The gateway taking the message says nothing of the record: a record
-    /// that is down discards a batch the gateway accepted, and a job that
-    /// counted the batch as done would report work that never landed. So the
-    /// commit waits for the record's own answer.
-    ///
-    /// Where none comes, or one that cannot be read, the batch is sent again,
-    /// for up to twice `mark_commit_timeout_ms`. It may be on the record
-    /// already, and is then recorded once all the same: an annotation is
-    /// recorded once, by its `id`. The record's refusal fails the commit at
-    /// once, with its reason. Any other failure is the last sending's own, and
-    /// the record may hold the batch in spite of it.
-    ///
-    /// A commit still waiting when the worker stops ends then, as
-    /// `bus.closed`. To abandon one, drop its future: it is not sent again.
-    pub async fn commit(
-        &self,
-        resource_id: &ResourceId,
-        annotations: Vec<Annotation>,
-        instrument: Option<Vec<Instrument>>,
-    ) -> Result<(), XynologError> {
-        self.core.unsettled(MarkCommit::NAME)?;
-        // A batch of no annotations is no commit: there is nothing to establish.
-        if annotations.is_empty() {
-            return Ok(());
-        }
-        let (inner, holding) = (&self.core.inner, &self.core.holding);
-        let batch = MarkCommitCommand {
-            instrument,
-            job_id: Some(holding.record.job_id.clone()),
-            ..MarkCommitCommand::new(resource_id.clone(), annotations)
-        };
-        let mut settled = holding.settled.subscribe();
-        tokio::select! {
-            biased;
-            _ = settled.wait_for(|settled| *settled) => Err(BusRequestError::new(
-                BusRequestErrorCode::Closed,
-                format!(
-                    "Job {} was settled while {} waited for the record",
-                    holding.record.job_id,
-                    MarkCommit::NAME
-                ),
-            )
-            .into()),
-            established = self.core.in_trace(inner.establish(&batch)) => Ok(established?),
-        }
-    }
-
-    /// Settle: `job:fail`. It says whether the queue will retry, from the
-    /// record's budget and the failure's class.
-    pub async fn fail(
-        self,
-        error: impl Into<String>,
-        failure: JobFailure,
-        instrument: Option<Vec<Instrument>>,
-    ) -> Result<(), XynologError> {
-        let failed = self.core.holding.fail(&error.into(), failure, instrument);
-        self.core.settle::<JobFail>(failed, false).await
-    }
-
-    /// Settle: `job:cancel`, once the work has stopped for a cancellation,
-    /// with what it reached: the units it finished, and the furthest each
-    /// unit begun got, a finished unit's cursor where it ended.
-    pub async fn cancel(self, reached: Option<JobReached>) -> Result<(), XynologError> {
-        let holding = &self.core.holding;
-        let JobReached {
-            completed_units,
-            unit_cursors,
-        } = reached.unwrap_or_default();
-        let cancelled = JobCancelCommand {
-            annotation_id: holding.annotation_id.clone(),
-            completed_units,
-            unit_cursors,
-            ..JobCancelCommand::new(
-                holding.record.resource_id.clone(),
-                holding.record.job_id.clone(),
-                holding.record.job_type,
-            )
-        };
-        self.core.settle::<JobCancel>(cancelled, false).await
-    }
-}
-
-impl Held<MarkJobParams> {
-    /// Settle: `job:complete`, with what a `mark` job reports.
-    pub async fn complete(
-        self,
-        result: MarkJobResult,
-        instrument: Option<Vec<Instrument>>,
-    ) -> Result<(), XynologError> {
-        let holding = &self.core.holding;
-        let completed = MarkJobCompleteCommand {
-            instrument,
-            attempt: Some(holding.attempt),
-            result: Some(result),
-            ..MarkJobCompleteCommand::new(
-                holding.record.resource_id.clone(),
-                holding.record.job_id.clone(),
-            )
-        };
-        self.core
-            .settle::<JobComplete>(JobCompleteCommand::MarkJobCompleteCommand(completed), true)
-            .await
-    }
-}
-
-impl Held<YieldJobParams> {
-    /// Settle: `job:complete`, with what a `yield` job reports: the resource
-    /// it made, what became of the anchored text it was to add, or a decline.
-    pub async fn complete(
-        self,
-        result: YieldJobResult,
-        instrument: Option<Vec<Instrument>>,
-    ) -> Result<(), XynologError> {
-        let holding = &self.core.holding;
-        let completed = YieldJobCompleteCommand {
-            instrument,
-            attempt: Some(holding.attempt),
-            annotation_id: holding.annotation_id.clone(),
-            result: Some(result),
-            ..YieldJobCompleteCommand::new(
-                holding.record.resource_id.clone(),
-                holding.record.job_id.clone(),
-            )
-        };
-        self.core
-            .settle::<JobComplete>(JobCompleteCommand::YieldJobCompleteCommand(completed), true)
-            .await
-    }
-}
-
-/// A job this worker holds, as its verb's: a completion is its verb's, so
-/// the verb is matched before `complete` is called. What every held job has,
-/// whatever its verb, is also here.
-pub enum HeldJob {
-    Mark(HeldMarkJob),
-    Yield(HeldYieldJob),
-}
-
-/// The same call on a held job of either verb.
-macro_rules! either {
-    ($held:expr, $job:ident => $call:expr) => {
-        match $held {
-            HeldJob::Mark($job) => $call,
-            HeldJob::Yield($job) => $call,
-        }
-    };
-}
-
-impl HeldJob {
-    /// Whether the job is settled already: its worker stopped, and failed
-    /// it, before it was handed out.
-    fn settled(&self) -> bool {
-        either!(self, job => *job.core.holding.settled.borrow())
-    }
-
-    /// The job as its claim handed it.
-    pub fn record(&self) -> &HeldJobRecord {
-        either!(self, job => job.record())
-    }
-
-    /// Whether a filter the job was claimed with accepts it.
-    pub fn accepted(&self) -> bool {
-        either!(self, job => job.accepted())
-    }
-
-    pub fn attempt(&self) -> u64 {
-        either!(self, job => job.attempt())
-    }
-
-    pub fn annotation_id(&self) -> Option<&AnnotationId> {
-        either!(self, job => job.annotation_id())
-    }
-
-    pub fn trace(&self) -> &TraceCarrier {
-        either!(self, job => job.trace())
-    }
-
-    pub fn cancelled(&self) -> watch::Receiver<bool> {
-        either!(self, job => job.cancelled())
-    }
-
-    pub async fn start(&self, instrument: Option<Vec<Instrument>>) -> Result<(), XynologError> {
-        either!(self, job => job.start(instrument).await)
-    }
-
-    pub async fn progress(&self, progress: JobProgress) -> Result<(), XynologError> {
-        either!(self, job => job.progress(progress).await)
-    }
-
-    pub async fn checkpoint(
-        &self,
-        checkpoint: crate::types::JobCheckpoint,
-    ) -> Result<(), XynologError> {
-        either!(self, job => job.checkpoint(checkpoint).await)
-    }
-
-    pub async fn commit(
-        &self,
-        resource_id: &ResourceId,
-        annotations: Vec<Annotation>,
-        instrument: Option<Vec<Instrument>>,
-    ) -> Result<(), XynologError> {
-        either!(self, job => job.commit(resource_id, annotations, instrument).await)
-    }
-
-    pub async fn fail(
-        self,
-        error: impl Into<String>,
-        failure: JobFailure,
-        instrument: Option<Vec<Instrument>>,
-    ) -> Result<(), XynologError> {
-        either!(self, job => job.fail(error, failure, instrument).await)
-    }
-
-    pub async fn cancel(self, reached: Option<JobReached>) -> Result<(), XynologError> {
-        either!(self, job => job.cancel(reached).await)
-    }
-}
-
-/// A claimed job's params as its job type's schema reads them, with what
-/// the dispatcher adds left out.
-enum Description {
-    Mark(Box<MarkJobParams>),
-    Yield(Box<YieldJobParams>),
-}
-
-impl Description {
-    /// The annotation the job is anchored to: the one a `yield` job's
-    /// context is focused on. A `yield` job focused on a resource is
-    /// anchored to none, and so is one that yields an anchored text, which
-    /// has no context, and a `mark` job.
-    fn anchor(&self) -> Option<AnnotationId> {
-        let Description::Yield(params) = self else {
-            return None;
-        };
-        match params.as_ref() {
-            YieldJobParams::GenerationJobParams(generation) => match &generation.context.focus {
-                GatheredContextFocus::Annotation(focus) => Some(focus.annotation.id.clone()),
-                GatheredContextFocus::Resource(_) => None,
-            },
-            YieldJobParams::AnchoredTextJobParams(_) => None,
-        }
-    }
-
-    /// What the job yields: a `yield` job's to say, and no other's.
-    fn yields(&self) -> Option<JobYield> {
-        let Description::Yield(params) = self else {
-            return None;
-        };
-        Some(match params.as_ref() {
-            YieldJobParams::GenerationJobParams(_) => JobYield::Resource,
-            YieldJobParams::AnchoredTextJobParams(_) => JobYield::AnchoredText,
-        })
-    }
-}
-
-/// A claimed job's params read as its job type's schema (WORKER-CONTRACT
-/// R3), or what its `job:fail` says of the first fault.
-fn description_of(job_type: JobType, params: &JobParams) -> Result<Description, String> {
-    let sent = Value::Object(params.rest.clone());
-    let not_its = |schema: &str, fault: String| {
-        format!(
-            "the params of a `{}` job are not `{schema}`'s: {fault}",
-            job_type.as_str()
-        )
-    };
-    match job_type {
-        JobType::Mark => read_as::<MarkJobParams>(sent)
-            .map(|description| Description::Mark(Box::new(description)))
-            .map_err(|fault| not_its(MarkJobParams::NAME, fault)),
-        JobType::Yield => read_as::<YieldJobParams>(sent)
-            .map(|description| Description::Yield(Box::new(description)))
-            .map_err(|fault| not_its(YieldJobParams::NAME, fault)),
-    }
-}
-
-/// Which attempt a claimed job's is, 1-based.
-fn attempt_of(metadata: &JobMetadata) -> u64 {
-    metadata.retry_count.saturating_add(1)
-}
-
-/// Hold the job a claim was answered with, as its verb's, described as its
-/// params were read, in `trace`, its own.
-fn held(
-    inner: &Arc<Inner>,
-    metadata: JobMetadata,
-    params: JobParams,
-    description: Description,
-    trace: TraceCarrier,
-) -> (Arc<Holding>, HeldJob) {
-    let holding = Arc::new(Holding {
-        attempt: attempt_of(&metadata),
-        annotation_id: description.anchor(),
-        yields: description.yields(),
-        trace,
-        settled: watch::channel(false).0,
-        cancelled: watch::channel(false).0,
-        record: HeldJobRecord {
-            job_id: metadata.id.clone(),
-            job_type: metadata.r#type,
-            resource_id: params.resource_id.clone(),
-            params,
-            // Both appear on the metadata once an attempt has checkpointed.
-            // Absent, each is none.
-            completed_units: metadata.completed_units.clone().unwrap_or_default(),
-            unit_cursors: metadata.unit_cursors.clone().unwrap_or_default(),
-            retry_count: metadata.retry_count,
-            max_retries: metadata.max_retries,
-        },
-        budget: metadata,
-    });
-    let core = Core {
-        inner: inner.clone(),
-        holding: holding.clone(),
-        begun: AtomicBool::new(false),
-    };
-    let job = match description {
-        Description::Mark(description) => HeldJob::Mark(Held { core, description }),
-        Description::Yield(description) => HeldJob::Yield(Held { core, description }),
-    };
-    (holding, job)
-}
-
-// ── The loop ────────────────────────────────────────────────────────────
-
-enum ClaimOutcome {
-    Job(Arc<Holding>, Box<HeldJob>),
-    /// A job whose params are not its job type's, failed at once and never
-    /// run (WORKER-CONTRACT R3).
-    Failed,
-    Declined,
-    Refused(ClaimRefusal),
-}
-
-/// Ask once. A claim names fields of the job description, never a job id. A
-/// reply that does not read as a claimed job is refused here and never run
-/// (WORKER-CONTRACT C9): it names no job id, no job type or no parameters.
-/// One whose params are not its job type's is failed here and never run
-/// (R3): parameters that are wrong are wrong at every attempt.
-async fn claim_next(inner: Arc<Inner>) -> ClaimOutcome {
-    let claim = JobClaimCommand::new(inner.accepts.clone());
-    match inner
-        .wire
-        .result::<JobClaim>(&claim, inner.timing.job_claim)
-        .await
-    {
-        Ok(claimed) => {
-            // The job's trace: the one its reply arrived in, or, when it
-            // arrived in none, one of its own, begun here (T1).
-            let trace = claimed.trace.unwrap_or_else(begun);
-            let JobRunning {
-                metadata, params, ..
-            } = claimed.payload.response;
-            match description_of(metadata.r#type, &params) {
-                Ok(description) => {
-                    let (holding, job) = held(&inner, metadata, params, description, trace);
-                    ClaimOutcome::Job(holding, Box::new(job))
-                }
-                Err(error) => {
-                    let class = FailureClass::Deterministic;
-                    let failed = JobFailCommand {
-                        attempt: Some(attempt_of(&metadata)),
-                        failure_class: Some(class),
-                        will_retry: Some(will_retry_after(&metadata, Some(class))),
-                        ..JobFailCommand::new(
-                            params.resource_id,
-                            metadata.id,
-                            metadata.r#type,
-                            error,
-                        )
-                    };
-                    // In the job's trace, as every message the job sends is (T1).
-                    let sending = inner.wire.emit::<JobFail>(&failed, Envelope::default());
-                    let _ = continuing(Some(&trace), sending).await;
-                    ClaimOutcome::Failed
-                }
-            }
-        }
-        Err(RequestFailure::Bus(refused)) if refused.code == BusRequestErrorCode::NonePending => {
-            ClaimOutcome::Declined
-        }
-        Err(RequestFailure::Bus(refused)) => ClaimOutcome::Refused(ClaimRefusal {
+/// What a worker's code is told of a request that failed. A failure that no
+/// peer stated, of a reply that cannot be read among them, has no code.
+fn refusal_of(failure: RequestFailure) -> ClaimRefusal {
+    match failure {
+        RequestFailure::Bus(refused) => ClaimRefusal {
             code: Some(refused.code),
             message: refused.message,
-        }),
-        Err(RequestFailure::Transport(failure)) => ClaimOutcome::Refused(ClaimRefusal {
+        },
+        RequestFailure::Transport(failed) => ClaimRefusal {
             code: None,
-            message: failure.to_string(),
-        }),
+            message: failed.to_string(),
+        },
     }
 }
 
-type Claiming = Pin<Box<dyn Future<Output = ClaimOutcome> + Send>>;
-
-/// The claim in flight, answered; or never, when none is.
-async fn answered(claim: &mut Option<Claiming>) -> ClaimOutcome {
-    match claim {
-        Some(claim) => claim.as_mut().await,
+/// `future`'s output when there is one to wait for; otherwise never.
+async fn when<F: Future + Unpin>(future: &mut Option<F>) -> F::Output {
+    match future {
+        Some(future) => future.await,
         None => std::future::pending().await,
     }
 }
 
+async fn at(moment: Option<Instant>) {
+    match moment {
+        Some(moment) => tokio::time::sleep_until(moment).await,
+        None => std::future::pending().await,
+    }
+}
+
+// ── What is handed to the worker's code ─────────────────────────────────
+
 type Handed = Result<HeldJob, ClaimRefusal>;
 
-/// One worker's claiming, from the first read of its claims until it stops,
-/// its reader is gone, or its stream has ended.
-async fn run(inner: Arc<Inner>, out: mpsc::Sender<Handed>, mut stop: watch::Receiver<bool>) {
-    let transport = inner.transport.clone();
-    // A worker on a stream that does not name these would never be answered,
-    // woken or told of a cancellation, with nothing to show for it.
-    let unnamed: Vec<&str> = JOB_CLAIM_CHANNELS
-        .iter()
-        .copied()
-        .filter(|channel| !transport.is_subscribed(channel))
-        .collect();
-    // Both broadcasts are read as they come, and not as this SDK types them:
-    // the comparison of an announcement with a filter knows no field by
-    // name, so a job this SDK cannot type still wakes a worker whose claim it
-    // matches.
-    let streams = (
-        transport.frames(JobQueued::NAME),
-        transport.frames(JobCancelRequested::NAME),
-    );
-    let (mut queued, mut cancels) = match streams {
-        (Ok(queued), Ok(cancels)) if unnamed.is_empty() => (queued, cancels),
-        _ => {
-            let _ = out
-                .send(Err(ClaimRefusal {
-                    code: Some(BusRequestErrorCode::Unsubscribed),
-                    message: format!(
-                        "This transport's stream does not name {}: a worker on it would never be answered, woken or told of a cancellation. Give the transport JOB_CLAIM_CHANNELS.",
-                        if unnamed.is_empty() { JOB_CLAIM_CHANNELS.join(", ") } else { unnamed.join(", ") }
-                    ),
-                }))
-                .await;
-            inner.stalls.end();
+/// What the claims hand to whoever reads them, in order: at most one job, and
+/// the latest `ERRORS_KEPT_FOR_FIRST_READER_COUNT` refusals not yet read. A
+/// reader busy with its job reads nothing, and refusals may come meanwhile.
+#[derive(Default)]
+struct Handing {
+    waiting: Mutex<Waiting>,
+    changed: Notify,
+}
+
+#[derive(Default)]
+struct Waiting {
+    handed: VecDeque<Handed>,
+    ended: bool,
+}
+
+impl Handing {
+    fn hand(&self, handed: Handed) {
+        {
+            let mut waiting = locked(&self.waiting);
+            waiting.handed.push_back(handed);
+            let refusals = waiting
+                .handed
+                .iter()
+                .filter(|handed| handed.is_err())
+                .count();
+            if refusals > ERRORS_KEPT_FOR_FIRST_READER_COUNT
+                && let Some(oldest) = waiting.handed.iter().position(Result::is_err)
+            {
+                waiting.handed.remove(oldest);
+            }
+        }
+        self.changed.notify_one();
+    }
+
+    /// Hand out no more jobs: the one nobody has read, if any.
+    fn unread(&self) -> Option<HeldJob> {
+        let mut waiting = locked(&self.waiting);
+        let at = waiting.handed.iter().position(Result::is_ok)?;
+        waiting.handed.remove(at)?.ok()
+    }
+
+    /// Nothing more is handed out. What was, and was not read, still is.
+    fn end(&self) {
+        locked(&self.waiting).ended = true;
+        self.changed.notify_one();
+    }
+
+    /// The next one, once there is one; `None` after the end.
+    async fn next(&self) -> Option<Handed> {
+        loop {
+            {
+                let mut waiting = locked(&self.waiting);
+                match waiting.handed.pop_front() {
+                    Some(Ok(job)) => {
+                        // One its worker gave back meanwhile is nobody's.
+                        if let Some(job) = job.hand() {
+                            return Some(Ok(job));
+                        }
+                        continue;
+                    }
+                    Some(Err(refusal)) => return Some(Err(refusal)),
+                    None if waiting.ended => return None,
+                    None => {}
+                }
+            }
+            self.changed.notified().await;
+        }
+    }
+}
+
+// ── The claiming ────────────────────────────────────────────────────────
+
+/// What a worker's code wants of its claims.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Wanted {
+    Jobs,
+    /// No more jobs, and the one its code has is left to it.
+    NoMore,
+    Stop,
+}
+
+enum Claimed {
+    /// An attempt to hold, and the job for its code: none where the job was
+    /// not one that can be run (WORKER-CONTRACT R3).
+    Job(Arc<Holding>, Option<Box<HeldJob>>),
+    Failed(RequestFailure),
+    /// A reply that does not read as a claimed job (C9).
+    Unread(ClaimRefusal),
+}
+
+/// Ask once. A claim names its worker, never a job. A reply that does not
+/// read as a claimed job is refused here and never run (WORKER-CONTRACT C9).
+async fn claim(own: Arc<Own>, at: Arc<At>) -> Claimed {
+    let claim = JobClaimCommand::new(own.id.clone());
+    match at
+        .wire
+        .result::<JobClaim>(&claim, at.timing.job_claim)
+        .await
+    {
+        Ok(answer) => match held::held(&own, answer.payload.response, answer.trace) {
+            Ok((holding, job)) => Claimed::Job(holding, job.map(Box::new)),
+            Err(fault) => Claimed::Unread(ClaimRefusal {
+                code: None,
+                message: fault.to_string(),
+            }),
+        },
+        Err(failure) => Claimed::Failed(failure),
+    }
+}
+
+/// A job as a filter is compared with it, read from an announcement: its
+/// type and its parameters.
+fn described(job: &Value) -> Value {
+    json!({ "jobType": job["metadata"]["type"], "params": job["params"] })
+}
+
+/// One worker's claiming at one client, from the first read of its claims
+/// until it stops, or its client's stream has ended.
+struct Claiming {
+    own: Arc<Own>,
+    at: Arc<At>,
+    roster: Arc<Roster>,
+    out: Arc<Handing>,
+    stalls: Arc<KeptForFirstReader<HeldJobStall>>,
+    wanted: watch::Receiver<Wanted>,
+    /// Whether an end is said once more and no longer.
+    stopping: watch::Sender<bool>,
+    told: mpsc::UnboundedReceiver<Told>,
+    announced: Frames,
+    stall: Interval,
+
+    /// Whether the client's list was ever answered, and whether it is now: a
+    /// drop takes it back.
+    known: bool,
+    listed: bool,
+    /// Whether the worker takes jobs.
+    takes: bool,
+    /// Whether an idle moment has asked for a claim. While one is in flight
+    /// it earns one more.
+    want: bool,
+    claim: Option<BoxFuture<'static, Claimed>>,
+    claim_again_at: Option<Instant>,
+    /// Whether the client says its list again because the queue did not know
+    /// the worker, and whether the claim in flight is the first after that.
+    unknown: bool,
+    first_since: bool,
+
+    ending: Option<BoxFuture<'static, Option<Ended>>>,
+    /// Whether the end of the attempt in hand went unanswered, and is said
+    /// here no more: it is the worker's to say at its next client.
+    unanswered: bool,
+
+    /// Whether the job held may have changed unheard since it was last asked
+    /// for.
+    missed: bool,
+    asking: Option<BoxFuture<'static, Result<Job, RequestFailure>>>,
+    ask_again_at: Option<Instant>,
+
+    /// Since the worker takes no more: what its client's last list shows it
+    /// to hold, and the attempts of those that nobody here has.
+    last_list: Option<BoxFuture<'static, LastList>>,
+    unread: Option<HeldJob>,
+    giving_back: JoinSet<()>,
+}
+
+type Ended = Result<JobReply, RequestFailure>;
+
+/// What a worker's client was told it holds, once it takes no more.
+struct LastList {
+    /// The attempt that was in hand when the list was asked for. It may have
+    /// ended before the answer came, and is let go of then.
+    in_hand: Option<Arc<Holding>>,
+    /// None where nothing answered.
+    held: Option<Vec<JobHeld>>,
+}
+
+/// What ended a worker's claims.
+enum Over {
+    /// It stopped, or its client closed.
+    Ended,
+    /// It was given to another client.
+    Displaced,
+}
+
+impl Claiming {
+    /// Begin what the state asks for: the end of the attempt in hand said,
+    /// the job's status asked for, or a claim made.
+    fn begin(&mut self) {
+        match self.own.held() {
+            Some(holding) if holding.settled() => {
+                self.asking = None;
+                self.ask_again_at = None;
+                if self.known
+                    && !self.unanswered
+                    && self.ending.is_none()
+                    && holding.end().is_some()
+                {
+                    self.ending = Some(self.say_end(holding));
+                }
+            }
+            Some(holding) => {
+                if self.listed && self.missed && self.asking.is_none() {
+                    self.missed = false;
+                    self.ask_again_at = None;
+                    self.asking = Some(self.ask(&holding));
+                }
+            }
+            None => {
+                if self.takes && self.listed && self.want && self.claim.is_none() {
+                    self.want = false;
+                    self.claim_again_at = None;
+                    self.first_since = take(&mut self.unknown);
+                    self.claim = Some(Box::pin(claim(self.own.clone(), self.at.clone())));
+                }
+            }
+        }
+    }
+
+    fn say_end(&self, holding: Arc<Holding>) -> BoxFuture<'static, Option<Ended>> {
+        let (at, stopping) = (self.at.clone(), self.stopping.subscribe());
+        let waits = Waits {
+            answer: at.timing.job_claim,
+            again: self.roster.ask_again(),
+        };
+        Box::pin(async move { holding.end()?.say(&at.wire, waits, stopping).await })
+    }
+
+    fn ask(&self, holding: &Arc<Holding>) -> BoxFuture<'static, Result<Job, RequestFailure>> {
+        let (at, holding) = (self.at.clone(), holding.clone());
+        Box::pin(async move {
+            let request = JobStatusRequest {
+                job_id: holding.record.job_id.clone(),
+            };
+            let asked = at.wire.request::<JobStatusRequested>(&request, None);
+            // In the job's trace, as every message of the job is (T1).
+            Ok(continuing(Some(&holding.trace), asked).await?.response)
+        })
+    }
+
+    async fn run(mut self) {
+        let mut displaced = self.at.displaced.subscribe();
+        let over = loop {
+            self.begin();
+            if self.finished() {
+                break Over::Ended;
+            }
+            tokio::select! {
+                biased;
+                _ = displaced.wait_for(|displaced| *displaced) => break Over::Displaced,
+                Ok(()) = self.wanted.changed() => self.no_more(),
+                told = self.told.recv() => match told {
+                    Some(Told::Closed) | None => break Over::Ended,
+                    Some(Told::Dropped) => {
+                        self.listed = false;
+                        self.missed = true;
+                    }
+                    Some(Told::Listed) => {
+                        self.known = true;
+                        self.listed = true;
+                        self.want = true;
+                    }
+                    Some(Told::Refused(refusal)) => self.out.hand(Err(refusal)),
+                },
+                claimed = when(&mut self.claim) => self.claimed(claimed),
+                ended = when(&mut self.ending) => self.ended(ended),
+                status = when(&mut self.asking) => self.status(status),
+                last = when(&mut self.last_list) => self.last_listed(last),
+                _ = self.giving_back.join_next(), if !self.giving_back.is_empty() => {}
+                announced = self.announced.next() => match announced {
+                    Some(Ok(Ok(frame))) => self.announced(frame.bus_frame.payload),
+                    // An announcement refused was received all the same, and
+                    // may have been of any job.
+                    Some(Ok(Err(_))) => {
+                        self.own.heard();
+                        self.missed();
+                    }
+                    // The stream fell behind, and what it missed may have
+                    // been of any job.
+                    Some(Err(_)) => self.missed(),
+                    None => break Over::Ended,
+                },
+                () = self.own.given.notified() => {}
+                () = at(self.claim_again_at) => {
+                    self.claim_again_at = None;
+                    self.want = true;
+                }
+                () = at(self.ask_again_at) => {
+                    self.ask_again_at = None;
+                    self.missed = true;
+                }
+                _ = self.stall.tick() => {
+                    if let Some(stall) = self.own.stalled(&self.at) {
+                        self.stalls.say(stall);
+                    }
+                }
+            }
+        };
+        if let Over::Ended = over {
+            self.own.detach(&self.at);
+        }
+        self.roster.leave(&self.at);
+        self.stalls.end();
+        self.out.end();
+    }
+
+    /// Whether the worker takes no more, and has nothing left to say here.
+    fn finished(&self) -> bool {
+        if self.takes || self.last_list.is_some() || !self.giving_back.is_empty() {
+            return false;
+        }
+        // An attempt that could not be ended as it stopped is the worker's still.
+        self.own.held().is_none() || (*self.stopping.borrow() && self.ending.is_none())
+    }
+
+    fn claimed(&mut self, claimed: Claimed) {
+        self.claim = None;
+        let failure = match claimed {
+            Claimed::Job(holding, job) => {
+                // What was said of the job while the stream was down is not known.
+                self.missed = !self.listed;
+                self.own.hold(&holding);
+                if let Some(job) = job {
+                    self.out.hand(Ok(*job));
+                }
+                return;
+            }
+            Claimed::Unread(refusal) => return self.out.hand(Err(refusal)),
+            Claimed::Failed(failure) => failure,
+        };
+        if is(&failure, BusRequestErrorCode::NonePending) {
             return;
         }
-    };
-
-    // The stream opening again is an edge into `Open` after the first
-    // observation. The first observation decides whether the first claim is
-    // made now or waits for the stream to open: a claim on a closed stream
-    // would only be refused here.
-    let mut state = transport.state();
-    let mut was_open = *state.borrow_and_update() == ConnectionState::Open;
-    // An idle moment asks for a claim. One claim is in flight at a time, and
-    // a wake-up that arrives during it is honoured with exactly one more.
-    let mut want = was_open;
-    let mut wake_pending = false;
-    let mut claim: Option<Claiming> = None;
-    let check = inner.timing.held_job_stall_check;
-    let mut stall = tokio::time::interval_at(Instant::now() + check, check);
-    stall.set_missed_tick_behavior(MissedTickBehavior::Delay);
-
-    loop {
-        if want {
-            want = false;
-            if inner.holding() {
-                // Holding a job: the settle claims. Nothing to remember.
-            } else if claim.is_some() {
-                wake_pending = true;
-            } else {
-                wake_pending = false;
-                claim = Some(Box::pin(claim_next(inner.clone())));
-            }
+        if is(&failure, BusRequestErrorCode::NotRegistered) && !self.first_since {
+            self.unknown = true;
+            self.listed = false;
+            self.roster.ask();
+            return;
         }
-        tokio::select! {
-            biased;
-            _ = stop.changed() => break,
-            _ = out.closed() => break,
-            outcome = answered(&mut claim) => {
-                claim = None;
-                let again = match outcome {
-                    ClaimOutcome::Job(holding, job) => {
-                        inner.hold(&holding);
-                        // With no reader left the job is dropped, which fails it.
-                        if out.send(Ok(*job)).await.is_err() {
-                            break;
-                        }
-                        // A wake-up that arrived during the claim is moot: the settle claims.
-                        false
-                    }
-                    // Failed at once, the job is settled: the worker goes on claiming.
-                    ClaimOutcome::Failed => true,
-                    ClaimOutcome::Declined => wake_pending,
-                    ClaimOutcome::Refused(refusal) => {
-                        if out.send(Err(refusal)).await.is_err() {
-                            break;
-                        }
-                        wake_pending
-                    }
-                };
-                wake_pending = false;
-                want = again;
+        if follows(&failure) {
+            self.claim_again_at = Some(Instant::now() + self.roster.ask_again());
+        }
+        self.out.hand(Err(refusal_of(failure)));
+    }
+
+    fn ended(&mut self, ended: Option<Ended>) {
+        self.ending = None;
+        let (Some(ended), Some(holding)) = (ended, self.own.held()) else {
+            self.unanswered = true;
+            return;
+        };
+        let accepted = ended.as_ref().is_ok_and(|answer| answer.accepted);
+        self.own.finished(holding.completes() && accepted);
+        holding.answered(ended);
+        self.want = true;
+    }
+
+    fn status(&mut self, status: Result<Job, RequestFailure>) {
+        self.asking = None;
+        let Some(holding) = self.own.held() else {
+            return;
+        };
+        match status {
+            Ok(job) => holding.stands(&job),
+            Err(failure) if is(&failure, BusRequestErrorCode::NotFound) => holding.signal(),
+            Err(failure) if follows(&failure) => {
+                self.ask_again_at = Some(Instant::now() + self.roster.ask_again());
             }
-            announced = queued.next() => match announced {
-                Some(Ok(Ok(announced))) => {
-                    // Every announcement received is stamped, before any filtering.
-                    locked(&inner.state).last_queued_event_at = Some(SystemTime::now());
-                    let announced = Value::Object(announced.bus_frame.payload);
-                    want = inner
+            Err(_) => {}
+        }
+    }
+
+    /// Something was said that could not be read. Of a job held it is asked
+    /// how that job stands, and otherwise the queue is asked for one.
+    fn missed(&mut self) {
+        match self.own.held() {
+            Some(_) => self.missed = true,
+            None => self.want = true,
+        }
+    }
+
+    /// An announcement, read as it came, and not as this SDK types it: the
+    /// comparison of a job with a filter knows no field by name, so a job
+    /// this SDK cannot type still wakes a worker that takes it.
+    fn announced(&mut self, payload: Map<String, Value>) {
+        let job = payload.get("job");
+        let waits = job.is_some_and(|job| job["status"] == "pending");
+        if waits {
+            self.own.heard();
+        }
+        let Some(holding) = self.own.held() else {
+            self.want |= job.is_some_and(|job| {
+                if waits {
+                    let job = described(job);
+                    self.own
                         .accepts
                         .iter()
-                        .any(|filter| job_matches_filter(filter, &announced));
+                        .any(|filter| job_matches_filter(filter, &job))
+                } else {
+                    // The answer to its claim was lost.
+                    job["status"] == "running" && job["worker"] == self.own.id.0.as_str()
                 }
-                // An announcement refused was received all the same, and no
-                // filter can be compared with what cannot be read: it wakes
-                // the worker as one that matches would.
-                Some(Ok(Err(_))) => {
-                    locked(&inner.state).last_queued_event_at = Some(SystemTime::now());
-                    want = true;
-                }
-                // The stream fell behind, and what it missed may have been a
-                // wake-up: the queue is asked.
-                Some(Err(_)) => want = true,
-                None => break,
+            });
+            return;
+        };
+        if holding.settled()
+            || payload.get("jobId").and_then(Value::as_str) != Some(holding.record.job_id.as_str())
+        {
+            return;
+        }
+        match decoded::<JobAnnounce>(payload) {
+            Ok(announced) => match announced.job {
+                Some(job) => holding.stands(&job),
+                None => holding.signal(),
             },
-            request = cancels.next() => match request {
-                Some(Ok(Ok(request))) => {
-                    if let Ok(named) = JobCancelRequest::deserialize(&Value::Object(request.bus_frame.payload)) {
-                        inner.signal_cancellation(&named.job_id);
-                    }
-                }
-                // A cancellation missed is not known, and one refused names no
-                // job to trust.
-                Some(Ok(Err(_)) | Err(_)) => {}
-                None => break,
-            },
-            changed = state.changed() => {
-                if changed.is_err() {
-                    break;
-                }
-                let open = *state.borrow_and_update() == ConnectionState::Open;
-                want = open && !was_open;
-                was_open = open;
-            }
-            _ = inner.settled.notified() => want = true,
-            _ = stall.tick() => inner.look_for_stall(),
+            Err(_) => self.missed = true,
         }
     }
 
-    // A claim still in flight may yet be answered with a job, which is this
-    // worker's at the dispatcher from that moment, with nobody here left to
-    // run it: it is failed, and not left held by nobody.
-    if let Some(claim) = claim
-        && let ClaimOutcome::Job(holding, job) = claim.await
-    {
-        inner.fail_held(&holding, STOPPED_WHILE_HELD).await;
-        drop(job);
+    /// The worker's code wants no more jobs. Its client says so, and what the
+    /// answer shows the worker to hold is let go of, but for a job that its
+    /// code goes on with.
+    fn no_more(&mut self) {
+        let wanted = *self.wanted.borrow_and_update();
+        if wanted == Wanted::Jobs {
+            return;
+        }
+        self.stopping.send_replace(wanted == Wanted::Stop);
+        if !replace(&mut self.takes, false) {
+            // Its client has said so before. What the answer shows is let go of as that comes, and what it left to its
+            // code is let go of now.
+            if self.last_list.is_none()
+                && let Some(holding) = self.own.held()
+            {
+                holding.release();
+            }
+            return;
+        }
+        // What the claim in flight is given, the list's answer shows.
+        self.claim = None;
+        self.claim_again_at = None;
+        self.unread = self.out.unread();
+        let (within, answer) = (self.at.timing.job_claim, self.roster.stop(&self.at));
+        let in_hand = self.own.held();
+        self.last_list = Some(Box::pin(async move {
+            let answered = timeout(within, answer).await.ok();
+            LastList {
+                in_hand,
+                held: answered.and_then(Result::ok),
+            }
+        }));
     }
-    inner.stalls.end();
+
+    fn last_listed(&mut self, LastList { in_hand, held }: LastList) {
+        self.last_list = None;
+        match held {
+            Some(_) => self.known = true,
+            None => self.unanswered |= *self.stopping.borrow(),
+        }
+        for job in held.into_iter().flatten() {
+            if job.worker != self.own.id {
+                continue;
+            }
+            match &in_hand {
+                Some(holding) if holding.is_of(&job.job_id, job.attempt) => {
+                    if *self.stopping.borrow() || self.unread.is_some() {
+                        holding.release();
+                    }
+                }
+                _ => {
+                    self.giving_back.spawn(held::give_back(
+                        self.at.wire.clone(),
+                        self.at.timing.job_claim,
+                        job.job_id,
+                        job.attempt,
+                    ));
+                }
+            }
+        }
+        // Not given back, it is the worker's still, and its end is owed.
+        drop(self.unread.take());
+    }
 }
 
 /// A worker's claims, from `job.claim`: each job the worker comes to hold,
 /// one at a time, and each claim that was refused. The next job is claimed
-/// when the one held is settled.
+/// when the end of the one held is answered.
 ///
 /// Claiming begins when the claims are first read (`next`). It ends when
-/// `stop` is called, when the claims are dropped, or when the transport's
-/// stream ends.
+/// `stop` is called, when the claims are dropped, when the worker is given to
+/// another client, or when the transport's stream ends. After `take_no_more`
+/// it ends with the job in hand.
 ///
 /// Every method takes `&self`, so one task can read the claims while another
 /// reads the worker's vitals, watches for a stall, or stops it. Two readers
 /// take turns: a job is handed to one of them.
 pub struct Claims {
-    inner: Arc<Inner>,
-    /// What the claiming hands out through, until the claiming has begun.
-    out: Mutex<Option<mpsc::Sender<Handed>>>,
-    handed: tokio::sync::Mutex<mpsc::Receiver<Handed>>,
-    stop: watch::Sender<bool>,
+    worker: Worker,
+    roster: Arc<Roster>,
+    timing: ClaimTiming,
+    out: Arc<Handing>,
+    /// One reader at a time.
+    turn: tokio::sync::Mutex<()>,
+    stalls: Arc<KeptForFirstReader<HeldJobStall>>,
+    wanted: watch::Sender<Wanted>,
+    /// Whether the claiming has begun, and whether it is over.
+    begun: Mutex<bool>,
+    over: watch::Sender<bool>,
 }
 
 impl Claims {
-    pub(crate) fn new(transport: Arc<dyn Transport>, wire: Bus, options: ClaimOptions) -> Claims {
-        let (out, handed) = mpsc::channel(1);
+    pub(crate) fn new(roster: Arc<Roster>, worker: Worker, options: &ClaimOptions) -> Claims {
         Claims {
-            inner: Arc::new(Inner {
-                wire,
-                transport,
-                timing: ClaimTiming::of(&options),
-                accepts: options.accepts,
-                state: Mutex::new(State::default()),
-                settled: Notify::new(),
-                stalls: KeptForFirstReader::new(),
-            }),
-            out: Mutex::new(Some(out)),
-            handed: tokio::sync::Mutex::new(handed),
-            stop: watch::channel(false).0,
+            worker,
+            roster,
+            timing: ClaimTiming::of(options),
+            out: Arc::new(Handing::default()),
+            turn: tokio::sync::Mutex::new(()),
+            stalls: Arc::new(KeptForFirstReader::new()),
+            wanted: watch::channel(Wanted::Jobs).0,
+            begun: Mutex::new(false),
+            over: watch::channel(false).0,
         }
     }
 
-    /// The next job this worker holds, or the next claim it was refused.
-    /// `None` once the claiming has ended. A refusal does not end it: the
-    /// worker waits for its next idle moment, and what the refusal means is
-    /// its host's to judge.
-    pub async fn next(&self) -> Option<Handed> {
-        let out = locked(&self.out).take();
-        if let Some(out) = out {
-            tokio::spawn(run(self.inner.clone(), out, self.stop.subscribe()));
+    /// Begin the claiming, once.
+    fn begin(&self) {
+        if replace(&mut *locked(&self.begun), true) {
+            return;
         }
-        let mut handed = self.handed.lock().await;
-        loop {
-            match handed.recv().await {
-                // Claimed, and failed by the worker's stop before anybody read it.
-                Some(Ok(job)) if job.settled() => {}
-                next => return next,
+        let transport = self.roster.transport();
+        // A worker on a stream that does not name these would never be
+        // answered, woken or told of a stop, with nothing to show for it.
+        let unnamed: Vec<&str> = JOB_CLAIM_CHANNELS
+            .iter()
+            .copied()
+            .filter(|channel| !transport.is_subscribed(channel))
+            .collect();
+        let announced = match transport.frames(JobAnnounce::NAME) {
+            Ok(announced) if unnamed.is_empty() => announced,
+            _ => {
+                self.out.hand(Err(ClaimRefusal {
+                    code: Some(BusRequestErrorCode::Unsubscribed),
+                    message: format!(
+                        "This transport's stream does not name {}: a worker on it would never be answered, woken or told of a stop. Give the transport JOB_CLAIM_CHANNELS.",
+                        unnamed.join(", ")
+                    ),
+                }));
+                self.stalls.end();
+                self.out.end();
+                self.over.send_replace(true);
+                return;
             }
-        }
+        };
+        let own = self.worker.own();
+        let (tell, told) = mpsc::unbounded_channel();
+        let at = Arc::new(At {
+            wire: self.roster.wire().clone(),
+            timing: self.timing,
+            roster: Arc::downgrade(&self.roster),
+            tell,
+            displaced: watch::channel(false).0,
+            over: watch::channel(false).0,
+        });
+        own.attach(&at);
+        self.roster.join(&self.worker, &at);
+        let check = self.timing.held_job_stall_check;
+        let mut stall = tokio::time::interval_at(Instant::now() + check, check);
+        stall.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        let claiming = Claiming {
+            own: own.clone(),
+            at,
+            roster: self.roster.clone(),
+            out: self.out.clone(),
+            stalls: self.stalls.clone(),
+            wanted: self.wanted.subscribe(),
+            stopping: watch::channel(false).0,
+            told,
+            announced,
+            stall,
+            known: false,
+            listed: false,
+            takes: true,
+            want: false,
+            claim: None,
+            claim_again_at: None,
+            unknown: false,
+            first_since: false,
+            ending: None,
+            unanswered: false,
+            // What an earlier client missed of a job in hand is not known.
+            missed: true,
+            asking: None,
+            ask_again_at: None,
+            last_list: None,
+            unread: None,
+            giving_back: JoinSet::new(),
+        };
+        let over = self.over.clone();
+        tokio::spawn(async move {
+            claiming.run().await;
+            over.send_replace(true);
+        });
+    }
+
+    /// The next job this worker holds, or the next claim, or list of its
+    /// client's workers, that was refused. `None` once the claiming has ended.
+    /// A refusal does not end it: the worker waits for its next idle moment,
+    /// and what the refusal means is its host's to judge.
+    pub async fn next(&self) -> Option<Handed> {
+        self.begin();
+        let _turn = self.turn.lock().await;
+        self.out.next().await
     }
 
     /// What this worker can say of itself now.
     pub fn vitals(&self) -> WorkerVitals {
-        self.inner.vitals()
+        self.worker.own().vitals()
     }
 
     /// What a host's health answer says of the engine that claims through
-    /// this: which engine it is, the jobs it claims, and its vitals. One that
-    /// reads files for their text has no model, and is given as `None`.
+    /// this: which engine it is, the jobs it claims, and its vitals.
     /// `WorkerVitals` is `WorkerEngineHealth` but for those two, so a member
     /// either gains or loses fails to compile here.
-    pub fn health(&self, engine: Option<Engine>) -> WorkerEngineHealth {
+    pub fn health(&self) -> WorkerEngineHealth {
         let WorkerVitals {
             last_queued_event_at,
             last_claim_at,
@@ -1314,8 +824,8 @@ impl Claims {
             jobs_completed,
         } = self.vitals();
         WorkerEngineHealth {
-            engine,
-            jobs: self.inner.accepts.clone(),
+            engine: self.worker.engine().cloned(),
+            jobs: self.worker.accepts().to_vec(),
             last_queued_event_at,
             last_claim_at,
             last_finished_at,
@@ -1332,20 +842,41 @@ impl Claims {
     /// from then on. It ends when the claiming does, and what is still kept
     /// then is dropped: a reader who comes after that is given nothing.
     pub fn stalled(&self) -> Events<HeldJobStall> {
-        self.inner.stalls.read()
+        self.stalls.read()
     }
 
-    /// Stop claiming. A job still held is failed first, and this returns
-    /// once that has been said, or could not be.
+    /// Take no more jobs, and leave the one in hand to its code. The client
+    /// says so at once. The claiming ends once the end of that job is answered.
+    ///
+    /// Dropping the claims does this too. A worker that is to stop, and whose
+    /// job is as good as done, calls it, ends the job, and then calls `stop`.
+    pub fn take_no_more(&self) {
+        self.wanted.send_if_modified(|wanted| {
+            *wanted == Wanted::Jobs && {
+                *wanted = Wanted::NoMore;
+                true
+            }
+        });
+    }
+
+    /// Take no more jobs, and let go of the one in hand. The client says so,
+    /// and gives back what the answer shows the worker to hold. An end that is
+    /// being said is waited for instead. This returns once each has been
+    /// answered, or has waited as long as a claim does.
     pub async fn stop(&self) {
-        // Claiming that never began never will, and what was begun ends:
-        // either way nothing more is handed out.
-        drop(locked(&self.out).take());
-        self.stop.send_replace(true);
-        let held = locked(&self.inner.state).held.clone();
-        if let Some(holding) = held {
-            self.inner.fail_held(&holding, STOPPED_WHILE_HELD).await;
+        // Claiming that never began never will.
+        if !replace(&mut *locked(&self.begun), true) {
+            self.stalls.end();
+            self.out.end();
+            self.over.send_replace(true);
         }
-        self.inner.stalls.end();
+        self.wanted.send_replace(Wanted::Stop);
+        let _ = self.over.subscribe().wait_for(|over| *over).await;
+    }
+}
+
+impl Drop for Claims {
+    fn drop(&mut self) {
+        self.take_no_more();
     }
 }

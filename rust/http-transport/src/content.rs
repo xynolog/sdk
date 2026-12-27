@@ -167,6 +167,7 @@ fn resource_parts(
         }
         ResourceUploadField::Instrument => request.instrument.as_ref().map(written).transpose()?,
         ResourceUploadField::JobId => stated(request.job_id.as_ref().map(JobId::as_str)),
+        ResourceUploadField::Attempt => request.attempt.map(|attempt| attempt.0.to_string()),
         ResourceUploadField::IsDraft => request.is_draft.map(|value| value.to_string()),
         ResourceUploadField::CloneToken => stated(request.clone_token.as_deref()),
         ResourceUploadField::ArchiveOriginal => {
@@ -222,6 +223,7 @@ fn anchored_text_parts(
         AnchoredTextUploadField::ContentChecksum => Some(request.content_checksum.clone()),
         AnchoredTextUploadField::Replaces => stated(request.replaces.as_deref()),
         AnchoredTextUploadField::JobId => stated(request.job_id.as_ref().map(JobId::as_str)),
+        AnchoredTextUploadField::Attempt => request.attempt.map(|attempt| attempt.0.to_string()),
         AnchoredTextUploadField::Language => stated(request.language.as_deref()),
         AnchoredTextUploadField::Instrument => {
             request.instrument.as_ref().map(written).transpose()?
@@ -965,7 +967,7 @@ mod tests {
     use xynolog::testing::as_id;
     use xynolog::types::{
         AddedRepresentationRole, ByteSource, GivenTextKind, Instrument, InstrumentSettingsValue,
-        OriginLearned, ResourceOrigin, byte_source_of,
+        JobAttempt, OriginLearned, ResourceOrigin, byte_source_of,
     };
 
     fn request() -> PutBinaryRequest {
@@ -986,6 +988,7 @@ mod tests {
             }),
             instrument: None,
             job_id: Some(as_id("job-1")),
+            attempt: Some(JobAttempt(2)),
             is_draft: Some(true),
             clone_token: None,
             archive_original: None,
@@ -1046,6 +1049,7 @@ mod tests {
             "name=\"originatedFrom\"\r\n\r\n{\"address\":\"https://example.org/pictures?name=a\",\"learned\":\"given\"}\r\n"
         ));
         assert!(after.contains("name=\"jobId\"\r\n\r\njob-1\r\n"));
+        assert!(after.contains("name=\"attempt\"\r\n\r\n2\r\n"));
         assert!(after.contains("name=\"isDraft\"\r\n\r\ntrue\r\n"));
         assert!(
             !after.contains("sourceResourceId"),

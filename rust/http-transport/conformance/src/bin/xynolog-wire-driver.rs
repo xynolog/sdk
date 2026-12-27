@@ -367,6 +367,7 @@ impl Wire {
             originated_from: optional(args, "originatedFrom")?,
             instrument: optional(args, "instrument")?,
             job_id: optional_identifier(args, "jobId")?,
+            attempt: optional(args, "attempt")?,
             is_draft: args.get("isDraft").map(|value| value == &Value::Bool(true)),
             clone_token: None,
             archive_original: None,
@@ -415,6 +416,7 @@ impl Wire {
                 PutAnchoredTextRequest {
                     replaces: optional_text(args, "replaces")?,
                     job_id: optional_identifier(args, "jobId")?,
+                    attempt: optional(args, "attempt")?,
                     language: optional_text(args, "language")?,
                     instrument: optional(args, "instrument")?,
                     ..PutAnchoredTextRequest::new(

@@ -21,9 +21,9 @@
 //! against (`schema_texts`); the tools `xynolog mcp` serves (`mcp_tools`);
 //! when a failure is worth another attempt; whether a
 //! job is one a claim takes (`job_filter`); where the job queue keeps its
-//! jobs (`job_storage`); a worker's side of the job queue:
-//! its claims, the jobs it holds and whether a failed one is retried
-//! (`claims`); the readers of an annotation, and the builders of the ones a
+//! jobs (`job_storage`); a worker's side of the job queue: its claims
+//! and the jobs it holds (`claims`); what a job is, as whoever asks for one
+//! describes it (`job_description`); the readers of an annotation, and the builders of the ones a
 //! worker commits (`annotations`); the file that holds the text of another
 //! with the place of each word, unpacked, and the text under a rectangle on a
 //! page (`anchored_text`);
@@ -61,6 +61,7 @@ pub mod errors;
 pub mod event_bus;
 pub mod gateway_http;
 pub mod identity;
+pub mod job_description;
 pub mod job_filter;
 pub mod job_storage;
 pub mod json_number;

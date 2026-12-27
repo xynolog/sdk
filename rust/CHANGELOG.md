@@ -16,12 +16,36 @@ the coming release's, and gathers its changes as they land.
   (Protocol c307272, protocol#267).
 - The sdk conformance driver's `put` takes `originatedFrom`, an object, for
   Protocol's `sdk/wire/content-upload`.
-- `job.conclude()`: every `job:conclude`, the dispatcher's announcement of an
-  end no worker reports (Protocol 5eb0791, protocol#273). A
-  `types::JobConclusion` is a `CancelledJobConclusion`, or a
-  `FailedJobConclusion` of a job whose worker went silent. A resource's scope
-  carries the recorded cancellation, `channels::JobCancelled`, whose event is a
-  `types::JobCancelledPayload`.
+- A job is for anyone, and has a holder (protocol#328). Whoever asks may name
+  the one who is to do it, somebody takes it, and only they can end it.
+  `job.create(job, asked_of)` asks for a job, a `types::JobDescription`, and
+  answers with the job, which its caller need not follow. `job.take(job,
+  instrument)` takes one that waits, and `job.complete(job, result, instrument)`
+  and `job.release(job, reached, instrument)` end the attempt of whoever holds
+  it. Each is answered with whether it was `accepted` and the `job` as it
+  stands, so somebody who comes too late is told who has it, and nothing fails.
+- `job.workers()`: the accounts whose programs take jobs, and what each of their
+  workers accepts. `browse.profiles(dids)`: everybody a knowledge base knows by
+  name, or those of some DIDs, for whoever is to ask somebody by name.
+- `mark.delegate`, `yield_.delegate` and `yield_.delegate_anchored_text` take
+  `asked_of`, whom the job is asked of, `None` for anybody.
+- `claims::Worker`: one of the things a program runs that take jobs, with the
+  id it was made with, what it `accepts`, and its `engine` and `limits` where it
+  has them. A program makes each once, when it starts, and gives it to
+  `job.claim` of whatever client it has. So the job in hand, and an end that was
+  not answered, outlive a client that is replaced. A client tells the queue which
+  workers it runs before any of them claims, and again when that changes, and
+  ends what a killed run of the program left.
+- A held job is given back with `release`, with the units it reached: it waits
+  for somebody again, and no try is spent.
+- What was made for a job, by the record and by nobody's word: the `made` of a
+  `types::Job` that ended, a `types::JobMade`, which counts the annotations or
+  names the resource or the text.
+- `job_description`: what a job asks for, read from the job.
+- A resource's scope carries the recorded cancellation of a job,
+  `channels::JobCancelled`, whose event is a `types::JobCancelledPayload`
+  (protocol#273), and that a job was given back, `channels::JobReleased`, whose
+  event is a `types::JobReleasedPayload` (protocol#328).
 - `state::JobsStateUnit`: every job of a knowledge base, or of one of its
   resources, as one `types::JobsState` a program reads and watches: this
   client's own and everyone else's, the open ones and each that ended in the
@@ -38,11 +62,9 @@ the coming release's, and gathers its changes as they land.
 - A job's `metadata` has a `revision`, which each change of the job raises, and
   the `params` of a job of one annotation name it, as `annotation_id`
   (protocol#290).
-- Who asked for a cancellation, where the queue knows (protocol#273 and
-  protocol#276): `cancelled_by` of a `types::JobCancelled`, a
-  `types::CancelledJobConclusion` and a `types::JobCancelledPayload`, and
-  `cancel_requested_by` of a `types::JobRunning`. `None` says the queue has no
-  record of it.
+- Who asked for a stop, and when: `cancel_requested` of a `types::JobRunning`
+  and of a job that ended after it was asked for, a `types::JobStopRequested`
+  (protocol#273, protocol#276 and protocol#328).
 - `types::SpecificResource` has a `selector`: the passage of its source it
   names, as a generation's citation states it (protocol#271).
 - `service_tables::worker_generation_choices`: the tasks and the structures a
@@ -187,10 +209,9 @@ the coming release's, and gathers its changes as they land.
   `content_checksum`, and, where those have a text already, which one it
   `replaces`. A `types::Representation` has a `content_checksum`, which says of
   an anchored text what it was read from.
-- `yield_.delegate_anchored_text(resource_id, params)`: asks a worker to read a
+- `yield_.delegate_anchored_text(resource_id, params, asked_of)`: asks a worker to read a
   file for its text, and follows the job (protocol#308). Its result, a
-  `types::AnchoredTextJobDone`, says what became of the text. The follower waits
-  for as long as the job runs.
+  `types::AnchoredTextJobDone`, says what became of the text.
 - `anchored_text::anchored_text_checksum`: which of a resource's files is the
   text of what it now shows, or why there is none.
 - `anchored_text::unpack_anchored_text`: the text and the place of each word
@@ -203,7 +224,7 @@ the coming release's, and gathers its changes as they land.
   `representations` gives what a resource holds, for a test to answer the
   resource's description with.
 - `job:ask`, by which a service has the queue hold a job that a rule asks for,
-  and `types::JobRule`, the rule: a job's `metadata`, its assignment and its end
+  and `types::JobRule`, the rule: a job's `metadata` and the events of its attempts
   name it where nobody asked for the job (protocol#311). `service_tables` gains
   what the service that asks goes by: `steward_followed`, `steward_rules` and
   `steward_words`.
@@ -227,16 +248,15 @@ the coming release's, and gathers its changes as they land.
   request that fails.
 - **Breaking:** a `yield` job yields a resource or an anchored text
   (protocol#308). A `claims::HeldYieldJob`'s `description` is a
-  `types::YieldJobParams`, the `params` of a `types::YieldJobCreateCommand` are
-  too, and a `types::YieldJobResult` may be an `AnchoredTextJobDone`, so a match
-  on one states it. A `types::GenerationJobParams` states `yields`, which `new`
-  gives it, and one read from JSON without it is refused. A `job:start` of a
-  `yield` job says what it yields.
+  `types::YieldJobParams`, the `params` of a `types::YieldJobDescription` are
+  too, and a `types::JobResult` may be an `AnchoredTextJobDone`, so a match on
+  one states it. A `types::GenerationJobParams` states `yields`, which `new`
+  gives it, and one read from JSON without it is refused.
 - **Breaking:** a `types::YieldJobFilter` has `params`, which say what the jobs
   it admits yield and, of a text, from which media type (protocol#308).
 - **Breaking:** the `engine` of a `types::WorkerEngineHealth` is an `Option`,
-  and `Claims::health` takes one: a worker's engine that reads files for their
-  text has no model. A `types::WorkerEngineConfig` is one of the two
+  and `Claims::health` takes none, for the `Worker` states it: a worker's engine
+  that reads files for their text has no model. A `types::WorkerEngineConfig` is one of the two
   (protocol#308).
 - **Breaking:** a media type's text is `media_types::TextSource::Derived` where
   it was `PdfTextLayer` (protocol#307), and the anchored text's own type,
@@ -319,14 +339,51 @@ the coming release's, and gathers its changes as they land.
 - `browse.resource`, `browse.resources` and `match_.resources` ask again when a
   representation is added to a resource or removed from it. A match that lists
   every `refresh::RefreshTrigger` states the two.
-- `mark.delegate` and `yield_.delegate` follow `job:conclude` (protocol#273). A
-  cancellation ends the delegation with `job.cancelled` when it is announced.
-  The conclusion of a job whose worker went silent is given as the `job:fail`
-  it stands for: a `JobEvent::Failed` when the queue will try the job again,
-  and `job.failed` with its `failure_class` when it will not.
-- A delegated job's events are given in the order its frames came, whichever
-  of its channels each came on. Frames of two channels that were waiting at
-  once could be given out of it.
+- **Breaking:** a `prelude::Delegation` gives the job itself (protocol#328): a
+  `types::Job` each time the queue has changed it, as it was asked for first,
+  and awaited, the `types::JobComplete`. It gave a `types::JobEvent` for each
+  frame a worker sent. A job that waits again after a failure is given as that,
+  with its `last_attempt`, and a job that failed or was cancelled is given
+  before the follower fails with it. A follower gives up on no job by itself:
+  whoever has it may be a person. So `yield_.delegate` takes no stall deadline.
+- **Breaking:** `job.claim(&worker, options)` takes a `claims::Worker`, and
+  `types::ClaimOptions` holds waits alone, so it is `None` or
+  `ClaimOptions::default()` with some stated. It took what the worker accepts
+  (protocol#328).
+- **Breaking:** a held job has no `start`: claiming it is what starts it. Its
+  `complete` and `fail` return a `types::JobReply` once the queue has answered,
+  and say the end again until it does, where they returned once it was sent. A
+  held job has no `cancel`: asked to stop, it says `release`. Its `annotation_id`
+  is gone, and `cancelled()` turns true as well when the queue no longer has the
+  job held in this attempt (protocol#328).
+- **Breaking:** a worker that stops gives its job back, so the job waits for
+  somebody again and has spent no try. It failed it (protocol#328).
+- **Breaking:** `job.status` answers with the `types::Job`, and `job.cancel`,
+  which takes an `instrument`, with a `types::JobReply` (protocol#328).
+- **Breaking:** a `types::MarkJobDone` states what was `found` and not what was
+  `persisted`, and a `types::YieldJobDone` names no resource: the job's `made`
+  says what the record has (protocol#328).
+- **Breaking:** the event of the end of a job says who held it and in which
+  attempt, and `instrument` is what the holder says of the end alone. The
+  command that creates an annotation or uploads a file for a job names the
+  `attempt` beside the `job_id` (protocol#328).
+- **Breaking:** `mark.annotation` takes a `types::MarkAnnotationRequest`, which
+  has what a `types::CreateAnnotationRequest` has, and the `job_id` and the
+  `attempt` of the job the annotation is for, where it is for one
+  (protocol#332).
+- **Breaking:** a `state::MarkStateUnit` and a `state::YieldStateUnit` hold the
+  `job` as it stands, which `dismiss_job` lets go of, in place of its id, its
+  progress and its outcome, and `request_delegate` and `generate` take
+  `asked_of` (protocol#328).
+- **Breaking:** `errors::BusRequestErrorCode` has `NotRegistered`, of a claim by
+  a worker the queue was not told of, and no `Unauthorized`: no account is
+  refused a claim for what it is (protocol#328).
+- The conformance drivers run what Protocol's suites ask of a worker, of whoever
+  holds a job and of whoever follows one (protocol#328).
+- **Breaking:** a `types::EngineEntry` and a `types::EngineWithLimits` have no
+  `jobs`: `job.workers()` says what each worker accepts (protocol#328).
+- **Breaking:** a held job that commits is not stalled: a commit is activity, as
+  a progress report and a checkpoint are (protocol#328).
 - **Breaking:** a held job sends a batch again when the record's answer is lost
   (protocol#302), for up to twice `mark_commit_timeout_ms`, where it asked the
   record whether the batch's last annotation was there. The record's refusal
@@ -398,7 +455,7 @@ the coming release's, and gathers its changes as they land.
   they name a person. Nobody may emit `principal:profile`, `session:joined` or
   `session:left`: their `may_emit` is `channels::MayEmit::Nobody`, their
   `validate` is `None`, and the gateway refuses an emit of one. A worker's
-  account needs the role `xynolog-worker` alone.
+  account needs no role.
 - **Breaking:** each call that takes an `instrument` states it, `None` for none,
   and what implements `prelude::FrameNamespace`, `prelude::MarkNamespace` or
   `prelude::BindNamespace` takes it too. A struct literal of a type that has
@@ -516,19 +573,14 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance driver takes `media-url` in place of `media-token`, for
   Protocol's `sdk/wire/media-url`, and `ConformanceStepBackendBackend` gains
   `AddressOpened` (protocol#314).
-- `mark.delegate` and `yield_.delegate` are told how their job goes, and ask for
-  its status on no timer (protocol#309). They read `job:announce` beside the
-  frames a worker sends, so a job's end is learned though the frame that said it
-  was lost. They ask for the status only where they may have missed something:
-  the stream opened again after a drop, a frame was refused, their reader fell
-  behind, or the queue let go of the job. An ask that failed and may yet be
-  answered is made again after `job_ask_again`.
-- **Breaking:** the stall deadline of `yield_.delegate` runs only while the job
-  does (protocol#309). A generation that waits for a worker, the first time or
-  to be tried again, is not given up on however long it waits, where one that
-  waited past its deadline was cancelled. So the `job_id` of an
-  `errors::JobError` is a `JobId`, where it was an `Option` that a generation
-  which stalled could leave `None`.
+- `mark.delegate` and `yield_.delegate` are told how their job goes, by
+  `job:announce`, and ask for its status on no timer (protocol#309). They ask
+  only where they may have missed something: the stream opened again after a
+  drop, an announcement was refused, their reader fell behind, or the queue let
+  go of the job. An ask that failed and may yet be answered is made again after
+  `job_ask_again`.
+- **Breaking:** the `job_id` of an `errors::JobError` is a `JobId`, where it was
+  an `Option` that a generation which stalled could leave `None` (protocol#309).
 - **Breaking:** the `job_status_poll` of `ClientTiming` is `job_ask_again`, and
   how long a `state::JobsStateUnit` waits to list again after a failure that may
   pass, as before (protocol#309).
@@ -554,6 +606,18 @@ the coming release's, and gathers its changes as they land.
   `timing::JOB_POLL_TIMEOUT` and the `job_silence` of `ClientTiming`
   (protocol#309). `mark.delegate` and `yield_.delegate` give a job's end when it
   comes, and a `state::JobsStateUnit` each change of every job.
+- **Breaking:** what a worker said of a job for whoever followed it to put
+  together (protocol#328): `job.queued`, `job.progress`, `job.complete` and
+  `job.fail`, the streams of them, with `types::JobEvent`,
+  `types::JobCompleteCommand` and `types::JobFailCommand`; `job.stalled`, of
+  `errors::JobErrorCode`; the stall deadline of a generation, with
+  `timing::GENERATION_STALL_FLOOR`, `timing::GENERATION_STALL_PER_TOKEN` and
+  `timing::GENERATION_STALL_ASSUMED_TOKENS_COUNT`; and `claims::will_retry_after`, for the dispatcher alone
+  decides whether a job is tried again. `job.announce()` gives each job as it
+  stands.
+- **Breaking:** the realm's role `xynolog-worker`, and
+  `roles::XYNOLOG_WORKER_ROLE` with it (protocol#328): the queue asks who a
+  worker is, and for no role.
 - **Breaking:** the module `discovery` of `xynolog`, and that of
   `xynolog-http-transport` (protocol#317). They read the document a launcher
   wrote of the knowledge bases it manages, for Xynolog's web app, and both are

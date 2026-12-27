@@ -395,21 +395,18 @@ fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
     );
 }
 
-/// The value the case of `suite` named `case` binds to `name` in a `let`
-/// step, resolved as the suite resolves it.
-fn let_bound(suite: Vec<Case>, case: &str, name: &str) -> Value {
+/// The payload the backend emits on `channel` in the case of `suite` named
+/// `case`, as the case states it.
+fn emitted(suite: Vec<Case>, case: &str, channel: &str) -> Value {
     let written = suite.into_iter().find(|held| held.name == case);
     let written = written
         .unwrap_or_else(|| panic!("the suite holds no {case}"))
         .json;
     let steps = written["steps"].as_array();
     let steps = steps.unwrap_or_else(|| panic!("{case}: a case has steps"));
-    let value = steps
-        .iter()
-        .find_map(|step| step.get("let").and_then(|bindings| bindings.get(name)));
-    let value = value.unwrap_or_else(|| panic!("{case} binds no `{name}`"));
-    let resolved = stated(&bound(), value);
-    resolved.unwrap_or_else(|| panic!("{case}'s `{name}` is known only to a run"))
+    let emits = |step: &&Value| step["backend"] == "emit" && step["with"]["channel"] == channel;
+    let step = steps.iter().find(emits);
+    step.unwrap_or_else(|| panic!("{case} emits nothing on {channel}"))["with"]["payload"].clone()
 }
 
 /// `value` as the SDK writes it (`json_number::to_string`), read back.
@@ -424,12 +421,16 @@ fn written_back(value: &impl Serialize) -> Value {
 #[test]
 fn a_claimed_jobs_params_are_written_back_as_the_record_states_them() {
     let worker = protocol_data::worker_suite(&crate::protocol::root());
-    let job = let_bound(
+    let claimed = emitted(
         worker.expect("the worker suite reads"),
         "claim-on-start",
-        "job",
+        "job:claimed",
     );
-    let params = serde_json::from_value::<JobParams>(job["params"].clone());
+    let params = &claimed["response"]["job"]["params"];
+    // The resource is the run's to name.
+    let mut params = params.as_object().expect("a job's params").clone();
+    params.insert("resourceId".to_owned(), Value::from("res-1"));
+    let params = serde_json::from_value::<JobParams>(Value::Object(params));
     let params = params.expect("a job's params");
     let sent = Value::Object(params.rest);
     let read: MarkJobParams = read_as(sent.clone()).expect("a mark job's params");

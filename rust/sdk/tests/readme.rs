@@ -12,7 +12,7 @@ use tokio::sync::mpsc;
 use xynolog::annotations::{annotation_of_span, reconcile};
 use xynolog::bus::{operation, reply_names};
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::claims::{HeldJob, HeldMarkJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
+use xynolog::claims::{HeldJob, HeldMarkJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, Worker};
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
 use xynolog::prelude::*;
@@ -37,10 +37,9 @@ use xynolog::types::{
     PutMessageRequest, RunId, TurnId, byte_source_of,
 };
 use xynolog::types::{
-    ClaimOptions, GenerationJobParams, HighlightingJobParams, HttpEndpoint, HttpEndpointProtocol,
-    Instrument, InvalidIdentifier, JobCompleteCommand, KbEndpoint, KnowledgeBase, LinkingJobParams,
-    MarkJobCompleteCommand, MarkJobDone, Motivation, PendingAnnotation, QuotedText, ResourceId,
-    TextSpan, YieldJobResult,
+    GenerationJobParams, HighlightingJobParams, HttpEndpoint, HttpEndpointProtocol, Instrument,
+    InvalidIdentifier, Job, JobComplete, JobMade, KbEndpoint, KnowledgeBase, LinkingJobParams,
+    MarkJobDone, Motivation, PendingAnnotation, QuotedText, ResourceId, TextSpan,
 };
 use xynolog_protocol_data::AnnotationsBuilderCasesCasesItem;
 
@@ -81,6 +80,7 @@ async fn a_first_program(
         .delegate(
             &paper_id,
             LinkingJobParams::new(vec!["Concept".to_owned()]).into(),
+            None,
         )
         .await?;
 
@@ -104,12 +104,10 @@ async fn a_first_program(
             None,
         )
         .await?;
-    // The completion is a yield job's: the resource it made, or a decline.
-    let summary = match done.result {
-        Some(YieldJobResult::YieldJobDone(generated)) => Some(generated.resource_id),
-        Some(YieldJobResult::AnchoredTextJobDone(_) | YieldJobResult::JobDeclined(_)) | None => {
-            None
-        }
+    // The job says what was made for it, by the record: here, a resource.
+    let summary = match done.made {
+        Some(JobMade::ResourceMade(made)) => Some(made.resource_id),
+        _ => None,
     };
     // </readme:story>
     Ok(summary)
@@ -168,7 +166,7 @@ async fn a_conversation(
 async fn a_script(
     client: &XynologClient,
     resource_id: ResourceId,
-) -> Result<MarkJobCompleteCommand, Box<dyn std::error::Error + Send + Sync>> {
+) -> Result<JobComplete, Box<dyn std::error::Error + Send + Sync>> {
     // <readme:script>
     // Asked once, answered once.
     let about = client.browse.kb().await?;
@@ -181,19 +179,24 @@ async fn a_script(
     // A job another party does, awaited for its completion.
     let done = client
         .mark
-        .delegate(&resource_id, HighlightingJobParams::new().into())
+        .delegate(&resource_id, HighlightingJobParams::new().into(), None)
         .await?;
     // </readme:script>
     Ok(done)
 }
 
-async fn a_daemon(client: &XynologClient, mut done: impl FnMut(JobCompleteCommand)) {
+async fn a_daemon(client: &XynologClient, mut done: impl FnMut(JobComplete)) {
     // <readme:daemon>
     // Every job that completes, from now on, until the client closes.
-    let mut completed = client.job.complete();
-    while let Some(event) = completed.next().await {
+    let mut announced = client.job.announce();
+    while let Some(event) = announced.next().await {
         match event {
-            Ok(job) => done(job.payload),
+            // An announcement has the job as it stands.
+            Ok(said) => {
+                if let Some(Job::JobComplete(job)) = said.payload.job {
+                    done(job);
+                }
+            }
             // A reader that fell behind is told how far, and reads on.
             Err(behind) => eprintln!("{behind}"),
         }
@@ -212,7 +215,6 @@ async fn a_held_jobs_work(
         provider: Some("ollama".to_owned()),
         ..Instrument::new("gemma3:4b")
     }];
-    job.start(Some(used.clone())).await?;
     let resource_id = job.resource_id().clone();
 
     // The words a model quoted are found in the text, or they are not in it:
@@ -234,9 +236,9 @@ async fn a_held_jobs_work(
 
     // The job commits what was built, and says what became of the work. Each
     // call says for itself what it was done with.
-    let result = MarkJobDone::new(quoted.len() as u64, highlights.len() as u64);
     job.commit(&resource_id, highlights, Some(used.clone()))
         .await?;
+    let result = MarkJobDone::new(quoted.len() as u64);
     job.complete(result.into(), Some(used)).await?;
     // </readme:worker>
     Ok(())
@@ -318,15 +320,41 @@ fn a_knowledge_base(
                 "lastSequence": 1,
             })))
         }
-        "job:create" => Ok(Some(json!({ "jobId": "job-1" }))),
+        "job:create" => Ok(Some(asked_for("job-1", "mark"))),
         other => Err(format!("{other} is not answered here")),
     }
 }
 
-fn completion(job_id: &str) -> Map<String, Value> {
-    object(json!({
-        "resourceId": "res-1", "jobId": job_id, "jobType": "mark",
-    }))
+/// The job `id` as the queue has it while nobody has taken it.
+fn asked_for(id: &str, job_type: &str) -> Value {
+    json!({
+        "status": "pending",
+        "metadata": {
+            "id": id, "type": job_type, "userId": "did:web:kb.example:users:u",
+            "created": "2026-01-01T00:00:00.000Z", "revision": 1, "retryCount": 0,
+            "maxRetries": 1,
+        },
+        "params": { "resourceId": "res-1" },
+    })
+}
+
+/// What is announced of the job `id` once it is complete, and what the record
+/// has that was `made` for it.
+fn completion(id: &str, job_type: &str, made: Value) -> Map<String, Value> {
+    let mut job = asked_for(id, job_type);
+    job["status"] = json!("complete");
+    job["metadata"]["revision"] = json!(3);
+    job.as_object_mut()
+        .expect("an object")
+        .extend(object(json!({
+            "attempt": 1,
+            "holder": "did:web:kb.example:agents:worker",
+            "startedAt": "2026-01-01T00:00:01.000Z",
+            "progress": {},
+            "completedAt": "2026-01-01T00:00:02.000Z",
+            "made": made,
+        })));
+    object(json!({ "jobId": id, "job": job }))
 }
 
 #[tokio::test(start_paused = true)]
@@ -343,16 +371,18 @@ async fn the_script_asks_reads_and_awaits_a_job_to_its_completion() {
     let running = tokio::spawn(async move { a_script(&script, as_id("res-1")).await });
     settle().await;
 
-    client
-        .bus()
-        .emit("job:complete", completion("job-1"), Envelope::default());
+    client.bus().emit(
+        "job:announce",
+        completion("job-1", "mark", json!({ "annotations": 3 })),
+        Envelope::default(),
+    );
 
     let done = tokio::time::timeout(Duration::from_secs(60), running)
         .await
         .expect("the script ends")
         .expect("the script ran")
         .expect("nothing failed");
-    assert_eq!(done.job_id, "job-1");
+    assert_eq!(done.metadata.id, "job-1");
     let asked: Vec<String> = test
         .transport
         .request_log()
@@ -424,21 +454,13 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
     let running = tokio::spawn(async move { a_first_program(&program, sent).await });
     settle().await;
 
-    answer(
-        &test.transport,
-        "job:create",
-        0,
-        json!({ "jobId": "job-1" }),
-    );
+    answer(&test.transport, "job:create", 0, asked_for("job-1", "mark"));
     settle().await;
     // Nothing is gathered until the model has finished marking.
     assert!(requests(&test.transport, "gather:resource-requested").is_empty());
     client.bus().emit(
-        "job:complete",
-        object(json!({
-            "resourceId": "test-content-1", "jobId": "job-1", "jobType": "mark",
-            "result": { "found": 3, "persisted": 3 },
-        })),
+        "job:announce",
+        completion("job-1", "mark", json!({ "annotations": 3 })),
         Envelope::default(),
     );
     settle().await;
@@ -463,18 +485,16 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
         &test.transport,
         "job:create",
         1,
-        json!({ "jobId": "job-2" }),
+        asked_for("job-2", "yield"),
     );
     settle().await;
     client.bus().emit(
-        "job:complete",
-        object(json!({
-            "resourceId": "test-content-1", "jobId": "job-2", "jobType": "yield",
-            "result": {
-                "resourceId": "res-summary", "resourceName": "A summary", "truncated": false,
-                "citations": 0, "citationsDropped": 0,
-            },
-        })),
+        "job:announce",
+        completion(
+            "job-2",
+            "yield",
+            json!({ "resourceId": "res-summary", "resourceName": "A summary" }),
+        ),
         Envelope::default(),
     );
 
@@ -520,14 +540,15 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
         ["job:create", "gather:resource-requested", "job:create"]
     );
     let jobs = requests(&test.transport, "job:create");
-    assert_eq!(jobs[0].payload["jobType"], "mark");
-    assert_eq!(jobs[0].payload["resourceId"], "test-content-1");
     assert_eq!(
-        jobs[0].payload["params"],
-        json!({ "motivation": "linking", "entityTypes": ["Concept"] })
+        jobs[0].payload["job"],
+        json!({
+            "jobType": "mark", "resourceId": "test-content-1",
+            "params": { "motivation": "linking", "entityTypes": ["Concept"] },
+        })
     );
-    assert_eq!(jobs[1].payload["jobType"], "yield");
-    let params = &jobs[1].payload["params"];
+    assert_eq!(jobs[1].payload["job"]["jobType"], "yield");
+    let params = &jobs[1].payload["job"]["params"];
     assert_eq!(params["title"], "Attention Is All You Need: a summary");
     assert_eq!(params["task"], "summary");
     assert_eq!(
@@ -604,19 +625,27 @@ async fn the_daemon_is_given_each_completion_until_the_client_closes() {
     let recording = seen.clone();
     let running = tokio::spawn(async move {
         a_daemon(&daemon, |job| {
-            let JobCompleteCommand::MarkJobCompleteCommand(job) = job else {
-                panic!("a mark job's completion was said, not {job:?}");
-            };
-            recording.lock().expect("seen").push(job.job_id.to_string());
+            recording
+                .lock()
+                .expect("seen")
+                .push(job.metadata.id.to_string());
         })
         .await;
     });
     settle().await;
 
-    for job_id in ["job-1", "job-2"] {
+    let waiting = object(json!({ "jobId": "job-3", "job": asked_for("job-3", "mark") }));
+    let made = json!({ "annotations": 3 });
+    for announced in [
+        completion("job-1", "mark", made.clone()),
+        waiting,
+        completion("job-2", "mark", made),
+        // A job the queue let go of.
+        object(json!({ "jobId": "job-1" })),
+    ] {
         client
             .bus()
-            .emit("job:complete", completion(job_id), Envelope::default());
+            .emit("job:announce", announced, Envelope::default());
     }
     settle().await;
     assert_eq!(*seen.lock().expect("seen"), ["job-1", "job-2"]);
@@ -649,8 +678,11 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
             "maxRetries": 1,
         },
         "params": { "resourceId": case.resource_id, "motivation": "highlighting" },
+        "attempt": 1,
+        "holder": "did:web:kb.example:agents:worker",
         "startedAt": "2026-01-01T00:00:01.000Z",
         "progress": {},
+        "heardAt": "2026-01-01T00:00:01.000Z",
     }))));
     let (queue, emptied) = (pending.clone(), pending);
     // The worker's stream names what it claims and commits by.
@@ -660,7 +692,15 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
         .collect();
     let transport =
         FaultyTransport::answering(&named, vec![], move |operation, payload| match operation {
-            "job:claim" => Ok(queue.lock().expect("the queue").take()),
+            "job:register-workers" => Ok(Some(json!({ "held": [] }))),
+            "job:claim" => {
+                let job = queue.lock().expect("the queue").take();
+                Ok(job.map(|job| json!({ "job": job })))
+            }
+            "job:settle" => {
+                let ended = completion("job-1", "mark", json!({ "annotations": 2 }));
+                Ok(Some(json!({ "accepted": true, "job": ended["job"] })))
+            }
             "mark:commit" => {
                 let ids: Vec<Value> = payload["annotations"]
                     .as_array()
@@ -686,7 +726,8 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
         json!({ "jobType": "mark", "params": { "motivation": "highlighting" } }),
     )
     .expect("a filter");
-    let claims = test.client.job.claim(ClaimOptions::new(vec![highlighting]));
+    let worker = Worker::new(vec![highlighting], None, None);
+    let claims = test.client.job.claim(&worker, None);
     let Some(Ok(HeldJob::Mark(job))) = claims.next().await else {
         panic!("the worker holds the mark job");
     };
@@ -705,13 +746,13 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
     let said: Vec<Frame> = transport
         .emitted()
         .into_iter()
-        .filter(|frame| frame.bus_frame.channel != "job:claim")
+        .filter(|frame| ["mark:commit", "job:settle"].contains(&frame.bus_frame.channel.as_str()))
         .collect();
     let channels: Vec<&str> = said
         .iter()
         .map(|frame| frame.bus_frame.channel.as_str())
         .collect();
-    assert_eq!(channels, ["job:start", "mark:commit", "job:complete"]);
+    assert_eq!(channels, ["mark:commit", "job:settle"]);
     // Each says what it was done with.
     for frame in &said {
         assert_eq!(
@@ -722,7 +763,7 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
         );
     }
 
-    let commit = &said[1].bus_frame.payload;
+    let commit = &said[0].bus_frame.payload;
     assert_eq!(
         (&commit["resourceId"], &commit["jobId"]),
         (&json!(case.resource_id), &json!("job-1"))
@@ -749,10 +790,7 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
         committed[1]["target"]["selector"][1]["exact"],
         "first algorithm"
     );
-    assert_eq!(
-        said[2].bus_frame.payload["result"],
-        json!({ "found": 3, "persisted": 2 })
-    );
+    assert_eq!(said[1].bus_frame.payload["result"], json!({ "found": 3 }));
 }
 
 /// Scripted sessions that keep each session's client, for a test that

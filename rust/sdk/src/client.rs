@@ -20,6 +20,7 @@
 
 use crate::bus::{Bus, payload_of};
 use crate::channels::{Channel, Request};
+use crate::claims::Roster;
 use crate::errors::{SessionErrorCode, XynologError};
 use crate::event_bus::EventBus;
 use crate::namespaces::{
@@ -167,8 +168,9 @@ pub struct XynologClient {
     /// Attention: driving the other participants' viewers.
     /// Its methods are [`BeckonNamespace`](crate::prelude::BeckonNamespace)'s.
     pub beckon: Beckon,
-    /// Jobs: their lifecycle, their status, the list of those the queue has,
-    /// their cancellation, and a worker's claiming of them.
+    /// Jobs: asking for one, how each stands, the list of those the queue has,
+    /// taking one and ending it, asking for a stop, who works here, and a
+    /// worker's claiming.
     /// Its methods are [`JobNamespace`](crate::prelude::JobNamespace)'s.
     pub job: Job,
     /// Running a model over a conversation: what is recorded of the run.
@@ -208,6 +210,11 @@ impl XynologClient {
         );
         let gather = Gather::new(links.clone());
         let match_ = Match::new(links.clone());
+        let roster = Arc::new(Roster::new(
+            transport.clone(),
+            wire.clone(),
+            options.timing.job_ask_again,
+        ));
         XynologClient {
             transport,
             wire,
@@ -222,7 +229,7 @@ impl XynologClient {
             match_,
             yield_: Yield::new(links.clone(), content),
             beckon: Beckon::new(links.clone()),
-            job: Job::new(links.clone()),
+            job: Job::new(links.clone(), roster),
             conversation: Conversation::new(links),
             auth: gateway.clone().map(Auth::new),
             system: gateway.map(System::new),

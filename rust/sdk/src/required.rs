@@ -808,10 +808,10 @@ mod tests {
                 malformed("dids"),
             ),
             (
-                "BrowseProfilesRequest",
-                json!({"more": 1}),
+                "Engine",
+                json!({"provider": "ollama", "more": 1}),
                 Some(Fault {
-                    member: "dids".to_owned(),
+                    member: "model".to_owned(),
                     reason: FrameRefusalReason::Lacks,
                 }),
             ),

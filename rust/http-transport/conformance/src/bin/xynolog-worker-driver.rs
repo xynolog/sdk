@@ -22,8 +22,9 @@ use std::future::Future;
 use std::sync::{Arc, Mutex};
 use tokio::sync::watch;
 use tokio::task::JoinSet;
-use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
+use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, Worker};
 use xynolog::client::{ClientOptions, ClientTiming, XynologClient};
+use xynolog::errors::XynologError;
 use xynolog::prelude::*;
 use xynolog::transport::{ResourceHold, Transport};
 use xynolog::types::ConnectionState;
@@ -31,12 +32,13 @@ use xynolog::types::{
     Annotation, ClaimOptions, ConformanceDriverLine, ConformanceDriverLineClaimed,
     ConformanceDriverLineErrorStream, ConformanceDriverLineRefused, ConformanceDriverLineSignalled,
     ConformanceDriverLineStalled, ConformanceDriverLineState, ConformanceFailure,
-    ConformanceHeldJob, ConformanceHeldJobDescription, JobProgress, ResourceId,
+    ConformanceHeldJob, ConformanceHeldJobDescription, JobCheckpoint, JobFailure, JobProgress,
+    JobReached, JobReply, ResourceId,
 };
-use xynolog::types::{JobCheckpoint, JobFailure, JobReached};
 use xynolog_conformance_drivers::{
-    Arguments, DRIVER_TRACER, Driver, Ended, Running, continued, count, failure, identifier,
-    locked, optional, optional_text, read_timing, say, serve, text, texts, transport_row, typed,
+    Arguments, DRIVER_TRACER, Driver, Ended, Running, client_row, continued, count, failure,
+    identifier, locked, optional, optional_text, read_timing, say, serve, text, texts,
+    transport_row, typed,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
@@ -44,8 +46,7 @@ use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, Tran
 struct Opened {
     transport: HttpTransport,
     client: XynologClient,
-    /// The waits a worker's claiming is told, as `open` stated them: what it
-    /// accepts is `claim`'s to say.
+    /// The waits a worker's claiming is told, as `open` stated them.
     claiming: ClaimOptions,
     /// Kept so the token's sender outlives the transport that reads it.
     _token: watch::Sender<Option<String>>,
@@ -55,7 +56,6 @@ struct Opened {
 /// wait `ClaimOptions` holds.
 fn claim_row(claiming: &mut ClaimOptions, stated: &Arguments, row: &str) -> Result<bool, Ended> {
     let ClaimOptions {
-        accepts: _,
         job_claim_timeout_ms,
         held_job_stall_ms,
         held_job_stall_check_ms,
@@ -76,19 +76,24 @@ fn claim_row(claiming: &mut ClaimOptions, stated: &Arguments, row: &str) -> Resu
 
 /// Read the row `row` of a case's `timing`, when it is one a worker case may
 /// override (protocol/specs/src/client/timing.json): a row of the transport's
-/// record, or a member of `ClaimOptions`.
+/// record or of the client's, or a member of `ClaimOptions`.
 fn worker_row(
     transport_timing: &mut TransportTiming,
+    client_timing: &mut ClientTiming,
     claiming: &mut ClaimOptions,
     stated: &Arguments,
     row: &str,
 ) -> Result<bool, Ended> {
-    Ok(transport_row(transport_timing, stated, row)? || claim_row(claiming, stated, row)?)
+    Ok(transport_row(transport_timing, stated, row)?
+        || client_row(client_timing, stated, row)?
+        || claim_row(claiming, stated, row)?)
 }
 
 #[derive(Default)]
-struct Worker {
+struct WorkerDriver {
     opened: Mutex<Option<Arc<Opened>>>,
+    /// The worker, from the first `claim` on: a later client is given it too.
+    worker: Mutex<Option<Worker>>,
     claims: Mutex<Option<Arc<Claims>>>,
     /// The job the worker holds, until an operation settles it, and the
     /// context in which the span it is run in is the current one.
@@ -117,6 +122,7 @@ fn held_job_of(job: &HeldJob) -> ConformanceHeldJob {
         job_type: record.job_type,
         resource_id: record.resource_id,
         params: record.params,
+        attempt: record.attempt,
         completed_units: record.completed_units,
         unit_cursors: record.unit_cursors,
         retry_count: record.retry_count,
@@ -157,19 +163,19 @@ async fn run_in<T>(
     }
 }
 
-/// Settle a job as `settle` does, where `run_in` runs it, and end the job's
-/// span once that is done, however it went.
+/// End a job as `settle` does, where `run_in` runs it, and end the job's span
+/// once that is done, however it went: what the queue answered.
 async fn settled(
     span: Context,
     continuing: Option<&str>,
-    settle: impl Future<Output = Result<(), Ended>>,
+    settle: impl Future<Output = Result<JobReply, XynologError>>,
 ) -> Result<Value, Ended> {
     let outcome = run_in(&span, continuing, settle).await;
     span.span().end();
-    outcome.map(|()| Value::Null)
+    Ok(serde_json::to_value(outcome?).expect("a reply is JSON"))
 }
 
-impl Worker {
+impl WorkerDriver {
     fn opened(&self) -> Result<Arc<Opened>, Ended> {
         locked(&self.opened)
             .clone()
@@ -182,7 +188,13 @@ impl Worker {
             .ok_or_else(|| Ended::Misuse("the worker is not claiming".to_owned()))
     }
 
-    /// The held job and its span, taken to be settled.
+    fn worker(&self) -> Result<Worker, Ended> {
+        locked(&self.worker)
+            .clone()
+            .ok_or_else(|| Ended::Misuse("no worker was made".to_owned()))
+    }
+
+    /// The held job and its span, taken to be ended.
     async fn settling(&self) -> Result<(HeldJob, Context), Ended> {
         self.held
             .lock()
@@ -202,14 +214,26 @@ impl Worker {
         }
     }
 
-    fn open(self: &Arc<Self>, args: &Arguments) -> Result<Value, Ended> {
-        if locked(&self.opened).is_some() {
-            return Err(Ended::Misuse("a transport is already open".to_owned()));
+    /// Open a client. One that was open is closed first, as the client of a
+    /// worker whose token is gone: its claims go with it, and the worker, with
+    /// the job it holds, does not.
+    async fn open(self: &Arc<Self>, args: &Arguments) -> Result<Value, Ended> {
+        locked(&self.claims).take();
+        let before = locked(&self.opened).take();
+        if let Some(before) = before {
+            before.transport.close().await;
         }
         let mut transport_timing = TransportTiming::default();
-        let mut claiming = ClaimOptions::new(Vec::new());
+        let mut client_timing = ClientTiming::default();
+        let mut claiming = ClaimOptions::default();
         read_timing(args, |stated, row| {
-            worker_row(&mut transport_timing, &mut claiming, stated, row)
+            worker_row(
+                &mut transport_timing,
+                &mut client_timing,
+                &mut claiming,
+                stated,
+                row,
+            )
         })?;
         let commits = match args.get("commits") {
             None => false,
@@ -266,7 +290,7 @@ impl Worker {
             Arc::new(HttpContentTransport::new(&transport)),
             None,
             ClientOptions {
-                timing: ClientTiming::default(),
+                timing: client_timing,
                 cache_persistence: None,
             },
         );
@@ -284,14 +308,25 @@ impl Worker {
         if locked(&self.claims).is_some() {
             return Err(Ended::Misuse("the worker is already claiming".to_owned()));
         }
-        let accepts = args
-            .get("accepts")
-            .ok_or_else(|| Ended::Misuse("accepts must be a list of filters".to_owned()))?;
         let opened = self.opened()?;
-        let claims = Arc::new(opened.client.job.claim(ClaimOptions {
-            accepts: typed(accepts, "accepts")?,
-            ..opened.claiming.clone()
-        }));
+        let worker = match args.get("accepts") {
+            Some(accepts) => {
+                let worker = Worker::new(
+                    typed(accepts, "accepts")?,
+                    optional(args, "engine")?,
+                    optional(args, "limits")?,
+                );
+                *locked(&self.worker) = Some(worker.clone());
+                worker
+            }
+            None => self.worker()?,
+        };
+        let claims = Arc::new(
+            opened
+                .client
+                .job
+                .claim(&worker, Some(opened.claiming.clone())),
+        );
         *locked(&self.claims) = Some(claims.clone());
 
         let mut reporters = locked(&self.reporters);
@@ -350,8 +385,8 @@ impl Worker {
         let continuing = optional_text(&args, "continuing")?;
         let continuing = continuing.as_deref();
         match op {
-            "open" => self.open(&args),
-            // A worker that stops: a job it still holds is failed first.
+            "open" => self.open(&args).await,
+            // A worker that stops: what it still holds is let go of first.
             "close" => {
                 let claims = locked(&self.claims).clone();
                 if let Some(claims) = claims {
@@ -367,25 +402,21 @@ impl Worker {
                 Ok(Value::Null)
             }
             "claim" => self.claim(&args),
-            "start" => {
-                let instrument = optional(&args, "instrument")?;
-                let held = self.held.lock().await;
-                let (job, span) = held
-                    .as_ref()
-                    .ok_or_else(|| Ended::Misuse("the worker holds no job".to_owned()))?;
-                run_in(span, continuing, job.start(instrument)).await?;
+            "limits" => {
+                let limits = args
+                    .get("limits")
+                    .ok_or_else(|| Ended::Misuse("limits must be an object".to_owned()))?;
+                self.worker()?.set_limits(typed(limits, "limits")?);
                 Ok(Value::Null)
             }
             "progress" => {
+                let percentage = args
+                    .get("percentage")
+                    .and_then(Value::as_f64)
+                    .ok_or_else(|| Ended::Misuse("percentage must be a number".to_owned()))?;
                 let progress = JobProgress {
                     message: optional(&args, "message")?,
-                    ..JobProgress::new(
-                        args.get("percentage")
-                            .and_then(Value::as_f64)
-                            .ok_or_else(|| {
-                                Ended::Misuse("percentage must be a number".to_owned())
-                            })?,
-                    )
+                    ..JobProgress::new(percentage)
                 };
                 let held = self.held.lock().await;
                 let (job, span) = held
@@ -438,18 +469,16 @@ impl Worker {
                     .ok_or_else(|| Ended::Misuse("result must be an object".to_owned()))?;
                 let instrument = optional(&args, "instrument")?;
                 let (job, span) = self.settling().await?;
-                settled(span, continuing, async {
-                    match job {
-                        HeldJob::Mark(job) => {
-                            job.complete(typed(result, "result")?, instrument).await?
-                        }
-                        HeldJob::Yield(job) => {
-                            job.complete(typed(result, "result")?, instrument).await?
-                        }
+                match job {
+                    HeldJob::Mark(job) => {
+                        let result = typed(result, "result")?;
+                        settled(span, continuing, job.complete(result, instrument)).await
                     }
-                    Ok(())
-                })
-                .await
+                    HeldJob::Yield(job) => {
+                        let result = typed(result, "result")?;
+                        settled(span, continuing, job.complete(result, instrument)).await
+                    }
+                }
             }
             "fail" => {
                 let failure = JobFailure {
@@ -460,21 +489,16 @@ impl Worker {
                 let error = text(&args, "error")?.to_owned();
                 let instrument = optional(&args, "instrument")?;
                 let (job, span) = self.settling().await?;
-                settled(span, continuing, async {
-                    Ok(job.fail(error, failure, instrument).await?)
-                })
-                .await
+                settled(span, continuing, job.fail(error, failure, instrument)).await
             }
-            "cancel" => {
+            "release" => {
                 let reached = JobReached {
                     completed_units: optional(&args, "completedUnits")?,
                     unit_cursors: optional(&args, "unitCursors")?,
                 };
+                let instrument = optional(&args, "instrument")?;
                 let (job, span) = self.settling().await?;
-                settled(span, continuing, async {
-                    Ok(job.cancel(Some(reached)).await?)
-                })
-                .await
+                settled(span, continuing, job.release(Some(reached), instrument)).await
             }
             "vitals" => {
                 Ok(serde_json::to_value(self.claiming()?.vitals()).expect("vitals are JSON"))
@@ -486,19 +510,19 @@ impl Worker {
     }
 }
 
-impl Driver for Worker {
+impl Driver for WorkerDriver {
     const OPERATIONS: &'static [&'static str] = &[
         "open",
         "close",
         "subscribe-resource",
         "claim",
-        "start",
+        "limits",
         "progress",
         "checkpoint",
         "commit",
         "complete",
         "fail",
-        "cancel",
+        "release",
         "vitals",
         "sync",
     ];
@@ -515,7 +539,7 @@ impl Driver for Worker {
 
     /// The suite is done with this worker, and it ends as a worker that is
     /// killed ends: it says nothing more, of a job it holds or of anything
-    /// else. A held job let go of here would be failed on its way out, which
+    /// else. A held job let go of here would be ended on its way out, which
     /// only `close` may do, so it is kept and never dropped; and neither is
     /// its span, which would end, and be exported, as it was let go of.
     async fn finish(self: Arc<Self>) {
@@ -534,7 +558,7 @@ impl Driver for Worker {
 
 #[tokio::main]
 async fn main() {
-    serve(Worker::default()).await;
+    serve(WorkerDriver::default()).await;
 }
 
 #[cfg(test)]
@@ -549,7 +573,7 @@ mod tests {
     }
 
     /// The rows a worker case may override are the table's to say: each row
-    /// whose `record` is `transport`, and each whose `member` is one of
+    /// whose `record` is `transport` or `client`, and each whose `member` is one of
     /// `ClaimOptions`. The driver reads every one of them, and refuses every
     /// other, so a row the table adds or moves fails here.
     #[test]
@@ -565,14 +589,17 @@ mod tests {
                 name.to_owned(),
                 serde_json::to_value(&row.value).expect("a row's value is JSON"),
             )]);
-            let may = row.record == Some(ClientTimingRecord::Transport)
-                || row
-                    .member
-                    .as_deref()
-                    .is_some_and(|member| member.starts_with("ClaimOptions."));
+            let may = matches!(
+                row.record,
+                Some(ClientTimingRecord::Transport | ClientTimingRecord::Client)
+            ) || row
+                .member
+                .as_deref()
+                .is_some_and(|member| member.starts_with("ClaimOptions."));
             let read = worker_row(
                 &mut TransportTiming::default(),
-                &mut ClaimOptions::new(Vec::new()),
+                &mut ClientTiming::default(),
+                &mut ClaimOptions::default(),
                 &stated,
                 name,
             )

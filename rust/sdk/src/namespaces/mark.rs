@@ -5,7 +5,7 @@
 //! is recorded beside who did it. What changed then arrives on the `browse`
 //! queries.
 
-use super::follow::{Delegation, Following, follow};
+use super::follow::{Delegation, follow};
 use crate::channels::{
     MarkArchive, MarkCreateRequest as CreateRequest, MarkDelete, MarkDeleteError,
     MarkNameConversation, MarkRequested, MarkSubmit, MarkUnarchive, MarkUpdateEntityTypes,
@@ -14,13 +14,12 @@ use crate::client::Links;
 use crate::errors::XynologError;
 use crate::prelude::MarkNamespace;
 use crate::types::Envelope;
-use crate::types::{AnnotationId, ConversationId, ResourceId};
+use crate::types::{AnnotationId, ConversationId, ResourceId, UserId};
 use crate::types::{
-    AnnotationSelector, CreateAnnotationRequest, Instrument, MarkArchiveCommand,
-    MarkCreateOkResponse, MarkCreateRequest, MarkDeleteCommand, MarkJobCompleteCommand,
-    MarkJobCreateCommand, MarkJobParams, MarkNameConversationCommand, MarkRequestedEvent,
-    MarkSubmitEvent, MarkUnarchiveCommand, MarkUpdateEntityTypesCommand, Motivation,
-    ResourceErrorEvent,
+    AnnotationSelector, CreateAnnotationRequest, Instrument, MarkAnnotationRequest, MarkArchiveCommand,
+    MarkCreateOkResponse, MarkCreateRequest, MarkDeleteCommand, MarkJobDescription, MarkJobParams,
+    MarkNameConversationCommand, MarkRequestedEvent, MarkSubmitEvent, MarkUnarchiveCommand,
+    MarkUpdateEntityTypesCommand, Motivation, ResourceErrorEvent,
 };
 
 pub struct Mark {
@@ -34,18 +33,25 @@ impl Mark {
 }
 
 impl MarkNamespace for Mark {
-    /// Create an annotation on the resource its target names.
+    /// Create an annotation on the resource its target names. The job it is
+    /// for, where it is for one, goes beside the annotation.
     async fn annotation(
         &self,
-        input: CreateAnnotationRequest,
+        input: MarkAnnotationRequest,
         instrument: Option<Vec<Instrument>>,
     ) -> Result<MarkCreateOkResponse, XynologError> {
         let created = self
             .links
             .request::<CreateRequest>(&MarkCreateRequest {
                 resource_id: input.target.source.clone(),
-                request: input,
+                request: CreateAnnotationRequest {
+                    motivation: input.motivation,
+                    target: input.target,
+                    body: input.body,
+                },
                 instrument,
+                job_id: input.job_id,
+                attempt: input.attempt,
             })
             .await?;
         Ok(created.response)
@@ -138,9 +144,10 @@ impl MarkNamespace for Mark {
         Ok(())
     }
 
-    /// Delegate the annotating of a resource as a `mark` job: its progress,
-    /// any attempt that failed and will be tried again, and its completion,
-    /// whose result is a `mark` job's: its counts, or a decline.
+    /// Delegate the annotating of a resource as a `mark` job, asked of
+    /// `asked_of` alone where somebody is named: the job at each change, and
+    /// as it ended. The result of one that is complete is a `mark` job's: its
+    /// counts, or a decline.
     /// `params` is the job's parameters, one of five by its motivation
     /// (`HighlightingJobParams`, `CommentingJobParams`, `AssessingJobParams`,
     /// `LinkingJobParams`, `TaggingJobParams`), and each takes its own and no
@@ -181,13 +188,12 @@ impl MarkNamespace for Mark {
         &self,
         resource_id: &ResourceId,
         params: MarkJobParams,
-    ) -> Delegation<MarkJobCompleteCommand> {
+        asked_of: Option<&UserId>,
+    ) -> Delegation {
         follow(
             self.links.clone(),
-            Following {
-                create: MarkJobCreateCommand::new(resource_id.clone(), params).into(),
-                stall: None,
-            },
+            MarkJobDescription::new(resource_id.clone(), params),
+            asked_of,
         )
     }
 
