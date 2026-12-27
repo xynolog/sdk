@@ -7,7 +7,7 @@ mod protocol;
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
-use xynolog::anchored_text::{text_under, unpack_anchored_text};
+use xynolog::anchored_text::{anchored_text_checksum, text_under, unpack_anchored_text};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientOptions, ClientTiming, XynologClient};
 use xynolog::errors::{SpanRefusal, TransportError, TransportErrorCode, XynologError};
@@ -18,8 +18,8 @@ use xynolog::types::{
     AddRepresentationResponse, AnchoredText, AnchoredTextAnswer, Binary, Conversation,
     ConversationId, ConversationRunDetail, CreateResourceResponse, GetAnnotationsResponse,
     GetResourceResponse, PdfCoordinate, PutAnchoredTextRequest, PutBinaryRequest,
-    PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceId,
-    ResourceRepresentation, ResourceRepresentationStream, RunId, TurnId,
+    PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceDescriptor,
+    ResourceId, ResourceRepresentation, ResourceRepresentationStream, RunId, TurnId,
 };
 use xynolog_protocol_data::{
     AnnotationsTextUnderCasesCasesItem, TextAnchoredTextCasesCasesItem, TextUnpackCasesCasesItem,
@@ -321,8 +321,13 @@ fn code(failed: XynologError) -> TransportErrorCode {
     }
 }
 
-/// The text a read takes is the one the table says, read by its checksum;
-/// where there is none to take, the answer says so, and no file is read.
+fn resource(described: &Value) -> ResourceDescriptor {
+    serde_json::from_value(described.clone()).expect("a description")
+}
+
+/// The text of a resource is the one the table says, and a read takes it by
+/// its checksum; where there is none to take, the answer says so, and no file
+/// is read.
 #[tokio::test(start_paused = true)]
 async fn anchored_text_cases() {
     let table = xynolog_protocol_data::text_anchored_text_cases(&protocol::root())
@@ -331,6 +336,12 @@ async fn anchored_text_cases() {
     for case in table.cases {
         match case {
             TextAnchoredTextCasesCasesItem::Taken(case) => {
+                assert_eq!(
+                    anchored_text_checksum(&resource(&case.resource)),
+                    Ok(case.taken.as_str()),
+                    "{}",
+                    case.why
+                );
                 let world = world([Err(TransportErrorCode::Forbidden)]);
                 let failed = world.read([case.resource]).await;
                 assert_eq!(
@@ -344,6 +355,9 @@ async fn anchored_text_cases() {
                 taken += 1;
             }
             TextAnchoredTextCasesCasesItem::Absent(case) => {
+                let none = anchored_text_checksum(&resource(&case.resource))
+                    .expect_err(&format!("{}: one is taken", case.why));
+                assert_eq!(none.as_str(), case.absent.as_str(), "{}", case.why);
                 let world = world([]);
                 let answer = world.read([case.resource]).await;
                 assert_eq!(

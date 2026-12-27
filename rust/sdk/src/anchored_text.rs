@@ -1,8 +1,9 @@
 //! What a program does with a resource's anchored text: the text of a PDF, or
 //! of another file whose text is not its bytes, with the place of each word.
 //!
-//! It is one of the resource's files. [`unpack_anchored_text`] reads that
-//! file's bytes, and protocol/specs/src/text/unpack-cases.json holds the rule.
+//! It is one of the resource's files. [`anchored_text_checksum`] says which,
+//! by protocol/specs/src/text/anchored-text-cases.json. [`unpack_anchored_text`]
+//! reads that file's bytes, by protocol/specs/src/text/unpack-cases.json.
 //! `browse.resource_anchored_text` finds the file, reads it and unpacks it.
 //!
 //! A person annotates a PDF by drawing a rectangle on one of its pages, and
@@ -24,9 +25,16 @@ use crate::types::{
 /// The checksum of the anchored text a reader of `resource` takes: the one
 /// that says it was read from the display's bytes, wherever it is among the
 /// representations. One read from other bytes would put its words where they
-/// are not, and is passed over. Where there is none to take, why:
-/// protocol/specs/src/text/anchored-text-cases.json holds the rule.
-pub(crate) fn text_of(resource: &ResourceDescriptor) -> Result<&str, AnchoredTextAbsentKind> {
+/// are not, and is passed over.
+///
+/// # Errors
+///
+/// Why there is none to take: `no-map` where the display is of a media type
+/// that has no anchored text, and `not-yet` where none was read from its
+/// bytes.
+pub fn anchored_text_checksum(
+    resource: &ResourceDescriptor,
+) -> Result<&str, AnchoredTextAbsentKind> {
     let display = primary_representation(resource)
         .filter(|display| derives_text_of(&display.media_type))
         .ok_or(AnchoredTextAbsentKind::NoMap)?;

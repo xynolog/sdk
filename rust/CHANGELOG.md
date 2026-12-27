@@ -191,6 +191,8 @@ the coming release's, and gathers its changes as they land.
   file for its text, and follows the job (protocol#308). Its result, a
   `types::AnchoredTextJobDone`, says what became of the text. The follower waits
   for as long as the job runs.
+- `anchored_text::anchored_text_checksum`: which of a resource's files is the
+  text of what it now shows, or why there is none.
 - `anchored_text::unpack_anchored_text`: the text and the place of each word
   that such a file holds, or the decline that says why there is none.
 - `anchored_text::text_under`: the text under a rectangle on a page, for the

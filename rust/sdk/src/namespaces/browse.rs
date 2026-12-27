@@ -11,7 +11,7 @@
 //! (protocol/contract/CACHE-SEMANTICS.md B12–B13b, B19, B20).
 
 use super::refresher::Subject;
-use crate::anchored_text::{text_of, unpack_anchored_text};
+use crate::anchored_text::{anchored_text_checksum, unpack_anchored_text};
 use crate::bus::{self, LIMITS_OPERATIONS, Operation, operation};
 use crate::cache::{
     Cache, CacheKey, CachePersister, CacheValue, Persistence, Refused, StoragePersister,
@@ -802,7 +802,7 @@ impl Browse {
                 resource_id: resource_id.clone(),
             })
             .await?;
-        let checksum = match text_of(&described.response.resource) {
+        let checksum = match anchored_text_checksum(&described.response.resource) {
             Ok(checksum) => checksum,
             Err(kind) => {
                 return Ok(Ok(AnchoredTextAnswer::AnchoredTextAbsent(
