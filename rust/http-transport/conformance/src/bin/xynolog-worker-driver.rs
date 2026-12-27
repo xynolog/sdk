@@ -109,7 +109,7 @@ fn held_job_of(job: &HeldJob) -> ConformanceHeldJob {
             ConformanceHeldJobDescription::MarkJobParams(held.description().clone())
         }
         HeldJob::Yield(held) => {
-            ConformanceHeldJobDescription::GenerationJobParams(held.description().clone())
+            ConformanceHeldJobDescription::YieldJobParams(held.description().clone())
         }
     };
     ConformanceHeldJob {

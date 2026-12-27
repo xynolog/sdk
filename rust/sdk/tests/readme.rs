@@ -107,7 +107,9 @@ async fn a_first_program(
     // The completion is a yield job's: the resource it made, or a decline.
     let summary = match done.result {
         Some(YieldJobResult::YieldJobDone(generated)) => Some(generated.resource_id),
-        Some(YieldJobResult::JobDeclined(_)) | None => None,
+        Some(YieldJobResult::AnchoredTextJobDone(_) | YieldJobResult::JobDeclined(_)) | None => {
+            None
+        }
     };
     // </readme:story>
     Ok(summary)

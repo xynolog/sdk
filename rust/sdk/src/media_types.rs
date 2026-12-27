@@ -61,20 +61,17 @@ pub fn text_source_of(format: &str) -> TextSource {
     }
 }
 
-/// Whether a format's text has places on a page: the positioned runs an
-/// anchored text is made of, where a decoded text is only its characters.
-/// It says whether a resource of the format has an anchored text at all,
-/// and whether an annotation of it is anchored by where it is on a page.
+/// Whether a format's text comes with where each run of it is on a page. A
+/// PDF's does. A decoded text is only its characters, and a picture has places
+/// and no text.
 ///
-/// The answer is read from the text source and stated for every one, with
-/// no arm for the rest: a source added to the registry does not build here
-/// until someone says which side it is on. A format the registry does not
-/// have is answered as `text_source_of` answers it, and so has none.
+/// It is two facts of the format's row: its text is derived, and what is said
+/// of it is anchored by place. A format the registry does not have has
+/// neither.
 pub fn yields_geometry_of(format: &str) -> bool {
-    match text_source_of(format) {
-        TextSource::PdfTextLayer => true,
-        TextSource::Decode | TextSource::None => false,
-    }
+    capabilities_of(format).is_some_and(|row| {
+        row.text_source == TextSource::Derived && row.anchoring == AnchoringModel::Spatial
+    })
 }
 
 /// Whether a format's text is derived by reading its bytes, and kept as the
@@ -83,13 +80,14 @@ pub fn yields_geometry_of(format: &str) -> bool {
 /// `browse.resource_anchored_text` gives a derived text, and
 /// `resources::decode_representation` a decoded one, refusing every other.
 ///
-/// It is another question than `yields_geometry_of`, though no text source
-/// yet answers the two differently: a transcript of a recording would be
-/// derived and have no places on a page. Like it, the answer is stated for
-/// every text source, with no arm for the rest.
+/// It is another question than `yields_geometry_of`, though no format of the
+/// registry yet answers the two differently: a transcript of a recording would
+/// be derived and have no places on a page. The answer is stated for every
+/// text source, with no arm for the rest: a source added to the registry does
+/// not build here until someone says which side it is on.
 pub fn derives_text_of(format: &str) -> bool {
     match text_source_of(format) {
-        TextSource::PdfTextLayer => true,
+        TextSource::Derived => true,
         TextSource::Decode | TextSource::None => false,
     }
 }

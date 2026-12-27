@@ -24,8 +24,9 @@
 //! jobs (`job_storage`); a worker's side of the job queue:
 //! its claims, the jobs it holds and whether a failed one is retried
 //! (`claims`); the readers of an annotation, and the builders of the ones a
-//! worker commits (`annotations`); the text under a rectangle on a page of a
-//! PDF (`anchored_text`);
+//! worker commits (`annotations`); the file that holds a PDF's text with the
+//! place of each word, unpacked, and the text under a rectangle on a page
+//! (`anchored_text`);
 //! how a knowledge base names its principals and the realm's roles; the bus
 //! log; a trace as the wire carries one and as the OpenTelemetry API
 //! runs work in it (`trace`); a JSON number as every Xynolog SDK writes

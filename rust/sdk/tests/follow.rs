@@ -252,7 +252,9 @@ async fn awaited_a_job_gives_a_completion_whose_result_is_its_verbs() {
     let done: YieldJobCompleteCommand = ended(following).await.expect("the job completes");
     let made = match done.result {
         Some(YieldJobResult::YieldJobDone(made)) => Some((made.resource_id, made.truncated)),
-        Some(YieldJobResult::JobDeclined(_)) | None => None,
+        Some(YieldJobResult::AnchoredTextJobDone(_) | YieldJobResult::JobDeclined(_)) | None => {
+            None
+        }
     };
     assert_eq!(made, Some((as_id("res-made"), true)));
 }
@@ -1043,6 +1045,7 @@ async fn a_follower_dropped_asks_nothing_more_and_leaves_no_reply_awaited() {
 
 fn generation(max_tokens: Option<u64>) -> xynolog::types::GenerationJobParams {
     let mut params = object(json!({
+        "yields": "resource",
         "title": "A summary",
         "storageUri": "file://a-summary.md",
         "context": {

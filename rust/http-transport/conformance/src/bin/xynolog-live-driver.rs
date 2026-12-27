@@ -454,6 +454,12 @@ impl Live {
             "invalidate" => self.invalidate(object(&args, "query")?),
             "markDelegate" => self.mark_delegate(&args),
             "yieldDelegate" => self.yield_delegate(&args),
+            "anchoredText" => {
+                let client = self.client()?;
+                let resource: ResourceId = identifier(&args, "resource")?;
+                let read = client.browse.resource_anchored_text(&resource).await?;
+                Ok(json!({ "value": value(&read)? }))
+            }
             "delete" => {
                 let client = self.client()?;
                 client
@@ -505,6 +511,7 @@ impl Driver for Live {
         "invalidate",
         "markDelegate",
         "yieldDelegate",
+        "anchoredText",
         "delete",
         "addEntityType",
         "addEntityTypes",

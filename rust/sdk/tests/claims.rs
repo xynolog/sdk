@@ -30,8 +30,8 @@ use xynolog::types::BusFrame;
 use xynolog::types::ConnectionState;
 use xynolog::types::FrameRefusal;
 use xynolog::types::{
-    Annotation, ClaimOptions, Engine, FailureClass, FrameRefusalReason, GenerationJobParams,
-    Instrument, JobFilter, JobProgress, JobType, MarkJobDone, MarkJobParams, ResourceId,
+    Annotation, ClaimOptions, Engine, FailureClass, FrameRefusalReason, Instrument, JobFilter,
+    JobProgress, JobType, JobYield, MarkJobDone, MarkJobParams, ResourceId, YieldJobParams,
     YieldJobResult,
 };
 use xynolog::types::{
@@ -136,7 +136,10 @@ fn tagging() -> Value {
 
 /// A yield job's params: what it makes, and from `context`.
 fn generation(context: Value) -> Value {
-    json!({ "title": "A summary", "storageUri": "file://summary.md", "context": context })
+    json!({
+        "yields": "resource", "title": "A summary", "storageUri": "file://summary.md",
+        "context": context,
+    })
 }
 
 /// An annotation as a worker hands one to a commit.
@@ -287,7 +290,8 @@ fn everything() -> Vec<JobFilter> {
     .into_iter()
     .map(mark)
     .collect();
-    accepts.push(serde_json::from_value(json!({ "jobType": "yield" })).expect("a filter"));
+    let resources = json!({ "jobType": "yield", "params": { "yields": "resource" } });
+    accepts.push(serde_json::from_value(resources).expect("a filter"));
     accepts
 }
 
@@ -980,7 +984,14 @@ async fn a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() {
 
     let identity = json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "attempt": 1, "annotationId": "ann-7" });
     let said = w.said();
-    assert_eq!(said[0].1, identity);
+    // What it yields is said as it starts, and in no message after.
+    let mut started = identity.clone();
+    started["yields"] = json!("resource");
+    assert_eq!(said[0].1, started);
+    let after = said[1..]
+        .iter()
+        .filter(|(_, said)| said.get("yields").is_some());
+    assert_eq!(after.count(), 0);
     assert_eq!(
         said[1].1["progress"],
         json!({ "percentage": 5, "annotationId": "ann-7" })
@@ -1044,7 +1055,7 @@ async fn a_job_whose_params_are_not_its_job_types_is_failed_at_once_and_never_ha
                 "job-1",
                 "yield",
                 1,
-                "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`"
+                "the params of a `yield` job are not `YieldJobParams`'s: it has no `title`"
             ),
             failed(
                 "job-2",
@@ -1056,7 +1067,7 @@ async fn a_job_whose_params_are_not_its_job_types_is_failed_at_once_and_never_ha
                 "job-3",
                 "yield",
                 1,
-                "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed"
+                "the params of a `yield` job are not `YieldJobParams`'s: its `context.semanticContext` is malformed"
             ),
         ],
         "no job:start for any"
@@ -1817,8 +1828,10 @@ async fn health_is_the_engine_the_jobs_it_claims_and_its_vitals_as_wire_times() 
             .expect("an engine");
     let _job = held(&claims).await;
     let vitals = claims.vitals();
-    let health = claims.health(engine.clone());
-    assert_eq!((health.engine, health.jobs), (engine, everything()));
+    // One that reads files for their text has no model to name.
+    assert_eq!(claims.health(None).engine, None);
+    let health = claims.health(Some(engine.clone()));
+    assert_eq!((health.engine, health.jobs), (Some(engine), everything()));
     let claimed = health.last_claim_at.as_deref().expect("a claim");
     assert!(claimed.ends_with('Z') && claimed.len() == "2026-01-01T00:00:00.000Z".len());
     assert_eq!(health.last_activity_at.as_deref(), Some(claimed));
@@ -2506,39 +2519,46 @@ async fn held_as_the_case_states(w: &World, name: &str) -> (Claims, HeldJob, Val
     panic!("{name} holds no job")
 }
 
-/// protocol/conformance/worker/cases/lifecycle.json and anchored-job.json:
-/// a held job is described by its params as its verb's schema reads them,
-/// `MarkJobParams` for a `mark` job and `GenerationJobParams` for a `yield`
-/// job, without the resource the dispatcher adds (WORKER-CONTRACT R3).
+/// protocol/conformance/worker/cases/lifecycle.json, anchored-job.json and
+/// text-job.json: a held job is described by its params as its verb's schema
+/// reads them, `MarkJobParams` for a `mark` job and `YieldJobParams` for a
+/// `yield` job, whatever it yields, without the resource the dispatcher adds
+/// (WORKER-CONTRACT R3).
 #[tokio::test(start_paused = true)]
 async fn a_held_job_is_described_by_its_params_as_its_verbs_schema_reads_them_as_each_case_states()
 {
-    let mut verbs = Vec::new();
-    for case in ["lifecycle", "anchored-job"] {
+    let mut yielded = Vec::new();
+    for case in ["lifecycle", "anchored-job", "text-job"] {
         let w = world();
         let (claims, job, mut stated) = held_as_the_case_states(&w, case).await;
         let members = stated.as_object_mut().expect("the params stated");
         members
             .remove("resourceId")
             .expect("the resource the dispatcher adds");
-        match &job {
-            HeldJob::Mark(held) => assert_eq!(
-                held.description(),
-                &serde_json::from_value::<MarkJobParams>(stated).expect("a mark job's params"),
-                "{case}"
-            ),
-            HeldJob::Yield(held) => assert_eq!(
-                held.description(),
-                &serde_json::from_value::<GenerationJobParams>(stated)
-                    .expect("a yield job's params"),
-                "{case}"
-            ),
-        }
-        verbs.push(job.job_type());
+        yielded.push(match &job {
+            HeldJob::Mark(held) => {
+                let params: MarkJobParams =
+                    serde_json::from_value(stated).expect("a mark job's params");
+                assert_eq!(held.description(), &params, "{case}");
+                None
+            }
+            HeldJob::Yield(held) => {
+                let params: YieldJobParams =
+                    serde_json::from_value(stated).expect("a yield job's params");
+                assert_eq!(held.description(), &params, "{case}");
+                Some(match params {
+                    YieldJobParams::GenerationJobParams(_) => JobYield::Resource,
+                    YieldJobParams::AnchoredTextJobParams(_) => JobYield::AnchoredText,
+                })
+            }
+        });
         job.fail("the case is read", JobFailure::default(), None)
             .await
             .expect("the failure is sent");
         claims.stop().await;
     }
-    assert_eq!(verbs, [JobType::Mark, JobType::Yield]);
+    assert_eq!(
+        yielded,
+        [None, Some(JobYield::Resource), Some(JobYield::AnchoredText)]
+    );
 }

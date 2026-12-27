@@ -6,10 +6,9 @@
 //! A transport reports through one function per row of the SDK telemetry
 //! table (protocol/specs/src/sdk-telemetry/telemetry.json): [`bus_emit`], which is
 //! also the `xynolog.bus.sent` count, [`content_put`], [`content_get`],
-//! [`content_get_graph`], [`content_get_annotations`] and
-//! [`content_get_anchored_text`]. A frame's arrival is the SDK's own
-//! [`xynolog::telemetry::bus_recv`], which its test double marks a frame's
-//! arrival with too.
+//! [`content_get_graph`] and [`content_get_annotations`]. A frame's arrival is
+//! the SDK's own [`xynolog::telemetry::bus_recv`], which its test double marks
+//! a frame's arrival with too.
 //! It names no span, kind or attribute of its own: each is the table's, in
 //! [`xynolog::telemetry::table`]. It puts [`xynolog::trace::active_trace`] on
 //! what it sends.
@@ -118,21 +117,6 @@ pub async fn content_get_annotations<T>(resource_id: &str, read: impl Future<Out
 pub async fn content_get_graph<T>(resource_id: &str, read: impl Future<Output = T>) -> T {
     in_span(
         table::SPAN_CONTENT_GET_GRAPH.to_owned(),
-        SpanKind::Client,
-        vec![KeyValue::new(
-            table::ATTR_RESOURCE_ID,
-            resource_id.to_owned(),
-        )],
-        Context::current(),
-        read,
-    )
-    .await
-}
-
-/// `content.get_anchored_text`: a read of a resource's anchored text.
-pub async fn content_get_anchored_text<T>(resource_id: &str, read: impl Future<Output = T>) -> T {
-    in_span(
-        table::SPAN_CONTENT_GET_ANCHORED_TEXT.to_owned(),
         SpanKind::Client,
         vec![KeyValue::new(
             table::ATTR_RESOURCE_ID,

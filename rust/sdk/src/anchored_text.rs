@@ -1,14 +1,122 @@
-//! What a program does with the anchored text of a PDF.
+//! What a program does with a resource's anchored text: the text of a PDF, or
+//! of another file whose text is not its bytes, with the place of each word.
+//!
+//! It is one of the resource's files. [`unpack_anchored_text`] reads that
+//! file's bytes, and protocol/specs/src/text/unpack-cases.json holds the rule.
+//! `browse.resource_anchored_text` finds the file, reads it and unpacks it.
 //!
 //! A person annotates a PDF by drawing a rectangle on one of its pages, and
 //! the annotation quotes the text under it: [`text_under`].
-//! protocol/specs/src/annotations/text-under-cases.json holds the rule, for
-//! this and for every other SDK. An item's `start` and `end` count Unicode
-//! code points.
+//! protocol/specs/src/annotations/text-under-cases.json holds that rule. Every
+//! SDK keeps to both. An item's `start` and `end` count Unicode code points.
 
-use crate::errors::SpanRefusal;
+use crate::errors::{SpanRefusal, TransportError};
+use crate::media_types::derives_text_of;
+use crate::read_as;
+use crate::resources::{primary_representation, refusal, representations};
 use crate::text_offsets::Offsets;
-use crate::types::{AnchoredText, PdfCoordinate, PdfTextItem};
+use crate::types::{
+    AnchoredText, AnchoredTextAbsentKind, ExtractedText, ExtractionDeclined, ExtractionOutcome,
+    PageAnchoredText, PageAnchoredTextExtracted, PageAnchoredTextExtractedLinesItem, PdfCoordinate,
+    PdfTextItem, RepresentationRel, ResourceDescriptor,
+};
+
+/// The checksum of the anchored text a reader of `resource` takes: the one
+/// that says it was read from the display's bytes, wherever it is among the
+/// representations. One read from other bytes would put its words where they
+/// are not, and is passed over. Where there is none to take, why:
+/// protocol/specs/src/text/anchored-text-cases.json holds the rule.
+pub(crate) fn text_of(resource: &ResourceDescriptor) -> Result<&str, AnchoredTextAbsentKind> {
+    let display = primary_representation(resource)
+        .filter(|display| derives_text_of(&display.media_type))
+        .ok_or(AnchoredTextAbsentKind::NoMap)?;
+    let read_from = display
+        .checksum
+        .as_deref()
+        .ok_or(AnchoredTextAbsentKind::NotYet)?;
+    representations(resource)
+        .iter()
+        .filter(|held| {
+            held.rel == Some(RepresentationRel::AnchoredText)
+                && held.content_checksum.as_deref() == Some(read_from)
+        })
+        .find_map(|held| held.checksum.as_deref())
+        .ok_or(AnchoredTextAbsentKind::NotYet)
+}
+
+/// The bytes of an anchored text unpacked: the text with an item for each
+/// word, in the file's order, and what the file says of how it was read; or
+/// the decline that says why there is none.
+///
+/// # Errors
+///
+/// A `TransportError` whose code is `error`, for a file that is no JSON, is
+/// not of the shape `PageAnchoredText`, or has a word that is no stretch of
+/// its text. A file is taken whole or refused whole.
+pub fn unpack_anchored_text(bytes: &[u8]) -> Result<ExtractionOutcome, TransportError> {
+    unpacked(bytes).map_err(|why| refusal(format!("The file is not an anchored text: {why}")))
+}
+
+fn unpacked(bytes: &[u8]) -> Result<ExtractionOutcome, String> {
+    let packed = serde_json::from_slice(bytes).map_err(|_| "it is no JSON".to_owned())?;
+    let PageAnchoredTextExtracted {
+        text,
+        lines,
+        method,
+        pdf_class,
+        ocr_confidence,
+        unread_pages,
+    } = match read_as::<PageAnchoredText>(packed)? {
+        PageAnchoredText::PageAnchoredTextExtracted(extracted) => extracted,
+        PageAnchoredText::PageAnchoredTextDeclined(declined) => {
+            return Ok(ExtractionOutcome::ExtractionDeclined(
+                ExtractionDeclined::new(declined.declined),
+            ));
+        }
+    };
+    let length = text.chars().count();
+    let mut items = Vec::with_capacity(lines.iter().map(|line| line.words.len()).sum());
+    for (at, line) in lines.iter().enumerate() {
+        for (place, word) in line.words.iter().enumerate() {
+            items.push(item(line, word, length).ok_or_else(|| {
+                format!("its `lines[{at}].words[{place}]` is no stretch of its text")
+            })?);
+        }
+    }
+    Ok(ExtractionOutcome::ExtractedText(ExtractedText {
+        pdf_class,
+        ocr_confidence,
+        unread_pages,
+        ..ExtractedText::new(text, items, method)
+    }))
+}
+
+/// A word of a line, `[x, width, start, end]`, as an item: `None` where it is
+/// no stretch of a text of `length` code points.
+fn item(
+    line: &PageAnchoredTextExtractedLinesItem,
+    word: &[f64],
+    length: usize,
+) -> Option<PdfTextItem> {
+    let &[x, width, start, end] = word else {
+        return None;
+    };
+    // Whole, and from 0 to the text's length: what the conversions below
+    // take as it is.
+    let offset = |number: f64| {
+        (number.fract() == 0.0 && (0.0..=length as f64).contains(&number)).then_some(number as u64)
+    };
+    let (start, end) = (offset(start)?, offset(end)?);
+    (start < end).then_some(PdfTextItem {
+        start,
+        end,
+        page: line.p,
+        x,
+        y: line.y,
+        width,
+        height: line.h,
+    })
+}
 
 /// Refuses a PDF's anchored text that has an item which is no stretch of it.
 /// The items are what say where the text is on a page, by their own offsets,

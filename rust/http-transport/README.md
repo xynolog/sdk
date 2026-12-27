@@ -455,7 +455,7 @@ The SDK states three contracts a client needs of the wire
 | Contract | Type here | Carries |
 |---|---|---|
 | `Transport` | `HttpTransport` | The bus: what the client sends, and the one stream of what it receives |
-| `ContentTransport` | `HttpContentTransport` | A resource's bytes, up and down, its description as linked data and its anchored text |
+| `ContentTransport` | `HttpContentTransport` | A resource's bytes, up and down, its anchored text up, and its description as linked data |
 | `GatewayOperations` | `HttpTransport` | The gateway's plain operations: who a token is, the address that opens one file of a resource, which issuer the knowledge base trusts, its health and status |
 
 `client(config, options)` is the SDK's `XynologClient` over all three, so
@@ -491,10 +491,8 @@ its `auth` and `system` namespaces are there.
   no deadline, since how long it takes is how large the resource is. The
   files of one upload are counted as one: its total is the bytes of them all,
   and none is stated when the source of one states no length. A file added to
-  a resource is an upload as any other. A download's deadline is on the
-  bytes beginning to arrive. A read of a resource's anchored text may wait
-  at the knowledge base, while the text is still being extracted, before it
-  is answered: a deadline shortened below that wait fails the read.
+  a resource is an upload as any other, and so is its anchored text. A
+  download's deadline is on the bytes beginning to arrive.
 - **A person's renewal tells a refusal from an outage.** Only no answer, or
   one that says "not now", is tried again, inside a bounded budget. A
   refusal ends the session.

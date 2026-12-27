@@ -24,9 +24,9 @@ use xynolog::transport::{BoxFuture, ContentTransport, GatewayOperations, Resourc
 use xynolog::types::{
     ByteSource, ConformanceDriverLine, ConformanceDriverLineErrorStream,
     ConformanceDriverLineFrame, ConformanceDriverLineFrameFrame, ConformanceDriverLineProgress,
-    ConformanceDriverLineProgressProgress, ConformanceDriverLineState, PutBinaryRequest,
-    PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceId, UploadProgress,
-    byte_source_of,
+    ConformanceDriverLineProgressProgress, ConformanceDriverLineState, PutAnchoredTextRequest,
+    PutBinaryRequest, PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceId,
+    UploadProgress, byte_source_of,
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog_conformance_drivers::{
@@ -247,13 +247,13 @@ impl Wire {
             "upload-held" => self.put(&args, Some(id), Given::Held).await,
             "resize-held" => resize_held(&args),
             "put-representation" => self.put_representation(&args).await,
+            "put-anchored-text" => self.put_anchored_text(&args).await,
             "put-message" => self.put_message(&args).await,
             "put-given-text" => self.put_given_text(&args).await,
             "get" => self.get(&args, false).await,
             "get-stream" => self.get(&args, true).await,
             "graph" => self.graph(&args).await,
             "annotations" => self.annotations(&args).await,
-            "anchored-text" => self.anchored_text(&args).await,
             "conversation" => self.conversation(&args).await,
             "conversation-run" => self.conversation_run(&args).await,
             "health" | "status" | "current-user" | "media-url" | "protected-resource-metadata" => {
@@ -406,6 +406,28 @@ impl Wire {
             .map_err(|e| Ended::Misuse(format!("the representation does not serialize: {e}")))
     }
 
+    async fn put_anchored_text(&self, args: &Arguments) -> Result<Value, Ended> {
+        let client = self.client()?;
+        let added = client
+            .content
+            .put_anchored_text(
+                &identifier::<ResourceId>(args, "resource")?,
+                PutAnchoredTextRequest {
+                    replaces: optional_text(args, "replaces")?,
+                    job_id: optional_identifier(args, "jobId")?,
+                    language: optional_text(args, "language")?,
+                    instrument: optional(args, "instrument")?,
+                    ..PutAnchoredTextRequest::new(
+                        byte_source_of(decoded(args)?),
+                        text(args, "contentChecksum")?,
+                    )
+                },
+            )
+            .await?;
+        serde_json::to_value(added)
+            .map_err(|e| Ended::Misuse(format!("the representation does not serialize: {e}")))
+    }
+
     async fn put_message(&self, args: &Arguments) -> Result<Value, Ended> {
         let client = self.client()?;
         let request = PutMessageRequest {
@@ -505,16 +527,6 @@ impl Wire {
             .await?;
         serde_json::to_value(annotations)
             .map_err(|e| Ended::Misuse(format!("the annotations do not serialize: {e}")))
-    }
-
-    async fn anchored_text(&self, args: &Arguments) -> Result<Value, Ended> {
-        let client = self.client()?;
-        let answer = client
-            .content
-            .get_anchored_text(&identifier::<ResourceId>(args, "resource")?)
-            .await?;
-        serde_json::to_value(answer)
-            .map_err(|e| Ended::Misuse(format!("the anchored text does not serialize: {e}")))
     }
 
     async fn gateway(&self, op: &str, args: &Arguments) -> Result<Value, Ended> {
@@ -638,13 +650,13 @@ impl Driver for Wire {
         "upload-held",
         "resize-held",
         "put-representation",
+        "put-anchored-text",
         "put-message",
         "put-given-text",
         "get",
         "get-stream",
         "graph",
         "annotations",
-        "anchored-text",
         "conversation",
         "conversation-run",
         "health",
