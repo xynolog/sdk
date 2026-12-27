@@ -1,4 +1,4 @@
-import type { JobFailCommand } from '@xynolog/core';
+import type { AttributedEvent, JobFailCommand } from '@xynolog/core';
 import { useToast } from '../components/Toast';
 import { useEventSubscriptions } from '../contexts/useEventSubscription';
 import { declineCopyKey, declineReason } from '../lib/job-outcome';
@@ -24,6 +24,13 @@ import { useTranslations } from '../contexts/TranslationContext';
  *     layer, #736/#738) → info: a decline is a valid no-op, neither a
  *     success (nothing was detected) nor a failure (nothing broke).
  *
+ * A job that yields the resource's anchored text toasts nothing, done or
+ * failed. Nobody at a viewer need have asked for it, and where the text
+ * stands is said where it is wanted: by the canvas that waits for it, and by
+ * the Resource Info panel. Its completion says what it yielded. Its failure
+ * does not, so that is read from the record (`events`), which says it of a job
+ * as it is assigned and as it starts.
+ *
  * **Every string here is localized.** Decline copy is keyed on the wire's
  * `reason` CODE — the launcher renders the same codes as English terminal
  * copy, which is correct for a CLI and is exactly why the wire must not carry
@@ -45,21 +52,37 @@ import { useTranslations } from '../contexts/TranslationContext';
  * themselves instead.
  *
  * This is deliberately the whole seam: these channels need only the
- * resource id and the toast surface — no SDK client, no navigation, no
+ * resource id, its events and the toast surface — no SDK client, no navigation, no
  * page state — which is what separates them from the page's other
  * subscriptions (actions, sparkles, settings, navigation).
  */
-export function useOutcomeToasts(resourceId: string): void {
+export function useOutcomeToasts(
+  resourceId: string,
+  events: readonly AttributedEvent[],
+): void {
   const t = useTranslations('OutcomeToasts');
   const { showError, showSuccess, showInfo } = useToast();
+
+  const yieldsText = (jobId: JobFailCommand['jobId']): boolean =>
+    events.some(
+      (event) =>
+        (event.type === 'job:assigned' || event.type === 'job:started') &&
+        event.payload['jobId'] === jobId &&
+        event.payload['yields'] === 'anchored-text',
+    );
 
   const toastFailure = (
     failure: Pick<
       JobFailCommand,
-      'resourceId' | 'jobType' | 'error' | 'completedUnits' | 'willRetry'
+      | 'resourceId'
+      | 'jobId'
+      | 'jobType'
+      | 'error'
+      | 'completedUnits'
+      | 'willRetry'
     >,
   ): void => {
-    if (failure.resourceId !== resourceId) return;
+    if (failure.resourceId !== resourceId || yieldsText(failure.jobId)) return;
     // A failure the queue will retry is "a setback, not an ending": the run
     // continues on a fresh attempt and the progress display stays live. An
     // error toast here would report a recovering run as a failed one.
@@ -109,7 +132,9 @@ export function useOutcomeToasts(resourceId: string): void {
     'job:complete': (event) => {
       if (event.resourceId !== resourceId) return;
       // A result is told apart by what it alone carries: the resource a yield
-      // job made, a decline's reason, or a mark job's counts. No cast.
+      // job made, what became of the text it was to add, a decline's reason, or
+      // a mark job's counts. No cast.
+      if (event.result && 'anchoredText' in event.result) return;
       if (event.result && 'resourceId' in event.result) {
         showSuccess(
           event.result.resourceName

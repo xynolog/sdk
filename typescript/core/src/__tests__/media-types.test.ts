@@ -153,7 +153,7 @@ describe('media-types registry', () => {
         label: 'PDF',
         render: 'pdf',
         anchoring: 'spatial',
-        textSource: 'pdf-text-layer',
+        textSource: 'derived',
         authorable: false,
         uploadable: true,
         generatable: true,
@@ -241,11 +241,9 @@ describe('media-types registry', () => {
   });
 
   describe('derivesTextOf', () => {
-    // Decoding is not deriving: a reader asking "where does this media's
-    // text COME FROM?" needs the category, not the mechanism — the mechanism
-    // literal ('pdf-text-layer') stays confined to the extraction side, which
-    // genuinely dispatches on it.
-    it("is true where text is the Smelter's derived artifact", () => {
+    // Decoding is not deriving: a derived text is another file of the
+    // resource's, its anchored text, and how it was read is that file's to say.
+    it('is true where the text is a file beside the bytes', () => {
       expect(derivesTextOf('application/pdf')).toBe(true);
     });
 
@@ -260,9 +258,9 @@ describe('media-types registry', () => {
       expect(derivesTextOf('application/x-unknown-binary')).toBe(false);
     });
 
-    it('is a distinct question from geometry, though the answers coincide on every strategy', () => {
-      // A transcription strategy would derive text with NO geometry;
-      // conflating the two helpers would make that unrepresentable.
+    it('is a distinct question from geometry, though the answers coincide on every row so far', () => {
+      // A recording's text would be derived with NO geometry: it is anchored by
+      // time. Conflating the two helpers would make that unrepresentable.
       for (const mt of ['application/pdf', 'text/plain', 'image/png']) {
         expect(derivesTextOf(mt)).toBe(yieldsGeometryOf(mt));
       }
@@ -270,10 +268,8 @@ describe('media-types registry', () => {
   });
 
   describe('yieldsGeometryOf', () => {
-    // The question is about a MEDIA TYPE, so core answers it. A boolean
-    // declared on each extractor would be a property of the strategy stored
-    // beside the implementations: two homes for one fact, gated by nothing.
-    it('is true for the one strategy that derives geometry', () => {
+    // The question is about a MEDIA TYPE, so its row answers it.
+    it('is true where a derived text is anchored by where it is on a page', () => {
       expect(yieldsGeometryOf('application/pdf')).toBe(true);
     });
 
@@ -295,14 +291,13 @@ describe('media-types registry', () => {
       ]);
     });
 
-    it('agrees with textSourceOf on every registry row — one fact, derived', () => {
-      // A census gate, not a mirror: the expectation is COMPUTED from the
-      // strategy, so it cannot drift from the thing it derives from. A new
-      // strategy makes GEOMETRY_BY_STRATEGY fail to compile in media-types.ts,
-      // which is where the fact belongs.
+    it('is what each registry row says of its text and of how it is anchored', () => {
+      // An image is anchored by place and has no text; a text is anchored by
+      // its own words. Neither column says it alone.
       for (const type of Object.keys(MEDIA_TYPES) as SupportedMediaType[]) {
         expect(yieldsGeometryOf(type), type).toBe(
-          textSourceOf(type) === 'pdf-text-layer',
+          textSourceOf(type) === 'derived' &&
+            MEDIA_TYPES[type].anchoring === 'spatial',
         );
       }
     });
@@ -360,6 +355,7 @@ describe('media-types registry', () => {
       'image/tiff': '.tiff',
       'image/x-icon': '.ico',
       'application/vnd.apple.drawing': '.drawing',
+      'application/vnd.xynolog.anchored-text+json': '.json',
       'audio/mpeg': '.mp3',
       'audio/wav': '.wav',
       'audio/ogg': '.ogg',
@@ -529,7 +525,7 @@ describe('media-types registry', () => {
     it('answers from registry rows', () => {
       expect(textSourceOf('text/markdown')).toBe('decode');
       expect(textSourceOf('application/json')).toBe('decode');
-      expect(textSourceOf('application/pdf')).toBe('pdf-text-layer');
+      expect(textSourceOf('application/pdf')).toBe('derived');
       expect(textSourceOf('image/png')).toBe('none');
       expect(textSourceOf('application/zip')).toBe('none');
     });

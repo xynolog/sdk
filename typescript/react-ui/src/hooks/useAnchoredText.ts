@@ -1,10 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { getPrimaryRepresentation } from '@xynolog/core';
+import {
+  getAnchoredTextChecksum,
+  getPrimaryRepresentation,
+} from '@xynolog/core';
 import type {
   AnchoredText,
   AnchoredTextAnswer,
+  Representation,
   ResourceDescriptor,
   ResourceId,
 } from '@xynolog/core';
@@ -14,7 +18,12 @@ import type { XynologSession } from '@xynolog/sdk';
 export type AnchoredTextReading =
   /** No answer yet for the content the resource has now. */
   | { status: 'reading' }
-  | { status: 'answered'; answer: AnchoredTextAnswer }
+  | {
+      status: 'answered';
+      answer: AnchoredTextAnswer;
+      /** What the resource says of the text's own file: who added it, when, and what it was made with. */
+      file?: Representation | undefined;
+    }
   /** The resource, or its text, could not be read. */
   | { status: 'failed' };
 
@@ -28,26 +37,24 @@ interface Read {
   reading: AnchoredTextReading;
 }
 
-/** Which files a resource has: a text of its content is one of them. */
-function filesOf(resource: ResourceDescriptor): string {
-  const stated = resource.representations;
-  return JSON.stringify(
-    (Array.isArray(stated) ? stated : [stated]).map(({ rel, checksum }) => [
-      rel,
-      checksum,
-    ]),
-  );
+/** What a resource says of its anchored text of `checksum`. */
+function textFileOf(
+  { representations }: ResourceDescriptor,
+  checksum: string,
+): Representation | undefined {
+  return [representations]
+    .flat()
+    .find((file) => file.rel === 'anchored-text' && file.checksum === checksum);
 }
 
 /**
- * Reads a resource's anchored text, and reads it again when it may have
- * changed.
+ * Reads a resource's anchored text, and reads it again when it is another.
  *
  * It follows `browse.resource`, which is told of each file the resource gains
  * and of each change of its content, and is asked again after the event stream
- * has dropped. So it needs no timer. It reads each time that query answers,
- * until it has an answer for the files the resource has: `not-yet` is none,
- * and neither is a failure.
+ * has dropped. So it needs no timer. The description says which file is the
+ * text, or that there is none, and why: only a text that is there is read, and
+ * only once. One whose read failed is read again when the query next answers.
  *
  * What it gives stands until the next answer, unless the content is another
  * now: the old one's text says nothing of it.
@@ -67,32 +74,40 @@ export function useAnchoredTextReading(
       setRead({ session, resourceUri, reading });
 
     let latest = 0;
-    let settled: { files: string; content: string | undefined } | null = null;
+    /** What the answer given is of: the content, and its text where that was read. */
+    let given: { content: string | undefined; text: string | null } | null =
+      null;
 
     const following = browse.resource(resourceUri).subscribe((described) => {
       if (described.status === 'pending') return;
+      const mine = ++latest;
       if (described.status === 'failed') {
+        given = null;
         give(FAILED);
         return;
       }
-      const files = filesOf(described.value);
-      if (settled?.files === files) return;
-
       const content = getPrimaryRepresentation(described.value)?.checksum;
-      if (settled && settled.content !== content) {
-        settled = null;
+      const text = getAnchoredTextChecksum(described.value);
+      if (typeof text !== 'string') {
+        given = { content, text: null };
+        give({ status: 'answered', answer: text });
+        return;
+      }
+      if (given && given.content !== content) {
+        given = null;
         give(READING);
       }
+      if (given?.text === text) return;
 
-      const mine = ++latest;
+      const file = textFileOf(described.value, text);
       browse.resourceAnchoredText(resourceUri).then(
         (answer) => {
           if (mine !== latest) return;
-          if (answer.kind !== 'not-yet') settled = { files, content };
-          give({ status: 'answered', answer });
+          given = { content, text };
+          give({ status: 'answered', answer, file });
         },
         () => {
-          if (mine === latest && !settled) give(FAILED);
+          if (mine === latest && !given?.text) give(FAILED);
         },
       );
     });
@@ -118,10 +133,10 @@ export function useAnchoredTextReading(
 export type AnchoredTextState =
   /** It holds the text. The text may be empty: nothing drawn then has a quote. */
   | { status: 'held'; text: AnchoredText }
-  /** It holds none yet: no answer has come, or the answer was `not-yet`. */
+  /** It holds none yet: no answer has come, or the resource has no text yet. */
   | { status: 'waiting' }
-  /** It holds none, and this content never will have one: it was declined
-   *  (`declined`), or there is no such resource (`unknown`). */
+  /** It holds none: whoever read this content found no text to give
+   *  (`declined`). */
   | { status: 'never' }
   /** It holds none, since it could not be read. */
   | { status: 'failed' }
@@ -147,7 +162,6 @@ function heldOf(reading: AnchoredTextReading): AnchoredTextState {
         case 'not-yet':
           return { status: 'waiting' };
         case 'declined':
-        case 'unknown':
           return { status: 'never' };
       }
     }

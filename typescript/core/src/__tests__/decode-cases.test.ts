@@ -70,8 +70,8 @@ describe("what text a resource's bytes are", () => {
       .map((stated) => textSourceOf(stated.contentType));
     expect(Array.from(new Set(refusedOf)).sort()).toEqual([
       'decode',
+      'derived',
       'none',
-      'pdf-text-layer',
     ]);
   });
 

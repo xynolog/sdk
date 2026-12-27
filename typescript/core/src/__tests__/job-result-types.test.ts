@@ -63,6 +63,7 @@ describe('YieldJobDone — the id is always there (A1)', () => {
 function describeResult(r: JobResult): string {
   if ('declined' in r) return r.reason;
   if ('resourceId' in r) return `${r.resourceName} → ${r.resourceId}`;
+  if ('anchoredText' in r) return r.anchoredText;
   return `${r.persisted}/${r.found}`;
 }
 
@@ -77,6 +78,7 @@ describe('JobResult — told apart by its own members, with no `kind` (A2, A3)',
         citationsDropped: 0,
       }),
     ).toBe('Ouranos → res-1');
+    expect(describeResult({ anchoredText: 'added' })).toBe('added');
     expect(describeResult({ found: 4, persisted: 3, errors: 1 })).toBe('3/4');
     expect(
       describeResult({ found: 3, persisted: 3, byCategory: { Issue: 3 } }),
@@ -105,6 +107,7 @@ describe('JobResult — told apart by its own members, with no `kind` (A2, A3)',
 
 const R = resourceId('res-1');
 const generation: GenerationJobParams = {
+  yields: 'resource',
   title: 'Ouranos',
   storageUri: 'file://generated/ouranos.md',
   context: {
@@ -188,16 +191,20 @@ describe('a job description is its jobType and enough parameters (A4)', () => {
     expect([toned, instructed, schemaless]).toHaveLength(3);
   });
 
-  it('a yield job names no resource: its context does', () => {
+  it('a yield job says what it yields, in its params', () => {
     const made: JobCreateCommand = { jobType: 'yield', params: generation };
-    expect(made.jobType).toBe('yield');
-    const twice: JobCreateCommand = {
+    const read: JobCreateCommand = {
       jobType: 'yield',
-      // @ts-expect-error — the context's focus is the resource
       resourceId: R,
-      params: generation,
+      params: { yields: 'anchored-text', mediaType: 'application/pdf' },
     };
-    expect(twice).toBeDefined();
+    const { yields: _, ...unsaid } = generation;
+    const silent: JobCreateCommand = {
+      jobType: 'yield',
+      // @ts-expect-error — nothing says whether it yields a resource or a text
+      params: unsaid,
+    };
+    expect([made, read, silent]).toHaveLength(3);
   });
 });
 
@@ -206,7 +213,7 @@ describe('a claim names fields of the job description (A5)', () => {
     const claim: JobClaimCommand = {
       accepts: [
         { jobType: 'mark', params: { motivation: 'tagging' } },
-        { jobType: 'yield' },
+        { jobType: 'yield', params: { yields: 'resource' } },
       ],
     };
     expect(claim.accepts).toHaveLength(2);

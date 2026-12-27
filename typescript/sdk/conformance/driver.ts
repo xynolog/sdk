@@ -339,6 +339,14 @@ const operations: Record<
     return { value: await live(object(args, 'query')).fresh() };
   },
 
+  async anchoredText(args) {
+    return {
+      value: await opened().browse.resourceAnchoredText(
+        resourceId(text(args, 'resource')),
+      ),
+    };
+  },
+
   invalidate(args) {
     live(object(args, 'query')).invalidate();
   },

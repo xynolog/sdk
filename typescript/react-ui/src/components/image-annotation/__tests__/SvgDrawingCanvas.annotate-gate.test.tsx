@@ -2,11 +2,11 @@
  * An image is annotated under the rule a PDF is: only while the canvas holds
  * the resource's text.
  *
- * The canvas asks for the image's text itself, through the hook the PDF
+ * The canvas looks for the image's text itself, through the hook the PDF
  * canvas uses, wherever it is mounted and whatever drawing mode it is given,
- * and takes no drawing until the text is held. For an image the answer is
- * `no-map` — this media type has no text — which is a text that is held and
- * empty: drawing turns on, and a shape has no quote.
+ * and takes no drawing until the text is held. An image's media type has none,
+ * which its description is enough to say and no read is made for. That is a
+ * text that is held and empty: drawing is on, and a shape has no quote.
  *
  * The canvas says which it is on its own element, as `data-annotate-deferred`.
  */
@@ -16,9 +16,14 @@ import '@testing-library/jest-dom';
 import { renderInEnglish } from '../../../test-utils';
 import { BehaviorSubject } from 'rxjs';
 import { resourceId } from '@xynolog/core';
-import type { AnchoredTextAnswer, ResourceDescriptor } from '@xynolog/core';
+import type { ResourceDescriptor } from '@xynolog/core';
 import type { CacheState, XynologSession } from '@xynolog/sdk';
-import { describedOnce, describedWith } from '../../../__tests__/described';
+import {
+  describedPicture,
+  describedWith,
+  picturedOnce,
+  textFile,
+} from '../../../__tests__/described';
 import { SvgDrawingCanvas } from '../SvgDrawingCanvas';
 
 // jsdom's Image never fires onload; the canvas reads an image's own size from
@@ -38,17 +43,25 @@ const IMAGE = resourceId('image-1');
 const canvas = () => document.querySelector('.xynolog-svg-drawing-canvas');
 const notice = () => document.querySelector('.xynolog-anchored-text-notice');
 
+const PICTURE: CacheState<ResourceDescriptor> = {
+  status: 'ready',
+  value: describedPicture(IMAGE),
+};
+/** A media type with a text, which no image's is yet. */
+const WITH_TEXT: CacheState<ResourceDescriptor> = {
+  status: 'ready',
+  value: describedWith(IMAGE, 'scan', textFile('scan', 'text')),
+};
+
 /** The canvas with a tool chosen, over a session whose anchored-text read is
  *  `ask`. `request` is where a drawn shape arrives, and `described` what is
- *  said of the image. */
+ *  said of the image, `state` at first. */
 function mount(
   ask: XynologSession['client']['browse']['resourceAnchoredText'],
+  state: CacheState<ResourceDescriptor>,
 ) {
   const request = vi.fn();
-  const described = new BehaviorSubject<CacheState<ResourceDescriptor>>({
-    status: 'ready',
-    value: describedWith(IMAGE, 'picture'),
-  });
+  const described = new BehaviorSubject(state);
   const session = {
     client: {
       browse: {
@@ -104,15 +117,9 @@ describe('SvgDrawingCanvas — annotating waits for the text', () => {
     vi.unstubAllGlobals();
   });
 
-  it('an image is not annotatable until its answer arrives, and is once `no-map` does: a rectangle with no quote', async () => {
-    let give: (answer: AnchoredTextAnswer) => void = () => {};
-    const ask = vi.fn(
-      () =>
-        new Promise<AnchoredTextAnswer>((resolve) => {
-          give = resolve;
-        }),
-    );
-    const { request } = mount(ask);
+  it('an image is not annotatable until it is described, and is as soon as it is, with no text read: a rectangle with no quote', async () => {
+    const ask = vi.fn();
+    const { request, described } = mount(ask, { status: 'pending' });
 
     await waitFor(() => {
       expect(
@@ -123,23 +130,17 @@ describe('SvgDrawingCanvas — annotating waits for the text', () => {
     });
     layOutImage();
 
-    // Asked, and not answered: the image is shown and cannot be drawn on,
+    // Nothing is known of it: the image is shown and cannot be drawn on,
     // though a drawing mode was given.
-    expect(ask).toHaveBeenCalledTimes(1);
-    expect(ask).toHaveBeenCalledWith(IMAGE);
     expect(canvas()).toHaveAttribute('data-annotate-deferred', 'true');
     expect(canvas()).toHaveAttribute('data-drawing-mode', 'none');
     expect(notice()).toHaveAttribute('data-anchored-text', 'waiting');
     dragRectangle();
     expect(request).not.toHaveBeenCalled();
 
-    await act(async () => {
-      give({ kind: 'no-map' });
-    });
-
-    await waitFor(() =>
-      expect(canvas()).toHaveAttribute('data-annotate-deferred', 'false'),
-    );
+    act(() => described.next(PICTURE));
+    expect(canvas()).toHaveAttribute('data-annotate-deferred', 'false');
+    expect(ask).not.toHaveBeenCalled();
     expect(canvas()).toHaveAttribute('data-drawing-mode', 'rectangle');
     expect(notice()).not.toBeInTheDocument();
 
@@ -161,8 +162,13 @@ describe('SvgDrawingCanvas — annotating waits for the text', () => {
     const ask = vi
       .fn()
       .mockRejectedValueOnce(new Error('no answer'))
-      .mockResolvedValue({ kind: 'no-map' });
-    const { described } = mount(ask);
+      .mockResolvedValue({
+        kind: 'extracted',
+        method: 'ocr',
+        text: '',
+        items: [],
+      });
+    const { described } = mount(ask, WITH_TEXT);
     await act(() => vi.advanceTimersByTimeAsync(3_600_000));
 
     expect(ask).toHaveBeenCalledTimes(1);
@@ -172,46 +178,35 @@ describe('SvgDrawingCanvas — annotating waits for the text', () => {
     expect(notice()).toHaveTextContent(/could not be read/i);
 
     // What is said of the image is asked again when the stream opens again.
-    act(() =>
-      described.next({
-        status: 'ready',
-        value: describedWith(IMAGE, 'picture'),
-      }),
-    );
+    act(() => described.next({ ...WITH_TEXT }));
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(ask).toHaveBeenCalledTimes(2);
     expect(canvas()).toHaveAttribute('data-annotate-deferred', 'false');
     expect(canvas()).toHaveAttribute('data-drawing-mode', 'rectangle');
   });
 
-  it.each<[string, AnchoredTextAnswer]>([
-    ['`declined`', { kind: 'declined', declined: 'corrupt' }],
-    ['`unknown`', { kind: 'unknown' }],
-  ])(
-    '%s leaves annotating off, says the text could not be read, and is not asked again',
-    async (_name, answer) => {
-      vi.useFakeTimers();
-      const ask = vi.fn().mockResolvedValue(answer);
-      mount(ask);
-      await act(() => vi.advanceTimersByTimeAsync(0));
+  it('`declined` leaves annotating off, says the text could not be read, and is not asked again', async () => {
+    vi.useFakeTimers();
+    const ask = vi
+      .fn()
+      .mockResolvedValue({ kind: 'declined', declined: 'corrupt' });
+    mount(ask, WITH_TEXT);
+    await act(() => vi.advanceTimersByTimeAsync(0));
 
-      expect(canvas()).toHaveAttribute('data-annotate-deferred', 'true');
-      expect(canvas()).toHaveAttribute('data-drawing-mode', 'none');
-      expect(notice()).toHaveAttribute('data-anchored-text', 'never');
-      expect(notice()).toHaveTextContent(/could not be read/i);
+    expect(canvas()).toHaveAttribute('data-annotate-deferred', 'true');
+    expect(canvas()).toHaveAttribute('data-drawing-mode', 'none');
+    expect(notice()).toHaveAttribute('data-anchored-text', 'never');
+    expect(notice()).toHaveTextContent(/could not be read/i);
 
-      await act(() => vi.advanceTimersByTimeAsync(3_600_000));
-      expect(ask).toHaveBeenCalledTimes(1);
-    },
-  );
+    await act(() => vi.advanceTimersByTimeAsync(3_600_000));
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
 
-  it('given no drawing mode, as a read-only view gives none, it still asks and takes no drawing', async () => {
-    const ask = vi.fn().mockResolvedValue({ kind: 'no-map' });
+  it('given no drawing mode, as a read-only view gives none, it still holds the text and takes no drawing', async () => {
     const session = {
       client: {
         browse: {
-          resource: describedOnce,
-          resourceAnchoredText: ask,
+          resource: picturedOnce,
           click: vi.fn(),
         },
         beckon: { hover: vi.fn() },
@@ -231,7 +226,6 @@ describe('SvgDrawingCanvas — annotating waits for the text', () => {
     await waitFor(() =>
       expect(canvas()).toHaveAttribute('data-annotate-deferred', 'false'),
     );
-    expect(ask).toHaveBeenCalledTimes(1);
     expect(canvas()).toHaveAttribute('data-drawing-mode', 'none');
   });
 

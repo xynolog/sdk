@@ -12,9 +12,9 @@
  *
  * This is pure arithmetic over plain data, so it sits here beside
  * `PdfCoordinate` and the viewrect codec: the browser canvas needs
- * `textUnder` at drag time, over the document's text as it was served.
- * *Producing* an `AnchoredText`, from a text layer or from OCR, is the
- * Smelter's.
+ * `textUnder` at drag time, over the document's anchored text as it was read
+ * (`browse.resourceAnchoredText`). *Producing* one, from a text layer or from
+ * OCR, is a worker's.
  *
  * Coordinates are PDF points with the origin at the bottom-left of the page,
  * Y increasing upward. The Y-flip to canvas pixels lives in the browser.

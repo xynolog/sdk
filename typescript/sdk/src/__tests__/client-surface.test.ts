@@ -31,6 +31,7 @@ import {
   type ConversationId,
   type EventMap,
   type GatheredContext,
+  type AnchoredTextJobParams,
   type GenerationJobParams,
   type GetBinaryOptions,
   type IContentTransport,
@@ -41,6 +42,7 @@ import {
   type PutBinaryRequest,
   type PutGivenTextRequest,
   type PutMessageRequest,
+  type PutAnchoredTextRequest,
   type PutRepresentationRequest,
   type ResourceId,
   type RunEnd,
@@ -297,6 +299,11 @@ const CALLS: Calls = {
         rid(a),
         sent(a['data'] as unknown as Written<PutRepresentationRequest>),
       ),
+    anchoredText: (c, a) =>
+      c.yield.anchoredText(
+        rid(a),
+        sent(a['data'] as unknown as Written<PutAnchoredTextRequest>),
+      ),
     message: (c, a) =>
       c.yield.message(
         cid(a),
@@ -320,6 +327,11 @@ const CALLS: Calls = {
         a['stallDeadlineMs'] === undefined
           ? undefined
           : Number(a['stallDeadlineMs']),
+      ),
+    delegateAnchoredText: (c, a) =>
+      c.yield.delegateAnchoredText(
+        rid(a),
+        a['params'] as unknown as AnchoredTextJobParams,
       ),
     cloneToken: (c, a) => c.yield.cloneToken(rid(a)),
     fromToken: (c, a) => c.yield.fromToken(String(a['token'])),
@@ -452,6 +464,17 @@ function recordingContent(calls: Recorded[]): IContentTransport {
       });
       return { representation: { mediaType: request.format } };
     },
+    async putAnchoredText(id, request) {
+      calls.push({
+        operation: 'putAnchoredText',
+        given: wired({ resourceId: id, ...(await givenOf(request)) }),
+      });
+      return {
+        representation: {
+          mediaType: 'application/vnd.xynolog.anchored-text+json',
+        },
+      };
+    },
     async putMessage(conversation, turn, request) {
       calls.push({
         operation: 'putMessage',
@@ -488,10 +511,6 @@ function recordingContent(calls: Recorded[]): IContentTransport {
     async getAnnotations(id) {
       read('getAnnotations', id);
       throw new Error('no annotations are scripted');
-    },
-    async getAnchoredText(id) {
-      read('getAnchoredText', id);
-      throw new Error('no anchored text is scripted');
     },
     async getConversation(conversation) {
       calls.push({

@@ -23,13 +23,16 @@ import type {
   ResourceDescriptor,
   ResourceId,
 } from '@xynolog/core';
-import { describedWith } from '../../__tests__/described';
+import {
+  describedPicture,
+  describedWith,
+  textFile,
+} from '../../__tests__/described';
 import { testTiming } from '../../__tests__/test-timing';
 import { useAnchoredText, useAnchoredTextReading } from '../useAnchoredText';
 
 const RESOURCE = resourceId('res-anchored-1');
 
-const NOT_YET: AnchoredTextAnswer = { kind: 'not-yet' };
 const HELLO: AnchoredTextAnswer = {
   kind: 'extracted',
   method: 'pdf-text-layer',
@@ -43,13 +46,27 @@ const GOODBYE: AnchoredTextAnswer = {
   items: [{ start: 0, end: 7, page: 1, x: 72, y: 700, width: 42, height: 12 }],
 };
 
-const PAPER = describedWith(RESOURCE, 'paper');
-const PAPER_AND_DRAWING = describedWith(RESOURCE, 'paper', {
-  mediaType: 'image/svg+xml',
-  rel: 'other',
-  checksum: 'drawing',
-});
-const NEW_PAPER = describedWith(RESOURCE, 'new-paper');
+/** A paper nobody has added the text of, the paper with a text, with that and a drawing, and with another text. */
+const BARE = describedWith(RESOURCE, 'paper');
+const PAPER = describedWith(RESOURCE, 'paper', textFile('paper', 'hello'));
+const PAPER_AND_DRAWING = describedWith(
+  RESOURCE,
+  'paper',
+  textFile('paper', 'hello'),
+  { mediaType: 'image/svg+xml', rel: 'other', checksum: 'drawing' },
+);
+const PAPER_READ_AGAIN = describedWith(
+  RESOURCE,
+  'paper',
+  textFile('paper', 'goodbye'),
+);
+/** The resource with other bytes: before their text is added, and with it. */
+const NEW_BARE = describedWith(RESOURCE, 'new-paper');
+const NEW_PAPER = describedWith(
+  RESOURCE,
+  'new-paper',
+  textFile('new-paper', 'goodbye'),
+);
 
 type Reply = AnchoredTextAnswer | Error | Promise<AnchoredTextAnswer>;
 
@@ -81,7 +98,8 @@ function sessionAnswering(
       if (reply instanceof Error) throw reply;
       return reply;
     });
-  /** The record gains an event that changes what is said of the resource. */
+  /** The record gains an event that changes what is said of the resource. It
+   *  returns once the next change is asked about at once, not owed. */
   const becomes = async (
     now: ResourceDescriptor,
     channel: 'yield:representation-added' | 'yield:updated',
@@ -92,8 +110,12 @@ function sessionAnswering(
         type: channel,
         resourceId: RESOURCE,
       } as EventMap[typeof channel]);
-      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(testTiming.timing.invalidationWindowMs);
     });
+  };
+  /** It changes, and no event of it arrives. */
+  const missed = (now: ResourceDescriptor) => {
+    says = now;
   };
   /** The event stream drops, and opens again. */
   const reconnects = () =>
@@ -102,7 +124,7 @@ function sessionAnswering(
       transport.state$.next('open');
       await vi.advanceTimersByTimeAsync(0);
     });
-  return { session, ask, becomes, reconnects };
+  return { session, ask, becomes, missed, reconnects };
 }
 
 /** Let what has been asked be answered. */
@@ -117,7 +139,7 @@ describe('useAnchoredText', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('reads the text once it knows the files, and holds nothing before the answer arrives', async () => {
+  it('reads the text once it knows which file it is, and holds nothing before the answer arrives', async () => {
     const { session, ask } = sessionAnswering([
       new Promise<AnchoredTextAnswer>(() => {
         /* never answered */
@@ -139,11 +161,6 @@ describe('useAnchoredText', () => {
       { kind: 'extracted', method: 'ocr', text: '', items: [] },
       { text: '', items: [] },
     ],
-    [
-      'an empty text on `no-map`: the media type has none',
-      { kind: 'no-map' },
-      { text: '', items: [] },
-    ],
   ])('holds %s, and reads no more', async (_what, answer, text) => {
     const { session, ask } = sessionAnswering([answer]);
     const { result } = holding(session);
@@ -155,11 +172,22 @@ describe('useAnchoredText', () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
-  it.each<[string, AnchoredTextAnswer]>([
-    ['`declined`', { kind: 'declined', declined: 'no-text-layer' }],
-    ['`unknown`', { kind: 'unknown' }],
-  ])('holds none after %s, and reads no more', async (_name, answer) => {
-    const { session, ask } = sessionAnswering([answer]);
+  it('holds an empty text for a picture, whose media type has none, and reads nothing for it', async () => {
+    const { session, ask } = sessionAnswering([], describedPicture(RESOURCE));
+    const { result } = holding(session);
+
+    await answered();
+    expect(result.current).toEqual({
+      status: 'held',
+      text: { text: '', items: [] },
+    });
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('holds none after `declined`, and reads no more', async () => {
+    const { session, ask } = sessionAnswering([
+      { kind: 'declined', declined: 'no-text-layer' },
+    ]);
     const { result } = holding(session);
 
     await answered();
@@ -170,26 +198,27 @@ describe('useAnchoredText', () => {
     expect(result.current).toEqual({ status: 'never' });
   });
 
-  it('after `not-yet` it reads again when a file is added, and never because time has passed', async () => {
-    const { session, ask, becomes } = sessionAnswering([NOT_YET, HELLO]);
+  it('waits for a text nobody has added, and reads it when it is, never because time has passed', async () => {
+    const { session, ask, becomes } = sessionAnswering([HELLO], BARE);
     const { result } = holding(session);
 
     await anHour();
-    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask).not.toHaveBeenCalled();
     expect(result.current).toEqual({ status: 'waiting' });
 
-    await becomes(PAPER_AND_DRAWING, 'yield:representation-added');
-    expect(ask).toHaveBeenCalledTimes(2);
+    await becomes(PAPER, 'yield:representation-added');
+    expect(ask).toHaveBeenCalledTimes(1);
     expect(result.current).toEqual({ status: 'held', text: HELLO });
   });
 
-  it('after `not-yet` it reads again when the stream opens after a drop: the event may have been missed', async () => {
-    const { session, ask, reconnects } = sessionAnswering([NOT_YET, HELLO]);
+  it('learns of a text it was told nothing of when the stream opens after a drop: the event may have been missed', async () => {
+    const { session, missed, reconnects } = sessionAnswering([HELLO], BARE);
     const { result } = holding(session);
     await answered();
+    expect(result.current).toEqual({ status: 'waiting' });
 
+    missed(PAPER);
     await reconnects();
-    expect(ask).toHaveBeenCalledTimes(2);
     expect(result.current).toEqual({ status: 'held', text: HELLO });
   });
 
@@ -229,7 +258,9 @@ describe('useAnchoredText', () => {
     await answered();
     expect(result.current).toEqual({ status: 'held', text: HELLO });
 
-    await becomes(NEW_PAPER, 'yield:updated');
+    await becomes(NEW_BARE, 'yield:updated');
+    expect(result.current).toEqual({ status: 'waiting' });
+    await becomes(NEW_PAPER, 'yield:representation-added');
     expect(result.current).toEqual({ status: 'waiting' });
 
     give(GOODBYE);
@@ -248,7 +279,7 @@ describe('useAnchoredText', () => {
     const { result } = holding(session);
     await answered();
 
-    await becomes(PAPER_AND_DRAWING, 'yield:representation-added');
+    await becomes(PAPER_READ_AGAIN, 'yield:representation-added');
     expect(result.current).toEqual({ status: 'held', text: HELLO });
 
     give(GOODBYE);
@@ -264,17 +295,18 @@ describe('useAnchoredText', () => {
     const { result } = holding(session);
     await answered();
 
-    await becomes(PAPER_AND_DRAWING, 'yield:representation-added');
+    await becomes(PAPER_READ_AGAIN, 'yield:representation-added');
     expect(ask).toHaveBeenCalledTimes(2);
     expect(result.current).toEqual({ status: 'held', text: HELLO });
   });
 
-  it('reads nothing again while the files are the same, whatever else changes of the resource', async () => {
+  it('reads nothing again while the text is the same file, whatever else changes of the resource', async () => {
     const { session, ask, becomes, reconnects } = sessionAnswering([HELLO]);
     const { result } = holding(session);
     await answered();
 
     await becomes({ ...PAPER, name: 'Renamed' }, 'yield:updated');
+    await becomes(PAPER_AND_DRAWING, 'yield:representation-added');
     await reconnects();
     expect(ask).toHaveBeenCalledTimes(1);
     expect(result.current).toEqual({ status: 'held', text: HELLO });
@@ -298,9 +330,30 @@ describe('useAnchoredText', () => {
     expect(result.current).toEqual({ status: 'held', text: GOODBYE });
   });
 
+  it('takes no answer of a read once the content is another, though that has no text yet', async () => {
+    let giveLate: (answer: AnchoredTextAnswer) => void = () => {};
+    const { session, becomes } = sessionAnswering([
+      new Promise<AnchoredTextAnswer>((resolve) => {
+        giveLate = resolve;
+      }),
+    ]);
+    const { result } = holding(session);
+    await answered();
+    await becomes(NEW_BARE, 'yield:updated');
+
+    giveLate(HELLO);
+    await answered();
+    expect(result.current).toEqual({ status: 'waiting' });
+  });
+
   it('starts over for another resource, holding nothing of the first one meanwhile', async () => {
     const second = resourceId('res-second');
-    const { session, ask } = sessionAnswering([HELLO, NOT_YET]);
+    const { session, ask } = sessionAnswering([
+      HELLO,
+      new Promise<AnchoredTextAnswer>(() => {
+        /* never answered */
+      }),
+    ]);
     const { result, rerender } = renderHook(
       ({ id }) => useAnchoredText(session, id),
       { initialProps: { id: RESOURCE } },
@@ -318,13 +371,13 @@ describe('useAnchoredText', () => {
   });
 
   it('reads nothing more once it unmounts', async () => {
-    const { session, ask, becomes } = sessionAnswering([NOT_YET]);
+    const { session, ask, becomes } = sessionAnswering([], BARE);
     const { unmount } = holding(session);
     await answered();
 
     unmount();
-    await becomes(PAPER_AND_DRAWING, 'yield:representation-added');
-    expect(ask).toHaveBeenCalledTimes(1);
+    await becomes(PAPER, 'yield:representation-added');
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it('reads nothing with no session, and reads when one arrives', async () => {
@@ -350,25 +403,32 @@ describe('useAnchoredTextReading', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('gives the answer as it came, `not-yet` too, and keeps it until the next one', async () => {
+  it('gives the answer as it came with what is said of its file, `not-yet` with none, and keeps it until the next one', async () => {
     let give: (answer: AnchoredTextAnswer) => void = () => {};
-    const { session, becomes } = sessionAnswering([
-      NOT_YET,
-      new Promise<AnchoredTextAnswer>((resolve) => {
-        give = resolve;
-      }),
-    ]);
+    const { session, becomes } = sessionAnswering(
+      [
+        new Promise<AnchoredTextAnswer>((resolve) => {
+          give = resolve;
+        }),
+      ],
+      BARE,
+    );
     const { result } = renderHook(() =>
       useAnchoredTextReading(session, RESOURCE),
     );
     expect(result.current).toEqual({ status: 'reading' });
     await answered();
-    expect(result.current).toEqual({ status: 'answered', answer: NOT_YET });
+    const notYet = { status: 'answered', answer: { kind: 'not-yet' } };
+    expect(result.current).toEqual(notYet);
 
-    await becomes(PAPER_AND_DRAWING, 'yield:representation-added');
-    expect(result.current).toEqual({ status: 'answered', answer: NOT_YET });
+    await becomes(PAPER, 'yield:representation-added');
+    expect(result.current).toEqual(notYet);
     give(HELLO);
     await answered();
-    expect(result.current).toEqual({ status: 'answered', answer: HELLO });
+    expect(result.current).toEqual({
+      status: 'answered',
+      answer: HELLO,
+      file: textFile('paper', 'hello'),
+    });
   });
 });

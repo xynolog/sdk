@@ -32,26 +32,36 @@ function isRepresentation(value: unknown): value is Representation {
 }
 
 /**
- * The primary representation: the resource's display, the one whose `rel` is
- * `display`, wherever it is in the list. Undefined for a resource with none,
- * since no other representation stands in for it, and for no resource. A
- * resource that states no `representations`, or one that is neither one
- * representation nor a list of them, is no ResourceDescriptor and is refused,
- * as the Rust and Python SDKs refuse it when they decode it
+ * A resource's representations, in the order it states them. A resource that
+ * states no `representations`, or one that is neither one representation nor a
+ * list of them, is no ResourceDescriptor and is refused, as the Rust and
+ * Python SDKs refuse it when they decode it
  * (protocol/specs/src/resources/reader-cases.json).
  */
-export function getPrimaryRepresentation(
-  resource: ResourceDescriptor | undefined,
-): Representation | undefined {
-  if (resource === undefined) return undefined;
+export function representationsOf(
+  resource: ResourceDescriptor,
+): Representation[] {
   const stated: unknown = resource.representations;
   const held: unknown[] = Array.isArray(stated) ? stated : [stated];
-  if (held.every(isRepresentation))
-    return held.find(({ rel }) => rel === 'display');
+  if (held.every(isRepresentation)) return held;
   throw new TransportError(
     `The resource ${resource['@id']} is no ResourceDescriptor: its representations are ${stated === undefined ? 'not stated' : 'neither one representation nor a list of them'}`,
     'error' satisfies TransportErrorCode,
   );
+}
+
+/**
+ * The primary representation: the resource's display, the one whose `rel` is
+ * `display`, wherever it is in the list. Undefined for a resource with none,
+ * since no other representation stands in for it, and for no resource. A
+ * resource that is no ResourceDescriptor is refused (`representationsOf`).
+ */
+export function getPrimaryRepresentation(
+  resource: ResourceDescriptor | undefined,
+): Representation | undefined {
+  return resource === undefined
+    ? undefined
+    : representationsOf(resource).find(({ rel }) => rel === 'display');
 }
 
 /**
@@ -148,18 +158,16 @@ export function decodeRepresentation(
   mediaType: string,
 ): string {
   // The chokepoint gate: decoding is only legitimate for media whose bytes
-  // ARE its text — not for derived-text media (the anchored-text read answers
-  // those) and not for media with no text at all. A PDF decoded here would
-  // become megabytes of mojibake; refusing means no caller — present or
-  // future — can decode bytes that were never text, which is why this gate
-  // supersedes a caller census. Category, not mechanism: a
-  // new strategy declares its side in core's exhaustive category maps and
-  // this gate follows automatically.
+  // ARE its text — not for media whose text is derived (their anchored text
+  // is read for that) and not for media with no text at all. A PDF decoded
+  // here would become megabytes of mojibake; refusing means no caller —
+  // present or future — can decode bytes that were never text, which is why
+  // this gate supersedes a caller census.
   const source = textSourceOf(mediaType);
   if (derivesTextOf(mediaType) || source === 'none') {
     throw new TransportError(
       `decodeRepresentation refused ${mediaType}: its text source is '${source}' — ` +
-        `derived text comes from the anchored-text read, never from decoding bytes`,
+        `a derived text is the resource's anchored text, never its bytes decoded`,
       'error' satisfies TransportErrorCode,
     );
   }

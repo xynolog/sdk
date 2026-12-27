@@ -3,8 +3,8 @@
  *
  * Reading a PDF and annotating it are two things. The canvas asks the server
  * for the text and draws the pages at the same time, and a page appears on
- * its own schedule. The server holds that ask while the Smelter is still
- * reading a document, for as long as fifteen seconds: were a page to wait for
+ * its own schedule. A text is as large as its document, and nobody may have
+ * added one yet, which takes minutes for a long scan: were a page to wait for
  * it, a person would look at a blank first page all that time, and not one
  * console error, because a wait is not a failure and nothing reports it.
  *

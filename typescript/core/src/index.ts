@@ -167,6 +167,9 @@ export {
 // PDF text <-> geometry anchoring (locate/textUnder are inverses)
 export { locate, textUnder } from './pdf-anchoring';
 
+// Which of a resource's files is its anchored text, and what that file holds
+export { getAnchoredTextChecksum, unpackAnchoredText } from './anchored-text';
+
 // ResourceDescriptor accessors
 export {
   getResourceId,

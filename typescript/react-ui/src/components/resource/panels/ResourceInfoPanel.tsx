@@ -101,13 +101,18 @@ export function ResourceInfoPanel({
   const ta = useTranslations('DelegateProgress');
 
   // Where the text layer stands, in the wire's own vocabulary, translated.
-  // `unknown`, a read under way and one that failed render NO row: no claim,
-  // no invented state.
-  const textLayer = useAnchoredTextReading(session, resourceId);
-  const textLayerKind =
-    textLayer.status === 'answered' ? textLayer.answer.kind : null;
-  const showTextLayerRow =
-    textLayerKind !== null && textLayerKind !== 'unknown';
+  // A read under way and one that failed render NO row: no claim, no invented
+  // state. A text that is there says who added it, with what, and when: it may
+  // be anybody's, and another may take its place.
+  const reading = useAnchoredTextReading(session, resourceId);
+  const textLayer = reading.status === 'answered' ? reading : null;
+  const textLayerKind = textLayer?.answer.kind;
+  const { generator, instrument: readWith, created } = textLayer?.file ?? {};
+  const textLayerMaking: Array<[label: string, value: string | undefined]> = [
+    [t('attributedTo'), generator && renderAgentLabel(generator)],
+    [t('madeWith'), renderInstrumentLabel(readWith)],
+    [t('createdAt'), created && new Date(created).toLocaleString()],
+  ];
 
   const attribution: Agent[] = wasAttributedTo
     ? Array.isArray(wasAttributedTo)
@@ -136,9 +141,7 @@ export function ResourceInfoPanel({
       </div>
 
       {/* Representation Section */}
-      {(primaryMediaType ||
-        primaryByteSize !== undefined ||
-        showTextLayerRow) && (
+      {(primaryMediaType || primaryByteSize !== undefined || textLayerKind) && (
         <div className="xynolog-resource-info-panel__section">
           <h3 className="xynolog-resource-info-panel__heading">
             {t('representation')}
@@ -164,7 +167,7 @@ export function ResourceInfoPanel({
                 </span>
               </div>
             )}
-            {showTextLayerRow && (
+            {textLayerKind && (
               <div>
                 <span className="xynolog-resource-info-panel__label">
                   {t('textLayer')}
@@ -182,6 +185,22 @@ export function ResourceInfoPanel({
                         : t('textLayerNotApplicable')}
                 </span>
               </div>
+            )}
+            {textLayerMaking.map(
+              ([label, value]) =>
+                value && (
+                  <div
+                    key={label}
+                    className="xynolog-resource-info-panel__detail"
+                  >
+                    <span className="xynolog-resource-info-panel__label">
+                      {label}
+                    </span>
+                    <span className="xynolog-resource-info-panel__value">
+                      {value}
+                    </span>
+                  </div>
+                ),
             )}
             {storageUri && (
               <div>

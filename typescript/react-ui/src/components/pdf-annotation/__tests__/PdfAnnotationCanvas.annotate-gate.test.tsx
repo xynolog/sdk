@@ -4,10 +4,10 @@
  * The quote of an annotation is cut from that text when the annotation is
  * made, and never again: a rectangle drawn without the text would have no
  * quote for good. So drawing is off until the text is held, whatever the
- * reason it is not: no answer yet, an answer that the text is not there yet,
- * a read that failed, a document the Smelter declined, a resource nobody
- * knows. `no-map` is a text that is held and empty, as is an `extracted` text
- * with no words in it: drawing is on, and a rectangle has no quote.
+ * reason it is not: no answer yet, a text nobody has added yet, a read that
+ * failed, a document that has none to give (`declined`). An `extracted` text
+ * with no words in it is held, and empty: drawing is on, and a rectangle has
+ * no quote.
  *
  * The canvas says which it is on its root, as `data-annotate-deferred`.
  * `useAnchoredText` has its own tests for every answer; these hold what the
@@ -21,7 +21,7 @@ import { BehaviorSubject } from 'rxjs';
 import { resourceId } from '@xynolog/core';
 import type { AnchoredTextAnswer, ResourceDescriptor } from '@xynolog/core';
 import type { CacheState, XynologSession } from '@xynolog/sdk';
-import { describedWith } from '../../../__tests__/described';
+import { describedWith, textFile } from '../../../__tests__/described';
 
 vi.mock('../../../lib/browser-pdfjs', () => ({
   loadPdfDocument: vi.fn().mockResolvedValue({
@@ -66,16 +66,20 @@ const HELLO_WORLD: AnchoredTextAnswer = {
   ],
 };
 
+const BARE = describedWith(PAPER, 'paper');
+const WITH_TEXT = describedWith(PAPER, 'paper', textFile('paper', 'text'));
+
 /** The canvas with a tool chosen, over a session whose anchored-text read is
- *  `ask`. `request` is where a drawn rectangle arrives, and `gainsAFile` says
- *  that a file was added to the resource. */
+ *  `ask`. `request` is where a drawn rectangle arrives, and `says` gives what
+ *  is said of the resource now, `resource` at first. */
 function mount(
   ask: XynologSession['client']['browse']['resourceAnchoredText'],
+  resource: ResourceDescriptor = WITH_TEXT,
 ) {
   const request = vi.fn();
   const described = new BehaviorSubject<CacheState<ResourceDescriptor>>({
     status: 'ready',
-    value: describedWith(PAPER, 'paper'),
+    value: resource,
   });
   const session = {
     client: {
@@ -93,20 +97,11 @@ function mount(
       session={session}
     />,
   );
-  const gainsAFile = async () => {
-    act(() =>
-      described.next({
-        status: 'ready',
-        value: describedWith(PAPER, 'paper', {
-          mediaType: 'text/plain',
-          rel: 'other',
-          checksum: 'added',
-        }),
-      }),
-    );
+  const says = async (now: ResourceDescriptor) => {
+    act(() => described.next({ status: 'ready', value: now }));
     await answered();
   };
-  return { request, gainsAFile, unmount: view.unmount };
+  return { request, says, unmount: view.unmount };
 }
 
 /** Drag a box a little larger than the "Hello world" line. jsdom lays nothing
@@ -149,8 +144,6 @@ describe('PdfAnnotationCanvas — annotating waits for the text', () => {
   });
 
   test('annotating is off before the first answer arrives, and a drag then makes no annotation', async () => {
-    // The server may hold an ask while the Smelter reads a document just
-    // uploaded. This one is never answered.
     const ask = vi.fn(
       () =>
         new Promise<AnchoredTextAnswer>(() => {
@@ -170,22 +163,19 @@ describe('PdfAnnotationCanvas — annotating waits for the text', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  test('after `not-yet`, annotating turns on when the text is added, the first drag carrying its quote', async () => {
-    const ask = vi
-      .fn()
-      .mockResolvedValueOnce({ kind: 'not-yet' })
-      .mockResolvedValue(HELLO_WORLD);
-    const { request, gainsAFile } = mount(ask);
+  test('with a text nobody has added yet, annotating turns on when it is added, the first drag carrying its quote', async () => {
+    const ask = vi.fn().mockResolvedValue(HELLO_WORLD);
+    const { request, says } = mount(ask, BARE);
     await anHour();
-    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask).not.toHaveBeenCalled();
 
     expect(root()).toHaveAttribute('data-annotate-deferred', 'true');
     expect(notice()).toHaveAttribute('data-anchored-text', 'waiting');
     dragAroundHelloWorld();
     expect(request).not.toHaveBeenCalled();
 
-    await gainsAFile();
-    expect(ask).toHaveBeenCalledTimes(2);
+    await says(WITH_TEXT);
+    expect(ask).toHaveBeenCalledTimes(1);
     expect(root()).toHaveAttribute('data-annotate-deferred', 'false');
     expect(page()).toHaveAttribute('data-drawing-mode', 'rectangle');
     expect(notice()).not.toBeInTheDocument();
@@ -201,7 +191,7 @@ describe('PdfAnnotationCanvas — annotating waits for the text', () => {
 
     // The text is held: nothing more is asked.
     await anHour();
-    expect(ask).toHaveBeenCalledTimes(2);
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 
   test('a read that failed leaves annotating off and says so, until a later one gives the text', async () => {
@@ -209,7 +199,7 @@ describe('PdfAnnotationCanvas — annotating waits for the text', () => {
       .fn()
       .mockRejectedValueOnce(new Error('no answer'))
       .mockResolvedValue(HELLO_WORLD);
-    const { request, gainsAFile } = mount(ask);
+    const { request, says } = mount(ask);
     await answered();
 
     expect(root()).toHaveAttribute('data-annotate-deferred', 'true');
@@ -218,7 +208,8 @@ describe('PdfAnnotationCanvas — annotating waits for the text', () => {
     dragAroundHelloWorld();
     expect(request).not.toHaveBeenCalled();
 
-    await gainsAFile();
+    // What is said of the resource is asked again when the stream opens again.
+    await says(WITH_TEXT);
     expect(ask).toHaveBeenCalledTimes(2);
     expect(notice()).not.toBeInTheDocument();
     expect(root()).toHaveAttribute('data-annotate-deferred', 'false');
@@ -231,65 +222,56 @@ describe('PdfAnnotationCanvas — annotating waits for the text', () => {
     ]);
   });
 
-  test.each<[string, AnchoredTextAnswer]>([
-    ['`declined`', { kind: 'declined', declined: 'no-text-layer' }],
-    ['`unknown`', { kind: 'unknown' }],
-  ])(
-    '%s leaves annotating off, says the text could not be read, and is not asked again',
-    async (_name, answer) => {
-      const ask = vi.fn().mockResolvedValue(answer);
-      const { request } = mount(ask);
-      await answered();
+  test('`declined` leaves annotating off, says the text could not be read, and is not asked again', async () => {
+    const ask = vi
+      .fn()
+      .mockResolvedValue({ kind: 'declined', declined: 'no-text-layer' });
+    const { request } = mount(ask);
+    await answered();
 
-      expect(root()).toHaveAttribute('data-annotate-deferred', 'true');
-      expect(page()).toHaveAttribute('data-drawing-mode', 'none');
-      expect(notice()).toHaveAttribute('data-anchored-text', 'never');
-      expect(notice()).toHaveTextContent(/could not be read/i);
+    expect(root()).toHaveAttribute('data-annotate-deferred', 'true');
+    expect(page()).toHaveAttribute('data-drawing-mode', 'none');
+    expect(notice()).toHaveAttribute('data-anchored-text', 'never');
+    expect(notice()).toHaveTextContent(/could not be read/i);
 
-      dragAroundHelloWorld();
-      expect(request).not.toHaveBeenCalled();
+    dragAroundHelloWorld();
+    expect(request).not.toHaveBeenCalled();
 
-      await anHour();
-      expect(ask).toHaveBeenCalledTimes(1);
-      expect(root()).toHaveAttribute('data-annotate-deferred', 'true');
-    },
-  );
+    await anHour();
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(root()).toHaveAttribute('data-annotate-deferred', 'true');
+  });
 
-  test.each<[string, AnchoredTextAnswer]>([
-    ['`no-map`', { kind: 'no-map' }],
-    [
-      'an `extracted` answer whose text is empty',
-      { kind: 'extracted', method: 'ocr', text: '', items: [] },
-    ],
-  ])(
-    '%s turns annotating on, and a rectangle is made with no quote',
-    async (_name, answer) => {
-      const ask = vi.fn().mockResolvedValue(answer);
-      const { request } = mount(ask);
-      await answered();
+  test('an `extracted` answer whose text is empty turns annotating on, and a rectangle is made with no quote', async () => {
+    const ask = vi.fn().mockResolvedValue({
+      kind: 'extracted',
+      method: 'ocr',
+      text: '',
+      items: [],
+    });
+    const { request } = mount(ask);
+    await answered();
 
-      expect(root()).toHaveAttribute('data-annotate-deferred', 'false');
-      expect(page()).toHaveAttribute('data-drawing-mode', 'rectangle');
-      expect(notice()).not.toBeInTheDocument();
+    expect(root()).toHaveAttribute('data-annotate-deferred', 'false');
+    expect(page()).toHaveAttribute('data-drawing-mode', 'rectangle');
+    expect(notice()).not.toBeInTheDocument();
 
-      dragAroundHelloWorld();
-      expect(request).toHaveBeenCalledTimes(1);
-      expect(request.mock.calls[0]?.[1]).toEqual([A_RECTANGLE]);
+    dragAroundHelloWorld();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0]?.[1]).toEqual([A_RECTANGLE]);
 
-      await anHour();
-      expect(ask).toHaveBeenCalledTimes(1);
-    },
-  );
+    await anHour();
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
 
   test('a canvas that unmounts while it waits asks nothing more', async () => {
-    const ask = vi.fn().mockResolvedValue({ kind: 'not-yet' });
-    const { unmount, gainsAFile } = mount(ask);
+    const ask = vi.fn().mockResolvedValue(HELLO_WORLD);
+    const { unmount, says } = mount(ask, BARE);
     await answered();
-    expect(ask).toHaveBeenCalledTimes(1);
 
     unmount();
-    await gainsAFile();
-    expect(ask).toHaveBeenCalledTimes(1);
+    await says(WITH_TEXT);
+    expect(ask).not.toHaveBeenCalled();
   });
 
   test('with no session there is nobody to ask: annotating is off, no line is shown, and a drag draws nothing', async () => {

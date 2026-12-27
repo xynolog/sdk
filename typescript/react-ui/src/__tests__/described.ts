@@ -28,9 +28,42 @@ export function describedWith(
   };
 }
 
-/** `browse.resource` of a resource whose files never change, for a session a test writes out. */
-export function describedOnce(
-  id: ResourceId,
-): Observable<CacheState<ResourceDescriptor>> {
-  return of({ status: 'ready', value: describedWith(id, 'the-content') });
+/** The file that is the anchored text of the bytes `content` names. */
+export function textFile(
+  content: string,
+  checksum: string,
+  stated: Partial<Representation> = {},
+): Representation {
+  return {
+    mediaType: 'application/vnd.xynolog.anchored-text+json',
+    rel: 'anchored-text',
+    checksum,
+    contentChecksum: content,
+    ...stated,
+  };
 }
+
+/** A resource that shows a picture, whose media type has no text. */
+export function describedPicture(id: ResourceId): ResourceDescriptor {
+  return {
+    '@context': 'https://schema.org/',
+    '@id': id,
+    name: 'Picture',
+    representations: [
+      { mediaType: 'image/png', rel: 'display', checksum: 'the-picture' },
+    ],
+  };
+}
+
+type Described = Observable<CacheState<ResourceDescriptor>>;
+
+/** `browse.resource` of a resource that has its text, and whose files never change, for a session a test writes out. */
+export const describedOnce = (id: ResourceId): Described =>
+  of({
+    status: 'ready',
+    value: describedWith(id, 'the-content', textFile('the-content', 'text')),
+  });
+
+/** `browse.resource` of a picture that never changes. */
+export const picturedOnce = (id: ResourceId): Described =>
+  of({ status: 'ready', value: describedPicture(id) });
