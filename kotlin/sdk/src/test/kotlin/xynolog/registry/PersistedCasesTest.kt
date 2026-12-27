@@ -279,7 +279,7 @@ private class ClosingWrites(private val scripted: ScriptedSessions, private val 
 
 /** Runs a client's work as it comes, on a clock that nothing moves: a save, which waits for a pause, is made only as the client closes. */
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun onAStoppedClock(): CoroutineDispatcher = UnconfinedTestDispatcher(TestCoroutineScheduler())
+internal fun onAStoppedClock(): CoroutineDispatcher = UnconfinedTestDispatcher(TestCoroutineScheduler())
 
 /** A collector of a resource's query, which holds the resource's scope until it is closed. */
 private class Watching(client: XynologClient, id: String, scope: CoroutineScope) : AutoCloseable {

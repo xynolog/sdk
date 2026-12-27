@@ -405,8 +405,11 @@ jobs:
         with:
           workspace: protocol/conformance/ocaml
 
+      # A test that never ends is stopped here, and the suites below still run.
+      # The step's longest run took 18 minutes.
       - name: Run the language's tests, type checks, lints and format checks
         id: checks
+        timeout-minutes: 40
         run: make "test-$LANGUAGE"
 
       # The save archives the home as the runner's user, and a file it cannot
@@ -462,12 +465,17 @@ jobs:
           path: ${{ steps.dune.outputs.path }}
           key: ${{ steps.dune.outputs.cache-primary-key }}
 
-      # The conformance target takes the gateway from its store.
+      # The suites run whether or not the language's own tests passed, so one
+      # run tells both. The conformance target takes the gateway from its
+      # store.
       - name: Name the conformance gateway's store
         id: gateway
+        if: ${{ !cancelled() && steps.harness-dune.outcome == 'success' }}
         run: bash scripts/conformance-gateway.sh --store >> "$GITHUB_OUTPUT"
 
       - name: Fetch the conformance gateway
+        id: fetched-gateway
+        if: ${{ !cancelled() && steps.gateway.outcome == 'success' }}
         uses: actions/download-artifact@v8
         with:
           name: conformance-gateway-${{ steps.gateway.outputs.fingerprint }}
@@ -478,6 +486,8 @@ jobs:
       # after the saves, so a failing run still leaves its caches saved.
       - name: Run Protocol's conformance suites against the language's drivers
         id: conformance
+        if: ${{ !cancelled() && steps.fetched-gateway.outcome == 'success' }}
+        timeout-minutes: 40
         run: make "conformance-$LANGUAGE"
 
       - name: Save dune's build of the harness's locked packages
