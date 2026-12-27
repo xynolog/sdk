@@ -48,7 +48,7 @@ CONVERSATION, ANOTHER = ConversationId("c-1"), ConversationId("c-2")
 RUN = RunId("run-1")
 """A run over `CONVERSATION`, and the id of one over `ANOTHER`: a run's id is its own within its conversation."""
 
-LIMITS: Final = ("gather:limits-requested", "job:limits-requested", "match:limits-requested")
+LIMITS: Final = ("gather:limits-requested", "match:limits-requested")
 
 ASKS: Final[dict[CacheQuery, tuple[str, ...]]] = {
     "resource": ("browse:resource-requested",),
@@ -115,27 +115,36 @@ def conversation_run(conversation_id: str, run_id: str) -> JsonObject:
     }
 
 
+HOLDER: Final = "did:web:example.org:users:bob"
+"""Who holds the job `job_held` states, once somebody does."""
+
+_BEGUN: Final[JsonObject] = {"attempt": 1, "holder": HOLDER, "startedAt": "2026-10-01T00:00:01.000Z", "progress": {}}
 _REACHED: Final[Mapping[str, JsonObject]] = {
     "pending": {},
-    "running": {"startedAt": "2026-10-01T00:00:01.000Z", "progress": {}},
-    # A job completed without a result is stored with an empty one.
-    "complete": {"startedAt": "2026-10-01T00:00:01.000Z", "completedAt": "2026-10-01T00:00:05.000Z", "result": {}},
-    "failed": {"completedAt": "2026-10-01T00:00:05.000Z", "error": "the worker gave up"},
-    "cancelled": {"completedAt": "2026-10-01T00:00:05.000Z"},
+    "running": {**_BEGUN, "heardAt": "2026-10-01T00:00:02.000Z"},
+    "complete": {**_BEGUN, "completedAt": "2026-10-01T00:00:05.000Z"},
+    "failed": {**_BEGUN, "completedAt": "2026-10-01T00:00:05.000Z", "error": "the worker gave up"},
+    "cancelled": {
+        "completedAt": "2026-10-01T00:00:05.000Z",
+        "cancelRequested": {"by": "did:web:example.org:users:alice", "at": "2026-10-01T00:00:04.000Z"},
+    },
 }
 """What a job holds beside its status, its metadata and its params, by the status it has reached."""
 
 
-def job_held(status: str, of: JobType = "mark", /, **more: JsonValue) -> JsonObject:
-    """The job `job-1`, an `of` job about `RESOURCE`, as the queue holds it once it has reached `status`, with `more` of its members."""
+def job_held(status: str, of: JobType = "mark", /, *, job_id: str = "job-1", revision: int = 2, **more: JsonValue) -> JsonObject:
+    """The job `job_id`, an `of` job about `RESOURCE`, as the queue holds it at `revision`, once it has reached `status`.
+
+    With `more` of its members, each by its name on the wire.
+    """
     return {
         "status": status,
         "metadata": {
-            "id": "job-1",
+            "id": job_id,
             "type": of,
             "userId": "did:web:example.org:users:alice",
             "created": "2026-10-01T00:00:00.000Z",
-            "revision": 2,
+            "revision": revision,
             "retryCount": 0,
             "maxRetries": 1,
         },

@@ -40,7 +40,7 @@ from xynolog.channels import (
     BRIDGED_CHANNELS,
     CHANNELS,
     JOB_CHECKPOINT,
-    JOB_COMPLETE,
+    JOB_SETTLE,
     PANEL_CLOSE,
     YIELD_CLONE_RESOURCE_REQUESTED,
     YIELD_CLONE_TOKEN_GENERATED,
@@ -323,13 +323,13 @@ DESCRIBED: Final[dict[str, JsonValue]] = {"@context": "https://schema.org", "@id
         (PANEL_CLOSE, {CARRIED[:12]: CARRIED}, "payload", "malformed"),
         (
             JOB_CHECKPOINT,
-            {"jobId": "job-1", "completedUnits": [[CARRIED]], "unitCursors": {CARRIED: {"next": CARRIED}}},
+            {"jobId": "job-1", "attempt": 1, "completedUnits": [[CARRIED]], "unitCursors": {CARRIED: {"next": CARRIED}}},
             "payload.completedUnits",
             "malformed",
         ),
-        (JOB_COMPLETE, {"jobType": "mark", "result": [CARRIED]}, "payload.resourceId", "lacks"),
-        (JOB_COMPLETE, {"jobType": CARRIED}, "payload.resourceId", "lacks"),
-        (JOB_COMPLETE, {"result": {"token": CARRIED}}, "payload.resourceId", "lacks"),
+        (JOB_SETTLE, {"outcome": "completed", "result": [CARRIED]}, "payload.jobId", "lacks"),
+        (JOB_SETTLE, {"outcome": CARRIED}, "payload.jobId", "lacks"),
+        (JOB_SETTLE, {"result": {"token": CARRIED}}, "payload.jobId", "lacks"),
     ],
     ids=[
         "a member that is malformed",
@@ -417,7 +417,7 @@ def test_every_channel_that_carries_one_of_several_shapes_says_what_a_payload_la
     several = {name: channel for name, channel in CHANNELS.items() if len(channel.members) > 1}
     # Each tells its shapes apart by one member, and a payload is held to the shape it names. A channel that is not here fails
     # until what is said of its payloads has been read.
-    told_apart_by = {"job:complete": "jobType", "job:conclude": "outcome", "job:create": "jobType", "job:queued": "jobType"}
+    told_apart_by = {"job:settle": "outcome"}
     assert sorted(several) == sorted(told_apart_by)
     for name, by in told_apart_by.items():
         channel = several[name]

@@ -107,13 +107,13 @@ def test_a_line_says_the_scope_the_first_eight_of_the_correlation_id_and_of_the_
     bus_log("EMIT", "job:claim", {}, scope=None, correlation_id=CORRELATION, trace=None)
     # A correlation id that is nothing is none.
     bus_log("EMIT", "job:claim", {}, scope=None, correlation_id="", trace=None)
-    bus_log("EMIT", "job:start", {}, scope=None, correlation_id=None, trace=TRACE)
+    bus_log("EMIT", "job:report-progress", {}, scope=None, correlation_id=None, trace=TRACE)
     bus_log("RECV", "mark:added", {"n": 1}, scope=RESOURCE, correlation_id=CORRELATION, trace=TRACE)
     assert written(capsys) == [
         "[bus RECV] mark:added scope=res-1 {}",
         "[bus EMIT] job:claim cid=a89a670a {}",
         "[bus EMIT] job:claim {}",
-        "[bus EMIT] job:start trace=8f3ca4ed {}",
+        "[bus EMIT] job:report-progress trace=8f3ca4ed {}",
         '[bus RECV] mark:added scope=res-1 cid=a89a670a trace=8f3ca4ed {"n":1}',
     ]
 
@@ -187,14 +187,7 @@ def test_the_variable_is_read_once_when_the_first_line_would_be_written(
 
 @pytest.mark.usefixtures("logging_the_bus")
 def test_the_lines_the_readme_shows_are_lines_the_log_writes(capsys: pytest.CaptureFixture[str]) -> None:
-    bus_log(
-        "EMIT",
-        "job:claim",
-        {"accepts": [{"jobType": "yield", "params": {"yields": "resource"}}]},
-        correlation_id=CORRELATION,
-        scope=None,
-        trace=None,
-    )
+    bus_log("EMIT", "job:claim", {"worker": "9b2f6c1e-5d3a-4f0b-8a57-2c1e7d94b6f3"}, correlation_id=CORRELATION, scope=None, trace=None)
     bus_log(
         "RECV",
         "job:claim-failed",
@@ -326,8 +319,10 @@ def test_every_member_a_bus_payload_declares_whose_name_reads_as_a_credential_s_
     }
     # And each channel that carries one is a case of the table, as the channel carries it.
     assert {case.channel for case in CASES if case.channel is not None} == set[str]().union(*credentials.values())
-    # The rest count a model's tokens, and are no credential.
-    assert {member for _, member in declared.keys() - credentials.keys()} == {"maxTokens", "contextTokens", "maxOutputTokens"}
+    # The rest are no credential: three count a model's tokens, and one tells an ask for a job from every other ask.
+    counts = {"maxTokens", "contextTokens", "maxOutputTokens"}
+    others = {place for place in declared.keys() - credentials.keys() if place[1] not in counts}
+    assert others == {("JobCreateCommand", "key")}
 
 
 # ── where a transport writes one ────────────────────────────────────────

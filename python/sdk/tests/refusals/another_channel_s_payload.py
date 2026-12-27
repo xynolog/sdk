@@ -4,7 +4,7 @@ from xynolog import channels, operations
 from xynolog.channel import Channel, Operation
 from xynolog.identifiers import AnnotationId
 from xynolog.model import WireModel
-from xynolog.types import AnnotationRemovedPayload, MarkDeleteCommand, MarkJobCreateCommand, MarkSubmitEvent, StoredEventResponse
+from xynolog.types import AnnotationRemovedPayload, CompletedJobSettleCommand, MarkDeleteCommand, MarkSubmitEvent, StoredEventResponse
 
 
 def emit[P: WireModel](channel: Channel[P], payload: P) -> None:
@@ -26,11 +26,11 @@ def requested(payload: MarkSubmitEvent) -> None:
 
 
 def emitted_on_a_channel_of_several_shapes_and_none_of_them(payload: MarkDeleteCommand) -> None:
-    emit(channels.JOB_CREATE, payload)  # type: ignore[misc]  # pyright: ignore[reportArgumentType]
+    emit(channels.JOB_SETTLE, payload)  # type: ignore[misc]  # pyright: ignore[reportArgumentType]
 
 
-def a_channel_of_several_shapes_taken_for_a_channel_of_one() -> Channel[MarkJobCreateCommand]:
-    return channels.JOB_CREATE  # type: ignore[return-value]  # pyright: ignore[reportReturnType]
+def a_channel_of_several_shapes_taken_for_a_channel_of_one() -> Channel[CompletedJobSettleCommand]:
+    return channels.JOB_SETTLE  # type: ignore[return-value]  # pyright: ignore[reportReturnType]
 
 
 def a_reply_taken_for_another() -> MarkSubmitEvent:

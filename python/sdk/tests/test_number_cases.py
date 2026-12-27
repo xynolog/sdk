@@ -45,6 +45,7 @@ from xynolog.types import (
     CreateResourceResponse,
     Delivered,
     Instrument,
+    JobAttempt,
     JobProgress,
     JobReportProgressCommand,
     PutBinaryRequest,
@@ -81,7 +82,7 @@ def test_a_number_member_is_written_as_the_table_states(case: JsonNumberCasesCas
             # Written as text, so the member reaches the transport as the case spells it.
             gateway.write(
                 f'id: e-case\nevent: bus-event\ndata: {{"channel":"{JOB_REPORT_PROGRESS.name}","payload":'
-                f'{{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":{case.read}}}}}\n\n'
+                f'{{"jobId":"job-1","attempt":1,"progress":{{"percentage":{case.read}}}}}}}\n\n'
             )
             heard = await soon(anext(frames))
             assert isinstance(heard, Delivered), heard
@@ -128,7 +129,7 @@ def test_an_emit_holding_a_number_with_no_finite_value_is_refused_and_never_sent
             HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=(JOB_REPORT_PROGRESS.name,), timing=QUICK) as transport,
         ):
             bus = Bus(transport, ClientTiming())
-            progress = JobReportProgressCommand(resource_id=ResourceId("res-1"), job_id=JobId("job-1"), job_type="mark", percentage=value)
+            progress = JobReportProgressCommand(job_id=JobId("job-1"), attempt=JobAttempt(1), progress=JobProgress(percentage=value))
             with pytest.raises(ValueError, match=REFUSED):
                 await bus.emit(JOB_REPORT_PROGRESS, progress)
             with pytest.raises(ValueError, match=REFUSED):

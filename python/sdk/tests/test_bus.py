@@ -21,8 +21,7 @@ from xynolog.channels import (
     BECKON_FOCUS,
     BECKON_HOVER,
     BROWSE_RESOURCE_FAILED,
-    JOB_CREATE,
-    JOB_QUEUED,
+    JOB_SETTLE,
     MARK_ARCHIVED,
     MARK_DELETE,
     PANEL_CLOSE,
@@ -48,6 +47,7 @@ from xynolog.types import (
     BrowseKbRequest,
     BrowseKbResult,
     CommandError,
+    CompletedJobSettleCommand,
     CreateAnnotationRequest,
     Delivered,
     Fault,
@@ -59,8 +59,6 @@ from xynolog.types import (
     MarkArchiveCommand,
     MarkCreateRequest,
     MarkDeleteCommand,
-    MarkJobCreateCommand,
-    MarkJobQueuedEvent,
     MatchSearchRequest,
     MatchSearchResult,
     TaggingJobParams,
@@ -178,32 +176,17 @@ def test_a_payload_is_decoded_as_a_typed_read_of_its_channel_reads_it() -> None:
 
 
 def test_a_payload_that_is_one_of_several_shapes_is_read_without_the_stamps_none_of_them_declares() -> None:
-    tagging: dict[str, JsonValue] = {"motivation": "tagging", "schemaId": "s1", "categories": ["claim"]}
     stamps: dict[str, JsonValue] = {"_userId": "did:web:example.org:users:alice", "_roles": ["worker"], "_trace": {"traceparent": "00-…"}}
-    # A command declares who sent it and their roles, and admits nothing else: the stamp it does not declare is the bus's.
-    create = decoded(JOB_CREATE, {"jobType": "mark", "resourceId": "res-1", "params": tagging, **stamps})
-    assert type(create) is MarkJobCreateCommand
-    assert (create.user_id, create.roles) == ("did:web:example.org:users:alice", ["worker"])
-    # An announcement declares none of them.
-    queued = decoded(
-        JOB_QUEUED,
-        {
-            "jobId": "job-1",
-            "jobType": "mark",
-            "resourceId": "res-1",
-            "userId": "did:web:example.org:users:bob",
-            "params": tagging,
-            **stamps,
-        },
-    )
-    assert type(queued) is MarkJobQueuedEvent
-    assert queued.user_id == "did:web:example.org:users:bob"
-    assert written(queued) == {
+    # The end of an attempt declares who sent it, and admits nothing else: the stamps it does not declare are the bus's.
+    end = decoded(JOB_SETTLE, {"jobId": "job-1", "attempt": 1, "outcome": "completed", "result": {"found": 3}, **stamps})
+    assert type(end) is CompletedJobSettleCommand
+    assert end.user_id == "did:web:example.org:users:alice"
+    assert written(end) == {
+        "_userId": "did:web:example.org:users:alice",
         "jobId": "job-1",
-        "jobType": "mark",
-        "resourceId": "res-1",
-        "userId": "did:web:example.org:users:bob",
-        "params": tagging,
+        "attempt": 1,
+        "outcome": "completed",
+        "result": {"found": 3},
     }
 
 

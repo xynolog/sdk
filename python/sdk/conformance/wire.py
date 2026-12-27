@@ -62,6 +62,7 @@ from xynolog.types import (
     ConformanceDriverLineState,
     FrameRefusal,
     GivenTextKind,
+    JobAttempt,
     ProducedBytes,
     PutAnchoredTextRequest,
     PutBinaryRequest,
@@ -143,6 +144,7 @@ def _upload_of(args: Arguments, source: Callable[[bytes], ByteSource]) -> PutBin
         originated_from=_origin(args, "originatedFrom") if "originatedFrom" in args else None,
         instrument=instrument_of(args),
         job_id=None if args.get("jobId") is None else identifier(args, "jobId", JobId),
+        attempt=JobAttempt(count(args, "attempt")) if "attempt" in args else None,
         is_draft=args.get("isDraft") is True if "isDraft" in args else None,
     )
 
@@ -343,6 +345,7 @@ class Wire:
             content_checksum=text(args, "contentChecksum"),
             replaces=optional_text(args, "replaces"),
             job_id=None if args.get("jobId") is None else identifier(args, "jobId", JobId),
+            attempt=JobAttempt(count(args, "attempt")) if "attempt" in args else None,
             language=optional_text(args, "language"),
             instrument=instrument_of(args),
         )

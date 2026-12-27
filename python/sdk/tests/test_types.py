@@ -4,12 +4,30 @@ import inspect
 
 import pytest
 from json_values import JsonObject
-from pydantic import ValidationError
+from kb import RESOURCE, job_held
+from pydantic import TypeAdapter, ValidationError
 
 import xynolog.types
 from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.job_description import job_description
 from xynolog.model import json_text, written
-from xynolog.types import AnchorRect, Annotation, MarkDeleteCommand, ResourceDescriptor
+from xynolog.types import (
+    AnchoredTextJobDone,
+    AnchoredTextJobParams,
+    AnchorRect,
+    Annotation,
+    Fault,
+    GenerationJobRequest,
+    HighlightingJobParams,
+    Job,
+    JobDeclined,
+    JobResult,
+    JobType,
+    MarkDeleteCommand,
+    MarkJobDone,
+    ResourceDescriptor,
+    YieldJobDone,
+)
 
 
 def test_a_model_is_built_by_python_names_and_written_by_the_wires() -> None:
@@ -59,6 +77,43 @@ def test_what_a_model_reads_it_writes_back_as_it_came() -> None:
         "dateCreated": "2026-10-06T05:04:06+00:00",
     }
     assert ResourceDescriptor.model_validate(described).model_dump(mode="json", exclude_unset=True) == described
+
+
+def test_a_job_s_result_is_one_of_four_told_apart_by_what_each_alone_carries() -> None:
+    result = TypeAdapter[JobResult](JobResult)
+    counts = result.validate_python({"found": 7, "byCategory": {"Issue": 3, "Rule": 4}, "underReportedPieces": 1})
+    assert counts == MarkJobDone(found=7, by_category={"Issue": 3, "Rule": 4}, under_reported_pieces=1)
+    assert type(result.validate_python({"truncated": False, "citations": 2, "citationsDropped": 1})) is YieldJobDone
+    assert type(result.validate_python({"anchoredText": "added"})) is AnchoredTextJobDone
+    assert type(result.validate_python({"declined": True, "reason": "empty"})) is JobDeclined
+    # Two of them at once, one with a member of none, one that lacks what it must carry, and nothing at all are no result.
+    refused: list[JsonObject] = [
+        {"found": 2, "truncated": False, "citations": 0, "citationsDropped": 0},
+        {"found": 2, "declined": True, "reason": "empty"},
+        {"found": 2, "of": "highlights"},
+        {"truncated": False},
+        {},
+    ]
+    for one in refused:
+        with pytest.raises(ValidationError):
+            result.validate_python(one)
+
+
+@pytest.mark.parametrize("status", ["pending", "running", "complete", "failed", "cancelled"])
+def test_what_a_job_was_asked_to_do_is_read_from_it_by_its_type_however_it_stands(status: str) -> None:
+    def asked_of(of: JobType, params: JsonObject) -> object:
+        # The resource, and the annotation a resource is generated for, are what the dispatcher says beside what was asked.
+        told: JsonObject = {"resourceId": RESOURCE, "annotationId": "ann-7", **params}
+        return job_description(TypeAdapter[Job](Job).validate_python(job_held(status, of, params=told)))
+
+    assert asked_of("mark", {"motivation": "highlighting", "density": 5}) == HighlightingJobParams(motivation="highlighting", density=5)
+    made_from: JsonObject = {"yields": "resource", "title": "A summary", "storageUri": "file://summary.md"}
+    assert asked_of("yield", made_from) == GenerationJobRequest(yields="resource", title="A summary", storage_uri="file://summary.md")
+    read_from: JsonObject = {"yields": "anchored-text", "mediaType": "application/pdf"}
+    assert asked_of("yield", read_from) == AnchoredTextJobParams(yields="anchored-text", media_type="application/pdf")
+    # Params that are not its type's are described by their first fault.
+    assert asked_of("mark", {"motivation": "highlighting", "density": "many"}) == Fault(member="density", reason="malformed")
+    assert asked_of("yield", {"yields": "resource", "title": "A summary"}) == Fault(member="storageUri", reason="lacks")
 
 
 def test_a_whole_number_is_written_as_its_digits_whatever_python_type_holds_it() -> None:

@@ -17,7 +17,6 @@ from protocol import (
     Misuse,
     Operation,
     client_timing,
-    count,
     failure,
     identifier,
     object_of,
@@ -59,8 +58,6 @@ from xynolog.types import (
     ConformanceDriverLineErrorStream,
     ConformanceDriverLineState,
     GenerationJobParams,
-    JobCompleteCommand,
-    JobEventRefused,
     MarkJobParams,
     ReferencedByFilters,
     ResourceSearchFilters,
@@ -292,22 +289,15 @@ class Live:
         _query(self._opened(), object_of(args, "query")).invalidate()
         return None
 
-    async def _following[C: JobCompleteCommand](self, name: str, job: Delegation[C]) -> None:
+    async def _following(self, name: str, delegation: Delegation) -> None:
         """A delegated job followed to its end, observed as a live query is.
 
-        Each event it reports is a `ready` state, its failure a `failed` one,
+        Each copy of the job is a `ready` state, its failure a `failed` one,
         its end a completion.
         """
         try:
-            async for event in job:
-                data: JsonValue
-                match event:
-                    case JobEventRefused(data=refused):
-                        data = {"channel": refused.channel, "member": refused.member, "reason": refused.reason}
-                    case _:
-                        data = event.data.model_dump(mode="json", exclude_unset=True)
-                value: dict[str, JsonValue] = {"kind": event.kind, "data": data}
-                say(_emission(name, ConformanceDriverLineEmissionEmissionStateReady(status="ready", value=value)))
+            async for job in delegation:
+                say(_emission(name, ConformanceDriverLineEmissionEmissionStateReady(status="ready", value=_as_the_wire_had_it(job))))
         except XynologError as error:
             say(_emission(name, ConformanceDriverLineEmissionEmissionStateFailed(status="failed", error=failure(error))))
         say(ConformanceDriverLineCompleted(completed=name))
@@ -325,15 +315,14 @@ class Live:
         return None
 
     async def yield_delegate(self, _: int, args: Arguments) -> JsonValue:
-        """A `yield` job of the `params` it is created with, whose follower gives up on it once it has run in silence for
-        `stallDeadlineMs`."""
+        """A `yield` job of the `params` it is created with, its context among them."""
         client = self._opened()
         observer = self._free(args)
         try:
             params = GenerationJobParams.model_validate(object_of(args, "params"))
         except ValidationError as error:
             raise Misuse(f"params: {error}") from error
-        job = client.yield_.delegate(params, stall_deadline_ms=count(args, "stallDeadlineMs"))
+        job = client.yield_.delegate(params)
         self._observers[observer] = self._reporters.create_task(self._following(observer, job))
         return None
 

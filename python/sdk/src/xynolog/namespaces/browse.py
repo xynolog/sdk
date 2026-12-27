@@ -17,15 +17,21 @@ from xynolog.cache import Cache
 from xynolog.cached import Cached, Keyed, Source, itself, shown
 from xynolog.channels import BROWSE_CLICK, BROWSE_RESOURCE_OPEN, BROWSE_RESOURCE_VIEWED
 from xynolog.errors import TransportError, XynologError
-from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId
+from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId, UserId
 from xynolog.model import stated
 from xynolog.namespaces.links import Links
 from xynolog.namespaces.live import LIMITS_HOLDERS, ConversationsAsked, Live
-from xynolog.operations import BROWSE_ANNOTATION_HISTORY_REQUESTED, BROWSE_DIRECTORY_REQUESTED, BROWSE_KB_REQUESTED
+from xynolog.operations import (
+    BROWSE_ANNOTATION_HISTORY_REQUESTED,
+    BROWSE_DIRECTORY_REQUESTED,
+    BROWSE_KB_REQUESTED,
+    BROWSE_PROFILES_REQUESTED,
+)
 from xynolog.resources import decode_representation
 from xynolog.stored import WHOLE_KEY
 from xynolog.transport import ContentTransport, ResourceHold
 from xynolog.types import (
+    Agent,
     AnchoredTextAbsent,
     AnchoredTextAnswer,
     AnchorRect,
@@ -38,6 +44,7 @@ from xynolog.types import (
     BrowseDirectoryRequestSort,
     BrowseDirectoryResultResponse,
     BrowseKbRequest,
+    BrowseProfilesRequest,
     BrowseResourceOpenEvent,
     BrowseResourcesRequest,
     BrowseResourceViewedEvent,
@@ -67,9 +74,7 @@ __all__ = ["BrowseNamespace"]
 def _joined(engines: list[EngineEntry], reported: list[EngineLimits]) -> EnginesWithLimits:
     """The engines with each reported engine's limits on its entries."""
     by_engine = {each.engine: each.limits for each in reversed(reported)}
-    return EnginesWithLimits(
-        [stated(EngineWithLimits(engine=entry.engine, jobs=entry.jobs, limits=by_engine.get(entry.engine))) for entry in engines]
-    )
+    return EnginesWithLimits([stated(EngineWithLimits(engine=entry.engine, limits=by_engine.get(entry.engine))) for entry in engines])
 
 
 def _listed(answer: GetAnnotationsResponse) -> list[Annotation]:
@@ -353,6 +358,14 @@ class BrowseNamespace:
             path=BROWSE_FILES_DIR_PATH if dir_path is None else dir_path, sort=BROWSE_FILES_SORT if sort is None else sort
         )
         return (await self._links.request(BROWSE_DIRECTORY_REQUESTED, request)).response
+
+    async def profiles(self, dids: Sequence[UserId] | None = None) -> list[Agent]:
+        """Everybody the knowledge base knows by name, or those of `dids`.
+
+        It is whom a job can be asked of, and who somebody is that a job or an event names.
+        """
+        request = BrowseProfilesRequest(dids=None if dids is None else list(dids))
+        return (await self._links.request(BROWSE_PROFILES_REQUESTED, request)).response.profiles
 
     async def kb(self) -> KbDescription:
         """What the knowledge base says of itself: its name and domain, and its working tree's branch.

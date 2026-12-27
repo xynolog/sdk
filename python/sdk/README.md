@@ -52,7 +52,7 @@ client comes to be signed in.
 from xynolog.client import XynologClient
 from xynolog.identifiers import ResourceId
 from xynolog.transport import Transport, byte_source_of
-from xynolog.types import GenerationJobParams, LinkingJobParams, PutBinaryRequest, YieldJobDone
+from xynolog.types import GenerationJobParams, LinkingJobParams, PutBinaryRequest, ResourceMade
 
 
 async def summarize(client: XynologClient[Transport], paper: bytes) -> ResourceId | None:
@@ -83,9 +83,8 @@ async def summarize(client: XynologClient[Transport], paper: bytes) -> ResourceI
             task="summary",
         )
     )
-    # A job that generates reports the resource it made. One that could not read what it was given declines, and makes nothing.
-    made = done.result
-    return made.resource_id if isinstance(made, YieldJobDone) else None
+    # The job says what was made for it, by the record: here, a resource. A job that was declined made nothing.
+    return done.made.resource_id if isinstance(done.made, ResourceMade) else None
 ```
 
 Both resources, and every annotation the model made, are in the knowledge base
@@ -289,7 +288,7 @@ from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, ResourceId
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Transport
-from xynolog.types import HighlightingJobParams, JobEventComplete, JobEventCreated, JobEventFailed, JobEventProgress, JobEventRefused
+from xynolog.types import HighlightingJobParams, JobCancelled, JobComplete, JobFailed, JobPending, JobProgress, JobRunning
 from xynolog.watched import Variable
 
 
@@ -298,18 +297,18 @@ async def annotate(client: XynologClient[Transport], resource: ResourceId, annot
     text = await client.browse.resource_content(resource)  # asked once, answered once
     print(described.name, len(text))
 
-    async for event in client.mark.delegate(resource, HighlightingJobParams(motivation="highlighting")):  # a job, followed
-        match event:
-            case JobEventCreated(data=created):
-                print("to cancel it:", created.job_id)  # what client.job.cancel names
-            case JobEventProgress(data=progress):
-                print(progress.percentage)
-            case JobEventFailed(data=setback):
-                print("trying again after:", setback.error)
-            case JobEventRefused(data=refused):
-                print("a frame refused on", refused.channel)  # some job's, maybe this one's
-            case JobEventComplete(data=done):
-                print(done.result)
+    async for job in client.mark.delegate(resource, HighlightingJobParams(motivation="highlighting")):  # a job, followed
+        match job:
+            case JobPending():
+                print("waiting:", job.metadata.id)  # what client.job.cancel names
+            case JobRunning(progress=JobProgress(percentage=percentage)):
+                print("under way:", percentage)
+            case JobRunning():
+                print("taken by", job.holder)  # who has said nothing of it yet
+            case JobComplete():
+                print("made:", job.made)  # what the record has of it
+            case JobFailed() | JobCancelled():
+                print("ended:", job.status)  # and then a JobError is raised
 
     reached = await client.beckon.attention(resource, annotation)  # a drive: how many the gateway reached
     client.browse.click(annotation)  # a signal: this viewer's own, never sent
@@ -330,10 +329,10 @@ Every method returns one of nine shapes, and the table says which:
 |---|---|---|
 | asked once, answered once | `async def` | a failure is raised |
 | a long-running operation | `Running[T]` | awaited for its final value, or read with `async for` for every report and then the final value; one or the other, once |
-| a job another party does | `Delegation[C]` | awaited for the job's completion, or read with `async for` for every event of the job, its completion's the last; one or the other, once |
+| a job another party does | `Delegation` | awaited for the job once it is complete, or read with `async for` for the job at each change, the complete one last; one or the other, once |
 | an upload | `Upload[T]` | awaited for what the knowledge base answered it with, read for its progress |
 | a query | `Cached[T]` | building it sends nothing; `await query.fresh()` reads it once, and held with `async with` it is watched |
-| a worker's claims | `Claims` | read with `async for`: each job the worker comes to hold, or a claim it was refused; a held job says its own lifecycle and commits its own annotations, and `complete`, `fail` and `cancel` each settle it once |
+| a worker's claims | `Claims` | read with `async for`: each job the worker comes to hold, or what it was refused; a held job says how it goes and commits its own annotations, and `complete`, `fail` and `release` each end it, once |
 | a signal | `def`, returning nothing | published on the client's own bus, or sent and not awaited |
 | a drive | `async def` giving `int \| None` | how many participants the gateway reached, or nothing when it kept no count |
 | a channel's events | `Typed[P]` | `async for`, each a `Heard[P]`: the event, its payload decoded, or a `FrameRefusal` in place of one refused |
@@ -344,23 +343,28 @@ Every method returns one of nine shapes, and the table says which:
   `AssessingJobParams`, `LinkingJobParams`, `TaggingJobParams`), and
   `GenerationJobParams` for a `yield` job, or `AnchoredTextJobParams` for one
   that reads a file for its text (`yield_.delegate_anchored_text`). Each takes
-  what its job takes and nothing else. Awaited, the job gives its completion, which is its verb's:
-  a `MarkJobCompleteCommand`, whose `result` is the job's counts
-  (`MarkJobDone`) or a decline (`JobDeclined`), or a
-  `YieldJobCompleteCommand`, whose `result` is the resource the job made
-  (`YieldJobDone`), what became of the text it read (`AnchoredTextJobDone`), or
-  a decline. A type checker holds what reads a
-  `mark` job's result to those two, and never offers it a generation's. Read,
-  the job reports its progress and ends with that same completion. The
-  dispatcher announces each change of a job, so a completion whose own frame
-  the stream did not carry is still heard, and the job's status is asked for
-  only when something may have been missed: the stream opened again after a
-  drop, a frame was refused, or the queue let go of the job. It ends as a
-  `JobError` when the job failed for good (its `failure_class` says which kind
-  of failure, where the failure has one), was cancelled, or (a generation) ran
-  and said nothing for longer than its length allows, the time it waited for a
-  worker not counted; and as a `TransportError` when what completed is not a
-  job of the verb that was delegated.
+  what its job takes and nothing else. The job is asked of anybody, or of
+  somebody by name with `asked_of`, a DID that `client.browse.profiles()` gives:
+  a person can do a job, as a program can.
+- **What a delegation gives is the job**, as the queue has it. Awaited, it is
+  the `JobComplete`: its `made` is what was made for it, by the record (how many
+  annotations, or the resource, or the text), and its `result` is what whoever
+  did it said of the work, or a `JobDeclined`. Read, it is a `Job` at each
+  change of it: as it was asked for first, which gives the id that
+  `client.job.cancel` takes; then who holds it and how far they are; and the
+  complete one last. A job whose attempt failed and that waits again is a
+  `JobPending` with its `last_attempt`. The dispatcher announces each change,
+  and the job's status is asked for only when something may have been missed:
+  the stream opened again after a drop, an announcement was refused, or the
+  queue let go of the job. A delegation ends as a `JobError` when the job failed
+  for good (its `failure_class` says which kind of failure, where the failure
+  has one) or was cancelled, and the job as it ended is given before that. It
+  gives up on no job by itself, however long nobody takes it: whoever has it may
+  need days. To stop waiting, cancel the task that waits. The job goes on.
+- **A job need not be followed.** `client.job.create(job, asked_of)` asks for
+  one and answers with it, `client.job.list` gives those the queue has, and
+  `client.job.announce()` each change of any. `job_description(job)`, of
+  `xynolog.job_description`, is what a job asks for, whoever asked for it.
 - **`client.bus`** is the client's own bus: every frame its transport
   delivered, and every signal its own parts gave each other.
   **`client.wire`** is the bus over the transport, typed by channel.
@@ -534,10 +538,10 @@ session it was built from. `dispose()` ends a unit, and so does leaving
 
 | Unit | holds | hears, or is told |
 |---|---|---|
-| `MarkStateUnit` (one resource) | the annotation being composed; the motivation, id and progress of the delegated job running, the motivation that progress is of, and why the last job ended without completing | `client.mark.request`, `submit`, which name its resource; `request_delegate`, `cancel_pending`, `dismiss_progress` |
+| `MarkStateUnit` (one resource) | the annotation being composed; the motivation being delegated, the job it asked for as it stands, and why that ended without completing | `client.mark.request`, `submit`, which name its resource; `request_delegate`, `cancel_pending`, `dismiss_job` |
 | `GatherStateUnit` (one resource) | an annotation's context, and a resource's, each with its loading and its failure | `gather_annotation`, `gather_resource` |
 | `MatchStateUnit` | nothing: it answers on the bus, under the asker's correlation id | `client.match.request_search` |
-| `YieldStateUnit` | whether a generation runs, its job's id, its progress, what it produced, and why it ended without a result | `generate`, `dismiss_progress` |
+| `YieldStateUnit` | whether a generation runs, its job as it stands, and why it ended without completing | `generate`, `dismiss_job` |
 | `JobsStateUnit` (a knowledge base, or one of its resources) | the jobs, whoever asked for them, the open ones and each that ended, for as long as the queue keeps it; whether they have been listed yet; and why the last listing failed | the dispatcher's word of each job, once it has listed them |
 | `BeckonStateUnit` (one resource) | the annotation hovered | `client.beckon.hover`; an annotation opened, here or by another participant; `focus` |
 | `HoverDwell` | nothing: it says an annotation is hovered once the pointer has rested on it for a delay, and none the moment the pointer leaves | `enter`, `leave` |
@@ -566,22 +570,30 @@ package's tests run. The ideas behind them are in [State Units][state-units].
 ## A worker
 
 A worker claims jobs from a knowledge base's queue, does each one, and says
-what became of it. `client.job.claim` is its side of the queue. It is given
-what the worker accepts, each a `JobFilter`: the `mark` jobs of one
-motivation, or the `yield` jobs. What it returns hands out the jobs the worker
-comes to hold, one at a time, and a held job says its own lifecycle.
+what became of it. A program makes a `Worker` for each of its loops when it
+starts. A `Worker` is what it accepts, each a `JobFilter`: the `mark` jobs of
+one motivation, or the `yield` jobs of one kind. It has the engine it does them
+with, where it has one, and that engine's limits once they are known.
+`client.job.claim(worker)` is its side of the queue. What it returns hands out
+the jobs the worker comes to hold, one at a time, and a held job says how it
+goes and how it ends.
+
+A `Worker` outlives the client it was given to. The job in hand is the
+worker's, so a program that makes a new client, as after a new sign-in, gives
+it the same `Worker`: an end that was not answered is said again before the
+worker claims.
 
 ```python
 from xynolog.annotations import QuotedText, annotation_of_span, reconcile
-from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, HeldMarkJob, HeldYieldJob
+from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, HeldMarkJob, HeldYieldJob, Worker
 from xynolog.client import XynologClient
 from xynolog.http import AgentToken, HttpTransport, KeyCredential, ServiceToken, private_key_from_pem
 from xynolog.identifiers import AnnotationId
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
     Annotation,
-    ClaimOptions,
     ClaimRefusal,
+    Engine,
     Instrument,
     JobFailure,
     JobProgress,
@@ -590,9 +602,9 @@ from xynolog.types import (
     MarkJobFilterParams,
 )
 
-PROVIDER, MODEL = "ollama", "gemma3:4b"
 # What the work is done with: your model, and who provides it.
-INSTRUMENT = [Instrument(name=MODEL, provider=PROVIDER)]
+ENGINE = Engine(provider="ollama", model="gemma3:4b")
+INSTRUMENT = [Instrument(name=ENGINE.model, provider=ENGINE.provider)]
 
 
 async def passages(text: str) -> list[QuotedText]:
@@ -614,7 +626,7 @@ async def highlight(client: XynologClient[HttpTransport], job: HeldMarkJob) -> M
             # An annotation's id is worked out from what it is, so a passage quoted twice is one annotation.
             highlights[built.id] = built
     await job.commit(job.resource_id, list(highlights.values()), INSTRUMENT)
-    return MarkJobDone(found=len(quoted), persisted=len(highlights))
+    return MarkJobDone(found=len(quoted))
 
 
 async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
@@ -622,7 +634,9 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
     service = ServiceToken(
         KeyCredential(issuer=issuer, client_id=client_id, private_key=private_key_from_pem(key)), timing=TransportTiming()
     )
-    options = ClaimOptions(accepts=[MarkJobFilter(job_type="mark", params=MarkJobFilterParams(motivation="highlighting"))])
+    # What it takes, the `mark` jobs of one motivation, and the engine it does them with. A program makes each of its workers
+    # once, when it starts, and gives it to whatever client it has.
+    highlighter = Worker([MarkJobFilter(job_type="mark", params=MarkJobFilterParams(motivation="highlighting"))], ENGINE)
     async with (
         AgentToken(gateway, service=service, timing=TransportTiming()) as agent,
         # Its stream names what claiming and committing read. This worker awaits nothing else, so it names nothing else.
@@ -636,22 +650,20 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
         XynologClient(transport, transport.content, transport, timing=ClientTiming()) as client,
     ):
         print(f"working as {agent.did}")
-        # Leaving this block stops the worker: a job it still holds is failed first, and the queue retries it.
-        async with client.job.claim(options) as claims:
-            # Each job the worker comes to hold, one at a time. The next is claimed when this one settles.
+        # Leaving this block stops the worker. It lets go of a job it still holds, which waits for somebody again.
+        async with client.job.claim(highlighter) as claims:
+            # Each job the worker comes to hold, one at a time. The next is claimed once the queue has this one's end.
             async for handed in claims:
                 match handed:
-                    case ClaimRefusal(code="bus.unauthorized"):
-                        # This credential can never claim. Stop, so that whoever runs the worker sees it.
-                        raise PermissionError(handed.message)
                     case ClaimRefusal():
-                        print(f"claim refused: {handed.message}")
+                        # The queue refused, or did not answer. The worker goes on.
+                        print(f"refused: {handed.message}")
                     case HeldYieldJob():
+                        # No work was done, so there is nothing it was done with.
                         await handed.fail("this worker runs no yield job", JobFailure(failure_class="deterministic"))
                     case HeldMarkJob():
-                        # A job left unsettled at the end of this block is failed.
+                        # A job whose end was not said by the end of this block is failed.
                         async with handed as job:
-                            await job.start(INSTRUMENT)
                             try:
                                 result = await highlight(client, job)
                             except Exception as error:
@@ -662,97 +674,122 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
 
 - **A worker is an agent.** Its process signs in at its issuer as its account,
   and the gateway names it by that account: the agent its work is attributed
-  to. The account needs the role `xynolog-worker` at the issuer, without which
-  every claim is refused as `bus.unauthorized`.
+  to. Any account the knowledge base lets in may claim: the queue asks who a
+  worker is, and for no role.
 - **Its issuer says what it is called**, as it does of a person: the `name`
   claim of its token, by which readers name the agent.
 - **Its stream names `JOB_CLAIM_CHANNELS`**, and the reply channels of
   whatever else it awaits. The announcements that wake an idle worker reach
-  only a stream that names them, so a client whose stream does not is refused
-  at its first claim, as `bus.unsubscribed`.
+  only a stream that names them, so reading the claims of a client whose stream
+  does not raises, as `bus.unsubscribed`.
+- **It says who works here first.** Before any of its workers claims, a client
+  tells the queue which workers its program runs: each by the id it was made
+  with, what it accepts, and its engine and limits. It says so again when its
+  stream opens again, when a worker is given to it or stopped, and when
+  `worker.set_limits(limits)` states a limit. The answer is what those workers
+  hold. A job a killed run of the program left is ended then, as a failure that
+  may be tried again. The list is the account's, and takes the place of the one
+  before it, so all the workers of an account are in one program.
 - **It builds what it commits** with `reconcile` and `annotation_of_span`:
   [Building annotations](#building-annotations) says what each does.
-- **It says what it did a job with**, as the `instrument` of `start`, of each
-  `commit`, and of `complete` or `fail`: here its model, and who provides it. A
+- **It says what it did a job with**, as the `instrument` of each `commit`, and
+  of `complete`, `fail` or `release`: here its model, and who provides it. A
   `yield` job's worker gives one to the upload of what the job made as well.
   Each message says what its own call was given, and the job keeps none for the
-  next. A failure the SDK sends of itself, as when the worker stops while it
-  holds a job, says none. Who did the work is never sent: the knowledge base
-  names the worker, from the account it signed in as.
+  next. An end the SDK says of itself, as when the worker stops while it holds a
+  job, says none. Who did the work is never sent: the knowledge base names the
+  worker, from the account it signed in as.
 - **A held job commits for itself**:
   `await job.commit(resource_id, annotations, instrument)` sends the batch as
-  `mark:commit`, citing the job, and returns once the record says it has it.
-  When no answer comes, or one that cannot be read, it sends the same batch
-  again, for up to two minutes: an annotation is recorded once, by its `id`. A
-  commit the record refuses fails at once. One that fails for want of an answer
-  raises the failure of its last sending, and the record may hold the batch all
-  the same. One still waiting when the job is settled, or when the worker
-  stops, fails as `bus.closed`. To abandon one, cancel the task that awaits it.
-  A batch of no annotations sends nothing. A worker that commits names
-  `JOB_COMMIT_CHANNELS` in its stream as well.
-- **It claims when it is idle**: when its stream opens, each time a job
-  settles, when a job it accepts is announced, and when its stream opens
-  again. A claim answered with nothing pending is no refusal, and the worker
-  waits. A `ClaimRefusal` is a claim the dispatcher refused or did not
-  answer. A job whose params are not its job type's, `MarkJobParams` or
+  `mark:commit`, citing the job and the attempt, and returns once the record
+  says it has it. When no answer comes, or one that cannot be read, it sends the
+  same batch again, for up to two minutes: an annotation is recorded once, by
+  its `id`. A commit the record refuses fails at once. One that fails for want
+  of an answer raises the failure of its last sending, and the record may hold
+  the batch all the same. One still waiting when the attempt is ended, or when
+  the worker stops, fails as `bus.closed`. To abandon one, cancel the task that
+  awaits it. A batch of no annotations sends nothing. A worker that commits
+  names `JOB_COMMIT_CHANNELS` in its stream as well.
+- **It claims when it is idle**: once the queue has the list of its client's
+  workers, each time the end of a job is answered, and when a job it accepts is
+  announced as waiting. A claim answered with nothing pending is no refusal, and
+  the worker waits. A `ClaimRefusal` is what the queue refused or did not
+  answer, a claim or the list, and the worker goes on: it asks again when that
+  can help. A job whose params are not its job type's, `MarkJobParams` or
   `YieldJobParams`, is no refusal either: it is failed at once as
   deterministic, its first fault the error, handed to nobody, and the worker
   claims again. While nobody reads the claims, a job claimed waits for the next
   read, and of the refusals the latest `ERRORS_KEPT_FOR_FIRST_READER_COUNT`
   wait before it, in order, the oldest dropped beyond them. A held job's
-  `accepted` says whether its claim accepts it: the dispatcher hands out no
+  `accepted` says whether its worker accepts it: the dispatcher hands out no
   other, so one it does not is a job the two disagree about.
 - **A held job describes its params**: `job.description` is what it was
   given to do, as its verb's schema read it and without what the dispatcher
   adds: a `MarkJobParams` on a `HeldMarkJob`, and on a `HeldYieldJob` a
   `GenerationJobParams` or an `AnchoredTextJobParams`, told apart by what it
   `yields`. Read the params there, not from `job.params`.
-- **A held job settles once**: `complete`, with what its verb reports,
-  `fail`, or `cancel`. Each says the outcome and lets the job go, and a
-  second is refused. `start` comes first, and `progress` and `checkpoint` as
-  often as there is something to say.
-- **A job is never left.** `async with job` fails a job its block left
-  unsettled, and leaving the claims' block stops the worker, which fails the
-  job it still holds. The queue then runs it again at once, where a job whose
-  worker was killed waits for the dispatcher's sweep.
-- **`fail` says whether the queue will run the job again**, from the budget
-  on the record the worker claimed and the failure's class:
-  `JobFailure(failure_class="deterministic")` is a failure no second attempt
-  can change, and `JobFailure(failure_class="withheld")` an answer the
-  model's provider withheld. The queue retries neither.
-- **A cancellation is signalled.** `job.cancelled` becomes true when a
-  cancellation names the held job: the work stops where it can, and says
-  `await job.cancel()`.
+- **A held job ends once**: `complete`, with what its verb reports, `fail`, or
+  `release`, which gives the job back with the units it reached: it waits for
+  somebody again, and no try is spent. A second end is refused. `progress` and
+  `checkpoint` are said as often as there is something to say.
+- **An end is said until it is answered.** The call returns a `JobReply`:
+  `accepted`, whether the attempt ended as was said, and the `job` as it stands.
+  `accepted` is false when the job was no longer this worker's to end. An end
+  the queue refuses for what it says, such as a result that is not the job's, is
+  said once more as a failure, and the call raises that refusal.
+- **A job is never left.** `async with job` fails a job its block gave no end,
+  and leaving the claims' block stops the worker, which gives back the job it
+  still holds. An end that is being said when the worker stops is waited for. A
+  job that neither was ended nor is held with `async with` stays its worker's
+  until the worker stops.
+- **`fail` says what went wrong, and the queue decides what follows.** It takes
+  the error, and as a `JobFailure` the failure's class where it is known, and
+  the units finished. `failure_class="deterministic"` is a failure no second
+  attempt can change, and `"withheld"` an answer the model's provider withheld.
+  The queue tries neither again. The `job` of the answer shows which it was: it
+  waits again, or it has failed.
+- **A stop is signalled.** `job.cancelled` becomes true when somebody asks for
+  the held job to stop, and when the attempt is over at the queue. The work
+  stops where it can, and says `await job.release()`: the job is cancelled then,
+  where that was asked. Work that is done already is completed.
 - **Each job has a trace of its own**, and a worker's author writes nothing
   for it. A claim is made in no trace, whatever span the job before it was
-  settled in, and `async with job` runs its block in the trace the job's
+  ended in, and `async with job` runs its block in the trace the job's
   reply arrived in, which is its claim's: a span a worker that exports
   telemetry starts in the block continues that trace. `job.trace` is the
   same trace as a value, a `TraceCarrier` (`traceparent`, and `tracestate`
   when there is one): for what is done for the job where its block does not
   reach, such as another task, which enters it with
   `with xynolog.telemetry.continuing(job.trace):`. Every message the job
-  sends, its lifecycle and each sending of its commits, is in its trace
+  sends, each sending of its commits among them, is in its trace
   wherever it is sent from: in the span current there when that span is of the
   job's trace, so a worker's spans for the job nest, and continuing the job's
   trace when a span of another trace is current, or none.
   A job whose reply arrived in no trace has one all the same, begun for it
   alone as its reply is read, and every message the SDK sends for it on its
-  own, a failure for params that are not its job type's or a stop's, is sent
-  in the job's trace. That trace is the one the reply's arrival began: its
+  own, how it ends when its params are not its job type's or when the worker
+  stops, and the question how it stands, is sent in the job's trace. That trace is the one the reply's arrival began: its
   `bus.recv:job:claimed` span, of no parent, begun through the tracer the
   process installed, so that tracer's sampler says whether it is sampled.
   With none installed, its ids come from a cryptographic random source and
   it is unsampled (`-00`).
 - **`claims.vitals()`** is what the worker can say of itself: when it last
-  heard an announcement, claimed, was active and settled, the job it holds,
-  and how many it has completed, as a `WorkerVitals`: an engine's
+  heard of a job that waits, was last given one, was active and ended one, the
+  job it holds, and how many it has completed, as a `WorkerVitals`: an engine's
   `WorkerEngineHealth` less the engine and its jobs.
-  **`claims.stalled()`** tells of each held
-  job that has shown no activity for fifteen minutes. Its first reader is
+  **`claims.stalled()`** tells of each held job that has shown no activity for
+  fifteen minutes: no progress, no checkpoint and no commit. Its first reader is
   given the latest `ERRORS_KEPT_FOR_FIRST_READER_COUNT` found before it came,
   in order; it ends when the claims are closed, once a job still held has
-  been failed, and what is still kept then is dropped.
+  been given back, and what is still kept then is dropped.
+
+A person can hold a job too, or a program that takes one by hand.
+`client.job.take(job, instrument)` takes a job that waits, and `complete` and
+`release` of `client.job` end it. Somebody who comes too late is answered, and
+nothing is raised: `accepted` is false, and the `job` beside it says who has it.
+What they make for the job names it: a `MarkAnnotationRequest` and an upload each
+have a `job_id` and an `attempt`, the `id` in the job's `metadata` and its
+`attempt`.
 
 What a worker promises the dispatcher is [the worker contract][worker-contract],
 and [its conformance suite][worker-conformance] holds this package to it.
@@ -1312,7 +1349,7 @@ first eight characters of the correlation id and of the trace's id, and the
 payload as JSON:
 
 ```
-[bus EMIT] job:claim cid=a89a670a {"accepts":[{"jobType":"yield","params":{"yields":"resource"}}]}
+[bus EMIT] job:claim cid=a89a670a {"worker":"9b2f6c1e-5d3a-4f0b-8a57-2c1e7d94b6f3"}
 [bus RECV] job:claim-failed cid=a89a670a {"code":"none-pending","message":"No pending job matches"}
 ```
 
@@ -1327,18 +1364,18 @@ resource is cloned by, `password`, `apiKey` and the rest of the
 | Module | What it holds |
 |---|---|
 | `xynolog.client` | `XynologClient`, and the timing it keeps to |
-| `xynolog.namespaces` | The methods of each namespace; and in `xynolog.namespaces.follow`, `Delegation[C]`, what a delegated job returns |
+| `xynolog.namespaces` | The methods of each namespace; and in `xynolog.namespaces.follow`, `Delegation`, what a delegated job returns |
 | `xynolog.running`, `xynolog.cached` | `Running[T]` and `Cached[T]`: what long-running operations and queries return |
 | `xynolog.annotations` | The readers of an annotation: the resource it is on and the one it links to, the text it quotes, its entity types, its tag, and what kind it is, whatever shape its target, its selector and its body take. And the builders of one: `reconcile`, `annotation_of_span` and `annotation_of_resource`, with `QuotedText`, `TextSpan`, `ReconciledSpan` and `SpanRefusedError` |
 | `xynolog.knowledge_graph_views` | The views of a knowledge graph's main resource (`derive_views`): what it is connected to, what cites it and the entity types the other annotations on it carry, as the generated `KnowledgeGraphViews`, with `GraphConnection` and `GraphCiter` |
-| `xynolog.claims`, `xynolog.job_filter` | `Claims`, what `job.claim` returns, with the jobs a worker holds, the channels its stream names and the retry rule; and whether a job matches a filter |
+| `xynolog.claims`, `xynolog.job_filter`, `xynolog.job_description` | A worker's side of the queue: the `Worker`, the `Claims` that `job.claim` returns, the jobs it holds, and the channels its stream names; whether a job matches a filter; and what a job asks for, read from the job |
 | `xynolog.cache`, `xynolog.refresh`, `xynolog.resume` | The cache queries answer from, which queries each event asks again, and where a stream resumes after a restart |
 | `xynolog.storage` | Where a client keeps what must outlive it: `SessionStorage`, and `MemoryStorage` |
 | `xynolog.session` | `XynologSession`, and `MemorySignIn` |
 | `xynolog.http` | `HttpTransport`, and signing in: `ServiceToken`, `AgentToken`, `sign_in_device`, `session_from_kept`, `sign_out`; a gateway's origin from its endpoint, `gateway_url`. And in `xynolog.http.oauth`, the redirect sign-in (`begin_authorization`, `complete_authorization`, and `stored_session_of`, what is kept of one); in `xynolog.http.session`, a registry's sessions and sign-in over HTTP (`HttpSessionFactory`, `begin_sign_in`, `complete_sign_in`, `describe_connection`); in `xynolog.http.discovery`, a launcher's document over HTTP; in `xynolog.http.gateway_http`, the gateway's routes, the media types each sends and answers with, and the headers they name; in `xynolog.http.archivist_http`, the Archivist's routes |
 | `xynolog.registry`, `xynolog.stored`, `xynolog.storage_keys` | A registry of knowledge bases, `XynologBrowser`: the ones registered, the active one's session, what is open in each; what it keeps in its storage, and the keys it keeps each under |
 | `xynolog.sign_in_store` | The sign-ins `xynolog login` keeps, and where each system keeps them |
-| `xynolog.identifiers`, `xynolog.types` | The kinds of id, and every request, response and event: a delegated job's (`JobEvent`) and a query's states (`CacheState`) among them |
+| `xynolog.identifiers`, `xynolog.types` | The kinds of id, and every request, response and event: a job as the queue has it (`Job`) and a query's states (`CacheState`) among them |
 | `xynolog.required` | What each schema requires of a value, read as every SDK reads it: a value's first fault (`fault_of`), the value as read and decoded (`as_read`, `read_as`, and `reader_of` for what reads many), and the sizes and bounds a member's schema states (`bounds_of`) |
 | `xynolog.channels`, `xynolog.operations` | The bus's channels and its operations, each a constant that carries its payload's type |
 | `xynolog.control`, `xynolog.control_methods` | The launcher's control API: what a method and a notification are, and each one it has, with the models it is asked with and answers, as `control/methods.json` states them; `CONTROL_API_VERSION`, which every request states. Why one failed is `xynolog.error_codes.ControlErrorCode` |

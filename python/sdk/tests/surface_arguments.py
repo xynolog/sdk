@@ -13,12 +13,14 @@ from pydantic.alias_generators import to_snake
 
 from xynolog.bus import Typed
 from xynolog.cached import Cached
+from xynolog.claims import Worker
 from xynolog.client import XynologClient
 from xynolog.model import WireModel, written
 from xynolog.testing import FaultyTransport
 from xynolog.transport import byte_source_of
 from xynolog.types import (
     FrameRefusal,
+    JobWorker,
     PutAnchoredTextRequest,
     PutBinaryRequest,
     PutGivenTextRequest,
@@ -84,6 +86,12 @@ def member[T](args: Args, parameter: str, name: str, reads: Reads[T]) -> T | Non
     stated = args.get(parameter, {})
     assert isinstance(stated, dict), f"{parameter} is not an object"
     return reads.validate_python(stated[name]) if name in stated else None
+
+
+def worker(args: Args, name: str, reads: Reads[JobWorker]) -> Worker:
+    """A program's worker, made from what the case states of the one named `name`: its client lists it by an id of its own making."""
+    stated = given(args, name, reads)
+    return Worker(stated.accepts, stated.engine, stated.limits)
 
 
 def fresh[T](query: Cached[T]) -> Awaitable[T]:

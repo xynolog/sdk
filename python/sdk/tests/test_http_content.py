@@ -40,6 +40,7 @@ from xynolog.types import (
     GivenTextKind,
     GivenTextUpload,
     Instrument,
+    JobAttempt,
     MessageUpload,
     ProducedBytes,
     PutAnchoredTextRequest,
@@ -106,6 +107,7 @@ def an_anchored_text_of_every_member() -> PutAnchoredTextRequest:
         content_checksum="9f86",
         replaces="ef0e",
         job_id=JobId("job-1"),
+        attempt=JobAttempt(2),
         language="es",
         instrument=[Instrument(name="a reader", version="5.5")],
     )
@@ -144,6 +146,7 @@ def an_upload_of_every_member() -> PutBinaryRequest:
             Instrument(name="notes-app", version="3.1"),
         ],
         job_id=JobId("job-1"),
+        attempt=JobAttempt(2),
         is_draft=True,
         clone_token="a clone token",
         archive_original=False,
@@ -223,6 +226,7 @@ def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name
             '{"name":"notes-app","version":"3.1"}]'
         ),
         "jobId": "job-1",
+        "attempt": "2",
         "isDraft": "true",
         "cloneToken": "a clone token",
         "archiveOriginal": "false",
@@ -255,7 +259,14 @@ def test_an_anchored_text_is_sent_to_its_resource_with_what_was_stated_of_it() -
     every = {"format": "application/vnd.xynolog.anchored-text+json", "rel": "anchored-text", "contentChecksum": "9f86"}
     assert told == [
         every,
-        {**every, "replaces": "ef0e", "jobId": "job-1", "language": "es", "instrument": '[{"name":"a reader","version":"5.5"}]'},
+        {
+            **every,
+            "replaces": "ef0e",
+            "jobId": "job-1",
+            "attempt": "2",
+            "language": "es",
+            "instrument": '[{"name":"a reader","version":"5.5"}]',
+        },
     ]
     assert [one.representation.content_checksum for one in added] == ["9f86", "9f86"]
 
