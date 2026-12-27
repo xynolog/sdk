@@ -94,13 +94,13 @@ Pass the credential session, Eio switch, clock, and gateway HTTP adapter to `Cli
 
 The client's eight verb namespaces are `Client.Yield`, `Client.Mark`, `Client.Bind` and `Client.Frame` for writes, `Client.Browse`, `Client.Match` and `Client.Gather` for reads, and `Client.Beckon` for attention. `Client.Job`, `Client.Conversation`, `Client.Auth` and `Client.System` hold the rest of the [client surface](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml). Each namespace is the module type of `Namespace_types`, generated from that surface: a method takes the client and then its parameters, an id as its `Identifiers` type and a record as its `Records` type, and gives what the surface says it returns in `(_, Request_failure.t) result`.
 
-The calls of `Client.Frame`, `Client.Mark`, `Client.Bind` and `Client.Conversation` that record something, and `Client.Yield.turn`, take an `?instrument`: what it was done with, such as a model, a text extractor, an application or a pen, each a `Records.Instrument.t` with a `name`, and maybe a `provider`, a `version` and `settings`. An upload states one for each of its files, in that file's own request, an anchored text in its own, and `Client.Yield.create_from_token` one in its options: there each is a model, which `Records.Instrument.to_model` makes. It is your own word, which the knowledge base records beside who acted, and never checks. Each call says its own, and none is kept for the next. Who acted is never sent: the knowledge base names them, a person or software alike, from the account that made the call.
+The calls of `Client.Frame`, `Client.Mark`, `Client.Bind` and `Client.Conversation` that record something, `Client.Yield.turn`, and those of `Client.Job` that take, end or stop a job, take an `?instrument`: what it was done with, such as a model, a text extractor, an application or a pen, each a `Records.Instrument.t` with a `name`, and maybe a `provider`, a `version` and `settings`. An upload states one for each of its files, in that file's own request, an anchored text in its own, and `Client.Yield.create_from_token` one in its options: there each is a model, which `Records.Instrument.to_model` makes. It is your own word, which the knowledge base records beside who acted, and never checks. Each call says its own, and none is kept for the next. Who acted is never sent: the knowledge base names them, a person or software alike, from the account that made the call.
 
 ## A PDF's text
 
 A PDF is annotated through its anchored text, its text with the place of each word, which is kept as one of the PDF's files. `Client.Browse.resource_anchored_text` finds that file, reads it and unpacks it. The words are found in its `text`, and `Annotations.text_under` gives the ones under a rectangle a person drew.
 
-An anchored text may not be there yet, and reading it never waits for one. The `Records.Anchored_text_answer.t` is an `ExtractedText`, an `ExtractionDeclined`, which says why there is no text to read, or an `AnchoredTextAbsent` when nobody has added one. `Client.Yield.delegate_anchored_text` asks a worker to read the file, and its follower says when the text is there. A program that has read a file itself adds its text with `Client.Yield.anchored_text`, an upload too: a `Records.Put_anchored_text_request.t` says which bytes it was read from, its `content_checksum`, and, where those have a text already, which one it `replaces`. A resource whose bytes are its text, such as a Markdown file, has no anchored text and needs none.
+An anchored text may not be there yet, and reading it never waits for one. The `Records.Anchored_text_answer.t` is an `ExtractedText`, an `ExtractionDeclined`, which says why there is no text to read, or an `AnchoredTextAbsent` when nobody has added one. `Client.Yield.delegate_anchored_text` asks for the file to be read, and its follower says when the text is there. A program that has read a file itself adds its text with `Client.Yield.anchored_text`, an upload too: a `Records.Put_anchored_text_request.t` says which bytes it was read from, its `content_checksum`, and, where those have a text already, which one it `replaces`. A resource whose bytes are its text, such as a Markdown file, has no anchored text and needs none.
 
 A program that holds a description or a file already takes the two steps of that read itself. `Resources.anchored_text_checksum` says which of a `Records.Resource_descriptor.t`'s files is the text of what it now shows, or why there is none, and `Resources.unpack_anchored_text` gives what such a file holds.
 
@@ -120,23 +120,55 @@ For a durable cache, pass a `Storage_persister.persistence` to `Client.connect`:
 
 ## Delegate work
 
-Use `Client.Mark.delegate` or `Client.Yield.delegate` with the client. The client already connects the follower to its subscription. Supply the job's parameters as their record and callbacks for reports, terminal failures, and closure. The returned function releases the follower. `Client.Yield.delegate_anchored_text`, which asks a worker to read a file for its [text](#a-pdfs-text), is followed the same way. It has no stall deadline: a page that is read says nothing, and a scan's may take minutes.
+A job is work somebody asks for and somebody does: a person or a program. Use `Client.Mark.delegate` or `Client.Yield.delegate` with the client, the job's parameters as their record, and callbacks for reports, a terminal failure, and closure. `?asked_of` names whom it is asked of, and without it anybody may take it. `on_report` is given the `Records.Job.t` as it was asked for, and then each time the queue has changed it: that somebody holds it, how far it is, and how it ended. A job that failed or was cancelled is given, and then `on_failure` says so. A job that is complete says in its `made` what the record has of it: the annotations counted, or the resource or the text named. The returned function releases the follower, and the job goes on. `Client.Yield.delegate_anchored_text`, which asks for a file to be read for its [text](#a-pdfs-text), is followed the same way.
+
+A follower gives up on no job by itself: whoever has it may need days for it. It reads each change as the queue announces it, and asks how the job stands only where it may have missed one: when the stream opens again after a drop, when an announcement was refused, and when the queue let go of the job.
+
+`Client.Job.create` asks for a job, a `Records.Job_description.t`, without following it, and `Job_description.job_description` reads from a job what it asks for. `Client.Browse.profiles` gives everybody the knowledge base knows by name, for whoever is to ask somebody.
 
 `State_units.Jobs.make` gives every job of the knowledge base as one state, or, with a `~resource`, those of one resource, whoever asked for them: the open ones, and each that ended, for as long as the queue keeps it. `State_units.Jobs.state` holds a `Records.Jobs_state.t`: the jobs, oldest first, each a model `Records.Job.of_model` reads; whether they have been listed yet; and why the last listing failed. Read it with `State_value.get`, watch it with `State_value.observe`, and end the unit with `State_units.Jobs.dispose`.
 
+## Do a job
+
+`Client.Job.take` takes a job that waits, for the account that is signed in. `Client.Job.complete` and `Client.Job.release` end the attempt of whoever holds it: the one says it is done, and the other gives it back, to wait for somebody again. `Client.Job.cancel` asks for any job to be stopped. Each answers with whether it was `accepted`, and with the `job` as it stands, so somebody who comes too late is told who has it, and nothing fails.
+
 ## Run a worker
 
-Use `Client.Job.claim` with a `Records.Claim_options.t` and `Claims.next` to take a job, then use `Worker` to start it, report progress, checkpoint, and settle it. What it accepts is a list of `Records.Job_filter.t`, each the `mark` jobs of one motivation, or the `yield` jobs that yield a resource, or the text of a file of one media type. A held job's `Worker.description` is its params as the worker read them: a `yield` job's are a `Records.Yield_job_params.t`, a generation's or a text's. A claimed job whose params are not its job type's is failed at once and never handed out, and `Claims.next` claims again. Include `Claims.job_claim_channels` in the client's subscription and add `Claims.job_commit_channels` for annotation commits. `Claims.refused` and `Claims.stalled` say each claim refused and each held job that stalls: the first reader of each is first given the latest said before it came, in order, and a reader who comes after `Claims.stop` hears only the end.
+A worker is a program that takes jobs, one at a time. A program makes a `Worker.t` for each of its loops, once, as it starts: what it takes, each a `Records.Job_filter.t`, and the engine it does them with, where it uses one. A filter admits the `mark` jobs of one motivation, or the `yield` jobs that yield a resource, or the text of a file of one media type. `Client.Job.claim` gives the worker to a client, and `Claims.next` gives each job it comes to hold, on a switch of the job's own:
 
-`Worker.commit` sends a batch of annotations as `mark:commit`, citing the job, and gives `Ok ()` once the record says it has it. When no answer comes, or one that cannot be read, it sends the same batch again, for up to two minutes: an annotation is recorded once, by its `id`, however often it is sent. The record's refusal fails the commit at once. A commit that is over fails as its last sending did, and the record may hold the batch all the same. Settling the job, or `Claims.stop`, ends a commit that still waits, which fails as `bus.closed`; cancelling its fiber abandons it. Either way nothing more is sent. A batch of no annotations sends nothing. `Records.Claim_options.t` states the waits: `mark_commit_timeout_ms`, half of a commit's time and the most one sending waits, and `mark_commit_again_ms`, how long after any failure but a timeout the batch is sent again.
+```ocaml
+let worker = Worker.make ~engine [ highlighting ] in
+let claims = Client.Job.claim client worker in
+let rec work () =
+  match
+    Eio.Switch.run (fun sw -> Option.map do_job (Claims.next ~sw claims))
+  with
+  | Some () -> work ()
+  | None -> ()
+in
+work ()
+```
 
-A worker says what it does a job with, as the `~instrument` of `Worker.start`, of each `Worker.commit`, of `Worker.Mark.complete` or `Worker.Yield.complete`, and of `Worker.fail` when its own work failed. One that runs a model states it, and who provides it:
+The claims are over, and `Claims.next` gives `None`, once `Claims.stop` was called, the client closed, or the worker was given to another client. Give the same worker to a client that takes the place of another, as after a new sign-in: a job's end that was not answered is said again before the worker claims.
+
+- **Its client's stream names `Claims.job_claim_channels`**, and `Claims.job_commit_channels` where it commits. A stream that does not name the first cannot carry a worker's claims, which are refused once, as `bus.unsubscribed`, and over.
+- **The client says who works here first**: each of its workers, by its id, with what it takes, its engine and its limits. It says so again when the stream opens again, when a worker is given to it or stopped, and when `Worker.set_limits` states a limit. The answer is what those workers hold, and a job that a killed run of the program left is ended then, as a failure that may be tried again.
+- **The worker claims when it is idle**: once that is answered, each time the end of a job is, and when a job it takes is announced as waiting. `Claims.refused` says each claim and each list that was refused, and `Claims.stalled` each held job that shows no activity. The first reader of each is first given the latest said before it came, in order, so hear them before the first `Claims.next`.
+- **A held job is described by its verb's params**, read once: `Worker.description` is a `Mark` or a `Yield`. A claimed job whose params are not its verb's is failed at once and never handed out.
+- **It says how far it is** with `Worker.progress`, and with `Worker.checkpoint` what a later attempt resumes from.
+- **It ends once**, by `Worker.Mark.complete` or `Worker.Yield.complete`, by `Worker.fail`, or by `Worker.release`, which gives it back with no try spent. The end is said until the queue has answered it, and the call gives the answer: whether it was `accepted`, and the `job` as it stands. The queue decides whether a job that failed is tried again. One whose switch ends before it was ended is failed.
+- **A stop is signalled.** `Worker.cancelled` turns true when somebody asks for the job to be stopped, and when the queue has it held in this attempt no more. The work stops where it can, and says `Worker.release`.
+- **`Claims.stop` gives back the job in hand**, and an end that is being said is waited for.
+
+`Worker.commit` sends a batch of annotations as `mark:commit`, citing the job and the attempt, and gives `Ok ()` once the record says it has it. When no answer comes, or one that cannot be read, it sends the same batch again, for up to two minutes: an annotation is recorded once, by its `id`, however often it is sent. The record's refusal fails the commit at once. A commit that is over fails as its last sending did, and the record may hold the batch all the same. Ending the job, or `Claims.stop`, ends a commit that still waits, which fails as `bus.closed`; cancelling its fiber abandons it. Either way nothing more is sent. A batch of no annotations sends nothing. A `Records.Claim_options.t` states the waits: `mark_commit_timeout_ms`, half of a commit's time and the most one sending waits, and `mark_commit_again_ms`, how long after any failure but a timeout the batch is sent again.
+
+A worker says what it does a job with, as the `~instrument` of each `Worker.commit` and of what ends the job. One that runs a model states it, and who provides it:
 
 ```ocaml
 let instrument : Records.Instrument.t list =
   [ { name = model; provider = Some provider; version = None; settings = None } ]
 ```
 
-It states the same on the upload of what a `yield` job made. Each message carries what its call was given, and the job keeps none for the next. A failure the SDK sends of itself, for params that are not the job type's or when the worker stops while it holds a job, carries none. The worker says nothing else about itself: the knowledge base names it, from the account it signed in as, and refuses an annotation that states a `creator`, a `generator`, a `wasAttributedTo` or an `instrument` of its own.
+It states the same on the upload of what a `yield` job made, which names the job and the attempt too. Each message carries what its call was given, and the job keeps none for the next. An end the SDK says of itself carries none. The worker says nothing else about itself: the knowledge base names it, from the account it signed in as, and refuses an annotation that states a `creator`, a `generator`, a `wasAttributedTo` or an `instrument` of its own.
 
 Working on the SDK itself? See [CONTRIBUTING.md](https://github.com/xynolog/sdk/blob/main/CONTRIBUTING.md).

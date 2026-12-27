@@ -105,7 +105,11 @@ let payload_codecs () =
      with
     | Error (Bus.Invalid_json _) -> true
     | _ -> false);
-  round_trip C.job_cancel_ok {|{"response":{"cancelled":true}}|};
+  let cancel_reply =
+    Printf.sprintf
+      {|{"response":{"accepted":%s,"job":{"status":"pending","metadata":{"id":"job-1","type":"mark","userId":"did:web:example:alice","created":"2026-11-07","revision":1,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"}}}}|}
+  in
+  round_trip C.job_cancel_ok (cancel_reply "true");
   round_trip C.mark_archive_ok "{}";
   round_trip C.yield_created
     {|{"id":"event","type":"yield:created","timestamp":"2026-11-07","userId":"did:web:example:alice","version":1,"payload":{"name":"a","format":"text/plain","contentChecksum":"hash","generator":{"@type":"Person","@id":"did:web:example:alice"},"creator":{"@type":"Person","@id":"did:web:example:alice"},"wasAttributedTo":{"@type":"Person","@id":"did:web:example:alice"}},"metadata":{"sequenceNumber":1}}|};
@@ -116,8 +120,8 @@ let payload_codecs () =
     R.Lacks;
   refuse C.browse_resource_requested {|{"resourceId":"bad/path"}|} "resourceId"
     R.Malformed;
-  refuse C.job_cancel_ok {|{"response":{"cancelled":"yes"}}|}
-    "response.cancelled" R.Malformed;
+  refuse C.job_cancel_ok (cancel_reply {|"yes"|}) "response.accepted"
+    R.Malformed;
   refuse C.job_cancel_ok {|{}|} "response" R.Lacks;
   refuse C.mark_archive_ok {|{"z":0,"a":0}|} "a" R.Malformed;
   match Bus.decode C.mark_archive_ok "{/* comment */}" with

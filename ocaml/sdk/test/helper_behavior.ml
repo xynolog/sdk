@@ -52,9 +52,7 @@ module Locate = Protocol_data.Annotations_pdf_locate_cases
 let annotations_pdf_locate_cases =
   Protocol_data.annotations_pdf_locate_cases Protocol_root.root
 
-module Job_retry = Protocol_data.Jobs_retry_cases
 
-let jobs_retry_cases = Protocol_data.jobs_retry_cases Protocol_root.root
 
 let request_routing ~request ~member source =
   let open Eio.Std in
@@ -634,20 +632,6 @@ let pdf (row : Locate.cases_item) =
     "fragments" row.fragments
     (List.map A.fragment rectangles)
 
-(* Shared failure retry decisions from jobs/retry-cases.json. *)
-let retry (row : Job_retry.cases_item) =
-  let classification =
-    Option.map
-      (fun c ->
-        Enums.Failure_class.of_string (Job_retry.failure_class_value c)
-        |> Option.get)
-      row.failure_class
-  in
-  Alcotest.(check bool)
-    "retries" row.retries
-    (Claims.will_retry_after ~retry_count:row.retry_count
-       ~max_retries:row.max_retries classification)
-
 (* Each row, a test case by its why. *)
 let cases rows why test =
   List.map
@@ -711,8 +695,4 @@ let () =
         cases annotations_pdf_locate_cases.cases
           (fun (r : Locate.cases_item) -> r.why)
           pdf );
-      ( "job retry",
-        cases jobs_retry_cases.cases
-          (fun (r : Job_retry.cases_item) -> r.why)
-          retry );
     ]

@@ -1,46 +1,23 @@
 module B = Bus_registry
 module R = Records
 
-let stall_deadline_ms max_tokens =
-  let tokens =
-    Option.value max_tokens
-      ~default:Client_timing.generation_stall_assumed_tokens_count
-  in
-  max Client_timing.generation_stall_floor_ms
-    (Client_timing.generation_stall_per_token_ms * tokens)
+let delegate client ?asked_of params =
+  Delegation.follow client ?asked_of
+    (YieldJobDescription
+       {
+         job_type = Yield;
+         resource_id = None;
+         params = GenerationJobParams params;
+       })
 
-let follow client ?resource_id ?stall_ms params ~on_report ~on_failure ~on_close
-    () =
-  Delegation.start
-    (Client_core.delegation client)
-    ~command:
-      (Delegation.command
-         (YieldJobCreateCommand
-            {
-              field_user_id = None;
-              field_roles = None;
-              job_type = Yield;
-              resource_id;
-              params;
-            }))
-    ?stall_ms ~completion:Models.yield_job_complete_command
-    ~on_report:
-      (Delegation.reports R.Yield_job_complete_command.of_model on_report)
-    ~on_failure ~on_close ()
-
-let delegate client ?stall_deadline_ms:stall
-    (params : R.Generation_job_params.t) =
-  follow client
-    ~stall_ms:
-      (Option.value stall ~default:(stall_deadline_ms params.max_tokens))
-    (GenerationJobParams params)
-
-(* It has no stall deadline: a page that is read says nothing, and a scan's may
-   take minutes. *)
-let delegate_anchored_text client resource params =
-  follow client
-    ~resource_id:(Identifiers.Resource_id.to_string resource)
-    (AnchoredTextJobParams params)
+let delegate_anchored_text client ?asked_of resource params =
+  Delegation.follow client ?asked_of
+    (YieldJobDescription
+       {
+         job_type = Yield;
+         resource_id = Some (Identifiers.Resource_id.to_string resource);
+         params = AnchoredTextJobParams params;
+       })
 
 let resource client request ~on_progress =
   Upload.make (fun () ->
@@ -125,6 +102,7 @@ let create_from_token client (options : R.Create_from_token_options.t) =
              originated_from = None;
              instrument = options.instrument;
              job_id = None;
+             attempt = None;
              is_draft = None;
              clone_token = Some options.token;
              archive_original = options.archive_original;

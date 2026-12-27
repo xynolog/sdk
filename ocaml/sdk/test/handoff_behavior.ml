@@ -30,14 +30,15 @@ let write stream ~id fields =
 let named channel name rest =
   ("channel", `String channel) :: ("correlationId", `String name) :: rest
 
-let created = B.name B.Channels.job_created
+let created = B.name B.Channels.mark_create_ok
 
 let event stream name =
   write stream ~id:("e-" ^ name)
     (named created name
        [
          ( "payload",
-           `Assoc [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ] );
+           `Assoc
+             [ ("response", `Assoc [ ("annotationId", `String "ann-1") ]) ] );
        ])
 
 type handoff = {

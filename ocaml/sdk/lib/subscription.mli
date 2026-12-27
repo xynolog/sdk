@@ -10,3 +10,6 @@ val take_up_places : t -> (string * string) list -> unit
 (** Begins each scope the stream holds no place in from its place among
     [places], a resource's id and a PersistedEventId: the next subscribe resumes
     it from there. *)
+
+val globals : t -> Bus_registry.packed_channel list
+(** The channels its stream names on no scope. *)

@@ -108,16 +108,6 @@ let elapsed : Units.pass -> int = function
         ((float (duration timing) *. Option.value times ~default:1.)
         +. float (Option.value plus_ms ~default:0))
 
-(* A time an invocation's arguments pass, which the model leaves as JSON. *)
-let elapsed_json = function
-  | `Int milliseconds -> milliseconds
-  | value ->
-      int_of_float
-        (float (duration (string "timing" value))
-         *. Option.value (J.to_number_option (field "times" value)) ~default:1.
-        +. Option.value (J.to_number_option (field "plusMs" value)) ~default:0.
-        )
-
 let mock_clock () =
   let mono = Eio_mock.Clock.Mono.make () in
   ( mono,
@@ -186,37 +176,11 @@ let run_case ~fixture (row : Units.cases_item) =
     (Option.value transport.replies ~default:[]);
   let automatic request =
     let name = string "channel" request in
-    let explicit =
+    let response =
       match Hashtbl.find_opt replies name with
       | Some (response :: rest) ->
           Hashtbl.replace replies name rest;
           Some response
-      | _ -> None
-    in
-    let response =
-      match (explicit, transport.answers, name) with
-      | Some response, _, _ -> Some response
-      | None, Jobs, "job:create" -> Some (assoc [ ("jobId", text "job-1") ])
-      | None, Jobs, "job:status-requested" ->
-          Some
-            (assoc
-               [
-                 ("status", text "running");
-                 ( "metadata",
-                   assoc
-                     [
-                       ("id", text "job-1");
-                       ("type", text row.unit);
-                       ("userId", text "did:web:example.org:users:alice");
-                       ("created", text "2026-10-01T00:00:00.000Z");
-                       ("revision", `Int 2);
-                       ("retryCount", `Int 0);
-                       ("maxRetries", `Int 1);
-                     ] );
-                 ("params", assoc [ ("resourceId", text "res-1") ]);
-                 ("startedAt", text "2026-10-01T00:00:01.000Z");
-                 ("progress", assoc []);
-               ])
       | _ -> None
     in
     let operation =
@@ -244,9 +208,7 @@ let run_case ~fixture (row : Units.cases_item) =
                 deliver ();
                 `Stop_daemon)
         | None -> deliver ())
-    | Some (B.Operation operation), None
-      when transport.answers = Refuses
-           || (name = "mark:create-request" && transport.answers = Jobs) ->
+    | Some (B.Operation operation), None when transport.answers = Refuses ->
         send_frame
           ~correlation_id:(string "correlationId" request)
           (B.name (B.failure operation))
@@ -315,6 +277,14 @@ let run_case ~fixture (row : Units.cases_item) =
         made.resource_id
     in
     let resource_id () = Option.get resource in
+    let asked_of args =
+      option
+        (fun id -> Result.get_ok (Identifiers.User_id.of_string (J.to_string id)))
+        (field "askedOf" args)
+    in
+    let shown_job job =
+      nullable (fun job -> raw (Records.Job.to_json job)) job
+    in
     match row.unit with
     | "mark" ->
         let module M = U.Mark in
@@ -322,12 +292,13 @@ let run_case ~fixture (row : Units.cases_item) =
         let invoke name args =
           match name with
           | "cancelPending" -> M.cancel_pending unit
-          | "dismissProgress" -> M.dismiss_progress unit
+          | "dismissJob" -> M.dismiss_job unit
           | "requestDelegate" ->
-              M.request_delegate unit
-                (Result.get_ok
-                   (Models.decode Models.mark_job_params
-                      (json (field "params" args))))
+              M.request_delegate unit ?asked_of:(asked_of args)
+                (Records.Mark_job_params.of_model
+                   (Result.get_ok
+                      (Models.decode Models.mark_job_params
+                         (json (field "params" args)))))
           | _ -> assert false
         in
         ( (fun () -> M.dispose unit),
@@ -348,28 +319,23 @@ let run_case ~fixture (row : Units.cases_item) =
                      ]));
             watch "delegatingMotivation"
               (M.delegating_motivation unit)
-              (nullable text);
-            watch "progressMotivation"
-              (M.progress_motivation unit)
-              (nullable text);
-            watch "progress" (M.progress unit)
-              (nullable (fun progress ->
-                   raw (Records.Job_progress.to_json progress)));
+              (nullable (fun motivation ->
+                   text (Enums.Motivation.to_string motivation)));
+            watch "job" (M.job unit) shown_job;
             watch "failure" (M.failure unit) (nullable delegation_failure);
-            watch "jobId" (M.job_id unit) (nullable text);
           ] )
     | "yield" ->
         let module Y = U.Yield in
         let unit = Y.make client ~locale:(Option.get made.locale) in
         let invoke name args =
           match name with
-          | "dismissProgress" -> Y.dismiss_progress unit
+          | "dismissJob" -> Y.dismiss_job unit
           | "generate" ->
-              Y.generate unit
-                ?stall_ms:(option elapsed_json (field "stallDeadlineMs" args))
-                (Result.get_ok
-                   (Models.decode Models.generation_job_params
-                      (json (field "params" args))))
+              Y.generate unit ?asked_of:(asked_of args)
+                (Records.Generation_job_params.of_model
+                   (Result.get_ok
+                      (Models.decode Models.generation_job_params
+                         (json (field "params" args)))))
           | _ -> assert false
         in
         ( (fun () -> Y.dispose unit),
@@ -377,14 +343,8 @@ let run_case ~fixture (row : Units.cases_item) =
           [
             watch "isGenerating" (Y.is_generating unit) (fun value ->
                 `Bool value);
-            watch "progress" (Y.progress unit)
-              (nullable (fun progress ->
-                   raw (Records.Job_progress.to_json progress)));
-            watch "outcome" (Y.outcome unit)
-              (nullable (fun done_ ->
-                   raw (Records.Yield_job_done.to_json done_)));
+            watch "job" (Y.job unit) shown_job;
             watch "failure" (Y.failure unit) (nullable delegation_failure);
-            watch "jobId" (Y.job_id unit) (nullable text);
           ] )
     | "jobs" ->
         let unit = U.Jobs.make client ?resource () in
@@ -570,13 +530,11 @@ let run_case ~fixture (row : Units.cases_item) =
           dispose ()
       | Pass { pass = milliseconds } -> pass time (elapsed milliseconds)
       | Reopen _ -> reopen ()
-      | Say { say; payload; _ } when String.starts_with ~prefix:"job:" say ->
-          send_frame say (sub payload)
       | Say { say; correlation_id; payload } ->
           local ?correlation_id say (sub payload)
-      | Deliver { deliver; payload; _ } ->
+      | Deliver { deliver; correlation_id; payload } ->
           settle ();
-          send_frame deliver (sub payload);
+          send_frame ?correlation_id deliver (sub payload);
           settle ()
       | Nothing_sent _ ->
           settle ();
@@ -818,6 +776,25 @@ let drop_soon_over () =
         2;
       U.Jobs.dispose unit)
 
+(* A job of res-1 that waits for somebody. *)
+let waiting =
+  assoc
+    [
+      ("status", text "pending");
+      ( "metadata",
+        assoc
+          [
+            ("id", text "job-1");
+            ("type", text "mark");
+            ("userId", text "did:web:example.org:users:alice");
+            ("created", text "2026-10-01T00:00:00.000Z");
+            ("revision", `Int 1);
+            ("retryCount", `Int 0);
+            ("maxRetries", `Int 1);
+          ] );
+      ("params", assoc [ ("resourceId", text "res-1") ]);
+    ]
+
 (* What every state unit keeps to, held of a unit whose listing is under way:
    a reader is given the state at once and hears its end once, disposing twice
    is disposing once, nothing is said or asked after it, and neither the client
@@ -844,27 +821,7 @@ let disposed () =
       let _release = read () in
       check_read "one that comes after it hears only the end" (1, 2);
       Testing.deliver gateway.transport "job:announce"
-        (assoc
-           [
-             ("jobId", text "job-1");
-             ( "job",
-               assoc
-                 [
-                   ("status", text "pending");
-                   ( "metadata",
-                     assoc
-                       [
-                         ("id", text "job-1");
-                         ("type", text "mark");
-                         ("userId", text "did:web:example.org:users:alice");
-                         ("created", text "2026-10-01T00:00:00.000Z");
-                         ("revision", `Int 1);
-                         ("retryCount", `Int 0);
-                         ("maxRetries", `Int 1);
-                       ] );
-                   ("params", assoc [ ("resourceId", text "res-1") ]);
-                 ] );
-           ]);
+        (assoc [ ("jobId", text "job-1"); ("job", waiting) ]);
       settle ();
       check_read "nothing is said after it" (1, 2);
       check_state unit "it holds what it held" (0, false, None);
@@ -873,8 +830,7 @@ let disposed () =
       check_listings gateway "only the other lists again" 3;
       U.Jobs.dispose other)
 
-let created =
-  ("job:created", assoc [ ("response", assoc [ ("jobId", text "job-1") ]) ])
+let created = ("job:created", assoc [ ("response", waiting) ])
 
 (* Has the client ask for a job, and follow it until the function returned is
    called. *)

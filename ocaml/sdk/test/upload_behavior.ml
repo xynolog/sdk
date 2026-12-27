@@ -80,6 +80,7 @@ let upload file : Records.Put_binary_request.t =
     originated_from = None;
     instrument = None;
     job_id = None;
+    attempt = None;
     is_draft = None;
     clone_token = None;
     archive_original = None;
@@ -881,6 +882,7 @@ let anchored_text () =
       content_checksum = "9f86d081";
       replaces = None;
       job_id = None;
+      attempt = None;
       language = Some "";
       instrument = None;
     }
@@ -901,6 +903,7 @@ let anchored_text () =
           (least file) with
           replaces = Some "60303ae2";
           job_id = Some (Result.get_ok (Identifiers.Job_id.of_string "job-1"));
+          attempt = Some (Job_attempt 2);
           language = Some "es";
           instrument = Some [ reader ];
         })
@@ -911,6 +914,7 @@ let anchored_text () =
     @ [
         ("replaces", "60303ae2");
         ("jobId", "job-1");
+        ("attempt", "2");
         ("language", "es");
         ("instrument", {|[{"name":"tesseract","version":"5.5"}]|});
         ("file", packed);

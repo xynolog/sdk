@@ -1,108 +1,30 @@
-type run = { mutable release : unit -> unit; mutable accepted : bool }
-
 type t = {
   client : Client.t;
   locale : string;
-  is_generating : bool State_value.t * bool State_value.writer;
-  progress :
-    Records.Job_progress.t option State_value.t
-    * Records.Job_progress.t option State_value.writer;
-  outcome :
-    Records.Yield_job_done.t option State_value.t
-    * Records.Yield_job_done.t option State_value.writer;
-  failure :
-    Delegation.failure option State_value.t
-    * Delegation.failure option State_value.writer;
-  job_id : string option State_value.t * string option State_value.writer;
-  mutable runs : run list;
-  mutable selected : run option;
+  delegated : bool Delegated.t;
   mutable disposed : bool;
 }
 
 let make client ~locale =
-  {
-    client;
-    locale;
-    is_generating = State_value.make false;
-    progress = State_value.make None;
-    outcome = State_value.make None;
-    failure = State_value.make None;
-    job_id = State_value.make None;
-    runs = [];
-    selected = None;
-    disposed = false;
-  }
+  { client; locale; delegated = Delegated.make false; disposed = false }
 
-let is_generating t = fst t.is_generating
-let progress t = fst t.progress
-let outcome t = fst t.outcome
-let failure t = fst t.failure
-let job_id t = fst t.job_id
-let set state value = State_value.set (snd state) value
+let is_generating t = Delegated.under_way t.delegated
+let job t = Delegated.job t.delegated
+let failure t = Delegated.failure t.delegated
 
-let dismiss_progress t =
-  if not t.disposed then (
-    set t.progress None;
-    set t.outcome None;
-    set t.failure None)
-
-let generate t ?stall_ms params =
-  if not t.disposed then (
-    let run = { release = ignore; accepted = false } in
-    let previous = t.runs in
-    t.runs <- run :: previous;
-    List.iter (fun old -> if old.accepted then old.release ()) previous;
-    t.selected <- Some run;
-    let current () =
-      Option.exists (fun selected -> selected == run) t.selected
-    in
-    dismiss_progress t;
-    set t.is_generating false;
-    set t.job_id None;
-    let params = Records.Generation_job_params.of_model params in
+let generate t ?asked_of (params : Records.Generation_job_params.t) =
+  if not t.disposed then
     let params =
       match params.language with
       | None | Some "" -> { params with language = Some t.locale }
       | Some _ -> params
     in
-    run.release <-
-      Client.Yield.delegate t.client ?stall_deadline_ms:stall_ms params
-        ~on_report:(function
-          | Records.Job_event.Created { data } ->
-              run.accepted <- true;
-              if current () then
-                set t.job_id
-                  (Some
-                     (Records.Job_created_result_response.of_model data).job_id)
-              else run.release ()
-          | _ when not (current ()) -> ()
-          | Progress { data } ->
-              set t.progress (Some (Records.Job_progress.of_model data));
-              set t.is_generating true
-          | Complete { data } -> (
-              match data.result with
-              | Some (YieldJobDone generated) -> set t.outcome (Some generated)
-              | Some (AnchoredTextJobDone _ | JobDeclined _) | None -> ())
-          | Failed _ | Refused _ -> ())
-        ~on_failure:(fun failure ->
-          if current () then (
-            set t.failure (Some failure);
-            if failure.code <> `Job Error_codes.Job.Cancelled then
-              set t.progress None))
-        ~on_close:(fun () ->
-          t.runs <- List.filter (fun active -> active != run) t.runs;
-          if current () then (
-            t.selected <- None;
-            set t.is_generating false;
-            set t.job_id None))
-        ())
+    Delegated.show t.delegated true
+      (Client.Yield.delegate t.client ?asked_of params)
+
+let dismiss_job t = if not t.disposed then Delegated.dismiss t.delegated
 
 let dispose t =
   if not t.disposed then (
     t.disposed <- true;
-    List.iter (fun run -> run.release ()) t.runs;
-    State_value.close (snd t.is_generating);
-    State_value.close (snd t.progress);
-    State_value.close (snd t.outcome);
-    State_value.close (snd t.failure);
-    State_value.close (snd t.job_id))
+    Delegated.dispose t.delegated)

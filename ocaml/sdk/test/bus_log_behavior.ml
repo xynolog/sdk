@@ -159,7 +159,9 @@ let linger () =
     | [ _successor; retired ] -> retired
     | _ -> Alcotest.fail "the handoff opened no successor"
   in
-  let reply = `Assoc [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ] in
+  let reply =
+    `Assoc [ ("response", `Assoc [ ("annotationId", `String "ann-1") ]) ]
+  in
   let correlation_id = "linger-0123456789" in
   let lines =
     captured (fun () ->
@@ -168,7 +170,7 @@ let linger () =
           ^ Yojson.Safe.to_string
               (`Assoc
                  [
-                   ("channel", `String "job:created");
+                   ("channel", `String "mark:create-ok");
                    ("payload", reply);
                    ("correlationId", `String correlation_id);
                  ])
@@ -181,8 +183,8 @@ let linger () =
   Alcotest.(check (list string))
     "RECV, then the head with LINGER and the table's lingerNote"
     [
-      Bus_log.line Lines.Recv ~channel:"job:created" ~correlation_id reply;
-      head Lines.Linger "job:created" ^ " " ^ bus.linger_note;
+      Bus_log.line Lines.Recv ~channel:"mark:create-ok" ~correlation_id reply;
+      head Lines.Linger "mark:create-ok" ^ " " ^ bus.linger_note;
     ]
     lines
 
@@ -240,12 +242,14 @@ let received frame =
 let received_traced () =
   Recorded_tracer.with_tracer Opentelemetry.Trace_sampler.always_on
   @@ fun recorded ->
-  let reply = `Assoc [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ] in
+  let reply =
+    `Assoc [ ("response", `Assoc [ ("annotationId", `String "ann-1") ]) ]
+  in
   let correlation_id = "received-0123456789" in
   let lines =
     received
       [
-        ("channel", `String "job:created");
+        ("channel", `String "mark:create-ok");
         ("payload", reply);
         ("correlationId", `String correlation_id);
       ]
@@ -253,21 +257,21 @@ let received_traced () =
   match
     List.filter
       (fun span ->
-        Opentelemetry.Proto.Trace.(span.name) = "bus.recv:job:created")
+        Opentelemetry.Proto.Trace.(span.name) = "bus.recv:mark:create-ok")
       (recorded ())
   with
   | [ span ] ->
       Alcotest.(check (list string))
         "RECV, in the trace of the bus.recv span recorded for the frame"
         [
-          Bus_log.line Lines.Recv ~channel:"job:created" ~correlation_id
+          Bus_log.line Lines.Recv ~channel:"mark:create-ok" ~correlation_id
             ~trace:
               (Opentelemetry.Trace_id.to_hex (Opentelemetry.Span.trace_id span))
             reply;
         ]
         lines
   | spans ->
-      Alcotest.failf "%d bus.recv:job:created spans were recorded"
+      Alcotest.failf "%d bus.recv:mark:create-ok spans were recorded"
         (List.length spans)
 
 (* A frame's line shows the payload the frame carried, with the stamps its
@@ -317,6 +321,7 @@ let spanned http =
       originated_from = None;
       instrument = None;
       job_id = None;
+      attempt = None;
       is_draft = None;
       clone_token = Some "credential-not-for-bus-log";
       archive_original = None;
@@ -342,6 +347,7 @@ let spanned http =
       content_checksum = "9f86d081";
       replaces = None;
       job_id = None;
+      attempt = None;
       language = Some "es";
       instrument = None;
     }
