@@ -36,14 +36,14 @@ sets one up locally.
 This program starts from a signed-in client, the `opened.client` of an
 open session: [Connect](#connect) is how a program comes to one. Pass that
 client and the ID of a source resource to this function. It gathers
-context around the resource, delegates a job to generate a summary, and
-waits for the job's result. The knowledge base needs a worker that handles
-generation jobs.
+context around the resource, asks for a summary to be generated, and waits
+for the job to be complete: its `made` names the resource that was made.
+Somebody has to take the job, such as a worker that generates.
 
 ```swift
 func generate(
   from resource: ResourceId, using client: XynologClient
-) async throws -> YieldJobCompleteCommand {
+) async throws -> JobComplete {
   let context = try await client.gather.resource(resource)
   let run = try client.yield.delegate(
     GenerationJobParams(title: "Summary", storageUri: "file://summary.md", context: context))
@@ -270,73 +270,122 @@ value. Each operation has one consumer; constructing it or its iterator sends
 nothing. Cancellation, leaving a loop, or `dispose()` stops its owned work.
 Closing the client ends an unfinished operation with `bus.closed`.
 
-`mark.delegate` and `yield.delegate` return a `Delegation` of that verb's typed
-completion, and so does `yield.delegateAnchoredText`, which asks a worker to
-read a file for its [text](#a-pdfs-text). Iteration reports creation first, then
-progress, retry setbacks and refused frames, and finally completion. Awaiting
-`completed()` returns just the completion. The follower is told how its job
-goes, by the frames its worker sends and by the queue's own announcements of it.
-A frame of either it cannot read is `JobEvent.refused`, which names its channel
-and its fault; it names no job and is no word of one, so the follower goes on.
-Where no worker says how a job ended, the dispatcher concludes it: a
-cancellation ends the follower with `job.cancelled`, and the conclusion of a job
-whose worker went silent is followed as the failure it stands for. Retry
-setbacks keep the follower alive.
+A job is something asked of anybody. Somebody takes it, a person or a worker,
+and only whoever holds it ends it. `mark.delegate`, `yield.delegate` and
+`yield.delegateAnchoredText`, which asks for a file to be read for its
+[text](#a-pdfs-text), each ask for a job and follow it. Each takes the
+`askedOf` whom the job is asked of, and asks anybody without one.
 
-The follower asks for the job's status only when it may have missed something:
-the stream opened again after a drop, a frame was refused, or the queue let go
-of the job. It has one request out at a time. An ask that fails is made again
-after `jobAskAgainMs` only when `retryRules.follow` names its code; any other
-failure ends the follower with that error, a `DelegationFailure`, and leaves the
-job running.
+The `Delegation` they return gives the `Job` itself, as the queue has it: as it
+was asked for first, then at each change, and as it ended last. `completed()`
+returns just the `JobComplete`, whose `made` says what the record has for the
+job. A job that waits again after a failure is given as that, with its
+`lastAttempt`. One that failed or was cancelled is given, and then the follower
+fails with a `DelegatedJobError`, which has the job's `jobId` and
+`failureClass`. A follower waits for as long as its job does, for whoever has it
+may be a person. Cancelling the follower stops observing and leaves the job as
+it is: `job.cancel` asks for the job itself to stop.
 
-A generation's stall deadline grows with its requested length unless supplied
-explicitly, and counts only while its job runs: a job that waits for a worker is
-not given up on. A job that reads a file for its text has none. Stalling asks
-for job cancellation; cancelling the follower itself stops observing and leaves
-the job running.
+The follower is told how its job goes by `job:announce`. It asks for the job's
+status only where it may have missed something: the stream opened again after a
+drop, an announcement was refused, or the queue let go of the job. It has one
+request out at a time. An ask that fails is made again after `jobAskAgainMs`
+only when `retryRules.follow` names its code. Any other failure ends the
+follower with that error, a `DelegationFailure`, and leaves the job as it is.
 
-`job.queued`, `progress`, `complete`, `fail`, `conclude` and `announce` are
-independent typed listeners that start when asked for. `job.status` gives the
-`Job` as the queue holds it, whose case is its status, and `job.list` one page
-of the jobs the queue has, the ended among them, oldest first: a page begins
-`after` the `next` of the one before, and the last has none.
+`job.create` asks for a job, a `JobDescription`, and answers with it, for a
+caller that need not follow it. `job.status` gives a job as the queue holds it,
+whose case is its status, and `job.list` one page of the jobs the queue has, the
+ended among them, oldest first: a page begins `after` the `next` of the one
+before, and the last has none. `job.announce` is every announcement of a job, a
+typed listener that starts when asked for. `jobDescription(_:)` reads from a job
+what it asks for, a `JobRequest`.
 
-Workers configure their HTTP transport with `jobClaimChannels` and add
-`jobCommitChannels` when they write annotations. Iterate `client.job.claim` to
-take matching jobs one at a time. What it accepts is a list of `JobFilter`, each
-the `mark` jobs of one motivation, or the `yield` jobs that yield a resource, or
-the text of a file of one media type. An announcement its transport refused
-wakes an idle worker as a matching one does. A claimed job whose params are not
-its job type's (`MarkJobParams` for `mark`, `YieldJobParams` for `yield`) is
-failed at once as deterministic, naming the first fault, and never handed out;
-the worker goes on claiming. A held `yield` job that generates is anchored to
-the annotation its context is focused on. A held job exposes cancellation,
-progress, checkpoints, and settlement. Cast it to `HeldMarkJob` or
-`HeldYieldJob` to read its params as the worker read them, its `description`
-(`MarkJobParams` or `YieldJobParams`, a generation's or a text's), and to
-complete it with that verb's result. Its `start`, `commit`, `complete` and
-`fail` take an `instrument`, last and optional: what the worker did that with,
-such as `[Instrument(name: model, provider: provider)]`. A worker states it on
-`start`, on each `commit`, on the upload of what a `yield` job made and on
-`complete`, and on `fail` when its own work failed: each message carries what
-its call was given, and none is kept for the next. The worker signs nothing else
-about itself: the knowledge base names it. A failure the SDK says of itself
-carries no instrument. Await `claims.stop()` before disposing the worker client
-so it can settle a job it still holds. `claims.refused()` says each claim
+`job.take` takes a job that waits, and `job.complete` and `job.release` end the
+attempt of whoever holds it, so a person can hold a job too, or a program that
+takes one by hand. Each is answered with whether it was `accepted` and the `job`
+as it stands: somebody who comes too late is told who has it, and nothing fails.
+What they make for a job names it: a `MarkAnnotationRequest` and an upload each
+have a `jobId` and an `attempt`, the `id` in the job's `metadata` and its
+`attempt`. `job.workers` gives the accounts whose programs take jobs, with what
+each of their workers accepts, and `browse.profiles` everybody the knowledge
+base knows by name, for whoever is to ask somebody.
+
+### A worker
+
+A program makes a `Worker` for each of its loops, once, when it starts. A
+`Worker` is what it accepts, a list of `JobFilter`, each the `mark` jobs of one
+motivation, or the `yield` jobs that yield a resource, or the text of a file of
+one media type. It has the `engine` it does them with, where it has one, and
+that engine's `limits` once they are known. Iterate `client.job.claim(worker)`
+to be given the jobs it comes to hold, one at a time. A `Worker` outlives the
+client it was given to: a program that makes a new client, as after a new
+sign-in, gives it the same `Worker`, and an end that was not answered is said
+again before the worker claims.
+
+- **Its transport names `jobClaimChannels`**, and `jobCommitChannels` as well
+  when it writes annotations. Over a transport that does not name the first, the
+  worker is refused once, as `busUnsubscribed`, and claims nothing.
+- **It says who works here first.** Before any of its workers claims, a client
+  tells the queue which workers its program runs. It says so again when its
+  stream opens again, when a worker is given to it or stopped, and when
+  `setLimits(_:)` states a limit. The answer is what those workers hold. A job
+  that a killed run of the program left is ended then, as a failure that may be
+  tried again.
+- **It claims when it is idle**: once the queue has that list, each time the end
+  of a job is answered, and when a job it accepts is announced as waiting. An
+  announcement its transport refused wakes it as a matching one does.
+- **A job whose params are not its job type's is never handed out.** They are
+  read as `MarkJobParams` for `mark` and `YieldJobParams` for `yield`, and a job
+  with a fault in them is failed at once as deterministic, naming the first. The
+  worker goes on claiming.
+- **A held job is its verb's.** Cast it to `HeldMarkJob` or `HeldYieldJob` to
+  read its params as the worker read them, its `description`, and to complete it
+  with that verb's result. A held `yield` job that generates is anchored to the
+  annotation its context is focused on.
+- **An end is said until it is answered.** `complete`, `fail` and `release`
+  return a `JobReply`: `accepted`, whether the attempt ended as was said, and
+  the `job` as it stands. `accepted` is false when the job was not this worker's
+  to end. An end the queue refuses for what it says, such as a result that is
+  not the job's, is said once more as a failure, and the call throws that
+  refusal.
+- **`fail` says what went wrong, and the queue decides what follows.** It takes
+  the error, and a `JobFailure`: the failure's class where it is known, and the
+  units finished. The queue tries a `deterministic` failure and a `withheld` one
+  no more. The `job` of the answer shows which it was: it waits again, or it has
+  failed.
+- **`release` gives the job back.** It waits for somebody again, with the units
+  `reached`, and no try is spent.
+- **A stop is signalled.** `cancelled` turns true when somebody asks for the
+  held job to stop, and when the queue does not have it held in this attempt.
+  The work stops where it can and calls `release`: the job is cancelled then,
+  where that was asked. Work that is done already is completed.
+- **A job is never left.** One whose last reference goes with no end said is
+  failed. `await claims.stop()` gives back the job the worker still holds, and
+  waits for an end that is being said. Call it before disposing the client.
+- **Each act says what it was done with.** `commit`, `complete`, `fail` and
+  `release` take an `instrument`, last and optional, such as
+  `[Instrument(name: model, provider: provider)]`. A worker states it on each
+  `commit`, on the upload of what a `yield` job made, and on the end. None is
+  kept for the next call, and an end the SDK says of itself carries none. The
+  worker signs nothing else about itself: the knowledge base names it.
+
+`claims.refused()` says each claim, and each list of the workers, that was
 refused for a reason other than nothing pending, and `claims.stalled()` each
 held job that showed no activity for longer than `heldJobStallMs`, once for each
-job. Of what each says before anyone reads it, the latest
-`errorsKeptForFirstReaderCount` are kept for its first reader. Both end when the
-claims end.
+job: no progress, no checkpoint and no commit. Of what each says before anyone
+reads it, the latest `errorsKeptForFirstReaderCount` are kept for its first
+reader. Both end when the claims end. `claims.vitals` is what the worker can say
+of itself: when it last heard of a job that waits, was given one, was active and
+ended one, the job it holds, and how many it has completed.
 
-A held job's `commit` sends its batch as `mark:commit`, citing the job, and
-returns once the record says it has it. When no answer comes, or one that cannot
+A held job's `commit` sends its batch as `mark:commit`, citing the job
+and the attempt, and returns once the record says it has it. When no answer comes, or one that cannot
 be read, it sends the same batch again, for up to two minutes: an annotation is
 recorded once, by its `id`. A commit the record refuses fails at once. One that
 fails for want of an answer throws the failure of its last sending, and the
 record may hold the batch all the same. One still waiting when the job is
-settled, or when the worker stops, fails as `busClosed`: neither waits for it.
+ended, or when the worker stops, fails as `busClosed`: neither waits for it.
 To abandon one, cancel the task that awaits it. A batch of no annotations sends
 nothing.
 
@@ -364,8 +413,8 @@ fails with, a write a session's arrival could not make among it, it says
 nowhere; `close()` raises the first of what it said or its work failed with.
 
 State units expose read-only `Watched` values for a viewer or application.
-Use `MarkStateUnit` to compose annotations and follow delegated work,
-`YieldStateUnit` for generation, `GatherStateUnit` for annotation and resource
+Use `MarkStateUnit` to compose annotations and follow the job delegated for them,
+`YieldStateUnit` for the job of a generation, `GatherStateUnit` for annotation and resource
 context, and `MatchStateUnit` for searches requested on the local bus.
 `JobsStateUnit` follows every job of the knowledge base, or of one resource,
 whoever asked for it. `BeckonStateUnit`, `HoverDwell`, and `SearchPipeline`
@@ -403,7 +452,7 @@ drew.
 An anchored text may not be there yet, and reading it never waits for one. The `AnchoredTextAnswer`
 is `.extractedText`, `.extractionDeclined`, which says why there is no text to read, or
 `.anchoredTextAbsent` when nobody has added one. `yield.delegateAnchoredText(resourceId:params:)`
-asks a worker to read the file, and its follower says when the text is there. A program that has
+asks for the file to be read, and its follower ends when the text is there. A program that has
 read a file itself adds its text with `yield.anchoredText(resourceId:data:)`, an upload too: a
 `PutAnchoredTextRequest` says which bytes it was read from, its `contentChecksum`, and, where those
 have a text already, which one it `replaces`. A resource whose bytes are its text, such as a Markdown
@@ -501,36 +550,38 @@ wants it sent again uploads it again, and the same text is one resource.
 Custom content transports supply `getAnnotations(_:)` for the live annotation list, and
 `getConversation(_:)` and `getConversationRun(conversation:run:)` for the live conversation and run.
 The client implements every namespace method: vocabulary writes, binding,
-attention, authentication/status, annotation writes, job events/status/lists/cancellation,
-gather/search operations, delegation, uploads and cloning, conversation turns and runs, and Browse
-history, directory, knowledge-base, navigation, graph, decoded and anchored text, and
-binary reads. Browse also offers live resource details, annotations, event
-history, resource lists, conversations and their runs, engines with limits, entity types and tag
-schemas. Match offers live resource search results, and Gather offers live incoming
+attention, authentication/status, annotation writes, asking for, taking and
+ending jobs, their status, lists and announcements, the workers and the
+profiles, gather/search operations, delegation, uploads and cloning,
+conversation turns and runs, and Browse history, directory, knowledge-base,
+navigation, graph, decoded and anchored text, and binary reads. Browse also
+offers live resource details, annotations, event history, resource lists,
+conversations and their runs, engines with limits, entity types and tag schemas.
+Match offers live resource search results, and Gather offers live incoming
 references, each an annotation's or a conversation's.
 
-`client.wire` sends typed generated `Channels` and `Operations`. A request
-has, from the call, its emit included, `busRequestTimeoutMs` (of the
-`ClientTiming` that `XynologClient(timing:)` takes, as a `Bus` made without a
-client takes one too), or the `timeoutMs:` its caller gives, on the client's clock
-and over any transport, to be answered; then it fails as `busTimeout`, and an
-emit still in flight is given up, with no attempt after it. A worker's claim
-waits its `ClaimOptions.jobClaimTimeoutMs` the same way, and each sending of a
-held job's commit its `markCommitTimeoutMs`, or what is left of the commit's
-time, which is twice that. `markCommitAgainMs` is how long a commit waits after
-a sending that did not time out before the next. `frames` on a
-`ScopedChannel` requires a resource and holds that resource only while the read
-is alive. Breaking, cancellation, completion or disposal releases the hold.
+`client.wire` sends typed generated `Channels` and `Operations`. A request has,
+from the call, its emit included, `busRequestTimeoutMs` (of the `ClientTiming`
+that `XynologClient(timing:)` takes, as a `Bus` made without a client takes one
+too), or the `timeoutMs:` its caller gives, on the client's clock and over any
+transport, to be answered; then it fails as `busTimeout`, and an emit still in
+flight is given up, with no attempt after it. A worker's list, its claim and
+each time it says an end wait its `ClaimOptions.jobClaimTimeoutMs` the same way,
+and each sending of a held job's commit its `markCommitTimeoutMs`, or what is
+left of the commit's time, which is twice that. `markCommitAgainMs` is how long
+a commit waits after a sending that did not time out before the next. `frames`
+on a `ScopedChannel` requires a resource and holds that resource only while the
+read is alive. Breaking, cancellation, completion or disposal releases the hold.
 A `Typed` sequence gives `Heard.delivered` with its original `ReceivedFrame`,
 decoded payload and principal, or `Heard.refused` with a `FrameRefusal` in place
 of a frame its transport refused or whose payload is not its channel's. A
 refusal names the channel, the way from the frame to its first fault (such as
 `payload.resourceId`) and why, holds the payload as it came, and leaves later
-frames readable. A payload holding a number no double holds (`1e400`) is
-refused by the transport at that number's member, and its refusal holds no
-payload, since none can be given as it came. A request whose reply its transport refused fails at once.
-A second iterator is refused. Channel construction and payload mismatches are
-also checked by the compile-refusal suite.
+frames readable. A payload holding a number no double holds (`1e400`) is refused
+by the transport at that number's member, and its refusal holds no payload,
+since none can be given as it came. A request whose reply its transport refused
+fails at once. A second iterator is refused. Channel construction and payload
+mismatches are also checked by the compile-refusal suite.
 
 A service answers each request of an operation it holds with
 `wire.answer(operation, heard) { request in … }`, as Protocol's

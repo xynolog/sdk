@@ -3,10 +3,7 @@ import Foundation
 struct YieldNamespace: YieldNamespaceProtocol {
   let wire: Bus
   let bus: EventBus
-  let transport: any Transport
-  let lifetime: Lifetime
-  let timing: ClientTiming
-  let clock: any Clock<Duration>
+  let following: Following
   let content: (any ContentTransport)?
 
   func resource(_ data: PutBinaryRequest) throws -> Upload<CreateResourceResponse> {
@@ -59,26 +56,21 @@ struct YieldNamespace: YieldNamespaceProtocol {
         cloneToken: options.token, archiveOriginal: options.archiveOriginal))
     return try await upload.completed()
   }
-  func delegate(_ params: GenerationJobParams, stallDeadlineMs: Int?) throws
-    -> Delegation<YieldJobCompleteCommand>
-  {
-    let stall = try stallDeadlineMs ?? generationStallDeadline(maxTokens: params.maxTokens)
-    let clock = clock
-    return follow(
-      create: .yieldJobCreateCommand(YieldJobCreateCommand(params: .generationJobParams(params))),
-      wire: wire, bus: bus, transport: transport, lifetime: lifetime, timing: timing,
-      stallMs: stall, clock: clock, completion: YieldJobCompleteCommand.self)
+  /// The context's focus says what the job is about, so the job names no resource.
+  func delegate(_ params: GenerationJobParams, askedOf: UserId?) -> Delegation {
+    following.follow(
+      .yieldJobDescription(YieldJobDescription(params: .generationJobParams(params))),
+      askedOf: askedOf)
   }
-  /// It has no stall deadline: a page that is read says nothing, and a scan's may take minutes.
-  func delegateAnchoredText(resourceId: ResourceId, params: AnchoredTextJobParams) throws
-    -> Delegation<YieldJobCompleteCommand>
+  /// Whoever does it reads the bytes the display has by then. Where those have a text already, they
+  /// leave it, unless `params.replaces` names that text by its checksum.
+  func delegateAnchoredText(resourceId: ResourceId, params: AnchoredTextJobParams, askedOf: UserId?)
+    -> Delegation
   {
-    let clock = clock
-    return follow(
-      create: .yieldJobCreateCommand(
-        YieldJobCreateCommand(resourceId: resourceId, params: .anchoredTextJobParams(params))),
-      wire: wire, bus: bus, transport: transport, lifetime: lifetime, timing: timing,
-      clock: clock, completion: YieldJobCompleteCommand.self)
+    following.follow(
+      .yieldJobDescription(
+        YieldJobDescription(resourceId: resourceId, params: .anchoredTextJobParams(params))),
+      askedOf: askedOf)
   }
   func cloneToken(_ resourceId: ResourceId) async throws -> CloneResourceWithTokenResponse {
     try await wire.request(
@@ -91,13 +83,4 @@ struct YieldNamespace: YieldNamespaceProtocol {
     ).response.sourceResource
   }
   func clone() throws { try bus.emit(Channels.yieldClone, BusEmptyPayload()) }
-}
-func generationStallDeadline(maxTokens: Int?) throws -> Int {
-  let tokens = max(0, maxTokens ?? Timings.generationStallAssumedTokensCount)
-  let (computed, overflowed) = Timings.generationStallPerTokenMs.multipliedReportingOverflow(
-    by: tokens)
-  guard !overflowed else {
-    throw TransportError(.error, "The generation's stall deadline cannot be represented")
-  }
-  return max(Timings.generationStallFloorMs, computed)
 }

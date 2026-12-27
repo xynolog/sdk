@@ -934,16 +934,8 @@ private func heldJobStall(
   let probe = ProbeTransport(channels: jobClaimChannels)
   surfaceReplies(probe, answers: nil)
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
-  let claims = client.job.claim(
-    ClaimOptions(
-      accepts: try decoded(
-        [JobFilter].self,
-        .array([
-          .object([
-            "jobType": .string("mark"), "params": .object(["motivation": .string("highlighting")]),
-          ])
-        ]))))
-  var jobs = claims.makeAsyncIterator()
+  let claims = client.job.claim(Worker(accepts: [try marks("highlighting")]))
+  let jobs = claims.makeAsyncIterator()
   guard let job = await jobs.next() else { throw ClockCaseFailure("No job was claimed") }
   let stalled = claims.stalled()
   let stalls = Counter()

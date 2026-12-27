@@ -14,10 +14,8 @@ private struct OperationRefused: Error, Equatable {}
   await #expect(throws: OperationRefused.self) { try await reader.next() }
 }
 @Test func delegationRejectsAMissingCompletionAndDisposesItsWork() async throws {
-  let invalid = Delegation<Int>(
-    Running(lifetime: Lifetime()) { _ in
-      .created(data: JobCreatedResultResponse(jobId: try JobId("job-1")))
-    })
+  let invalid = Delegation(
+    Running(lifetime: Lifetime()) { _ in .jobPending(try jobPendingFixture()) })
   do {
     _ = try await invalid.completed()
     Issue.record("A delegation without a completion succeeded")
@@ -26,10 +24,10 @@ private struct OperationRefused: Error, Equatable {}
     #expect(error.description.contains("without its completion"))
   }
   let started = Watched(false)
-  let waiting = Delegation<Int>(
+  let waiting = Delegation(
     Running(lifetime: Lifetime()) { _ in
       started.set(true)
-      return .complete(data: 7)
+      return .jobComplete(try jobCompleteFixture())
     })
   waiting.dispose()
   await #expect(throws: CancellationError.self) { try await waiting.completed() }

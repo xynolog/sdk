@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Xynolog
 
 // What the SDK says of each channel, against protocol/specs/src/bus/registry.json: `channelFacts`

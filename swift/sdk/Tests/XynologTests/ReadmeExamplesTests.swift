@@ -38,7 +38,6 @@ import XynologTesting
     }
   }
 
-  let job = try JobId("job-1")
   let transport = ScriptedTransport(channels: bridgedChannels) { operation, _ in
     switch operation {
     case Channels.browseResourceRequested.name:
@@ -48,7 +47,7 @@ import XynologTesting
     case Channels.gatherResourceRequested.name:
       try wirePayload(GatherResourceComplete(resourceId: resource.id, response: context))
     case Channels.jobCreate.name:
-      try wirePayload(JobCreatedResult(response: JobCreatedResultResponse(jobId: job)))
+      try jobCreatedFixture()
     default: throw ShapeFailure.shape("Unexpected README operation \(operation)")
     }
   }
@@ -69,13 +68,10 @@ import XynologTesting
     while !transport.requestLog.contains(where: { $0.channel == Channels.jobCreate.name }) {
       try await Task.sleep(for: .milliseconds(2))
     }
-    let completion = YieldJobCompleteCommand(resourceId: resource.id, jobId: job)
-    transport.deliver(
-      .frame(
-        ReceivedFrame(channel: Channels.jobComplete.name, payload: try wirePayload(completion))))
+    transport.deliver(try announcementFixture(.jobComplete(jobCompleteFixture(type: .yield))))
     return try await running.value
   }
-  #expect(completed.jobId == job)
+  #expect(try completed == jobCompleteFixture(type: .yield))
 
   let probe = ProbeTransport(channels: bridgedChannels)
   surfaceReplies(probe, answers: nil)

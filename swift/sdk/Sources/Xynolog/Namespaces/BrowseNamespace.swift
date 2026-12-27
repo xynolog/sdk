@@ -118,6 +118,12 @@ struct BrowseNamespace: BrowseNamespaceProtocol {
         sort: sort ?? OptionDefaults.browseFilesSort)
     ).response
   }
+  /// Everybody the knowledge base knows by name, or those of `dids`: whom a job can be asked of, and
+  /// who somebody is that a job or an event names.
+  func profiles(dids: [UserId]?) async throws -> [Agent] {
+    try await wire.request(Operations.browseProfilesRequested, BrowseProfilesRequest(dids: dids))
+      .response.profiles
+  }
   func kb() async throws -> KbDescription {
     try await wire.request(Operations.browseKbRequested, BrowseKbRequest()).response
   }

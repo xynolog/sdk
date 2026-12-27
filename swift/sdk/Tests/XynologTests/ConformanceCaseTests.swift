@@ -4,14 +4,17 @@ import Testing
 
 @testable import Xynolog
 
-// Cases of protocol/conformance that the sdk CI never runs against the drivers, read here from
-// their suites by name and run against the SDK itself.
+// Cases of protocol/conformance, read here from their suites by name and run against the SDK itself,
+// over a transport that answers as the case's backend does.
 
-/// A conformance case: its steps, and what its `let`s bind, with the names the harness binds
-/// before it starts (each resource, and the person signed in).
-private struct BoundCase {
+/// A conformance case: its steps, and the names the harness binds before it starts (each resource,
+/// and the person signed in) and as a worker says its id.
+private struct StatedCase {
   let steps: [[String: JSONValue]]
-  let names: [String: JSONValue]
+  let names: [String: JSONValue] = [
+    "r1": .string("res-1"), "r2": .string("res-2"), "worker": .string("a-worker"),
+    "client": .string("did:web:example.org:users:client"),
+  ]
 
   /// The case of `suite` named `name`.
   init(_ name: String, of suite: [ProtocolData.CorpusCase]) throws {
@@ -19,109 +22,123 @@ private struct BoundCase {
       throw ShapeFailure.shape("the suite has no case \(name)")
     }
     steps = try required(stated.json.object, "steps").array.map { try $0.object }
-    var names: [String: JSONValue] = [
-      "r1": .string("r1"), "r2": .string("r2"),
-      "client": .string("did:web:example.org:users:client"),
-    ]
-    for step in steps {
-      for (name, bound) in try step["let"]?.object ?? [:] {
-        names[name] = try resolvedInCase(bound, names: names)
-      }
-    }
-    self.names = names
   }
 
-  func bound(_ name: String) throws -> JSONValue {
-    guard let value = names[name] else { throw ShapeFailure.shape("the case binds no \(name)") }
+  /// `stated` with what each name it is written with stands for.
+  func resolved(_ stated: JSONValue) throws -> JSONValue {
+    guard let value = try resolvedInCase(stated, names: names) else {
+      throw ShapeFailure.shape("a name of \(stated) is bound by nothing")
+    }
     return value
   }
 
-  /// The `with` of each step that drives `operation`, in order.
-  func driven(_ operation: String) -> [[String: JSONValue]] {
-    steps.compactMap { step in
-      guard step["driver"] == .string(operation), case .object(let with)? = step["with"] else {
-        return nil
+  /// The answer of each claim that is given a job, in order.
+  func claimed() throws -> [[String: JSONValue]] {
+    try steps.compactMap { step in
+      guard let with = try step["with"]?.object else { return nil }
+      let frame: [String: JSONValue]
+      switch step["backend"] {
+      case .string("emit"): frame = with
+      case .string("carry"): frame = try required(with, "frame").object
+      default: return nil
       }
-      return with
+      guard frame["channel"] == .string(Operations.jobClaim.result.name) else { return nil }
+      let response = try required(required(frame, "payload").object, "response")
+      return try resolved(response).object
     }
   }
 
-  /// The channel and payload of each message the gateway is to be sent on one of `channels`, in
-  /// order, resolved.
-  func sent(on channels: Set<String>) throws -> [Call] {
-    try steps.compactMap { step -> Call? in
+  /// What the jobs of the case say, as the gateway is to be sent it, in order. Of what is sent, its
+  /// payload: a case binds the rest as the wire carries it, which no job decides.
+  func said() throws -> [Call] {
+    let vias = [
+      Channels.jobReportProgress.name: "emit", Channels.jobCheckpoint.name: "emit",
+      Operations.jobSettle.request.name: "request",
+    ]
+    return try steps.compactMap { step in
       guard step["wire"] == .string("POST /bus/emit"), let body = try step["body"]?.object,
-        case .string(let channel)? = body["channel"], channels.contains(channel),
-        let raw = body["payload"], let payload = try resolvedInCase(raw, names: names)
+        case .string(let channel)? = body["channel"], let via = vias[channel]
       else { return nil }
-      return Call(via: "emit", name: channel, payload: try payload.object)
+      return Call(
+        via: via, name: channel, payload: try resolved(required(body, "payload")).object)
     }
   }
 }
 
-private func nonePending() -> BusRequestError {
-  BusRequestError(.busNonePending, "No pending job matches")
+/// Runs a worker as the case of the worker suite named `name` drives it, and holds each job it holds
+/// to what the case states of it. The jobs said what the case says they do, in the order it says it.
+private func runWorker(as name: String, in world: WorkerWorld) async throws -> [any HeldJob] {
+  let stated = try StatedCase(name, of: ProtocolData.workerSuite(Checkout.tree))
+  for answer in try stated.claimed() { world.offer(reply: answer) }
+  var claims: ReadClaims?
+  var jobs: [any HeldJob] = []
+  for step in stated.steps {
+    if let claimed = try step["claimed"]?.object {
+      let job = try #require(await claims?.next())
+      jobs.append(job)
+      try held(job, to: stated.resolved(.object(claimed)).object)
+      continue
+    }
+    guard case .string(let driver)? = step["driver"] else { continue }
+    let with = try stated.resolved(step["with"] ?? .object([:])).object
+    switch driver {
+    case "claim":
+      claims = try world.claims(accepting: decoded([JobFilter].self, required(with, "accepts")))
+    case "progress":
+      try await #require(jobs.last).progress(decoded(JobProgress.self, .object(with)))
+    case "checkpoint":
+      try await #require(jobs.last).checkpoint(decoded(JobCheckpoint.self, .object(with)))
+    case "complete":
+      let instrument = try with["instrument"].map { try decoded([Instrument].self, $0) }
+      let result = try required(with, "result")
+      switch jobs.last {
+      case let job as any HeldMarkJob:
+        try await job.complete(decoded(MarkJobResult.self, result), instrument: instrument)
+      case let job as any HeldYieldJob:
+        try await job.complete(decoded(YieldJobResult.self, result), instrument: instrument)
+      default: throw ShapeFailure.shape("\(name) completes no job it holds")
+      }
+    case "fail":
+      try await #require(jobs.last).fail(
+        required(with, "error").text,
+        failure: JobFailure(
+          failureClass: try with["failureClass"].map { try decoded(FailureClass.self, $0) }))
+    case "open": break
+    default: throw ShapeFailure.shape("\(name) drives a worker by \(driver)")
+    }
+  }
+  await world.settle()
+  let expected = try stated.said()
+  #expect(expected.count > 1, "\(name) says how a job goes and ends")
+  let channels = Set(expected.map(\.name))
+  #expect(world.probe.calls.filter { channels.contains($0.name) } == expected, "\(name)")
+  await claims?.claims.stop()
+  return jobs
 }
 
-/// The params of the job the case binds as `job`, read as `Params` without what the dispatcher
-/// adds to them (`JobParams`' own members).
-private func theirParams<Params: Decodable>(
-  _ type: Params.Type, _ boundCase: BoundCase, _ job: String
-) throws -> Params {
-  let params = try decoded(JobParams.self, required(boundCase.bound(job).object, "params"))
-  return try decoded(type, .object(params.rest))
+/// Holds `job` to what a case states of it: its record, and its params as its verb's schema reads
+/// them, without what the dispatcher adds (WORKER-CONTRACT R3).
+private func held(_ job: any HeldJob, to stated: [String: JSONValue]) throws {
+  var record = stated
+  let description = try #require(record.removeValue(forKey: "description"))
+  #expect(try job.record == decoded(HeldJobRecord.self, .object(record)))
+  switch job {
+  case let job as any HeldMarkJob:
+    #expect(try job.description == decoded(MarkJobParams.self, description))
+  case let job as any HeldYieldJob:
+    #expect(try job.description == decoded(YieldJobParams.self, description))
+  default: throw ShapeFailure.shape("the job is of no verb a worker takes")
+  }
 }
 
-/// The trace id of `trace`.
-private func traceId(_ trace: TraceCarrier) -> Substring {
-  trace.traceparent.split(separator: "-")[1]
-}
-
-// worker/anchored-job, WORKER-CONTRACT L1 and L2: a yield job whose context is focused on an
-// annotation names it on its start, its progress and the progress record it carries, and its
-// settling.
-@Test func anAnchoredJobNamesItsAnnotationOnEachLifecycleMessageAsItsCaseSays() async throws {
-  let anchored = try BoundCase("anchored-job", of: ProtocolData.workerSuite(Checkout.tree))
-  let reply = JSONValue.object(["response": try anchored.bound("job")])
-  let probe = ProbeTransport(channels: jobClaimChannels)
-  let answered = Watched(false)
-  probe.handle { _, _ in
-    if answered.value { throw nonePending() }
-    answered.set(true)
-    return try reply.object
+// The cases whose worker does a job of each kind to its end: a `mark` job, and a `yield` job of a
+// resource and of a text.
+@Test(arguments: ["lifecycle", "resource-job", "text-job"])
+func aJobOfEachKindIsDescribedAndDoneAsItsCaseStates(name: String) async throws {
+  try await onOneThread { thread in
+    let world = try await WorkerWorld(on: thread)
+    #expect(try await runWorker(as: name, in: world).count == 1)
   }
-  let client = try await XynologClient(transport: probe, timing: ClientTiming())
-  defer { client.dispose() }
-  let claims = client.job.claim(
-    ClaimOptions(accepts: try decoded([JobFilter].self, anchored.bound("accepts"))))
-  let reading = Task {
-    var jobs = claims.makeAsyncIterator()
-    return await jobs.next()
-  }
-  let job = try #require(try await withinTestDeadline { await reading.value })
-  #expect(job.annotationId?.value == "ann-7")
-  // WORKER-CONTRACT R3: the held job gives its params as the worker read them, without what the
-  // dispatcher adds.
-  let generation = try #require(job as? any HeldYieldJob)
-  #expect(generation.description == (try theirParams(YieldJobParams.self, anchored, "job")))
-  try await job.start()
-  for with in anchored.driven("progress") {
-    try await job.progress(JobProgress(percentage: try number(required(with, "percentage"))))
-  }
-  for with in anchored.driven("fail") {
-    try await job.fail(
-      try required(with, "error").text,
-      failure: JobFailure(
-        completedUnits: nil, unitCursors: nil,
-        failureClass: try decoded(FailureClass.self, required(with, "failureClass"))))
-  }
-  let lifecycle: Set<String> = [
-    Channels.jobStart.name, Channels.jobReportProgress.name, Channels.jobFail.name,
-  ]
-  let expected = try anchored.sent(on: lifecycle)
-  #expect(expected.count == 3, "the case states a start, a progress and a failure")
-  #expect(probe.calls.filter { $0.via == "emit" && lifecycle.contains($0.name) } == expected)
-  await claims.stop()
 }
 
 // worker/job-trace-traceless, WORKER-CONTRACT T1: a job whose reply carried no trace has a fresh
@@ -129,66 +146,45 @@ private func traceId(_ trace: TraceCarrier) -> Substring {
 // sends, the SDK's own failure for params that are not its job type's among them, is in that one
 // trace, which is no other job's and not the trace of what the worker's code was doing.
 @Test func aJobHandedOverInNoTraceSendsEachMessageInAFreshTraceOfItsOwn() async throws {
-  let traceless = try BoundCase(
-    "job-trace-traceless", of: ProtocolData.workerSuite(Checkout.tree))
-  let replies = try ["untitled", "job2"].map {
-    JSONValue.object(["response": try traceless.bound($0)])
-  }
-  let probe = ProbeTransport(channels: jobClaimChannels)
-  let answered = Watched(0)
-  probe.handle { _, _ in
-    let next = answered.value
-    guard next < replies.count else { throw nonePending() }
-    answered.set(next + 1)
-    return try replies[next].object
-  }
-  let client = try await XynologClient(transport: probe, timing: ClientTiming())
-  defer { client.dispose() }
   let ambient = OpenTelemetry.instance.tracerProvider.get(instrumentationName: "worker")
     .spanBuilder(spanName: "the worker's code").startSpan()
   defer { ambient.end() }
-  let accepts = try decoded([JobFilter].self, traceless.bound("accepts"))
-  // The worker's code claims, and reads the job it is handed, inside a span of its own.
-  let (claims, job) = try await OpenTelemetry.instance.contextProvider.withActiveSpan(ambient) {
-    let claims = client.job.claim(ClaimOptions(accepts: accepts))
-    let reading = Task {
-      var jobs = claims.makeAsyncIterator()
-      return await jobs.next()
+  try await onOneThread { thread in
+    let world = try await WorkerWorld(on: thread)
+    // The worker's code claims, reads the job it is handed and does it, inside a span of its own.
+    let jobs = try await OpenTelemetry.instance.contextProvider.withActiveSpan(ambient) {
+      try await runWorker(as: "job-trace-traceless", in: world)
     }
-    return (claims, try #require(try await withinTestDeadline { await reading.value }))
+    let job = try #require(jobs.first)
+    var sent = world.probe.calls.filter { $0.via == "emit" }.map(\.payload)
+    sent += world.probe.calls.filter { $0.via == "request" }.map(\.payload)
+    let carriers = (world.probe.traces + world.probe.requestTraces).map(\.trace)
+    var traces: [String: Set<Substring>] = [:]
+    for (payload, carrier) in zip(sent, carriers) {
+      guard case .string(let id)? = payload["jobId"] else {
+        #expect(carrier == nil, "what is no job's is sent in no trace")
+        continue
+      }
+      let trace = try #require(carrier, "what \(id) said was sent in no trace")
+      traces[id, default: []].insert(trace.traceparent.split(separator: "-")[1])
+    }
+    #expect(Set(traces.keys) == ["job-1", "job-2"])
+    #expect(traces.values.allSatisfy { $0.count == 1 }, "a job's messages in more than one trace")
+    #expect(traces["job-1"] != traces["job-2"], "two jobs handed over in no trace share one trace")
+    let ambientTrace = Substring(ambient.context.traceId.hexString)
+    #expect(
+      traces.values.allSatisfy { !$0.contains(ambientTrace) }, "a job ran in the worker's trace")
+    #expect(
+      traces["job-2"] == [job.trace.traceparent.split(separator: "-")[1]],
+      "the held job states its trace")
   }
-  #expect(job.jobId.value == "job-2")
-  let mark = try #require(job as? any HeldMarkJob)
-  #expect(mark.description == (try theirParams(MarkJobParams.self, traceless, "job2")))
-  try await mark.start()
-  for with in traceless.driven("complete") {
-    try await mark.complete(try decoded(MarkJobResult.self, required(with, "result")))
-  }
-  await claims.stop()
-  let sent = zip(probe.calls.filter { $0.via == "emit" }, probe.traces).filter {
-    $0.0.name.hasPrefix("job:")
-  }
-  var traces: [String: Set<Substring>] = [:]
-  for (call, emitted) in sent {
-    let job = try required(call.payload, "jobId").text
-    let trace = emitted.trace.map(traceId)
-    #expect(trace != nil, "\(call.name) of \(job) was sent in no trace")
-    if let trace { traces[job, default: []].insert(trace) }
-  }
-  #expect(Set(traces.keys) == ["job-1", "job-2"])
-  #expect(traces.values.allSatisfy { $0.count == 1 }, "a job's messages in more than one trace")
-  #expect(traces["job-1"] != traces["job-2"], "two jobs handed over in no trace share one trace")
-  let ambientTrace = Substring(ambient.context.traceId.hexString)
-  #expect(
-    traces.values.allSatisfy { !$0.contains(ambientTrace) }, "a job ran in the worker's trace")
-  #expect(traces["job-2"] == [traceId(job.trace)], "the held job states its trace")
 }
 
-// sdk/wire/job-cancel-outcomes, JOBS.md § job:cancel-requested: a cancellation the dispatcher did
-// not act on resolves with `cancelled: false`; one its store failed, answered with a message and
-// no code, is rejected as errors/codes.json's busRequest says of a failure that states none.
+// sdk/wire/job-cancel-outcomes, JOBS.md § job:cancel-requested: asking for a job that is over to be
+// stopped resolves with `accepted: false` and the job; one its store failed, answered with a message
+// and no code, is rejected as errors/codes.json's busRequest says of a failure that states none.
 @Test func eachCancelOutcomeSettlesAsItsCaseSays() throws {
-  let outcomes = try BoundCase("job-cancel-outcomes", of: ProtocolData.sdkSuite(Checkout.tree))
+  let outcomes = try StatedCase("job-cancel-outcomes", of: ProtocolData.sdkSuite(Checkout.tree))
   let descriptor = try #require(wireOperations[Operations.jobCancelRequested.request.name])
   var answer: (channel: String, payload: [String: JSONValue])?
   var settled = 0
@@ -214,5 +210,5 @@ private func traceId(_ trace: TraceCarrier) -> Substring {
       #expect((failure as? any RequestFailure)?.requestFailureCode.code == code)
     }
   }
-  #expect(settled == 2, "the case settles a declined and a failed cancellation")
+  #expect(settled == 2, "the case settles one that is over and one that failed")
 }

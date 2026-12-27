@@ -69,14 +69,8 @@ func aRequestNobodyAnswersFailsAtItsDeadlineOnTheClientsClock(timeoutMs: Int?) a
   defer { client.dispose() }
   let claimTimeoutMs = 7000
   let claims = client.job.claim(
-    ClaimOptions(
-      accepts: try decoded(
-        [JobFilter].self,
-        .array([
-          .object([
-            "jobType": .string("mark"), "params": .object(["motivation": .string("tagging")]),
-          ])
-        ])), jobClaimTimeoutMs: claimTimeoutMs))
+    Worker(accepts: [try marks("tagging")]),
+    options: ClaimOptions(jobClaimTimeoutMs: claimTimeoutMs))
   let refusals = claims.refused()
   let reading = Task {
     var jobs = claims.makeAsyncIterator()
@@ -98,7 +92,8 @@ func aRequestNobodyAnswersFailsAtItsDeadlineOnTheClientsClock(timeoutMs: Int?) a
   #expect(refusal.code == .busTimeout)
   #expect(
     refusal.message
-      == "Bus request timed out after \(claimTimeoutMs)ms on \(Operations.jobClaim.result.name)")
+      == "Bus request timed out after \(claimTimeoutMs)ms on \(Operations.jobRegisterWorkers.result.name)"
+  )
   reading.cancel()
   await claims.stop()
 }
