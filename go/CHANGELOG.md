@@ -247,8 +247,9 @@ the coming release's, and gathers its changes as they land.
   worker that completes a `yield` job states both, and a completion without
   them is refused.
 - **Breaking:** the interface `JobNamespace` has `Announce`, `Create`, `List`,
-  `Release`, `Take` and `Workers`, and `BrowseNamespace` has `Profiles`, which a
-  type of a caller's own that implements one must have too.
+  `Release`, `Take` and `Workers`, and a `Complete` that ends a job, and
+  `BrowseNamespace` has `Profiles`, which a type of a caller's own that
+  implements one must have too.
 - **Breaking:** a representation's `Rel` says only what it is for
   (protocol#277): `display`, what a client shows, which every resource has one
   of, `source`, what the display was made from, `thumbnail`, `preview`,

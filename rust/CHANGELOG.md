@@ -300,8 +300,9 @@ the coming release's, and gathers its changes as they land.
   one of a `types::JobCancelRequest` the `_user_id` the gateway stamps.
   `JobCancelRequest::new` makes one without it.
 - **Breaking:** `prelude::JobNamespace` has `announce`, `create`, `list`,
-  `release`, `take` and `workers`, and `prelude::BrowseNamespace` has
-  `profiles`, so what implements one states those too. `types::ChannelName`,
+  `release`, `take` and `workers`, and a `complete` that ends a job, and
+  `prelude::BrowseNamespace` has `profiles`, so what implements one states
+  those too. `types::ChannelName`,
   `ScopedChannelName`, `UnscopedChannelName` and `OperationName` name the new
   channels, so a match that lists every one of them states those too.
 - **Breaking:** the `rel` of a `types::Representation` says only what it is for

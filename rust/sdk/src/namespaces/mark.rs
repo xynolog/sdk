@@ -16,10 +16,11 @@ use crate::prelude::MarkNamespace;
 use crate::types::Envelope;
 use crate::types::{AnnotationId, ConversationId, ResourceId, UserId};
 use crate::types::{
-    AnnotationSelector, CreateAnnotationRequest, Instrument, MarkAnnotationRequest, MarkArchiveCommand,
-    MarkCreateOkResponse, MarkCreateRequest, MarkDeleteCommand, MarkJobDescription, MarkJobParams,
-    MarkNameConversationCommand, MarkRequestedEvent, MarkSubmitEvent, MarkUnarchiveCommand,
-    MarkUpdateEntityTypesCommand, Motivation, ResourceErrorEvent,
+    AnnotationSelector, CreateAnnotationRequest, Instrument, MarkAnnotationRequest,
+    MarkArchiveCommand, MarkCreateOkResponse, MarkCreateRequest, MarkDeleteCommand,
+    MarkJobDescription, MarkJobParams, MarkNameConversationCommand, MarkRequestedEvent,
+    MarkSubmitEvent, MarkUnarchiveCommand, MarkUpdateEntityTypesCommand, Motivation,
+    ResourceErrorEvent,
 };
 
 pub struct Mark {
