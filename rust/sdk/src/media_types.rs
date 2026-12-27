@@ -51,8 +51,8 @@ pub fn capabilities_of(format: &str) -> Option<&'static MediaTypeCapabilities> {
 /// decode is to read the bytes in their charset, which whoever holds them
 /// may do (`resources::decode_representation`). To read a PDF's text layer,
 /// and to recognize the characters of a page that has none, is long work
-/// whose answer may change with the version of what does it: the Smelter
-/// does it once, and keeps the answer as the resource's anchored text.
+/// whose answer may change with the version of what does it: a worker does it
+/// once, and the answer is kept as the resource's anchored text.
 pub fn text_source_of(format: &str) -> TextSource {
     match capabilities_of(format) {
         Some(row) => row.text_source,
