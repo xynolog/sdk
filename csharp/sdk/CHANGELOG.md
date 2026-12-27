@@ -251,10 +251,11 @@ the coming release's, and gathers its changes as they land.
   `CitationsDropped`, those the model wrote that were not (protocol#271). Both
   are `required`, so an initializer that leaves one out does not compile, and a
   completion without them is refused.
-- **Breaking:** `IJobNamespace` has `Announce`, `CreateAsync`, `ListAsync`,
-  `ReleaseAsync`, `TakeAsync` and `WorkersAsync`, and `IBrowseNamespace` has
-  `ProfilesAsync`, which a class of a caller's own that implements one must have
-  too.
+- **Breaking:** `IJobNamespace` has `Announce`, `CompleteAsync`, `CreateAsync`,
+  `ListAsync`, `ReleaseAsync`, `TakeAsync` and `WorkersAsync`,
+  `IYieldNamespace` has `AnchoredText` and `DelegateAnchoredText`, and
+  `IBrowseNamespace` has `ProfilesAsync`, which a class of a caller's own that
+  implements one must have too.
 - **Breaking:** a representation's `Rel` says only what it is for
   (protocol#277). `RepresentationRel` is `Display`, `Source`, `Thumbnail`,
   `Preview`, `Optimized`, `AnchoredText` or `Other`; `Original` and `Derived`
