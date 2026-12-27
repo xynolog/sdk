@@ -166,6 +166,10 @@ public final class xynolog/annotations/AnnotationsKt {
 	public static final fun toTextSpan (Lxynolog/types/ReconciledSpan;)Lxynolog/types/TextSpan;
 }
 
+public final class xynolog/annotations/TextUnderKt {
+	public static final fun textUnder (Lxynolog/types/AnchoredText;Lxynolog/types/PdfCoordinate;)Ljava/lang/String;
+}
+
 public final class xynolog/bus/Bus {
 	public fun <init> (Lxynolog/transport/Transport;Lxynolog/ClientTiming;)V
 	public fun <init> (Lxynolog/transport/Transport;Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;)V

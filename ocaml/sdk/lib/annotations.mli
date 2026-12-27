@@ -59,3 +59,11 @@ val locate_pdf :
   Records.Pdf_text_item.t list * Records.Pdf_coordinate.t list
 
 val fragment : Records.Pdf_coordinate.t -> string
+
+val text_under : Records.Anchored_text.t -> Records.Pdf_coordinate.t -> string
+(** The text under a rectangle on a page of a PDF, for the quote of an
+    annotation drawn there: the items at least half of which it covers, in the
+    text's order, each whole. Between two of them stands the text's own white
+    space, or one space for words the rectangle missed. Empty where it covers
+    none, and then the annotation has no quote. Raises [Span_refused] when an
+    item is no stretch of the text. *)
