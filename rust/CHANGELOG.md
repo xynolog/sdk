@@ -115,15 +115,15 @@ the coming release's, and gathers its changes as they land.
 - The calls that record something take an `instrument`, last, `None` for none:
   `frame.add_entity_type`, `frame.add_entity_types`, `frame.add_tag_schema`,
   `mark.annotation`, `mark.delete`, `mark.archive`, `mark.unarchive`,
-  `mark.update_entity_types` and `bind.body`, and a held job's `start`,
-  `commit`, `complete` and `fail`. An upload states one as
+  `mark.update_entity_types` and `bind.body`, and a held job's
+  `commit`, `complete`, `fail` and `release`. An upload states one as
   `PutBinaryRequest`'s `instrument`, each further file its own as
   `PutRepresentationRequest`'s, and a clone as `CreateFromTokenOptions`'. Each
   call says its own, and none is kept for the next. A failure the SDK says of
   itself carries none.
 - The sdk conformance driver's `put` and its uploads take an `instrument`, and
   so does each of their `representations`. The worker conformance driver's
-  `start`, `commit`, `complete` and `fail` take one.
+  `commit`, `complete`, `fail` and `release` take one.
 - `types::PrincipalDid` (protocol#296): the DID of a person or of an agent, a
   kind of id of its own, which parses from its text.
 - `types::ArchivistStreamName` (protocol#296): what a log of a knowledge base's
@@ -265,10 +265,10 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** a struct literal of each of these states its new members:
   a `types::Representation` its `content_checksum` and its `generator`, a
   `types::JobDeclined` its `content_checksum`, a
-  `types::RepresentationAddedPayload` its `job_id`, a `types::JobMetadata` its
-  `rule`, and a `types::JobStartCommand` its `yields`. The events and the
-  announcements of a job have the last two where they apply (protocol#307,
-  protocol#308 and protocol#311).
+  `types::RepresentationAddedPayload` its `job_id`, and a `types::JobMetadata`
+  its `rule`. An event of a job has what a `yield` job yields and the rule that
+  asked for the job, where they apply (protocol#307, protocol#308 and
+  protocol#311).
 - **Breaking:** `types::ExtractionMethod` has `Transcribed`, a text somebody
   wrote out, and no longer `TextPassthrough` (protocol#307).
 
@@ -299,10 +299,11 @@ the coming release's, and gathers its changes as they land.
   `types::JobRunning` or a `types::SpecificResource` states its new member, and
   one of a `types::JobCancelRequest` the `_user_id` the gateway stamps.
   `JobCancelRequest::new` makes one without it.
-- **Breaking:** `prelude::JobNamespace` has `conclude` and `list`, so what
-  implements it states both. `types::ChannelName`, `ScopedChannelName`,
-  `UnscopedChannelName` and `OperationName` name the new channels, so a match
-  that lists every one of them states those too.
+- **Breaking:** `prelude::JobNamespace` has `announce`, `create`, `list`,
+  `release`, `take` and `workers`, and `prelude::BrowseNamespace` has
+  `profiles`, so what implements one states those too. `types::ChannelName`,
+  `ScopedChannelName`, `UnscopedChannelName` and `OperationName` name the new
+  channels, so a match that lists every one of them states those too.
 - **Breaking:** the `rel` of a `types::Representation` says only what it is for
   (protocol#277): `types::RepresentationRel` is `Display`, `Source`,
   `Thumbnail`, `Preview`, `Optimized`, `AnchoredText` or `Other`, and `Original`

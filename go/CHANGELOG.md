@@ -107,14 +107,14 @@ the coming release's, and gathers its changes as they land.
 - The calls that record something take an `instrument`, last, nil for none:
   `Frame.AddEntityType`, `Frame.AddEntityTypes`, `Frame.AddTagSchema`,
   `Mark.Annotation`, `Mark.Delete`, `Mark.Archive`, `Mark.Unarchive`,
-  `Mark.UpdateEntityTypes` and `Bind.Body`, and a held job's `Start`, `Commit`,
-  `Complete` and `Fail`. An upload states one as `api.PutBinaryRequest`'s
+  `Mark.UpdateEntityTypes` and `Bind.Body`, and a held job's `Commit`,
+  `Complete`, `Fail` and `Release`. An upload states one as `api.PutBinaryRequest`'s
   `Instrument`, each further file its own as `api.PutRepresentationRequest`'s,
   and a clone as `api.CreateFromTokenOptions`'. Each call says its own, and
   none is kept for the next. A failure the SDK says of itself carries none.
 - The sdk conformance driver's `put` and `upload` commands take an
   `instrument`, and so does each of their `representations`. The worker
-  conformance driver's `start`, `commit`, `complete` and `fail` take one.
+  conformance driver's `commit`, `complete`, `fail` and `release` take one.
 - `api.PrincipalDid` (protocol#296): the DID of a person or of an agent, a kind
   of id of its own, which `api.ParsePrincipalDid` makes.
 - `api.ArchivistStreamName` (protocol#296): what a log of a knowledge base's
