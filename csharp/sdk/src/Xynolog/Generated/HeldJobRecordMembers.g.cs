@@ -15,7 +15,7 @@ public partial interface IHeldJob
     /// <summary>The furthest each unit begun got, keyed by unit, with what it had counted there. A finished unit keeps its cursor: where it ended, and its final counts.</summary>
     public global::System.Collections.Generic.IReadOnlyDictionary<string, global::Xynolog.Types.UnitCursor> UnitCursors { get; }
     public long RetryCount { get; }
-    /// <summary>How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.</summary>
+    /// <summary>How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other.</summary>
     public long MaxRetries { get; }
 }
 

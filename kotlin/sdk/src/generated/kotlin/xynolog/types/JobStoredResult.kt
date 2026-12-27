@@ -36,8 +36,15 @@ internal object JobStoredResultSerializer : SignatureUnionSerializer<JobStoredRe
             ),
             Signature(
                 kind = Kind.OBJECT,
+                required = listOf("anchoredText"),
+                allowed = listOf("anchoredText", "contentChecksum"),
+                fixed = listOf("anchoredText" to listOf(Literal.Text("added"), Literal.Text("other-media-type"), Literal.Text("already-there"), Literal.Text("content-unrecorded"))),
+                values = null,
+            ),
+            Signature(
+                kind = Kind.OBJECT,
                 required = listOf("declined", "reason"),
-                allowed = listOf("declined", "reason"),
+                allowed = listOf("declined", "reason", "contentChecksum"),
                 fixed = listOf("declined" to listOf(Literal.Boolean(true)), "reason" to listOf(Literal.Text("no-text-layer"), Literal.Text("encrypted"), Literal.Text("corrupt"), Literal.Text("too-large"), Literal.Text("empty"))),
                 values = null,
             ),

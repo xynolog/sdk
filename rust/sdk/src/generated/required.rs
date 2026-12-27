@@ -199,11 +199,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "kind",
                 Shape {
                     kinds: Some(&[Kind::String]),
-                    enumeration: Some(&[
-                        Listed::Text("not-yet"),
-                        Listed::Text("no-map"),
-                        Listed::Text("unknown"),
-                    ]),
+                    enumeration: Some(&[Listed::Text("not-yet"), Listed::Text("no-map")]),
                     ..NONE
                 },
             )],
@@ -226,212 +222,16 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     ("declined", 1),
                     ("not-yet", 2),
                     ("no-map", 2),
-                    ("unknown", 2),
                 ],
             }),
             ..NONE
         },
     ),
     (
-        "AnchoredTextDeclinedEntry",
+        "AnchoredTextFields",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["v", "stamp", "declined"],
-            members: &[
-                ("declined", reference("ExtractionDeclinedReason")),
-                (
-                    "stamp",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        min_length: Some(1),
-                        ..NONE
-                    },
-                ),
-                (
-                    "v",
-                    Shape {
-                        kinds: Some(&[Kind::Integer]),
-                        enumeration: Some(&[Listed::Number(3.0)]),
-                        minimum: Some(1.0),
-                        maximum: Some(9007199254740991.0),
-                        ..NONE
-                    },
-                ),
-            ],
-            closed: Some(&["declined", "stamp", "v"]),
-            ..NONE
-        },
-    ),
-    (
-        "AnchoredTextEntries",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["checksums"],
-            members: &[(
-                "checksums",
-                Shape {
-                    kinds: Some(&[Kind::Array]),
-                    items: Some(&Shape {
-                        kinds: Some(&[Kind::String]),
-                        pattern: Some(&[Term::Step(Step {
-                            of: &[(48, 57), (97, 102)],
-                            min: 64,
-                            max: Some(64),
-                        })]),
-                        ..NONE
-                    }),
-                    ..NONE
-                },
-            )],
-            closed: Some(&["checksums"]),
-            ..NONE
-        },
-    ),
-    (
-        "AnchoredTextEntry",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            one_of: &[
-                reference("AnchoredTextExtractedEntry"),
-                reference("AnchoredTextDeclinedEntry"),
-            ],
-            ..NONE
-        },
-    ),
-    (
-        "AnchoredTextExtractedEntry",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["v", "stamp", "text", "lines", "method"],
-            members: &[
-                (
-                    "lines",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&Shape {
-                            kinds: Some(&[Kind::Object]),
-                            required: &["p", "y", "h", "words"],
-                            members: &[
-                                ("h", of(&[Kind::Number])),
-                                (
-                                    "p",
-                                    Shape {
-                                        kinds: Some(&[Kind::Integer]),
-                                        minimum: Some(1.0),
-                                        maximum: Some(9007199254740991.0),
-                                        ..NONE
-                                    },
-                                ),
-                                (
-                                    "words",
-                                    Shape {
-                                        kinds: Some(&[Kind::Array]),
-                                        items: Some(&Shape {
-                                            kinds: Some(&[Kind::Array]),
-                                            min_items: Some(4),
-                                            max_items: Some(4),
-                                            items: Some(&of(&[Kind::Number])),
-                                            ..NONE
-                                        }),
-                                        ..NONE
-                                    },
-                                ),
-                                ("y", of(&[Kind::Number])),
-                            ],
-                            closed: Some(&["h", "p", "words", "y"]),
-                            ..NONE
-                        }),
-                        ..NONE
-                    },
-                ),
-                ("method", reference("ExtractionMethod")),
-                ("ocrConfidence", reference("OcrConfidence")),
-                ("pdfClass", reference("PdfClass")),
-                (
-                    "stamp",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        min_length: Some(1),
-                        ..NONE
-                    },
-                ),
-                ("text", of(&[Kind::String])),
-                (
-                    "unreadPages",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&Shape {
-                            kinds: Some(&[Kind::Integer]),
-                            minimum: Some(1.0),
-                            maximum: Some(9007199254740991.0),
-                            ..NONE
-                        }),
-                        ..NONE
-                    },
-                ),
-                (
-                    "v",
-                    Shape {
-                        kinds: Some(&[Kind::Integer]),
-                        enumeration: Some(&[Listed::Number(3.0)]),
-                        minimum: Some(1.0),
-                        maximum: Some(9007199254740991.0),
-                        ..NONE
-                    },
-                ),
-            ],
-            closed: Some(&[
-                "lines",
-                "method",
-                "ocrConfidence",
-                "pdfClass",
-                "stamp",
-                "text",
-                "unreadPages",
-                "v",
-            ]),
-            ..NONE
-        },
-    ),
-    (
-        "AnchoredTextStamp",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["stamp"],
-            members: &[(
-                "stamp",
-                Shape {
-                    kinds: Some(&[Kind::String]),
-                    pattern: Some(&[Term::Step(Step {
-                        of: &[
-                            (0, 8),
-                            (14, 31),
-                            (33, 159),
-                            (161, 5759),
-                            (5761, 8191),
-                            (8203, 8231),
-                            (8234, 8238),
-                            (8240, 8286),
-                            (8288, 12287),
-                            (12289, 65278),
-                            (65280, 1114111),
-                        ],
-                        min: 1,
-                        max: None,
-                    })]),
-                    min_length: Some(1),
-                    ..NONE
-                },
-            )],
-            closed: Some(&["stamp"]),
-            ..NONE
-        },
-    ),
-    (
-        "AnchoredTextWrite",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["contentChecksum", "entry"],
+            required: &["format", "rel", "contentChecksum"],
             members: &[
                 (
                     "contentChecksum",
@@ -445,9 +245,125 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("entry", reference("AnchoredTextEntry")),
+                (
+                    "format",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text(
+                            "application/vnd.xynolog.anchored-text+json",
+                        )]),
+                        ..NONE
+                    },
+                ),
+                ("instrument", of(&[Kind::String])),
+                ("jobId", reference("JobId")),
+                ("language", of(&[Kind::String])),
+                (
+                    "rel",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text("anchored-text")]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "replaces",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[Term::Step(Step {
+                            of: &[(48, 57), (97, 102)],
+                            min: 64,
+                            max: Some(64),
+                        })]),
+                        ..NONE
+                    },
+                ),
             ],
-            closed: Some(&["contentChecksum", "entry"]),
+            not_all: &[&["storageUri"]],
+            ..NONE
+        },
+    ),
+    (
+        "AnchoredTextJobDone",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["anchoredText"],
+            members: &[
+                (
+                    "anchoredText",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[
+                            Listed::Text("added"),
+                            Listed::Text("other-media-type"),
+                            Listed::Text("already-there"),
+                            Listed::Text("content-unrecorded"),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "contentChecksum",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[Term::Step(Step {
+                            of: &[(48, 57), (97, 102)],
+                            min: 64,
+                            max: Some(64),
+                        })]),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["anchoredText", "contentChecksum"]),
+            ..NONE
+        },
+    ),
+    (
+        "AnchoredTextJobParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["yields", "mediaType"],
+            members: &[
+                ("mediaType", reference("DerivedTextMediaType")),
+                (
+                    "replaces",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[Term::Step(Step {
+                            of: &[(48, 57), (97, 102)],
+                            min: 64,
+                            max: Some(64),
+                        })]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "yields",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text("anchored-text")]),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["mediaType", "replaces", "yields"]),
+            ..NONE
+        },
+    ),
+    (
+        "AnchoredTextUpload",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            all_of: &[
+                reference("AnchoredTextFields"),
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["file"],
+                    members: &[("file", reference("Binary"))],
+                    ..NONE
+                },
+            ],
             ..NONE
         },
     ),
@@ -681,7 +597,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "identity",
                 "root",
                 "stateHome",
-                "anchoredTextDir",
                 "engines",
                 "port",
                 "skipRebuild",
@@ -690,14 +605,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "logFormat",
             ],
             members: &[
-                (
-                    "anchoredTextDir",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        min_length: Some(1),
-                        ..NONE
-                    },
-                ),
                 ("engines", reference("ArchivistEngines")),
                 (
                     "gatewayUrl",
@@ -767,7 +674,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
             ],
             closed: Some(&[
-                "anchoredTextDir",
                 "engines",
                 "gatewayUrl",
                 "identity",
@@ -826,7 +732,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     ..NONE
                                 },
                             ),
-                            ("yield", reference("Engine")),
+                            (
+                                "yield",
+                                Shape {
+                                    kinds: Some(&[Kind::Object]),
+                                    members: &[("resource", reference("Engine"))],
+                                    closed: Some(&["resource"]),
+                                    ..NONE
+                                },
+                            ),
                         ],
                         closed: Some(&["mark", "yield"]),
                         ..NONE
@@ -3493,6 +3407,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
                 ("requester", reference("UserId")),
                 ("resourceId", reference("ResourceId")),
+                ("rule", reference("JobRule")),
             ],
             ..NONE
         },
@@ -3680,6 +3595,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("job:status-requested"),
                 Listed::Text("job:list-requested"),
                 Listed::Text("job:create"),
+                Listed::Text("job:ask"),
                 Listed::Text("job:claim"),
                 Listed::Text("job:status-result"),
                 Listed::Text("job:status-failed"),
@@ -3687,6 +3603,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("job:list-failed"),
                 Listed::Text("job:created"),
                 Listed::Text("job:create-failed"),
+                Listed::Text("job:ask-ok"),
+                Listed::Text("job:ask-failed"),
                 Listed::Text("job:claimed"),
                 Listed::Text("job:claim-failed"),
                 Listed::Text("job:cancel-ok"),
@@ -3712,9 +3630,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("weave:rebuild"),
                 Listed::Text("weave:rebuild-ok"),
                 Listed::Text("weave:rebuild-failed"),
-                Listed::Text("smelt:rebuild-anchors"),
-                Listed::Text("smelt:rebuild-anchors-ok"),
-                Listed::Text("smelt:rebuild-anchors-failed"),
                 Listed::Text("settings:theme-changed"),
                 Listed::Text("settings:line-numbers-toggled"),
                 Listed::Text("settings:locale-changed"),
@@ -6265,7 +6180,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "description",
                     Shape {
                         kinds: Some(&[Kind::Object]),
-                        one_of: &[reference("MarkJobParams"), reference("GenerationJobParams")],
+                        one_of: &[reference("MarkJobParams"), reference("YieldJobParams")],
                         ..NONE
                     },
                 ),
@@ -6319,46 +6234,57 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::Object]),
             required: &["fetch"],
-            members: &[(
-                "fetch",
-                Shape {
-                    kinds: Some(&[Kind::String]),
-                    pattern: Some(&[
-                        Term::Step(Step {
-                            of: &[(71, 71)],
-                            min: 1,
-                            max: Some(1),
-                        }),
-                        Term::Step(Step {
-                            of: &[(69, 69)],
-                            min: 1,
-                            max: Some(1),
-                        }),
-                        Term::Step(Step {
-                            of: &[(84, 84)],
-                            min: 1,
-                            max: Some(1),
-                        }),
-                        Term::Step(Step {
-                            of: &[(32, 32)],
-                            min: 1,
-                            max: Some(1),
-                        }),
-                        Term::Step(Step {
-                            of: &[(47, 47)],
-                            min: 1,
-                            max: Some(1),
-                        }),
-                        Term::Step(Step {
-                            of: &[(0, 1114111)],
-                            min: 0,
-                            max: None,
-                        }),
-                    ]),
-                    ..NONE
-                },
-            )],
-            closed: Some(&["fetch", "params"]),
+            members: &[
+                (
+                    "fetch",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[
+                            Term::Step(Step {
+                                of: &[(71, 71)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(69, 69)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(84, 84)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(32, 32)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(47, 47)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "status",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(100.0),
+                        maximum: Some(599.0),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["fetch", "params", "status"]),
             ..NONE
         },
     ),
@@ -6979,7 +6905,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     Listed::Text("content"),
                                     Listed::Text("description"),
                                     Listed::Text("annotations"),
-                                    Listed::Text("anchored-text"),
+                                    Listed::Text("representation"),
                                     Listed::Text("conversation"),
                                     Listed::Text("conversation-run"),
                                     Listed::Text("uploaded"),
@@ -8815,6 +8741,14 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("userId", reference("UserId")),
             ],
             closed: Some(&["correlationId", "payload", "scope", "trace", "userId"]),
+            ..NONE
+        },
+    ),
+    (
+        "DerivedTextMediaType",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[Listed::Text("application/pdf")]),
             ..NONE
         },
     ),
@@ -10885,11 +10819,11 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::String]),
             enumeration: Some(&[
-                Listed::Text("text-passthrough"),
                 Listed::Text("pdf-text-layer"),
                 Listed::Text("table"),
                 Listed::Text("form"),
                 Listed::Text("ocr"),
+                Listed::Text("transcribed"),
             ]),
             ..NONE
         },
@@ -11872,7 +11806,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "GenerationJobRequest",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["title", "storageUri"],
+            required: &["yields", "title", "storageUri"],
             members: &[
                 ("cite", of(&[Kind::Boolean])),
                 (
@@ -11912,6 +11846,14 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::String]),
                         min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                (
+                    "yields",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text("resource")]),
                         ..NONE
                     },
                 ),
@@ -13416,6 +13358,30 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "JobAskCommand",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["jobId", "requester", "rule", "job"],
+            members: &[
+                (
+                    "_roles",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&of(&[Kind::String])),
+                        ..NONE
+                    },
+                ),
+                ("_userId", reference("UserId")),
+                ("job", reference("JobCreateCommand")),
+                ("jobId", reference("JobId")),
+                ("requester", reference("UserId")),
+                ("rule", reference("JobRule")),
+            ],
+            closed: Some(&["_roles", "_userId", "job", "jobId", "requester", "rule"]),
+            ..NONE
+        },
+    ),
+    (
         "JobAssignCommand",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -13427,6 +13393,36 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("jobType", reference("JobType")),
                 ("requester", reference("UserId")),
                 ("resourceId", reference("ResourceId")),
+                ("rule", reference("JobRule")),
+                ("yields", reference("JobYield")),
+            ],
+            one_of: &[
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    members: &[(
+                        "jobType",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[Listed::Text("mark")]),
+                            ..NONE
+                        },
+                    )],
+                    not_all: &[&["yields"]],
+                    ..NONE
+                },
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["yields"],
+                    members: &[(
+                        "jobType",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[Listed::Text("yield")]),
+                            ..NONE
+                        },
+                    )],
+                    ..NONE
+                },
             ],
             ..NONE
         },
@@ -13442,6 +13438,36 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("jobType", reference("JobType")),
                 ("requester", reference("UserId")),
                 ("resourceId", reference("ResourceId")),
+                ("rule", reference("JobRule")),
+                ("yields", reference("JobYield")),
+            ],
+            one_of: &[
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    members: &[(
+                        "jobType",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[Listed::Text("mark")]),
+                            ..NONE
+                        },
+                    )],
+                    not_all: &[&["yields"]],
+                    ..NONE
+                },
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["yields"],
+                    members: &[(
+                        "jobType",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[Listed::Text("yield")]),
+                            ..NONE
+                        },
+                    )],
+                    ..NONE
+                },
             ],
             ..NONE
         },
@@ -13539,6 +13565,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("jobId", reference("JobId")),
                 ("jobType", reference("JobType")),
                 ("requester", reference("UserId")),
+                ("rule", reference("JobRule")),
             ],
             ..NONE
         },
@@ -13787,6 +13814,18 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             required: &["declined", "reason"],
             members: &[
                 (
+                    "contentChecksum",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[Term::Step(Step {
+                            of: &[(48, 57), (97, 102)],
+                            min: 64,
+                            max: Some(64),
+                        })]),
+                        ..NONE
+                    },
+                ),
+                (
                     "declined",
                     Shape {
                         kinds: Some(&[Kind::Boolean]),
@@ -13809,7 +13848,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
             ],
-            closed: Some(&["declined", "reason"]),
+            closed: Some(&["contentChecksum", "declined", "reason"]),
             ..NONE
         },
     ),
@@ -14265,6 +14304,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
+                ("rule", reference("JobRule")),
                 ("type", reference("JobType")),
                 (
                     "unitCursors",
@@ -14283,6 +14323,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "maxRetries",
                 "retryCount",
                 "revision",
+                "rule",
                 "type",
                 "unitCursors",
                 "userId",
@@ -14833,8 +14874,17 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             one_of: &[
                 reference("MarkJobDone"),
                 reference("YieldJobDone"),
+                reference("AnchoredTextJobDone"),
                 reference("JobDeclined"),
             ],
+            ..NONE
+        },
+    ),
+    (
+        "JobRule",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[Listed::Text("resource-text")]),
             ..NONE
         },
     ),
@@ -14898,6 +14948,35 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("jobId", reference("JobId")),
                 ("jobType", reference("JobType")),
                 ("resourceId", reference("ResourceId")),
+                ("yields", reference("JobYield")),
+            ],
+            one_of: &[
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    members: &[(
+                        "jobType",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[Listed::Text("mark")]),
+                            ..NONE
+                        },
+                    )],
+                    not_all: &[&["yields"]],
+                    ..NONE
+                },
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["yields"],
+                    members: &[(
+                        "jobType",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[Listed::Text("yield")]),
+                            ..NONE
+                        },
+                    )],
+                    ..NONE
+                },
             ],
             ..NONE
         },
@@ -14920,6 +14999,35 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
+                ("yields", reference("JobYield")),
+            ],
+            one_of: &[
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    members: &[(
+                        "jobType",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[Listed::Text("mark")]),
+                            ..NONE
+                        },
+                    )],
+                    not_all: &[&["yields"]],
+                    ..NONE
+                },
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["yields"],
+                    members: &[(
+                        "jobType",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[Listed::Text("yield")]),
+                            ..NONE
+                        },
+                    )],
+                    ..NONE
+                },
             ],
             ..NONE
         },
@@ -14977,6 +15085,14 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::String]),
             enumeration: Some(&[Listed::Text("mark"), Listed::Text("yield")]),
+            ..NONE
+        },
+    ),
+    (
+        "JobYield",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[Listed::Text("resource"), Listed::Text("anchored-text")]),
             ..NONE
         },
     ),
@@ -16399,21 +16515,12 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                 "smelter",
                                 Shape {
                                     kinds: Some(&[Kind::Object]),
-                                    required: &["image", "resources", "pdfsAtOnce"],
+                                    required: &["image", "resources"],
                                     members: &[
                                         ("image", reference("Image")),
-                                        (
-                                            "pdfsAtOnce",
-                                            Shape {
-                                                kinds: Some(&[Kind::Integer]),
-                                                minimum: Some(1.0),
-                                                maximum: Some(9007199254740991.0),
-                                                ..NONE
-                                            },
-                                        ),
                                         ("resources", reference("Resources")),
                                     ],
-                                    closed: Some(&["image", "pdfsAtOnce", "resources"]),
+                                    closed: Some(&["image", "resources"]),
                                     ..NONE
                                 },
                             ),
@@ -18989,6 +19096,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("gather:referenced-by-requested"),
                 Listed::Text("gather:limits-requested"),
                 Listed::Text("job:create"),
+                Listed::Text("job:ask"),
                 Listed::Text("job:status-requested"),
                 Listed::Text("job:list-requested"),
                 Listed::Text("job:limits-requested"),
@@ -19009,7 +19117,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("match:resources-requested"),
                 Listed::Text("match:limits-requested"),
                 Listed::Text("weave:rebuild"),
-                Listed::Text("smelt:rebuild-anchors"),
                 Listed::Text("yield:create"),
                 Listed::Text("yield:clone-persist"),
                 Listed::Text("yield:update"),
@@ -19038,6 +19145,102 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::String]),
             enumeration: Some(&[Listed::Text("stdout"), Listed::Text("stderr")]),
+            ..NONE
+        },
+    ),
+    (
+        "PageAnchoredText",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            one_of: &[
+                reference("PageAnchoredTextExtracted"),
+                reference("PageAnchoredTextDeclined"),
+            ],
+            ..NONE
+        },
+    ),
+    (
+        "PageAnchoredTextDeclined",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["declined"],
+            members: &[("declined", reference("ExtractionDeclinedReason"))],
+            closed: Some(&["declined"]),
+            ..NONE
+        },
+    ),
+    (
+        "PageAnchoredTextExtracted",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["text", "lines", "method"],
+            members: &[
+                (
+                    "lines",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&Shape {
+                            kinds: Some(&[Kind::Object]),
+                            required: &["p", "y", "h", "words"],
+                            members: &[
+                                ("h", of(&[Kind::Number])),
+                                (
+                                    "p",
+                                    Shape {
+                                        kinds: Some(&[Kind::Integer]),
+                                        minimum: Some(1.0),
+                                        maximum: Some(9007199254740991.0),
+                                        ..NONE
+                                    },
+                                ),
+                                (
+                                    "words",
+                                    Shape {
+                                        kinds: Some(&[Kind::Array]),
+                                        items: Some(&Shape {
+                                            kinds: Some(&[Kind::Array]),
+                                            min_items: Some(4),
+                                            max_items: Some(4),
+                                            items: Some(&of(&[Kind::Number])),
+                                            ..NONE
+                                        }),
+                                        ..NONE
+                                    },
+                                ),
+                                ("y", of(&[Kind::Number])),
+                            ],
+                            closed: Some(&["h", "p", "words", "y"]),
+                            ..NONE
+                        }),
+                        ..NONE
+                    },
+                ),
+                ("method", reference("ExtractionMethod")),
+                ("ocrConfidence", reference("OcrConfidence")),
+                ("pdfClass", reference("PdfClass")),
+                ("text", of(&[Kind::String])),
+                (
+                    "unreadPages",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&Shape {
+                            kinds: Some(&[Kind::Integer]),
+                            minimum: Some(1.0),
+                            maximum: Some(9007199254740991.0),
+                            ..NONE
+                        }),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&[
+                "lines",
+                "method",
+                "ocrConfidence",
+                "pdfClass",
+                "text",
+                "unreadPages",
+            ]),
             ..NONE
         },
     ),
@@ -20438,6 +20641,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
                 ("checksum", of(&[Kind::String])),
                 ("conformsTo", reference("OneOrMoreUris")),
+                ("contentChecksum", of(&[Kind::String])),
                 ("created", of(&[Kind::String])),
                 (
                     "duration",
@@ -20449,6 +20653,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
                 ("encoding", of(&[Kind::String])),
                 ("filename", of(&[Kind::String])),
+                ("generator", reference("Agent")),
                 (
                     "height",
                     Shape {
@@ -20513,7 +20718,10 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::Object]),
             required: &["representation"],
-            members: &[("representation", reference("Representation"))],
+            members: &[
+                ("jobId", reference("JobId")),
+                ("representation", reference("Representation")),
+            ],
             ..NONE
         },
     ),
@@ -24319,17 +24527,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
-        "SmeltRebuildAnchorsCommand",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            members: &[
-                ("_userId", reference("UserId")),
-                ("resourceId", reference("ResourceId")),
-            ],
-            ..NONE
-        },
-    ),
-    (
         "SmeltSettled",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -24405,7 +24602,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "embedding",
                 "vectors",
                 "chunking",
-                "pdfsAtOnce",
                 "cursorsPath",
                 "port",
                 "logLevel",
@@ -24429,15 +24625,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("logFormat", reference("LogFormat")),
                 ("logLevel", reference("LogLevel")),
                 (
-                    "pdfsAtOnce",
-                    Shape {
-                        kinds: Some(&[Kind::Integer]),
-                        minimum: Some(1.0),
-                        maximum: Some(9007199254740991.0),
-                        ..NONE
-                    },
-                ),
-                (
                     "port",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
@@ -24458,7 +24645,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "kb",
                 "logFormat",
                 "logLevel",
-                "pdfsAtOnce",
                 "port",
                 "vectors",
             ]),
@@ -24599,7 +24785,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "resourcesUnavailable",
                 "resourcesFailed",
                 "resourcesRestamped",
-                "resourcesReanchored",
                 "resourceVectorsDeleted",
                 "annotationsEmbedded",
                 "annotationsRestamped",
@@ -24681,15 +24866,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 (
-                    "resourcesReanchored",
-                    Shape {
-                        kinds: Some(&[Kind::Integer]),
-                        minimum: Some(0.0),
-                        maximum: Some(9007199254740991.0),
-                        ..NONE
-                    },
-                ),
-                (
                     "resourcesRestamped",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
@@ -24730,7 +24906,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "resourcesEmbedded",
                 "resourcesFailed",
                 "resourcesIndexed",
-                "resourcesReanchored",
                 "resourcesRestamped",
                 "resourcesSkipped",
                 "resourcesUnavailable",
@@ -25373,6 +25548,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("image/tiff"),
                 Listed::Text("image/x-icon"),
                 Listed::Text("application/vnd.apple.drawing"),
+                Listed::Text("application/vnd.xynolog.anchored-text+json"),
                 Listed::Text("video/mp4"),
                 Listed::Text("video/mpeg"),
                 Listed::Text("video/webm"),
@@ -26329,6 +26505,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("job:status-requested"),
                 Listed::Text("job:list-requested"),
                 Listed::Text("job:create"),
+                Listed::Text("job:ask"),
                 Listed::Text("job:claim"),
                 Listed::Text("job:status-result"),
                 Listed::Text("job:status-failed"),
@@ -26336,6 +26513,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("job:list-failed"),
                 Listed::Text("job:created"),
                 Listed::Text("job:create-failed"),
+                Listed::Text("job:ask-ok"),
+                Listed::Text("job:ask-failed"),
                 Listed::Text("job:claimed"),
                 Listed::Text("job:claim-failed"),
                 Listed::Text("job:cancel-ok"),
@@ -26361,9 +26540,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("weave:rebuild"),
                 Listed::Text("weave:rebuild-ok"),
                 Listed::Text("weave:rebuild-failed"),
-                Listed::Text("smelt:rebuild-anchors"),
-                Listed::Text("smelt:rebuild-anchors-ok"),
-                Listed::Text("smelt:rebuild-anchors-failed"),
                 Listed::Text("settings:theme-changed"),
                 Listed::Text("settings:line-numbers-toggled"),
                 Listed::Text("settings:locale-changed"),
@@ -26969,36 +27145,10 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "WorkerEngineConfig",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["engine", "jobs", "baseUrl"],
-            members: &[
-                (
-                    "apiKeyEnv",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        min_length: Some(1),
-                        ..NONE
-                    },
-                ),
-                (
-                    "baseUrl",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        min_length: Some(1),
-                        ..NONE
-                    },
-                ),
-                ("engine", reference("Engine")),
-                (
-                    "jobs",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        min_items: Some(1),
-                        items: Some(&reference("JobFilter")),
-                        ..NONE
-                    },
-                ),
+            one_of: &[
+                reference("WorkerModelEngineConfig"),
+                reference("WorkerReaderEngineConfig"),
             ],
-            closed: Some(&["apiKeyEnv", "baseUrl", "engine", "jobs"]),
             ..NONE
         },
     ),
@@ -27007,7 +27157,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::Object]),
             required: &[
-                "engine",
                 "jobs",
                 "lastQueuedEventAt",
                 "lastClaimAt",
@@ -27202,6 +27351,43 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "WorkerModelEngineConfig",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["engine", "jobs", "baseUrl"],
+            members: &[
+                (
+                    "apiKeyEnv",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                (
+                    "baseUrl",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                ("engine", reference("Engine")),
+                (
+                    "jobs",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("JobFilter")),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["apiKeyEnv", "baseUrl", "engine", "jobs"]),
+            ..NONE
+        },
+    ),
+    (
         "WorkerPool",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -27244,6 +27430,24 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
             ],
             closed: Some(&["apiVersion", "kind", "metadata", "spec"]),
+            ..NONE
+        },
+    ),
+    (
+        "WorkerReaderEngineConfig",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["reads"],
+            members: &[(
+                "reads",
+                Shape {
+                    kinds: Some(&[Kind::Array]),
+                    min_items: Some(1),
+                    items: Some(&reference("DerivedTextMediaType")),
+                    ..NONE
+                },
+            )],
+            closed: Some(&["reads"]),
             ..NONE
         },
     ),
@@ -27676,9 +27880,52 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("params", reference("GenerationJobParams")),
+                ("params", reference("YieldJobParams")),
+                ("resourceId", reference("ResourceId")),
             ],
-            closed: Some(&["_roles", "_userId", "jobType", "params"]),
+            closed: Some(&["_roles", "_userId", "jobType", "params", "resourceId"]),
+            one_of: &[
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    members: &[(
+                        "params",
+                        Shape {
+                            kinds: Some(&[Kind::Object]),
+                            members: &[(
+                                "yields",
+                                Shape {
+                                    kinds: Some(&[Kind::String]),
+                                    enumeration: Some(&[Listed::Text("resource")]),
+                                    ..NONE
+                                },
+                            )],
+                            ..NONE
+                        },
+                    )],
+                    not_all: &[&["resourceId"]],
+                    ..NONE
+                },
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["resourceId"],
+                    members: &[(
+                        "params",
+                        Shape {
+                            kinds: Some(&[Kind::Object]),
+                            members: &[(
+                                "yields",
+                                Shape {
+                                    kinds: Some(&[Kind::String]),
+                                    enumeration: Some(&[Listed::Text("anchored-text")]),
+                                    ..NONE
+                                },
+                            )],
+                            ..NONE
+                        },
+                    )],
+                    ..NONE
+                },
+            ],
             ..NONE
         },
     ),
@@ -27730,16 +27977,74 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "YieldJobFilter",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["jobType"],
-            members: &[(
-                "jobType",
-                Shape {
-                    kinds: Some(&[Kind::String]),
-                    enumeration: Some(&[Listed::Text("yield")]),
-                    ..NONE
-                },
-            )],
-            closed: Some(&["jobType"]),
+            required: &["jobType", "params"],
+            members: &[
+                (
+                    "jobType",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text("yield")]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "params",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        required: &["yields"],
+                        members: &[
+                            ("mediaType", reference("DerivedTextMediaType")),
+                            ("yields", reference("JobYield")),
+                        ],
+                        closed: Some(&["mediaType", "yields"]),
+                        one_of: &[
+                            Shape {
+                                kinds: Some(&[Kind::Object]),
+                                members: &[(
+                                    "yields",
+                                    Shape {
+                                        kinds: Some(&[Kind::String]),
+                                        enumeration: Some(&[Listed::Text("resource")]),
+                                        ..NONE
+                                    },
+                                )],
+                                not_all: &[&["mediaType"]],
+                                ..NONE
+                            },
+                            Shape {
+                                kinds: Some(&[Kind::Object]),
+                                required: &["mediaType"],
+                                members: &[(
+                                    "yields",
+                                    Shape {
+                                        kinds: Some(&[Kind::String]),
+                                        enumeration: Some(&[Listed::Text("anchored-text")]),
+                                        ..NONE
+                                    },
+                                )],
+                                ..NONE
+                            },
+                        ],
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["jobType", "params"]),
+            ..NONE
+        },
+    ),
+    (
+        "YieldJobParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            one_of: &[
+                reference("GenerationJobParams"),
+                reference("AnchoredTextJobParams"),
+            ],
+            discriminator: Some(Discriminator {
+                property: "yields",
+                mapping: &[("resource", 0), ("anchored-text", 1)],
+            }),
             ..NONE
         },
     ),
@@ -27758,7 +28063,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("params", reference("GenerationJobRequest")),
+                ("params", reference("YieldJobRequest")),
                 ("resourceId", reference("ResourceId")),
                 ("userId", reference("UserId")),
             ],
@@ -27766,10 +28071,29 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "YieldJobRequest",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            one_of: &[
+                reference("GenerationJobRequest"),
+                reference("AnchoredTextJobParams"),
+            ],
+            discriminator: Some(Discriminator {
+                property: "yields",
+                mapping: &[("resource", 0), ("anchored-text", 1)],
+            }),
+            ..NONE
+        },
+    ),
+    (
         "YieldJobResult",
         Shape {
             kinds: Some(&[Kind::Object]),
-            one_of: &[reference("YieldJobDone"), reference("JobDeclined")],
+            one_of: &[
+                reference("YieldJobDone"),
+                reference("AnchoredTextJobDone"),
+                reference("JobDeclined"),
+            ],
             ..NONE
         },
     ),

@@ -21,20 +21,26 @@ let stream_of_json : Yojson.Safe.t -> (stream, Fault.t) Stdlib.result =
       Ok ({ name = v_name; subject_root = v_subject_root } : stream)
   | _ -> malformed ""
 
-type consumer = { durable_name : string }
+type consumer = { durable_name : string; max_ack_pending : int }
 
 let consumer_json (r : consumer) =
   `Assoc
     (List.filter_map Fun.id
-       [ Option.Some ("durableName", (fun s -> `String s) r.durable_name) ])
+       [
+         Option.Some ("durableName", (fun s -> `String s) r.durable_name);
+         Option.Some ("maxAckPending", (fun n -> `Int n) r.max_ack_pending);
+       ])
 
 let consumer_of_json : Yojson.Safe.t -> (consumer, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "durableName" ] members in
+      let* () = only [ "durableName"; "maxAckPending" ] members in
       let* v_durable_name = required string "durableName" members in
-      Ok ({ durable_name = v_durable_name } : consumer)
+      let* v_max_ack_pending = required int "maxAckPending" members in
+      Ok
+        ({ durable_name = v_durable_name; max_ack_pending = v_max_ack_pending }
+          : consumer)
   | _ -> malformed ""
 
 type bucket = { name : string; record : string }
@@ -108,12 +114,16 @@ let table : t =
         change to a record is a compare-and-swap on its revision. The stream \
         is a work queue; the consumer acknowledges explicitly, delivers from \
         the start, and never gives a message up on its own count (the queue \
-        decides retries); the bucket keeps one revision per key. The \
-        dispatcher creates the stream, the consumer and the bucket when they \
-        are missing and never updates them, so a changed setting takes effect \
-        only on a broker that has not seen them.";
+        decides retries), nor holds one back for want of an acknowledgement, \
+        since each waiting job is a message the dispatcher has not \
+        acknowledged; the bucket keeps one revision per key. The dispatcher \
+        creates the stream, the consumer and the bucket when they are missing, \
+        and at each start changes a consumer that is not as it would have made \
+        it. The stream and the bucket it never updates, so a changed setting \
+        of either takes effect only on a broker that has not seen it.";
      stream = ({ name = "JOBS"; subject_root = "jobs" } : stream);
-     consumer = ({ durable_name = "dispatcher-leases" } : consumer);
+     consumer =
+       ({ durable_name = "dispatcher-leases"; max_ack_pending = -1 } : consumer);
      bucket = ({ name = "jobs"; record = "JobRecord" } : bucket);
    }
     : t)

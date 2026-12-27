@@ -12,8 +12,6 @@ pub const SPAN_CONTENT_PUT: &str = "content.put";
 pub const SPAN_CONTENT_GET: &str = "content.get";
 /// A read of a resource's description.
 pub const SPAN_CONTENT_GET_GRAPH: &str = "content.get_graph";
-/// A read of a resource's anchored text.
-pub const SPAN_CONTENT_GET_ANCHORED_TEXT: &str = "content.get_anchored_text";
 /// A read of a resource's annotations.
 pub const SPAN_CONTENT_GET_ANNOTATIONS: &str = "content.get_annotations";
 /// Emits the client sent.

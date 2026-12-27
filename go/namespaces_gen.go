@@ -91,10 +91,12 @@ type MatchNamespace interface {
 type YieldNamespace interface {
 	Resource(ctx context.Context, data api.PutBinaryRequest) *Upload[api.CreateResourceResponse]
 	Representation(ctx context.Context, resourceId api.ResourceId, data api.PutRepresentationRequest) *Upload[api.AddRepresentationResponse]
+	AnchoredText(ctx context.Context, resourceId api.ResourceId, data api.PutAnchoredTextRequest) *Upload[api.AddRepresentationResponse]
 	Message(ctx context.Context, conversationId api.ConversationId, turnId api.TurnId, data api.PutMessageRequest) *Upload[api.CreateResourceResponse]
 	Turn(ctx context.Context, conversationId api.ConversationId, turnId api.TurnId, resourceId api.ResourceId, priorTurnId *api.TurnId, runId *api.RunId, instrument *[]api.Instrument) error
 	GivenText(ctx context.Context, data api.PutGivenTextRequest) *Upload[api.CreateResourceResponse]
 	Delegate(params api.GenerationJobParams, stallDeadlineMs *int) *Delegation[api.YieldJobCompleteCommand]
+	DelegateAnchoredText(resourceId api.ResourceId, params api.AnchoredTextJobParams) *Delegation[api.YieldJobCompleteCommand]
 	CloneToken(ctx context.Context, resourceId api.ResourceId) (api.CloneResourceWithTokenResponse, error)
 	FromToken(ctx context.Context, token string) (api.ResourceDescriptor, error)
 	CreateFromToken(ctx context.Context, options api.CreateFromTokenOptions) (api.CreateResourceResponse, error)

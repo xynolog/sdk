@@ -9,11 +9,11 @@ internal enum class TextSource(
     val word: String,
 ) {
     Decode("decode"),
-    PdfTextLayer("pdf-text-layer"),
+    Derived("derived"),
     None("none"),
 }
 
-/** The registry, in its own order: 65 media types. */
+/** The registry, in its own order: 66 media types. */
 internal val MEDIA_TYPES: List<MediaType> = listOf(
     MediaType("text/markdown", ".md", TextSource.Decode, true, true),
     MediaType("text/plain", ".txt", TextSource.Decode, true, true),
@@ -21,7 +21,7 @@ internal val MEDIA_TYPES: List<MediaType> = listOf(
     MediaType("application/json", ".json", TextSource.Decode, false, false),
     MediaType("image/png", ".png", TextSource.None, false, false),
     MediaType("image/jpeg", ".jpg", TextSource.None, false, false),
-    MediaType("application/pdf", ".pdf", TextSource.PdfTextLayer, false, true),
+    MediaType("application/pdf", ".pdf", TextSource.Derived, false, true),
     MediaType("text/css", ".css", TextSource.Decode, false, false),
     MediaType("text/csv", ".csv", TextSource.Decode, false, false),
     MediaType("text/xml", ".xml", TextSource.Decode, false, false),
@@ -63,6 +63,7 @@ internal val MEDIA_TYPES: List<MediaType> = listOf(
     MediaType("image/tiff", ".tiff", TextSource.None, false, false),
     MediaType("image/x-icon", ".ico", TextSource.None, false, false),
     MediaType("application/vnd.apple.drawing", ".drawing", TextSource.None, false, false),
+    MediaType("application/vnd.xynolog.anchored-text+json", ".json", TextSource.None, false, false),
     MediaType("video/mp4", ".mp4", TextSource.None, false, false),
     MediaType("video/mpeg", ".mpeg", TextSource.None, false, false),
     MediaType("video/webm", ".webm", TextSource.None, false, false),

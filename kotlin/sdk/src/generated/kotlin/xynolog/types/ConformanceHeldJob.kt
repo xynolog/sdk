@@ -24,9 +24,9 @@ public data class ConformanceHeldJob(
     /** The furthest each unit begun got, keyed by unit, with what it had counted there. A finished unit keeps its cursor: where it ended, and its final counts. */
     public val unitCursors: kotlin.collections.Map<String, UnitCursor>,
     public val retryCount: Long,
-    /** How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type. */
+    /** How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other. */
     public val maxRetries: Long,
-    /** The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3). */
+    /** The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's YieldJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3). */
     public val description: ConformanceHeldJobDescription,
 ) {
     /** How Java makes a `ConformanceHeldJob`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

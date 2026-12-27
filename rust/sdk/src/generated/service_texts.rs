@@ -68,6 +68,26 @@ pub fn archivist_layout_chosen_files_given_text_path(content_checksum: &str) -> 
     [".xynolog/conversations/given/", content_checksum].concat()
 }
 
+/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum. Its path in its tree, `/`-separated.
+///
+/// protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
+pub fn archivist_layout_chosen_files_anchored_text_path(
+    shard: &str,
+    resource_id: &str,
+    content_checksum: &str,
+) -> String {
+    [
+        ".xynolog/anchored-text/",
+        shard,
+        "/",
+        resource_id,
+        "/",
+        content_checksum,
+        ".json",
+    ]
+    .concat()
+}
+
 /// The files of a stream. A file's name, `{number}` its number in `digits` decimal digits.
 ///
 /// protocol/specs/src/archivist/layout.json, /eventFile/name.
@@ -87,13 +107,6 @@ pub fn archivist_layout_view_path(shard: &str, resource_id: &str) -> String {
 /// protocol/specs/src/archivist/layout.json, /storageUriIndex/path.
 pub fn archivist_layout_storage_uri_index_path(shard: &str, uri_hash: &str) -> String {
     ["projections/storage-uri/", shard, "/", uri_hash, ".json"].concat()
-}
-
-/// An entry of the anchored-text store, keyed by the checksum of the content it was extracted from. Its path in its tree, `/`-separated.
-///
-/// protocol/specs/src/archivist/layout.json, /anchoredTextEntry/path.
-pub fn archivist_layout_anchored_text_entry_path(shard: &str, content_checksum: &str) -> String {
-    [shard, "/", content_checksum, ".json"].concat()
 }
 
 /// The working tree commits no `.xynolog/config.yaml`, so it declares no `site.domain` (step 3).
@@ -659,44 +672,9 @@ pub fn archivist_messages_http_annotations_not_found() -> String {
     "Resource not found".to_owned()
 }
 
-/// A read of the store that failed.
-///
-/// protocol/specs/src/archivist/messages.json, /http/16/error.
-pub fn archivist_messages_http_anchored_text_read_failed() -> String {
-    "anchored-text read failed".to_owned()
-}
-
-/// A body that is not an AnchoredTextWrite: `{why}` is why, which varies.
-///
-/// protocol/specs/src/archivist/messages.json, /http/17/error.
-pub fn archivist_messages_http_anchored_text_not_a_write(why: &str) -> String {
-    ["The body is no AnchoredTextWrite: ", why].concat()
-}
-
-/// No view of the resource, or an id that is not one.
-///
-/// protocol/specs/src/archivist/messages.json, /http/18/error.
-pub fn archivist_messages_http_anchored_text_write_not_found() -> String {
-    "Resource not found".to_owned()
-}
-
-/// No view of the resource, or an id that is not one.
-///
-/// protocol/specs/src/archivist/messages.json, /http/19/error.
-pub fn archivist_messages_http_anchored_text_stored_not_found() -> String {
-    "Resource not found".to_owned()
-}
-
-/// No entry stored for the resource's content under the stamp stated.
-///
-/// protocol/specs/src/archivist/messages.json, /http/20/error.
-pub fn archivist_messages_http_anchored_text_no_entry() -> String {
-    "No entry is stored for this content".to_owned()
-}
-
 /// An upload without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/21/error.
+/// protocol/specs/src/archivist/messages.json, /http/16/error.
 pub fn archivist_messages_http_upload_unattributed() -> String {
     [
         "Xynolog-Principal is required: the record attributes every ",
@@ -707,21 +685,21 @@ pub fn archivist_messages_http_upload_unattributed() -> String {
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/22/error.
+/// protocol/specs/src/archivist/messages.json, /http/17/error.
 pub fn archivist_messages_http_upload_not_multipart() -> String {
     "The body is not multipart/form-data".to_owned()
 }
 
 /// A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/23/error.
+/// protocol/specs/src/archivist/messages.json, /http/18/error.
 pub fn archivist_messages_http_upload_unsupported_media(r#type: &str) -> String {
     ["Unsupported media type: ", r#type].concat()
 }
 
 /// An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/24/error.
+/// protocol/specs/src/archivist/messages.json, /http/19/error.
 pub fn archivist_messages_http_upload_key_reused() -> String {
     [
         "This Idempotency-Key names a resource recorded from other ",
@@ -732,14 +710,14 @@ pub fn archivist_messages_http_upload_key_reused() -> String {
 
 /// Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/25/error.
+/// protocol/specs/src/archivist/messages.json, /http/20/error.
 pub fn archivist_messages_http_upload_refused(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// A file added without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/26/error.
+/// protocol/specs/src/archivist/messages.json, /http/21/error.
 pub fn archivist_messages_http_representation_unattributed() -> String {
     [
         "Xynolog-Principal is required: the record attributes every ",
@@ -750,35 +728,113 @@ pub fn archivist_messages_http_representation_unattributed() -> String {
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/27/error.
+/// protocol/specs/src/archivist/messages.json, /http/22/error.
 pub fn archivist_messages_http_representation_not_multipart() -> String {
     "The body is not multipart/form-data".to_owned()
 }
 
 /// A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/28/error.
+/// protocol/specs/src/archivist/messages.json, /http/23/error.
 pub fn archivist_messages_http_representation_unsupported_media(r#type: &str) -> String {
     ["Unsupported media type: ", r#type].concat()
 }
 
-/// No view of the resource, or an id that is not one.
+/// An anchored text whose bytes do not unpack, as definitions/tables/text/unpack_cases.ml says: `{why}` is why, which varies.
+///
+/// protocol/specs/src/archivist/messages.json, /http/24/error.
+pub fn archivist_messages_http_representation_not_an_anchored_text(why: &str) -> String {
+    ["The file is not an anchored text: ", why].concat()
+}
+
+/// An anchored text from a principal holding the worker role, whose upload cites no `jobId`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/25/error.
+pub fn archivist_messages_http_representation_text_uncited() -> String {
+    "A worker cites the job an anchored text is for".to_owned()
+}
+
+/// An anchored text citing a job that the resource's log holds no `job:assigned` of, and that did not make the resource: `{jobId}` is the cited job, and `{resourceId}` the resource.
+///
+/// protocol/specs/src/archivist/messages.json, /http/26/error.
+pub fn archivist_messages_http_representation_text_unassigned(
+    resource_id: &str,
+    job_id: &str,
+) -> String {
+    [
+        "The log of ",
+        resource_id,
+        " holds no assignment of job ",
+        job_id,
+        ", and the job did not make it",
+    ]
+    .concat()
+}
+
+/// An anchored text citing a job whose recorded holder is not its sender: `{jobId}` is the cited job, `{holder}` the assignment's `holder` or the sender of the `yield:created` the job made, and `{writer}` the upload's sender.
+///
+/// protocol/specs/src/archivist/messages.json, /http/27/error.
+pub fn archivist_messages_http_representation_text_not_the_holder(
+    job_id: &str,
+    holder: &str,
+    writer: &str,
+) -> String {
+    [
+        "Job ",
+        job_id,
+        "'s recorded holder is ",
+        holder,
+        ", not ",
+        writer,
+    ]
+    .concat()
+}
+
+/// An anchored text citing a job that its sender holds, whose `job:assigned` does not say that it `yields` an anchored text: `{jobId}` is the cited job.
+///
+/// protocol/specs/src/archivist/messages.json, /http/28/error.
+pub fn archivist_messages_http_representation_text_of_another_job(job_id: &str) -> String {
+    ["Job ", job_id, " yields no anchored text"].concat()
+}
+
+/// An anchored text for a resource whose display has none: `{type}` is the display's media type, or `no display`.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/29/error.
+pub fn archivist_messages_http_representation_text_not_derived(r#type: &str) -> String {
+    ["This resource's text is not derived: ", r#type].concat()
+}
+
+/// An anchored text whose `contentChecksum` is that of no content the resource's log has given its display.
+///
+/// protocol/specs/src/archivist/messages.json, /http/30/error.
+pub fn archivist_messages_http_representation_text_of_other_content() -> String {
+    "This text was read from content the resource never had".to_owned()
+}
+
+/// An anchored text whose `replaces` is not the checksum of the one its content has, or that has none where its content has one: `{checksum}` is the checksum of the one that content has, or `none`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/31/error.
+pub fn archivist_messages_http_representation_text_replaced(checksum: &str) -> String {
+    ["This content has another anchored text: ", checksum].concat()
+}
+
+/// No view of the resource, or an id that is not one.
+///
+/// protocol/specs/src/archivist/messages.json, /http/32/error.
 pub fn archivist_messages_http_representation_no_resource() -> String {
     "Resource not found".to_owned()
 }
 
 /// Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/30/error.
+/// protocol/specs/src/archivist/messages.json, /http/33/error.
 pub fn archivist_messages_http_representation_refused(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// A message without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/31/error.
+/// protocol/specs/src/archivist/messages.json, /http/34/error.
 pub fn archivist_messages_http_message_unattributed() -> String {
     [
         "Xynolog-Principal is required: the record attributes every ",
@@ -789,49 +845,49 @@ pub fn archivist_messages_http_message_unattributed() -> String {
 
 /// An id of the path that is not one: `{name}` is the path's parameter, `conversationId` or `turnId`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/32/error.
+/// protocol/specs/src/archivist/messages.json, /http/35/error.
 pub fn archivist_messages_http_message_not_an_id(name: &str) -> String {
     [name, " is not an id"].concat()
 }
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/33/error.
+/// protocol/specs/src/archivist/messages.json, /http/36/error.
 pub fn archivist_messages_http_message_not_multipart() -> String {
     "The body is not multipart/form-data".to_owned()
 }
 
 /// A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/34/error.
+/// protocol/specs/src/archivist/messages.json, /http/37/error.
 pub fn archivist_messages_http_message_unsupported_media(r#type: &str) -> String {
     ["Unsupported media type: ", r#type].concat()
 }
 
 /// A turn the conversation cannot take: `{refusal}` is as `refusals` states it for `yield:add-turn`, where that is `turn-not-found`, `run-not-found`, `run-over` or `answer-elsewhere`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/35/error.
+/// protocol/specs/src/archivist/messages.json, /http/38/error.
 pub fn archivist_messages_http_message_misplaced(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// A turn the conversation has, sent by another principal, with other fields or with other bytes: `{turnId}` is the turn. What was sent with the same two ids and recorded without its turn is held to the same.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/36/error.
+/// protocol/specs/src/archivist/messages.json, /http/39/error.
 pub fn archivist_messages_http_message_another(turn_id: &str) -> String {
     ["Another turn is recorded under this id: ", turn_id].concat()
 }
 
 /// Bytes that could not be stored, or a record that is refused: `{refusal}` says why.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/37/error.
+/// protocol/specs/src/archivist/messages.json, /http/40/error.
 pub fn archivist_messages_http_message_refused(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// A text without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/38/error.
+/// protocol/specs/src/archivist/messages.json, /http/41/error.
 pub fn archivist_messages_http_given_unattributed() -> String {
     [
         "Xynolog-Principal is required: the record attributes every ",
@@ -842,98 +898,119 @@ pub fn archivist_messages_http_given_unattributed() -> String {
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/39/error.
+/// protocol/specs/src/archivist/messages.json, /http/42/error.
 pub fn archivist_messages_http_given_not_multipart() -> String {
     "The body is not multipart/form-data".to_owned()
 }
 
 /// A text that is empty or not UTF-8.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/40/error.
+/// protocol/specs/src/archivist/messages.json, /http/43/error.
 pub fn archivist_messages_http_given_no_text() -> String {
     "The text is empty, or is not UTF-8".to_owned()
 }
 
 /// Tool definitions that are not JSON.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/41/error.
+/// protocol/specs/src/archivist/messages.json, /http/44/error.
 pub fn archivist_messages_http_given_not_json() -> String {
     "The tool definitions are not JSON".to_owned()
 }
 
 /// A text the record holds as the other kind: `{madeAs}` is what it was made as.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/42/error.
+/// protocol/specs/src/archivist/messages.json, /http/45/error.
 pub fn archivist_messages_http_given_made_otherwise(made_as: &str) -> String {
     ["This text is recorded as another kind: ", made_as].concat()
 }
 
 /// A text that could not be stored, or a record that is refused: `{refusal}` says why.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/43/error.
+/// protocol/specs/src/archivist/messages.json, /http/46/error.
 pub fn archivist_messages_http_given_refused(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// A conversation that has no turn, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/44/error.
+/// protocol/specs/src/archivist/messages.json, /http/47/error.
 pub fn archivist_messages_http_conversation_read_not_found() -> String {
     "Conversation not found".to_owned()
 }
 
 /// A conversation that has no turn, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/45/error.
+/// protocol/specs/src/archivist/messages.json, /http/48/error.
 pub fn archivist_messages_http_run_read_no_conversation() -> String {
     "Conversation not found".to_owned()
 }
 
 /// A run the conversation does not have, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/46/error.
+/// protocol/specs/src/archivist/messages.json, /http/49/error.
 pub fn archivist_messages_http_run_read_not_found() -> String {
     "Run not found".to_owned()
 }
 
+/// The display, or a further, file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type.
+///
+/// protocol/specs/src/archivist/messages.json, /http/50/error.
+pub fn archivist_messages_http_upload_anchored_text_type(r#type: &str) -> String {
+    ["This media type is an anchored text's: ", r#type].concat()
+}
+
 /// The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/47/error.
+/// protocol/specs/src/archivist/messages.json, /http/51/error.
 pub fn archivist_messages_http_upload_place_invalid(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// The display's, or a `representation` part's, `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/48/error.
+/// protocol/specs/src/archivist/messages.json, /http/52/error.
 pub fn archivist_messages_http_upload_place_taken(uri: &str) -> String {
     ["Another file is at this storage URI: ", uri].concat()
 }
 
 /// The display's, or a `representation` part's, `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/49/error.
+/// protocol/specs/src/archivist/messages.json, /http/53/error.
 pub fn archivist_messages_http_upload_place_empty(uri: &str) -> String {
     ["An empty file is at this storage URI: ", uri].concat()
 }
 
+/// A file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type.
+///
+/// protocol/specs/src/archivist/messages.json, /http/54/error.
+pub fn archivist_messages_http_representation_anchored_text_type(r#type: &str) -> String {
+    ["This media type is an anchored text's: ", r#type].concat()
+}
+
+/// A message's file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type.
+///
+/// protocol/specs/src/archivist/messages.json, /http/55/error.
+pub fn archivist_messages_http_message_anchored_text_type(r#type: &str) -> String {
+    ["This media type is an anchored text's: ", r#type].concat()
+}
+
 /// A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/50/error.
+/// protocol/specs/src/archivist/messages.json, /http/56/error.
 pub fn archivist_messages_http_representation_place_invalid(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/51/error.
+/// protocol/specs/src/archivist/messages.json, /http/57/error.
 pub fn archivist_messages_http_representation_place_taken(uri: &str) -> String {
     ["Another file is at this storage URI: ", uri].concat()
 }
 
 /// A `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/52/error.
+/// protocol/specs/src/archivist/messages.json, /http/58/error.
 pub fn archivist_messages_http_representation_place_empty(uri: &str) -> String {
     ["An empty file is at this storage URI: ", uri].concat()
 }
@@ -973,7 +1050,7 @@ pub fn dispatcher_messages_refusals_tag_schema_not_registered(schema_id: &str) -
     ["Tag schema not registered: ", schema_id].concat()
 }
 
-/// A `yield` job given parameters GenerationJobParams does not name (check 4): `{params}` is each, in the order the job gives them, joined by `, `.
+/// A `yield` job that yields a resource, given parameters GenerationJobParams does not name (check 4): `{params}` is each, in the order the job gives them, joined by `, `.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/3/message.
 pub fn dispatcher_messages_refusals_yield_parameter(params: &str) -> String {
@@ -1611,7 +1688,7 @@ pub fn librarian_messages_logged_graph_behind_fields_last_sequence(last_sequence
     [last_sequence].concat()
 }
 
-/// A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.
+/// A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The waits): `{resourceId}` is the resource.
 ///
 /// protocol/specs/src/librarian/messages.json, /logged/16/fields/resourceId.
 pub fn librarian_messages_logged_index_unsettled_fields_resource_id(resource_id: &str) -> String {
@@ -1818,19 +1895,6 @@ pub fn service_telemetry_messages_logged_confirmed_fields_did(did: &str) -> Stri
 /// protocol/specs/src/service-telemetry/telemetry.json, /resource/0/default.
 pub fn service_telemetry_telemetry_resource_service_name(service: &str) -> String {
     ["xynolog-", service].concat()
-}
-
-/// A rebuild of anchored text that could not do every resource it set out to (SMELTER.md § Rebuild): `{failed}` is how many it could not do, and `{total}` how many it set out to do, each in decimal digits.
-///
-/// protocol/specs/src/smelter/messages.json, /refusals/0/message.
-pub fn smelter_messages_refusals_rebuild_incomplete(failed: &str, total: &str) -> String {
-    [
-        failed,
-        " of ",
-        total,
-        " resources failed to re-anchor: see the Smelter's log",
-    ]
-    .concat()
 }
 
 /// A resource the Smelter decided not to index (SMELTER.md § What it decides): `{resourceId}` is the resource, `{reason}` the `reason` its `smelt:settled` carries, `{mediaType}` the media type its bytes were read as, and `{checksum}` the checksum of those bytes.
@@ -2123,9 +2187,53 @@ pub fn worker_messages_boot_domain_twice(later: &str, earlier: &str) -> String {
     .concat()
 }
 
-/// Every knowledge base refused the service before any was confirmed.
+/// An engine with a model whose `jobs` name one that yields an anchored text: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, `{engine}` its index in that one's `engines`, and `{filter}` that of the first such filter in its `jobs`, each in decimal digits.
 ///
 /// protocol/specs/src/worker/messages.json, /boot/12/refusal.
+pub fn worker_messages_boot_text_by_a_model(
+    knowledge_base: &str,
+    engine: &str,
+    filter: &str,
+) -> String {
+    [
+        "knowledgeBases[",
+        knowledge_base,
+        "].engines[",
+        engine,
+        "].jobs[",
+        filter,
+        "] is for an anchored text, which is read from a file and not ",
+        "asked of a model: an engine that `reads` that type of file ",
+        "gives it",
+    ]
+    .concat()
+}
+
+/// An engine that reads files, where a process the service opens them in cannot be started, or its program does not say its version: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, `{program}` the program's name, and `{why}` the system's reason, which varies.
+///
+/// protocol/specs/src/worker/messages.json, /boot/13/refusal.
+pub fn worker_messages_boot_reader_unready(
+    knowledge_base: &str,
+    engine: &str,
+    program: &str,
+    why: &str,
+) -> String {
+    [
+        "knowledgeBases[",
+        knowledge_base,
+        "].engines[",
+        engine,
+        "] reads files with ",
+        program,
+        ", which cannot be run: ",
+        why,
+    ]
+    .concat()
+}
+
+/// Every knowledge base refused the service before any was confirmed.
+///
+/// protocol/specs/src/worker/messages.json, /boot/14/refusal.
 pub fn worker_messages_boot_none_admits() -> String {
     [
         "No knowledge base admits this worker: each of its ",
@@ -2136,16 +2244,23 @@ pub fn worker_messages_boot_none_admits() -> String {
 
 /// The service cannot listen on its `port`: `{port}` is the port, in decimal digits, and `{why}` the system's reason, which varies.
 ///
-/// protocol/specs/src/worker/messages.json, /boot/13/refusal.
+/// protocol/specs/src/worker/messages.json, /boot/15/refusal.
 pub fn worker_messages_boot_cannot_listen(port: &str, why: &str) -> String {
     ["Cannot listen on port ", port, ": ", why].concat()
 }
 
-/// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.
+/// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields.
 ///
 /// protocol/specs/src/worker/messages.json, /job/mark.
 pub fn worker_messages_job_mark(motivation: &str) -> String {
     ["mark (", motivation, ")"].concat()
+}
+
+/// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields.
+///
+/// protocol/specs/src/worker/messages.json, /job/yield.
+pub fn worker_messages_job_yield(yields: &str) -> String {
+    ["yield (", yields, ")"].concat()
 }
 
 /// A job on a resource whose media type has no text the worker can read: `{resourceId}` is the resource, and `{mediaType}` its media type.
@@ -2168,55 +2283,115 @@ pub fn worker_messages_errors_unextractable(
     .concat()
 }
 
-/// A job on a resource whose anchored text the Smelter has not yet settled: `{resourceId}` is the resource.
+/// A mark job on a resource whose text is derived, and that has no text read from its display's bytes: `{resourceId}` is the resource.
 ///
 /// protocol/specs/src/worker/messages.json, /errors/1/error.
-pub fn worker_messages_errors_not_settled(resource_id: &str) -> String {
+pub fn worker_messages_errors_text_not_yet(job: &str, resource_id: &str) -> String {
     [
-        "Anchored text not yet derived for resource ",
+        "Cannot run ",
+        job,
+        " on resource ",
         resource_id,
-        " \u{2014} Smelter has not settled; retrying",
+        ": it has no anchored text yet",
     ]
     .concat()
 }
 
-/// A job on a resource the anchored-text consult declines: `{resourceId}` is the resource, and `{declined}` what the consult answered, `no-map` or `unknown`.
+/// A mark job on a resource whose text was derived by the description the job read first, and is not by a later one: `{resourceId}` is the resource.
 ///
 /// protocol/specs/src/worker/messages.json, /errors/2/error.
-pub fn worker_messages_errors_anchored_declined(
+pub fn worker_messages_errors_display_changed(job: &str, resource_id: &str) -> String {
+    [
+        "Cannot run ",
+        job,
+        " on resource ",
+        resource_id,
+        ": its content was replaced while the job was reading it",
+    ]
+    .concat()
+}
+
+/// A job for a resource's anchored text, where a process that reads the file cannot be started (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's name, and `{why}` the system's reason, which varies.
+///
+/// protocol/specs/src/worker/messages.json, /errors/3/error.
+pub fn worker_messages_errors_reader_unstarted(
     job: &str,
     resource_id: &str,
-    declined: &str,
+    program: &str,
+    why: &str,
 ) -> String {
     [
         "Cannot run ",
         job,
         " on resource ",
         resource_id,
-        ": anchored-text consult returned '",
-        declined,
-        "'",
+        ": ",
+        program,
+        " could not be started: ",
+        why,
     ]
     .concat()
 }
 
-/// A job of a motivation the engine that took it does not serve.
+/// A job for a resource's anchored text, where a process that reads the file ended before its answer was whole, or was ended, and so did the one started after it (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's name, and `{why}` how the second ended, which varies.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/3/error.
+/// protocol/specs/src/worker/messages.json, /errors/4/error.
+pub fn worker_messages_errors_reader_ended_again(
+    job: &str,
+    resource_id: &str,
+    program: &str,
+    why: &str,
+) -> String {
+    [
+        "Cannot run ",
+        job,
+        " on resource ",
+        resource_id,
+        ": ",
+        program,
+        " ended twice before its answer was whole: ",
+        why,
+    ]
+    .concat()
+}
+
+/// A job for a resource's anchored text, where the document was not read to its end in the time it has, which goes by its pages and by the size of its images (WORKER-SERVICE.md W6): `{resourceId}` is the resource, and `{pages}` how many pages it has, in decimal digits.
+///
+/// protocol/specs/src/worker/messages.json, /errors/5/error.
+pub fn worker_messages_errors_document_overdue(
+    job: &str,
+    resource_id: &str,
+    pages: &str,
+) -> String {
+    [
+        "Cannot run ",
+        job,
+        " on resource ",
+        resource_id,
+        ": it was not read to its end in the time that its ",
+        pages,
+        " pages have",
+    ]
+    .concat()
+}
+
+/// A job the filters of the engine that took it do not take.
+///
+/// protocol/specs/src/worker/messages.json, /errors/6/error.
 pub fn worker_messages_errors_not_served(job: &str) -> String {
     ["Worker not configured for job: ", job].concat()
 }
 
 /// A tagging job handed over without the schema it names.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/4/error.
+/// protocol/specs/src/worker/messages.json, /errors/7/error.
 pub fn worker_messages_errors_no_processor(job: &str) -> String {
     ["No processor for job: ", job].concat()
 }
 
 /// A model whose window leaves a piece 64 tokens or fewer: `{contextTokens}` is the window, `{scaffoldTokens}` the tokens of the prompt without its piece, and `{inputBudget}` what is left, each in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/5/error.
+/// protocol/specs/src/worker/messages.json, /errors/8/error.
 pub fn worker_messages_errors_window_too_small(
     context_tokens: &str,
     scaffold_tokens: &str,
@@ -2237,14 +2412,14 @@ pub fn worker_messages_errors_window_too_small(
 
 /// A generation the provider refused: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{status}` the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/6/error.
+/// protocol/specs/src/worker/messages.json, /errors/9/error.
 pub fn worker_messages_errors_refused(called: &str, status: &str, message: &str) -> String {
     [called, " API error (", status, "): ", message].concat()
 }
 
 /// A generation that ended with no status and no whole answer, on every asking it was given (WORKER-SERVICE.md F10): its connection was not made, or ended first, as one that ends part of the way through a stream does, or with no message in it, or it held an event that is not JSON. `{model}` is the model, and `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/7/error.
+/// protocol/specs/src/worker/messages.json, /errors/10/error.
 pub fn worker_messages_errors_generation_unanswered(model: &str, called: &str) -> String {
     [
         "Failed to generate with '",
@@ -2258,14 +2433,14 @@ pub fn worker_messages_errors_generation_unanswered(model: &str, called: &str) -
 
 /// A generation the provider says failed, for a reason that withholds nothing (WORKER-SERVICE.md F15): an OpenAI answer with a `status` of `failed`, or an `error` event in the stream an Anthropic answer is. `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{code}` the OpenAI answer's `error.code` or the Anthropic event's `error.type`, or `unknown` where it states none, and `{why}` `stopDetails`' `explanation`, where its situation holds.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/8/error.
+/// protocol/specs/src/worker/messages.json, /errors/11/error.
 pub fn worker_messages_errors_generation_failed(called: &str, code: &str, why: &str) -> String {
     [called, " reported that the generation failed: ", code, why].concat()
 }
 
 /// An answer that cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the model stopped: `end_turn` where it finished, `max_tokens` where it was cut off, the provider's own word for any other reason, and `unknown` where the provider states none.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/9/error.
+/// protocol/specs/src/worker/messages.json, /errors/12/error.
 pub fn worker_messages_errors_unreadable(detail: &str, stop_reason: &str) -> String {
     [
         "Structured response could not be read: ",
@@ -2279,7 +2454,7 @@ pub fn worker_messages_errors_unreadable(detail: &str, stop_reason: &str) -> Str
 
 /// A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's error, `refused` or `limits-refused`, and `{said}` one of `waits`.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/10/error.
+/// protocol/specs/src/worker/messages.json, /errors/13/error.
 pub fn worker_messages_errors_wait_stated(failure: &str, said: &str) -> String {
     [
         failure,
@@ -2292,14 +2467,14 @@ pub fn worker_messages_errors_wait_stated(failure: &str, said: &str) -> String {
 
 /// An answer the provider withheld (WORKER-SERVICE.md F12): `{reason}` is the provider's word for why, and `{why}` is made of `stopDetails`' parts, each where its situation holds. The word is `refusal` of an Anthropic answer whose `stop_reason` is that, and of an OpenAI answer that holds a part of `type` `refusal`; `content_filter` of an OpenAI answer that is incomplete for that reason, and the `error.code` of one that failed for what was asked; and of a Google answer its `promptFeedback.blockReason`, or its candidate's `finishReason`. A streamed Anthropic answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/11/error.
+/// protocol/specs/src/worker/messages.json, /errors/14/error.
 pub fn worker_messages_errors_withheld(reason: &str, why: &str) -> String {
     ["The provider withheld its answer: ", reason, why].concat()
 }
 
 /// A mark job on an Anthropic model the Models API does not report strict structured outputs for: `{model}` is the model.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/12/error.
+/// protocol/specs/src/worker/messages.json, /errors/15/error.
 pub fn worker_messages_errors_no_structured_outputs(model: &str) -> String {
     [
         "Model '",
@@ -2315,7 +2490,7 @@ pub fn worker_messages_errors_no_structured_outputs(model: &str) -> String {
 
 /// A generation of an array of objects on a Google, an OpenAI or a Together engine whose model the model catalogue does not say holds a reply to a schema, whether it says that it does not or says nothing of it: `{model}` is the model.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/13/error.
+/// protocol/specs/src/worker/messages.json, /errors/16/error.
 pub fn worker_messages_errors_catalogue_no_structured_outputs(model: &str) -> String {
     [
         "Model '",
@@ -2331,7 +2506,7 @@ pub fn worker_messages_errors_catalogue_no_structured_outputs(model: &str) -> St
 
 /// A request that learns a model's limits refused: `{model}` is the model, `{source}` what was asked, `said`'s row for the provider, `{status}` the status, in decimal digits, and `{message}` what `refused` fills its `{message}` with.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/14/error.
+/// protocol/specs/src/worker/messages.json, /errors/17/error.
 pub fn worker_messages_errors_limits_refused(
     model: &str,
     source: &str,
@@ -2353,7 +2528,7 @@ pub fn worker_messages_errors_limits_refused(
 
 /// A request that learns a model's limits that ended with no status and no whole answer, on every asking it was given: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/15/error.
+/// protocol/specs/src/worker/messages.json, /errors/18/error.
 pub fn worker_messages_errors_limits_unanswered(model: &str, source: &str) -> String {
     [
         "Failed to discover model limits for '",
@@ -2367,7 +2542,7 @@ pub fn worker_messages_errors_limits_unanswered(model: &str, source: &str) -> St
 
 /// A request that learns a model's limits answered without them: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider. An Ollama's `/api/show` states no context length (WORKER-SERVICE.md M2). Anthropic's Models API states no `max_input_tokens` or no `max_tokens`, or either as null (M5). Google's `models.get` states no `inputTokenLimit` or no `outputTokenLimit` (M6). Together's model list is no array, or has no entry for the model (M8).
 ///
-/// protocol/specs/src/worker/messages.json, /errors/16/error.
+/// protocol/specs/src/worker/messages.json, /errors/19/error.
 pub fn worker_messages_errors_limits_unstated(model: &str, source: &str) -> String {
     [
         "Failed to discover model limits for '",
@@ -2381,7 +2556,7 @@ pub fn worker_messages_errors_limits_unstated(model: &str, source: &str) -> Stri
 
 /// A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or `.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/17/error.
+/// protocol/specs/src/worker/messages.json, /errors/20/error.
 pub fn worker_messages_errors_unsupported_output(media_type: &str, generatable: &str) -> String {
     [
         "Unsupported outputMediaType for generation: ",
@@ -2395,7 +2570,7 @@ pub fn worker_messages_errors_unsupported_output(media_type: &str, generatable: 
 
 /// A generation on an Ollama engine whose prompt and length are together over its model's window, in tokens as WORKER-SERVICE.md D3 counts them, refused before it is asked: a yield job's (Y2), and any other the engine's driver is asked for, a Librarian's among them. `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the tokens asked for, a yield job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/18/error.
+/// protocol/specs/src/worker/messages.json, /errors/21/error.
 pub fn worker_messages_errors_over_window(
     prompt_tokens: &str,
     max_tokens: &str,
@@ -2416,9 +2591,9 @@ pub fn worker_messages_errors_over_window(
     .concat()
 }
 
-/// A yield job to PDF whose model was cut off in a source that does not compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler said, which varies, or `said`'s `compile-timed-out`.
+/// A yield job to PDF whose model was cut off in a source that does not compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler said, which varies, or `said`'s `compile-timed-out` or `compile-outgrew`.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/19/error.
+/// protocol/specs/src/worker/messages.json, /errors/22/error.
 pub fn worker_messages_errors_pdf_cut_off(max_tokens: &str, said: &str) -> String {
     [
         "Generation stopped at the maxTokens ceiling (",
@@ -2430,16 +2605,16 @@ pub fn worker_messages_errors_pdf_cut_off(max_tokens: &str, said: &str) -> Strin
     .concat()
 }
 
-/// A yield job to PDF whose source did not compile, and neither did either repair of it (Y12): `{said}` is what the compiler said of the last, which varies, or `said`'s `compile-timed-out`.
+/// A yield job to PDF whose source did not compile, and neither did either repair of it (Y12): `{said}` is what the compiler said of the last, which varies, or `said`'s `compile-timed-out` or `compile-outgrew`.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/20/error.
+/// protocol/specs/src/worker/messages.json, /errors/23/error.
 pub fn worker_messages_errors_pdf_uncompiled(said: &str) -> String {
     ["Typst compilation failed after 2 repair attempts: ", said].concat()
 }
 
 /// A yield job that made a document of more than 209715200 bytes (Y14): `{bytes}` is how many it is, in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/21/error.
+/// protocol/specs/src/worker/messages.json, /errors/24/error.
 pub fn worker_messages_errors_output_too_large(bytes: &str) -> String {
     [
         "Generated artifact exceeds the output byte budget: ",
@@ -2611,7 +2786,7 @@ pub fn worker_messages_said_limits_from_together() -> String {
     "Together's model list".to_owned()
 }
 
-/// A PDF's source whose compile was ended (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits.
+/// A PDF's source whose compile was ended for its time (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits.
 ///
 /// protocol/specs/src/worker/messages.json, /said/4/said.
 pub fn worker_messages_said_compile_timed_out(seconds: &str) -> String {
@@ -2619,6 +2794,18 @@ pub fn worker_messages_said_compile_timed_out(seconds: &str) -> String {
         "error: the source was still compiling after ",
         seconds,
         " seconds and was stopped. Look for a loop that runs too long",
+    ]
+    .concat()
+}
+
+/// A PDF's source whose compile was ended for the memory it took or for how much it wrote, or that ended by itself before it had said whether the source compiles (Y19), in the place of what the compiler says of one it refuses, wherever that is said.
+///
+/// protocol/specs/src/worker/messages.json, /said/5/said.
+pub fn worker_messages_said_compile_outgrew() -> String {
+    [
+        "error: compiling the source took more memory, or wrote more, ",
+        "than a compile may, and it was stopped. Look for a loop that ",
+        "builds too much",
     ]
     .concat()
 }
@@ -3103,44 +3290,65 @@ pub fn worker_messages_logged_citation_unlanded_fields_cited_resource_id(
     [cited_resource_id].concat()
 }
 
-/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the failure's words where the text could not be made, added or read.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/30/fields/jobId.
 pub fn worker_messages_logged_pdf_text_absent_fields_job_id(job_id: &str) -> String {
     [job_id].concat()
 }
 
-/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the failure's words where the text could not be made, added or read.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/30/fields/resourceId.
 pub fn worker_messages_logged_pdf_text_absent_fields_resource_id(resource_id: &str) -> String {
     [resource_id].concat()
 }
 
-/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the failure's words where the text could not be made, added or read.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/30/fields/citations.
 pub fn worker_messages_logged_pdf_text_absent_fields_citations(citations: &str) -> String {
     [citations].concat()
 }
 
-/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+/// A process that reads a file for its text ended before its answer was whole, or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}` the job, and `{resourceId}` the resource. `error` is how it ended.
+///
+/// protocol/specs/src/worker/messages.json, /logged/31/fields/program.
+pub fn worker_messages_logged_reader_ended_fields_program(program: &str) -> String {
+    [program].concat()
+}
+
+/// A process that reads a file for its text ended before its answer was whole, or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}` the job, and `{resourceId}` the resource. `error` is how it ended.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/31/fields/jobId.
+pub fn worker_messages_logged_reader_ended_fields_job_id(job_id: &str) -> String {
+    [job_id].concat()
+}
+
+/// A process that reads a file for its text ended before its answer was whole, or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}` the job, and `{resourceId}` the resource. `error` is how it ended.
+///
+/// protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId.
+pub fn worker_messages_logged_reader_ended_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/32/fields/jobId.
 pub fn worker_messages_logged_citation_unfound_fields_job_id(job_id: &str) -> String {
     [job_id].concat()
 }
 
 /// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/32/fields/resourceId.
 pub fn worker_messages_logged_citation_unfound_fields_resource_id(resource_id: &str) -> String {
     [resource_id].concat()
 }
 
 /// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/31/fields/citedResourceId.
+/// protocol/specs/src/worker/messages.json, /logged/32/fields/citedResourceId.
 pub fn worker_messages_logged_citation_unfound_fields_cited_resource_id(
     cited_resource_id: &str,
 ) -> String {
@@ -3149,56 +3357,56 @@ pub fn worker_messages_logged_citation_unfound_fields_cited_resource_id(
 
 /// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/31/fields/landedPage.
+/// protocol/specs/src/worker/messages.json, /logged/32/fields/landedPage.
 pub fn worker_messages_logged_citation_unfound_fields_landed_page(landed_page: &str) -> String {
     [landed_page].concat()
 }
 
 /// A claim refused for any reason but `unauthorized`, after which the engine claims again at its next idle moment (P3): `{domain}` is the knowledge base's domain. `code` is the refusal's code as the SDK says it, or null where the refusal was the worker's own, and `refusal` what it said.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/32/fields/domain.
+/// protocol/specs/src/worker/messages.json, /logged/33/fields/domain.
 pub fn worker_messages_logged_claim_declined_fields_domain(domain: &str) -> String {
     [domain].concat()
 }
 
 /// A cancellation that names the job an engine holds, as it arrives (Q4): `{jobId}` is the job.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/33/fields/jobId.
+/// protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.
 pub fn worker_messages_logged_cancel_requested_fields_job_id(job_id: &str) -> String {
     [job_id].concat()
 }
 
 /// What stopped a job's work, or the settling of it (F1): `{jobId}` is the job. `error` is the failure's words, and `failureClass` its class, or null where it has none.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.
+/// protocol/specs/src/worker/messages.json, /logged/35/fields/jobId.
 pub fn worker_messages_logged_job_failed_fields_job_id(job_id: &str) -> String {
     [job_id].concat()
 }
 
 /// A `job:fail` the bus did not take (F1): `{jobId}` is the job. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/35/fields/jobId.
+/// protocol/specs/src/worker/messages.json, /logged/36/fields/jobId.
 pub fn worker_messages_logged_failure_unsent_fields_job_id(job_id: &str) -> String {
     [job_id].concat()
 }
 
 /// A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/36/fields/provider.
+/// protocol/specs/src/worker/messages.json, /logged/37/fields/provider.
 pub fn worker_messages_logged_generation_out_of_time_fields_provider(provider: &str) -> String {
     [provider].concat()
 }
 
 /// A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/36/fields/model.
+/// protocol/specs/src/worker/messages.json, /logged/37/fields/model.
 pub fn worker_messages_logged_generation_out_of_time_fields_model(model: &str) -> String {
     [model].concat()
 }
 
 /// A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/36/fields/label.
+/// protocol/specs/src/worker/messages.json, /logged/37/fields/label.
 pub fn worker_messages_logged_generation_out_of_time_fields_label(
     provider: &str,
     model: &str,
@@ -3208,84 +3416,84 @@ pub fn worker_messages_logged_generation_out_of_time_fields_label(
 
 /// A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/36/fields/boundMs.
+/// protocol/specs/src/worker/messages.json, /logged/37/fields/boundMs.
 pub fn worker_messages_logged_generation_out_of_time_fields_bound_ms(bound_ms: &str) -> String {
     [bound_ms].concat()
 }
 
 /// A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/37/fields/depth.
+/// protocol/specs/src/worker/messages.json, /logged/38/fields/depth.
 pub fn worker_messages_logged_piece_halved_fields_depth(depth: &str) -> String {
     [depth].concat()
 }
 
 /// A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/37/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/38/fields/pieceChars.
 pub fn worker_messages_logged_piece_halved_fields_piece_chars(piece_chars: &str) -> String {
     [piece_chars].concat()
 }
 
 /// A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/37/fields/nextChunkSizeTokens.
+/// protocol/specs/src/worker/messages.json, /logged/38/fields/nextChunkSizeTokens.
 pub fn worker_messages_logged_piece_halved_fields_next_chunk_size_tokens(size: &str) -> String {
     [size].concat()
 }
 
 /// A piece that cannot be cut smaller, whose answer was cut off and which is asked about once more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/38/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceChars.
 pub fn worker_messages_logged_piece_asked_again_fields_piece_chars(piece_chars: &str) -> String {
     [piece_chars].concat()
 }
 
 /// A piece that cannot be cut smaller, whose answer was cut off and which is asked about once more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/38/fields/pieceTokens.
+/// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceTokens.
 pub fn worker_messages_logged_piece_asked_again_fields_piece_tokens(piece_tokens: &str) -> String {
     [piece_tokens].concat()
 }
 
 /// A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/40/fields/pieceChars.
 pub fn worker_messages_logged_piece_kept_fields_piece_chars(piece_chars: &str) -> String {
     [piece_chars].concat()
 }
 
 /// A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceTokens.
+/// protocol/specs/src/worker/messages.json, /logged/40/fields/pieceTokens.
 pub fn worker_messages_logged_piece_kept_fields_piece_tokens(piece_tokens: &str) -> String {
     [piece_tokens].concat()
 }
 
 /// A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/39/fields/salvaged.
+/// protocol/specs/src/worker/messages.json, /logged/40/fields/salvaged.
 pub fn worker_messages_logged_piece_kept_fields_salvaged(mentions: &str) -> String {
     [mentions].concat()
 }
 
 /// An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/40/fields/entityTypes.
+/// protocol/specs/src/worker/messages.json, /logged/41/fields/entityTypes.
 pub fn worker_messages_logged_extraction_asked_fields_entity_types(entity_type: &str) -> String {
     [entity_type].concat()
 }
 
 /// An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/40/fields/chars.
+/// protocol/specs/src/worker/messages.json, /logged/41/fields/chars.
 pub fn worker_messages_logged_extraction_asked_fields_chars(text_length: &str) -> String {
     [text_length].concat()
 }
 
 /// An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/40/fields/openingChunkSizeTokens.
+/// protocol/specs/src/worker/messages.json, /logged/41/fields/openingChunkSizeTokens.
 pub fn worker_messages_logged_extraction_asked_fields_opening_chunk_size_tokens(
     size: &str,
 ) -> String {
@@ -3294,7 +3502,7 @@ pub fn worker_messages_logged_extraction_asked_fields_opening_chunk_size_tokens(
 
 /// An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/40/fields/ceilingChunkSizeTokens.
+/// protocol/specs/src/worker/messages.json, /logged/41/fields/ceilingChunkSizeTokens.
 pub fn worker_messages_logged_extraction_asked_fields_ceiling_chunk_size_tokens(
     ceiling: &str,
 ) -> String {
@@ -3303,105 +3511,105 @@ pub fn worker_messages_logged_extraction_asked_fields_ceiling_chunk_size_tokens(
 
 /// An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/40/fields/outputBudget.
+/// protocol/specs/src/worker/messages.json, /logged/41/fields/outputBudget.
 pub fn worker_messages_logged_extraction_asked_fields_output_budget(output: &str) -> String {
     [output].concat()
 }
 
 /// An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/41/fields/at.
+/// protocol/specs/src/worker/messages.json, /logged/42/fields/at.
 pub fn worker_messages_logged_extraction_answered_fields_at(at: &str) -> String {
     [at].concat()
 }
 
 /// An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/41/fields/totalChars.
+/// protocol/specs/src/worker/messages.json, /logged/42/fields/totalChars.
 pub fn worker_messages_logged_extraction_answered_fields_total_chars(text_length: &str) -> String {
     [text_length].concat()
 }
 
 /// An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/41/fields/chunkSizeTokens.
+/// protocol/specs/src/worker/messages.json, /logged/42/fields/chunkSizeTokens.
 pub fn worker_messages_logged_extraction_answered_fields_chunk_size_tokens(size: &str) -> String {
     [size].concat()
 }
 
 /// An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/41/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars.
 pub fn worker_messages_logged_extraction_answered_fields_piece_chars(piece_chars: &str) -> String {
     [piece_chars].concat()
 }
 
 /// An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/41/fields/items.
+/// protocol/specs/src/worker/messages.json, /logged/42/fields/items.
 pub fn worker_messages_logged_extraction_answered_fields_items(items: &str) -> String {
     [items].concat()
 }
 
 /// A count that failed, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars.
 pub fn worker_messages_logged_count_failed_fields_piece_chars(piece_chars: &str) -> String {
     [piece_chars].concat()
 }
 
 /// A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/44/fields/pieceChars.
 pub fn worker_messages_logged_count_unanswered_fields_piece_chars(piece_chars: &str) -> String {
     [piece_chars].concat()
 }
 
 /// A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/43/fields/stopReason.
+/// protocol/specs/src/worker/messages.json, /logged/44/fields/stopReason.
 pub fn worker_messages_logged_count_unanswered_fields_stop_reason(stop_reason: &str) -> String {
     [stop_reason].concat()
 }
 
 /// A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/43/fields/elements.
+/// protocol/specs/src/worker/messages.json, /logged/44/fields/elements.
 pub fn worker_messages_logged_count_unanswered_fields_elements(elements: &str) -> String {
     [elements].concat()
 }
 
 /// A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/44/fields/motivation.
+/// protocol/specs/src/worker/messages.json, /logged/45/fields/motivation.
 pub fn worker_messages_logged_proposals_read_fields_motivation(motivation: &str) -> String {
     [motivation].concat()
 }
 
 /// A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/44/fields/proposals.
+/// protocol/specs/src/worker/messages.json, /logged/45/fields/proposals.
 pub fn worker_messages_logged_proposals_read_fields_proposals(proposals: &str) -> String {
     [proposals].concat()
 }
 
 /// A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/44/fields/elements.
+/// protocol/specs/src/worker/messages.json, /logged/45/fields/elements.
 pub fn worker_messages_logged_proposals_read_fields_elements(elements: &str) -> String {
     [elements].concat()
 }
 
 /// A mention of another entity type than the one asked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` the type the model gave it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/46/fields/text.
+/// protocol/specs/src/worker/messages.json, /logged/47/fields/text.
 pub fn worker_messages_logged_mention_of_another_type_fields_text(exact: &str) -> String {
     [exact].concat()
 }
 
 /// A mention of another entity type than the one asked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` the type the model gave it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/46/fields/entityType.
+/// protocol/specs/src/worker/messages.json, /logged/47/fields/entityType.
 pub fn worker_messages_logged_mention_of_another_type_fields_entity_type(
     entity_type: &str,
 ) -> String {
@@ -3410,70 +3618,70 @@ pub fn worker_messages_logged_mention_of_another_type_fields_entity_type(
 
 /// A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/47/fields/text.
+/// protocol/specs/src/worker/messages.json, /logged/48/fields/text.
 pub fn worker_messages_logged_mention_unfound_fields_text(exact: &str) -> String {
     [exact].concat()
 }
 
 /// A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/47/fields/entityType.
+/// protocol/specs/src/worker/messages.json, /logged/48/fields/entityType.
 pub fn worker_messages_logged_mention_unfound_fields_entity_type(entity_type: &str) -> String {
     [entity_type].concat()
 }
 
 /// A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model quoted it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/48/fields/motivation.
+/// protocol/specs/src/worker/messages.json, /logged/49/fields/motivation.
 pub fn worker_messages_logged_proposal_unfound_fields_motivation(motivation: &str) -> String {
     [motivation].concat()
 }
 
 /// A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model quoted it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/48/fields/text.
+/// protocol/specs/src/worker/messages.json, /logged/49/fields/text.
 pub fn worker_messages_logged_proposal_unfound_fields_text(exact: &str) -> String {
     [exact].concat()
 }
 
 /// A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/49/fields/motivation.
+/// protocol/specs/src/worker/messages.json, /logged/50/fields/motivation.
 pub fn worker_messages_logged_tag_unfound_fields_motivation() -> String {
     "tagging".to_owned()
 }
 
 /// A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/49/fields/category.
+/// protocol/specs/src/worker/messages.json, /logged/50/fields/category.
 pub fn worker_messages_logged_tag_unfound_fields_category(category: &str) -> String {
     [category].concat()
 }
 
 /// A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/49/fields/text.
+/// protocol/specs/src/worker/messages.json, /logged/50/fields/text.
 pub fn worker_messages_logged_tag_unfound_fields_text(exact: &str) -> String {
     [exact].concat()
 }
 
 /// A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml).
 ///
-/// protocol/specs/src/worker/messages.json, /logged/50/fields/label.
+/// protocol/specs/src/worker/messages.json, /logged/51/fields/label.
 pub fn worker_messages_logged_anchored_in_doubt_fields_label(label: &str) -> String {
     [label].concat()
 }
 
 /// A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml).
 ///
-/// protocol/specs/src/worker/messages.json, /logged/50/fields/text.
+/// protocol/specs/src/worker/messages.json, /logged/51/fields/text.
 pub fn worker_messages_logged_anchored_in_doubt_fields_text(exact: &str) -> String {
     [exact].concat()
 }
 
 /// A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml).
 ///
-/// protocol/specs/src/worker/messages.json, /logged/50/fields/anchorMethod.
+/// protocol/specs/src/worker/messages.json, /logged/51/fields/anchorMethod.
 pub fn worker_messages_logged_anchored_in_doubt_fields_anchor_method(
     anchor_method: &str,
 ) -> String {
@@ -3482,28 +3690,28 @@ pub fn worker_messages_logged_anchored_in_doubt_fields_anchor_method(
 
 /// A yield job whose `task` is none of the `tasks` of definitions/tables/worker/generation_choices.ml, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/51/fields/task.
+/// protocol/specs/src/worker/messages.json, /logged/52/fields/task.
 pub fn worker_messages_logged_task_unknown_fields_task(task: &str) -> String {
     [task].concat()
 }
 
 /// A yield job whose `structure` is not empty and none of the `structures` of definitions/tables/worker/generation_choices.ml, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/52/fields/structure.
+/// protocol/specs/src/worker/messages.json, /logged/53/fields/structure.
 pub fn worker_messages_logged_structure_unknown_fields_structure(structure: &str) -> String {
     [structure].concat()
 }
 
 /// A citation of a resource the context did not show (Y4): `{resourceId}` is the id the model wrote.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/53/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId.
 pub fn worker_messages_logged_citation_unshown_fields_resource_id(resource_id: &str) -> String {
     [resource_id].concat()
 }
 
 /// A citation of a resource the context showed, by an annotation it did not (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId.
 pub fn worker_messages_logged_citation_annotation_unshown_fields_resource_id(
     resource_id: &str,
 ) -> String {
@@ -3512,7 +3720,7 @@ pub fn worker_messages_logged_citation_annotation_unshown_fields_resource_id(
 
 /// A citation of a resource the context showed, by an annotation it did not (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/54/fields/annotationId.
+/// protocol/specs/src/worker/messages.json, /logged/55/fields/annotationId.
 pub fn worker_messages_logged_citation_annotation_unshown_fields_annotation_id(
     annotation_id: &str,
 ) -> String {
@@ -3521,21 +3729,21 @@ pub fn worker_messages_logged_citation_annotation_unshown_fields_annotation_id(
 
 /// A mark without a claim whose source the context named only by its id (Y4): `{resourceId}` is the source.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.
 pub fn worker_messages_logged_citation_unnamed_fields_resource_id(resource_id: &str) -> String {
     [resource_id].concat()
 }
 
 /// A citation that comes to the annotation another of the document's citations made, as where a claim names one source twice (Y7): `{resourceId}` is the resource it cites.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.
 pub fn worker_messages_logged_citation_repeated_fields_resource_id(resource_id: &str) -> String {
     [resource_id].concat()
 }
 
 /// A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/58/fields/resourceId.
 pub fn worker_messages_logged_citation_passage_unread_fields_resource_id(
     resource_id: &str,
 ) -> String {
@@ -3544,7 +3752,7 @@ pub fn worker_messages_logged_citation_passage_unread_fields_resource_id(
 
 /// A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/57/fields/annotationId.
+/// protocol/specs/src/worker/messages.json, /logged/58/fields/annotationId.
 pub fn worker_messages_logged_citation_passage_unread_fields_annotation_id(
     annotation_id: &str,
 ) -> String {
@@ -3553,14 +3761,14 @@ pub fn worker_messages_logged_citation_passage_unread_fields_annotation_id(
 
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/58/fields/jobId.
+/// protocol/specs/src/worker/messages.json, /logged/59/fields/jobId.
 pub fn worker_messages_logged_extension_of_another_format_fields_job_id(job_id: &str) -> String {
     [job_id].concat()
 }
 
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/58/fields/storageUri.
+/// protocol/specs/src/worker/messages.json, /logged/59/fields/storageUri.
 pub fn worker_messages_logged_extension_of_another_format_fields_storage_uri(
     storage_uri: &str,
 ) -> String {
@@ -3569,7 +3777,7 @@ pub fn worker_messages_logged_extension_of_another_format_fields_storage_uri(
 
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/58/fields/format.
+/// protocol/specs/src/worker/messages.json, /logged/59/fields/format.
 pub fn worker_messages_logged_extension_of_another_format_fields_format(
     media_type: &str,
 ) -> String {
@@ -3578,7 +3786,7 @@ pub fn worker_messages_logged_extension_of_another_format_fields_format(
 
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/58/fields/expectedExtension.
+/// protocol/specs/src/worker/messages.json, /logged/59/fields/expectedExtension.
 pub fn worker_messages_logged_extension_of_another_format_fields_expected_extension(
     extension: &str,
 ) -> String {

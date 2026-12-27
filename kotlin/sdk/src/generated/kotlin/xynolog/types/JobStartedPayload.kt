@@ -18,6 +18,8 @@ public data class JobStartedPayload(
     @get:JvmExposeBoxed
     public val jobId: JobId,
     public val jobType: JobType,
+    /** What the job yields. On a `yield` job, and on no other. */
+    public val yields: JobYield? = null,
     /** Annotation this job is attached to, when applicable */
     @get:JvmExposeBoxed
     public val annotationId: AnnotationId? = null,
@@ -28,15 +30,18 @@ public data class JobStartedPayload(
         private val jobId: JobId,
         private val jobType: JobType,
     ) {
+        private var yields: JobYield? = null
         private var annotationId: AnnotationId? = null
         private var totalSteps: Long? = null
+
+        public fun yields(yields: JobYield?): Builder = apply { this.yields = yields }
 
         @JvmExposeBoxed
         public fun annotationId(annotationId: AnnotationId?): Builder = apply { this.annotationId = annotationId }
 
         public fun totalSteps(totalSteps: Long?): Builder = apply { this.totalSteps = totalSteps }
 
-        public fun build(): JobStartedPayload = JobStartedPayload(jobId = jobId, jobType = jobType, annotationId = annotationId, totalSteps = totalSteps)
+        public fun build(): JobStartedPayload = JobStartedPayload(jobId = jobId, jobType = jobType, yields = yields, annotationId = annotationId, totalSteps = totalSteps)
     }
 
     public companion object {

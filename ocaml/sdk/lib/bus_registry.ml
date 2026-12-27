@@ -3458,6 +3458,24 @@ module Channels = struct
         };
     }
 
+  let job_ask =
+    {
+      name = "job:ask";
+      facts =
+        {
+          shape = Schema { component = "JobAskCommand" };
+          validate = Some "JobAskCommand";
+          kind = None;
+          audience = None;
+          effect_ = Some Writes;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Passing;
+          stamps = [ "_roles"; "_userId" ];
+        };
+    }
+
   let job_claim =
     {
       name = "job:claim";
@@ -3569,6 +3587,42 @@ module Channels = struct
   let job_create_failed =
     {
       name = "job:create-failed";
+      facts =
+        {
+          shape = Schema { component = "CommandError" };
+          validate = None;
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
+        };
+    }
+
+  let job_ask_ok =
+    {
+      name = "job:ask-ok";
+      facts =
+        {
+          shape = Schema { component = "JobCreatedResult" };
+          validate = Some "JobCreatedResult";
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
+        };
+    }
+
+  let job_ask_failed =
+    {
+      name = "job:ask-failed";
       facts =
         {
           shape = Schema { component = "CommandError" };
@@ -4074,60 +4128,6 @@ module Channels = struct
         };
     }
 
-  let smelt_rebuild_anchors =
-    {
-      name = "smelt:rebuild-anchors";
-      facts =
-        {
-          shape = Schema { component = "SmeltRebuildAnchorsCommand" };
-          validate = Some "SmeltRebuildAnchorsCommand";
-          kind = None;
-          audience = None;
-          effect_ = Some Writes;
-          in_process = false;
-          may_emit = Anyone;
-          instrument = false;
-          delivery = Some Passing;
-          stamps = [ "_userId" ];
-        };
-    }
-
-  let smelt_rebuild_anchors_ok =
-    {
-      name = "smelt:rebuild-anchors-ok";
-      facts =
-        {
-          shape = Empty;
-          validate = None;
-          kind = None;
-          audience = None;
-          effect_ = None;
-          in_process = false;
-          may_emit = Role "xynolog-service";
-          instrument = false;
-          delivery = Some Correlated;
-          stamps = [];
-        };
-    }
-
-  let smelt_rebuild_anchors_failed =
-    {
-      name = "smelt:rebuild-anchors-failed";
-      facts =
-        {
-          shape = Schema { component = "CommandError" };
-          validate = None;
-          kind = None;
-          audience = None;
-          effect_ = None;
-          in_process = false;
-          may_emit = Role "xynolog-service";
-          instrument = false;
-          delivery = Some Correlated;
-          stamps = [];
-        };
-    }
-
   let settings_theme_changed =
     {
       name = "settings:theme-changed";
@@ -4445,6 +4445,15 @@ module Operations = struct
       failure_names = [];
     }
 
+  let job_ask =
+    {
+      request = Channels.job_ask;
+      result = Channels.job_ask_ok;
+      failure = Channels.job_ask_failed;
+      reply_names = [];
+      failure_names = [];
+    }
+
   let job_status_requested =
     {
       request = Channels.job_status_requested;
@@ -4621,15 +4630,6 @@ module Operations = struct
       request = Channels.weave_rebuild;
       result = Channels.weave_rebuild_ok;
       failure = Channels.weave_rebuild_failed;
-      reply_names = [];
-      failure_names = [];
-    }
-
-  let smelt_rebuild_anchors =
-    {
-      request = Channels.smelt_rebuild_anchors;
-      result = Channels.smelt_rebuild_anchors_ok;
-      failure = Channels.smelt_rebuild_anchors_failed;
       reply_names = [];
       failure_names = [];
     }
@@ -4878,6 +4878,7 @@ let channels =
     Channel Channels.job_status_requested;
     Channel Channels.job_list_requested;
     Channel Channels.job_create;
+    Channel Channels.job_ask;
     Channel Channels.job_claim;
     Channel Channels.job_status_result;
     Channel Channels.job_status_failed;
@@ -4885,6 +4886,8 @@ let channels =
     Channel Channels.job_list_failed;
     Channel Channels.job_created;
     Channel Channels.job_create_failed;
+    Channel Channels.job_ask_ok;
+    Channel Channels.job_ask_failed;
     Channel Channels.job_claimed;
     Channel Channels.job_claim_failed;
     Channel Channels.job_cancel_ok;
@@ -4910,9 +4913,6 @@ let channels =
     Channel Channels.weave_rebuild;
     Channel Channels.weave_rebuild_ok;
     Channel Channels.weave_rebuild_failed;
-    Channel Channels.smelt_rebuild_anchors;
-    Channel Channels.smelt_rebuild_anchors_ok;
-    Channel Channels.smelt_rebuild_anchors_failed;
     Channel Channels.settings_theme_changed;
     Channel Channels.settings_line_numbers_toggled;
     Channel Channels.settings_locale_changed;
@@ -4945,6 +4945,7 @@ let operations =
     Operation Operations.gather_referenced_by_requested;
     Operation Operations.gather_limits_requested;
     Operation Operations.job_create;
+    Operation Operations.job_ask;
     Operation Operations.job_status_requested;
     Operation Operations.job_list_requested;
     Operation Operations.job_limits_requested;
@@ -4965,7 +4966,6 @@ let operations =
     Operation Operations.match_resources_requested;
     Operation Operations.match_limits_requested;
     Operation Operations.weave_rebuild;
-    Operation Operations.smelt_rebuild_anchors;
     Operation Operations.yield_create;
     Operation Operations.yield_clone_persist;
     Operation Operations.yield_update;
@@ -5077,6 +5077,8 @@ let bridged_channels =
     Channel Channels.job_list_failed;
     Channel Channels.job_created;
     Channel Channels.job_create_failed;
+    Channel Channels.job_ask_ok;
+    Channel Channels.job_ask_failed;
     Channel Channels.job_claimed;
     Channel Channels.job_claim_failed;
     Channel Channels.job_cancel_ok;
@@ -5094,8 +5096,6 @@ let bridged_channels =
     Channel Channels.smelt_settled;
     Channel Channels.weave_rebuild_ok;
     Channel Channels.weave_rebuild_failed;
-    Channel Channels.smelt_rebuild_anchors_ok;
-    Channel Channels.smelt_rebuild_anchors_failed;
     Channel Channels.bus_resume_gap;
     Channel Channels.session_joined;
     Channel Channels.session_left;

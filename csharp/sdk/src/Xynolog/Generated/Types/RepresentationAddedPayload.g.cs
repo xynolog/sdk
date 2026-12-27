@@ -8,4 +8,5 @@ namespace Xynolog.Types;
 public sealed record RepresentationAddedPayload
 {
     [global::Xynolog.Serialization.Wire("representation")] public required global::Xynolog.Types.Representation Representation { get; init; }
+    [global::Xynolog.Serialization.Wire("jobId")] public global::Xynolog.Identifiers.JobId? JobId { get; init; }
 }

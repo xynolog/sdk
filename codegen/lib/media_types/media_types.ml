@@ -133,7 +133,7 @@ let derive (table : T.t) admitted =
     stated;
   match List.rev !refusals with [] -> Ok table | errors -> Error errors
 
-(* pdf-text-layer is PdfTextLayer. *)
+(* A word of the registry as a name: text-selector is TextSelector. *)
 let constructor word =
   String.concat ""
     (List.map String.capitalize_ascii (String.split_on_char '-' word))

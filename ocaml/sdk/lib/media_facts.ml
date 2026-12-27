@@ -9,7 +9,7 @@ let types =
     ("application/json", (".json", false, "decode"));
     ("image/png", (".png", false, "none"));
     ("image/jpeg", (".jpg", false, "none"));
-    ("application/pdf", (".pdf", false, "pdf-text-layer"));
+    ("application/pdf", (".pdf", false, "derived"));
     ("text/css", (".css", false, "decode"));
     ("text/csv", (".csv", false, "decode"));
     ("text/xml", (".xml", false, "decode"));
@@ -54,6 +54,7 @@ let types =
     ("image/tiff", (".tiff", false, "none"));
     ("image/x-icon", (".ico", false, "none"));
     ("application/vnd.apple.drawing", (".drawing", false, "none"));
+    ("application/vnd.xynolog.anchored-text+json", (".json", false, "none"));
     ("video/mp4", (".mp4", false, "none"));
     ("video/mpeg", (".mpeg", false, "none"));
     ("video/webm", (".webm", false, "none"));

@@ -110,6 +110,9 @@ public enum class SupportedMediaType(
     @SerialName("application/vnd.apple.drawing")
     ApplicationVndAppleDrawing("application/vnd.apple.drawing"),
 
+    @SerialName("application/vnd.xynolog.anchored-text+json")
+    ApplicationVndXynologAnchoredTextPlusJson("application/vnd.xynolog.anchored-text+json"),
+
     @SerialName("video/mp4")
     VideoMp4("video/mp4"),
 

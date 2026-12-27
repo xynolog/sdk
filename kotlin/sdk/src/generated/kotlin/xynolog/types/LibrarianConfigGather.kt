@@ -10,7 +10,7 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class LibrarianConfigGather(
-    /** How long a gather around a resource waits for the Smelter's decision on it before answering without similar passages, in milliseconds. */
+    /** How long one request waits for the Smelter, in milliseconds: for the text of a resource whose text is derived, and, in a gather around a resource, for its decision on the resource, before the request is answered without the text or the similar passages. */
     public val settleTimeoutMs: Long,
 ) {
     /** How Java makes a `LibrarianConfigGather`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

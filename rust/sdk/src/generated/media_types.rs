@@ -50,7 +50,7 @@ impl AnchoringModel {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TextSource {
     Decode,
-    PdfTextLayer,
+    Derived,
     None,
 }
 
@@ -59,7 +59,7 @@ impl TextSource {
     pub const fn as_str(self) -> &'static str {
         match self {
             TextSource::Decode => "decode",
-            TextSource::PdfTextLayer => "pdf-text-layer",
+            TextSource::Derived => "derived",
             TextSource::None => "none",
         }
     }
@@ -139,7 +139,7 @@ pub const MEDIA_TYPES: &[MediaTypeCapabilities] = &[
         label: "PDF",
         render: RenderMode::Pdf,
         anchoring: AnchoringModel::Spatial,
-        text_source: TextSource::PdfTextLayer,
+        text_source: TextSource::Derived,
         authorable: false,
         uploadable: true,
         generatable: true,
@@ -588,6 +588,17 @@ pub const MEDIA_TYPES: &[MediaTypeCapabilities] = &[
         media_type: "application/vnd.apple.drawing",
         extension: ".drawing",
         label: "Apple Pencil drawing",
+        render: RenderMode::None,
+        anchoring: AnchoringModel::None,
+        text_source: TextSource::None,
+        authorable: false,
+        uploadable: true,
+        generatable: false,
+    },
+    MediaTypeCapabilities {
+        media_type: "application/vnd.xynolog.anchored-text+json",
+        extension: ".json",
+        label: "Anchored text",
         render: RenderMode::None,
         anchoring: AnchoringModel::None,
         text_source: TextSource::None,

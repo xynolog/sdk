@@ -29,7 +29,11 @@ let service_tables (spec : Spec.t) =
   let areas =
     Places.services
     @ [
-        "steward"; "service-environment"; "service-telemetry"; "jobs"; "inference";
+        "steward";
+        "service-environment";
+        "service-telemetry";
+        "jobs";
+        "inference";
       ]
   in
   List.filter

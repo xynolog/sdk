@@ -14,6 +14,8 @@ public data class ConformanceHttpFetch(
     /** The operation, by its method and path. */
     public val fetch: String,
     public val params: JsonElement? = null,
+    /** The status it was answered: 200 where the case does not say. */
+    public val status: Long? = null,
 ) : ConformanceStep,
     ConformanceStepFetchesFetchesItem {
     /** How Java makes a `ConformanceHttpFetch`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
@@ -21,10 +23,12 @@ public data class ConformanceHttpFetch(
         private val fetch: String,
     ) {
         private var params: JsonElement? = null
+        private var status: Long? = null
 
         public fun params(params: JsonElement?): Builder = apply { this.params = params }
+        public fun status(status: Long?): Builder = apply { this.status = status }
 
-        public fun build(): ConformanceHttpFetch = ConformanceHttpFetch(fetch = fetch, params = params)
+        public fun build(): ConformanceHttpFetch = ConformanceHttpFetch(fetch = fetch, params = params, status = status)
     }
 
     public companion object {

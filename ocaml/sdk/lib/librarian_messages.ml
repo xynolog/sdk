@@ -698,8 +698,8 @@ let table : t =
             level = (Warn : log_level);
             situation =
               "A gather of a resource whose bytes the Smelter decided nothing \
-               of within the settle bound (LIBRARIAN.md \194\167 The two \
-               waits): `{resourceId}` is the resource.";
+               of within the settle bound (LIBRARIAN.md \194\167 The waits): \
+               `{resourceId}` is the resource.";
             message =
               "Gather degraded: no similar passages, the vector index did not \
                settle within the bound";

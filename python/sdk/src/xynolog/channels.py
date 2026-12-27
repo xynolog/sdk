@@ -103,6 +103,7 @@ from xynolog.types import (
     InferenceLimitsRequest,
     InferenceLimitsResult,
     JobAnnouncement,
+    JobAskCommand,
     JobAssignCommand,
     JobAssignedPayload,
     JobCancelCommand,
@@ -164,7 +165,6 @@ from xynolog.types import (
     SettingsHoverDelayChangedEvent,
     SettingsLocaleChangedEvent,
     SettingsThemeChangedEvent,
-    SmeltRebuildAnchorsCommand,
     SmeltSettled,
     StoredEventResponse,
     TagSchemaAddedPayload,
@@ -301,6 +301,9 @@ __all__ = [
     "GATHER_SUMMARY_REQUESTED",
     "GATHER_SUMMARY_RESULT",
     "JOB_ANNOUNCE",
+    "JOB_ASK",
+    "JOB_ASK_FAILED",
+    "JOB_ASK_OK",
     "JOB_ASSIGN",
     "JOB_ASSIGNED",
     "JOB_CANCEL",
@@ -393,9 +396,6 @@ __all__ = [
     "SETTINGS_LOCALE_CHANGED",
     "SETTINGS_THEME_CHANGED",
     "SHELL_SIDEBAR_TOGGLE",
-    "SMELT_REBUILD_ANCHORS",
-    "SMELT_REBUILD_ANCHORS_FAILED",
-    "SMELT_REBUILD_ANCHORS_OK",
     "SMELT_SETTLED",
     "TABS_CLOSE",
     "TABS_REORDER",
@@ -613,6 +613,7 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "job:status-requested",
     "job:list-requested",
     "job:create",
+    "job:ask",
     "job:claim",
     "job:status-result",
     "job:status-failed",
@@ -620,6 +621,8 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "job:list-failed",
     "job:created",
     "job:create-failed",
+    "job:ask-ok",
+    "job:ask-failed",
     "job:claimed",
     "job:claim-failed",
     "job:cancel-ok",
@@ -645,9 +648,6 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "weave:rebuild",
     "weave:rebuild-ok",
     "weave:rebuild-failed",
-    "smelt:rebuild-anchors",
-    "smelt:rebuild-anchors-ok",
-    "smelt:rebuild-anchors-failed",
     "settings:theme-changed",
     "settings:line-numbers-toggled",
     "settings:locale-changed",
@@ -878,6 +878,7 @@ JOB_LIMITS_FAILED: Final = Channel[CommandError]("job:limits-failed", CommandErr
 JOB_STATUS_REQUESTED: Final = Channel[JobStatusRequest]("job:status-requested", JobStatusRequest)
 JOB_LIST_REQUESTED: Final = Channel[JobListRequest]("job:list-requested", JobListRequest)
 JOB_CREATE: Final = Channel[JobCreateCommand]("job:create", JobCreateCommand)
+JOB_ASK: Final = Channel[JobAskCommand]("job:ask", JobAskCommand)
 JOB_CLAIM: Final = Channel[JobClaimCommand]("job:claim", JobClaimCommand)
 JOB_STATUS_RESULT: Final = Channel[JobStatusResult]("job:status-result", JobStatusResult)
 JOB_STATUS_FAILED: Final = Channel[CommandError]("job:status-failed", CommandError)
@@ -885,6 +886,8 @@ JOB_LIST_RESULT: Final = Channel[JobListResult]("job:list-result", JobListResult
 JOB_LIST_FAILED: Final = Channel[CommandError]("job:list-failed", CommandError)
 JOB_CREATED: Final = Channel[JobCreatedResult]("job:created", JobCreatedResult)
 JOB_CREATE_FAILED: Final = Channel[CommandError]("job:create-failed", CommandError)
+JOB_ASK_OK: Final = Channel[JobCreatedResult]("job:ask-ok", JobCreatedResult)
+JOB_ASK_FAILED: Final = Channel[CommandError]("job:ask-failed", CommandError)
 JOB_CLAIMED: Final = Channel[JobClaimedResult]("job:claimed", JobClaimedResult)
 JOB_CLAIM_FAILED: Final = Channel[CommandError]("job:claim-failed", CommandError)
 JOB_CANCEL_OK: Final = Channel[Response[JobCancelResult]]("job:cancel-ok", Response[JobCancelResult])
@@ -922,9 +925,6 @@ SMELT_SETTLED: Final = Channel[SmeltSettled]("smelt:settled", SmeltSettled)
 WEAVE_REBUILD: Final = Channel[WeaveRebuildCommand]("weave:rebuild", WeaveRebuildCommand)
 WEAVE_REBUILD_OK: Final = Channel[Empty]("weave:rebuild-ok", Empty)
 WEAVE_REBUILD_FAILED: Final = Channel[CommandError]("weave:rebuild-failed", CommandError)
-SMELT_REBUILD_ANCHORS: Final = Channel[SmeltRebuildAnchorsCommand]("smelt:rebuild-anchors", SmeltRebuildAnchorsCommand)
-SMELT_REBUILD_ANCHORS_OK: Final = Channel[Empty]("smelt:rebuild-anchors-ok", Empty)
-SMELT_REBUILD_ANCHORS_FAILED: Final = Channel[CommandError]("smelt:rebuild-anchors-failed", CommandError)
 SETTINGS_THEME_CHANGED: Final = Channel[SettingsThemeChangedEvent]("settings:theme-changed", SettingsThemeChangedEvent)
 SETTINGS_LINE_NUMBERS_TOGGLED: Final = Channel[Empty]("settings:line-numbers-toggled", Empty)
 SETTINGS_LOCALE_CHANGED: Final = Channel[SettingsLocaleChangedEvent]("settings:locale-changed", SettingsLocaleChangedEvent)
@@ -1120,6 +1120,7 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "job:status-requested": JOB_STATUS_REQUESTED,
         "job:list-requested": JOB_LIST_REQUESTED,
         "job:create": JOB_CREATE,
+        "job:ask": JOB_ASK,
         "job:claim": JOB_CLAIM,
         "job:status-result": JOB_STATUS_RESULT,
         "job:status-failed": JOB_STATUS_FAILED,
@@ -1127,6 +1128,8 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "job:list-failed": JOB_LIST_FAILED,
         "job:created": JOB_CREATED,
         "job:create-failed": JOB_CREATE_FAILED,
+        "job:ask-ok": JOB_ASK_OK,
+        "job:ask-failed": JOB_ASK_FAILED,
         "job:claimed": JOB_CLAIMED,
         "job:claim-failed": JOB_CLAIM_FAILED,
         "job:cancel-ok": JOB_CANCEL_OK,
@@ -1152,9 +1155,6 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "weave:rebuild": WEAVE_REBUILD,
         "weave:rebuild-ok": WEAVE_REBUILD_OK,
         "weave:rebuild-failed": WEAVE_REBUILD_FAILED,
-        "smelt:rebuild-anchors": SMELT_REBUILD_ANCHORS,
-        "smelt:rebuild-anchors-ok": SMELT_REBUILD_ANCHORS_OK,
-        "smelt:rebuild-anchors-failed": SMELT_REBUILD_ANCHORS_FAILED,
         "settings:theme-changed": SETTINGS_THEME_CHANGED,
         "settings:line-numbers-toggled": SETTINGS_LINE_NUMBERS_TOGGLED,
         "settings:locale-changed": SETTINGS_LOCALE_CHANGED,
@@ -3524,6 +3524,18 @@ CHANNEL_FACTS: Final[Mapping[str, ChannelFacts]] = MappingProxyType(
             delivery="passing",
             stamps=("_roles", "_userId"),
         ),
+        "job:ask": ChannelFacts(
+            shape=SchemaShape(component="JobAskCommand"),
+            validate="JobAskCommand",
+            kind=None,
+            audience=None,
+            effect="writes",
+            in_process=False,
+            may_emit=RoleMayEmit(role="xynolog-service"),
+            instrument=False,
+            delivery="passing",
+            stamps=("_roles", "_userId"),
+        ),
         "job:claim": ChannelFacts(
             shape=SchemaShape(component="JobClaimCommand"),
             validate="JobClaimCommand",
@@ -3597,6 +3609,30 @@ CHANNEL_FACTS: Final[Mapping[str, ChannelFacts]] = MappingProxyType(
             stamps=(),
         ),
         "job:create-failed": ChannelFacts(
+            shape=SchemaShape(component="CommandError"),
+            validate=None,
+            kind=None,
+            audience=None,
+            effect=None,
+            in_process=False,
+            may_emit=RoleMayEmit(role="xynolog-service"),
+            instrument=False,
+            delivery="correlated",
+            stamps=(),
+        ),
+        "job:ask-ok": ChannelFacts(
+            shape=SchemaShape(component="JobCreatedResult"),
+            validate="JobCreatedResult",
+            kind=None,
+            audience=None,
+            effect=None,
+            in_process=False,
+            may_emit=RoleMayEmit(role="xynolog-service"),
+            instrument=False,
+            delivery="correlated",
+            stamps=(),
+        ),
+        "job:ask-failed": ChannelFacts(
             shape=SchemaShape(component="CommandError"),
             validate=None,
             kind=None,
@@ -3916,42 +3952,6 @@ CHANNEL_FACTS: Final[Mapping[str, ChannelFacts]] = MappingProxyType(
             delivery="correlated",
             stamps=(),
         ),
-        "smelt:rebuild-anchors": ChannelFacts(
-            shape=SchemaShape(component="SmeltRebuildAnchorsCommand"),
-            validate="SmeltRebuildAnchorsCommand",
-            kind=None,
-            audience=None,
-            effect="writes",
-            in_process=False,
-            may_emit=AnyoneMayEmit(),
-            instrument=False,
-            delivery="passing",
-            stamps=("_userId",),
-        ),
-        "smelt:rebuild-anchors-ok": ChannelFacts(
-            shape=EmptyShape(),
-            validate=None,
-            kind=None,
-            audience=None,
-            effect=None,
-            in_process=False,
-            may_emit=RoleMayEmit(role="xynolog-service"),
-            instrument=False,
-            delivery="correlated",
-            stamps=(),
-        ),
-        "smelt:rebuild-anchors-failed": ChannelFacts(
-            shape=SchemaShape(component="CommandError"),
-            validate=None,
-            kind=None,
-            audience=None,
-            effect=None,
-            in_process=False,
-            may_emit=RoleMayEmit(role="xynolog-service"),
-            instrument=False,
-            delivery="correlated",
-            stamps=(),
-        ),
         "settings:theme-changed": ChannelFacts(
             shape=SchemaShape(component="SettingsThemeChangedEvent"),
             validate="SettingsThemeChangedEvent",
@@ -4142,6 +4142,8 @@ BRIDGED_CHANNELS: Final[tuple[ChannelName, ...]] = (
     "job:list-failed",
     "job:created",
     "job:create-failed",
+    "job:ask-ok",
+    "job:ask-failed",
     "job:claimed",
     "job:claim-failed",
     "job:cancel-ok",
@@ -4159,8 +4161,6 @@ BRIDGED_CHANNELS: Final[tuple[ChannelName, ...]] = (
     "smelt:settled",
     "weave:rebuild-ok",
     "weave:rebuild-failed",
-    "smelt:rebuild-anchors-ok",
-    "smelt:rebuild-anchors-failed",
     "bus:resume-gap",
     "session:joined",
     "session:left",

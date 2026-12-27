@@ -39,6 +39,7 @@ public enum SupportedMediaType
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("image/tiff")] ImageTiff,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("image/x-icon")] ImageXIcon,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("application/vnd.apple.drawing")] ApplicationVndAppleDrawing,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("application/vnd.xynolog.anchored-text+json")] ApplicationVndXynologAnchoredTextPlusJson,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("video/mp4")] VideoMp4,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("video/mpeg")] VideoMpeg,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("video/webm")] VideoWebm,

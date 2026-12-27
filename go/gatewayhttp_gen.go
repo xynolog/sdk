@@ -60,9 +60,6 @@ var RouteGetResourceJsonLd = GatewayRoute{Method: "GET", Path: "/resources/{id}/
 // RouteGetResourceAnnotations is getResourceAnnotations.
 var RouteGetResourceAnnotations = GatewayRoute{Method: "GET", Path: "/resources/{id}/annotations", Keyed: false}
 
-// RouteGetResourceAnchoredText is getResourceAnchoredText.
-var RouteGetResourceAnchoredText = GatewayRoute{Method: "GET", Path: "/resources/{id}/anchored-text", Keyed: false}
-
 // RouteGetResourceRepresentationWithMediaToken is
 // getResourceRepresentationWithMediaToken.
 var RouteGetResourceRepresentationWithMediaToken = GatewayRoute{Method: "GET", Path: "/api/resources/{id}", Keyed: false}
@@ -100,7 +97,6 @@ const (
 	routeUploadRepresentationAnswers                    = "application/json"
 	routeGetResourceJsonLdAnswers                       = "application/ld+json"
 	routeGetResourceAnnotationsAnswers                  = "application/json"
-	routeGetResourceAnchoredTextAnswers                 = "application/json"
 	routeGetResourceRepresentationWithMediaTokenAnswers = "*/*"
 	routeGetConversationAnswers                         = "application/json"
 	routeUploadMessageSends                             = "multipart/form-data"
@@ -209,6 +205,31 @@ var representationUploadFields = []uploadField{
 	{name: representationUploadFieldLanguage, required: false},
 	{name: representationUploadFieldInstrument, required: false},
 	{name: representationUploadFieldFile, required: true},
+}
+
+// The name each member of a AnchoredTextUpload is sent under.
+const (
+	anchoredTextUploadFieldFormat          = "format"
+	anchoredTextUploadFieldRel             = "rel"
+	anchoredTextUploadFieldContentChecksum = "contentChecksum"
+	anchoredTextUploadFieldReplaces        = "replaces"
+	anchoredTextUploadFieldJobId           = "jobId"
+	anchoredTextUploadFieldLanguage        = "language"
+	anchoredTextUploadFieldInstrument      = "instrument"
+	anchoredTextUploadFieldFile            = "file"
+)
+
+// anchoredTextUploadFields is every member of a AnchoredTextUpload, in the
+// schema's order.
+var anchoredTextUploadFields = []uploadField{
+	{name: anchoredTextUploadFieldFormat, required: true},
+	{name: anchoredTextUploadFieldRel, required: true},
+	{name: anchoredTextUploadFieldContentChecksum, required: true},
+	{name: anchoredTextUploadFieldReplaces, required: false},
+	{name: anchoredTextUploadFieldJobId, required: false},
+	{name: anchoredTextUploadFieldLanguage, required: false},
+	{name: anchoredTextUploadFieldInstrument, required: false},
+	{name: anchoredTextUploadFieldFile, required: true},
 }
 
 // The name each member of a MessageUpload is sent under.

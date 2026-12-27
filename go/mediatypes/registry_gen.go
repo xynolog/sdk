@@ -7,12 +7,12 @@
 package mediatypes
 
 const (
-	TextSourceDecode       TextSource = "decode"
-	TextSourcePdfTextLayer TextSource = "pdf-text-layer"
-	TextSourceNone         TextSource = "none"
+	TextSourceDecode  TextSource = "decode"
+	TextSourceDerived TextSource = "derived"
+	TextSourceNone    TextSource = "none"
 )
 
-// Rows is the registry, in its own order: 65 media types. The order is
+// Rows is the registry, in its own order: 66 media types. The order is
 // read: two types that share an extension resolve, from the extension, to the
 // first row that states it.
 var Rows = []Row{
@@ -22,7 +22,7 @@ var Rows = []Row{
 	{MediaType: "application/json", Extension: ".json", TextSource: TextSourceDecode, Authorable: false},
 	{MediaType: "image/png", Extension: ".png", TextSource: TextSourceNone, Authorable: false},
 	{MediaType: "image/jpeg", Extension: ".jpg", TextSource: TextSourceNone, Authorable: false},
-	{MediaType: "application/pdf", Extension: ".pdf", TextSource: TextSourcePdfTextLayer, Authorable: false},
+	{MediaType: "application/pdf", Extension: ".pdf", TextSource: TextSourceDerived, Authorable: false},
 	{MediaType: "text/css", Extension: ".css", TextSource: TextSourceDecode, Authorable: false},
 	{MediaType: "text/csv", Extension: ".csv", TextSource: TextSourceDecode, Authorable: false},
 	{MediaType: "text/xml", Extension: ".xml", TextSource: TextSourceDecode, Authorable: false},
@@ -64,6 +64,7 @@ var Rows = []Row{
 	{MediaType: "image/tiff", Extension: ".tiff", TextSource: TextSourceNone, Authorable: false},
 	{MediaType: "image/x-icon", Extension: ".ico", TextSource: TextSourceNone, Authorable: false},
 	{MediaType: "application/vnd.apple.drawing", Extension: ".drawing", TextSource: TextSourceNone, Authorable: false},
+	{MediaType: "application/vnd.xynolog.anchored-text+json", Extension: ".json", TextSource: TextSourceNone, Authorable: false},
 	{MediaType: "video/mp4", Extension: ".mp4", TextSource: TextSourceNone, Authorable: false},
 	{MediaType: "video/mpeg", Extension: ".mpeg", TextSource: TextSourceNone, Authorable: false},
 	{MediaType: "video/webm", Extension: ".webm", TextSource: TextSourceNone, Authorable: false},

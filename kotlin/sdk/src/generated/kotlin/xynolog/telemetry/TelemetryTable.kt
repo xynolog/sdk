@@ -33,11 +33,6 @@ internal object TelemetryTable {
     val CONTENT_GET_GRAPH: SpanRow = SpanRow("content.get_graph", SpanKind.CLIENT)
 
     /**
-     * A read of a resource's anchored text.
-     */
-    val CONTENT_GET_ANCHORED_TEXT: SpanRow = SpanRow("content.get_anchored_text", SpanKind.CLIENT)
-
-    /**
      * A read of a resource's annotations.
      */
     val CONTENT_GET_ANNOTATIONS: SpanRow = SpanRow("content.get_annotations", SpanKind.CLIENT)

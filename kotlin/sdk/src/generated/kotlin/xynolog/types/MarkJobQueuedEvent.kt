@@ -24,7 +24,7 @@ public data class MarkJobQueuedEvent(
     /** The resource the job is about. */
     @get:JvmExposeBoxed
     public val resourceId: ResourceId,
-    /** The DID of the principal whose `job:create` created the job. */
+    /** The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for. */
     @get:JvmExposeBoxed
     public val userId: UserId,
     public val params: MarkJobParams,

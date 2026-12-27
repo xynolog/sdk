@@ -4,7 +4,7 @@
 export type RenderMode = 'text' | 'image' | 'pdf' | 'audio' | 'video' | 'none';
 export type AnchoringModel =
   'text-selector' | 'spatial' | 'media-fragment' | 'none';
-export type TextSource = 'decode' | 'pdf-text-layer' | 'none';
+export type TextSource = 'decode' | 'derived' | 'none';
 
 /** What the system can do with a media type: a row of the registry. */
 export interface MediaTypeCapabilities {
@@ -96,7 +96,7 @@ export const MEDIA_TYPE_ROWS = {
     label: 'PDF',
     render: 'pdf',
     anchoring: 'spatial',
-    textSource: 'pdf-text-layer',
+    textSource: 'derived',
     authorable: false,
     uploadable: true,
     generatable: true,
@@ -504,6 +504,16 @@ export const MEDIA_TYPE_ROWS = {
   'application/vnd.apple.drawing': {
     extension: '.drawing',
     label: 'Apple Pencil drawing',
+    render: 'none',
+    anchoring: 'none',
+    textSource: 'none',
+    authorable: false,
+    uploadable: true,
+    generatable: false,
+  },
+  'application/vnd.xynolog.anchored-text+json': {
+    extension: '.json',
+    label: 'Anchored text',
     render: 'none',
     anchoring: 'none',
     textSource: 'none',

@@ -59,7 +59,8 @@ type AddRepresentationResponse struct {
 
 // AddedRepresentationRole What a file added to a resource is for, as
 // Representation's `rel` says it. Never `display`: a resource has one, the
-// file it was created with. Never `anchored-text`: no upload adds one.
+// file it was created with. Never `anchored-text`: AnchoredTextFields is what
+// an upload states of one.
 type AddedRepresentationRole string
 
 // The values of AddedRepresentationRole.
@@ -243,21 +244,18 @@ func (v AnchoredText) MarshalJSON() ([]byte, error) {
 }
 
 // AnchoredTextAbsent There is no coordinate map to serve, and WHY — the
-// distinction a bare null could not carry. One member covers all three
-// absences because none carries a payload; `kind` alone is the fact.
-// Retryability is legible from the name, deliberately: a caller must not need
-// a lookup table to decide whether to come back.
+// distinction a bare null could not carry. One member covers both absences
+// because neither carries a payload; `kind` alone is the fact. Retryability
+// is legible from the name, deliberately: a caller must not need a lookup
+// table to decide whether to come back.
 type AnchoredTextAbsent struct {
 	// Kind Discriminant, sharing the `kind` field with the
 	// ExtractedText/ExtractionDeclined members so the whole answer is one flat
 	// union. `not-yet` — the resource's media type has text that is derived by
-	// reading its content, and the store holds no entry for this content: the
-	// Smelter has not read it yet, or the entry was lost (a loss the Smelter's
-	// reconcile pass re-derives). RETRY. `no-map` — the resource's media type
-	// has no derived text, so no entry exists and none will until the type is
-	// given a reader. Decided by the media type alone, and answered at once.
-	// TERMINAL. `unknown` — no content identity to look up: the resource is not
-	// in the view store, or its display carries no checksum. TERMINAL.
+	// reading its content, and nobody has added a text read from the display's
+	// present bytes. RETRY. `no-map` — the resource's media type has no derived
+	// text, or the resource has no display. TERMINAL, while its display is of
+	// that type.
 	Kind AnchoredTextAbsentKind `json:"kind"`
 }
 
@@ -266,39 +264,35 @@ func (AnchoredTextAbsent) memberOfAnchoredTextAnswer() {}
 // AnchoredTextAbsentKind Discriminant, sharing the `kind` field with the
 // ExtractedText/ExtractionDeclined members so the whole answer is one flat
 // union. `not-yet` — the resource's media type has text that is derived by
-// reading its content, and the store holds no entry for this content: the
-// Smelter has not read it yet, or the entry was lost (a loss the Smelter's
-// reconcile pass re-derives). RETRY. `no-map` — the resource's media type has
-// no derived text, so no entry exists and none will until the type is given a
-// reader. Decided by the media type alone, and answered at once. TERMINAL.
-// `unknown` — no content identity to look up: the resource is not in the view
-// store, or its display carries no checksum. TERMINAL.
+// reading its content, and nobody has added a text read from the display's
+// present bytes. RETRY. `no-map` — the resource's media type has no derived
+// text, or the resource has no display. TERMINAL, while its display is of
+// that type.
 type AnchoredTextAbsentKind string
 
 // The values of AnchoredTextAbsentKind.
 const (
-	AnchoredTextAbsentKindNotYet  AnchoredTextAbsentKind = "not-yet"
-	AnchoredTextAbsentKindNoMap   AnchoredTextAbsentKind = "no-map"
-	AnchoredTextAbsentKindUnknown AnchoredTextAbsentKind = "unknown"
+	AnchoredTextAbsentKindNotYet AnchoredTextAbsentKind = "not-yet"
+	AnchoredTextAbsentKindNoMap  AnchoredTextAbsentKind = "no-map"
 )
 
 // Valid is whether e is one of AnchoredTextAbsentKind's values.
 func (e AnchoredTextAbsentKind) Valid() bool {
 	switch e {
-	case AnchoredTextAbsentKindNotYet, AnchoredTextAbsentKindNoMap, AnchoredTextAbsentKindUnknown:
+	case AnchoredTextAbsentKindNotYet, AnchoredTextAbsentKindNoMap:
 		return true
 	}
 	return false
 }
 
 // AnchoredTextAnswer What a reader gets when it asks for a resource's
-// coordinate map: the map, a stored decline, or a named absence. Distinct
-// from `ExtractionOutcome` on purpose. That type is what the STORE holds and
-// what an extractor RETURNS — neither of which can ever be 'not yet'. This is
-// the read answer, which can, so widening ExtractionOutcome itself would have
-// put an impossible state into the store's own type. Flat, one discriminant:
-// every member carries `kind`, rather than nesting an outcome inside a status
-// envelope and giving the wire two `kind` fields at different depths.
+// coordinate map: the map, a decline, or a named absence. Distinct from
+// `ExtractionOutcome` on purpose. That type is what an extractor RETURNS,
+// which can never be 'not yet'. This is the read answer, which can, so
+// widening ExtractionOutcome itself would have put an impossible state into
+// an extraction's own type. Flat, one discriminant: every member carries
+// `kind`, rather than nesting an outcome inside a status envelope and giving
+// the wire two `kind` fields at different depths.
 type AnchoredTextAnswer struct {
 	union[AnchoredTextAnswerMember]
 }
@@ -320,182 +314,197 @@ func (u AnchoredTextAnswer) Member() (any, error) {
 // anchoredTextAnswerMembers is what each member of AnchoredTextAnswer admits,
 // and how a value of it is read.
 var anchoredTextAnswerMembers = []unionMember{
-	{"ExtractedText", readAs[ExtractedText], []signature{{kind: objectKind, required: []string{"text", "items", "kind", "method"}, fixed: []fixedValues{{"kind", []any{"extracted"}}, {"method", []any{"text-passthrough", "pdf-text-layer", "table", "form", "ocr"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
+	{"ExtractedText", readAs[ExtractedText], []signature{{kind: objectKind, required: []string{"text", "items", "kind", "method"}, fixed: []fixedValues{{"kind", []any{"extracted"}}, {"method", []any{"pdf-text-layer", "table", "form", "ocr", "transcribed"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
 	{"ExtractionDeclined", readAs[ExtractionDeclined], []signature{{kind: objectKind, required: []string{"kind", "declined"}, fixed: []fixedValues{{"kind", []any{"declined"}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large"}}}}}},
-	{"AnchoredTextAbsent", readAs[AnchoredTextAbsent], []signature{{kind: objectKind, required: []string{"kind"}, fixed: []fixedValues{{"kind", []any{"not-yet", "no-map", "unknown"}}}}}},
+	{"AnchoredTextAbsent", readAs[AnchoredTextAbsent], []signature{{kind: objectKind, required: []string{"kind"}, fixed: []fixedValues{{"kind", []any{"not-yet", "no-map"}}}}}},
 }
 
-// AnchoredTextDeclinedEntry The bytes were declined: no text is extracted
-// from them.
-type AnchoredTextDeclinedEntry struct {
-	// V The entry format.
-	V AnchoredTextDeclinedEntryV `json:"v"`
-	// Stamp The stamp the entry was derived under: the PDF reader's and the OCR
-	// engine's. A reader takes the entry only when it equals the stamp the
-	// Smelter last stated.
-	Stamp string `json:"stamp"`
-	// Declined Why extraction yielded nothing, by class.
-	Declined ExtractionDeclinedReason `json:"declined"`
+// AnchoredTextFields What an upload states of an anchored text it adds to a
+// resource. It names no place: the Archivist chooses it. The text belongs to
+// the content it was read from, which has at most one, so the one added takes
+// the place of that content's. The resource shows the one of its display's
+// present bytes.
+type AnchoredTextFields struct {
+	// Format The media type of an anchored text, which no upload gives a file of
+	// another `rel`. The bytes are a PageAnchoredText.
+	Format AnchoredTextFieldsFormat `json:"format"`
+	Rel    AnchoredTextFieldsRel    `json:"rel"`
+	// ContentChecksum The checksum of the bytes this text was read from: the
+	// display's, or those of a content it had before, as when it was given new
+	// content while the text was read. The upload is refused where the display
+	// never had them.
+	ContentChecksum string `json:"contentChecksum"`
+	// Replaces The checksum of the anchored text this one takes the place of,
+	// which is the one read from the same bytes. Absent where there is none. The
+	// upload is refused where those bytes have another by now.
+	Replaces *string `json:"replaces,omitempty"`
+	// JobId The job this text is added for: one that yields it, or the one that
+	// made the resource. The knowledge base records it, holds the upload to that
+	// job, and refuses a worker-role upload that cites none. Absent for a
+	// person's own.
+	JobId *JobId `json:"jobId,omitempty"`
+	// Language IETF BCP 47 language tag (e.g., en, es-ES).
+	Language *string `json:"language,omitempty"`
+	// Instrument What this file was made with, when the uploader says: a
+	// JSON-stringified array of Instrument, never empty. The knowledge base
+	// records it on the event that adds the file, as the uploader's own word,
+	// and the representation shows it. The display, and each other file, says
+	// its own.
+	Instrument *string `json:"instrument,omitempty"`
 }
 
-func (AnchoredTextDeclinedEntry) memberOfAnchoredTextEntry() {}
+// AnchoredTextFieldsFormat The media type of an anchored text, which no
+// upload gives a file of another `rel`. The bytes are a PageAnchoredText.
+type AnchoredTextFieldsFormat string
 
-// AnchoredTextDeclinedEntryV The entry format.
-type AnchoredTextDeclinedEntryV int
-
-// The values of AnchoredTextDeclinedEntryV.
+// The values of AnchoredTextFieldsFormat.
 const (
-	AnchoredTextDeclinedEntryV3 AnchoredTextDeclinedEntryV = 3
+	AnchoredTextFieldsFormatApplicationVndXynologAnchoredTextPlusJson AnchoredTextFieldsFormat = "application/vnd.xynolog.anchored-text+json"
 )
 
-// Valid is whether e is one of AnchoredTextDeclinedEntryV's values.
-func (e AnchoredTextDeclinedEntryV) Valid() bool {
+// Valid is whether e is one of AnchoredTextFieldsFormat's values.
+func (e AnchoredTextFieldsFormat) Valid() bool {
 	switch e {
-	case AnchoredTextDeclinedEntryV3:
+	case AnchoredTextFieldsFormatApplicationVndXynologAnchoredTextPlusJson:
 		return true
 	}
 	return false
 }
 
-// AnchoredTextEntries The keys of the entries the anchored-text store holds
-// under the stamp last stated: one checksum for each set of bytes whose text
-// is stored, in no order.
-type AnchoredTextEntries struct {
-	Checksums []string `json:"checksums"`
-}
+type AnchoredTextFieldsRel string
 
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v AnchoredTextEntries) MarshalJSON() ([]byte, error) {
-	type written AnchoredTextEntries
-	v.Checksums = listOf(v.Checksums)
-	return json.Marshal(written(v))
-}
-
-// AnchoredTextEntry One entry of the anchored-text store: the file
-// `<ab>/<cd>/<key>.json` under the store's directory, where the key is the
-// SHA-256 of the bytes the text was extracted from, in hex. The Smelter
-// derives it and stores it over the Archivist's HTTP surface
-// (`AnchoredTextWrite`); the Archivist writes it, as compact JSON with `v`
-// and `stamp` first, to a sibling temporary file renamed onto the path. The
-// stamp the Smelter states (`AnchoredTextStamp`) is kept, followed by a
-// newline, in the file `STAMP` at the store's root.
-type AnchoredTextEntry struct {
-	union[AnchoredTextEntryMember]
-}
-
-// AnchoredTextEntryMember is a member of AnchoredTextEntry:
-// AnchoredTextExtractedEntry, AnchoredTextDeclinedEntry.
-type AnchoredTextEntryMember interface {
-	memberOfAnchoredTextEntry()
-}
-
-// Member is the member this value is: the one whose schema admits it.
-func (u AnchoredTextEntry) Member() (any, error) {
-	return u.member("AnchoredTextEntry", anchoredTextEntryMembers)
-}
-
-// anchoredTextEntryMembers is what each member of AnchoredTextEntry admits,
-// and how a value of it is read.
-var anchoredTextEntryMembers = []unionMember{
-	{"AnchoredTextExtractedEntry", readAs[AnchoredTextExtractedEntry], []signature{{kind: objectKind, required: []string{"v", "stamp", "text", "lines", "method"}, allowed: []string{"v", "stamp", "text", "lines", "method", "pdfClass", "ocrConfidence", "unreadPages"}, fixed: []fixedValues{{"v", []any{3}}, {"method", []any{"text-passthrough", "pdf-text-layer", "table", "form", "ocr"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
-	{"AnchoredTextDeclinedEntry", readAs[AnchoredTextDeclinedEntry], []signature{{kind: objectKind, required: []string{"v", "stamp", "declined"}, allowed: []string{"v", "stamp", "declined"}, fixed: []fixedValues{{"v", []any{3}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large"}}}}}},
-}
-
-// AnchoredTextExtractedEntry The text extracted from the bytes, where each
-// word is on the page, and how it was extracted.
-type AnchoredTextExtractedEntry struct {
-	// V The entry format.
-	V AnchoredTextExtractedEntryV `json:"v"`
-	// Stamp The stamp the entry was derived under: the PDF reader's and the OCR
-	// engine's. A reader takes the entry only when it equals the stamp the
-	// Smelter last stated.
-	Stamp string `json:"stamp"`
-	// Text The extracted text.
-	Text string `json:"text"`
-	// Lines Where each word of `text` is, line by line, in reading order.
-	Lines []AnchoredTextExtractedEntryLinesItem `json:"lines"`
-	// Method How the text was extracted.
-	Method ExtractionMethod `json:"method"`
-	// PdfClass PDF classification, when the source was a PDF.
-	PdfClass *PdfClass `json:"pdfClass,omitempty"`
-	// OcrConfidence How well the engine read the pixels, when any of this text
-	// came from OCR.
-	OcrConfidence *OcrConfidence `json:"ocrConfidence,omitempty"`
-	// UnreadPages 1-indexed pages this extraction could not read — present only
-	// for partially covered documents (class C).
-	UnreadPages *[]int `json:"unreadPages,omitempty"`
-}
-
-func (AnchoredTextExtractedEntry) memberOfAnchoredTextEntry() {}
-
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v AnchoredTextExtractedEntry) MarshalJSON() ([]byte, error) {
-	type written AnchoredTextExtractedEntry
-	v.Lines = listOf(v.Lines)
-	return json.Marshal(written(v))
-}
-
-// AnchoredTextExtractedEntryLinesItem One line of text: the words that share
-// a page, a baseline and a height.
-type AnchoredTextExtractedEntryLinesItem struct {
-	// P The page, counted from 1.
-	P int `json:"p"`
-	// Y The line's vertical position in PDF points, from the bottom of the page.
-	Y float64 `json:"y"`
-	// H The line's height in PDF points.
-	H float64 `json:"h"`
-	// Words Each word as `[x, width, start, end]`: its horizontal position and
-	// width in PDF points, and the offsets of its text in `text`, which are
-	// whole numbers of Unicode code points from the start of `text`.
-	Words [][]float64 `json:"words"`
-}
-
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v AnchoredTextExtractedEntryLinesItem) MarshalJSON() ([]byte, error) {
-	type written AnchoredTextExtractedEntryLinesItem
-	v.Words = listOf(v.Words)
-	return json.Marshal(written(v))
-}
-
-// AnchoredTextExtractedEntryV The entry format.
-type AnchoredTextExtractedEntryV int
-
-// The values of AnchoredTextExtractedEntryV.
+// The values of AnchoredTextFieldsRel.
 const (
-	AnchoredTextExtractedEntryV3 AnchoredTextExtractedEntryV = 3
+	AnchoredTextFieldsRelAnchoredText AnchoredTextFieldsRel = "anchored-text"
 )
 
-// Valid is whether e is one of AnchoredTextExtractedEntryV's values.
-func (e AnchoredTextExtractedEntryV) Valid() bool {
+// Valid is whether e is one of AnchoredTextFieldsRel's values.
+func (e AnchoredTextFieldsRel) Valid() bool {
 	switch e {
-	case AnchoredTextExtractedEntryV3:
+	case AnchoredTextFieldsRelAnchoredText:
 		return true
 	}
 	return false
 }
 
-// AnchoredTextStamp The stamp an anchored-text store's entries are taken
-// under: which PDF reader and which OCR engine derived them. Its writer
-// states it before it writes or lists an entry; an entry stored under another
-// stamp is answered to no reader.
-type AnchoredTextStamp struct {
-	// Stamp The stamp: no white space, since it is held in a file of one line.
-	Stamp string `json:"stamp"`
+// AnchoredTextJobDone What a `yield` job that yields an anchored text
+// reports, where it read a text or added nothing. Where the resource has no
+// text to read, that is added as a decline, and the job reports JobDeclined.
+type AnchoredTextJobDone struct {
+	// AnchoredText What became of the text. `added`: the content has it. The
+	// rest say why nothing was added. `other-media-type`: the resource has no
+	// display, or one that is not of the job's `mediaType`. `already-there`: the
+	// content has an anchored text, and the job does not name it as the one to
+	// replace. `content-unrecorded`: the display's file holds bytes the record
+	// does not say it has, as when new content was saved there and is not
+	// recorded yet.
+	AnchoredText AnchoredTextJobDoneAnchoredText `json:"anchoredText"`
+	// ContentChecksum The content this is about, on a job that was to add a
+	// resource's anchored text: the checksum of the bytes the job read, or,
+	// where it read none, of the display's by the record. Absent where the
+	// record has none to name, since the resource has no display or its file
+	// holds bytes the record does not say it has; and on any other job.
+	ContentChecksum *string `json:"contentChecksum,omitempty"`
 }
 
-// AnchoredTextWrite A write of an anchored-text entry for the bytes of one
-// resource: what the Smelter derived from them, and their checksum. The
-// Archivist files the entry under the checksum, so every resource whose bytes
-// those are has it, and refuses the write when the resource's display has
-// other bytes.
-type AnchoredTextWrite struct {
-	// ContentChecksum The SHA-256 of the bytes the text was derived from, as 64
-	// lower-case hexadecimal digits: the key the entry is filed under.
-	ContentChecksum string            `json:"contentChecksum"`
-	Entry           AnchoredTextEntry `json:"entry"`
+func (AnchoredTextJobDone) memberOfJobResult()      {}
+func (AnchoredTextJobDone) memberOfYieldJobResult() {}
+
+// AnchoredTextJobDoneAnchoredText What became of the text. `added`: the
+// content has it. The rest say why nothing was added. `other-media-type`: the
+// resource has no display, or one that is not of the job's `mediaType`.
+// `already-there`: the content has an anchored text, and the job does not
+// name it as the one to replace. `content-unrecorded`: the display's file
+// holds bytes the record does not say it has, as when new content was saved
+// there and is not recorded yet.
+type AnchoredTextJobDoneAnchoredText string
+
+// The values of AnchoredTextJobDoneAnchoredText.
+const (
+	AnchoredTextJobDoneAnchoredTextAdded             AnchoredTextJobDoneAnchoredText = "added"
+	AnchoredTextJobDoneAnchoredTextOtherMediaType    AnchoredTextJobDoneAnchoredText = "other-media-type"
+	AnchoredTextJobDoneAnchoredTextAlreadyThere      AnchoredTextJobDoneAnchoredText = "already-there"
+	AnchoredTextJobDoneAnchoredTextContentUnrecorded AnchoredTextJobDoneAnchoredText = "content-unrecorded"
+)
+
+// Valid is whether e is one of AnchoredTextJobDoneAnchoredText's values.
+func (e AnchoredTextJobDoneAnchoredText) Valid() bool {
+	switch e {
+	case AnchoredTextJobDoneAnchoredTextAdded, AnchoredTextJobDoneAnchoredTextOtherMediaType, AnchoredTextJobDoneAnchoredTextAlreadyThere, AnchoredTextJobDoneAnchoredTextContentUnrecorded:
+		return true
+	}
+	return false
+}
+
+// AnchoredTextJobParams The parameters of a `yield` job that yields a
+// resource's anchored text. The resource is the `job:create`'s own
+// `resourceId`. Whoever holds the job reads the bytes the resource's display
+// has when it begins, and adds the text to the resource as theirs, or a
+// decline that says why they have none.
+type AnchoredTextJobParams struct {
+	Yields AnchoredTextJobParamsYields `json:"yields"`
+	// MediaType The media type of the resource's display, without its parameters
+	// and in lower case: of the file the text is read from, which a worker says
+	// it reads. Where the display is of another type, nothing is added.
+	MediaType DerivedTextMediaType `json:"mediaType"`
+	// Replaces The checksum of the anchored text this one is to take the place
+	// of. Where the bytes the display has by then have a text that is not named
+	// here, nothing is added. Where they have none, this says nothing.
+	Replaces *string `json:"replaces,omitempty"`
+}
+
+func (AnchoredTextJobParams) memberOfYieldJobParams()  {}
+func (AnchoredTextJobParams) memberOfYieldJobRequest() {}
+func (AnchoredTextJobParams) told() (string, string)   { return "yields", "anchored-text" }
+
+type AnchoredTextJobParamsYields string
+
+// The values of AnchoredTextJobParamsYields.
+const (
+	AnchoredTextJobParamsYieldsAnchoredText AnchoredTextJobParamsYields = "anchored-text"
+)
+
+// Valid is whether e is one of AnchoredTextJobParamsYields's values.
+func (e AnchoredTextJobParamsYields) Valid() bool {
+	switch e {
+	case AnchoredTextJobParamsYieldsAnchoredText:
+		return true
+	}
+	return false
+}
+
+// AnchoredTextUpload The multipart upload that adds an anchored text to a
+// resource: the file, and its AnchoredTextFields. It is sent and forwarded as
+// a RepresentationUpload is, and by the same routes.
+type AnchoredTextUpload struct {
+	// Format The media type of an anchored text, which no upload gives a file of
+	// another `rel`. The bytes are a PageAnchoredText.
+	Format AnchoredTextFieldsFormat `json:"format"`
+	Rel    AnchoredTextFieldsRel    `json:"rel"`
+	// ContentChecksum The checksum of the bytes this text was read from: the
+	// display's, or those of a content it had before, as when it was given new
+	// content while the text was read. The upload is refused where the display
+	// never had them.
+	ContentChecksum string `json:"contentChecksum"`
+	// Replaces The checksum of the anchored text this one takes the place of,
+	// which is the one read from the same bytes. Absent where there is none. The
+	// upload is refused where those bytes have another by now.
+	Replaces *string `json:"replaces,omitempty"`
+	// JobId The job this text is added for: one that yields it, or the one that
+	// made the resource. The knowledge base records it, holds the upload to that
+	// job, and refuses a worker-role upload that cites none. Absent for a
+	// person's own.
+	JobId *JobId `json:"jobId,omitempty"`
+	// Language IETF BCP 47 language tag (e.g., en, es-ES).
+	Language *string `json:"language,omitempty"`
+	// Instrument What this file was made with, when the uploader says: a
+	// JSON-stringified array of Instrument, never empty. The knowledge base
+	// records it on the event that adds the file, as the uploader's own word,
+	// and the representation shows it. The display, and each other file, says
+	// its own.
+	Instrument *string `json:"instrument,omitempty"`
+	// File The bytes, as the part carries them.
+	File Binary `json:"file"`
 }
 
 type Annotation struct {
@@ -514,12 +523,11 @@ type Annotation struct {
 	// Present values are either a single body or a non-empty array of bodies;
 	// there is no empty array.
 	Body *AnnotationBodies `json:"body,omitempty"`
-	// Creator Web Annotation creator — who requested the annotation. DERIVED by
-	// the knowledge base at write time, never accepted from an emitter (a
+	// Creator Web Annotation creator — whom the annotation was made for. DERIVED
+	// by the knowledge base at write time, never accepted from an emitter (a
 	// payload carrying it is refused): the verified emitter of the write, or,
-	// when the write cites a job, the verified emitter of the job:create that
-	// produced it. A Person for human-requested work; a Software peer for
-	// autonomous-agent work.
+	// when the write cites a job, whoever that job was for. A Person for
+	// human-requested work; a Software peer for autonomous-agent work.
 	Creator *Agent `json:"creator,omitempty"`
 	// Created When the annotation was MADE — the authoring moment, carried from
 	// the event that created it. Not when a projection happened to write it: a
@@ -845,12 +853,8 @@ type ArchivistConfig struct {
 	Root string `json:"root"`
 	// StateHome The state volume, this knowledge base's alone: the Archivist
 	// keeps the knowledge base's views and projections in it, at its top.
-	StateHome string `json:"stateHome"`
-	// AnchoredTextDir The anchored-text store, which only the Archivist mounts:
-	// the Smelter stores each entry in it over HTTP, and the Archivist serves
-	// it.
-	AnchoredTextDir string           `json:"anchoredTextDir"`
-	Engines         ArchivistEngines `json:"engines"`
+	StateHome string           `json:"stateHome"`
+	Engines   ArchivistEngines `json:"engines"`
 	// Port The port the Archivist's HTTP surface answers on, `/health` included.
 	Port int `json:"port"`
 	// SkipRebuild Whether the Archivist serves the views it finds at boot
@@ -900,7 +904,8 @@ func (v ArchivistDefaultEntityTypes) MarshalJSON() ([]byte, error) {
 // fallback, so a job or an actor absent here has no engine.
 type ArchivistEngines struct {
 	// Jobs The engine each job is done with when software does it, keyed as a
-	// job description is: by `jobType`, and for `mark` by motivation.
+	// job description is: by `jobType`, for `mark` by motivation, and for
+	// `yield` by what is yielded.
 	Jobs ArchivistEnginesJobs `json:"jobs"`
 	// Actors The engine each Librarian actor that calls a model asks.
 	Actors ArchivistEnginesActors `json:"actors"`
@@ -914,12 +919,13 @@ type ArchivistEnginesActors struct {
 }
 
 // ArchivistEnginesJobs The engine each job is done with when software does
-// it, keyed as a job description is: by `jobType`, and for `mark` by
-// motivation.
+// it, keyed as a job description is: by `jobType`, for `mark` by motivation,
+// and for `yield` by what is yielded.
 type ArchivistEnginesJobs struct {
 	// Mark The engine for `mark` jobs of each motivation.
-	Mark  *ArchivistEnginesJobsMark `json:"mark,omitempty"`
-	Yield *Engine                   `json:"yield,omitempty"`
+	Mark *ArchivistEnginesJobsMark `json:"mark,omitempty"`
+	// Yield The engine for `yield` jobs of each thing a model yields.
+	Yield *ArchivistEnginesJobsYield `json:"yield,omitempty"`
 }
 
 // ArchivistEnginesJobsMark The engine for `mark` jobs of each motivation.
@@ -929,6 +935,12 @@ type ArchivistEnginesJobsMark struct {
 	Assessing    *Engine `json:"assessing,omitempty"`
 	Linking      *Engine `json:"linking,omitempty"`
 	Tagging      *Engine `json:"tagging,omitempty"`
+}
+
+// ArchivistEnginesJobsYield The engine for `yield` jobs of each thing a model
+// yields.
+type ArchivistEnginesJobsYield struct {
+	Resource *Engine `json:"resource,omitempty"`
 }
 
 // ArchivistEventsResponse A page of one stream's events from one sequence
@@ -1026,35 +1038,6 @@ type ArchivistLayout struct {
 	// resource that holds the file at a storage URI, as its display or as
 	// another of its representations.
 	StorageUriIndex ArchivistLayoutStorageUriIndex `json:"storageUriIndex"`
-	// AnchoredTextEntry An entry of the anchored-text store, keyed by the
-	// checksum of the content it was extracted from.
-	AnchoredTextEntry ArchivistLayoutAnchoredTextEntry `json:"anchoredTextEntry"`
-	// AnchoredTextStamp The file holding the stamp the anchored-text store's
-	// entries are taken under: the stamp, followed by a newline.
-	AnchoredTextStamp ArchivistLayoutAnchoredTextStamp `json:"anchoredTextStamp"`
-}
-
-// ArchivistLayoutAnchoredTextEntry An entry of the anchored-text store, keyed
-// by the checksum of the content it was extracted from.
-type ArchivistLayoutAnchoredTextEntry struct {
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
-	Path string `json:"path"`
-	// Schema The schema an entry is.
-	Schema any `json:"schema"`
-}
-
-// ArchivistLayoutAnchoredTextStamp The file holding the stamp the
-// anchored-text store's entries are taken under: the stamp, followed by a
-// newline.
-type ArchivistLayoutAnchoredTextStamp struct {
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
-	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
-	Path string `json:"path"`
 }
 
 // ArchivistLayoutChosenFiles Where the file of a resource is, when the
@@ -1065,13 +1048,27 @@ type ArchivistLayoutChosenFiles struct {
 	// GivenText A text given to a model: its instructions, or its tool
 	// definitions.
 	GivenText ArchivistLayoutChosenFilesGivenText `json:"givenText"`
+	// AnchoredText The anchored text of one content of a resource, which has at
+	// most one: it is named by the resource and by that content's checksum.
+	AnchoredText ArchivistLayoutChosenFilesAnchoredText `json:"anchoredText"`
+}
+
+// ArchivistLayoutChosenFilesAnchoredText The anchored text of one content of
+// a resource, which has at most one: it is named by the resource and by that
+// content's checksum.
+type ArchivistLayoutChosenFilesAnchoredText struct {
+	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
+	// the state directory.
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
+	// Path Its path in its tree, `/`-separated.
+	Path string `json:"path"`
 }
 
 // ArchivistLayoutChosenFilesGivenText A text given to a model: its
 // instructions, or its tool definitions.
 type ArchivistLayoutChosenFilesGivenText struct {
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
+	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
+	// the state directory.
 	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
@@ -1079,8 +1076,8 @@ type ArchivistLayoutChosenFilesGivenText struct {
 
 // ArchivistLayoutChosenFilesMessage A message of a conversation.
 type ArchivistLayoutChosenFilesMessage struct {
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
+	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
+	// the state directory.
 	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
@@ -1103,8 +1100,8 @@ type ArchivistLayoutEventFile struct {
 // ArchivistLayoutProjections The projections of what the vocabulary's stream
 // and the principals' add up to, in the state directory.
 type ArchivistLayoutProjections struct {
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
+	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
+	// the state directory.
 	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path The directory that holds them, in its tree, `/`-separated.
 	Path string `json:"path"`
@@ -1131,8 +1128,8 @@ type ArchivistLayoutProjectionsFilesItem struct {
 // names the resource that holds the file at a storage URI, as its display or
 // as another of its representations.
 type ArchivistLayoutStorageUriIndex struct {
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
+	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
+	// the state directory.
 	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
@@ -1162,8 +1159,8 @@ type ArchivistLayoutStreams struct {
 type ArchivistLayoutStreamsConversation struct {
 	// Name The stream's name, as a resource's is.
 	Name string `json:"name"`
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
+	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
+	// the state directory.
 	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
@@ -1173,8 +1170,8 @@ type ArchivistLayoutStreamsConversation struct {
 type ArchivistLayoutStreamsPrincipal struct {
 	// Name The stream's name, as a resource's is.
 	Name string `json:"name"`
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
+	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
+	// the state directory.
 	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
@@ -1185,29 +1182,27 @@ type ArchivistLayoutStreamsResource struct {
 	// Name The stream's name: what follows the knowledge base's DID and a `/` in
 	// a link to what it is of.
 	Name string `json:"name"`
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
+	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
+	// the state directory.
 	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
 }
 
 // ArchivistLayoutStreamsResourceTree The tree the file is in: `root`, the
-// working tree, `stateHome`, the state directory, or `anchoredTextDir`, the
-// anchored-text store.
+// working tree, or `stateHome`, the state directory.
 type ArchivistLayoutStreamsResourceTree string
 
 // The values of ArchivistLayoutStreamsResourceTree.
 const (
-	ArchivistLayoutStreamsResourceTreeRoot            ArchivistLayoutStreamsResourceTree = "root"
-	ArchivistLayoutStreamsResourceTreeStateHome       ArchivistLayoutStreamsResourceTree = "stateHome"
-	ArchivistLayoutStreamsResourceTreeAnchoredTextDir ArchivistLayoutStreamsResourceTree = "anchoredTextDir"
+	ArchivistLayoutStreamsResourceTreeRoot      ArchivistLayoutStreamsResourceTree = "root"
+	ArchivistLayoutStreamsResourceTreeStateHome ArchivistLayoutStreamsResourceTree = "stateHome"
 )
 
 // Valid is whether e is one of ArchivistLayoutStreamsResourceTree's values.
 func (e ArchivistLayoutStreamsResourceTree) Valid() bool {
 	switch e {
-	case ArchivistLayoutStreamsResourceTreeRoot, ArchivistLayoutStreamsResourceTreeStateHome, ArchivistLayoutStreamsResourceTreeAnchoredTextDir:
+	case ArchivistLayoutStreamsResourceTreeRoot, ArchivistLayoutStreamsResourceTreeStateHome:
 		return true
 	}
 	return false
@@ -1218,8 +1213,8 @@ func (e ArchivistLayoutStreamsResourceTree) Valid() bool {
 type ArchivistLayoutStreamsVocabulary struct {
 	// Name The stream's name, as a resource's is.
 	Name string `json:"name"`
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
+	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
+	// the state directory.
 	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
@@ -1227,8 +1222,8 @@ type ArchivistLayoutStreamsVocabulary struct {
 
 // ArchivistLayoutView A resource's view, in the state directory.
 type ArchivistLayoutView struct {
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
+	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
+	// the state directory.
 	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
@@ -2576,8 +2571,12 @@ type CancelledJobConclusion struct {
 	// ResourceId The resource the job is about.
 	ResourceId ResourceId                    `json:"resourceId"`
 	Outcome    CancelledJobConclusionOutcome `json:"outcome"`
-	// Requester The DID of the principal whose `job:create` created the job.
+	// Requester The DID of whoever the job is for: the principal whose
+	// `job:create` created it, or, where a `rule` asked for it, whom that rule
+	// says it is for.
 	Requester UserId `json:"requester"`
+	// Rule The rule that asked for the job. Absent where somebody asked for it.
+	Rule *JobRule `json:"rule,omitempty"`
 	// CancelledBy The cancelled record's `cancelledBy`: the DID of the principal
 	// who asked for the cancellation. Absent when the record has none.
 	CancelledBy *UserId `json:"cancelledBy,omitempty"`
@@ -2787,6 +2786,7 @@ const (
 	ChannelNameJobStatusRequested               ChannelName = "job:status-requested"
 	ChannelNameJobListRequested                 ChannelName = "job:list-requested"
 	ChannelNameJobCreate                        ChannelName = "job:create"
+	ChannelNameJobAsk                           ChannelName = "job:ask"
 	ChannelNameJobClaim                         ChannelName = "job:claim"
 	ChannelNameJobStatusResult                  ChannelName = "job:status-result"
 	ChannelNameJobStatusFailed                  ChannelName = "job:status-failed"
@@ -2794,6 +2794,8 @@ const (
 	ChannelNameJobListFailed                    ChannelName = "job:list-failed"
 	ChannelNameJobCreated                       ChannelName = "job:created"
 	ChannelNameJobCreateFailed                  ChannelName = "job:create-failed"
+	ChannelNameJobAskOk                         ChannelName = "job:ask-ok"
+	ChannelNameJobAskFailed                     ChannelName = "job:ask-failed"
 	ChannelNameJobClaimed                       ChannelName = "job:claimed"
 	ChannelNameJobClaimFailed                   ChannelName = "job:claim-failed"
 	ChannelNameJobCancelOk                      ChannelName = "job:cancel-ok"
@@ -2819,9 +2821,6 @@ const (
 	ChannelNameWeaveRebuild                     ChannelName = "weave:rebuild"
 	ChannelNameWeaveRebuildOk                   ChannelName = "weave:rebuild-ok"
 	ChannelNameWeaveRebuildFailed               ChannelName = "weave:rebuild-failed"
-	ChannelNameSmeltRebuildAnchors              ChannelName = "smelt:rebuild-anchors"
-	ChannelNameSmeltRebuildAnchorsOk            ChannelName = "smelt:rebuild-anchors-ok"
-	ChannelNameSmeltRebuildAnchorsFailed        ChannelName = "smelt:rebuild-anchors-failed"
 	ChannelNameSettingsThemeChanged             ChannelName = "settings:theme-changed"
 	ChannelNameSettingsLineNumbersToggled       ChannelName = "settings:line-numbers-toggled"
 	ChannelNameSettingsLocaleChanged            ChannelName = "settings:locale-changed"
@@ -2834,7 +2833,7 @@ const (
 // Valid is whether e is one of ChannelName's values.
 func (e ChannelName) Valid() bool {
 	switch e {
-	case ChannelNameYieldCreated, ChannelNameYieldCloned, ChannelNameYieldUpdated, ChannelNameYieldMoved, ChannelNameYieldRepresentationAdded, ChannelNameYieldRepresentationRemoved, ChannelNameYieldTurnAdded, ChannelNameYieldCreate, ChannelNameYieldClonePersist, ChannelNameYieldUpdate, ChannelNameYieldClone, ChannelNameYieldCloneTokenRequested, ChannelNameYieldCloneResourceRequested, ChannelNameYieldCloneCreate, ChannelNameYieldCreateOk, ChannelNameYieldCreateFailed, ChannelNameYieldClonePersistOk, ChannelNameYieldClonePersistFailed, ChannelNameYieldUpdateOk, ChannelNameYieldUpdateFailed, ChannelNameYieldCloneTokenGenerated, ChannelNameYieldCloneTokenFailed, ChannelNameYieldCloneResourceResult, ChannelNameYieldCloneResourceFailed, ChannelNameYieldCloneCreated, ChannelNameYieldCloneCreateFailed, ChannelNameYieldAddTurn, ChannelNameYieldAddTurnOk, ChannelNameYieldAddTurnFailed, ChannelNameMarkAdded, ChannelNameMarkRemoved, ChannelNameMarkBodyUpdated, ChannelNameMarkEntityTagAdded, ChannelNameMarkEntityTagRemoved, ChannelNameMarkArchived, ChannelNameMarkUnarchived, ChannelNameMarkConversationNamed, ChannelNameMarkCreateRequest, ChannelNameMarkDelete, ChannelNameMarkUpdateBody, ChannelNameMarkArchive, ChannelNameMarkUnarchive, ChannelNameMarkUpdateEntityTypes, ChannelNameMarkCreateOk, ChannelNameMarkCreateFailed, ChannelNameMarkCommit, ChannelNameMarkCommitOk, ChannelNameMarkCommitFailed, ChannelNameMarkDeleteOk, ChannelNameMarkDeleteFailed, ChannelNameMarkArchiveOk, ChannelNameMarkArchiveFailed, ChannelNameMarkUnarchiveOk, ChannelNameMarkUnarchiveFailed, ChannelNameMarkUpdateEntityTypesOk, ChannelNameMarkUpdateEntityTypesFailed, ChannelNameMarkNameConversation, ChannelNameMarkNameConversationOk, ChannelNameMarkNameConversationFailed, ChannelNameMarkBodyUpdateFailed, ChannelNameMarkRequested, ChannelNameMarkSubmit, ChannelNameMarkDelegateTimeout, ChannelNameMarkCreateError, ChannelNameMarkDeleteError, ChannelNameBindBodyError, ChannelNameFrameEntityTypeAdded, ChannelNameFrameTagSchemaAdded, ChannelNameFrameAddEntityType, ChannelNameFrameAddTagSchema, ChannelNameFrameEntityTypeAddOk, ChannelNameFrameEntityTypeAddFailed, ChannelNameFrameTagSchemaAddOk, ChannelNameFrameTagSchemaAddFailed, ChannelNamePrincipalProfiled, ChannelNamePrincipalProfile, ChannelNameBindInitiate, ChannelNameBindUpdateBody, ChannelNameBindBodyUpdated, ChannelNameBindBodyUpdateFailed, ChannelNameMatchSearchRequested, ChannelNameMatchSearchResults, ChannelNameMatchSearchFailed, ChannelNameMatchResourcesRequested, ChannelNameMatchResourcesResult, ChannelNameMatchResourcesFailed, ChannelNameMatchLimitsRequested, ChannelNameMatchLimitsResult, ChannelNameMatchLimitsFailed, ChannelNameGatherRequested, ChannelNameGatherComplete, ChannelNameGatherFailed, ChannelNameGatherResourceRequested, ChannelNameGatherResourceComplete, ChannelNameGatherResourceFailed, ChannelNameGatherSummaryRequested, ChannelNameGatherSummaryResult, ChannelNameGatherSummaryFailed, ChannelNameGatherReferencedByRequested, ChannelNameGatherReferencedByResult, ChannelNameGatherReferencedByFailed, ChannelNameGatherLimitsRequested, ChannelNameGatherLimitsResult, ChannelNameGatherLimitsFailed, ChannelNameBrowseResourceRequested, ChannelNameBrowseResourceResult, ChannelNameBrowseResourceFailed, ChannelNameBrowseResourcesRequested, ChannelNameBrowseResourcesResult, ChannelNameBrowseResourcesFailed, ChannelNameBrowseAnnotationRequested, ChannelNameBrowseAnnotationResult, ChannelNameBrowseAnnotationFailed, ChannelNameBrowseEventsRequested, ChannelNameBrowseEventsResult, ChannelNameBrowseEventsFailed, ChannelNameBrowseAnnotationHistoryRequested, ChannelNameBrowseAnnotationHistoryResult, ChannelNameBrowseAnnotationHistoryFailed, ChannelNameBrowseEntityTypesRequested, ChannelNameBrowseEntityTypesResult, ChannelNameBrowseEntityTypesFailed, ChannelNameBrowseTagSchemasRequested, ChannelNameBrowseTagSchemasResult, ChannelNameBrowseTagSchemasFailed, ChannelNameBrowseEnginesRequested, ChannelNameBrowseEnginesResult, ChannelNameBrowseEnginesFailed, ChannelNameBrowseProfilesRequested, ChannelNameBrowseProfilesResult, ChannelNameBrowseProfilesFailed, ChannelNameBrowseKbRequested, ChannelNameBrowseKbResult, ChannelNameBrowseKbFailed, ChannelNameBrowseDirectoryRequested, ChannelNameBrowseDirectoryResult, ChannelNameBrowseDirectoryFailed, ChannelNameBrowseConversationsRequested, ChannelNameBrowseConversationsResult, ChannelNameBrowseConversationsFailed, ChannelNameBrowseClick, ChannelNameBrowseResourceOpen, ChannelNameBrowseResourceViewed, ChannelNameBrowseEntityTypeClicked, ChannelNamePanelToggle, ChannelNamePanelOpen, ChannelNamePanelClose, ChannelNameShellSidebarToggle, ChannelNameTabsClose, ChannelNameTabsReorder, ChannelNameNavLinkClicked, ChannelNameNavPush, ChannelNameNavExternal, ChannelNameBeckonHover, ChannelNameBeckonFocus, ChannelNameBeckonSparkle, ChannelNameJobStarted, ChannelNameJobAssigned, ChannelNameJobCompleted, ChannelNameJobFailed, ChannelNameJobCancelled, ChannelNameJobStart, ChannelNameJobAssign, ChannelNameJobReportProgress, ChannelNameJobComplete, ChannelNameJobFail, ChannelNameJobCheckpoint, ChannelNameJobQueued, ChannelNameJobCancelRequested, ChannelNameJobCancel, ChannelNameJobConclude, ChannelNameJobAnnounce, ChannelNameJobLimitsRequested, ChannelNameJobLimitsResult, ChannelNameJobLimitsFailed, ChannelNameJobStatusRequested, ChannelNameJobListRequested, ChannelNameJobCreate, ChannelNameJobClaim, ChannelNameJobStatusResult, ChannelNameJobStatusFailed, ChannelNameJobListResult, ChannelNameJobListFailed, ChannelNameJobCreated, ChannelNameJobCreateFailed, ChannelNameJobClaimed, ChannelNameJobClaimFailed, ChannelNameJobCancelOk, ChannelNameJobCancelFailed, ChannelNameConversationRunStarted, ChannelNameConversationToolsCalled, ChannelNameConversationToolReturned, ChannelNameConversationRunEnded, ChannelNameConversationStartRun, ChannelNameConversationStartRunOk, ChannelNameConversationStartRunFailed, ChannelNameConversationCallTools, ChannelNameConversationCallToolsOk, ChannelNameConversationCallToolsFailed, ChannelNameConversationReturnTool, ChannelNameConversationReturnToolOk, ChannelNameConversationReturnToolFailed, ChannelNameConversationEndRun, ChannelNameConversationEndRunOk, ChannelNameConversationEndRunFailed, ChannelNameWeaveApplied, ChannelNameSmeltSettled, ChannelNameWeaveRebuild, ChannelNameWeaveRebuildOk, ChannelNameWeaveRebuildFailed, ChannelNameSmeltRebuildAnchors, ChannelNameSmeltRebuildAnchorsOk, ChannelNameSmeltRebuildAnchorsFailed, ChannelNameSettingsThemeChanged, ChannelNameSettingsLineNumbersToggled, ChannelNameSettingsLocaleChanged, ChannelNameSettingsHoverDelayChanged, ChannelNameBusResumeGap, ChannelNameSessionJoined, ChannelNameSessionLeft:
+	case ChannelNameYieldCreated, ChannelNameYieldCloned, ChannelNameYieldUpdated, ChannelNameYieldMoved, ChannelNameYieldRepresentationAdded, ChannelNameYieldRepresentationRemoved, ChannelNameYieldTurnAdded, ChannelNameYieldCreate, ChannelNameYieldClonePersist, ChannelNameYieldUpdate, ChannelNameYieldClone, ChannelNameYieldCloneTokenRequested, ChannelNameYieldCloneResourceRequested, ChannelNameYieldCloneCreate, ChannelNameYieldCreateOk, ChannelNameYieldCreateFailed, ChannelNameYieldClonePersistOk, ChannelNameYieldClonePersistFailed, ChannelNameYieldUpdateOk, ChannelNameYieldUpdateFailed, ChannelNameYieldCloneTokenGenerated, ChannelNameYieldCloneTokenFailed, ChannelNameYieldCloneResourceResult, ChannelNameYieldCloneResourceFailed, ChannelNameYieldCloneCreated, ChannelNameYieldCloneCreateFailed, ChannelNameYieldAddTurn, ChannelNameYieldAddTurnOk, ChannelNameYieldAddTurnFailed, ChannelNameMarkAdded, ChannelNameMarkRemoved, ChannelNameMarkBodyUpdated, ChannelNameMarkEntityTagAdded, ChannelNameMarkEntityTagRemoved, ChannelNameMarkArchived, ChannelNameMarkUnarchived, ChannelNameMarkConversationNamed, ChannelNameMarkCreateRequest, ChannelNameMarkDelete, ChannelNameMarkUpdateBody, ChannelNameMarkArchive, ChannelNameMarkUnarchive, ChannelNameMarkUpdateEntityTypes, ChannelNameMarkCreateOk, ChannelNameMarkCreateFailed, ChannelNameMarkCommit, ChannelNameMarkCommitOk, ChannelNameMarkCommitFailed, ChannelNameMarkDeleteOk, ChannelNameMarkDeleteFailed, ChannelNameMarkArchiveOk, ChannelNameMarkArchiveFailed, ChannelNameMarkUnarchiveOk, ChannelNameMarkUnarchiveFailed, ChannelNameMarkUpdateEntityTypesOk, ChannelNameMarkUpdateEntityTypesFailed, ChannelNameMarkNameConversation, ChannelNameMarkNameConversationOk, ChannelNameMarkNameConversationFailed, ChannelNameMarkBodyUpdateFailed, ChannelNameMarkRequested, ChannelNameMarkSubmit, ChannelNameMarkDelegateTimeout, ChannelNameMarkCreateError, ChannelNameMarkDeleteError, ChannelNameBindBodyError, ChannelNameFrameEntityTypeAdded, ChannelNameFrameTagSchemaAdded, ChannelNameFrameAddEntityType, ChannelNameFrameAddTagSchema, ChannelNameFrameEntityTypeAddOk, ChannelNameFrameEntityTypeAddFailed, ChannelNameFrameTagSchemaAddOk, ChannelNameFrameTagSchemaAddFailed, ChannelNamePrincipalProfiled, ChannelNamePrincipalProfile, ChannelNameBindInitiate, ChannelNameBindUpdateBody, ChannelNameBindBodyUpdated, ChannelNameBindBodyUpdateFailed, ChannelNameMatchSearchRequested, ChannelNameMatchSearchResults, ChannelNameMatchSearchFailed, ChannelNameMatchResourcesRequested, ChannelNameMatchResourcesResult, ChannelNameMatchResourcesFailed, ChannelNameMatchLimitsRequested, ChannelNameMatchLimitsResult, ChannelNameMatchLimitsFailed, ChannelNameGatherRequested, ChannelNameGatherComplete, ChannelNameGatherFailed, ChannelNameGatherResourceRequested, ChannelNameGatherResourceComplete, ChannelNameGatherResourceFailed, ChannelNameGatherSummaryRequested, ChannelNameGatherSummaryResult, ChannelNameGatherSummaryFailed, ChannelNameGatherReferencedByRequested, ChannelNameGatherReferencedByResult, ChannelNameGatherReferencedByFailed, ChannelNameGatherLimitsRequested, ChannelNameGatherLimitsResult, ChannelNameGatherLimitsFailed, ChannelNameBrowseResourceRequested, ChannelNameBrowseResourceResult, ChannelNameBrowseResourceFailed, ChannelNameBrowseResourcesRequested, ChannelNameBrowseResourcesResult, ChannelNameBrowseResourcesFailed, ChannelNameBrowseAnnotationRequested, ChannelNameBrowseAnnotationResult, ChannelNameBrowseAnnotationFailed, ChannelNameBrowseEventsRequested, ChannelNameBrowseEventsResult, ChannelNameBrowseEventsFailed, ChannelNameBrowseAnnotationHistoryRequested, ChannelNameBrowseAnnotationHistoryResult, ChannelNameBrowseAnnotationHistoryFailed, ChannelNameBrowseEntityTypesRequested, ChannelNameBrowseEntityTypesResult, ChannelNameBrowseEntityTypesFailed, ChannelNameBrowseTagSchemasRequested, ChannelNameBrowseTagSchemasResult, ChannelNameBrowseTagSchemasFailed, ChannelNameBrowseEnginesRequested, ChannelNameBrowseEnginesResult, ChannelNameBrowseEnginesFailed, ChannelNameBrowseProfilesRequested, ChannelNameBrowseProfilesResult, ChannelNameBrowseProfilesFailed, ChannelNameBrowseKbRequested, ChannelNameBrowseKbResult, ChannelNameBrowseKbFailed, ChannelNameBrowseDirectoryRequested, ChannelNameBrowseDirectoryResult, ChannelNameBrowseDirectoryFailed, ChannelNameBrowseConversationsRequested, ChannelNameBrowseConversationsResult, ChannelNameBrowseConversationsFailed, ChannelNameBrowseClick, ChannelNameBrowseResourceOpen, ChannelNameBrowseResourceViewed, ChannelNameBrowseEntityTypeClicked, ChannelNamePanelToggle, ChannelNamePanelOpen, ChannelNamePanelClose, ChannelNameShellSidebarToggle, ChannelNameTabsClose, ChannelNameTabsReorder, ChannelNameNavLinkClicked, ChannelNameNavPush, ChannelNameNavExternal, ChannelNameBeckonHover, ChannelNameBeckonFocus, ChannelNameBeckonSparkle, ChannelNameJobStarted, ChannelNameJobAssigned, ChannelNameJobCompleted, ChannelNameJobFailed, ChannelNameJobCancelled, ChannelNameJobStart, ChannelNameJobAssign, ChannelNameJobReportProgress, ChannelNameJobComplete, ChannelNameJobFail, ChannelNameJobCheckpoint, ChannelNameJobQueued, ChannelNameJobCancelRequested, ChannelNameJobCancel, ChannelNameJobConclude, ChannelNameJobAnnounce, ChannelNameJobLimitsRequested, ChannelNameJobLimitsResult, ChannelNameJobLimitsFailed, ChannelNameJobStatusRequested, ChannelNameJobListRequested, ChannelNameJobCreate, ChannelNameJobAsk, ChannelNameJobClaim, ChannelNameJobStatusResult, ChannelNameJobStatusFailed, ChannelNameJobListResult, ChannelNameJobListFailed, ChannelNameJobCreated, ChannelNameJobCreateFailed, ChannelNameJobAskOk, ChannelNameJobAskFailed, ChannelNameJobClaimed, ChannelNameJobClaimFailed, ChannelNameJobCancelOk, ChannelNameJobCancelFailed, ChannelNameConversationRunStarted, ChannelNameConversationToolsCalled, ChannelNameConversationToolReturned, ChannelNameConversationRunEnded, ChannelNameConversationStartRun, ChannelNameConversationStartRunOk, ChannelNameConversationStartRunFailed, ChannelNameConversationCallTools, ChannelNameConversationCallToolsOk, ChannelNameConversationCallToolsFailed, ChannelNameConversationReturnTool, ChannelNameConversationReturnToolOk, ChannelNameConversationReturnToolFailed, ChannelNameConversationEndRun, ChannelNameConversationEndRunOk, ChannelNameConversationEndRunFailed, ChannelNameWeaveApplied, ChannelNameSmeltSettled, ChannelNameWeaveRebuild, ChannelNameWeaveRebuildOk, ChannelNameWeaveRebuildFailed, ChannelNameSettingsThemeChanged, ChannelNameSettingsLineNumbersToggled, ChannelNameSettingsLocaleChanged, ChannelNameSettingsHoverDelayChanged, ChannelNameBusResumeGap, ChannelNameSessionJoined, ChannelNameSessionLeft:
 		return true
 	}
 	return false
@@ -4476,13 +4475,13 @@ type ConformanceHeldJob struct {
 	// its final counts.
 	UnitCursors map[string]UnitCursor `json:"unitCursors"`
 	RetryCount  int                   `json:"retryCount"`
-	// MaxRetries How many transient failures the queue retries: 0 for
-	// generation, whose re-run produces different content; 1 for every other
-	// type.
+	// MaxRetries How many transient failures the queue retries, which
+	// definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one
+	// that yields a resource, whose re-run makes another; 1 for every other.
 	MaxRetries int `json:"maxRetries"`
 	// Description The params the worker hands out, as its verb's: a `mark` job's
-	// MarkJobParams, a `yield` job's GenerationJobParams, without what the
-	// dispatcher adds (contract/WORKER-CONTRACT.md R3).
+	// MarkJobParams, a `yield` job's YieldJobParams, without what the dispatcher
+	// adds (contract/WORKER-CONTRACT.md R3).
 	Description ConformanceHeldJobDescription `json:"description"`
 }
 
@@ -4495,14 +4494,14 @@ func (v ConformanceHeldJob) MarshalJSON() ([]byte, error) {
 }
 
 // ConformanceHeldJobDescription The params the worker hands out, as its
-// verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams,
+// verb's: a `mark` job's MarkJobParams, a `yield` job's YieldJobParams,
 // without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
 type ConformanceHeldJobDescription struct {
 	union[ConformanceHeldJobDescriptionMember]
 }
 
 // ConformanceHeldJobDescriptionMember is a member of
-// ConformanceHeldJobDescription: MarkJobParams, GenerationJobParams.
+// ConformanceHeldJobDescription: MarkJobParams, YieldJobParams.
 type ConformanceHeldJobDescriptionMember interface {
 	memberOfConformanceHeldJobDescription()
 }
@@ -4516,7 +4515,7 @@ func (u ConformanceHeldJobDescription) Member() (any, error) {
 // ConformanceHeldJobDescription admits, and how a value of it is read.
 var conformanceHeldJobDescriptionMembers = []unionMember{
 	{"MarkJobParams", readAs[MarkJobParams], []signature{{kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "density", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"highlighting"}}}}, {kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "tone", "density", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"commenting"}}, {"tone", []any{"scholarly", "explanatory", "conversational", "technical"}}}}, {kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "tone", "density", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"assessing"}}, {"tone", []any{"analytical", "critical", "balanced", "constructive"}}}}, {kind: objectKind, required: []string{"motivation", "entityTypes"}, allowed: []string{"motivation", "entityTypes", "includeDescriptiveReferences", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"linking"}}}}, {kind: objectKind, required: []string{"motivation", "schemaId", "categories"}, allowed: []string{"motivation", "schemaId", "categories", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"tagging"}}}}}},
-	{"GenerationJobParams", readAs[GenerationJobParams], []signature{{kind: objectKind, required: []string{"title", "storageUri", "context"}, fixed: []fixedValues{{"outputMediaType", []any{"text/plain", "text/markdown", "text/html", "text/css", "text/csv", "text/xml", "application/json", "application/xml", "application/yaml", "application/x-yaml", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip", "application/gzip", "application/x-tar", "application/x-7z-compressed", "application/octet-stream", "application/wasm", "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/bmp", "image/tiff", "image/x-icon", "application/vnd.apple.drawing", "video/mp4", "video/mpeg", "video/webm", "video/ogg", "video/quicktime", "video/x-msvideo", "audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/aac", "audio/flac", "audio/mp4", "text/javascript", "application/javascript", "text/x-typescript", "application/typescript", "text/x-python", "text/x-java", "text/x-c", "text/x-c++", "text/x-csharp", "text/x-go", "text/x-rust", "text/x-ruby", "text/x-php", "text/x-swift", "text/x-kotlin", "text/x-shell", "font/woff", "font/woff2", "font/ttf", "font/otf"}}}}}},
+	{"YieldJobParams", readAs[YieldJobParams], []signature{{kind: objectKind, required: []string{"yields", "title", "storageUri", "context"}, fixed: []fixedValues{{"yields", []any{"resource"}}, {"outputMediaType", []any{"text/plain", "text/markdown", "text/html", "text/css", "text/csv", "text/xml", "application/json", "application/xml", "application/yaml", "application/x-yaml", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip", "application/gzip", "application/x-tar", "application/x-7z-compressed", "application/octet-stream", "application/wasm", "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/bmp", "image/tiff", "image/x-icon", "application/vnd.apple.drawing", "application/vnd.xynolog.anchored-text+json", "video/mp4", "video/mpeg", "video/webm", "video/ogg", "video/quicktime", "video/x-msvideo", "audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/aac", "audio/flac", "audio/mp4", "text/javascript", "application/javascript", "text/x-typescript", "application/typescript", "text/x-python", "text/x-java", "text/x-c", "text/x-c++", "text/x-csharp", "text/x-go", "text/x-rust", "text/x-ruby", "text/x-php", "text/x-swift", "text/x-kotlin", "text/x-shell", "font/woff", "font/woff2", "font/ttf", "font/otf"}}}}, {kind: objectKind, required: []string{"yields", "mediaType"}, allowed: []string{"yields", "mediaType", "replaces"}, fixed: []fixedValues{{"yields", []any{"anchored-text"}}, {"mediaType", []any{"application/pdf"}}}}}},
 }
 
 // ConformanceHttpFetch A read over HTTP a live case expects the client to
@@ -4527,6 +4526,8 @@ type ConformanceHttpFetch struct {
 	// Fetch The operation, by its method and path.
 	Fetch  string `json:"fetch"`
 	Params any    `json:"params,omitempty"`
+	// Status The status it was answered: 200 where the case does not say.
+	Status *int `json:"status,omitempty"`
 }
 
 func (ConformanceHttpFetch) memberOfConformanceStepFetchesFetchesItem() {}
@@ -4659,7 +4660,7 @@ var conformanceStepMembers = []unionMember{
 	{"ConformanceStepFrame", readAs[ConformanceStepFrame], []signature{{kind: objectKind, required: []string{"frame", "is"}, allowed: []string{"frame", "is"}}}},
 	{"ConformanceStepFrames", readAs[ConformanceStepFrames], []signature{{kind: objectKind, required: []string{"frames", "count"}, allowed: []string{"frames", "count"}}}},
 	{"ConformanceStepError", readAs[ConformanceStepError], []signature{{kind: objectKind, required: []string{"error"}, allowed: []string{"error"}}}},
-	{"ConformanceStepBackend", readAs[ConformanceStepBackend], []signature{{kind: objectKind, required: []string{"backend"}, allowed: []string{"backend", "with", "turnedAway"}, fixed: []fixedValues{{"backend", []any{"listen", "emit", "record", "content", "description", "annotations", "anchored-text", "conversation", "conversation-run", "uploaded", "added", "address-opened", "refuse", "unanswered", "answer-lost", "hold", "release", "rechunk", "carry", "cut", "down", "up", "archivist"}}}}}},
+	{"ConformanceStepBackend", readAs[ConformanceStepBackend], []signature{{kind: objectKind, required: []string{"backend"}, allowed: []string{"backend", "with", "turnedAway"}, fixed: []fixedValues{{"backend", []any{"listen", "emit", "record", "content", "description", "annotations", "representation", "conversation", "conversation-run", "uploaded", "added", "address-opened", "refuse", "unanswered", "answer-lost", "hold", "release", "rechunk", "carry", "cut", "down", "up", "archivist"}}}}}},
 	{"ConformanceStepQuiet", readAs[ConformanceStepQuiet], []signature{{kind: objectKind, required: []string{"quiet"}, allowed: []string{"quiet"}}}},
 	{"ConformanceStepObserve", readAs[ConformanceStepObserve], []signature{{kind: objectKind, required: []string{"observe", "as"}, allowed: []string{"observe", "as"}}}},
 	{"ConformanceStepLeave", readAs[ConformanceStepLeave], []signature{{kind: objectKind, required: []string{"leave"}, allowed: []string{"leave"}}}},
@@ -4667,7 +4668,7 @@ var conformanceStepMembers = []unionMember{
 	{"ConformanceStepHolds", readAs[ConformanceStepHolds], []signature{{kind: objectKind, required: []string{"holds", "state"}, allowed: []string{"holds", "state"}}}},
 	{"ConformanceStepCompletes", readAs[ConformanceStepCompletes], []signature{{kind: objectKind, required: []string{"completes"}, allowed: []string{"completes"}}}},
 	{"ConformanceBusFetch", readAs[ConformanceBusFetch], []signature{{kind: objectKind, required: []string{"fetch", "as"}, allowed: []string{"fetch", "payload", "as"}}}},
-	{"ConformanceHttpFetch", readAs[ConformanceHttpFetch], []signature{{kind: objectKind, required: []string{"fetch"}, allowed: []string{"fetch", "params"}}}},
+	{"ConformanceHttpFetch", readAs[ConformanceHttpFetch], []signature{{kind: objectKind, required: []string{"fetch"}, allowed: []string{"fetch", "params", "status"}}}},
 	{"ConformanceStepFetches", readAs[ConformanceStepFetches], []signature{{kind: objectKind, required: []string{"fetches"}, allowed: []string{"fetches"}}}},
 	{"ConformanceStepScopes", readAs[ConformanceStepScopes], []signature{{kind: objectKind, required: []string{"scopes"}, allowed: []string{"scopes"}}}},
 	{"ConformanceStepClaimed", readAs[ConformanceStepClaimed], []signature{{kind: objectKind, required: []string{"claimed"}, allowed: []string{"claimed"}}}},
@@ -4711,7 +4712,7 @@ const (
 	ConformanceStepBackendBackendContent         ConformanceStepBackendBackend = "content"
 	ConformanceStepBackendBackendDescription     ConformanceStepBackendBackend = "description"
 	ConformanceStepBackendBackendAnnotations     ConformanceStepBackendBackend = "annotations"
-	ConformanceStepBackendBackendAnchoredText    ConformanceStepBackendBackend = "anchored-text"
+	ConformanceStepBackendBackendRepresentation  ConformanceStepBackendBackend = "representation"
 	ConformanceStepBackendBackendConversation    ConformanceStepBackendBackend = "conversation"
 	ConformanceStepBackendBackendConversationRun ConformanceStepBackendBackend = "conversation-run"
 	ConformanceStepBackendBackendUploaded        ConformanceStepBackendBackend = "uploaded"
@@ -4733,7 +4734,7 @@ const (
 // Valid is whether e is one of ConformanceStepBackendBackend's values.
 func (e ConformanceStepBackendBackend) Valid() bool {
 	switch e {
-	case ConformanceStepBackendBackendListen, ConformanceStepBackendBackendEmit, ConformanceStepBackendBackendRecord, ConformanceStepBackendBackendContent, ConformanceStepBackendBackendDescription, ConformanceStepBackendBackendAnnotations, ConformanceStepBackendBackendAnchoredText, ConformanceStepBackendBackendConversation, ConformanceStepBackendBackendConversationRun, ConformanceStepBackendBackendUploaded, ConformanceStepBackendBackendAdded, ConformanceStepBackendBackendAddressOpened, ConformanceStepBackendBackendRefuse, ConformanceStepBackendBackendUnanswered, ConformanceStepBackendBackendAnswerLost, ConformanceStepBackendBackendHold, ConformanceStepBackendBackendRelease, ConformanceStepBackendBackendRechunk, ConformanceStepBackendBackendCarry, ConformanceStepBackendBackendCut, ConformanceStepBackendBackendDown, ConformanceStepBackendBackendUp, ConformanceStepBackendBackendArchivist:
+	case ConformanceStepBackendBackendListen, ConformanceStepBackendBackendEmit, ConformanceStepBackendBackendRecord, ConformanceStepBackendBackendContent, ConformanceStepBackendBackendDescription, ConformanceStepBackendBackendAnnotations, ConformanceStepBackendBackendRepresentation, ConformanceStepBackendBackendConversation, ConformanceStepBackendBackendConversationRun, ConformanceStepBackendBackendUploaded, ConformanceStepBackendBackendAdded, ConformanceStepBackendBackendAddressOpened, ConformanceStepBackendBackendRefuse, ConformanceStepBackendBackendUnanswered, ConformanceStepBackendBackendAnswerLost, ConformanceStepBackendBackendHold, ConformanceStepBackendBackendRelease, ConformanceStepBackendBackendRechunk, ConformanceStepBackendBackendCarry, ConformanceStepBackendBackendCut, ConformanceStepBackendBackendDown, ConformanceStepBackendBackendUp, ConformanceStepBackendBackendArchivist:
 		return true
 	}
 	return false
@@ -4901,7 +4902,7 @@ func (u ConformanceStepFetchesFetchesItem) Member() (any, error) {
 // ConformanceStepFetchesFetchesItem admits, and how a value of it is read.
 var conformanceStepFetchesFetchesItemMembers = []unionMember{
 	{"ConformanceBusFetch", readAs[ConformanceBusFetch], []signature{{kind: objectKind, required: []string{"fetch", "as"}, allowed: []string{"fetch", "payload", "as"}}}},
-	{"ConformanceHttpFetch", readAs[ConformanceHttpFetch], []signature{{kind: objectKind, required: []string{"fetch"}, allowed: []string{"fetch", "params"}}}},
+	{"ConformanceHttpFetch", readAs[ConformanceHttpFetch], []signature{{kind: objectKind, required: []string{"fetch"}, allowed: []string{"fetch", "params", "status"}}}},
 }
 
 // ConformanceStepFrame The next frame the client delivers on this channel is
@@ -5829,6 +5830,26 @@ type Delivered[P any] struct {
 	Trace *TraceCarrier `json:"trace,omitempty"`
 }
 
+// DerivedTextMediaType A media type whose text is derived: not its bytes
+// decoded, but read from them and added to the resource as an anchored text.
+// Each type whose `textSource` in definitions/tables/media_types/registry.ml
+// is `derived`, and no other.
+type DerivedTextMediaType string
+
+// The values of DerivedTextMediaType.
+const (
+	DerivedTextMediaTypeApplicationPdf DerivedTextMediaType = "application/pdf"
+)
+
+// Valid is whether e is one of DerivedTextMediaType's values.
+func (e DerivedTextMediaType) Valid() bool {
+	switch e {
+	case DerivedTextMediaTypeApplicationPdf:
+		return true
+	}
+	return false
+}
+
 // DeviceCode What a device-authorization grant (RFC 8628) shows the person
 // signing in: the code they enter, and where.
 type DeviceCode struct {
@@ -5984,8 +6005,9 @@ type DispatcherConfigQueue struct {
 // writes the values a deployment runs with; a test harness shrinks them.
 type DispatcherConfigTiming struct {
 	// TickMs How often the queue wakes workers again for its pending jobs and
-	// sweeps for dead workers. Waking them again is insurance against a lost
-	// wake-up, not dispatch.
+	// sweeps for dead workers, and how soon the Steward asks again for what it
+	// could not read or ask for. Waking workers again is insurance against a
+	// lost wake-up, not dispatch.
 	TickMs int `json:"tickMs"`
 	// StaleRunningMs How long a running job may go without progress, a
 	// checkpoint or a claim before its worker is presumed dead.
@@ -5998,7 +6020,8 @@ type DispatcherConfigTiming struct {
 	// status gives the job.
 	RetentionMs int `json:"retentionMs"`
 	// RetentionSweepMs How often the jobs and records past `retentionMs` are
-	// announced as let go of, and deleted.
+	// announced as let go of, and deleted, and how often the Steward looks at
+	// every resource.
 	RetentionSweepMs int `json:"retentionSweepMs"`
 	// ProgressWriteIntervalMs The least time between two progress writes for one
 	// job. A report that comes sooner waits, in place of any that waits already,
@@ -6649,8 +6672,7 @@ type Expected struct {
 }
 
 // ExtractedText A successful extraction: the anchored text plus its
-// provenance. The 'extracted' member of ExtractionOutcome, the record the
-// anchored-text store holds.
+// provenance. The 'extracted' member of ExtractionOutcome.
 type ExtractedText struct {
 	// Text Reading-order text of the whole resource.
 	Text string `json:"text"`
@@ -6754,34 +6776,34 @@ func (e ExtractionDeclinedReason) Valid() bool {
 	return false
 }
 
-// ExtractionMethod How a text was extracted: a plain text taken as it is, a
-// PDF's text layer read, a grid written as rows, a filled form's values read,
-// or pixels read by OCR.
+// ExtractionMethod How a text was read: a PDF's text layer
+// (`pdf-text-layer`), a grid written as rows (`table`), a filled form's
+// values (`form`), pixels by OCR (`ocr`), or by somebody who wrote it out or
+// corrected it, a person or a model (`transcribed`).
 type ExtractionMethod string
 
 // The values of ExtractionMethod.
 const (
-	ExtractionMethodTextPassthrough ExtractionMethod = "text-passthrough"
-	ExtractionMethodPdfTextLayer    ExtractionMethod = "pdf-text-layer"
-	ExtractionMethodTable           ExtractionMethod = "table"
-	ExtractionMethodForm            ExtractionMethod = "form"
-	ExtractionMethodOcr             ExtractionMethod = "ocr"
+	ExtractionMethodPdfTextLayer ExtractionMethod = "pdf-text-layer"
+	ExtractionMethodTable        ExtractionMethod = "table"
+	ExtractionMethodForm         ExtractionMethod = "form"
+	ExtractionMethodOcr          ExtractionMethod = "ocr"
+	ExtractionMethodTranscribed  ExtractionMethod = "transcribed"
 )
 
 // Valid is whether e is one of ExtractionMethod's values.
 func (e ExtractionMethod) Valid() bool {
 	switch e {
-	case ExtractionMethodTextPassthrough, ExtractionMethodPdfTextLayer, ExtractionMethodTable, ExtractionMethodForm, ExtractionMethodOcr:
+	case ExtractionMethodPdfTextLayer, ExtractionMethodTable, ExtractionMethodForm, ExtractionMethodOcr, ExtractionMethodTranscribed:
 		return true
 	}
 	return false
 }
 
 // ExtractionOutcome The full outcome of text extraction for one
-// representation — the record the anchored-text store holds and the wire
-// serves. Discriminated on `kind`: 'extracted' — the anchored text with its
-// provenance; 'declined' — a named decline. ocrConfidence is extraction
-// quality for operators, deliberately not anchor confidence.
+// representation. Discriminated on `kind`: 'extracted' — the anchored text
+// with its provenance; 'declined' — a named decline. ocrConfidence is
+// extraction quality for operators, deliberately not anchor confidence.
 type ExtractionOutcome struct {
 	union[ExtractionOutcomeMember]
 }
@@ -6803,7 +6825,7 @@ func (u ExtractionOutcome) Member() (any, error) {
 // extractionOutcomeMembers is what each member of ExtractionOutcome admits,
 // and how a value of it is read.
 var extractionOutcomeMembers = []unionMember{
-	{"ExtractedText", readAs[ExtractedText], []signature{{kind: objectKind, required: []string{"text", "items", "kind", "method"}, fixed: []fixedValues{{"kind", []any{"extracted"}}, {"method", []any{"text-passthrough", "pdf-text-layer", "table", "form", "ocr"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
+	{"ExtractedText", readAs[ExtractedText], []signature{{kind: objectKind, required: []string{"text", "items", "kind", "method"}, fixed: []fixedValues{{"kind", []any{"extracted"}}, {"method", []any{"pdf-text-layer", "table", "form", "ocr", "transcribed"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
 	{"ExtractionDeclined", readAs[ExtractionDeclined], []signature{{kind: objectKind, required: []string{"kind", "declined"}, fixed: []fixedValues{{"kind", []any{"declined"}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large"}}}}}},
 }
 
@@ -6819,7 +6841,9 @@ type FailedJobConclusion struct {
 	// ResourceId The resource the job is about.
 	ResourceId ResourceId                 `json:"resourceId"`
 	Outcome    FailedJobConclusionOutcome `json:"outcome"`
-	// Requester The DID of the principal whose `job:create` created the job.
+	// Requester The DID of whoever the job is for: the principal whose
+	// `job:create` created it, or, where a `rule` asked for it, whom that rule
+	// says it is for.
 	Requester UserId `json:"requester"`
 	// Attempt Which attempt the sweep concluded, 1-based: the job's `retryCount`
 	// before it, and one.
@@ -7850,13 +7874,16 @@ func (v GatheredContextSemanticContext) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// GenerationJobParams The parameters of a `yield` job: what it is asked to
-// make (GenerationJobRequest) and the gathered context it is made from. The
-// job's resource is derived from `context.focus` by the dispatcher (resource
-// focus → focus.resource; annotation focus → focus.sourceResource, with the
-// worker binding to focus.annotation), and the dispatcher refuses a parameter
-// this schema does not name.
+// GenerationJobParams The parameters of a `yield` job that yields a resource:
+// what it is asked to make (GenerationJobRequest) and the gathered context it
+// is made from. The job's resource is derived from `context.focus` by the
+// dispatcher (resource focus → focus.resource; annotation focus →
+// focus.sourceResource, with the worker binding to focus.annotation), and the
+// dispatcher refuses a parameter this schema does not name.
 type GenerationJobParams struct {
+	// Yields What the job yields: a resource. A job that yields a resource's
+	// anchored text takes other parameters.
+	Yields GenerationJobRequestYields `json:"yields"`
 	// Title Title of the generated resource. Not empty: the gateway refuses a
 	// `job:create` whose title is.
 	Title string `json:"title"`
@@ -7925,12 +7952,17 @@ type GenerationJobParams struct {
 	Context GatheredContext `json:"context"`
 }
 
-func (GenerationJobParams) memberOfConformanceHeldJobDescription() {}
+func (GenerationJobParams) memberOfYieldJobParams() {}
+func (GenerationJobParams) told() (string, string)  { return "yields", "resource" }
 
-// GenerationJobRequest What a `yield` job is asked to make: every parameter
-// of GenerationJobParams but its `context`, the input the resource is made
-// from. It is what `job:queued` carries of the job's parameters.
+// GenerationJobRequest What a `yield` job that yields a resource is asked to
+// make: every parameter of GenerationJobParams but its `context`, the input
+// the resource is made from. It is what `job:queued` carries of the job's
+// parameters.
 type GenerationJobRequest struct {
+	// Yields What the job yields: a resource. A job that yields a resource's
+	// anchored text takes other parameters.
+	Yields GenerationJobRequestYields `json:"yields"`
 	// Title Title of the generated resource. Not empty: the gateway refuses a
 	// `job:create` whose title is.
 	Title string `json:"title"`
@@ -7990,6 +8022,27 @@ type GenerationJobRequest struct {
 	// linking annotation on the new resource over exactly the words each token
 	// cites.
 	Cite *bool `json:"cite,omitempty"`
+}
+
+func (GenerationJobRequest) memberOfYieldJobRequest() {}
+func (GenerationJobRequest) told() (string, string)   { return "yields", "resource" }
+
+// GenerationJobRequestYields What the job yields: a resource. A job that
+// yields a resource's anchored text takes other parameters.
+type GenerationJobRequestYields string
+
+// The values of GenerationJobRequestYields.
+const (
+	GenerationJobRequestYieldsResource GenerationJobRequestYields = "resource"
+)
+
+// Valid is whether e is one of GenerationJobRequestYields's values.
+func (e GenerationJobRequestYields) Valid() bool {
+	switch e {
+	case GenerationJobRequestYieldsResource:
+		return true
+	}
+	return false
 }
 
 type GetAnnotationHistoryResponse struct {
@@ -8422,9 +8475,9 @@ type HeldJobRecord struct {
 	// its final counts.
 	UnitCursors map[string]UnitCursor `json:"unitCursors"`
 	RetryCount  int                   `json:"retryCount"`
-	// MaxRetries How many transient failures the queue retries: 0 for
-	// generation, whose re-run produces different content; 1 for every other
-	// type.
+	// MaxRetries How many transient failures the queue retries, which
+	// definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one
+	// that yields a resource, whose re-run makes another; 1 for every other.
 	MaxRetries int `json:"maxRetries"`
 }
 
@@ -9091,11 +9144,37 @@ type JobAnnouncement struct {
 	Job *Job `json:"job,omitempty"`
 }
 
+// JobAskCommand Have the queue hold a job that a rule asks for. Only a
+// service may send it. The job is not the sender's: `requester` is whom it is
+// for, and `rule` says that they did not ask for it. The sender gives the job
+// its id, so an ask that is sent twice is one job: where the queue has a job
+// of that id, however it stands, nothing is changed.
+type JobAskCommand struct {
+	// UserId The emitter's verified DID, injected by the gateway. Clients do not
+	// set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Roles The emitter's roles, injected by the gateway when it has any.
+	// Clients do not set this.
+	Roles *[]string `json:"_roles,omitempty"`
+	// JobId The id the job is to have, which its sender derives from what is
+	// asked for (definitions/tables/steward/id_cases.ml).
+	JobId JobId `json:"jobId"`
+	// Requester The DID of whoever the job is for: the principal whose
+	// `job:create` created it, or, where a `rule` asked for it, whom that rule
+	// says it is for.
+	Requester UserId `json:"requester"`
+	// Rule The rule that asks for the job.
+	Rule JobRule `json:"rule"`
+	// Job What is asked for, as the `job:create` for it would say it. What it
+	// says of an emitter is not read.
+	Job JobCreateCommand `json:"job"`
+}
+
 // JobAssignCommand Bus command the dispatcher emits, under its own service
 // identity, immediately after it accepts a job:claim — the correlated
 // job:claimed reply is unchanged. The Stower persists it as job:assigned. It
 // is the one fact only the dispatcher can vouch for: which holder took which
-// job, and who requested it. A later write citing `jobId` is checked against
+// job, and whom it is for. A later write citing `jobId` is checked against
 // the holder and its `creator` derived from the requester by reading the
 // resource's own log, with nothing outside the record.
 type JobAssignCommand struct {
@@ -9104,29 +9183,35 @@ type JobAssignCommand struct {
 	UserId  *UserId `json:"_userId,omitempty"`
 	JobId   JobId   `json:"jobId"`
 	JobType JobType `json:"jobType"`
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
 	// ResourceId The job's resource — for a generation, the source it generates
 	// from. The assignment is persisted on this resource's log.
 	ResourceId ResourceId `json:"resourceId"`
 	// Holder DID of the claimant whose claim was accepted — the `_userId` the
 	// gateway stamped on the job:claim, restated by the dispatcher.
 	Holder UserId `json:"holder"`
-	// Requester DID of the emitter of the job:create that produced this job —
-	// the `_userId` the gateway stamped on that create, restated by the
-	// dispatcher.
+	// Requester The DID of whoever the job is for: the principal whose
+	// `job:create` created it, or, where a `rule` asked for it, whom that rule
+	// says it is for.
 	Requester UserId `json:"requester"`
+	// Rule The rule that asked for the job. Absent where somebody asked for it.
+	Rule *JobRule `json:"rule,omitempty"`
 }
 
 // JobAssignedPayload Payload for job:assigned — the dispatcher's own record
 // that it accepted a claim. Emitted by the dispatcher under its service
 // identity after a successful job:claim (the correlated job:claimed reply is
 // unchanged). This is the one fact only the dispatcher can vouch for: which
-// holder took which job, and who requested it. The Stower persists it beside
+// holder took which job, and whom it is for. The Stower persists it beside
 // job:started so that a write citing `jobId` can be checked against the
 // holder and its `creator` derived from the requester with no read outside
 // the event log.
 type JobAssignedPayload struct {
 	JobId   JobId   `json:"jobId"`
 	JobType JobType `json:"jobType"`
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
 	// ResourceId The job's resource — for a generation, the source it generates
 	// from. Job events are scoped here.
 	ResourceId ResourceId `json:"resourceId"`
@@ -9134,9 +9219,12 @@ type JobAssignedPayload struct {
 	// stamped it on the job:claim as `_userId`; the dispatcher restates it here
 	// under its own identity.
 	Holder UserId `json:"holder"`
-	// Requester DID of the emitter of the job:create that produced this job. The
-	// dispatcher restates the `_userId` the gateway stamped on that create.
+	// Requester The DID of whoever the job is for: the principal whose
+	// `job:create` created it, or, where a `rule` asked for it, whom that rule
+	// says it is for.
 	Requester UserId `json:"requester"`
+	// Rule The rule that asked for the job. Absent where somebody asked for it.
+	Rule *JobRule `json:"rule,omitempty"`
 }
 
 // JobCancelCommand A worker's settling of a running job it holds whose work
@@ -9216,8 +9304,12 @@ func (JobCancelled) told() (string, string) { return "status", "cancelled" }
 type JobCancelledPayload struct {
 	JobId   JobId   `json:"jobId"`
 	JobType JobType `json:"jobType"`
-	// Requester The DID of the principal whose `job:create` created the job.
+	// Requester The DID of whoever the job is for: the principal whose
+	// `job:create` created it, or, where a `rule` asked for it, whom that rule
+	// says it is for.
 	Requester UserId `json:"requester"`
+	// Rule The rule that asked for the job. Absent where somebody asked for it.
+	Rule *JobRule `json:"rule,omitempty"`
 	// CancelledBy The DID of the principal who asked for the cancellation.
 	// Absent when the `job:conclude` names nobody.
 	CancelledBy *UserId `json:"cancelledBy,omitempty"`
@@ -9443,7 +9535,7 @@ func (u JobConclusion) Member() (any, error) { return u.member("JobConclusion", 
 // jobConclusionMembers is what each member of JobConclusion admits, and how a
 // value of it is read.
 var jobConclusionMembers = []unionMember{
-	{"CancelledJobConclusion", readAs[CancelledJobConclusion], []signature{{kind: objectKind, required: []string{"jobId", "jobType", "resourceId", "outcome", "requester"}, fixed: []fixedValues{{"jobType", []any{"mark", "yield"}}, {"outcome", []any{"cancelled"}}}}}},
+	{"CancelledJobConclusion", readAs[CancelledJobConclusion], []signature{{kind: objectKind, required: []string{"jobId", "jobType", "resourceId", "outcome", "requester"}, fixed: []fixedValues{{"jobType", []any{"mark", "yield"}}, {"outcome", []any{"cancelled"}}, {"rule", []any{"resource-text"}}}}}},
 	{"FailedJobConclusion", readAs[FailedJobConclusion], []signature{{kind: objectKind, required: []string{"jobId", "jobType", "resourceId", "outcome", "requester", "attempt", "error", "failureClass", "willRetry"}, fixed: []fixedValues{{"jobType", []any{"mark", "yield"}}, {"outcome", []any{"failed"}}, {"failureClass", []any{"transient", "deterministic", "withheld"}}}}}},
 }
 
@@ -9472,10 +9564,11 @@ func (u JobCreateCommand) Member() (any, error) {
 // how a value of it is read.
 var jobCreateCommandMembers = []unionMember{
 	{"MarkJobCreateCommand", readAs[MarkJobCreateCommand], []signature{{kind: objectKind, required: []string{"jobType", "resourceId", "params"}, allowed: []string{"_userId", "_roles", "jobType", "resourceId", "params"}, fixed: []fixedValues{{"jobType", []any{"mark"}}}}}},
-	{"YieldJobCreateCommand", readAs[YieldJobCreateCommand], []signature{{kind: objectKind, required: []string{"jobType", "params"}, allowed: []string{"_userId", "_roles", "jobType", "params"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
+	{"YieldJobCreateCommand", readAs[YieldJobCreateCommand], []signature{{kind: objectKind, required: []string{"jobType", "params"}, allowed: []string{"_userId", "_roles", "jobType", "resourceId", "params"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
 }
 
-// JobCreatedResult Result of a job:create command
+// JobCreatedResult Result of a job:create, or of a job:ask: the queue has a
+// job of this id.
 type JobCreatedResult struct {
 	Response JobCreatedResultResponse `json:"response"`
 }
@@ -9488,12 +9581,14 @@ type JobCreatedResultResponse struct {
 // the resource could not be read. Distinct from a failure: nothing went
 // wrong, there was simply no text to work with — an encrypted or damaged PDF,
 // a scan whose text could not be recognized, or a document that yielded
-// nothing. The reasons are the extraction vocabulary the Smelter reports on
-// `smelt:settled`, MINUS `no-extractor`: a media type that can never yield
-// text (a zip, an image) is a bad request rather than a decline, so a worker
-// asked to detect over one throws and the job reports `job:fail`. Everything
-// here is a resource-specific outcome — the same media type would have
-// succeeded on a different document.
+// nothing. A job that was to add a resource's anchored text completes so when
+// there is none to add, and the decline is added in its place. The reasons
+// are the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS
+// `no-extractor`: a media type that can never yield text (a zip, an image) is
+// a bad request rather than a decline, so a worker asked to detect over one
+// throws and the job reports `job:fail`. Everything here is a
+// resource-specific outcome — the same media type would have succeeded on a
+// different document.
 type JobDeclined struct {
 	// Declined Always true. It is what tells a decline from the result of a job
 	// that did its work, which never carries it.
@@ -9503,6 +9598,12 @@ type JobDeclined struct {
 	// and the CLI renders English terminal copy from the same value. A prose
 	// `message` composed server-side would be English everywhere.
 	Reason JobDeclinedReason `json:"reason"`
+	// ContentChecksum The content this is about, on a job that was to add a
+	// resource's anchored text: the checksum of the bytes the job read, or,
+	// where it read none, of the display's by the record. Absent where the
+	// record has none to name, since the resource has no display or its file
+	// holds bytes the record does not say it has; and on any other job.
+	ContentChecksum *string `json:"contentChecksum,omitempty"`
 }
 
 func (JobDeclined) memberOfJobResult()      {}
@@ -9830,7 +9931,7 @@ func (u JobFilter) Member() (any, error) { return u.member("JobFilter", jobFilte
 // of it is read.
 var jobFilterMembers = []unionMember{
 	{"MarkJobFilter", readAs[MarkJobFilter], []signature{{kind: objectKind, required: []string{"jobType", "params"}, allowed: []string{"jobType", "params"}, fixed: []fixedValues{{"jobType", []any{"mark"}}}}}},
-	{"YieldJobFilter", readAs[YieldJobFilter], []signature{{kind: objectKind, required: []string{"jobType"}, allowed: []string{"jobType"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
+	{"YieldJobFilter", readAs[YieldJobFilter], []signature{{kind: objectKind, required: []string{"jobType", "params"}, allowed: []string{"jobType", "params"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
 }
 
 // JobListRequest Asks for one page of the jobs the queue has, oldest first:
@@ -9880,12 +9981,18 @@ type JobListResult struct {
 // `retryCount` counts the times the queue has put the job back to pending
 // after a failure it classes as transient.
 type JobMetadata struct {
-	// Id The job's id: `job-` followed by a version 4 UUID written as 32
-	// lowercase hex digits, without dashes.
+	// Id The job's id: `job-` followed by 32 lowercase hex digits. They are a
+	// version 4 UUID's, without dashes, where somebody asked for the job. Where
+	// a `rule` did, they are derived from what is asked for
+	// (definitions/tables/steward/id_cases.ml).
 	Id   JobId   `json:"id"`
 	Type JobType `json:"type"`
-	// UserId The DID of the principal whose `job:create` created the job.
+	// UserId The DID of whoever the job is for: the principal whose `job:create`
+	// created it, or, where a `rule` asked for it, whom that rule says it is
+	// for.
 	UserId UserId `json:"userId"`
+	// Rule The rule that asked for the job. Absent where somebody asked for it.
+	Rule *JobRule `json:"rule,omitempty"`
 	// Created When the job was created, as an ISO 8601 timestamp.
 	Created string `json:"created"`
 	// Revision How many times the job has been written: 1 when it is created,
@@ -9893,9 +10000,9 @@ type JobMetadata struct {
 	// the higher revision is the later, whichever arrived last.
 	Revision   int `json:"revision"`
 	RetryCount int `json:"retryCount"`
-	// MaxRetries How many transient failures the queue retries: 0 for
-	// generation, whose re-run produces different content; 1 for every other
-	// type.
+	// MaxRetries How many transient failures the queue retries, which
+	// definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one
+	// that yields a resource, whose re-run makes another; 1 for every other.
 	MaxRetries int `json:"maxRetries"`
 	// CompletedUnits The units a worker has finished, merged across checkpoints
 	// and failures as a set.
@@ -9908,17 +10015,17 @@ type JobMetadata struct {
 
 // JobParams A job's parameters as the Dispatcher holds them: the `params` of
 // its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the
-// resource the job is about: a `mark` job's own, and for a `yield` job the
-// one its context focuses on. For a `yield` job whose context focuses on an
-// annotation it adds `annotationId`, that annotation's id. For a tagging job
-// it adds `schema`, the tag schema its `schemaId` names, so that whoever
-// holds the job needs no registry. Nothing the caller sent is changed or
-// removed.
+// resource the job is about: the one the `job:create` names, or, for a job
+// that yields a resource, the one its context focuses on. For a `yield` job
+// whose context focuses on an annotation it adds `annotationId`, that
+// annotation's id. For a tagging job it adds `schema`, the tag schema its
+// `schemaId` names, so that whoever holds the job needs no registry. Nothing
+// the caller sent is changed or removed.
 type JobParams struct {
 	ResourceId ResourceId `json:"resourceId"`
 	// AnnotationId The annotation a `yield` job's context focuses on: the
 	// reference the resource is generated for. Absent when the context focuses
-	// on a resource, and from every `mark` job.
+	// on a resource, and from every job that has no context.
 	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
 	// Schema The tag schema a tagging job's `schemaId` names, as the knowledge
 	// base registered it when the job was created. On a tagging job, and on no
@@ -10370,8 +10477,8 @@ func (e JobProgressLoadingCode) Valid() bool {
 // translations, the Go launcher from its English map). One named schema per
 // code, discriminated on `code`, so generated clients get typed variants and
 // copy-map completeness is statically checkable. The vocabulary is every
-// report Xynolog's worker makes (contract/WORKER-SERVICE.md, D16 to D19 and
-// Y8); extending it means adding a named variant here and copy in every
+// report Xynolog's worker makes (contract/WORKER-SERVICE.md, D16 to D19, Y8
+// and W11); extending it means adding a named variant here and copy in every
 // client, gated by the locale-completeness check.
 type JobProgressMessage struct {
 	union[JobProgressMessageMember]
@@ -10522,16 +10629,17 @@ type JobReportProgressCommand struct {
 }
 
 // JobResult What a job reports when it concludes without failing: a `mark`
-// job's counts, the resource a `yield` job made, or a decline from either. A
-// result has no discriminant of its own: the job description beside it says
-// which job it answers, and the three share no member, so each is told from
-// the others by what it alone carries.
+// job's counts, the resource a `yield` job made or what became of the
+// anchored text it was to add, or a decline from any. A result has no
+// discriminant of its own: the job description beside it says which job it
+// answers, and the four share no member, so each is told from the others by
+// what it alone carries.
 type JobResult struct {
 	union[JobResultMember]
 }
 
 // JobResultMember is a member of JobResult: MarkJobDone, YieldJobDone,
-// JobDeclined.
+// AnchoredTextJobDone, JobDeclined.
 type JobResultMember interface {
 	memberOfJobResult()
 }
@@ -10544,10 +10652,30 @@ func (u JobResult) Member() (any, error) { return u.member("JobResult", jobResul
 var jobResultMembers = []unionMember{
 	{"MarkJobDone", readAs[MarkJobDone], []signature{{kind: objectKind, required: []string{"found", "persisted"}, allowed: []string{"found", "persisted", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}}},
 	{"YieldJobDone", readAs[YieldJobDone], []signature{{kind: objectKind, required: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}, allowed: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}}}},
-	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
+	{"AnchoredTextJobDone", readAs[AnchoredTextJobDone], []signature{{kind: objectKind, required: []string{"anchoredText"}, allowed: []string{"anchoredText", "contentChecksum"}, fixed: []fixedValues{{"anchoredText", []any{"added", "other-media-type", "already-there", "content-unrecorded"}}}}}},
+	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
 }
 
 func (JobResult) memberOfJobStoredResult() {}
+
+// JobRule A rule by which the Steward asks for jobs, by its name in
+// definitions/tables/steward/rules.ml. `resource-text`: every resource that
+// is not archived has its text.
+type JobRule string
+
+// The values of JobRule.
+const (
+	JobRuleResourceText JobRule = "resource-text"
+)
+
+// Valid is whether e is one of JobRule's values.
+func (e JobRule) Valid() bool {
+	switch e {
+	case JobRuleResourceText:
+		return true
+	}
+	return false
+}
 
 // JobRunning A job a worker has claimed and not yet concluded.
 type JobRunning struct {
@@ -10595,6 +10723,8 @@ type JobStartCommand struct {
 	ResourceId ResourceId    `json:"resourceId"`
 	JobId      JobId         `json:"jobId"`
 	JobType    JobType       `json:"jobType"`
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
 	// AnnotationId Annotation this job is attached to, when applicable. Set for
 	// annotation-scoped jobs like generation (from a specific reference). Unset
 	// for resource-scoped jobs like bulk reference/tag/highlight detection.
@@ -10613,6 +10743,8 @@ type JobStartCommand struct {
 type JobStartedPayload struct {
 	JobId   JobId   `json:"jobId"`
 	JobType JobType `json:"jobType"`
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
 	// AnnotationId Annotation this job is attached to, when applicable
 	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
 	TotalSteps   *int          `json:"totalSteps,omitempty"`
@@ -10676,13 +10808,14 @@ func (u JobStoredResult) Member() (any, error) {
 // jobStoredResultMembers is what each member of JobStoredResult admits, and
 // how a value of it is read.
 var jobStoredResultMembers = []unionMember{
-	{"JobResult", readAs[JobResult], []signature{{kind: objectKind, required: []string{"found", "persisted"}, allowed: []string{"found", "persisted", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}, {kind: objectKind, required: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}, allowed: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}}, {kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
+	{"JobResult", readAs[JobResult], []signature{{kind: objectKind, required: []string{"found", "persisted"}, allowed: []string{"found", "persisted", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}, {kind: objectKind, required: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}, allowed: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}}, {kind: objectKind, required: []string{"anchoredText"}, allowed: []string{"anchoredText", "contentChecksum"}, fixed: []fixedValues{{"anchoredText", []any{"added", "other-media-type", "already-there", "content-unrecorded"}}}}, {kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
 	{"EmptyObject", readAs[EmptyObject], []signature{{kind: objectKind, allowed: []string{}}}},
 }
 
 // JobType What a job does, as the verb that asks for it: `mark` annotates a
-// resource, `yield` makes one. A job description is its `jobType` and the
-// parameters that verb takes; a `mark` job's parameters state its motivation.
+// resource, `yield` makes one, or makes the anchored text of one. A job
+// description is its `jobType` and the parameters that verb takes; a `mark`
+// job's parameters state its motivation, and a `yield` job's what it yields.
 type JobType string
 
 // The values of JobType.
@@ -10700,12 +10833,32 @@ func (e JobType) Valid() bool {
 	return false
 }
 
+// JobYield What a `yield` job yields. `resource`: a new resource, made from a
+// gathered context. `anchored-text`: the text of a resource that is there,
+// with the place of each word, which is added to it.
+type JobYield string
+
+// The values of JobYield.
+const (
+	JobYieldResource     JobYield = "resource"
+	JobYieldAnchoredText JobYield = "anchored-text"
+)
+
+// Valid is whether e is one of JobYield's values.
+func (e JobYield) Valid() bool {
+	switch e {
+	case JobYieldResource, JobYieldAnchoredText:
+		return true
+	}
+	return false
+}
+
 // JobsBudgets definitions/tables/jobs/budgets.ml: the retry budget of each
-// job type.
+// kind of job.
 type JobsBudgets struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
-	// Budgets One row for each job type.
+	// Budgets One row for each kind of job.
 	Budgets []JobsBudgetsBudgetsItem `json:"budgets"`
 }
 
@@ -10719,7 +10872,9 @@ func (v JobsBudgets) MarshalJSON() ([]byte, error) {
 
 type JobsBudgetsBudgetsItem struct {
 	JobType JobType `json:"jobType"`
-	// MaxRetries How many times a failed attempt of a job of this type may be
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
+	// MaxRetries How many times a failed attempt of a job of this kind may be
 	// retried: its record's `metadata.maxRetries`.
 	MaxRetries int `json:"maxRetries"`
 }
@@ -10766,6 +10921,9 @@ type JobsStorageBucket struct {
 // dispatcher holding its lease.
 type JobsStorageConsumer struct {
 	DurableName string `json:"durableName"`
+	// MaxAckPending How many messages the broker delivers before one of them is
+	// acknowledged. `-1` is any number.
+	MaxAckPending int `json:"maxAckPending"`
 }
 
 // JobsStorageStream The work-queue stream every job is published into.
@@ -11247,8 +11405,8 @@ func (v KnowledgeGraphViews) MarshalJSON() ([]byte, error) {
 
 // KnowledgeIndex What a knowledge base's record is indexed into, and the
 // services that keep and read the indexes: the Weaver's graph, the Smelter's
-// vectors and anchored text, and the Librarian that answers from them. Each
-// can be rebuilt from the record.
+// vectors, and the Librarian that answers from them. Each can be rebuilt from
+// the record.
 type KnowledgeIndex struct {
 	ApiVersion StackApiVersion    `json:"apiVersion"`
 	Kind       KnowledgeIndexKind `json:"kind"`
@@ -11297,7 +11455,7 @@ type KnowledgeIndexSpec struct {
 	Embedding KnowledgeIndexSpecEmbedding `json:"embedding"`
 	// Librarian The Librarian: it answers gathers and searches from the indexes.
 	Librarian KnowledgeIndexSpecLibrarian `json:"librarian"`
-	// Smelter The Smelter: it writes the vectors and the anchored text.
+	// Smelter The Smelter: it writes the vectors.
 	Smelter KnowledgeIndexSpecSmelter `json:"smelter"`
 	// Weaver The Weaver: it writes the graph.
 	Weaver KnowledgeIndexSpecWeaver `json:"weaver"`
@@ -11374,14 +11532,10 @@ type KnowledgeIndexSpecLibrarianSearch struct {
 	SemanticFloor float64 `json:"semanticFloor"`
 }
 
-// KnowledgeIndexSpecSmelter The Smelter: it writes the vectors and the
-// anchored text.
+// KnowledgeIndexSpecSmelter The Smelter: it writes the vectors.
 type KnowledgeIndexSpecSmelter struct {
 	Image     Image     `json:"image"`
 	Resources Resources `json:"resources"`
-	// PdfsAtOnce How many PDFs it works on at once. A page of a scan held for
-	// OCR is large; one for each 2G of its memory is a reading of what fits.
-	PdfsAtOnce int `json:"pdfsAtOnce"`
 }
 
 // KnowledgeIndexSpecVectors The vector store the Smelter writes and the
@@ -11499,9 +11653,10 @@ type LibrarianConfig struct {
 
 // LibrarianConfigGather The bound on a gather.
 type LibrarianConfigGather struct {
-	// SettleTimeoutMs How long a gather around a resource waits for the
-	// Smelter's decision on it before answering without similar passages, in
-	// milliseconds.
+	// SettleTimeoutMs How long one request waits for the Smelter, in
+	// milliseconds: for the text of a resource whose text is derived, and, in a
+	// gather around a resource, for its decision on the resource, before the
+	// request is answered without the text or the similar passages.
 	SettleTimeoutMs int `json:"settleTimeoutMs"`
 }
 
@@ -12470,7 +12625,9 @@ type MarkJobQueuedEvent struct {
 	JobType MarkJobQueuedEventJobType `json:"jobType"`
 	// ResourceId The resource the job is about.
 	ResourceId ResourceId `json:"resourceId"`
-	// UserId The DID of the principal whose `job:create` created the job.
+	// UserId The DID of whoever the job is for: the principal whose `job:create`
+	// created it, or, where a `rule` asked for it, whom that rule says it is
+	// for.
 	UserId UserId        `json:"userId"`
 	Params MarkJobParams `json:"params"`
 }
@@ -12513,7 +12670,7 @@ func (u MarkJobResult) Member() (any, error) { return u.member("MarkJobResult", 
 // value of it is read.
 var markJobResultMembers = []unionMember{
 	{"MarkJobDone", readAs[MarkJobDone], []signature{{kind: objectKind, required: []string{"found", "persisted"}, allowed: []string{"found", "persisted", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}}},
-	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
+	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
 }
 
 // MarkNameConversationCommand Bus command to name a conversation, in place of
@@ -13630,6 +13787,7 @@ const (
 	OperationNameGatherReferencedByRequested      OperationName = "gather:referenced-by-requested"
 	OperationNameGatherLimitsRequested            OperationName = "gather:limits-requested"
 	OperationNameJobCreate                        OperationName = "job:create"
+	OperationNameJobAsk                           OperationName = "job:ask"
 	OperationNameJobStatusRequested               OperationName = "job:status-requested"
 	OperationNameJobListRequested                 OperationName = "job:list-requested"
 	OperationNameJobLimitsRequested               OperationName = "job:limits-requested"
@@ -13650,7 +13808,6 @@ const (
 	OperationNameMatchResourcesRequested          OperationName = "match:resources-requested"
 	OperationNameMatchLimitsRequested             OperationName = "match:limits-requested"
 	OperationNameWeaveRebuild                     OperationName = "weave:rebuild"
-	OperationNameSmeltRebuildAnchors              OperationName = "smelt:rebuild-anchors"
 	OperationNameYieldCreate                      OperationName = "yield:create"
 	OperationNameYieldClonePersist                OperationName = "yield:clone-persist"
 	OperationNameYieldUpdate                      OperationName = "yield:update"
@@ -13663,7 +13820,7 @@ const (
 // Valid is whether e is one of OperationName's values.
 func (e OperationName) Valid() bool {
 	switch e {
-	case OperationNameBindUpdateBody, OperationNameBrowseResourceRequested, OperationNameBrowseResourcesRequested, OperationNameBrowseAnnotationRequested, OperationNameBrowseAnnotationHistoryRequested, OperationNameBrowseEventsRequested, OperationNameBrowseEntityTypesRequested, OperationNameBrowseTagSchemasRequested, OperationNameBrowseEnginesRequested, OperationNameBrowseProfilesRequested, OperationNameBrowseKbRequested, OperationNameBrowseDirectoryRequested, OperationNameBrowseConversationsRequested, OperationNameFrameAddEntityType, OperationNameFrameAddTagSchema, OperationNameGatherRequested, OperationNameGatherResourceRequested, OperationNameGatherSummaryRequested, OperationNameGatherReferencedByRequested, OperationNameGatherLimitsRequested, OperationNameJobCreate, OperationNameJobStatusRequested, OperationNameJobListRequested, OperationNameJobLimitsRequested, OperationNameJobCancelRequested, OperationNameJobClaim, OperationNameConversationStartRun, OperationNameConversationCallTools, OperationNameConversationReturnTool, OperationNameConversationEndRun, OperationNameMarkCreateRequest, OperationNameMarkCommit, OperationNameMarkDelete, OperationNameMarkArchive, OperationNameMarkUnarchive, OperationNameMarkUpdateEntityTypes, OperationNameMarkNameConversation, OperationNameMatchSearchRequested, OperationNameMatchResourcesRequested, OperationNameMatchLimitsRequested, OperationNameWeaveRebuild, OperationNameSmeltRebuildAnchors, OperationNameYieldCreate, OperationNameYieldClonePersist, OperationNameYieldUpdate, OperationNameYieldCloneCreate, OperationNameYieldCloneResourceRequested, OperationNameYieldCloneTokenRequested, OperationNameYieldAddTurn:
+	case OperationNameBindUpdateBody, OperationNameBrowseResourceRequested, OperationNameBrowseResourcesRequested, OperationNameBrowseAnnotationRequested, OperationNameBrowseAnnotationHistoryRequested, OperationNameBrowseEventsRequested, OperationNameBrowseEntityTypesRequested, OperationNameBrowseTagSchemasRequested, OperationNameBrowseEnginesRequested, OperationNameBrowseProfilesRequested, OperationNameBrowseKbRequested, OperationNameBrowseDirectoryRequested, OperationNameBrowseConversationsRequested, OperationNameFrameAddEntityType, OperationNameFrameAddTagSchema, OperationNameGatherRequested, OperationNameGatherResourceRequested, OperationNameGatherSummaryRequested, OperationNameGatherReferencedByRequested, OperationNameGatherLimitsRequested, OperationNameJobCreate, OperationNameJobAsk, OperationNameJobStatusRequested, OperationNameJobListRequested, OperationNameJobLimitsRequested, OperationNameJobCancelRequested, OperationNameJobClaim, OperationNameConversationStartRun, OperationNameConversationCallTools, OperationNameConversationReturnTool, OperationNameConversationEndRun, OperationNameMarkCreateRequest, OperationNameMarkCommit, OperationNameMarkDelete, OperationNameMarkArchive, OperationNameMarkUnarchive, OperationNameMarkUpdateEntityTypes, OperationNameMarkNameConversation, OperationNameMatchSearchRequested, OperationNameMatchResourcesRequested, OperationNameMatchLimitsRequested, OperationNameWeaveRebuild, OperationNameYieldCreate, OperationNameYieldClonePersist, OperationNameYieldUpdate, OperationNameYieldCloneCreate, OperationNameYieldCloneResourceRequested, OperationNameYieldCloneTokenRequested, OperationNameYieldAddTurn:
 		return true
 	}
 	return false
@@ -13711,8 +13868,97 @@ func (e OutputStream) Valid() bool {
 	return false
 }
 
+// PageAnchoredText What the bytes of an anchored text are, as JSON, where its
+// words have places on pages: the text with each word's place, the words
+// packed in lines, or a decline naming why there is no text.
+// definitions/tables/text/unpack_cases.ml states the ExtractionOutcome each
+// unpacks to, and what is refused that no schema can state.
+type PageAnchoredText struct {
+	union[PageAnchoredTextMember]
+}
+
+// PageAnchoredTextMember is a member of PageAnchoredText:
+// PageAnchoredTextExtracted, PageAnchoredTextDeclined.
+type PageAnchoredTextMember interface {
+	memberOfPageAnchoredText()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u PageAnchoredText) Member() (any, error) {
+	return u.member("PageAnchoredText", pageAnchoredTextMembers)
+}
+
+// pageAnchoredTextMembers is what each member of PageAnchoredText admits, and
+// how a value of it is read.
+var pageAnchoredTextMembers = []unionMember{
+	{"PageAnchoredTextExtracted", readAs[PageAnchoredTextExtracted], []signature{{kind: objectKind, required: []string{"text", "lines", "method"}, allowed: []string{"text", "lines", "method", "pdfClass", "ocrConfidence", "unreadPages"}, fixed: []fixedValues{{"method", []any{"pdf-text-layer", "table", "form", "ocr", "transcribed"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
+	{"PageAnchoredTextDeclined", readAs[PageAnchoredTextDeclined], []signature{{kind: objectKind, required: []string{"declined"}, allowed: []string{"declined"}, fixed: []fixedValues{{"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large"}}}}}},
+}
+
+// PageAnchoredTextDeclined A decline: the content was read, and gave no text.
+type PageAnchoredTextDeclined struct {
+	// Declined Why extraction yielded nothing, by class.
+	Declined ExtractionDeclinedReason `json:"declined"`
+}
+
+func (PageAnchoredTextDeclined) memberOfPageAnchoredText() {}
+
+// PageAnchoredTextExtracted A text, where each of its words is on the pages,
+// and how the text was read.
+type PageAnchoredTextExtracted struct {
+	// Text Reading-order text of the whole resource.
+	Text string `json:"text"`
+	// Lines Where each word of `text` is, line by line. The words of a line are
+	// packed under what they share, and a line's place in the list says nothing
+	// of its place in the text.
+	Lines []PageAnchoredTextExtractedLinesItem `json:"lines"`
+	// Method How the text was extracted.
+	Method ExtractionMethod `json:"method"`
+	// PdfClass PDF classification, when the source was a PDF.
+	PdfClass *PdfClass `json:"pdfClass,omitempty"`
+	// OcrConfidence How well the engine read the pixels, when any of this text
+	// came from OCR.
+	OcrConfidence *OcrConfidence `json:"ocrConfidence,omitempty"`
+	// UnreadPages 1-indexed pages this extraction could not read — present only
+	// for partially covered documents (class C).
+	UnreadPages *[]int `json:"unreadPages,omitempty"`
+}
+
+func (PageAnchoredTextExtracted) memberOfPageAnchoredText() {}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v PageAnchoredTextExtracted) MarshalJSON() ([]byte, error) {
+	type written PageAnchoredTextExtracted
+	v.Lines = listOf(v.Lines)
+	return json.Marshal(written(v))
+}
+
+// PageAnchoredTextExtractedLinesItem Words that share a page, a baseline and
+// a height.
+type PageAnchoredTextExtractedLinesItem struct {
+	// P The page, counted from 1.
+	P int `json:"p"`
+	// Y The words' vertical position in PDF points, from the bottom of the page.
+	Y float64 `json:"y"`
+	// H The words' height in PDF points.
+	H float64 `json:"h"`
+	// Words Each word as `[x, width, start, end]`: its horizontal position and
+	// width in PDF points, and the offsets of its text in `text`, which are
+	// whole numbers of Unicode code points from the start of `text`.
+	Words [][]float64 `json:"words"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v PageAnchoredTextExtractedLinesItem) MarshalJSON() ([]byte, error) {
+	type written PageAnchoredTextExtractedLinesItem
+	v.Words = listOf(v.Words)
+	return json.Marshal(written(v))
+}
+
 // PdfClass The class a PDF is sorted into, which decides how its text is
-// read. definitions/tables/smelter/extraction_cases.ml states what each class
+// read. definitions/tables/worker/extraction_cases.ml states what each class
 // is.
 type PdfClass string
 
@@ -14072,6 +14318,36 @@ type Provider struct {
 	// shared Ollama, are stated by no baseURL.
 	BaseURL *string    `json:"baseURL,omitempty"`
 	ApiKey  *SecretRef `json:"apiKey,omitempty"`
+}
+
+// PutAnchoredTextRequest What uploading a resource's anchored text is handed:
+// its bytes, a PageAnchoredText, and what the upload states of them. The
+// transport states the rest of AnchoredTextFields, which is the same for
+// every one: its `format` and its `rel`. AnchoredTextUpload is the multipart
+// body the content transport sends of it.
+type PutAnchoredTextRequest struct {
+	// File The bytes, opened for each sending of the upload.
+	File ByteSource
+	// Instrument What this rendition was made with, each thing by its name, as
+	// the upload or command that gave its bytes states: their own word, which
+	// nothing checks. New bytes for a resource's display are a new rendition, so
+	// the display carries what they were made with, or nothing where nothing was
+	// stated. A rendition read from the graph, as a search's may be, does not
+	// carry it.
+	Instrument *[]Instrument
+	// JobId The job a worker adds it for. Absent for a person's own.
+	JobId *JobId
+	// ContentChecksum The checksum of the bytes this text was read from: the
+	// display's, or those of a content it had before, as when it was given new
+	// content while the text was read. The upload is refused where the display
+	// never had them.
+	ContentChecksum string
+	// Replaces The checksum of the anchored text this one takes the place of,
+	// which is the one read from the same bytes. Absent where there is none. The
+	// upload is refused where those bytes have another by now.
+	Replaces *string
+	// Language IETF BCP 47 language tag (e.g., en, es-ES).
+	Language *string
 }
 
 // PutBinaryRequest What uploading a resource is handed: its bytes, what the
@@ -14479,6 +14755,18 @@ type Representation struct {
 	// `anchored-text`: the content's words and where each is. `other`: none of
 	// these. Where a rendition came from is not said here.
 	Rel *RepresentationRel `json:"rel,omitempty"`
+	// ContentChecksum The checksum of the content an anchored text was read
+	// from, as its upload states. A resource shows the text of its display's
+	// present bytes alone. An event that adds one may be of a text read from
+	// content the resource had before: where this is not the display's
+	// `checksum`, the text is not what the display says. No other rendition has
+	// it.
+	ContentChecksum *string `json:"contentChecksum,omitempty"`
+	// Generator Who added this rendition to the resource: the verified sender of
+	// the upload, a person or software alike. Never accepted from an uploader.
+	// The display has none: the resource's `generator` made it. A rendition read
+	// from the graph, as a search's may be, does not carry it.
+	Generator *Agent `json:"generator,omitempty"`
 	// Instrument What this rendition was made with, each thing by its name, as
 	// the upload or command that gave its bytes states: their own word, which
 	// nothing checks. New bytes for a resource's display are a new rendition, so
@@ -14510,6 +14798,9 @@ func (v *Representation) UnmarshalJSON(raw []byte) error {
 // event
 type RepresentationAddedPayload struct {
 	Representation Representation `json:"representation"`
+	// JobId The job an anchored text was added for, as its upload cited it.
+	// Absent where it cited none, and for any other file.
+	JobId *JobId `json:"jobId,omitempty"`
 }
 
 // RepresentationFields What an upload states of a file it adds to a resource
@@ -17480,24 +17771,6 @@ type SignedIn struct {
 	ExpectedName *string `json:"expectedName,omitempty"`
 }
 
-// SmeltRebuildAnchorsCommand Bus command to rebuild anchored-text artifacts
-// by re-running extraction — every geometry-capable resource when resourceId
-// is absent, one resource when present. Served by the Smelter, serialized
-// (each unit can be a multi-second OCR pass), and never destructive: nothing
-// is deleted first, stale entries are simply overwritten. Re-anchoring makes
-// zero embedding calls — the vectors are already correct; only the derived
-// map is re-made. Partial completion replies failed, with counts: a rebuild
-// that quietly skipped resources would present exactly like a document with
-// no text.
-type SmeltRebuildAnchorsCommand struct {
-	// ResourceId When present, re-anchor only this resource; otherwise every
-	// geometry-capable resource in the catalog.
-	ResourceId *ResourceId `json:"resourceId,omitempty"`
-	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
-	UserId *UserId `json:"_userId,omitempty"`
-}
-
 // SmeltSettled The payload of `smelt:settled`: the Smelter's decision for one
 // resource's content, keyed by the checksum of the bytes it inspected.
 // `indexed`: the content is in the vector index. `skipped`: it declined, and
@@ -17622,18 +17895,12 @@ type SmelterConfig struct {
 	// Identity The issuer the Smelter's service account signs in at.
 	Identity ServiceIdentity `json:"identity"`
 	// Archivist Where the Archivist listens. The Smelter reads a resource's
-	// bytes from it, and keeps the anchored-text store there, as its service
-	// account.
-	Archivist ServiceAddress  `json:"archivist"`
-	Embedding EmbeddingConfig `json:"embedding"`
-	Vectors   VectorsConfig   `json:"vectors"`
-	Chunking  SmelterChunking `json:"chunking"`
-	// PdfsAtOnce How many PDFs the Smelter works on at once. Each one under way
-	// holds its bytes, a page of a scan in pixels beside the OCR process reading
-	// it, and its text and vectors, so whoever starts a Smelter sizes this with
-	// the memory it gives it. Every other resource is indexed beside them.
-	PdfsAtOnce  int         `json:"pdfsAtOnce"`
-	CursorsPath CursorsPath `json:"cursorsPath"`
+	// bytes from it, as its service account.
+	Archivist   ServiceAddress  `json:"archivist"`
+	Embedding   EmbeddingConfig `json:"embedding"`
+	Vectors     VectorsConfig   `json:"vectors"`
+	Chunking    SmelterChunking `json:"chunking"`
+	CursorsPath CursorsPath     `json:"cursorsPath"`
 	// Port The port the Smelter answers `/health` on.
 	Port      int       `json:"port"`
 	LogLevel  LogLevel  `json:"logLevel"`
@@ -17738,12 +18005,10 @@ func (e SmelterHealthStatus) Valid() bool {
 }
 
 // SmelterMessages definitions/tables/smelter/messages.ml: the words of the
-// Smelter's refusals, and of the messages it logs that a reader relies on.
+// messages the Smelter logs that a reader relies on.
 type SmelterMessages struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
-	// Refusals Each refusal of an operation, on the operation's failure channel.
-	Refusals []SmelterMessagesRefusalsItem `json:"refusals"`
 	// Logged Each message the Smelter logs that a reader of its output relies
 	// on.
 	Logged []SmelterMessagesLoggedItem `json:"logged"`
@@ -17753,7 +18018,6 @@ type SmelterMessages struct {
 // written as the empty list.
 func (v SmelterMessages) MarshalJSON() ([]byte, error) {
 	type written SmelterMessages
-	v.Refusals = listOf(v.Refusals)
 	v.Logged = listOf(v.Logged)
 	return json.Marshal(written(v))
 }
@@ -17785,19 +18049,6 @@ func (v SmelterMessagesLoggedItem) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-type SmelterMessagesRefusalsItem struct {
-	// Name The situation's name.
-	Name string `json:"name"`
-	// Operation The operation it refuses: a request of
-	// definitions/tables/bus/registry.ml's operations that the Smelter answers.
-	Operation string `json:"operation"`
-	// Situation When it is written, and what fills each `{name}` of its text.
-	Situation string `json:"situation"`
-	// Message The failure's `message`. A `{name}` in it is filled with what the
-	// row's `situation` names, and nothing else in it varies.
-	Message string `json:"message"`
-}
-
 // SmelterReconcileSummary What a Smelter's reconcile came to (SMELTER.md §
 // Reconcile), as its health reports a pass that is done (SmelterHealth's
 // `reconcile.summary`). The first four add up to how many resources it set
@@ -17816,9 +18067,6 @@ type SmelterReconcileSummary struct {
 	// ResourcesRestamped How many resources it planned to rewrite the entity
 	// types of.
 	ResourcesRestamped int `json:"resourcesRestamped"`
-	// ResourcesReanchored How many resources it planned to derive the anchored
-	// text of again.
-	ResourcesReanchored int `json:"resourcesReanchored"`
 	// ResourceVectorsDeleted How many resources it planned to take out of the
 	// index.
 	ResourceVectorsDeleted int `json:"resourceVectorsDeleted"`
@@ -17830,7 +18078,8 @@ type SmelterReconcileSummary struct {
 	// AnnotationVectorsDeleted How many annotations it planned to take out of
 	// the index.
 	AnnotationVectorsDeleted int `json:"annotationVectorsDeleted"`
-	// ResourcesEligible How many resources of the catalog have text.
+	// ResourcesEligible How many resources of the catalog are of a media type
+	// that has text.
 	ResourcesEligible int `json:"resourcesEligible"`
 	// ResourcesIndexed How many resources have points when it ends.
 	ResourcesIndexed int `json:"resourcesIndexed"`
@@ -18203,6 +18452,349 @@ func (v StatusSnapshotResult) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
+// StewardFollowed definitions/tables/steward/followed.ml: the events of the
+// record that have the Steward look at a resource.
+type StewardFollowed struct {
+	// Comment The rule the table states, in prose.
+	Comment string   `json:"$comment"`
+	Events  []string `json:"events"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardFollowed) MarshalJSON() ([]byte, error) {
+	type written StewardFollowed
+	v.Events = listOf(v.Events)
+	return json.Marshal(written(v))
+}
+
+// StewardRules definitions/tables/steward/rules.ml: the rules by which the
+// Steward asks for jobs.
+type StewardRules struct {
+	// Comment The rule the table states, in prose.
+	Comment string                  `json:"$comment"`
+	Rules   []StewardRulesRulesItem `json:"rules"`
+	// PauseAfterCount After how many of a rule's jobs in a row have failed for a
+	// passing reason, of whatever things, the rule pauses.
+	PauseAfterCount int `json:"pauseAfterCount"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardRules) MarshalJSON() ([]byte, error) {
+	type written StewardRules
+	v.Rules = listOf(v.Rules)
+	return json.Marshal(written(v))
+}
+
+// StewardRulesRulesItem One rule: for each way to give its variables values
+// that makes all of `where` so, `holds` must be so. Where it is not, the
+// Steward asks for `make`.
+type StewardRulesRulesItem struct {
+	// Name The rule's name, which each job it asks for carries as its `rule`.
+	Name string `json:"name"`
+	// Where Which cases it is about: all of these are so. Their order says
+	// nothing.
+	Where []StewardRulesRulesItemWhereItem `json:"where"`
+	// Holds What must be so in each case.
+	Holds StewardRulesRulesItemHolds `json:"holds"`
+	// Make The job that makes it so, of the values the variables have.
+	Make StewardRulesRulesItemMake `json:"make"`
+	// For Whom the job is for.
+	For StewardRulesRulesItemFor `json:"for"`
+	// Retry When the same thing is asked for again, after a job for it failed
+	// for a passing reason.
+	Retry StewardRulesRulesItemRetry `json:"retry"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardRulesRulesItem) MarshalJSON() ([]byte, error) {
+	type written StewardRulesRulesItem
+	v.Where = listOf(v.Where)
+	return json.Marshal(written(v))
+}
+
+// StewardRulesRulesItemFor Whom the job is for.
+type StewardRulesRulesItemFor struct {
+	Word StewardRulesRulesItemForWord `json:"word"`
+	// Of Its variables, in order.
+	Of []string `json:"of"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardRulesRulesItemFor) MarshalJSON() ([]byte, error) {
+	type written StewardRulesRulesItemFor
+	v.Of = listOf(v.Of)
+	return json.Marshal(written(v))
+}
+
+type StewardRulesRulesItemForWord string
+
+// The values of StewardRulesRulesItemForWord.
+const (
+	StewardRulesRulesItemForWordCreator StewardRulesRulesItemForWord = "creator"
+)
+
+// Valid is whether e is one of StewardRulesRulesItemForWord's values.
+func (e StewardRulesRulesItemForWord) Valid() bool {
+	switch e {
+	case StewardRulesRulesItemForWordCreator:
+		return true
+	}
+	return false
+}
+
+// StewardRulesRulesItemHolds What must be so in each case.
+type StewardRulesRulesItemHolds struct {
+	Word StewardRulesRulesItemHoldsWord `json:"word"`
+	// Of Its variables, in order.
+	Of []string `json:"of"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardRulesRulesItemHolds) MarshalJSON() ([]byte, error) {
+	type written StewardRulesRulesItemHolds
+	v.Of = listOf(v.Of)
+	return json.Marshal(written(v))
+}
+
+type StewardRulesRulesItemHoldsWord string
+
+// The values of StewardRulesRulesItemHoldsWord.
+const (
+	StewardRulesRulesItemHoldsWordResource StewardRulesRulesItemHoldsWord = "resource"
+	StewardRulesRulesItemHoldsWordArchived StewardRulesRulesItemHoldsWord = "archived"
+	StewardRulesRulesItemHoldsWordContent  StewardRulesRulesItemHoldsWord = "content"
+	StewardRulesRulesItemHoldsWordTextual  StewardRulesRulesItemHoldsWord = "textual"
+	StewardRulesRulesItemHoldsWordText     StewardRulesRulesItemHoldsWord = "text"
+)
+
+// Valid is whether e is one of StewardRulesRulesItemHoldsWord's values.
+func (e StewardRulesRulesItemHoldsWord) Valid() bool {
+	switch e {
+	case StewardRulesRulesItemHoldsWordResource, StewardRulesRulesItemHoldsWordArchived, StewardRulesRulesItemHoldsWordContent, StewardRulesRulesItemHoldsWordTextual, StewardRulesRulesItemHoldsWordText:
+		return true
+	}
+	return false
+}
+
+// StewardRulesRulesItemMake The job that makes it so, of the values the
+// variables have.
+type StewardRulesRulesItemMake struct {
+	JobType JobType `json:"jobType"`
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
+	// Of Its variables, in order.
+	Of []string `json:"of"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardRulesRulesItemMake) MarshalJSON() ([]byte, error) {
+	type written StewardRulesRulesItemMake
+	v.Of = listOf(v.Of)
+	return json.Marshal(written(v))
+}
+
+// StewardRulesRulesItemRetry When the same thing is asked for again, after a
+// job for it failed for a passing reason.
+type StewardRulesRulesItemRetry struct {
+	// Count How many of its jobs may fail so. After the last, the thing is not
+	// asked for again.
+	Count int `json:"count"`
+	// EveryMs How long after each such failure.
+	EveryMs int `json:"everyMs"`
+}
+
+type StewardRulesRulesItemWhereItem struct {
+	// Not Stated where the word must not be so.
+	Not  *StewardRulesRulesItemWhereItemNot `json:"not,omitempty"`
+	Word StewardRulesRulesItemWhereItemWord `json:"word"`
+	// Of Its variables, in order.
+	Of []string `json:"of"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardRulesRulesItemWhereItem) MarshalJSON() ([]byte, error) {
+	type written StewardRulesRulesItemWhereItem
+	v.Of = listOf(v.Of)
+	return json.Marshal(written(v))
+}
+
+// StewardRulesRulesItemWhereItemNot Stated where the word must not be so.
+type StewardRulesRulesItemWhereItemNot bool
+
+// The values of StewardRulesRulesItemWhereItemNot.
+const (
+	StewardRulesRulesItemWhereItemNotTrue StewardRulesRulesItemWhereItemNot = true
+)
+
+// Valid is whether e is one of StewardRulesRulesItemWhereItemNot's values.
+func (e StewardRulesRulesItemWhereItemNot) Valid() bool {
+	switch e {
+	case StewardRulesRulesItemWhereItemNotTrue:
+		return true
+	}
+	return false
+}
+
+type StewardRulesRulesItemWhereItemWord string
+
+// The values of StewardRulesRulesItemWhereItemWord.
+const (
+	StewardRulesRulesItemWhereItemWordResource StewardRulesRulesItemWhereItemWord = "resource"
+	StewardRulesRulesItemWhereItemWordArchived StewardRulesRulesItemWhereItemWord = "archived"
+	StewardRulesRulesItemWhereItemWordContent  StewardRulesRulesItemWhereItemWord = "content"
+	StewardRulesRulesItemWhereItemWordTextual  StewardRulesRulesItemWhereItemWord = "textual"
+	StewardRulesRulesItemWhereItemWordText     StewardRulesRulesItemWhereItemWord = "text"
+)
+
+// Valid is whether e is one of StewardRulesRulesItemWhereItemWord's values.
+func (e StewardRulesRulesItemWhereItemWord) Valid() bool {
+	switch e {
+	case StewardRulesRulesItemWhereItemWordResource, StewardRulesRulesItemWhereItemWordArchived, StewardRulesRulesItemWhereItemWordContent, StewardRulesRulesItemWhereItemWordTextual, StewardRulesRulesItemWhereItemWordText:
+		return true
+	}
+	return false
+}
+
+// StewardWords definitions/tables/steward/words.ml: the words a rule of the
+// Steward's may use, and what each says.
+type StewardWords struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Predicates What may be said of a resource, and be so or not.
+	Predicates []StewardWordsPredicatesItem `json:"predicates"`
+	// People Who may be named by what they are to a resource.
+	People []StewardWordsPeopleItem `json:"people"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardWords) MarshalJSON() ([]byte, error) {
+	type written StewardWords
+	v.Predicates = listOf(v.Predicates)
+	v.People = listOf(v.People)
+	return json.Marshal(written(v))
+}
+
+type StewardWordsPeopleItem struct {
+	Word StewardWordsPeopleItemWord `json:"word"`
+	// Of What each of its variables stands for, in order.
+	Of []StewardWordsPeopleItemOfItem `json:"of"`
+	// Means What it says, of the variables `r`, a resource, and `c`, a content.
+	Means string `json:"means"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardWordsPeopleItem) MarshalJSON() ([]byte, error) {
+	type written StewardWordsPeopleItem
+	v.Of = listOf(v.Of)
+	return json.Marshal(written(v))
+}
+
+type StewardWordsPeopleItemOfItem string
+
+// The values of StewardWordsPeopleItemOfItem.
+const (
+	StewardWordsPeopleItemOfItemResource StewardWordsPeopleItemOfItem = "resource"
+	StewardWordsPeopleItemOfItemContent  StewardWordsPeopleItemOfItem = "content"
+)
+
+// Valid is whether e is one of StewardWordsPeopleItemOfItem's values.
+func (e StewardWordsPeopleItemOfItem) Valid() bool {
+	switch e {
+	case StewardWordsPeopleItemOfItemResource, StewardWordsPeopleItemOfItemContent:
+		return true
+	}
+	return false
+}
+
+type StewardWordsPeopleItemWord string
+
+// The values of StewardWordsPeopleItemWord.
+const (
+	StewardWordsPeopleItemWordCreator StewardWordsPeopleItemWord = "creator"
+)
+
+// Valid is whether e is one of StewardWordsPeopleItemWord's values.
+func (e StewardWordsPeopleItemWord) Valid() bool {
+	switch e {
+	case StewardWordsPeopleItemWordCreator:
+		return true
+	}
+	return false
+}
+
+type StewardWordsPredicatesItem struct {
+	Word StewardWordsPredicatesItemWord `json:"word"`
+	// Of What each of its variables stands for, in order.
+	Of []StewardWordsPredicatesItemOfItem `json:"of"`
+	// Means What it says, of the variables `r`, a resource, and `c`, a content.
+	Means string `json:"means"`
+	// MadeBy The kind of job that makes it so, of the same variables. Absent
+	// where no job does: a rule cannot ask for it.
+	MadeBy *StewardWordsPredicatesItemMadeBy `json:"madeBy,omitempty"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v StewardWordsPredicatesItem) MarshalJSON() ([]byte, error) {
+	type written StewardWordsPredicatesItem
+	v.Of = listOf(v.Of)
+	return json.Marshal(written(v))
+}
+
+// StewardWordsPredicatesItemMadeBy The kind of job that makes it so, of the
+// same variables. Absent where no job does: a rule cannot ask for it.
+type StewardWordsPredicatesItemMadeBy struct {
+	JobType JobType `json:"jobType"`
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
+}
+
+type StewardWordsPredicatesItemOfItem string
+
+// The values of StewardWordsPredicatesItemOfItem.
+const (
+	StewardWordsPredicatesItemOfItemResource StewardWordsPredicatesItemOfItem = "resource"
+	StewardWordsPredicatesItemOfItemContent  StewardWordsPredicatesItemOfItem = "content"
+)
+
+// Valid is whether e is one of StewardWordsPredicatesItemOfItem's values.
+func (e StewardWordsPredicatesItemOfItem) Valid() bool {
+	switch e {
+	case StewardWordsPredicatesItemOfItemResource, StewardWordsPredicatesItemOfItemContent:
+		return true
+	}
+	return false
+}
+
+type StewardWordsPredicatesItemWord string
+
+// The values of StewardWordsPredicatesItemWord.
+const (
+	StewardWordsPredicatesItemWordResource StewardWordsPredicatesItemWord = "resource"
+	StewardWordsPredicatesItemWordArchived StewardWordsPredicatesItemWord = "archived"
+	StewardWordsPredicatesItemWordContent  StewardWordsPredicatesItemWord = "content"
+	StewardWordsPredicatesItemWordTextual  StewardWordsPredicatesItemWord = "textual"
+	StewardWordsPredicatesItemWordText     StewardWordsPredicatesItemWord = "text"
+)
+
+// Valid is whether e is one of StewardWordsPredicatesItemWord's values.
+func (e StewardWordsPredicatesItemWord) Valid() bool {
+	switch e {
+	case StewardWordsPredicatesItemWordResource, StewardWordsPredicatesItemWordArchived, StewardWordsPredicatesItemWordContent, StewardWordsPredicatesItemWordTextual, StewardWordsPredicatesItemWordText:
+		return true
+	}
+	return false
+}
+
 // StorageUriEntry One entry of the storage-uri index: the file
 // `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory,
 // where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It
@@ -18315,6 +18907,7 @@ const (
 	SupportedMediaTypeImageTiff                                                            SupportedMediaType = "image/tiff"
 	SupportedMediaTypeImageXIcon                                                           SupportedMediaType = "image/x-icon"
 	SupportedMediaTypeApplicationVndAppleDrawing                                           SupportedMediaType = "application/vnd.apple.drawing"
+	SupportedMediaTypeApplicationVndXynologAnchoredTextPlusJson                            SupportedMediaType = "application/vnd.xynolog.anchored-text+json"
 	SupportedMediaTypeVideoMp4                                                             SupportedMediaType = "video/mp4"
 	SupportedMediaTypeVideoMpeg                                                            SupportedMediaType = "video/mpeg"
 	SupportedMediaTypeVideoWebm                                                            SupportedMediaType = "video/webm"
@@ -18353,7 +18946,7 @@ const (
 // Valid is whether e is one of SupportedMediaType's values.
 func (e SupportedMediaType) Valid() bool {
 	switch e {
-	case SupportedMediaTypeTextPlain, SupportedMediaTypeTextMarkdown, SupportedMediaTypeTextHtml, SupportedMediaTypeTextCss, SupportedMediaTypeTextCsv, SupportedMediaTypeTextXml, SupportedMediaTypeApplicationJson, SupportedMediaTypeApplicationXml, SupportedMediaTypeApplicationYaml, SupportedMediaTypeApplicationXYaml, SupportedMediaTypeApplicationPdf, SupportedMediaTypeApplicationMsword, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentWordprocessingmlDocument, SupportedMediaTypeApplicationVndMsExcel, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentSpreadsheetmlSheet, SupportedMediaTypeApplicationVndMsPowerpoint, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentPresentationmlPresentation, SupportedMediaTypeApplicationZip, SupportedMediaTypeApplicationGzip, SupportedMediaTypeApplicationXTar, SupportedMediaTypeApplicationX7zCompressed, SupportedMediaTypeApplicationOctetStream, SupportedMediaTypeApplicationWasm, SupportedMediaTypeImagePng, SupportedMediaTypeImageJpeg, SupportedMediaTypeImageGif, SupportedMediaTypeImageWebp, SupportedMediaTypeImageSvgPlusXml, SupportedMediaTypeImageBmp, SupportedMediaTypeImageTiff, SupportedMediaTypeImageXIcon, SupportedMediaTypeApplicationVndAppleDrawing, SupportedMediaTypeVideoMp4, SupportedMediaTypeVideoMpeg, SupportedMediaTypeVideoWebm, SupportedMediaTypeVideoOgg, SupportedMediaTypeVideoQuicktime, SupportedMediaTypeVideoXMsvideo, SupportedMediaTypeAudioMpeg, SupportedMediaTypeAudioWav, SupportedMediaTypeAudioOgg, SupportedMediaTypeAudioWebm, SupportedMediaTypeAudioAac, SupportedMediaTypeAudioFlac, SupportedMediaTypeAudioMp4, SupportedMediaTypeTextJavascript, SupportedMediaTypeApplicationJavascript, SupportedMediaTypeTextXTypescript, SupportedMediaTypeApplicationTypescript, SupportedMediaTypeTextXPython, SupportedMediaTypeTextXJava, SupportedMediaTypeTextXC, SupportedMediaTypeTextXCPlusPlus, SupportedMediaTypeTextXCsharp, SupportedMediaTypeTextXGo, SupportedMediaTypeTextXRust, SupportedMediaTypeTextXRuby, SupportedMediaTypeTextXPhp, SupportedMediaTypeTextXSwift, SupportedMediaTypeTextXKotlin, SupportedMediaTypeTextXShell, SupportedMediaTypeFontWoff, SupportedMediaTypeFontWoff2, SupportedMediaTypeFontTtf, SupportedMediaTypeFontOtf:
+	case SupportedMediaTypeTextPlain, SupportedMediaTypeTextMarkdown, SupportedMediaTypeTextHtml, SupportedMediaTypeTextCss, SupportedMediaTypeTextCsv, SupportedMediaTypeTextXml, SupportedMediaTypeApplicationJson, SupportedMediaTypeApplicationXml, SupportedMediaTypeApplicationYaml, SupportedMediaTypeApplicationXYaml, SupportedMediaTypeApplicationPdf, SupportedMediaTypeApplicationMsword, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentWordprocessingmlDocument, SupportedMediaTypeApplicationVndMsExcel, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentSpreadsheetmlSheet, SupportedMediaTypeApplicationVndMsPowerpoint, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentPresentationmlPresentation, SupportedMediaTypeApplicationZip, SupportedMediaTypeApplicationGzip, SupportedMediaTypeApplicationXTar, SupportedMediaTypeApplicationX7zCompressed, SupportedMediaTypeApplicationOctetStream, SupportedMediaTypeApplicationWasm, SupportedMediaTypeImagePng, SupportedMediaTypeImageJpeg, SupportedMediaTypeImageGif, SupportedMediaTypeImageWebp, SupportedMediaTypeImageSvgPlusXml, SupportedMediaTypeImageBmp, SupportedMediaTypeImageTiff, SupportedMediaTypeImageXIcon, SupportedMediaTypeApplicationVndAppleDrawing, SupportedMediaTypeApplicationVndXynologAnchoredTextPlusJson, SupportedMediaTypeVideoMp4, SupportedMediaTypeVideoMpeg, SupportedMediaTypeVideoWebm, SupportedMediaTypeVideoOgg, SupportedMediaTypeVideoQuicktime, SupportedMediaTypeVideoXMsvideo, SupportedMediaTypeAudioMpeg, SupportedMediaTypeAudioWav, SupportedMediaTypeAudioOgg, SupportedMediaTypeAudioWebm, SupportedMediaTypeAudioAac, SupportedMediaTypeAudioFlac, SupportedMediaTypeAudioMp4, SupportedMediaTypeTextJavascript, SupportedMediaTypeApplicationJavascript, SupportedMediaTypeTextXTypescript, SupportedMediaTypeApplicationTypescript, SupportedMediaTypeTextXPython, SupportedMediaTypeTextXJava, SupportedMediaTypeTextXC, SupportedMediaTypeTextXCPlusPlus, SupportedMediaTypeTextXCsharp, SupportedMediaTypeTextXGo, SupportedMediaTypeTextXRust, SupportedMediaTypeTextXRuby, SupportedMediaTypeTextXPhp, SupportedMediaTypeTextXSwift, SupportedMediaTypeTextXKotlin, SupportedMediaTypeTextXShell, SupportedMediaTypeFontWoff, SupportedMediaTypeFontWoff2, SupportedMediaTypeFontTtf, SupportedMediaTypeFontOtf:
 		return true
 	}
 	return false
@@ -19141,6 +19734,7 @@ const (
 	UnscopedChannelNameJobStatusRequested               UnscopedChannelName = "job:status-requested"
 	UnscopedChannelNameJobListRequested                 UnscopedChannelName = "job:list-requested"
 	UnscopedChannelNameJobCreate                        UnscopedChannelName = "job:create"
+	UnscopedChannelNameJobAsk                           UnscopedChannelName = "job:ask"
 	UnscopedChannelNameJobClaim                         UnscopedChannelName = "job:claim"
 	UnscopedChannelNameJobStatusResult                  UnscopedChannelName = "job:status-result"
 	UnscopedChannelNameJobStatusFailed                  UnscopedChannelName = "job:status-failed"
@@ -19148,6 +19742,8 @@ const (
 	UnscopedChannelNameJobListFailed                    UnscopedChannelName = "job:list-failed"
 	UnscopedChannelNameJobCreated                       UnscopedChannelName = "job:created"
 	UnscopedChannelNameJobCreateFailed                  UnscopedChannelName = "job:create-failed"
+	UnscopedChannelNameJobAskOk                         UnscopedChannelName = "job:ask-ok"
+	UnscopedChannelNameJobAskFailed                     UnscopedChannelName = "job:ask-failed"
 	UnscopedChannelNameJobClaimed                       UnscopedChannelName = "job:claimed"
 	UnscopedChannelNameJobClaimFailed                   UnscopedChannelName = "job:claim-failed"
 	UnscopedChannelNameJobCancelOk                      UnscopedChannelName = "job:cancel-ok"
@@ -19173,9 +19769,6 @@ const (
 	UnscopedChannelNameWeaveRebuild                     UnscopedChannelName = "weave:rebuild"
 	UnscopedChannelNameWeaveRebuildOk                   UnscopedChannelName = "weave:rebuild-ok"
 	UnscopedChannelNameWeaveRebuildFailed               UnscopedChannelName = "weave:rebuild-failed"
-	UnscopedChannelNameSmeltRebuildAnchors              UnscopedChannelName = "smelt:rebuild-anchors"
-	UnscopedChannelNameSmeltRebuildAnchorsOk            UnscopedChannelName = "smelt:rebuild-anchors-ok"
-	UnscopedChannelNameSmeltRebuildAnchorsFailed        UnscopedChannelName = "smelt:rebuild-anchors-failed"
 	UnscopedChannelNameSettingsThemeChanged             UnscopedChannelName = "settings:theme-changed"
 	UnscopedChannelNameSettingsLineNumbersToggled       UnscopedChannelName = "settings:line-numbers-toggled"
 	UnscopedChannelNameSettingsLocaleChanged            UnscopedChannelName = "settings:locale-changed"
@@ -19188,7 +19781,7 @@ const (
 // Valid is whether e is one of UnscopedChannelName's values.
 func (e UnscopedChannelName) Valid() bool {
 	switch e {
-	case UnscopedChannelNameYieldCreated, UnscopedChannelNameYieldCloned, UnscopedChannelNameYieldUpdated, UnscopedChannelNameYieldMoved, UnscopedChannelNameYieldTurnAdded, UnscopedChannelNameYieldCreate, UnscopedChannelNameYieldClonePersist, UnscopedChannelNameYieldUpdate, UnscopedChannelNameYieldClone, UnscopedChannelNameYieldCloneTokenRequested, UnscopedChannelNameYieldCloneResourceRequested, UnscopedChannelNameYieldCloneCreate, UnscopedChannelNameYieldCreateOk, UnscopedChannelNameYieldCreateFailed, UnscopedChannelNameYieldClonePersistOk, UnscopedChannelNameYieldClonePersistFailed, UnscopedChannelNameYieldUpdateOk, UnscopedChannelNameYieldUpdateFailed, UnscopedChannelNameYieldCloneTokenGenerated, UnscopedChannelNameYieldCloneTokenFailed, UnscopedChannelNameYieldCloneResourceResult, UnscopedChannelNameYieldCloneResourceFailed, UnscopedChannelNameYieldCloneCreated, UnscopedChannelNameYieldCloneCreateFailed, UnscopedChannelNameYieldAddTurn, UnscopedChannelNameYieldAddTurnOk, UnscopedChannelNameYieldAddTurnFailed, UnscopedChannelNameMarkConversationNamed, UnscopedChannelNameMarkCreateRequest, UnscopedChannelNameMarkDelete, UnscopedChannelNameMarkUpdateBody, UnscopedChannelNameMarkArchive, UnscopedChannelNameMarkUnarchive, UnscopedChannelNameMarkUpdateEntityTypes, UnscopedChannelNameMarkCreateOk, UnscopedChannelNameMarkCreateFailed, UnscopedChannelNameMarkCommit, UnscopedChannelNameMarkCommitOk, UnscopedChannelNameMarkCommitFailed, UnscopedChannelNameMarkDeleteOk, UnscopedChannelNameMarkDeleteFailed, UnscopedChannelNameMarkArchiveOk, UnscopedChannelNameMarkArchiveFailed, UnscopedChannelNameMarkUnarchiveOk, UnscopedChannelNameMarkUnarchiveFailed, UnscopedChannelNameMarkUpdateEntityTypesOk, UnscopedChannelNameMarkUpdateEntityTypesFailed, UnscopedChannelNameMarkNameConversation, UnscopedChannelNameMarkNameConversationOk, UnscopedChannelNameMarkNameConversationFailed, UnscopedChannelNameMarkBodyUpdateFailed, UnscopedChannelNameMarkRequested, UnscopedChannelNameMarkSubmit, UnscopedChannelNameMarkDelegateTimeout, UnscopedChannelNameMarkCreateError, UnscopedChannelNameMarkDeleteError, UnscopedChannelNameBindBodyError, UnscopedChannelNameFrameEntityTypeAdded, UnscopedChannelNameFrameTagSchemaAdded, UnscopedChannelNameFrameAddEntityType, UnscopedChannelNameFrameAddTagSchema, UnscopedChannelNameFrameEntityTypeAddOk, UnscopedChannelNameFrameEntityTypeAddFailed, UnscopedChannelNameFrameTagSchemaAddOk, UnscopedChannelNameFrameTagSchemaAddFailed, UnscopedChannelNamePrincipalProfiled, UnscopedChannelNamePrincipalProfile, UnscopedChannelNameBindInitiate, UnscopedChannelNameBindUpdateBody, UnscopedChannelNameBindBodyUpdated, UnscopedChannelNameBindBodyUpdateFailed, UnscopedChannelNameMatchSearchRequested, UnscopedChannelNameMatchSearchResults, UnscopedChannelNameMatchSearchFailed, UnscopedChannelNameMatchResourcesRequested, UnscopedChannelNameMatchResourcesResult, UnscopedChannelNameMatchResourcesFailed, UnscopedChannelNameMatchLimitsRequested, UnscopedChannelNameMatchLimitsResult, UnscopedChannelNameMatchLimitsFailed, UnscopedChannelNameGatherRequested, UnscopedChannelNameGatherComplete, UnscopedChannelNameGatherFailed, UnscopedChannelNameGatherResourceRequested, UnscopedChannelNameGatherResourceComplete, UnscopedChannelNameGatherResourceFailed, UnscopedChannelNameGatherSummaryRequested, UnscopedChannelNameGatherSummaryResult, UnscopedChannelNameGatherSummaryFailed, UnscopedChannelNameGatherReferencedByRequested, UnscopedChannelNameGatherReferencedByResult, UnscopedChannelNameGatherReferencedByFailed, UnscopedChannelNameGatherLimitsRequested, UnscopedChannelNameGatherLimitsResult, UnscopedChannelNameGatherLimitsFailed, UnscopedChannelNameBrowseResourceRequested, UnscopedChannelNameBrowseResourceResult, UnscopedChannelNameBrowseResourceFailed, UnscopedChannelNameBrowseResourcesRequested, UnscopedChannelNameBrowseResourcesResult, UnscopedChannelNameBrowseResourcesFailed, UnscopedChannelNameBrowseAnnotationRequested, UnscopedChannelNameBrowseAnnotationResult, UnscopedChannelNameBrowseAnnotationFailed, UnscopedChannelNameBrowseEventsRequested, UnscopedChannelNameBrowseEventsResult, UnscopedChannelNameBrowseEventsFailed, UnscopedChannelNameBrowseAnnotationHistoryRequested, UnscopedChannelNameBrowseAnnotationHistoryResult, UnscopedChannelNameBrowseAnnotationHistoryFailed, UnscopedChannelNameBrowseEntityTypesRequested, UnscopedChannelNameBrowseEntityTypesResult, UnscopedChannelNameBrowseEntityTypesFailed, UnscopedChannelNameBrowseTagSchemasRequested, UnscopedChannelNameBrowseTagSchemasResult, UnscopedChannelNameBrowseTagSchemasFailed, UnscopedChannelNameBrowseEnginesRequested, UnscopedChannelNameBrowseEnginesResult, UnscopedChannelNameBrowseEnginesFailed, UnscopedChannelNameBrowseProfilesRequested, UnscopedChannelNameBrowseProfilesResult, UnscopedChannelNameBrowseProfilesFailed, UnscopedChannelNameBrowseKbRequested, UnscopedChannelNameBrowseKbResult, UnscopedChannelNameBrowseKbFailed, UnscopedChannelNameBrowseDirectoryRequested, UnscopedChannelNameBrowseDirectoryResult, UnscopedChannelNameBrowseDirectoryFailed, UnscopedChannelNameBrowseConversationsRequested, UnscopedChannelNameBrowseConversationsResult, UnscopedChannelNameBrowseConversationsFailed, UnscopedChannelNameBrowseClick, UnscopedChannelNameBrowseResourceOpen, UnscopedChannelNameBrowseResourceViewed, UnscopedChannelNameBrowseEntityTypeClicked, UnscopedChannelNamePanelToggle, UnscopedChannelNamePanelOpen, UnscopedChannelNamePanelClose, UnscopedChannelNameShellSidebarToggle, UnscopedChannelNameTabsClose, UnscopedChannelNameTabsReorder, UnscopedChannelNameNavLinkClicked, UnscopedChannelNameNavPush, UnscopedChannelNameNavExternal, UnscopedChannelNameBeckonHover, UnscopedChannelNameBeckonFocus, UnscopedChannelNameBeckonSparkle, UnscopedChannelNameJobStart, UnscopedChannelNameJobAssign, UnscopedChannelNameJobReportProgress, UnscopedChannelNameJobComplete, UnscopedChannelNameJobFail, UnscopedChannelNameJobCheckpoint, UnscopedChannelNameJobQueued, UnscopedChannelNameJobCancelRequested, UnscopedChannelNameJobCancel, UnscopedChannelNameJobConclude, UnscopedChannelNameJobAnnounce, UnscopedChannelNameJobLimitsRequested, UnscopedChannelNameJobLimitsResult, UnscopedChannelNameJobLimitsFailed, UnscopedChannelNameJobStatusRequested, UnscopedChannelNameJobListRequested, UnscopedChannelNameJobCreate, UnscopedChannelNameJobClaim, UnscopedChannelNameJobStatusResult, UnscopedChannelNameJobStatusFailed, UnscopedChannelNameJobListResult, UnscopedChannelNameJobListFailed, UnscopedChannelNameJobCreated, UnscopedChannelNameJobCreateFailed, UnscopedChannelNameJobClaimed, UnscopedChannelNameJobClaimFailed, UnscopedChannelNameJobCancelOk, UnscopedChannelNameJobCancelFailed, UnscopedChannelNameConversationRunStarted, UnscopedChannelNameConversationToolsCalled, UnscopedChannelNameConversationToolReturned, UnscopedChannelNameConversationRunEnded, UnscopedChannelNameConversationStartRun, UnscopedChannelNameConversationStartRunOk, UnscopedChannelNameConversationStartRunFailed, UnscopedChannelNameConversationCallTools, UnscopedChannelNameConversationCallToolsOk, UnscopedChannelNameConversationCallToolsFailed, UnscopedChannelNameConversationReturnTool, UnscopedChannelNameConversationReturnToolOk, UnscopedChannelNameConversationReturnToolFailed, UnscopedChannelNameConversationEndRun, UnscopedChannelNameConversationEndRunOk, UnscopedChannelNameConversationEndRunFailed, UnscopedChannelNameWeaveApplied, UnscopedChannelNameSmeltSettled, UnscopedChannelNameWeaveRebuild, UnscopedChannelNameWeaveRebuildOk, UnscopedChannelNameWeaveRebuildFailed, UnscopedChannelNameSmeltRebuildAnchors, UnscopedChannelNameSmeltRebuildAnchorsOk, UnscopedChannelNameSmeltRebuildAnchorsFailed, UnscopedChannelNameSettingsThemeChanged, UnscopedChannelNameSettingsLineNumbersToggled, UnscopedChannelNameSettingsLocaleChanged, UnscopedChannelNameSettingsHoverDelayChanged, UnscopedChannelNameBusResumeGap, UnscopedChannelNameSessionJoined, UnscopedChannelNameSessionLeft:
+	case UnscopedChannelNameYieldCreated, UnscopedChannelNameYieldCloned, UnscopedChannelNameYieldUpdated, UnscopedChannelNameYieldMoved, UnscopedChannelNameYieldTurnAdded, UnscopedChannelNameYieldCreate, UnscopedChannelNameYieldClonePersist, UnscopedChannelNameYieldUpdate, UnscopedChannelNameYieldClone, UnscopedChannelNameYieldCloneTokenRequested, UnscopedChannelNameYieldCloneResourceRequested, UnscopedChannelNameYieldCloneCreate, UnscopedChannelNameYieldCreateOk, UnscopedChannelNameYieldCreateFailed, UnscopedChannelNameYieldClonePersistOk, UnscopedChannelNameYieldClonePersistFailed, UnscopedChannelNameYieldUpdateOk, UnscopedChannelNameYieldUpdateFailed, UnscopedChannelNameYieldCloneTokenGenerated, UnscopedChannelNameYieldCloneTokenFailed, UnscopedChannelNameYieldCloneResourceResult, UnscopedChannelNameYieldCloneResourceFailed, UnscopedChannelNameYieldCloneCreated, UnscopedChannelNameYieldCloneCreateFailed, UnscopedChannelNameYieldAddTurn, UnscopedChannelNameYieldAddTurnOk, UnscopedChannelNameYieldAddTurnFailed, UnscopedChannelNameMarkConversationNamed, UnscopedChannelNameMarkCreateRequest, UnscopedChannelNameMarkDelete, UnscopedChannelNameMarkUpdateBody, UnscopedChannelNameMarkArchive, UnscopedChannelNameMarkUnarchive, UnscopedChannelNameMarkUpdateEntityTypes, UnscopedChannelNameMarkCreateOk, UnscopedChannelNameMarkCreateFailed, UnscopedChannelNameMarkCommit, UnscopedChannelNameMarkCommitOk, UnscopedChannelNameMarkCommitFailed, UnscopedChannelNameMarkDeleteOk, UnscopedChannelNameMarkDeleteFailed, UnscopedChannelNameMarkArchiveOk, UnscopedChannelNameMarkArchiveFailed, UnscopedChannelNameMarkUnarchiveOk, UnscopedChannelNameMarkUnarchiveFailed, UnscopedChannelNameMarkUpdateEntityTypesOk, UnscopedChannelNameMarkUpdateEntityTypesFailed, UnscopedChannelNameMarkNameConversation, UnscopedChannelNameMarkNameConversationOk, UnscopedChannelNameMarkNameConversationFailed, UnscopedChannelNameMarkBodyUpdateFailed, UnscopedChannelNameMarkRequested, UnscopedChannelNameMarkSubmit, UnscopedChannelNameMarkDelegateTimeout, UnscopedChannelNameMarkCreateError, UnscopedChannelNameMarkDeleteError, UnscopedChannelNameBindBodyError, UnscopedChannelNameFrameEntityTypeAdded, UnscopedChannelNameFrameTagSchemaAdded, UnscopedChannelNameFrameAddEntityType, UnscopedChannelNameFrameAddTagSchema, UnscopedChannelNameFrameEntityTypeAddOk, UnscopedChannelNameFrameEntityTypeAddFailed, UnscopedChannelNameFrameTagSchemaAddOk, UnscopedChannelNameFrameTagSchemaAddFailed, UnscopedChannelNamePrincipalProfiled, UnscopedChannelNamePrincipalProfile, UnscopedChannelNameBindInitiate, UnscopedChannelNameBindUpdateBody, UnscopedChannelNameBindBodyUpdated, UnscopedChannelNameBindBodyUpdateFailed, UnscopedChannelNameMatchSearchRequested, UnscopedChannelNameMatchSearchResults, UnscopedChannelNameMatchSearchFailed, UnscopedChannelNameMatchResourcesRequested, UnscopedChannelNameMatchResourcesResult, UnscopedChannelNameMatchResourcesFailed, UnscopedChannelNameMatchLimitsRequested, UnscopedChannelNameMatchLimitsResult, UnscopedChannelNameMatchLimitsFailed, UnscopedChannelNameGatherRequested, UnscopedChannelNameGatherComplete, UnscopedChannelNameGatherFailed, UnscopedChannelNameGatherResourceRequested, UnscopedChannelNameGatherResourceComplete, UnscopedChannelNameGatherResourceFailed, UnscopedChannelNameGatherSummaryRequested, UnscopedChannelNameGatherSummaryResult, UnscopedChannelNameGatherSummaryFailed, UnscopedChannelNameGatherReferencedByRequested, UnscopedChannelNameGatherReferencedByResult, UnscopedChannelNameGatherReferencedByFailed, UnscopedChannelNameGatherLimitsRequested, UnscopedChannelNameGatherLimitsResult, UnscopedChannelNameGatherLimitsFailed, UnscopedChannelNameBrowseResourceRequested, UnscopedChannelNameBrowseResourceResult, UnscopedChannelNameBrowseResourceFailed, UnscopedChannelNameBrowseResourcesRequested, UnscopedChannelNameBrowseResourcesResult, UnscopedChannelNameBrowseResourcesFailed, UnscopedChannelNameBrowseAnnotationRequested, UnscopedChannelNameBrowseAnnotationResult, UnscopedChannelNameBrowseAnnotationFailed, UnscopedChannelNameBrowseEventsRequested, UnscopedChannelNameBrowseEventsResult, UnscopedChannelNameBrowseEventsFailed, UnscopedChannelNameBrowseAnnotationHistoryRequested, UnscopedChannelNameBrowseAnnotationHistoryResult, UnscopedChannelNameBrowseAnnotationHistoryFailed, UnscopedChannelNameBrowseEntityTypesRequested, UnscopedChannelNameBrowseEntityTypesResult, UnscopedChannelNameBrowseEntityTypesFailed, UnscopedChannelNameBrowseTagSchemasRequested, UnscopedChannelNameBrowseTagSchemasResult, UnscopedChannelNameBrowseTagSchemasFailed, UnscopedChannelNameBrowseEnginesRequested, UnscopedChannelNameBrowseEnginesResult, UnscopedChannelNameBrowseEnginesFailed, UnscopedChannelNameBrowseProfilesRequested, UnscopedChannelNameBrowseProfilesResult, UnscopedChannelNameBrowseProfilesFailed, UnscopedChannelNameBrowseKbRequested, UnscopedChannelNameBrowseKbResult, UnscopedChannelNameBrowseKbFailed, UnscopedChannelNameBrowseDirectoryRequested, UnscopedChannelNameBrowseDirectoryResult, UnscopedChannelNameBrowseDirectoryFailed, UnscopedChannelNameBrowseConversationsRequested, UnscopedChannelNameBrowseConversationsResult, UnscopedChannelNameBrowseConversationsFailed, UnscopedChannelNameBrowseClick, UnscopedChannelNameBrowseResourceOpen, UnscopedChannelNameBrowseResourceViewed, UnscopedChannelNameBrowseEntityTypeClicked, UnscopedChannelNamePanelToggle, UnscopedChannelNamePanelOpen, UnscopedChannelNamePanelClose, UnscopedChannelNameShellSidebarToggle, UnscopedChannelNameTabsClose, UnscopedChannelNameTabsReorder, UnscopedChannelNameNavLinkClicked, UnscopedChannelNameNavPush, UnscopedChannelNameNavExternal, UnscopedChannelNameBeckonHover, UnscopedChannelNameBeckonFocus, UnscopedChannelNameBeckonSparkle, UnscopedChannelNameJobStart, UnscopedChannelNameJobAssign, UnscopedChannelNameJobReportProgress, UnscopedChannelNameJobComplete, UnscopedChannelNameJobFail, UnscopedChannelNameJobCheckpoint, UnscopedChannelNameJobQueued, UnscopedChannelNameJobCancelRequested, UnscopedChannelNameJobCancel, UnscopedChannelNameJobConclude, UnscopedChannelNameJobAnnounce, UnscopedChannelNameJobLimitsRequested, UnscopedChannelNameJobLimitsResult, UnscopedChannelNameJobLimitsFailed, UnscopedChannelNameJobStatusRequested, UnscopedChannelNameJobListRequested, UnscopedChannelNameJobCreate, UnscopedChannelNameJobAsk, UnscopedChannelNameJobClaim, UnscopedChannelNameJobStatusResult, UnscopedChannelNameJobStatusFailed, UnscopedChannelNameJobListResult, UnscopedChannelNameJobListFailed, UnscopedChannelNameJobCreated, UnscopedChannelNameJobCreateFailed, UnscopedChannelNameJobAskOk, UnscopedChannelNameJobAskFailed, UnscopedChannelNameJobClaimed, UnscopedChannelNameJobClaimFailed, UnscopedChannelNameJobCancelOk, UnscopedChannelNameJobCancelFailed, UnscopedChannelNameConversationRunStarted, UnscopedChannelNameConversationToolsCalled, UnscopedChannelNameConversationToolReturned, UnscopedChannelNameConversationRunEnded, UnscopedChannelNameConversationStartRun, UnscopedChannelNameConversationStartRunOk, UnscopedChannelNameConversationStartRunFailed, UnscopedChannelNameConversationCallTools, UnscopedChannelNameConversationCallToolsOk, UnscopedChannelNameConversationCallToolsFailed, UnscopedChannelNameConversationReturnTool, UnscopedChannelNameConversationReturnToolOk, UnscopedChannelNameConversationReturnToolFailed, UnscopedChannelNameConversationEndRun, UnscopedChannelNameConversationEndRunOk, UnscopedChannelNameConversationEndRunFailed, UnscopedChannelNameWeaveApplied, UnscopedChannelNameSmeltSettled, UnscopedChannelNameWeaveRebuild, UnscopedChannelNameWeaveRebuildOk, UnscopedChannelNameWeaveRebuildFailed, UnscopedChannelNameSettingsThemeChanged, UnscopedChannelNameSettingsLineNumbersToggled, UnscopedChannelNameSettingsLocaleChanged, UnscopedChannelNameSettingsHoverDelayChanged, UnscopedChannelNameBusResumeGap, UnscopedChannelNameSessionJoined, UnscopedChannelNameSessionLeft:
 		return true
 	}
 	return false
@@ -19742,33 +20335,37 @@ func (v WorkerConfig) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// WorkerEngineConfig One engine a worker runs: which it is, the jobs the
-// worker claims to do with it, and where its provider is reached.
+// WorkerEngineConfig One engine a worker runs: a model, or the programs that
+// read files for their text. The two share no member: an entry that states
+// `reads` is one that reads files, and any other has a model.
 type WorkerEngineConfig struct {
-	Engine Engine `json:"engine"`
-	// Jobs The jobs the worker claims to do with this engine, as a claim names
-	// them (`job:claim`'s `accepts`): it claims with these filters and no other.
-	Jobs []JobFilter `json:"jobs"`
-	// BaseUrl The address the provider's API is reached at.
-	BaseUrl string `json:"baseUrl"`
-	// ApiKeyEnv The environment variable holding the provider's API key, for a
-	// provider that takes one (definitions/tables/inference/provider_keys.ml):
-	// required for one that always does.
-	ApiKeyEnv *string `json:"apiKeyEnv,omitempty"`
+	union[WorkerEngineConfigMember]
 }
 
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v WorkerEngineConfig) MarshalJSON() ([]byte, error) {
-	type written WorkerEngineConfig
-	v.Jobs = listOf(v.Jobs)
-	return json.Marshal(written(v))
+// WorkerEngineConfigMember is a member of WorkerEngineConfig:
+// WorkerModelEngineConfig, WorkerReaderEngineConfig.
+type WorkerEngineConfigMember interface {
+	memberOfWorkerEngineConfig()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u WorkerEngineConfig) Member() (any, error) {
+	return u.member("WorkerEngineConfig", workerEngineConfigMembers)
+}
+
+// workerEngineConfigMembers is what each member of WorkerEngineConfig admits,
+// and how a value of it is read.
+var workerEngineConfigMembers = []unionMember{
+	{"WorkerModelEngineConfig", readAs[WorkerModelEngineConfig], []signature{{kind: objectKind, required: []string{"engine", "jobs", "baseUrl"}, allowed: []string{"engine", "jobs", "baseUrl", "apiKeyEnv"}}}},
+	{"WorkerReaderEngineConfig", readAs[WorkerReaderEngineConfig], []signature{{kind: objectKind, required: []string{"reads"}, allowed: []string{"reads"}}}},
 }
 
 // WorkerEngineHealth One engine at one knowledge base: which it is, the jobs
 // it claims, and what its claims can say of themselves (WORKER-CONTRACT V1).
 type WorkerEngineHealth struct {
-	Engine Engine `json:"engine"`
+	// Engine The provider and model. Absent for one that reads files for their
+	// text, which has none.
+	Engine *Engine `json:"engine,omitempty"`
 	// Jobs The jobs it claims, as its claims state them.
 	Jobs []JobFilter `json:"jobs"`
 	// LastQueuedEventAt When a `job:queued` last reached it, or null.
@@ -19960,7 +20557,7 @@ type WorkerMessages struct {
 	// definitions/tables/service_environment/boot_refusals.ml's `line`.
 	Boot []WorkerMessagesBootItem `json:"boot"`
 	// Job How an error names the job, by its type, as `{job}`: `{motivation}` is
-	// a mark job's motivation.
+	// a mark job's motivation, and `{yields}` what a yield job yields.
 	Job WorkerMessagesJob `json:"job"`
 	// Errors Each error a job is failed with that is the worker's own: the
 	// `error` of its `job:fail`.
@@ -20083,7 +20680,8 @@ type WorkerMessagesFactoryItem struct {
 }
 
 // WorkerMessagesJob How an error names the job, by its type, as `{job}`:
-// `{motivation}` is a mark job's motivation.
+// `{motivation}` is a mark job's motivation, and `{yields}` what a yield job
+// yields.
 type WorkerMessagesJob struct {
 	Mark  string `json:"mark"`
 	Yield string `json:"yield"`
@@ -20117,6 +20715,34 @@ type WorkerMessagesWaitsItem struct {
 	// Said The wait, as the refusal stated it. A `{name}` in it is filled with
 	// what the row's `situation` names, and nothing else in it varies.
 	Said string `json:"said"`
+}
+
+// WorkerModelEngineConfig An engine a worker runs that has a model: which it
+// is, the jobs the worker claims to do with it, and where its provider is
+// reached.
+type WorkerModelEngineConfig struct {
+	Engine Engine `json:"engine"`
+	// Jobs The jobs the worker claims to do with this engine, as a claim names
+	// them (`job:claim`'s `accepts`): it claims with these filters and no other.
+	// None is for an anchored text, which the worker refuses at boot
+	// (definitions/tables/worker/messages.ml's `text-by-a-model`).
+	Jobs []JobFilter `json:"jobs"`
+	// BaseUrl The address the provider's API is reached at.
+	BaseUrl string `json:"baseUrl"`
+	// ApiKeyEnv The environment variable holding the provider's API key, for a
+	// provider that takes one (definitions/tables/inference/provider_keys.ml):
+	// required for one that always does.
+	ApiKeyEnv *string `json:"apiKeyEnv,omitempty"`
+}
+
+func (WorkerModelEngineConfig) memberOfWorkerEngineConfig() {}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v WorkerModelEngineConfig) MarshalJSON() ([]byte, error) {
+	type written WorkerModelEngineConfig
+	v.Jobs = listOf(v.Jobs)
+	return json.Marshal(written(v))
 }
 
 // WorkerPool The shared worker that does knowledge bases' jobs: its image,
@@ -20160,6 +20786,27 @@ type WorkerPoolSpec struct {
 type WorkerPoolSpecWorker struct {
 	Image     Image     `json:"image"`
 	Resources Resources `json:"resources"`
+}
+
+// WorkerReaderEngineConfig An engine a worker runs that reads files for their
+// text, with the programs its image carries. It has no model, and so no
+// provider, address or key (`contract/WORKER-SERVICE.md` § Giving a resource
+// its text).
+type WorkerReaderEngineConfig struct {
+	// Reads The types of file it reads. The worker claims, for each, the jobs
+	// that yield the anchored text of a file of that type, and with this engine
+	// no other job.
+	Reads []DerivedTextMediaType `json:"reads"`
+}
+
+func (WorkerReaderEngineConfig) memberOfWorkerEngineConfig() {}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v WorkerReaderEngineConfig) MarshalJSON() ([]byte, error) {
+	type written WorkerReaderEngineConfig
+	v.Reads = listOf(v.Reads)
+	return json.Marshal(written(v))
 }
 
 // WorkerVitals What a worker can say of itself at any moment
@@ -20442,9 +21089,11 @@ func (e YieldJobCompleteCommandJobType) Valid() bool {
 	return false
 }
 
-// YieldJobCreateCommand Create a `yield` job: make a resource from a gathered
-// context. It names no resource of its own: the job is about the resource its
-// context focuses on, which the Dispatcher reads from `params.context.focus`.
+// YieldJobCreateCommand Create a `yield` job, which makes what its `params`
+// say it `yields`. One that yields an anchored text names the resource whose
+// text it is, in `resourceId`. One that yields a resource names none: it is
+// about the resource its context focuses on, which the Dispatcher reads from
+// `params.context.focus`.
 type YieldJobCreateCommand struct {
 	// UserId The emitter's verified DID, injected by the gateway. Clients do not
 	// set this.
@@ -20453,7 +21102,10 @@ type YieldJobCreateCommand struct {
 	// Clients do not set this.
 	Roles   *[]string                    `json:"_roles,omitempty"`
 	JobType YieldJobCreateCommandJobType `json:"jobType"`
-	Params  GenerationJobParams          `json:"params"`
+	// ResourceId The resource whose anchored text is yielded. On a job that
+	// yields one, and on no other.
+	ResourceId *ResourceId    `json:"resourceId,omitempty"`
+	Params     YieldJobParams `json:"params"`
 }
 
 func (YieldJobCreateCommand) memberOfJobCreateCommand() {}
@@ -20475,10 +21127,10 @@ func (e YieldJobCreateCommandJobType) Valid() bool {
 	return false
 }
 
-// YieldJobDone What a `yield` job reports when it has made its resource. The
-// worker creates the resource first (the create round trip returns its id),
-// then emits job:complete carrying it, so resourceId is always present on the
-// wire.
+// YieldJobDone What a `yield` job that yields a resource reports when it has
+// made it. The worker creates the resource first (the create round trip
+// returns its id), then emits job:complete carrying it, so resourceId is
+// always present on the wire.
 type YieldJobDone struct {
 	// ResourceId ID of the generated resource, obtained by the worker from the
 	// create round-trip before job:complete is emitted
@@ -20504,9 +21156,11 @@ type YieldJobDone struct {
 func (YieldJobDone) memberOfJobResult()      {}
 func (YieldJobDone) memberOfYieldJobResult() {}
 
-// YieldJobFilter `yield` jobs.
+// YieldJobFilter `yield` jobs that yield one thing: a resource, or the
+// anchored text of a file of one media type.
 type YieldJobFilter struct {
 	JobType YieldJobFilterJobType `json:"jobType"`
+	Params  YieldJobFilterParams  `json:"params"`
 }
 
 func (YieldJobFilter) memberOfJobFilter()     {}
@@ -20528,16 +21182,54 @@ func (e YieldJobFilterJobType) Valid() bool {
 	return false
 }
 
+type YieldJobFilterParams struct {
+	Yields JobYield `json:"yields"`
+	// MediaType The type of file whose text is yielded. Stated where that is
+	// what is yielded, and nowhere else.
+	MediaType *DerivedTextMediaType `json:"mediaType,omitempty"`
+}
+
+// YieldJobParams The parameters of a `yield` job, told apart by what it
+// `yields`.
+type YieldJobParams struct {
+	union[YieldJobParamsMember]
+}
+
+// YieldJobParamsMember is a member of YieldJobParams: GenerationJobParams,
+// AnchoredTextJobParams.
+type YieldJobParamsMember interface {
+	memberOfYieldJobParams()
+}
+
+// Discriminator is the `yields` this value states.
+func (u YieldJobParams) Discriminator() (string, error) { return u.stated("yields") }
+
+// Member is the member this value is: the one whose schema admits it.
+func (u YieldJobParams) Member() (any, error) {
+	return u.member("YieldJobParams", yieldJobParamsMembers)
+}
+
+// yieldJobParamsMembers is what each member of YieldJobParams admits, and how
+// a value of it is read.
+var yieldJobParamsMembers = []unionMember{
+	{"GenerationJobParams", readAs[GenerationJobParams], []signature{{kind: objectKind, required: []string{"yields", "title", "storageUri", "context"}, fixed: []fixedValues{{"yields", []any{"resource"}}, {"outputMediaType", []any{"text/plain", "text/markdown", "text/html", "text/css", "text/csv", "text/xml", "application/json", "application/xml", "application/yaml", "application/x-yaml", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip", "application/gzip", "application/x-tar", "application/x-7z-compressed", "application/octet-stream", "application/wasm", "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/bmp", "image/tiff", "image/x-icon", "application/vnd.apple.drawing", "application/vnd.xynolog.anchored-text+json", "video/mp4", "video/mpeg", "video/webm", "video/ogg", "video/quicktime", "video/x-msvideo", "audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/aac", "audio/flac", "audio/mp4", "text/javascript", "application/javascript", "text/x-typescript", "application/typescript", "text/x-python", "text/x-java", "text/x-c", "text/x-c++", "text/x-csharp", "text/x-go", "text/x-rust", "text/x-ruby", "text/x-php", "text/x-swift", "text/x-kotlin", "text/x-shell", "font/woff", "font/woff2", "font/ttf", "font/otf"}}}}}},
+	{"AnchoredTextJobParams", readAs[AnchoredTextJobParams], []signature{{kind: objectKind, required: []string{"yields", "mediaType"}, allowed: []string{"yields", "mediaType", "replaces"}, fixed: []fixedValues{{"yields", []any{"anchored-text"}}, {"mediaType", []any{"application/pdf"}}}}}},
+}
+
+func (YieldJobParams) memberOfConformanceHeldJobDescription() {}
+
 // YieldJobQueuedEvent What wakes workers for a pending `yield` job: what it
-// is asked to make, without its `context`.
+// is asked to make, without the `context` it is made from.
 type YieldJobQueuedEvent struct {
 	JobId   JobId                      `json:"jobId"`
 	JobType YieldJobQueuedEventJobType `json:"jobType"`
 	// ResourceId The resource the job is about.
 	ResourceId ResourceId `json:"resourceId"`
-	// UserId The DID of the principal whose `job:create` created the job.
-	UserId UserId               `json:"userId"`
-	Params GenerationJobRequest `json:"params"`
+	// UserId The DID of whoever the job is for: the principal whose `job:create`
+	// created it, or, where a `rule` asked for it, whom that rule says it is
+	// for.
+	UserId UserId          `json:"userId"`
+	Params YieldJobRequest `json:"params"`
 }
 
 func (YieldJobQueuedEvent) memberOfJobQueuedEvent() {}
@@ -20559,15 +21251,44 @@ func (e YieldJobQueuedEventJobType) Valid() bool {
 	return false
 }
 
+// YieldJobRequest What `job:queued` carries of a `yield` job's parameters,
+// told apart by what it `yields`: all of them but the `context` a resource is
+// made from.
+type YieldJobRequest struct {
+	union[YieldJobRequestMember]
+}
+
+// YieldJobRequestMember is a member of YieldJobRequest: GenerationJobRequest,
+// AnchoredTextJobParams.
+type YieldJobRequestMember interface {
+	memberOfYieldJobRequest()
+}
+
+// Discriminator is the `yields` this value states.
+func (u YieldJobRequest) Discriminator() (string, error) { return u.stated("yields") }
+
+// Member is the member this value is: the one whose schema admits it.
+func (u YieldJobRequest) Member() (any, error) {
+	return u.member("YieldJobRequest", yieldJobRequestMembers)
+}
+
+// yieldJobRequestMembers is what each member of YieldJobRequest admits, and
+// how a value of it is read.
+var yieldJobRequestMembers = []unionMember{
+	{"GenerationJobRequest", readAs[GenerationJobRequest], []signature{{kind: objectKind, required: []string{"yields", "title", "storageUri"}, fixed: []fixedValues{{"yields", []any{"resource"}}, {"outputMediaType", []any{"text/plain", "text/markdown", "text/html", "text/css", "text/csv", "text/xml", "application/json", "application/xml", "application/yaml", "application/x-yaml", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip", "application/gzip", "application/x-tar", "application/x-7z-compressed", "application/octet-stream", "application/wasm", "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/bmp", "image/tiff", "image/x-icon", "application/vnd.apple.drawing", "application/vnd.xynolog.anchored-text+json", "video/mp4", "video/mpeg", "video/webm", "video/ogg", "video/quicktime", "video/x-msvideo", "audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/aac", "audio/flac", "audio/mp4", "text/javascript", "application/javascript", "text/x-typescript", "application/typescript", "text/x-python", "text/x-java", "text/x-c", "text/x-c++", "text/x-csharp", "text/x-go", "text/x-rust", "text/x-ruby", "text/x-php", "text/x-swift", "text/x-kotlin", "text/x-shell", "font/woff", "font/woff2", "font/ttf", "font/otf"}}}}}},
+	{"AnchoredTextJobParams", readAs[AnchoredTextJobParams], []signature{{kind: objectKind, required: []string{"yields", "mediaType"}, allowed: []string{"yields", "mediaType", "replaces"}, fixed: []fixedValues{{"yields", []any{"anchored-text"}}, {"mediaType", []any{"application/pdf"}}}}}},
+}
+
 // YieldJobResult What a `yield` job reports when it concludes without
-// failing: the resource it made, or a decline. Neither names its kind: a
-// decline is the one with `declined`.
+// failing: the resource it made, what became of the anchored text it was to
+// add, or a decline. None names its kind: each is told by what it alone
+// carries, a decline by `declined`.
 type YieldJobResult struct {
 	union[YieldJobResultMember]
 }
 
 // YieldJobResultMember is a member of YieldJobResult: YieldJobDone,
-// JobDeclined.
+// AnchoredTextJobDone, JobDeclined.
 type YieldJobResultMember interface {
 	memberOfYieldJobResult()
 }
@@ -20581,7 +21302,8 @@ func (u YieldJobResult) Member() (any, error) {
 // a value of it is read.
 var yieldJobResultMembers = []unionMember{
 	{"YieldJobDone", readAs[YieldJobDone], []signature{{kind: objectKind, required: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}, allowed: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}}}},
-	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
+	{"AnchoredTextJobDone", readAs[AnchoredTextJobDone], []signature{{kind: objectKind, required: []string{"anchoredText"}, allowed: []string{"anchoredText", "contentChecksum"}, fixed: []fixedValues{{"anchoredText", []any{"added", "other-media-type", "already-there", "content-unrecorded"}}}}}},
+	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
 }
 
 // YieldUpdateCommand Bus command to record new bytes of a resource's display.

@@ -21,7 +21,7 @@ public data class KnowledgeIndexSpec(
     public val embedding: KnowledgeIndexSpecEmbedding,
     /** The Librarian: it answers gathers and searches from the indexes. */
     public val librarian: KnowledgeIndexSpecLibrarian,
-    /** The Smelter: it writes the vectors and the anchored text. */
+    /** The Smelter: it writes the vectors. */
     public val smelter: KnowledgeIndexSpecSmelter,
     /** The Weaver: it writes the graph. */
     public val weaver: KnowledgeIndexSpecWeaver,

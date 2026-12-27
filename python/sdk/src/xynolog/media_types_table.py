@@ -9,7 +9,7 @@ from typing import Final, Literal, final
 
 __all__ = ["MEDIA_TYPES", "MediaType", "TextSource"]
 
-type TextSource = Literal["decode", "pdf-text-layer", "none"]
+type TextSource = Literal["decode", "derived", "none"]
 """Where a type's text comes from: decoded from its own bytes, derived by reading them, or nowhere."""
 
 
@@ -28,7 +28,7 @@ class MediaType:
     """The generation worker can produce it."""
 
 
-# The registry, in its own order: 65 media types.
+# The registry, in its own order: 66 media types.
 MEDIA_TYPES: Final[tuple[MediaType, ...]] = (
     MediaType(media_type="text/markdown", extension=".md", text_source="decode", authorable=True, generatable=True),
     MediaType(media_type="text/plain", extension=".txt", text_source="decode", authorable=True, generatable=True),
@@ -36,7 +36,7 @@ MEDIA_TYPES: Final[tuple[MediaType, ...]] = (
     MediaType(media_type="application/json", extension=".json", text_source="decode", authorable=False, generatable=False),
     MediaType(media_type="image/png", extension=".png", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="image/jpeg", extension=".jpg", text_source="none", authorable=False, generatable=False),
-    MediaType(media_type="application/pdf", extension=".pdf", text_source="pdf-text-layer", authorable=False, generatable=True),
+    MediaType(media_type="application/pdf", extension=".pdf", text_source="derived", authorable=False, generatable=True),
     MediaType(media_type="text/css", extension=".css", text_source="decode", authorable=False, generatable=False),
     MediaType(media_type="text/csv", extension=".csv", text_source="decode", authorable=False, generatable=False),
     MediaType(media_type="text/xml", extension=".xml", text_source="decode", authorable=False, generatable=False),
@@ -96,6 +96,9 @@ MEDIA_TYPES: Final[tuple[MediaType, ...]] = (
     MediaType(media_type="image/tiff", extension=".tiff", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="image/x-icon", extension=".ico", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="application/vnd.apple.drawing", extension=".drawing", text_source="none", authorable=False, generatable=False),
+    MediaType(
+        media_type="application/vnd.xynolog.anchored-text+json", extension=".json", text_source="none", authorable=False, generatable=False
+    ),
     MediaType(media_type="video/mp4", extension=".mp4", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="video/mpeg", extension=".mpeg", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="video/webm", extension=".webm", text_source="none", authorable=False, generatable=False),

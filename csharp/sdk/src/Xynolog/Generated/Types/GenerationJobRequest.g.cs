@@ -7,6 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record GenerationJobRequest
 {
+    [global::Xynolog.Serialization.Wire("yields")] public global::Xynolog.Types.GenerationJobRequestYields Yields => global::Xynolog.Types.GenerationJobRequestYields.Resource;
     [global::Xynolog.Serialization.Wire("title")] public required string Title { get; init; }
     [global::Xynolog.Serialization.Wire("storageUri")] public required string StorageUri { get; init; }
     [global::Xynolog.Serialization.Wire("prompt")] public string? Prompt { get; init; }

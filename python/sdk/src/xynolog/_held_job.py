@@ -54,7 +54,8 @@ class HeldJobRecordMembers:
 
     @property
     def max_retries(self) -> int:
-        """How many transient failures the queue retries: 0 for generation, whose re-run produces
-        different content; 1 for every other type.
+        """How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml
+        states for each kind of job: 0 for one that yields a resource, whose re-run makes
+        another; 1 for every other.
         """
         return self.record.max_retries

@@ -8,5 +8,5 @@ namespace Xynolog.Types;
 public sealed record ArchivistEnginesJobs
 {
     [global::Xynolog.Serialization.Wire("mark")] public global::Xynolog.Types.ArchivistEnginesJobsMark? Mark { get; init; }
-    [global::Xynolog.Serialization.Wire("yield")] public global::Xynolog.Types.Engine? Yield { get; init; }
+    [global::Xynolog.Serialization.Wire("yield")] public global::Xynolog.Types.ArchivistEnginesJobsYield? Yield { get; init; }
 }

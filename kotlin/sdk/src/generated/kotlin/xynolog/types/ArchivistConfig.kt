@@ -18,8 +18,6 @@ public data class ArchivistConfig(
     public val root: String,
     /** The state volume, this knowledge base's alone: the Archivist keeps the knowledge base's views and projections in it, at its top. */
     public val stateHome: String,
-    /** The anchored-text store, which only the Archivist mounts: the Smelter stores each entry in it over HTTP, and the Archivist serves it. */
-    public val anchoredTextDir: String,
     public val engines: ArchivistEngines,
     /** The port the Archivist's HTTP surface answers on, `/health` included. */
     public val port: Long,
@@ -36,7 +34,6 @@ public data class ArchivistConfig(
         private val identity: ServiceIdentity,
         private val root: String,
         private val stateHome: String,
-        private val anchoredTextDir: String,
         private val engines: ArchivistEngines,
         private val port: Long,
         private val skipRebuild: Boolean,
@@ -44,12 +41,12 @@ public data class ArchivistConfig(
         private val logLevel: LogLevel,
         private val logFormat: LogFormat,
     ) {
-        public fun build(): ArchivistConfig = ArchivistConfig(gatewayUrl = gatewayUrl, identity = identity, root = root, stateHome = stateHome, anchoredTextDir = anchoredTextDir, engines = engines, port = port, skipRebuild = skipRebuild, staging = staging, logLevel = logLevel, logFormat = logFormat)
+        public fun build(): ArchivistConfig = ArchivistConfig(gatewayUrl = gatewayUrl, identity = identity, root = root, stateHome = stateHome, engines = engines, port = port, skipRebuild = skipRebuild, staging = staging, logLevel = logLevel, logFormat = logFormat)
     }
 
     public companion object {
         /** A builder of a `ArchivistConfig` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(gatewayUrl: String, identity: ServiceIdentity, root: String, stateHome: String, anchoredTextDir: String, engines: ArchivistEngines, port: Long, skipRebuild: Boolean, staging: ArchivistConfigStaging, logLevel: LogLevel, logFormat: LogFormat): Builder = Builder(gatewayUrl, identity, root, stateHome, anchoredTextDir, engines, port, skipRebuild, staging, logLevel, logFormat)
+        public fun builder(gatewayUrl: String, identity: ServiceIdentity, root: String, stateHome: String, engines: ArchivistEngines, port: Long, skipRebuild: Boolean, staging: ArchivistConfigStaging, logLevel: LogLevel, logFormat: LogFormat): Builder = Builder(gatewayUrl, identity, root, stateHome, engines, port, skipRebuild, staging, logLevel, logFormat)
     }
 }

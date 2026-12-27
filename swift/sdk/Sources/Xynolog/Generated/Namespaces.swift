@@ -191,6 +191,9 @@ public protocol YieldNamespaceProtocol: Sendable {
   func representation(resourceId: ResourceId, data: PutRepresentationRequest) throws -> Upload<
     AddRepresentationResponse
   >
+  func anchoredText(resourceId: ResourceId, data: PutAnchoredTextRequest) throws -> Upload<
+    AddRepresentationResponse
+  >
   func message(conversationId: ConversationId, turnId: TurnId, data: PutMessageRequest) throws
     -> Upload<CreateResourceResponse>
   func turn(
@@ -201,6 +204,8 @@ public protocol YieldNamespaceProtocol: Sendable {
   func delegate(_ params: GenerationJobParams, stallDeadlineMs: Int?) throws -> Delegation<
     YieldJobCompleteCommand
   >
+  func delegateAnchoredText(resourceId: ResourceId, params: AnchoredTextJobParams) throws
+    -> Delegation<YieldJobCompleteCommand>
   func cloneToken(_ resourceId: ResourceId) async throws -> CloneResourceWithTokenResponse
   func fromToken(_ token: String) async throws -> ResourceDescriptor
   func createFromToken(_ options: CreateFromTokenOptions) async throws -> CreateResourceResponse

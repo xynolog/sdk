@@ -51,9 +51,6 @@ internal val GET_RESOURCE_JSON_LD = GatewayRoute(method = "GET", path = "/resour
 /** `getResourceAnnotations`. */
 internal val GET_RESOURCE_ANNOTATIONS = GatewayRoute(method = "GET", path = "/resources/{id}/annotations", keyed = false)
 
-/** `getResourceAnchoredText`. */
-internal val GET_RESOURCE_ANCHORED_TEXT = GatewayRoute(method = "GET", path = "/resources/{id}/anchored-text", keyed = false)
-
 /** `getResourceRepresentationWithMediaToken`. */
 internal val GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN = GatewayRoute(method = "GET", path = "/api/resources/{id}", keyed = false)
 
@@ -88,7 +85,6 @@ internal const val UPLOAD_REPRESENTATION_SENDS = "multipart/form-data"
 internal const val UPLOAD_REPRESENTATION_ANSWERS = "application/json"
 internal const val GET_RESOURCE_JSON_LD_ANSWERS = "application/ld+json"
 internal const val GET_RESOURCE_ANNOTATIONS_ANSWERS = "application/json"
-internal const val GET_RESOURCE_ANCHORED_TEXT_ANSWERS = "application/json"
 internal const val GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_ANSWERS = "*/*"
 internal const val GET_CONVERSATION_ANSWERS = "application/json"
 internal const val UPLOAD_MESSAGE_SENDS = "multipart/form-data"
@@ -139,6 +135,18 @@ internal enum class RepresentationUploadField(val wire: String, val required: Bo
     Format("format", true),
     Rel("rel", true),
     StorageUri("storageUri", true),
+    Language("language", false),
+    Instrument("instrument", false),
+    File("file", true),
+}
+
+/** A member of a `AnchoredTextUpload`, in the schema's order. */
+internal enum class AnchoredTextUploadField(val wire: String, val required: Boolean) {
+    Format("format", true),
+    Rel("rel", true),
+    ContentChecksum("contentChecksum", true),
+    Replaces("replaces", false),
+    JobId("jobId", false),
     Language("language", false),
     Instrument("instrument", false),
     File("file", true),

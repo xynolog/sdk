@@ -1,6 +1,6 @@
 -- Generated from protocol/specs/src/service-environment/variables.json; do not edit.
 -- Regenerate: make generate (codegen/lib/service_environment/service_environment.ml)
-module Xynolog.ServiceEnvironment (jwtSecret, xynologOidcClientId, xynologOidcClientSecret, xynologOidcClientKey, otelExporterOtlpEndpoint, otelServiceName, otelSdkDisabled, otelConsoleExporter, otelMetricsExporter, otelMetricExportInterval, otelBspScheduleDelay, xynologBusLog, superviseEvents, superviseName) where
+module Xynolog.ServiceEnvironment (jwtSecret, xynologOidcClientId, xynologOidcClientSecret, xynologOidcClientKey, otelExporterOtlpEndpoint, otelServiceName, otelSdkDisabled, otelConsoleExporter, otelMetricsExporter, otelMetricExportInterval, otelBspScheduleDelay, xynologBusLog, superviseEvents, superviseName, path) where
 
 -- | The gateway's signing key ring: comma-separated keys of at least 32 characters, whitespace around each ignored. Media tokens are signed with the first key, and a media token signed with any key is accepted. Unset, or with a key shorter than 32 characters, the gateway refuses to start.
 jwtSecret :: String
@@ -57,3 +57,7 @@ superviseEvents = "SUPERVISE_EVENTS"
 -- | The name the supervisor records each life under, in SUPERVISE\_EVENTS.
 superviseName :: String
 superviseName = "SUPERVISE_NAME"
+
+-- | Where a worker whose document has an entry that reads files finds \`tesseract\`, the first of that name (contract\/WORKER-SERVICE.md W5). Without one there it refuses to start. It finds no other program by it, and hands it to none.
+path :: String
+path = "PATH"

@@ -361,6 +361,7 @@ export type StatedEventMap = {
   'job:status-requested': components['schemas']['JobStatusRequest'];
   'job:list-requested': components['schemas']['JobListRequest'];
   'job:create': components['schemas']['JobCreateCommand'];
+  'job:ask': components['schemas']['JobAskCommand'];
   'job:claim': components['schemas']['JobClaimCommand'];
 
   // Results
@@ -370,6 +371,8 @@ export type StatedEventMap = {
   'job:list-failed': components['schemas']['CommandError'];
   'job:created': components['schemas']['JobCreatedResult'];
   'job:create-failed': components['schemas']['CommandError'];
+  'job:ask-ok': components['schemas']['JobCreatedResult'];
+  'job:ask-failed': components['schemas']['CommandError'];
   'job:claimed': components['schemas']['JobClaimedResult'];
   'job:claim-failed': components['schemas']['CommandError'];
   // confirmed-write reply to a cancellation: whether the queue acted on the job
@@ -428,9 +431,10 @@ export type StatedEventMap = {
   // 'no-extractor', 'empty', or one of the PDF decline classes). Keyed by the
   // checksum of the bytes inspected — "settled at C" is read-your-writes for
   // exactly that content. NEVER emitted on transient failures: an error is not
-  // a decision. Consumed by the process-local `SmeltProgress` folds behind the
-  // gather and anchored-text barriers. This is the Smelter's single outbound
-  // signal.
+  // a decision. Nor of a resource whose text is derived, until it has an
+  // anchored text of its present bytes. Consumed by whoever waits for the
+  // content to be indexed, as the Librarian does. This is the Smelter's single
+  // outbound signal.
   'smelt:settled': components['schemas']['SmeltSettled'];
 
   // Command — rebuild the graph projection from the event log (full when
@@ -441,15 +445,6 @@ export type StatedEventMap = {
   'weave:rebuild': components['schemas']['WeaveRebuildCommand'];
   'weave:rebuild-ok': Record<string, never>;
   'weave:rebuild-failed': components['schemas']['CommandError'];
-
-  // Command — rebuild anchored-text artifacts by re-running extraction (every
-  // geometry-capable resource when resourceId is absent, one when present).
-  // Served by the Smelter, serialized, never destructive, and with ZERO
-  // embedding calls — only the derived map is re-made. Correlated request/reply
-  // via BUS_OPERATIONS.
-  'smelt:rebuild-anchors': components['schemas']['SmeltRebuildAnchorsCommand'];
-  'smelt:rebuild-anchors-ok': Record<string, never>;
-  'smelt:rebuild-anchors-failed': components['schemas']['CommandError'];
 
   // ========================================================================
   // SETTINGS (in-process)

@@ -45,11 +45,27 @@ public enum class JobsFilterCasesMotivation(
     Tagging("tagging"),
 }
 
+/** `job_yield` of the model of JobsFilterCases. */
+@Generated
+@Serializable
+public enum class JobsFilterCasesJobYield(
+    /** The value as the wire spells it. */
+    public val value: String,
+) {
+    @SerialName("resource")
+    Resource("resource"),
+
+    @SerialName("anchored-text")
+    AnchoredText("anchored-text"),
+}
+
 /** `params` of the model of JobsFilterCases. */
 @Generated
 @Serializable
 public data class JobsFilterCasesParams(
     public val motivation: JobsFilterCasesMotivation? = null,
+    public val yields: JobsFilterCasesJobYield? = null,
+    public val mediaType: String? = null,
     public val schemaId: String? = null,
     public val categories: List<String>? = null,
     public val title: String? = null,
@@ -59,7 +75,11 @@ public data class JobsFilterCasesParams(
     public val language: String? = null,
     public val entityTypes: List<String>? = null,
     public val resourceId: String? = null,
-)
+) {
+    init {
+        require(mediaType == null || mediaType == "application/pdf") { "JobsFilterCasesParams states mediaType as \"application/pdf\"" }
+    }
+}
 
 /** `job` of the model of JobsFilterCases. */
 @Generated

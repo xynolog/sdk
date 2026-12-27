@@ -8,10 +8,10 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
-import Xynolog.Internal.Generated.Models.GenerationJobRequest
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Generated.Models.YieldJobRequest
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data YieldJobQueuedEvent = YieldJobQueuedEvent
@@ -19,7 +19,7 @@ data YieldJobQueuedEvent = YieldJobQueuedEvent
     yieldJobQueuedEventJobType :: YieldJobQueuedEventJobType,
     yieldJobQueuedEventResourceId :: ResourceId,
     yieldJobQueuedEventUserId :: UserId,
-    yieldJobQueuedEventParams :: GenerationJobRequest
+    yieldJobQueuedEventParams :: YieldJobRequest
   }
   deriving (Eq, Show)
 

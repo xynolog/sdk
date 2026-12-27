@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.ArchivistEngines (ArchivistEngines (..), ArchivistEnginesActors (..), ArchivistEnginesJobs (..), ArchivistEnginesJobsMark (..)) where
+module Xynolog.Internal.Generated.Models.ArchivistEngines (ArchivistEngines (..), ArchivistEnginesActors (..), ArchivistEnginesJobs (..), ArchivistEnginesJobsMark (..), ArchivistEnginesJobsYield (..)) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -34,7 +34,7 @@ instance ToJSON ArchivistEnginesActors where toJSON value = Object (KM.fromList 
 
 data ArchivistEnginesJobs = ArchivistEnginesJobs
   { archivistEnginesJobsMark :: Maybe ArchivistEnginesJobsMark,
-    archivistEnginesJobsYield :: Maybe Engine
+    archivistEnginesJobsYield :: Maybe ArchivistEnginesJobsYield
   }
   deriving (Eq, Show)
 
@@ -54,3 +54,12 @@ data ArchivistEnginesJobsMark = ArchivistEnginesJobsMark
 instance FromJSON ArchivistEnginesJobsMark where parseJSON = withObject "ArchivistEnginesJobsMark" (\fields -> ArchivistEnginesJobsMark <$> optional fields "highlighting" <*> optional fields "commenting" <*> optional fields "assessing" <*> optional fields "linking" <*> optional fields "tagging")
 
 instance ToJSON ArchivistEnginesJobsMark where toJSON value = Object (KM.fromList (concat [optionalPair "highlighting" (archivistEnginesJobsMarkHighlighting value), optionalPair "commenting" (archivistEnginesJobsMarkCommenting value), optionalPair "assessing" (archivistEnginesJobsMarkAssessing value), optionalPair "linking" (archivistEnginesJobsMarkLinking value), optionalPair "tagging" (archivistEnginesJobsMarkTagging value)]))
+
+data ArchivistEnginesJobsYield = ArchivistEnginesJobsYield
+  { archivistEnginesJobsYieldResource :: Maybe Engine
+  }
+  deriving (Eq, Show)
+
+instance FromJSON ArchivistEnginesJobsYield where parseJSON = withObject "ArchivistEnginesJobsYield" (\fields -> ArchivistEnginesJobsYield <$> optional fields "resource")
+
+instance ToJSON ArchivistEnginesJobsYield where toJSON value = Object (KM.fromList (concat [optionalPair "resource" (archivistEnginesJobsYieldResource value)]))

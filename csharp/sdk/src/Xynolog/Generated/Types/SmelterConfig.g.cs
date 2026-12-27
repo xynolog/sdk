@@ -14,7 +14,6 @@ public sealed record SmelterConfig
     [global::Xynolog.Serialization.Wire("embedding")] public required global::Xynolog.Types.EmbeddingConfig Embedding { get; init; }
     [global::Xynolog.Serialization.Wire("vectors")] public required global::Xynolog.Types.VectorsConfig Vectors { get; init; }
     [global::Xynolog.Serialization.Wire("chunking")] public required global::Xynolog.Types.SmelterChunking Chunking { get; init; }
-    [global::Xynolog.Serialization.Wire("pdfsAtOnce")] public required long PdfsAtOnce { get; init; }
     [global::Xynolog.Serialization.Wire("cursorsPath")] public required global::Xynolog.Types.CursorsPath CursorsPath { get; init; }
     [global::Xynolog.Serialization.Wire("port")] public required long Port { get; init; }
     [global::Xynolog.Serialization.Wire("logLevel")] public required global::Xynolog.Types.LogLevel LogLevel { get; init; }
