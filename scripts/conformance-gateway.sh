@@ -59,6 +59,7 @@ trap 'rm -f "$building" "$log"' EXIT
 if [[ ! -f "$store/xynolog-gateway" ]]; then
   echo "Building the gateway of images $commit on this checkout's Rust SDK…" >&2
   RUNTIME="$(detect_container_runtime)"
+  image="$(ci_image pulled rust)"
   mkdir -p "$store"
   building="$(mktemp "$store/xynolog-gateway.XXXXXX")"
   log="$(mktemp "${TMPDIR:-/tmp}/xynolog-conformance-gateway.XXXXXX")"
