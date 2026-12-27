@@ -236,10 +236,10 @@ describe('createShellStateUnit', () => {
 });
 
 describe('ShellStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
+  it('satisfies the StateUnit axioms', async () => {
     // A fresh real XynologBrowser per run (low numRuns to bound the cost). Two
     // independent browsers in X3 give genuine instance isolation.
-    assertStateUnitAxioms<ShellStateUnit>({
+    await assertStateUnitAxioms<ShellStateUnit>({
       setup: () => {
         const b = new XynologBrowser({
           storage: new InMemorySessionStorage(),

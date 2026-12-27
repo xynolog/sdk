@@ -135,8 +135,8 @@ describe('createEntityTagsStateUnit', () => {
 });
 
 describe('EntityTagsStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms (incl. A7-passed: never disposes the injected browse)', () => {
-    assertStateUnitAxioms<EntityTagsStateUnit>({
+  it('satisfies the StateUnit axioms (incl. A7-passed: never disposes the injected browse)', async () => {
+    await assertStateUnitAxioms<EntityTagsStateUnit>({
       setup: () => {
         const browse = disposeProbe();
         return {

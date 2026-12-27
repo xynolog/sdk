@@ -31,8 +31,8 @@ import type { PdfCoordinate } from '@xynolog/core';
 
 describe('PDF Coordinate Transformations', () => {
   // AXIOM 1: Round-Trip Preservation
-  it('canvas → PDF → canvas preserves coordinates', () => {
-    fc.assert(
+  it('canvas → PDF → canvas preserves coordinates', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 800 }),
         fc.integer({ min: 0, max: 600 }),
@@ -77,8 +77,8 @@ describe('PDF Coordinate Transformations', () => {
   });
 
   // AXIOM 2: Normalization
-  it('width and height are always positive after normalization', () => {
-    fc.assert(
+  it('width and height are always positive after normalization', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 800 }),
         fc.integer({ min: 0, max: 600 }),
@@ -108,8 +108,8 @@ describe('PDF Coordinate Transformations', () => {
   });
 
   // AXIOM 2 continued: Drag Direction Independence
-  it('drag direction does not affect final coordinates', () => {
-    fc.assert(
+  it('drag direction does not affect final coordinates', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 800 }),
         fc.integer({ min: 0, max: 600 }),
@@ -144,8 +144,8 @@ describe('PDF Coordinate Transformations', () => {
   });
 
   // AXIOM 3: Scale Proportionality
-  it('doubling scale halves PDF dimensions', () => {
-    fc.assert(
+  it('doubling scale halves PDF dimensions', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 800 }),
         fc.integer({ min: 0, max: 600 }),
@@ -188,8 +188,8 @@ describe('PDF Coordinate Transformations', () => {
   });
 
   // AXIOM 4: Y-Axis Flip Consistency
-  it('Y-axis flip is consistent between PDF and canvas coordinate systems', () => {
-    fc.assert(
+  it('Y-axis flip is consistent between PDF and canvas coordinate systems', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 1000 }),
         fc.integer({ min: 0, max: 1000 }),

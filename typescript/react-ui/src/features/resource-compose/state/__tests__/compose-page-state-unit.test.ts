@@ -274,8 +274,8 @@ describe('createComposePageStateUnit', () => {
 });
 
 describe('ComposePageStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms (incl. A7-passed: never disposes the injected browse)', () => {
-    assertStateUnitAxioms<ComposePageStateUnit>({
+  it('satisfies the StateUnit axioms (incl. A7-passed: never disposes the injected browse)', async () => {
+    await assertStateUnitAxioms<ComposePageStateUnit>({
       setup: () => {
         const browse = disposeProbe();
         return {

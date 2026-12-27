@@ -2043,11 +2043,11 @@ describe('createActorStateUnit', () => {
 });
 
 describe('ActorStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
+  it('satisfies the StateUnit axioms', async () => {
     // Constructed but never start()ed — the SSE/timer/reconnect machinery is
     // exercised by the suite above. Here we pin the lifecycle contract on the owned
     // `state$` (A5/A6/inert). `events$` is internal (reached via stream()), not a field.
-    assertStateUnitAxioms<ActorStateUnit>({
+    await assertStateUnitAxioms<ActorStateUnit>({
       setup: () =>
         createActorStateUnit({
           baseUrl: 'http://localhost:4000',

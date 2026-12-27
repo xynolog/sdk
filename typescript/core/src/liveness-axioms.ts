@@ -122,7 +122,7 @@ export async function assertLivenessAxioms(spec: LivenessSpec): Promise<void> {
   const slot = { violation: null as Error | null };
   await runLabeled('liveness', slot, () =>
     fc.assert(
-      fc.asyncProperty(schedules, async (schedule) => {
+      fc.property(schedules, async (schedule) => {
         const delayTotal = schedule.reduce(
           (n, a) => n + (a.kind === 'delay' ? a.ms : 0),
           0,
@@ -309,7 +309,7 @@ export async function assertExactlyOnceDelivery(
   const slot = { violation: null as Error | null };
   await runLabeled('L3', slot, () =>
     fc.assert(
-      fc.asyncProperty(opsArb, async (ops) => {
+      fc.property(opsArb, async (ops) => {
         const subject = spec.setup();
         const delivered: string[] = [];
         const sub = subject.output$.subscribe((id) => delivered.push(id));

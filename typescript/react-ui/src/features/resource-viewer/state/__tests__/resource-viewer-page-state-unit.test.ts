@@ -486,9 +486,9 @@ describe('createResourceViewerPageStateUnit — list failure states', () => {
 });
 
 describe('ResourceViewerPageStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms (A7-passed: browse survives; A7-owned: children disposed)', () => {
+  it('satisfies the StateUnit axioms (A7-passed: browse survives; A7-owned: children disposed)', async () => {
     const RID = makeResourceId('res-ax');
-    assertStateUnitAxioms<ResourceViewerPageStateUnit>({
+    await assertStateUnitAxioms<ResourceViewerPageStateUnit>({
       setup: () => {
         const browse = disposeProbe();
         const tc = clientWithNamespaces();

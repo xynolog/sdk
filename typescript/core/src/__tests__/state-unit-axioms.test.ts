@@ -11,11 +11,11 @@ import type { StateUnit } from '../state-unit';
  * (a fixture that violates exactly that axiom while satisfying the ones before it).
  */
 describe('assertStateUnitAxioms — the harness has teeth', () => {
-  it('passes a fully-compliant unit exercising every accessor (does not cry wolf)', () => {
+  it('passes a fully-compliant unit exercising every accessor (does not cry wolf)', async () => {
     // setup returns the { unit, passedIn, teardown } form and provides surfaces,
     // invocations (sync + async → swallowAsync), and ownedChildSurfaces — so this
     // single case drives every axiom's happy path.
-    expect(() =>
+    await expect(
       assertStateUnitAxioms({
         setup: () => {
           const a$ = new BehaviorSubject<number>(0);
@@ -51,11 +51,11 @@ describe('assertStateUnitAxioms — the harness has teeth', () => {
         invocations: (u) => [() => u.set(1), () => u.ping()],
         ownedChildSurfaces: (u) => [u.child.state$],
       }),
-    ).not.toThrow();
+    ).resolves.toBeUndefined();
   });
 
-  it('accepts the bare-unit setup form (no passedIn/teardown wrapper)', () => {
-    expect(() =>
+  it('accepts the bare-unit setup form (no passedIn/teardown wrapper)', async () => {
+    await expect(
       assertStateUnitAxioms({
         setup: () => {
           const s = new BehaviorSubject<number>(0);
@@ -63,22 +63,22 @@ describe('assertStateUnitAxioms — the harness has teeth', () => {
         },
         surfaces: (u) => [u.s$],
       }),
-    ).not.toThrow();
+    ).resolves.toBeUndefined();
   });
 
-  it('X1: rejects a raw origin Subject on the public surface', () => {
-    expect(() =>
+  it('X1: rejects a raw origin Subject on the public surface', async () => {
+    await expect(
       assertStateUnitAxioms({
         setup: () => {
           const s = new Subject<number>();
           return { unit: { leaked: s, dispose: () => s.complete() } }; // ❌ raw Subject exposed
         },
       }),
-    ).toThrow(/X1/);
+    ).rejects.toThrow(/X1/);
   });
 
-  it('X1: does NOT flag a derived AnonymousSubject (shareReplay().pipe(...))', () => {
-    expect(() =>
+  it('X1: does NOT flag a derived AnonymousSubject (shareReplay().pipe(...))', async () => {
+    await expect(
       assertStateUnitAxioms({
         setup: () => {
           const src = new BehaviorSubject<number>(0);
@@ -91,11 +91,11 @@ describe('assertStateUnitAxioms — the harness has teeth', () => {
           return { unit: { derived$, dispose: () => src.complete() } };
         },
       }),
-    ).not.toThrow();
+    ).resolves.toBeUndefined();
   });
 
-  it('A7-passed: rejects a unit that disposes an injected dependency', () => {
-    expect(() =>
+  it('A7-passed: rejects a unit that disposes an injected dependency', async () => {
+    await expect(
       assertStateUnitAxioms({
         setup: () => {
           const probe = disposeProbe();
@@ -103,11 +103,11 @@ describe('assertStateUnitAxioms — the harness has teeth', () => {
           return { unit, passedIn: [probe] };
         },
       }),
-    ).toThrow(/A7-passed/);
+    ).rejects.toThrow(/A7-passed/);
   });
 
-  it('A5: rejects a dispose() that is not idempotent (throws on a repeat call)', () => {
-    expect(() =>
+  it('A5: rejects a dispose() that is not idempotent (throws on a repeat call)', async () => {
+    await expect(
       assertStateUnitAxioms({
         setup: () => {
           let n = 0;
@@ -123,11 +123,11 @@ describe('assertStateUnitAxioms — the harness has teeth', () => {
         },
         surfaces: (u) => [u.s$],
       }),
-    ).toThrow(/A5/);
+    ).rejects.toThrow(/A5/);
   });
 
-  it('A6: rejects an owned surface that does not complete on dispose', () => {
-    expect(() =>
+  it('A6: rejects an owned surface that does not complete on dispose', async () => {
+    await expect(
       assertStateUnitAxioms({
         setup: () => {
           const s = new BehaviorSubject<number>(0);
@@ -142,11 +142,11 @@ describe('assertStateUnitAxioms — the harness has teeth', () => {
         },
         surfaces: (u) => [u.value$],
       }),
-    ).toThrow(/A6|complete/);
+    ).rejects.toThrow(/A6|complete/);
   });
 
-  it('A5b: rejects a public method that throws after dispose', () => {
-    expect(() =>
+  it('A5b: rejects a public method that throws after dispose', async () => {
+    await expect(
       assertStateUnitAxioms({
         setup: () => {
           const s = new BehaviorSubject<number>(0);
@@ -161,11 +161,11 @@ describe('assertStateUnitAxioms — the harness has teeth', () => {
         surfaces: (u) => [u.s$],
         invocations: (u) => [() => u.boom()],
       }),
-    ).toThrow(/A5b/);
+    ).rejects.toThrow(/A5b/);
   });
 
-  it('A7-owned: rejects when an owned child surface does not complete on dispose', () => {
-    expect(() =>
+  it('A7-owned: rejects when an owned child surface does not complete on dispose', async () => {
+    await expect(
       assertStateUnitAxioms({
         setup: () => {
           const own = new BehaviorSubject<number>(0);
@@ -181,11 +181,11 @@ describe('assertStateUnitAxioms — the harness has teeth', () => {
         surfaces: (u) => [u.own$],
         ownedChildSurfaces: (u) => [u.child$],
       }),
-    ).toThrow(/A7-owned/);
+    ).rejects.toThrow(/A7-owned/);
   });
 
-  it('inert: rejects a surface that replays a value to a post-dispose subscriber', () => {
-    expect(() =>
+  it('inert: rejects a surface that replays a value to a post-dispose subscriber', async () => {
+    await expect(
       assertStateUnitAxioms({
         setup: () => {
           const r = new ReplaySubject<number>(1);
@@ -196,6 +196,6 @@ describe('assertStateUnitAxioms — the harness has teeth', () => {
         },
         surfaces: (u) => [u.r$],
       }),
-    ).toThrow(/inert/);
+    ).rejects.toThrow(/inert/);
   });
 });
