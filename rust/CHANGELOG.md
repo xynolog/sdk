@@ -180,8 +180,9 @@ the coming release's, and gathers its changes as they land.
   opens, a `types::GatewayMediaTokenClaimsChecksum`, and `service_texts` gains a
   function for it, `gateway_media_token_claims_checksum` (protocol#314).
 - `yield_.anchored_text(resource_id, data)`, and
-  `ContentTransport::put_anchored_text`: the text of a PDF with the place of
-  each word, added as one of the PDF's files (protocol#307). A
+  `ContentTransport::put_anchored_text`: the text of a file whose bytes are not
+  its text, such as a PDF, with the place of each word, added as one of its
+  resource's files (protocol#307). A
   `types::PutAnchoredTextRequest` says which bytes it was read from, as
   `content_checksum`, and, where those have a text already, which one it
   `replaces`. A `types::Representation` has a `content_checksum`, which says of
@@ -236,6 +237,13 @@ the coming release's, and gathers its changes as they land.
   it was `PdfTextLayer` (protocol#307), and the anchored text's own type,
   `application/vnd.xynolog.anchored-text+json`, is a
   `types::SupportedMediaType`.
+- **Breaking:** a struct literal of each of these states its new members:
+  a `types::Representation` its `content_checksum` and its `generator`, a
+  `types::JobDeclined` its `content_checksum`, a
+  `types::RepresentationAddedPayload` its `job_id`, a `types::JobMetadata` its
+  `rule`, and a `types::JobStartCommand` its `yields`. The events and the
+  announcements of a job have the last two where they apply (protocol#307,
+  protocol#308 and protocol#311).
 - **Breaking:** `types::ExtractionMethod` has `Transcribed`, a text somebody
   wrote out, and no longer `TextPassthrough` (protocol#307).
 

@@ -31,8 +31,8 @@ use xynolog::types::ConnectionState;
 use xynolog::types::FrameRefusal;
 use xynolog::types::{
     Annotation, ClaimOptions, Engine, FailureClass, FrameRefusalReason, Instrument, JobFilter,
-    JobProgress, JobType, JobYield, MarkJobDone, MarkJobParams, ResourceId, YieldJobParams,
-    YieldJobResult,
+    JobProgress, JobType, JobYield, MarkJobDone, MarkJobParams, ResourceId,
+    YieldJobCompleteCommand, YieldJobParams, YieldJobResult,
 };
 use xynolog::types::{
     ClaimRefusal, HeldJobStall, JobCheckpoint, JobFailCommand, JobFailure, JobReached,
@@ -2384,13 +2384,26 @@ fn worker_case(name: &str) -> Value {
         .json
 }
 
-/// protocol/conformance/worker/cases/anchored-job.json, read here and run as
-/// its worker driver runs it: a `yield` job whose context is focused on an
-/// annotation names it on its `job:start`, on its progress and the progress
-/// record that carries, and on its settling (WORKER-CONTRACT L1, L2).
+/// A `yield` job whose context is focused on an annotation names it on its
+/// `job:start`, on its progress and the progress record that carries, and on
+/// its settling (WORKER-CONTRACT L1, L2).
 #[tokio::test(start_paused = true)]
 async fn a_job_anchored_to_an_annotation_names_it_on_every_lifecycle_message_as_the_case_states() {
-    let case = worker_case("anchored-job");
+    says_what_the_case_states("anchored-job").await;
+}
+
+/// A job for a text says on its `job:start` that a text is what it yields, and
+/// completes with what became of it.
+#[tokio::test(start_paused = true)]
+async fn a_job_for_a_text_says_so_as_it_starts_and_what_became_of_it_as_the_case_states() {
+    says_what_the_case_states("text-job").await;
+}
+
+/// The case of protocol/conformance/worker/cases named `name`, read here and
+/// run as its worker driver runs it: the job it hands out says on the wire
+/// what the case states, from its `job:start` to its settling.
+async fn says_what_the_case_states(name: &str) {
+    let case = worker_case(name);
     // What the suite binds before a case begins.
     let mut names = Map::new();
     names.insert("r1".to_owned(), json!("res-1"));
@@ -2440,6 +2453,14 @@ async fn a_job_anchored_to_an_annotation_names_it_on_every_lifecycle_message_as_
                 let holding = job.take().expect("a job held");
                 holding.fail(error, failure, None).await.expect("sent");
             }
+            (Some("complete"), _) => {
+                let result = serde_json::from_value(with["result"].clone());
+                let Some(HeldJob::Yield(holding)) = job.take() else {
+                    panic!("a yield job is held")
+                };
+                let result = result.expect("a yield job's result");
+                holding.complete(result, None).await.expect("sent");
+            }
             _ => {}
         }
         // What the job says is its payload: the body's other members, the
@@ -2468,6 +2489,10 @@ async fn a_job_anchored_to_an_annotation_names_it_on_every_lifecycle_message_as_
             "job:fail" => assert_eq!(
                 serde_json::from_value::<JobFailCommand>(payload).expect("a failure"),
                 serde_json::from_value::<JobFailCommand>(body).expect("a failure"),
+            ),
+            "job:complete" => assert_eq!(
+                serde_json::from_value::<YieldJobCompleteCommand>(payload).expect("a completion"),
+                serde_json::from_value::<YieldJobCompleteCommand>(body).expect("a completion"),
             ),
             other => panic!("{other} is said: {payload}"),
         }

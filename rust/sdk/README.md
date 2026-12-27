@@ -139,8 +139,9 @@ upload, and `yield_.representation` adds one to a resource that is there.
 any file of the resource when given the `checksum` its `Representation`
 states.
 
-The text of a PDF is not its bytes: it has to be read out of them, and is kept
-with the place of each word as one of the PDF's files, its anchored text.
+The text of some files, such as a PDF, is not their bytes: it has to be read out
+of them. It is kept with the place of each word as one of the resource's files,
+its anchored text.
 `browse.resource_anchored_text` finds that file, reads it and unpacks it. What
 it gives is the text, a decline that says why there is none to read, or that
 nobody has added one yet. It never waits for one:
