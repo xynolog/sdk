@@ -144,7 +144,7 @@ A progress message is a code, not a sentence: each client renders it in its read
 
 Whether a job that failed is tried again is the dispatcher's to say, by the job's budget and the failure's class, and the answer to `job.fail` shows it: the job is `pending` again, or `failed`. Tell it the class when you know it: `job.fail(message, { failureClass: 'deterministic' })` for a failure no second attempt can change, and `job.fail(message, { failureClass: 'withheld' })` for an answer the model's provider withheld, by a refusal or a content filter. Neither is tried again, and whoever reads the failure tells "the provider would not answer" from "the job broke" by the class. `'transient'` says nothing about the request was judged; with no class the failure is taken as a transient one is.
 
-`job.cancelled` is an `AbortSignal`. It is aborted when somebody asks for the job to be stopped, and when the job is this worker's no more. Stop where the work can, and say `job.release()`.
+`job.cancelled` is an `AbortSignal`. It is aborted when somebody asks for the job to be stopped, and when the job is this worker's no more. A stop asked for before the claim has aborted it already, so read `aborted` before you listen for `abort`. Stop where the work can, and say `job.release()`.
 
 ## Writing what a job produces
 

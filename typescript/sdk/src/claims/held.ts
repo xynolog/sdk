@@ -217,7 +217,8 @@ interface Held<T extends JobType, R extends JobResult> extends Readonly<
   /**
    * Aborted once the work should stop: somebody asked for a stop, or the
    * attempt is over at the queue. The work stops where it can, and the worker
-   * says `release`.
+   * says `release`. A stop asked for before the claim has aborted it already,
+   * so read `aborted` before listening for `abort`.
    */
   readonly cancelled: AbortSignal;
   /** Whether the attempt was ended here: completed, failed or released. */
