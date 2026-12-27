@@ -177,6 +177,69 @@ let generics =
            ""));
   ]
 
+(* A union told by [kind], whose first member's is one of the texts another
+   schema lists. *)
+let told =
+  let member properties =
+    Author.schema ~type_:[ Object ] ~properties ~required:[ "kind" ] ()
+  in
+  [
+    ( "U",
+      Author.schema
+        ~one_of:
+          [
+            Author.schema ~ref_:(Fixture.r "File.json") ();
+            Author.schema ~ref_:(Fixture.r "Text.json") ();
+          ]
+        ~discriminator:{ Schema.property_name = "kind"; mapping = None }
+        () );
+    ( "File",
+      member [ ("kind", Author.schema ~ref_:(Fixture.r "FileKind.json") ()) ] );
+    ( "FileKind",
+      Author.schema ~type_:[ String ]
+        ~enum:[ String_literal "source"; String_literal "copy" ]
+        () );
+    ( "Text",
+      member
+        [
+          ( "kind",
+            Author.schema ~type_:[ String ] ~enum:[ String_literal "text" ] ()
+          );
+        ] );
+  ]
+
+let unions =
+  [
+    case "a tag's values are read where another schema lists them" (fun () ->
+        match (declared "U" told).form with
+        | Union { tag = Some { property; values }; _ } ->
+            Alcotest.(check string) "property" "kind" property;
+            Alcotest.(check (list (list string)))
+              "values"
+              [ [ "source"; "copy" ]; [ "text" ] ]
+              values
+        | _ -> Alcotest.fail "U is no union told by a tag");
+    case "a union beside members of its own is refused"
+      (refused
+         "Both: a union beside members of its own, which no type of it would \
+          have" (fun () ->
+           ignore
+             (declared "Both"
+                (( "Both",
+                   Author.schema
+                     ~all_of:
+                       [
+                         Author.schema ~ref_:(Fixture.r "U.json") ();
+                         Author.schema ~type_:[ Object ]
+                           ~properties:
+                             [ ("file", Author.schema ~type_:[ String ] ()) ]
+                           ();
+                       ]
+                     () )
+                :: told));
+           ""));
+  ]
+
 (* The names of the types [name] is composed of, where it is composed. *)
 let composed_of name schemas =
   Option.map
@@ -550,5 +613,8 @@ let cases =
 let () =
   Alcotest.run "typing"
     [
-      ("typing", cases); ("generics", generics); ("compositions", compositions);
+      ("typing", cases);
+      ("generics", generics);
+      ("unions", unions);
+      ("compositions", compositions);
     ]

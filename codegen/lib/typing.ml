@@ -522,6 +522,11 @@ and form_of st ~register ~name (s : D.t) : form * composition option =
                 }
               in
               (merged st ~register ~name ~owners (D.meant s), Some composition)
+          | None, Some _ when n.properties <> None ->
+              refuse
+                "%s: a union beside members of its own, which no type of it \
+                 would have"
+                name
           | None, Some members ->
               (Union (union st ~register ~name n members), None)
           | None, None ->
@@ -711,13 +716,14 @@ and is_text st (s : D.t) =
 (* The values of [property] a member of [name] states: the ones its schema's
    enumeration of it admits. *)
 and tag_values st ~name property (m : D.t) =
-  let resolved =
-    match m with D.Ref { name; _ } -> st.definitions.schema name | m -> m
+  let resolved = function
+    | D.Ref { name; _ } -> st.definitions.schema name
+    | m -> m
   in
-  match D.meant resolved with
+  match D.meant (resolved m) with
   | D.Node { required = Some required; properties = Some ps; _ }
     when List.mem property required -> (
-      match List.assoc_opt property ps with
+      match Option.map resolved (List.assoc_opt property ps) with
       | Some (D.Node { enum = Some values; _ }) ->
           List.map
             (function
