@@ -1,4 +1,4 @@
-module ControlledTime (ControlledTime, newTime, now, waitUntil, awaitDue, awaited, settle, advance, within, failingIfHung) where
+module ControlledTime (ControlledTime, newTime, now, waitUntil, awaitDue, awaited, settle, advance, leap, within, failingIfHung) where
 
 import Control.Concurrent (myThreadId, yield)
 import Control.Concurrent.STM
@@ -73,6 +73,11 @@ advance time@(ControlledTime clock _ waiting) nanoseconds = do
           Nothing -> atomically (writeTVar clock target) >> settle
           Just due -> atomically (writeTVar clock due) >> settle >> step
   step
+
+-- | The clock is at once so many nanoseconds on: whoever waits for an instant
+-- on the way wakes late.
+leap :: ControlledTime -> Integer -> IO ()
+leap (ControlledTime clock _ _) nanoseconds = atomically (modifyTVar' clock (+ nanoseconds)) >> settle
 
 -- | action, failed as `what` hung once it waits on what nothing left can
 -- give: every thread is blocked, none of them on real I/O or a real timer,

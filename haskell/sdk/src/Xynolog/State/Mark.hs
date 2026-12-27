@@ -1,74 +1,54 @@
 {-# LANGUAGE OverloadedStrings #-}
 
--- | Composition and delegated marking for one resource. A quiet job remains
--- followed; a silence notice does not turn it into a failed job. A frame the
--- follower refuses names no job, so it neither restarts the quiet nor, once the
--- silence is said, arms it again.
+-- | Marking, as one resource's state: the annotation being composed, and the
+-- delegated job that is under way.
+--
+-- A selection ('Mark.request') becomes the annotation pending. Submitting it
+-- ('Mark.submit') creates it, and it stops being pending when the knowledge
+-- base says it is recorded; a creation that fails leaves it pending and says
+-- so on the client's own bus. Both name the resource they are for, and a unit
+-- acts only on its own.
+--
+-- The motivation a delegated job's parameters state is held until the job
+-- ends. The job is held as the queue has it, from its creation, and stays once
+-- it has ended, until it is dismissed or the next is asked for.
 module Xynolog.State.Mark
   ( MarkStateUnit,
     newMarkStateUnit,
     pendingAnnotation,
     delegatingMotivation,
-    progress,
-    progressMotivation,
+    job,
     failure,
-    jobId,
     requestDelegate,
     cancelPending,
-    dismissProgress,
+    dismissJob,
     dispose,
   )
 where
 
-import Control.Concurrent.Async (race)
 import Control.Concurrent.STM
-import Control.Exception (Handler (..), SomeException, catches, finally, throwIO, try)
+import Control.Exception (Handler (..), catches, finally)
 import Control.Monad (unless, when)
 import Data.Aeson (Value (..))
-import OpenTelemetry.Context.ThreadLocal.Propagation (tracedWithAsync)
-import Streaming.Prelude qualified as Stream
 import Xynolog.Channels qualified as Channel
 import Xynolog.Client qualified as Client
 import Xynolog.Delegation qualified as Delegation
-import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..), TransportError (..))
+import Xynolog.Internal.Delegated qualified as Delegated
 import Xynolog.Internal.Generated.MarkMotivation (markMotivation)
 import Xynolog.Internal.Local qualified as Local
 import Xynolog.Internal.StateTasks qualified as Tasks
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Transport qualified as Transport
 import Xynolog.Mark qualified as Mark
-import Xynolog.Retry (RetryOptions (..))
-import Xynolog.Running qualified as Running
-import Xynolog.Timing qualified as Timing
 import Xynolog.Types
 
-data MarkStateUnit
-  = MarkStateUnit
-      Tasks.Tasks
-      Client.Client
-      ResourceId
-      RetryOptions
-      (State.StateValue (Maybe PendingAnnotation))
-      (State.StateValue (Maybe Motivation))
-      (State.StateValue (Maybe JobProgress))
-      (State.StateValue (Maybe Motivation))
-      (State.StateValue (Maybe Delegation.DelegationFailure))
-      (State.StateValue (Maybe JobId))
+data MarkStateUnit = MarkStateUnit Tasks.Tasks Client.Client ResourceId (State.StateValue (Maybe PendingAnnotation)) (Delegated.Delegated (Maybe Motivation))
 
-newMarkStateUnit :: Client.Client -> ResourceId -> RetryOptions -> IO MarkStateUnit
-newMarkStateUnit client resource clock = do
+newMarkStateUnit :: Client.Client -> ResourceId -> IO MarkStateUnit
+newMarkStateUnit client resource = do
   tasks <- Tasks.newTasks "mark state unit is closed"
-  unit <-
-    atomically
-      ( MarkStateUnit tasks client resource clock
-          <$> State.newStateValue Nothing
-          <*> State.newStateValue Nothing
-          <*> State.newStateValue Nothing
-          <*> State.newStateValue Nothing
-          <*> State.newStateValue Nothing
-          <*> State.newStateValue Nothing
-      )
+  unit <- atomically (MarkStateUnit tasks client resource <$> State.newStateValue Nothing <*> Delegated.newDelegated Nothing)
   Tasks.listen tasks (Client.bus client) [Channel.channelName Channel.MarkRequested, Channel.channelName Channel.MarkSubmit] $ \frame -> do
     let envelope = Transport.wireFrame frame
         payload = Object (busFramePayloadAdditionalProperties (busFramePayload envelope))
@@ -86,124 +66,53 @@ newMarkStateUnit client resource clock = do
         Right value -> when (markSubmitEventSource value == resource) (Tasks.fork tasks (create unit value))
   pure unit
 
+-- | The annotation being composed, or none. Its selector is what
+-- 'Mark.submit' takes.
 pendingAnnotation :: MarkStateUnit -> State.StateValue (Maybe PendingAnnotation)
-pendingAnnotation (MarkStateUnit _ _ _ _ value _ _ _ _ _) = value
+pendingAnnotation (MarkStateUnit _ _ _ pending _) = pending
 
-delegatingMotivation, progressMotivation :: MarkStateUnit -> State.StateValue (Maybe Motivation)
-delegatingMotivation (MarkStateUnit _ _ _ _ _ value _ _ _ _) = value
-progressMotivation (MarkStateUnit _ _ _ _ _ _ _ value _ _) = value
+-- | The motivation of the delegated job that is under way, or none.
+delegatingMotivation :: MarkStateUnit -> State.StateValue (Maybe Motivation)
+delegatingMotivation (MarkStateUnit _ _ _ _ delegated) = Delegated.underWay delegated
 
-progress :: MarkStateUnit -> State.StateValue (Maybe JobProgress)
-progress (MarkStateUnit _ _ _ _ _ _ value _ _ _) = value
+-- | The job asked for last, as the queue has it and then as it ended. None
+-- before the queue has it, and once dismissed.
+job :: MarkStateUnit -> State.StateValue (Maybe Job)
+job (MarkStateUnit _ _ _ _ delegated) = Delegated.job delegated
 
+-- | Why the last job ended without completing: it failed or was cancelled, or
+-- it could be followed no further. None while one is under way, after one that
+-- completed, and once dismissed.
 failure :: MarkStateUnit -> State.StateValue (Maybe Delegation.DelegationFailure)
-failure (MarkStateUnit _ _ _ _ _ _ _ _ value _) = value
-
-jobId :: MarkStateUnit -> State.StateValue (Maybe JobId)
-jobId (MarkStateUnit _ _ _ _ _ _ _ _ _ value) = value
+failure (MarkStateUnit _ _ _ _ delegated) = Delegated.failure delegated
 
 create :: MarkStateUnit -> MarkSubmitEvent -> IO ()
-create unit@(MarkStateUnit _ client resource _ _ _ _ _ _ _) submission = do
-  let target = AnnotationTarget {annotationTargetSelector = (Just (markSubmitEventSelector submission)), annotationTargetSource = resource, annotationTargetType = Nothing}
-      request = CreateAnnotationRequest {createAnnotationRequestBody = (markSubmitEventBody submission), createAnnotationRequestMotivation = (markSubmitEventMotivation submission), createAnnotationRequestTarget = target}
+create unit@(MarkStateUnit _ client resource _ _) submission = do
+  let request =
+        MarkAnnotationRequest
+          { markAnnotationRequestMotivation = markSubmitEventMotivation submission,
+            markAnnotationRequestTarget = AnnotationTarget {annotationTargetSelector = Just (markSubmitEventSelector submission), annotationTargetSource = resource, annotationTargetType = Nothing},
+            markAnnotationRequestBody = markSubmitEventBody submission,
+            markAnnotationRequestJobId = Nothing,
+            markAnnotationRequestAttempt = Nothing
+          }
       work = Mark.annotation (Client.mark client) request Nothing >> atomically (State.update (pendingAnnotation unit) Nothing)
       failed message = atomically (Local.signal (Client.bus client) Channel.MarkCreateError (ResourceErrorEvent {resourceErrorEventMessage = message, resourceErrorEventResourceId = resource}) Channel.NoScope)
   work `catches` [Handler (failed . busRequestErrorMessage), Handler (failed . transportErrorMessage)]
 
-requestDelegate :: MarkStateUnit -> MarkJobParams -> IO ()
-requestDelegate unit@(MarkStateUnit tasks _ _ _ _ _ _ _ _ _) params = do
-  let motivation = markMotivation params
-  accepted <- atomically $ do
-    over <- Tasks.closed tasks
-    unless over $ do
-      State.update (delegatingMotivation unit) (Just motivation)
-      State.update (progress unit) Nothing
-      State.update (progressMotivation unit) (Just motivation)
-      State.update (failure unit) Nothing
-      State.update (jobId unit) Nothing
-    pure (not over)
-  when accepted (Tasks.submit tasks (follow unit params motivation))
+-- | Delegates the annotating of this unit's resource, as 'Mark.delegate' does.
+requestDelegate :: MarkStateUnit -> MarkJobParams -> Maybe UserId -> IO ()
+requestDelegate (MarkStateUnit tasks client resource _ delegated) params askedOf =
+  Delegated.request tasks delegated (Just (markMotivation params)) (Mark.delegate (Client.mark client) resource params askedOf)
 
-follow :: MarkStateUnit -> MarkJobParams -> Motivation -> IO () -> IO ()
-follow unit@(MarkStateUnit _ client resource clock _ _ _ _ _ _) params motivation acceptedJob = do
-  created <- newTVarIO Nothing
-  let report event = do
-        case event of { JobEventCreated _ -> acceptedJob; _ -> pure () }
-        atomically $ case event of
-          JobEventCreated value -> writeTVar created (Just (jobCreatedResultResponseJobId value)) >> State.update (jobId unit) (Just (jobCreatedResultResponseJobId value))
-          JobEventProgress value -> State.update (progress unit) (Just value)
-          JobEventFailed _ -> pure ()
-          JobEventRefused _ -> pure ()
-          JobEventComplete _ -> pure ()
-      quiet = atomically $ do
-        current <- State.current (progress unit)
-        when (current == Nothing) (State.update (progress unit) (Just (JobProgress {jobProgressAnnotationId = Nothing, jobProgressCompletedItems = Nothing, jobProgressCurrent = Nothing, jobProgressEntitiesEmitted = Nothing, jobProgressEntitiesExpected = Nothing, jobProgressEntitiesFound = Nothing, jobProgressMessage = Nothing, jobProgressPercentage = 0, jobProgressProcessed = Nothing, jobProgressRequestParams = Nothing, jobProgressTotal = Nothing})))
-        Local.signal (Client.bus client) Channel.MarkDelegateTimeout (MarkDelegateTimeoutEvent {markDelegateTimeoutEventMotivation = motivation, markDelegateTimeoutEventResourceId = resource}) Channel.NoScope
-      work = do
-        run <- Mark.delegate (Client.mark client) resource params
-        Running.withReports run $ \reports -> do
-          queue <- newTQueueIO
-          let pump values = do
-                next <- Stream.next values
-                case next of
-                  Left _ -> atomically (writeTQueue queue (Right Nothing))
-                  Right (event, rest) -> atomically (writeTQueue queue (Right (Just event))) >> pump rest
-              readEvents = do
-                result <- try (pump reports)
-                case result of { Left problem -> atomically (writeTQueue queue (Left (problem :: SomeException))); Right () -> pure () }
-              monitor listening due = do
-                ready <-
-                  if listening
-                    then race (atomically (peekTQueue queue)) (retryWaitUntil clock due)
-                    else Left <$> atomically (peekTQueue queue)
-                case ready of
-                  Right () -> quiet >> monitor False due
-                  Left _ -> do
-                    item <- atomically (readTQueue queue)
-                    case item of
-                      Left problem -> throwIO problem
-                      Right Nothing -> pure ()
-                      Right (Just event) -> do
-                        report event
-                        case event of
-                          JobEventRefused _ -> monitor listening due
-                          _ -> do
-                            now <- retryNow clock
-                            monitor True (now + Timing.delegateSilenceMs * 1000000)
-          now <- retryNow clock
-          tracedWithAsync readEvents (\_ -> monitor True (now + Timing.delegateSilenceMs * 1000000))
-      failed problem cancelled = atomically $ do
-        State.update (failure unit) (Just problem)
-        unless cancelled (State.update (progress unit) Nothing >> State.update (progressMotivation unit) Nothing)
-  work
-    `catches` [ Handler (\problem -> failed (Delegation.DelegationFailureJob problem) (Delegation.jobErrorCode problem == Code.JobCancelled)),
-                Handler (\problem -> failed (Delegation.DelegationFailureBusRequest problem) False),
-                Handler (\problem -> failed (Delegation.DelegationFailureTransport problem) False)
-              ]
-  atomically $ do
-    State.update (delegatingMotivation unit) Nothing
-    ours <- readTVar created
-    current <- State.current (jobId unit)
-    when (ours /= Nothing && ours == current) (State.update (jobId unit) Nothing)
-
+-- | Drops the annotation that is pending.
 cancelPending :: MarkStateUnit -> STM ()
-cancelPending unit@(MarkStateUnit tasks _ _ _ _ _ _ _ _ _) = Tasks.closed tasks >>= \over -> unless over (State.update (pendingAnnotation unit) Nothing)
+cancelPending unit@(MarkStateUnit tasks _ _ _ _) = Tasks.closed tasks >>= \over -> unless over (State.update (pendingAnnotation unit) Nothing)
 
-dismissProgress :: MarkStateUnit -> STM ()
-dismissProgress unit@(MarkStateUnit tasks _ _ _ _ _ _ _ _ _) =
-  Tasks.closed tasks >>= \over ->
-    unless
-      over
-      (State.update (progress unit) Nothing >> State.update (progressMotivation unit) Nothing >> State.update (failure unit) Nothing)
+-- | Shows the last job no more, nor why it ended.
+dismissJob :: MarkStateUnit -> STM ()
+dismissJob (MarkStateUnit tasks _ _ _ delegated) = Delegated.dismiss tasks delegated
 
 dispose :: MarkStateUnit -> IO ()
-dispose unit@(MarkStateUnit tasks _ _ _ _ _ _ _ _ _) =
-  Tasks.dispose tasks
-    `finally` atomically
-      ( State.complete (pendingAnnotation unit)
-          >> State.complete (delegatingMotivation unit)
-          >> State.complete (progress unit)
-          >> State.complete (progressMotivation unit)
-          >> State.complete (failure unit)
-          >> State.complete (jobId unit)
-      )
+dispose unit@(MarkStateUnit tasks _ _ _ delegated) =
+  Tasks.dispose tasks `finally` atomically (State.complete (pendingAnnotation unit) >> Delegated.complete delegated)

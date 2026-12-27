@@ -21,6 +21,7 @@ module Xynolog.Browse
     BrowseNamespaceAnnotationHistory,
     BrowseNamespaceFiles,
     BrowseNamespaceKb,
+    BrowseNamespaceProfiles,
     BrowseNamespaceClick,
     BrowseNamespaceOpenResource,
     BrowseNamespaceResourceViewed,
@@ -44,6 +45,7 @@ module Xynolog.Browse
     annotationHistory,
     files,
     kb,
+    profiles,
     click,
     openResource,
     resourceViewed,
@@ -51,4 +53,4 @@ module Xynolog.Browse
 where
 
 import Xynolog.Internal.Browse
-import Xynolog.Internal.Generated.Namespaces (BrowseNamespaceAnnotation, BrowseNamespaceAnnotationHistory, BrowseNamespaceAnnotations, BrowseNamespaceClick, BrowseNamespaceConversation, BrowseNamespaceConversationRun, BrowseNamespaceConversations, BrowseNamespaceEngines, BrowseNamespaceEntityTypes, BrowseNamespaceEvents, BrowseNamespaceFiles, BrowseNamespaceKb, BrowseNamespaceOpenResource, BrowseNamespaceResource, BrowseNamespaceResourceAnchoredText, BrowseNamespaceResourceContent, BrowseNamespaceResourceEvents, BrowseNamespaceResourceGraph, BrowseNamespaceResourceRepresentation, BrowseNamespaceResourceRepresentationStream, BrowseNamespaceResourceViewed, BrowseNamespaceResources, BrowseNamespaceTagSchemas)
+import Xynolog.Internal.Generated.Namespaces (BrowseNamespaceAnnotation, BrowseNamespaceAnnotationHistory, BrowseNamespaceAnnotations, BrowseNamespaceClick, BrowseNamespaceConversation, BrowseNamespaceConversationRun, BrowseNamespaceConversations, BrowseNamespaceEngines, BrowseNamespaceEntityTypes, BrowseNamespaceEvents, BrowseNamespaceFiles, BrowseNamespaceKb, BrowseNamespaceOpenResource, BrowseNamespaceProfiles, BrowseNamespaceResource, BrowseNamespaceResourceAnchoredText, BrowseNamespaceResourceContent, BrowseNamespaceResourceEvents, BrowseNamespaceResourceGraph, BrowseNamespaceResourceRepresentation, BrowseNamespaceResourceRepresentationStream, BrowseNamespaceResourceViewed, BrowseNamespaceResources, BrowseNamespaceTagSchemas)

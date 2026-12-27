@@ -1,104 +1,60 @@
-{-# LANGUAGE OverloadedStrings #-}
-
--- | The display of generation: progress and its outcome stay until dismissed.
-module Xynolog.State.Yield (YieldStateUnit, newYieldStateUnit, isGenerating, progress, outcome, failure, jobId, generate, dismissProgress, dispose) where
+-- | Generation, as state: whether a resource is being generated, the job, and
+-- why it ended without a result.
+--
+-- A generation is under way from when it is asked for to when its job ends, a
+-- wait to be tried again among it. What it made is in the job that is
+-- complete, and how far it came in the one that is not.
+module Xynolog.State.Yield (YieldStateUnit, newYieldStateUnit, isGenerating, job, failure, generate, dismissJob, dispose) where
 
 import Control.Concurrent.STM
-import Control.Exception (Handler (..), catches, finally)
-import Control.Monad (unless, void, when)
-import Control.Monad.IO.Class (liftIO)
+import Control.Exception (finally)
 import Data.Text (Text)
 import Data.Text qualified as Text
-import Streaming.Prelude qualified as Stream
 import Xynolog.Client qualified as Client
 import Xynolog.Delegation qualified as Delegation
-import Xynolog.ErrorCodes qualified as Code
+import Xynolog.Internal.Delegated qualified as Delegated
 import Xynolog.Internal.StateTasks qualified as Tasks
 import Xynolog.Internal.StateValue qualified as State
-import Xynolog.Running qualified as Running
 import Xynolog.Types
 import Xynolog.Yield qualified as Yield
 
-data YieldStateUnit
-  = YieldStateUnit
-      Tasks.Tasks
-      Client.Client
-      Text
-      (State.StateValue Bool)
-      (State.StateValue (Maybe JobProgress))
-      (State.StateValue (Maybe YieldJobDone))
-      (State.StateValue (Maybe Delegation.DelegationFailure))
-      (State.StateValue (Maybe JobId))
+data YieldStateUnit = YieldStateUnit Tasks.Tasks Client.Client Text (Delegated.Delegated Bool)
 
+-- | The locale is the language a generation is written in when its request
+-- states none: a BCP 47 tag.
 newYieldStateUnit :: Client.Client -> Text -> IO YieldStateUnit
 newYieldStateUnit client locale = do
   tasks <- Tasks.newTasks "yield state unit is closed"
-  atomically
-    ( YieldStateUnit tasks client locale
-        <$> State.newStateValue False
-        <*> State.newStateValue Nothing
-        <*> State.newStateValue Nothing
-        <*> State.newStateValue Nothing
-        <*> State.newStateValue Nothing
-    )
+  YieldStateUnit tasks client locale <$> atomically (Delegated.newDelegated False)
 
+-- | Whether a generation is under way.
 isGenerating :: YieldStateUnit -> State.StateValue Bool
-isGenerating (YieldStateUnit _ _ _ value _ _ _ _) = value
+isGenerating (YieldStateUnit _ _ _ delegated) = Delegated.underWay delegated
 
-progress :: YieldStateUnit -> State.StateValue (Maybe JobProgress)
-progress (YieldStateUnit _ _ _ _ value _ _ _) = value
+-- | The job asked for last, as the queue has it and then as it ended. None
+-- before the queue has it, and once dismissed.
+job :: YieldStateUnit -> State.StateValue (Maybe Job)
+job (YieldStateUnit _ _ _ delegated) = Delegated.job delegated
 
-outcome :: YieldStateUnit -> State.StateValue (Maybe YieldJobDone)
-outcome (YieldStateUnit _ _ _ _ _ value _ _) = value
-
+-- | Why the last job ended without a result: it failed or was cancelled, or it
+-- could be followed no further. None while one is under way, after one that
+-- completed, and once dismissed.
 failure :: YieldStateUnit -> State.StateValue (Maybe Delegation.DelegationFailure)
-failure (YieldStateUnit _ _ _ _ _ _ value _) = value
+failure (YieldStateUnit _ _ _ delegated) = Delegated.failure delegated
 
-jobId :: YieldStateUnit -> State.StateValue (Maybe JobId)
-jobId (YieldStateUnit _ _ _ _ _ _ _ value) = value
+-- | Generates a resource from a gathered context, as 'Yield.delegate' does, in
+-- this unit's locale when the request states no language.
+generate :: YieldStateUnit -> GenerationJobParams -> Maybe UserId -> IO ()
+generate (YieldStateUnit tasks client locale delegated) params askedOf =
+  Delegated.request tasks delegated True (Yield.delegate (Client.yield client) stated askedOf)
+  where
+    stated = case generationJobParamsLanguage params of
+      Just language | not (Text.null language) -> params
+      _ -> params {generationJobParamsLanguage = Just locale}
 
-generate :: YieldStateUnit -> GenerationJobParams -> Maybe Integer -> IO ()
-generate unit@(YieldStateUnit tasks client locale _ _ _ _ _) params deadline = do
-  accepted <- atomically $ do
-    over <- Tasks.closed tasks
-    unless over (clear unit >> State.update (jobId unit) Nothing)
-    pure (not over)
-  when accepted $ Tasks.submit tasks $ \acceptedJob -> do
-    created <- newTVarIO Nothing
-    let selected = params {generationJobParamsLanguage = case generationJobParamsLanguage params of Nothing -> Just locale; Just value | Text.null value -> Just locale; other -> other}
-        report event = do
-          case event of { JobEventCreated _ -> acceptedJob; _ -> pure () }
-          atomically $ case event of
-            JobEventCreated value -> writeTVar created (Just (jobCreatedResultResponseJobId value)) >> State.update (jobId unit) (Just (jobCreatedResultResponseJobId value))
-            JobEventProgress value -> State.update (progress unit) (Just value) >> State.update (isGenerating unit) True
-            JobEventComplete value -> case yieldJobCompleteCommandResult value of
-              Just (YieldJobResultYieldJobDone done) -> State.update (outcome unit) (Just done)
-              _ -> pure ()
-            JobEventFailed _ -> pure ()
-            JobEventRefused _ -> pure ()
-        work = Yield.delegate (Client.yield client) selected deadline >>= \run -> Running.withReports run (void . Stream.mapM_ (liftIO . report))
-        failed problem cancelled = atomically $ do
-          State.update (failure unit) (Just problem)
-          unless cancelled (State.update (progress unit) Nothing)
-    work
-      `catches` [ Handler (\problem -> failed (Delegation.DelegationFailureJob problem) (Delegation.jobErrorCode problem == Code.JobCancelled)),
-                  Handler (\problem -> failed (Delegation.DelegationFailureBusRequest problem) False),
-                  Handler (\problem -> failed (Delegation.DelegationFailureTransport problem) False)
-                ]
-    atomically $ do
-      State.update (isGenerating unit) False
-      ours <- readTVar created
-      current <- State.current (jobId unit)
-      when (ours /= Nothing && ours == current) (State.update (jobId unit) Nothing)
-
-clear :: YieldStateUnit -> STM ()
-clear unit = State.update (progress unit) Nothing >> State.update (outcome unit) Nothing >> State.update (failure unit) Nothing
-
-dismissProgress :: YieldStateUnit -> STM ()
-dismissProgress unit@(YieldStateUnit tasks _ _ _ _ _ _ _) = Tasks.closed tasks >>= \over -> unless over (clear unit)
+-- | Shows the last job no more, nor why it ended.
+dismissJob :: YieldStateUnit -> STM ()
+dismissJob (YieldStateUnit tasks _ _ delegated) = Delegated.dismiss tasks delegated
 
 dispose :: YieldStateUnit -> IO ()
-dispose unit@(YieldStateUnit tasks _ _ _ _ _ _ _) =
-  Tasks.dispose tasks
-    `finally` atomically
-      (State.complete (isGenerating unit) >> State.complete (progress unit) >> State.complete (outcome unit) >> State.complete (failure unit) >> State.complete (jobId unit))
+dispose (YieldStateUnit tasks _ _ delegated) = Tasks.dispose tasks `finally` atomically (Delegated.complete delegated)

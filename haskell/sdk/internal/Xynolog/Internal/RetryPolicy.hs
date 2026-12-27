@@ -1,9 +1,11 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.RetryPolicy (RetryRule (..), ruleName, retryable, repeatableMethod) where
+module Xynolog.Internal.RetryPolicy (RetryRule (..), ruleName, retryable, repeatableMethod, asksAgainAfter) where
 
+import Control.Exception (SomeException)
 import Data.Text (Text)
 import Data.Text qualified as T
+import Xynolog.Errors (requestFailureOf)
 import Xynolog.Tables (retryRules)
 import Xynolog.Types
 
@@ -39,3 +41,7 @@ among statuses value = toInteger value `elem` map httpStatusValue statuses
 
 from :: HttpStatus -> Int -> Bool
 from bound value = toInteger value >= httpStatusValue bound
+
+-- | Whether the follow rule makes a request again that failed so.
+asksAgainAfter :: SomeException -> Bool
+asksAgainAfter = retryable Follow Nothing Nothing False . requestFailureOf

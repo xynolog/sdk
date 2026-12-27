@@ -1,7 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
-module Xynolog.Internal.Required (Shape, walk, heldShape, readAs, readNamed, faultOf, faultOfMember, faultChannel, undecoded, channelValue, channelRead, faultHttp) where
+module Xynolog.Internal.Required (Shape, walk, heldShape, readAs, readNamed, faultOf, faultOfMember, longestOf, faultChannel, undecoded, channelValue, channelRead, faultHttp) where
 
 import Control.Applicative ((<|>))
 import Control.Monad (unless)
@@ -326,6 +326,11 @@ faultOfMember name member value =
   let Tables schemas _ _ = tables
       shape = fromMaybe (error ("unknown generated required member: " ++ Text.unpack name ++ "." ++ Text.unpack member)) (lookup member (members (resolved (lookupShape name schemas))))
    in walk shape value ""
+
+-- | How many characters the text the schema named is may have, where that is
+-- bounded.
+longestOf :: Text -> Maybe Int
+longestOf name = let Tables schemas _ _ = tables in fromInteger <$> maxLength (resolved (lookupShape name schemas))
 
 faultChannel :: Text -> Value -> Maybe Fault
 faultChannel name value = let Tables _ channels _ = tables in walk (lookupShape name channels) (channelValue name value) ""

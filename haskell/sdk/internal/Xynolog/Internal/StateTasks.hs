@@ -1,13 +1,12 @@
-module Xynolog.Internal.StateTasks (Tasks, newTasks, start, fork, submit, tap, listen, closed, dispose) where
+module Xynolog.Internal.StateTasks (Tasks, newTasks, start, fork, tap, listen, closed, dispose) where
 
 import Control.Concurrent.Async (Async)
 import Control.Concurrent.STM
-import Control.Exception (SomeAsyncException, SomeException, bracket, catch, finally, fromException, mask, throwIO)
+import Control.Exception (SomeAsyncException, SomeException, bracket, catch, finally, fromException, throwIO)
 import Control.Monad (forever, unless, void, when)
 import Data.Text (Text)
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext)
-import OpenTelemetry.Context.ThreadLocal.Propagation (propagateContext)
 import Xynolog.ErrorCodes (BusRequestCode (BusRequestClosed))
 import Xynolog.Errors (BusRequestError (..))
 import Xynolog.Internal.Lifetime qualified as Lifetime
@@ -16,22 +15,16 @@ import Xynolog.Types (BusFrame (..))
 
 -- A state unit owns its workers. Unexpected failures remain observable when
 -- that owner is joined, rather than disappearing with an unobserved Async.
-data Tasks = Tasks Lifetime.Lifetime (TVar (Maybe SomeException)) (TQueue (IO ())) (TQueue (IO (), TMVar ()))
+data Tasks = Tasks Lifetime.Lifetime (TVar (Maybe SomeException)) (TQueue (IO ()))
 
 newTasks :: Text -> IO Tasks
-newTasks label = mask $ \restore -> do
-  tasks@(Tasks _ _ _ queued) <- Tasks <$> Lifetime.newLifetime label <*> newTVarIO Nothing <*> newTQueueIO <*> newTQueueIO
-  void $ start tasks $ restore $ forever $ do
-    (action, accepted) <- atomically (readTQueue queued)
-    void (start tasks (action `finally` void (atomically (tryPutTMVar accepted ()))))
-    atomically (readTMVar accepted)
-  pure tasks
+newTasks label = Tasks <$> Lifetime.newLifetime label <*> newTVarIO Nothing <*> newTQueueIO
 
 closed :: Tasks -> STM Bool
-closed (Tasks lifetime _ _ _) = Lifetime.isClosed lifetime
+closed (Tasks lifetime _ _) = Lifetime.isClosed lifetime
 
 start :: Tasks -> IO result -> IO (Async result)
-start (Tasks lifetime failed _ _) action = Lifetime.start lifetime (action `catch` remember)
+start (Tasks lifetime failed _) action = Lifetime.start lifetime (action `catch` remember)
   where
     remember problem = do
       case fromException problem :: Maybe SomeAsyncException of
@@ -48,19 +41,10 @@ fork tasks action =
     over <- atomically (closed tasks)
     if over && busRequestErrorCode problem == BusRequestClosed then pure () else throwIO problem
 
--- Queue creation in invocation order. Once the producer knows its job id it
--- releases the next creation, while continuing to own the current job. A
--- failed creation releases the queue too; disposal cancels queued work.
-submit :: Tasks -> (IO () -> IO ()) -> IO ()
-submit tasks@(Tasks _ _ _ queue) action = do
-  accepted <- newEmptyTMVarIO
-  inherited <- propagateContext (action (void (atomically (tryPutTMVar accepted ()))))
-  atomically (closed tasks >>= \over -> unless over (writeTQueue queue (inherited, accepted)))
-
 -- Subscription installation is synchronous. What the bus carries is handed on
 -- in the transaction that carries it. No listener outlives its state unit.
 tap :: Tasks -> Local.EventBus -> (Local.Carried -> Maybe Context.Context -> STM ()) -> IO ()
-tap tasks@(Tasks _ _ finalizers _) bus hear = do
+tap tasks@(Tasks _ _ finalizers) bus hear = do
   detach <- Local.tapLocal bus $ \frame context -> do
     over <- closed tasks
     unless over (hear frame context)
@@ -87,7 +71,7 @@ listen tasks bus channels consume = do
   void (start tasks work)
 
 dispose :: Tasks -> IO ()
-dispose (Tasks lifetime failed finalizers _) =
+dispose (Tasks lifetime failed finalizers) =
   Lifetime.close lifetime `finally` do
     actions <- atomically (flushTQueue finalizers)
     foldr finally (readTVarIO failed >>= maybe (pure ()) throwIO) actions
