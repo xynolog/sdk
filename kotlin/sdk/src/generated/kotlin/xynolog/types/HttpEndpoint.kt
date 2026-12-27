@@ -17,7 +17,7 @@ public data class HttpEndpoint(
     /** Discriminant: the endpoint is a gateway reached over HTTP. */
     @EncodeDefault
     public val kind: HttpEndpointKind = HttpEndpointKind.Http,
-    /** The gateway's host, as a person or a discovery document gave it. */
+    /** The gateway's host, as a person or the launcher gave it. */
     public val host: String,
     /** The gateway's port. */
     public val port: Long,

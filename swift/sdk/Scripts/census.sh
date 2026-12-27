@@ -34,7 +34,6 @@ sed -E 's/[[:space:]]*#.*//' > .build/json-readers <<'READERS'
 ./Sources/Xynolog/CachePersistence.swift 2 # the kept entries' texts, which keptText wrote
 ./Sources/Xynolog/HTTP/JSONNumbers.swift 4 # readJSON and readStreamLine, the readers, and their scan's reading of a string
 ./Sources/Xynolog/HTTP/Requests.swift 1 # what JSONEncoder wrote the line before
-./Sources/Xynolog/Registry/Discovery.swift 1 # the version JSONEncoder wrote the line before
 ./Sources/Xynolog/Registry/Stored.swift 1 # each entry JSONEncoder wrote the line before
 ./Tests/XynologTests/BinaryCasesTests.swift 1 # a representation the SDK wrote
 ./Tests/XynologTests/CacheCasesTests.swift 1 # what the SDK stored, which the test holds to what it wrote

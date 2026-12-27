@@ -43,18 +43,6 @@
   font-size: var(--xynolog-text-sm);
 }
 
-/* Panel Footer */
-.xynolog-panel-footer {
-  padding: 1rem;
-  border-top: 1px solid var(--xynolog-color-gray-200);
-  background: var(--xynolog-bg-primary);
-}
-
-[data-theme="dark"] .xynolog-panel-footer {
-  border-top-color: var(--xynolog-color-gray-700);
-  background: var(--xynolog-bg-secondary);
-}
-
 /* Panel States */
 
 @keyframes spin {
@@ -64,29 +52,6 @@
   to {
     transform: rotate(360deg);
   }
-}
-
-/* Panel Typography */
-
-.xynolog-panel-text {
-  font-size: var(--xynolog-text-sm);
-  font-weight: var(--xynolog-font-medium);
-  color: var(--xynolog-text-primary);
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.xynolog-panel-text-secondary {
-  font-size: var(--xynolog-text-xs);
-  color: var(--xynolog-color-gray-500);
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-[data-theme="dark"] .xynolog-panel-text-secondary {
-  color: var(--xynolog-color-gray-400);
 }
 
 /* Panel content area (BEM style for motivation panels) */
@@ -177,73 +142,6 @@
 
 [data-theme="dark"] .xynolog-panel__empty {
   color: var(--xynolog-text-tertiary);
-}
-
-/* Panel Item */
-.xynolog-panel-item {
-  padding: 0.75rem;
-  background: var(--xynolog-bg-secondary);
-  border-radius: var(--xynolog-radius-md);
-  transition: all 0.2s ease;
-}
-
-[data-theme="dark"] .xynolog-panel-item {
-  background: var(--xynolog-bg-tertiary);
-}
-
-.xynolog-panel-item:hover {
-  background: var(--xynolog-bg-tertiary);
-}
-
-[data-theme="dark"] .xynolog-panel-item:hover {
-  background: var(--xynolog-color-gray-700);
-}
-
-.xynolog-panel-item--clickable {
-  cursor: pointer;
-}
-
-.xynolog-panel-item--clickable:focus-visible {
-  outline: 2px solid var(--xynolog-color-primary-500);
-  outline-offset: 2px;
-}
-
-.xynolog-panel-item--selected {
-  border: 1px solid var(--xynolog-color-primary-500);
-  background: var(--xynolog-color-primary-50);
-}
-
-.xynolog-panel-item--selected:focus-visible {
-  outline: 2px solid var(--xynolog-color-primary-500);
-  outline-offset: 2px;
-}
-
-[data-theme="dark"] .xynolog-panel-item--selected {
-  border-color: var(--xynolog-color-primary-400);
-  background: rgba(59, 130, 246, 0.1);
-}
-
-[data-theme="dark"] .xynolog-panel-item--selected:focus-visible {
-  outline-color: var(--xynolog-color-primary-400);
-}
-
-/* Panel Divider */
-.xynolog-panel-divider {
-  height: 1px;
-  background: var(--xynolog-border-primary);
-  margin: 1rem 0;
-}
-
-/* Login form pulsing border for first-launch nudge */
-@keyframes xynolog-pulse-border {
-  0%, 100% { border-color: var(--xynolog-color-primary-300); }
-  50% { border-color: var(--xynolog-color-primary-600); }
-}
-
-.xynolog-panel__login-form--pulsing {
-  border: 2px solid var(--xynolog-color-primary-400);
-  border-radius: var(--xynolog-panel-border-radius);
-  animation: xynolog-pulse-border 2s ease-in-out infinite;
 }
 
 /* A text-weight action inside panel body copy — "retry", "show more" — which

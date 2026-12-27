@@ -171,13 +171,12 @@ let cases =
                  body = None;
                })));
     case
-      "an enum's members are a line each, each after its summary and its \
-       attributes, and an attribute above it"
+      "an enum's members are a line each, each after its attributes, and an \
+       attribute above it"
       (writes
          "[global::System.Text.Json.Serialization.JsonConverter(typeof(KJsonConverter))]\n\
           public enum K\n\
           {\n\
-         \    /// <summary>It is &lt;a&gt;.</summary>\n\
          \    [N(\"a\")] A,\n\
          \    B,\n\
           }"
@@ -195,13 +194,24 @@ let cases =
                  modifiers = [ Public ];
                  name = "K";
                  members =
-                   [
-                     ( Some "It is <a>.",
-                       [ { name = "N"; args = [ Str "a" ] } ],
-                       "A" );
-                     (None, [], "B");
-                   ];
+                   [ ([ { name = "N"; args = [ Str "a" ] } ], "A"); ([], "B") ];
                })));
+    case "a member's summary is a line above it, what XML reserves escaped"
+      (writes
+         "/// <summary>It is &lt;a&gt;.</summary>\n\
+          public string A { get; init; }"
+         (member
+            (C.Documented
+               ( "It is <a>.",
+                 C.Property
+                   {
+                     attributes = [];
+                     modifiers = [ Public ];
+                     type_ = T "string";
+                     name = "A";
+                     accessors = [ Get; Init ];
+                     value = None;
+                   } ))));
     case "a property's attributes come before it on its line"
       (writes "[N(\"a\")] [M] public string A { get; init; }"
          (member

@@ -35,7 +35,7 @@ const audience = kbResource('xynoplex.github.io:xynoplex-caselaw-kb'); // 'https
 
 ## Who uses it
 
-Every other TypeScript package, the Browser, and the conformance and end-to-end suites. It depends on no other Xynolog package.
+Every other TypeScript package, and the conformance and end-to-end suites. It depends on no other Xynolog package.
 
 **Building an application?** Use [`@xynolog/sdk`](https://github.com/xynolog/sdk/blob/v0.8.5/typescript/sdk/README.md). It re-exports what an application needs from here, the id constructors and the error types among them, and an application rarely imports this package by name.
 

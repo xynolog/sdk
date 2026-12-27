@@ -39,13 +39,12 @@ from xynolog_protocol_data import (
     ClientClockCasesStepsItem,
 )
 
-from xynolog import retry, timing
+from xynolog import retry
 from xynolog.bus import request
 from xynolog.cache import Cache, CachePersister
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.claims import JOB_CLAIM_CHANNELS
 from xynolog.client import XynologClient
-from xynolog.discovery import DiscoveryTransport, subscribe_discovery
 from xynolog.errors import BusRequestError, SignInError, TransportError
 from xynolog.http.agent import AgentToken, SecretCredential, ServiceToken
 from xynolog.http.gateway_http import GET_CURRENT_USER
@@ -59,10 +58,6 @@ from xynolog.types import (
     AccessToken,
     ClaimOptions,
     ClaimRefusal,
-    DiscoveredKB,
-    DiscoveryManaged,
-    DiscoveryRead,
-    DiscoveryUnchanged,
     HttpEndpoint,
     JobFilter,
     JobProgress,
@@ -711,42 +706,6 @@ async def held_job_stall(given: ClientClockCasesGiven | None, held: AsyncExitSta
     return Subject(counted=tally(held, claims.stalled(), lambda _: True), act=report)
 
 
-# ── Discovery ───────────────────────────────────────────────────────────
-
-MANAGED: Final = DiscoveryManaged(
-    kind="managed",
-    kbs=[
-        DiscoveredKB.model_validate(
-            {"host": "localhost", "port": 4000, "placement": "local", "managedBy": "xynolog-launcher", "did": "did:web:example.org:kb-a"}
-        )
-    ],
-)
-
-
-@final
-class LauncherDocument(DiscoveryTransport):
-    """A launcher's document: one managed knowledge base at the first read, and unchanged at every read after it."""
-
-    def __init__(self) -> None:
-        self.reads = 0
-
-    @override
-    async def read(self) -> DiscoveryRead:
-        self.reads += 1
-        return MANAGED if self.reads == 1 else DiscoveryUnchanged(kind="unchanged")
-
-
-async def discovery(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
-    document = LauncherDocument()
-
-    async def follow() -> None:
-        async for _ in subscribe_discovery(document, timing.DISCOVERY_INTERVAL_MS):
-            pass
-
-    running(held, follow())
-    return Subject(counted=lambda: document.reads, act=None)
-
-
 # ── A client's queries and caches ───────────────────────────────────────
 
 
@@ -811,7 +770,6 @@ SUBJECTS: Final[Mapping[str, Build]] = {
     "renewal": renewal,
     "deviceGrant": device_grant,
     "heldJobStall": held_job_stall,
-    "discovery": discovery,
     "invalidationWindow": invalidation_window,
     "saveDebounce": save_debounce,
     "unansweredRequest": unanswered_request,

@@ -48,7 +48,7 @@ export function freshJwt(expSecondsFromNow = 3600): string {
   return `${header}.${payload}.sig`;
 }
 
-/** A stored session as the Browser's sign-in would persist it. */
+/** A stored session as `XynologBrowser`'s sign-in would persist it. */
 export function testSession(access: string, refresh: string): StoredSession {
   return {
     access: AccessToken(access),

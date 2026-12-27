@@ -142,28 +142,21 @@ let scalar_of (s : T.scalar) =
 
 (* An enum stated in place, named [module_], when each of its values names a
    constructor and no two name one, or when it is a constant: its one value
-   names its constructor, or the module's name does. What each value means is
-   the typing's [docs] of it. *)
-let stated_enum module_ values docs =
-  let doc member =
-    Option.bind docs (fun docs ->
-        List.assoc_opt member (List.combine values docs))
-  in
+   names its constructor, or the module's name does. *)
+let stated_enum module_ values =
   match values with
-  | [ (Schema.String_literal value as member) ] when not (Enums.is_member value)
-    ->
-      Some { Enums.module_; variants = [ (module_, value, doc member) ] }
+  | [ Schema.String_literal value ] when not (Enums.is_member value) ->
+      Some { Enums.module_; variants = [ (module_, value) ] }
   | values ->
       let variants =
         List.filter_map
           (function
-            | Schema.String_literal value as member when Enums.is_member value
-              ->
-                Some (Enums.constructor value, value, doc member)
+            | Schema.String_literal value when Enums.is_member value ->
+                Some (Enums.constructor value, value)
             | _ -> None)
           values
       in
-      let constructors = List.map (fun (c, _, _) -> c) variants in
+      let constructors = List.map fst variants in
       if
         variants <> []
         && List.length variants = List.length values
@@ -277,8 +270,8 @@ let components spec (typing : T.t) ~tabled ~enum_of =
     | T.Union u ->
         union ~module_ ~name:i.name ~file:i.place.owner u;
         Union module_
-    | T.Enum { base = Some (T.Text _); values; docs } -> (
-        match stated_enum stated_in values docs with
+    | T.Enum { base = Some (T.Text _); values } -> (
+        match stated_enum stated_in values with
         | Some e -> Stated e
         | None -> Text)
     | T.Enum { base = Some s; _ } -> scalar_of s

@@ -126,7 +126,6 @@ let files ~root (protocol : Protocol.t) =
            Models.generate
              ~banner:(banner "protocol/specs/src")
              ~ids:spec.ids ~sources:spec.schemas ~referred ~identifiers
-             ~value_docs:(Typing.D.value_docs spec)
              ~held:(List.map fst derivation.shapes)
              definitions))
   in

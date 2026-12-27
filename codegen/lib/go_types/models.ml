@@ -97,7 +97,6 @@ let enumeration ~owner decl (cases : (string * string) list) =
   Generate.enumeration go
     (Some (Typing.Text { binary = false; pattern = None }))
     (List.map (fun (_, value) -> Schema.String_literal value) cases)
-    None
     (G.prose (go ^ " is " ^ decl ^ " of " ^ owner ^ "'s model."))
 
 let words names =

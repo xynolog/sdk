@@ -47,9 +47,6 @@ public enum class ServiceRole(
     @SerialName("identity-store")
     IdentityStore("identity-store"),
 
-    @SerialName("browser")
-    Browser("browser"),
-
     @SerialName("worker")
     Worker("worker"),
 

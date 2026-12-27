@@ -26,9 +26,10 @@ interface Outcome {
  * Fetch + decode a resource's content, its display, from a bare client — the
  * content sibling of `useResourceLoader`/`useMediaUrl` (bring-your-own-client;
  * `null` → idle). Headless: errors are RETURNED, never toasted — the host
- * decides chrome (the Browser page toasts; an embedded host may render inline
- * or ignore). `enabled=false` fetches nothing (a view that loads by address),
- * and nor does a resource with no display, which has no content to read.
+ * decides chrome (`ResourceViewerPage` toasts; an embedded host may render
+ * inline or ignore). `enabled=false` fetches nothing (a view that loads by
+ * address), and nor does a resource with no display, which has no content to
+ * read.
  */
 export function useResourceContent(
   client: XynologClient | null,

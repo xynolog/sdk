@@ -4,16 +4,12 @@ How to use the event buses from a React app is in the builder docs:
 [EVENTS.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/EVENTS.md). This page holds what
 only someone working on react-ui itself needs.
 
-## The wire log in e2e tests
+## The wire log
 
-**Enable in e2e tests:** automatic via the `bus` fixture — see
+With the wire log on, the page writes a line for each event it sends or
+receives, and so does the gateway, so a missing line says where an event was
+lost. How to turn it on and read it is in
 [images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/blob/main/e2e/docs/bus-logging.md).
-
-The wire log covers the Browser-to-gateway edge. An equivalent
-instrumentation on the gateway's own bus — gated behind the same
-flag — would extend a single trace from Browser EMIT through
-gateway SSE-write to Browser RECV, eliminating the blind spot
-where an event reaches `/bus/emit` but never produces a response.
 
 ## Gotchas in the implementation
 
@@ -23,11 +19,6 @@ where an event reaches `/bus/emit` but never produces a response.
   or events larger than the first TCP segment silently disappear.
   Pinned by `actor-state-unit.test.ts` → "reassembles an event whose
   bytes span multiple reader.read() chunks".
-- **URL-match assertions pass immediately if the URL already
-  matches.** In e2e, `toHaveURL(/know/)` doesn't wait for sign-in
-  to complete when the page is already on a `/know/` route post-
-  sign-out. Wait for a real state change instead (password form
-  hides, session status text changes, etc.).
 
 ## Channels that never leave the page
 
@@ -44,14 +35,14 @@ protocol's flow docs say which channels cross ([Browse](https://github.com/xynol
 `browse:resource-open`, calls `routes.resourceDetail(resourceId)`, and emits
 `nav:push` with the result. Bridging `nav:push` instead would put host route
 paths and locale prefixes on the wire, and force every remote caller (the
-launcher, an agent) to know the Browser's route shapes.
+launcher, an agent) to know the host app's route shapes.
 
 ### Host routing (`nav:*`)
 
-react-ui emits; the Browser's `NavigationHandler` performs. It is mounted on
-every page, and it is also where a `beckon:focus` that names a resource and no
-annotation becomes routing: it pushes `routes.resourceDetail(resourceId)`
-unless that resource is already shown, whose view then scrolls to its top.
+react-ui emits; the app that hosts it performs, on every page. A
+`beckon:focus` that names a resource and no annotation becomes routing there
+too: the app pushes `routes.resourceDetail(resourceId)` unless that resource is
+already shown, whose view then scrolls to its top.
 
 | Channel | Payload | Meaning |
 |---|---|---|

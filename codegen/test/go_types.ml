@@ -7,9 +7,7 @@ open Fixture
 
 let generated ?(identifiers = []) schemas root =
   let { G.decls; _ } =
-    G.generate
-      (Typing.make (definitions schemas) ~roots:[ root ] ~identifiers
-         ~value_docs:[])
+    G.generate (Typing.make (definitions schemas) ~roots:[ root ] ~identifiers)
   in
   String.concat "\n\n" (List.map Go_syntax.decl decls)
 
@@ -166,7 +164,7 @@ let cases =
                           (Author.schema ~type_:[ String ] ())
                         () );
                   ])
-               ~roots:[ "Holder" ] ~identifiers:[] ~value_docs:[])
+               ~roots:[ "Holder" ] ~identifiers:[])
         in
         Alcotest.(check (list string)) "holders" [ "Ids"; "Token" ] holders);
     case "a kind of id is named, and not written" (fun () ->

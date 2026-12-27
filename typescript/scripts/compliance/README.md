@@ -19,13 +19,6 @@ cd typescript/react-ui
 # Outputs: .compliance/REACT-UI-COMPLIANCE.md
 ```
 
-### Browser Application
-```bash
-cd images/browser
-./scripts/generate-compliance-report.sh
-# Outputs: .compliance/BROWSER-COMPLIANCE.md
-```
-
 ## Architecture
 
 ```
@@ -38,9 +31,6 @@ typescript/scripts/compliance/          # Shared core scripts (workspace-agnosti
     └── TENETS-REACT-UI.md   # React UI architecture rules
 
 typescript/react-ui/scripts/   # React-UI thin wrapper
-└── generate-compliance-report.sh
-
-images/browser/scripts/       # Browser thin wrapper
 └── generate-compliance-report.sh
 ```
 
@@ -281,12 +271,6 @@ jobs:
         run: |
           cd typescript/react-ui
           ./scripts/generate-compliance-report.sh
-
-      # Audit Browser
-      - name: Browser Compliance
-        run: |
-          cd images/browser
-          ./scripts/generate-compliance-report.sh
 ```
 
 The repository runs them in the `tests` job of
@@ -296,8 +280,6 @@ The repository runs them in the `tests` job of
 
 Typical execution times (MacBook Pro M1):
 - React-UI (311 symbols): ~2.1 seconds
-- Browser (90 symbols): ~1.5 seconds
-- **Total dual-workspace audit**: ~3.6 seconds
 
 Fast enough for:
 - ✅ Pre-commit hooks

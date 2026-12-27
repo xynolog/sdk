@@ -2,9 +2,8 @@
  * @xynolog/observability — public API.
  *
  * Universal surface (works in Node + browser). A Node process initializes
- * the SDK from `@xynolog/observability/node` at its entry point; the Browser
- * initializes its own tracer (`images/browser/src/lib/tracing.ts`). Everything
- * else uses this module.
+ * the SDK from `@xynolog/observability/node` at its entry point; a web app
+ * initializes a tracer of its own. Everything else uses this module.
  *
  * Traces and their propagation, and the one metric a client's transport
  * exports. The public surface:

@@ -425,53 +425,6 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
       [
         (Csharp, Absent "C#'s is Issuer.SignOutAsync, a method of the issuer.");
       ] );
-    ( Module_member ("discovery", "discoveryInterval"),
-      [
-        ( Typescript,
-          Absent
-            "TypeScript's subscription is given its interval by its caller." );
-        ( Haskell,
-          Absent
-            "DiscoveryOptions requires its interval from the caller; \
-             Xynolog.Timing supplies the protocol default." );
-      ] );
-    ( Module_member ("discovery", "DiscoveryAbsent"),
-      [
-        ( Typescript,
-          Absent "TypeScript's state is a union told apart by its `kind`." );
-        (Rust, Absent "Rust's state is an enum, whose variants are its kinds.");
-        ( Haskell,
-          Absent
-            "Haskell represents this case as an algebraic data constructor of \
-             DiscoveryState or DiscoveryRead, rather than a separate type." );
-        (Ocaml, Absent "OCaml represents absence as a variant constructor.");
-      ] );
-    ( Module_member ("discovery", "DiscoveryManaged"),
-      [
-        ( Typescript,
-          Absent "TypeScript's state is a union told apart by its `kind`." );
-        (Rust, Absent "Rust's state is an enum, whose variants are its kinds.");
-        ( Haskell,
-          Absent
-            "Haskell represents this case as an algebraic data constructor of \
-             DiscoveryState or DiscoveryRead, rather than a separate type." );
-        ( Ocaml,
-          Absent "OCaml represents a managed document as a variant constructor."
-        );
-      ] );
-    ( Module_member ("discovery", "DiscoveryUnchanged"),
-      [
-        ( Typescript,
-          Absent "TypeScript's read is a union told apart by its `kind`." );
-        (Rust, Absent "Rust's read is an enum, whose variants are its kinds.");
-        ( Haskell,
-          Absent
-            "Haskell represents this case as an algebraic data constructor of \
-             DiscoveryState or DiscoveryRead, rather than a separate type." );
-        ( Ocaml,
-          Absent "OCaml represents an unchanged read as a variant constructor."
-        );
-      ] );
     ( Module_member ("testing", "Respond"),
       [
         ( Typescript,

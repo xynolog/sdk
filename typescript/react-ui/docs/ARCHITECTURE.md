@@ -228,8 +228,8 @@ function BackHome({ Link }: { Link: React.ComponentType<LinkComponentProps> }) {
 }
 ```
 
-The app passes its router's `Link` — the Browser's adapts React Router's, in
-`images/browser/src/lib/routing.tsx`:
+The app passes its router's `Link`, or a component of its own that adapts it to
+`LinkComponentProps`:
 
 ```tsx
 function SignInError({ translations }: Pick<AuthErrorDisplayProps, 'translations'>) {
@@ -721,15 +721,15 @@ Not breaking:
    { "exports": { "./styles": "./src/styles/index.css" } }
    ```
 
-5. **Browser processes everything:**
+5. **The app that hosts it processes everything:**
    - Imports `@xynolog/react-ui/styles`
-   - Vite resolves the `@import` statements
+   - Its bundler resolves the `@import` statements
    - Bundles into single CSS file
 
 ### CSS Build System
 
 - **react-ui:** tsup builds TypeScript only (no CSS bundling)
-- **Browser:** Vite processes the CSS (PostCSS plugins in `images/browser/postcss.config.js`)
+- **The app:** its own bundler processes the CSS, with whatever PostCSS plugins the app has
 - **Key insight:** `import './Component.css'` in TypeScript is a type hint - doesn't bundle anything
 
 ### CSS Quality Standards
