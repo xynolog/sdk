@@ -14,8 +14,8 @@ import {
 import type { PdfCoordinate } from '../types';
 
 describe('PDF viewrect FragmentSelector codec', () => {
-  it('createFragmentSelector and parseFragmentSelector round-trip correctly', () => {
-    fc.assert(
+  it('createFragmentSelector and parseFragmentSelector round-trip correctly', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 999 }),
         fc.integer({ min: -1000, max: 1000 }),
@@ -46,8 +46,8 @@ describe('PDF viewrect FragmentSelector codec', () => {
     expect(parseFragmentSelector(createFragmentSelector(coord))).toEqual(coord);
   });
 
-  it('parseFragmentSelector returns null for invalid fragments', () => {
-    fc.assert(
+  it('parseFragmentSelector returns null for invalid fragments', async () => {
+    await fc.assert(
       fc.property(fc.string(), (randomString) => {
         const parsed = parseFragmentSelector(randomString);
 

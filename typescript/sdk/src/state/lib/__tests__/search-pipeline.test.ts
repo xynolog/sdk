@@ -69,8 +69,8 @@ describe('createSearchPipeline', () => {
 });
 
 describe('SearchPipeline — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms, over a search that never ends', () => {
-    assertStateUnitAxioms<SearchPipeline<string>>({
+  it('satisfies the StateUnit axioms, over a search that never ends', async () => {
+    await assertStateUnitAxioms<SearchPipeline<string>>({
       setup: () =>
         createSearchPipeline<string>(
           () =>

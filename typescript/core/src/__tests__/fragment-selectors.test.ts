@@ -31,8 +31,8 @@ const svgSelectorArb = fc.record({
 });
 
 describe('FragmentSelector Utilities', () => {
-  test('getFragmentSelector returns FragmentSelector when present in single selector', () => {
-    fc.assert(
+  test('getFragmentSelector returns FragmentSelector when present in single selector', async () => {
+    await fc.assert(
       fc.property(fragmentSelectorArb, (selector) => {
         const result = getFragmentSelector(selector);
         expect(result).toEqual(selector);
@@ -42,8 +42,8 @@ describe('FragmentSelector Utilities', () => {
     );
   });
 
-  test('getFragmentSelector returns FragmentSelector from mixed selector array', () => {
-    fc.assert(
+  test('getFragmentSelector returns FragmentSelector from mixed selector array', async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.oneof(
@@ -76,8 +76,8 @@ describe('FragmentSelector Utilities', () => {
     );
   });
 
-  test('getFragmentSelector returns first FragmentSelector when multiple exist', () => {
-    fc.assert(
+  test('getFragmentSelector returns first FragmentSelector when multiple exist', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fragmentSelectorArb, { minLength: 2, maxLength: 5 }),
         (fragmentSelectors) => {
@@ -90,8 +90,8 @@ describe('FragmentSelector Utilities', () => {
     );
   });
 
-  test('getFragmentSelector returns null when no FragmentSelector present', () => {
-    fc.assert(
+  test('getFragmentSelector returns null when no FragmentSelector present', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.oneof(textPositionSelectorArb, svgSelectorArb), {
           minLength: 1,
@@ -112,8 +112,8 @@ describe('FragmentSelector Utilities', () => {
     expect(result).toBeNull();
   });
 
-  test('getFragmentSelector handles FragmentSelector with and without conformsTo', () => {
-    fc.assert(
+  test('getFragmentSelector handles FragmentSelector with and without conformsTo', async () => {
+    await fc.assert(
       fc.property(fragmentSelectorArb, (selector) => {
         const result = getFragmentSelector(selector);
 

@@ -164,6 +164,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `@xynolog/core/testing/axioms` needs `fast-check` 5.0.1 or
+  later in 5, where it needed 4.8. It is an optional peer of `@xynolog/core`:
+  a program that does not import the axioms needs none.
+- **Breaking:** `assertStateUnitAxioms` (`@xynolog/core/testing/axioms`) gives a
+  promise, which rejects on a violation where the call threw: `await` it. In 5,
+  `fast-check` reports every property's failure that way.
 - **Breaking:** `@xynolog/core/protocol-data` is gone from `@xynolog/core`: only
   tests read Protocol's printed tree. The tests of Xynolog's own repositories
   read it through `@xynolog/protocol-data`, a package that is only in the

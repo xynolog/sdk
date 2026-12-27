@@ -174,10 +174,10 @@ describe('createResourceLoaderStateUnit — terminal failure (B15)', () => {
 });
 
 describe('ResourceLoaderStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
+  it('satisfies the StateUnit axioms', async () => {
     // Owns resource$/error$ and a live subscription to client.browse, so
     // dispose completes them and detaches; invalidate is inert afterwards.
-    assertStateUnitAxioms<ResourceLoaderStateUnit>({
+    await assertStateUnitAxioms<ResourceLoaderStateUnit>({
       setup: () => createResourceLoaderStateUnit(sessionOf(mockClient()), RID),
       invocations: (u) => [() => u.invalidate()],
     });

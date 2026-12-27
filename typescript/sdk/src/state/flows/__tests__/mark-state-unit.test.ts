@@ -58,8 +58,8 @@ describe('createMarkStateUnit', () => {
 });
 
 describe('MarkStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
-    assertStateUnitAxioms<MarkStateUnit>({
+  it('satisfies the StateUnit axioms', async () => {
+    await assertStateUnitAxioms<MarkStateUnit>({
       setup: () => {
         const tc = withMark();
         return {
