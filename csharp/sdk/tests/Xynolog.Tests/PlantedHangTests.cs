@@ -1,3 +1,5 @@
+using Xunit;
+
 namespace Xynolog.Tests;
 
 public sealed class PlantedHangTests

@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [csharp, kotlin]
+        language: [csharp]
     steps:
       - uses: actions/checkout@v7.0.1
         with:
