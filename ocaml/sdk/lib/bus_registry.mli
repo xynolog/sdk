@@ -130,8 +130,8 @@ type channel_facts = {
   stamps : string list;
       [@ocaml.doc
         "The stamps a gateway puts on a payload (`_userId`, `_roles`) that its \
-         payload's schema declares. Any other is the bus's, not the payload's, \
-         and is left out of what a reader is given."]
+         payload's schema declares. Any other is the bus's, not the payload's. \
+         It is left out of what a reader is given."]
 }
 [@@ocaml.doc
   "The facts of a channel: what Protocol's bus registry states of it, how it \

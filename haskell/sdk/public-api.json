@@ -8,7 +8,7 @@
     "generated/Xynolog/Internal/Generated/BusLogLine.hs": "1791823123bcd036c8142862b5414291efefdceaaeee8b0123ade085183cb1f0",
     "generated/Xynolog/Internal/Generated/CachePersistence.hs": "ba63a70a300129d5bf5ac1b8d5f4b9128f29be00108cd243a7e551a37ed61b5f",
     "generated/Xynolog/Internal/Generated/CacheRefresh.hs": "cc83230e44ae4bfaa667a01dd1736b493df2e6ceb9f5a7922cf67c4cf75994cd",
-    "generated/Xynolog/Internal/Generated/ChannelFacts.hs": "dda8e751a5b218d40b8de0624cc6dbaf4779435fd246bef90ec14b84de7e779b",
+    "generated/Xynolog/Internal/Generated/ChannelFacts.hs": "e7613524ec6f4de038400c86ec4ad8dfc4fb7bf41463730c1fb77f53bd8f0748",
     "generated/Xynolog/Internal/Generated/ClientAssertion.hs": "4ffafa6ed2f9bedcb20ed8e2e116b68cf15ce584f2651fe25240573a7f12ef81",
     "generated/Xynolog/Internal/Generated/ClientTiming.hs": "717813a4c56e5aba5d55df58c43e434c226b582e038e47582dc2d0b438e90271",
     "generated/Xynolog/Internal/Generated/FaultSaid.hs": "73e0a6406e0bfc7945a40f4cb8c757a419fd6845b0e5ecdbc441b91ed68141b9",

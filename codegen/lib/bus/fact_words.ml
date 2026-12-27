@@ -209,7 +209,7 @@ module Channel = struct
     "The stamps a gateway puts on a payload (`" ^ registry.stamps.emitter
     ^ "`, `" ^ registry.stamps.roles
     ^ "`) that its payload's schema declares. Any other is the bus's, not the \
-       payload's, and is left out of what a reader is given."
+       payload's. It is left out of what a reader is given."
 end
 
 module Stored_event = struct

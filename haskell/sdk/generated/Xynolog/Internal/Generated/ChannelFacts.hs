@@ -36,7 +36,7 @@ data ChannelFacts = ChannelFacts
     -- | Absent exactly when the channel never crosses the wire.
     channelFactsDelivery :: Maybe ChannelDelivery,
     -- | The stamps a gateway puts on a payload (\`\_userId\`, \`\_roles\`) that its payload's schema
-    -- declares. Any other is the bus's, not the payload's, and is left out of what a reader is given.
+    -- declares. Any other is the bus's, not the payload's. It is left out of what a reader is given.
     channelFactsStamps :: [Text]
   }
   deriving (Eq, Show)

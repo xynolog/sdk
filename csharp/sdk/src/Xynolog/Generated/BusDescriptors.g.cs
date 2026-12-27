@@ -3415,7 +3415,7 @@ public sealed record ChannelFacts
     public required bool Instrument { get; init; }
     /// <summary>Absent exactly when the channel never crosses the wire.</summary>
     public required ChannelDelivery? Delivery { get; init; }
-    /// <summary>The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's, and is left out of what a reader is given.</summary>
+    /// <summary>The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's. It is left out of what a reader is given.</summary>
     public required global::System.Collections.Generic.IReadOnlyList<string> Stamps { get; init; }
 }
 

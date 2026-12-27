@@ -32397,8 +32397,7 @@ public struct ChannelFacts: Hashable, Sendable {
   /// Absent exactly when the channel never crosses the wire.
   public let delivery: ChannelDelivery?
   /// The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema
-  /// declares. Any other is the bus's, not the payload's, and is left out of what a reader is
-  /// given.
+  /// declares. Any other is the bus's, not the payload's. It is left out of what a reader is given.
   public let stamps: Set<String>
 }
 /// What a channel's payload is. A component is a schema of Protocol's. Its type in Swift has the

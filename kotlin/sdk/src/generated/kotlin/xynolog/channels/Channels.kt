@@ -867,7 +867,7 @@ public data class ChannelFacts(
     public val instrument: Boolean,
     /** Absent exactly when the channel never crosses the wire. */
     public val delivery: ChannelDelivery?,
-    /** The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's, and is left out of what a reader is given. */
+    /** The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's. It is left out of what a reader is given. */
     public val stamps: List<String>,
 )
 
