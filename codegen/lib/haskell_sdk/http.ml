@@ -214,6 +214,7 @@ let declarations table routes =
               ( r.constructor,
                 H.T_apply (table.gadt, [ text r.input; text r.output ]) ))
             routes;
+        documented = [];
       };
     dispatch table "Name" (text "Text") routes (fun r -> Str r.name);
     dispatch table "Method" (text "ByteString") routes (fun r -> Str r.method_);

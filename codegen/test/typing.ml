@@ -10,7 +10,6 @@ let union members = Author.schema ~one_of:members ()
 let typed schemas =
   let typing =
     Typing.make (definitions schemas) ~roots:[ "U" ] ~identifiers:[]
-      ~value_docs:[]
   in
   ignore (typing.find "U");
   ""
@@ -30,7 +29,6 @@ let check what expected actual = Alcotest.(check bool) what expected actual
 let apart_by_pattern_only schemas =
   let typing =
     Typing.make (definitions schemas) ~roots:[ "U" ] ~identifiers:[]
-      ~value_docs:[]
   in
   match (typing.find "U").form with
   | Typing.Union u -> Typing.apart_by_pattern_only u
@@ -38,10 +36,7 @@ let apart_by_pattern_only schemas =
 
 (* [name]'s declaration among [schemas], rooted on it. *)
 let declared name schemas =
-  (Typing.make (definitions schemas) ~roots:[ name ] ~identifiers:[]
-     ~value_docs:[])
-    .find
-    name
+  (Typing.make (definitions schemas) ~roots:[ name ] ~identifiers:[]).find name
 
 let parameters (ps : Typing.parameter list) =
   List.map (fun (p : Typing.parameter) -> (p.name, p.bound)) ps
@@ -385,7 +380,7 @@ let cases =
                      ~type_:[ Object; Array; String; Number; Boolean; Null ]
                      ~items:itself ~additional_properties:itself () );
                ])
-            ~roots:[ "U" ] ~identifiers:[] ~value_docs:[]
+            ~roots:[ "U" ] ~identifiers:[]
         in
         check "is a type of its own" true
           ((typing.find "U").form = Typing.Alias Any);
@@ -405,7 +400,7 @@ let cases =
       (fun () ->
         let typing schemas =
           Typing.make (definitions schemas) ~roots:(List.map fst schemas)
-            ~identifiers:[] ~value_docs:[]
+            ~identifiers:[]
         in
         let text = Author.schema ~type_:[ String ] () in
         let joined =
@@ -431,7 +426,7 @@ let cases =
            let typing schema =
              Typing.make
                (definitions [ ("Text", schema) ])
-               ~roots:[ "Text" ] ~identifiers:[] ~value_docs:[]
+               ~roots:[ "Text" ] ~identifiers:[]
            in
            ignore
              (Typing.joined
@@ -542,7 +537,7 @@ let cases =
         in
         let typing =
           Typing.make (definitions schemas) ~roots:(List.map fst schemas)
-            ~identifiers:[] ~value_docs:[]
+            ~identifiers:[]
         in
         Alcotest.(check (list string))
           "holders"

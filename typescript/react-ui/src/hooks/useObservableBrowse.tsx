@@ -99,7 +99,7 @@ export function useObservableRouter<T extends Router>(baseRouter: T): T {
  * const navigate = useObservableExternalNavigation();
  * navigate('/know/resource/123', { resourceId: '123' });
  *
- * // In app (frontend package) - subscribe, cancel fallback, and handle with Next.js router
+ * // In the app - subscribe, cancel fallback, and handle with Next.js router
  * const router = useRouter();
  * useEventSubscriptions({
  *   'nav:external': ({ url, cancelFallback }) => {

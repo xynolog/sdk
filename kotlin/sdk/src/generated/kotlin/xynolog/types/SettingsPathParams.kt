@@ -12,7 +12,7 @@ import xynolog.Generated
 public data class SettingsPathParams(
     /** The version of the control API the request is written to. */
     public val apiVersion: ApiVersion,
-    /** Whose document: the Browser's, the worker's, the issuer's or the vector store's. */
+    /** Whose document: the worker's, the issuer's or the vector store's. */
     public val document: SettingsPathParamsDocument,
 ) {
     /** How Java makes a `SettingsPathParams`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

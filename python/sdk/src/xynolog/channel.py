@@ -25,9 +25,6 @@ class AnyChannel(Protocol):
     @property
     def members(self) -> tuple[type[WireModel], ...]: ...
 
-    @property
-    def stamps(self) -> frozenset[str]: ...
-
     def decode(self, value: JsonValue) -> WireModel: ...
 
 
@@ -42,11 +39,6 @@ def _members(payload: object) -> tuple[type[WireModel], ...]:
     if get_origin(payload) in (Union, UnionType):
         return tuple(member for part in get_args(payload) for member in _members(part))
     raise TypeError(f"{payload!r} is not a shape of the protocol, nor a union of them")
-
-
-def _stamps(member: type[WireModel]) -> frozenset[str]:
-    """The names beginning `_` that a shape declares, as the wire has them."""
-    return frozenset(wire for name, stated in member.model_fields.items() if (wire := stated.alias or name).startswith("_"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,23 +63,10 @@ class _OfPayload[P: WireModel]:
     payload: type[P] | TypeAliasType
     members: tuple[type[WireModel], ...] = field(init=False, repr=False, compare=False)
     """The shapes a frame on it is decoded to: its payload's one, or each member of the union its payload is."""
-    stamps: frozenset[str] = field(init=False, repr=False, compare=False)
-    """What the gateway stamps on a frame that is the payload's own: the names beginning `_` that its type declares."""
     _adapter: TypeAdapter[P] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        members = _members(self.payload)
-        declared = {member.__name__: _stamps(member) for member in members}
-        stamps = frozenset[str]().union(*declared.values())
-        if any(of_one != stamps for of_one in declared.values()):
-            # A stamp is kept or dropped before the frame is read, and so before it is known which member the frame is.
-            declarations = "; ".join(f"{name} declares {sorted(of_one)}" for name, of_one in declared.items())
-            raise TypeError(
-                f"{self.name}: its shapes do not declare the same stamps ({declarations}). "
-                "Write how a frame's are read by the member it names."
-            )
-        object.__setattr__(self, "members", members)
-        object.__setattr__(self, "stamps", stamps)
+        object.__setattr__(self, "members", _members(self.payload))
         # pydantic is handed a type form: a class as it is, and an alias as the type it stands for.
         payload = self.payload
         object.__setattr__(self, "_adapter", TypeAdapter[P](payload.__value__ if isinstance(payload, TypeAliasType) else payload))
@@ -186,10 +165,10 @@ class AnyOperation(Protocol):
     def failure(self) -> AnyChannel: ...
 
     @property
-    def failure_names(self) -> tuple[str, ...]: ...
+    def reply_names(self) -> tuple[str, ...]: ...
 
     @property
-    def reply_names(self) -> tuple[str, ...]: ...
+    def failure_names(self) -> tuple[str, ...]: ...
 
 
 @final
@@ -200,6 +179,12 @@ class Operation[Request: WireModel, Result: WireModel, Failure: WireModel]:
     request: Channel[Request]
     result: Channel[Result]
     failure: Channel[Failure]
+    reply_names: tuple[str, ...]
+    """What the reply states beside its `response`, by the names the wire gives them.
+
+    Each is a property of the request, which a gateway states again in its
+    reply: the id it answers for. Nothing, for most operations.
+    """
     failure_names: tuple[str, ...]
     """What the failure states again from the request beside its error, by the names the wire gives them.
 
@@ -207,16 +192,3 @@ class Operation[Request: WireModel, Result: WireModel, Failure: WireModel]:
     request, or from the payload of a request it refused. Nothing, for most
     operations.
     """
-
-    @property
-    def reply_names(self) -> tuple[str, ...]:
-        """What the reply states beside its `response`, by the names the wire gives them.
-
-        Each is a property of the request, which a gateway states again in its
-        reply: the id it answers for. Nothing, for most operations.
-        """
-        answers = self.result.members
-        if len(answers) != 1:
-            raise TypeError(f"{self.result.name} answers with one of several shapes. Write what such a reply states beside its response.")
-        stated = answers[0].model_fields.items()
-        return tuple(wire for name, said in stated if said.is_required() and (wire := said.alias or name) != "response")

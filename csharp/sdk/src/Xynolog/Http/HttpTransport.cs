@@ -521,11 +521,11 @@ public sealed partial class HttpTransport : IDisposable
         if (id is not null && frame.Scope is ResourceId scope && Required.IsPlace(scope, id))
             watermarks[scope.Value] = id;
         ActivityContext parent = default;
-        if (frame.Payload.TryGetProperty(ProtocolFacts.TraceField, out var trace))
+        if (frame.Payload.TryGetProperty(BusChannels.TraceField, out var trace))
         {
             if (Required.TryRead<TraceCarrier>(trace, out var carrier, out _)) parent = SentUnder(carrier);
             var payload = JsonNode.Parse(frame.Payload.GetRawText())?.AsObject() ?? throw new JsonException("Null frame payload");
-            payload.Remove(ProtocolFacts.TraceField);
+            payload.Remove(BusChannels.TraceField);
             frame = frame with { Payload = JsonSerializer.SerializeToElement(payload) };
         }
         // A frame that carried no trace is received in a span begun in no other: the root of a trace of its own, which it

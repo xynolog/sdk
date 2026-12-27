@@ -175,8 +175,7 @@ let contains ~sub text =
 
 let python rows =
   (Surface.Python.file ~kinds:[]
-     (Typing.make definitions ~roots:definitions.names ~identifiers:[]
-        ~value_docs:[])
+     (Typing.make definitions ~roots:definitions.names ~identifiers:[])
      (methods rows))
     .Output.text
 

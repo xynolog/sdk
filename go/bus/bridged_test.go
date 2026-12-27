@@ -38,8 +38,8 @@ func TestEveryOperationReplyIsBridged(t *testing.T) {
 	}
 }
 
-// A broadcast is by definition a channel no operation owns. One that is also
-// a reply is bridged twice: once listed, once derived.
+// A broadcast is by definition a channel no operation owns: every client is
+// told it, and a reply is only its request's.
 func TestBroadcastsAreDisjointFromOperationReplies(t *testing.T) {
 	replies := map[Channel]Channel{} // reply → owning request
 	for req, op := range Operations {
@@ -48,7 +48,7 @@ func TestBroadcastsAreDisjointFromOperationReplies(t *testing.T) {
 	}
 	for _, b := range BridgedBroadcasts {
 		if owner, isReply := replies[b]; isReply {
-			t.Errorf("broadcast %q is the reply of operation %q — it is already bridged by derivation", b, owner)
+			t.Errorf("broadcast %q is the reply of operation %q", b, owner)
 		}
 	}
 }

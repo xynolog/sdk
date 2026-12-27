@@ -1,4 +1,4 @@
-(* Generated from every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json), and protocol/specs/src/client/discovery-absent.json, through codegen/lib/required/shape.ml; do not edit.
+(* Generated from every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, and the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json), through codegen/lib/required/shape.ml; do not edit.
    Regenerate: make generate (codegen/lib/required/ocaml.ml) *)
 
 type 'schema t
@@ -120,7 +120,6 @@ val browse_resources_result : [ `BrowseResourcesResult ] descriptor
 val browse_router_push_event : [ `BrowseRouterPushEvent ] descriptor
 val browse_tag_schemas_request : [ `BrowseTagSchemasRequest ] descriptor
 val browse_tag_schemas_result : [ `BrowseTagSchemasResult ] descriptor
-val browser : [ `Browser ] descriptor
 val bus_emit_accepted : [ `BusEmitAccepted ] descriptor
 val bus_emit_request : [ `BusEmitRequest ] descriptor
 val bus_event_message : [ `BusEventMessage ] descriptor
@@ -137,7 +136,6 @@ val channel_name : [ `ChannelName ] descriptor
 val claim_options : [ `ClaimOptions ] descriptor
 val claim_refusal : [ `ClaimRefusal ] descriptor
 val client_connection_states : [ `ClientConnectionStates ] descriptor
-val client_discovery_absent : [ `ClientDiscoveryAbsent ] descriptor
 val client_option_defaults : [ `ClientOptionDefaults ] descriptor
 val client_refresh : [ `ClientRefresh ] descriptor
 val client_secret_form : [ `ClientSecretForm ] descriptor
@@ -193,14 +191,6 @@ val device_code : [ `DeviceCode ] descriptor
 val dir_entry : [ `DirEntry ] descriptor
 val directory_entry : [ `DirectoryEntry ] descriptor
 val discovered_kb : [ `DiscoveredKB ] descriptor
-val discovery_absent : [ `DiscoveryAbsent ] descriptor
-val discovery_absent_reason : [ `DiscoveryAbsentReason ] descriptor
-val discovery_diff : [ `DiscoveryDiff ] descriptor
-val discovery_document : [ `DiscoveryDocument ] descriptor
-val discovery_managed : [ `DiscoveryManaged ] descriptor
-val discovery_read : [ `DiscoveryRead ] descriptor
-val discovery_state : [ `DiscoveryState ] descriptor
-val discovery_unchanged : [ `DiscoveryUnchanged ] descriptor
 val dispatcher_config : [ `DispatcherConfig ] descriptor
 val dispatcher_health : [ `DispatcherHealth ] descriptor
 val embedding_config : [ `EmbeddingConfig ] descriptor

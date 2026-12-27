@@ -178,13 +178,13 @@ withAnswers fixtures answerOverride action = do
               if channelName asked /= busFrameChannel frame
                 then answer rest
                 else do
-                  value <- maybe (ioError (userError "missing operation answer fixture")) pure (Map.lookup (channelSchema answered) fixtures)
-                  let completed = case (answerOverride, channelSchema answered, value) of
-                        (Just Null, "EmptyBusPayload", _) -> value
+                  value <- maybe (ioError (userError "missing operation answer fixture")) pure (Map.lookup (channelName answered) fixtures)
+                  let completed = case (answerOverride, answered, value) of
+                        (Just Null, _, Object outer) | KM.null outer -> value
                         (Just Null, _, _) -> error "surface void answer names a nonempty reply"
                         (Just output, _, _) -> Object (KM.singleton "response" output)
                         -- A claimed job's params are its job type's (WORKER-CONTRACT R3): the sample's mark job highlights.
-                        (Nothing, "JobClaimedResult", Object outer) -> case KM.lookup "response" outer of
+                        (Nothing, JobClaimed, Object outer) -> case KM.lookup "response" outer of
                           Just (Object response) | Just (Object sent) <- KM.lookup "params" response -> Object (KM.insert "response" (Object (KM.insert "params" (Object (KM.insert "motivation" (String "highlighting") sent)) response)) outer)
                           _ -> error "JobClaimedResult fixture has no response params"
                         _ -> value

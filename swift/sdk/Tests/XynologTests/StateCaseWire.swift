@@ -38,7 +38,7 @@ final class StateCaseWire: Sendable {
     let result: Result<[String: JSONValue], any Error>
     if reply == descriptor.failure {
       result = .failure(
-        projectFailure(payload, on: descriptor.failure, stamps: descriptor.failureStamps))
+        projectFailure(payload, on: descriptor.failure))
     } else if reply == descriptor.result {
       result = .success(payload)
     } else {

@@ -89,13 +89,7 @@ and form =
   | Map of { key : ty option; value : ty }
       (** An object of no named member, each other member of [value], its names
           each a [key], where its [propertyNames] says. *)
-  | Enum of {
-      base : scalar option;
-      values : literal list;
-      docs : string list option;
-          (** What each of [values] means, in their order, where a table of
-              Protocol's states it ([Definitions.value_docs]). *)
-    }
+  | Enum of { base : scalar option; values : literal list }
   | Alias of ty
       (** A schema that is another, or a scalar or a list; or any value, held to
           what the schema says of a list's items and an object's members. *)
@@ -330,7 +324,6 @@ let rest_of = function
 type state = {
   definitions : D.definitions;
   identifiers : string list;
-  value_docs : (string * (literal * string) list) list;
   declared : (string, declaration option) Hashtbl.t;
       (** Every declaration read, by name: none while it is being read. *)
   inlines : (string, inline) Hashtbl.t;
@@ -345,20 +338,6 @@ type state = {
 
 let defined st name = List.mem name st.definitions.names
 let origin = function D.Node { origin; _ } -> origin | _ -> None
-
-(* What each of [name]'s [values] means, where a table states it. *)
-let docs_of st ~name values =
-  Option.map
-    (fun rows ->
-      List.map
-        (fun value ->
-          match List.assoc_opt value rows with
-          | Some docs -> docs
-          | None ->
-              refuse "%s: the table of what its values mean has no %s" name
-                (Yojson.Safe.to_string (Schema.literal_json value)))
-        values)
-    (List.assoc_opt name st.value_docs)
 
 (* The type parameters a type holds a value of, through what it holds in
    place, each time it holds one. *)
@@ -563,7 +542,7 @@ and merged st ~register ~name ~owners (s : D.t) : form =
             | Some (D.One t) -> scalar { n with codes = None } t
             | _ -> None
           in
-          Enum { base; values; docs = docs_of st ~name values }
+          Enum { base; values }
       | None, _ when List.mem name st.identifiers -> (
           match n.type_ with
           | Some (D.One String) -> Identifier { pattern = n.pattern }
@@ -1043,12 +1022,11 @@ let reached find names =
 (* The generation of [roots], read twice: the first reading finds where each
    place a [$ref] names is stated, which the second names it by, wherever
    it reads a [$ref] to it first. *)
-let make (definitions : D.definitions) ~roots ~identifiers ~value_docs =
+let make (definitions : D.definitions) ~roots ~identifiers =
   let reading stated =
     {
       definitions;
       identifiers;
-      value_docs;
       declared = Hashtbl.create 1024;
       inlines = Hashtbl.create 512;
       stated;
@@ -1133,7 +1111,7 @@ let of_spec (spec : Spec.t) ~tables =
         @ identifiers @ D.client_types spec
         @ List.map (fun (_, name, _) -> name) (D.records spec)
         @ List.map fst schemas)
-      ~identifiers ~value_docs:(D.value_docs spec)
+      ~identifiers
   in
   { t with gateway = bundle.definitions.names }
 

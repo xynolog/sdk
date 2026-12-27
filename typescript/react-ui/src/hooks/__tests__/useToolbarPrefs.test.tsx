@@ -2,8 +2,8 @@
  * Toolbar preferences — the POLICY layer.
  *
  * useToolbarPrefs() owns one shared prefs state, persists it to localStorage,
- * and feeds the same values/callbacks to every viewer it composes — the
- * Xynolog Browser UX (global toolbar, persisted) as a visible page-layer hook.
+ * and feeds the same values/callbacks to every viewer it composes: one
+ * toolbar over every viewer of a page, persisted.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, within, waitFor } from '@testing-library/react';
@@ -52,7 +52,7 @@ function fakeSession(): XynologSession {
   } as unknown as XynologSession;
 }
 
-/** Two viewers composed under ONE useToolbarPrefs — the Browser-parity shape. */
+/** Two viewers composed under ONE useToolbarPrefs, as one toolbar over both. */
 function TwoViewers({ session }: { session: XynologSession }) {
   const prefs = useToolbarPrefs();
   const controlled = {

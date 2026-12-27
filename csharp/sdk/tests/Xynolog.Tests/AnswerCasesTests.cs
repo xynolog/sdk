@@ -131,7 +131,7 @@ public sealed class AnswerCasesTests
         using var http = new HttpClient(server);
         using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: http);
         var wire = new Bus(transport, new ClientTiming());
-        await wire.AnswerAsync(operation, Bus.Heard(operation.Request, carried), request => Handled<TRequest, TResult>(stated));
+        await wire.AnswerAsync(operation, Bus.Heard(operation.Request, carried), request => Handled(operation, stated));
         if (!server.Emits.Reader.TryRead(out var emitted)) return null;
         Assert.False(server.Emits.Reader.TryRead(out _));
         return emitted.Body;
@@ -139,12 +139,13 @@ public sealed class AnswerCasesTests
 
     /// <summary>What the case's handler does when it is handed the request: answers, fails with a CommandError, or
     /// throws an exception of its own; a case that states none fails if it is handed one.</summary>
-    private static Task<TResult> Handled<TRequest, TResult>(BusAnswerCasesCasesItem stated) where TResult : class =>
+    private static Task<TResult> Handled<TRequest, TResult, TFailure>(BusOperation<TRequest, TResult, TFailure> operation,
+        BusAnswerCasesCasesItem stated) where TRequest : class where TResult : class where TFailure : class =>
         stated.Handled switch
         {
             null => throw new Xunit.Sdk.XunitException("A refused request was handed to the handler."),
-            BusAnswerCasesHandled.Answers answers => Task.FromResult(Bus.Decoded<TResult>("the case's answer", answers.Value.Answers)),
-            BusAnswerCasesHandled.Fails fails => throw new CommandFailure(Bus.Decoded<CommandError>("the case's failure", fails.Value.Fails)),
+            BusAnswerCasesHandled.Answers answers => Task.FromResult(Bus.Decoded<TResult>(operation.Result.Name, answers.Value.Answers)),
+            BusAnswerCasesHandled.Fails fails => throw new CommandFailure(Bus.Decoded<CommandError>(operation.Failure.Name, fails.Value.Fails)),
             BusAnswerCasesHandled.Raises raises => throw new InvalidOperationException(raises.Value.Raises),
         };
 

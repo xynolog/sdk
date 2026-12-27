@@ -73,18 +73,11 @@ export type {
   PersistedEventType,
   EventInput,
 } from './persisted-events';
-export {
-  PERSISTED_EVENT_PAYLOADS,
-  PERSISTED_EVENT_TYPES,
-} from './persisted-events';
+export { PERSISTED_EVENT_TYPES } from './persisted-events';
 
 // Bus protocol (unified EventMap — all channels on the EventBus)
-export type { EventMap, EventName, EmittableChannel } from './bus-protocol';
-export {
-  ENRICHED_EVENT_TYPES,
-  CHANNEL_SCHEMAS,
-  TRACE_FIELD,
-} from './bus-protocol';
+export type { EventMap, EventName } from './bus-protocol';
+export { ENRICHED_EVENT_TYPES, TRACE_FIELD } from './bus-protocol';
 export type { EnrichedEventType } from './bus-protocol';
 
 // Event utilities
@@ -209,15 +202,13 @@ export {
 
 // Channel set every concrete transport bridges into the client's bus.
 export {
+  BRIDGED_CHANNELS,
   RESOURCE_SCOPED_CHANNELS,
+  type BridgedChannel,
   type ResourceScopedChannel,
   type UnscopedChannel,
 } from './bridged-channels';
-export {
-  BRIDGED_CHANNELS,
-  isResourceScopedChannel,
-  type BridgedChannel,
-} from './bridging';
+export { isResourceScopedChannel } from './bridging';
 
 // Request/reply over the bus — the transport-neutral primitive.
 export {
@@ -299,17 +290,23 @@ export * from './service-texts';
 export * from './sign-in';
 export {
   BUS_OPERATIONS,
+  LIMITS_OPERATIONS,
   type BusOperationKey,
   type BusOperationSpec,
+  type LimitsOperation,
 } from './bus-operations';
-export { LIMITS_OPERATIONS, type LimitsOperation } from './limits-operations';
 export {
-  CHANNEL_ATTRS,
-  type ChannelAttrs,
+  CHANNEL_FACTS,
+  type ChannelAudience,
   type ChannelDelivery,
-  type ChannelDirection,
+  type ChannelEffect,
+  type ChannelFacts,
+  type ChannelKind,
+  type ChannelShape,
+  type MayEmit,
+  type RecordStream,
+  type RecordStreamKind,
 } from './bus-classification';
-export { channelAttrsOf, channelWrites } from './channel-attrs';
 
 // Render-time anchoring (combines position + quote selectors with scoring)
 export { anchorAnnotation } from './anchor-annotation';
@@ -423,7 +420,3 @@ export {
   retryAfterMs,
 } from './retry';
 export type { HttpStatusError } from './retry';
-
-// Browser ↔ launcher KB discovery — the canonical served URL of the
-// launcher's discovery document.
-export { DISCOVERY_URL_PATH } from './discovery';

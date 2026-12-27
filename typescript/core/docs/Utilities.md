@@ -10,7 +10,7 @@ What text a resource's bytes are. The rule is protocol: [the text of a resource]
 
 ### Decode with Charset
 
-A text's bytes as the text they are. This is the one place TypeScript makes a text of bytes: [`decodeRepresentation`](#decode-resource-content) reads with it, and so the SDK's `browse.resourceContent` does, and the Browser calls it itself. It reads whatever bytes it is handed: which media types have bytes that are a text is `decodeRepresentation`'s to say.
+A text's bytes as the text they are. This is the one place TypeScript makes a text of bytes: [`decodeRepresentation`](#decode-resource-content) reads with it, and so the SDK's `browse.resourceContent` does, and `@xynolog/react-ui` calls it itself. It reads whatever bytes it is handed: which media types have bytes that are a text is `decodeRepresentation`'s to say.
 
 ```typescript
 import { decodeWithCharset } from '@xynolog/core';
@@ -33,7 +33,7 @@ const text3 = decodeWithCharset(buffer3.buffer, 'text/plain; charset=windows-125
 
 **Why This Matters:**
 
-A TextPositionSelector offset counts the Unicode code points of the text as it was decoded, in the **original character space**. The Browser must decode content using the **same charset** as the worker that calculated the offsets, or they count into another text.
+A TextPositionSelector offset counts the Unicode code points of the text as it was decoded, in the **original character space**. A client must decode content using the **same charset** as the worker that calculated the offsets, or they count into another text.
 
 ```typescript
 // ❌ WRONG - Uses UTF-8 for ISO-8859-1 document

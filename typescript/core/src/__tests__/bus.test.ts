@@ -10,7 +10,7 @@ import type { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { asDeclared, Bus, heard, Refused, type Heard } from '../bus';
 import type { Delivered, TraceCarrier } from '../types';
-import { BRIDGED_CHANNELS } from '../bridging';
+import { BRIDGED_CHANNELS } from '../bridged-channels';
 import { FaultyTransport } from '../faulty-transport';
 import { EventBus } from '../event-bus';
 import { TransportError } from '../errors';

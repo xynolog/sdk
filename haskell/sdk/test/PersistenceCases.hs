@@ -231,7 +231,7 @@ clientCases fixtures = do
                   Nothing -> ioError (userError "Unexpected persistence request")
                   Just (Channel.SomeOperation operation) -> do
                     let (_, result, _) = Channel.operationChannels operation
-                    value <- maybe (ioError (userError "Missing operation result fixture")) pure (Map.lookup (Channel.channelSchema result) fixtures)
+                    value <- maybe (ioError (userError "Missing operation result fixture")) pure (Map.lookup (Channel.channelName result) fixtures)
                     pure (Channel.channelName result, value)
               case payload of
                 Object fields -> Transport.receive input (BusFrame reply (busFrameCorrelationId frame) (BusFramePayload fields) Nothing)

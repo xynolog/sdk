@@ -1,7 +1,7 @@
 (* The Python SDK's bus vocabulary, in python/sdk/src/xynolog:
 
-   channels.py    every channel, typed by its payload, and the field a relayed
-                  frame's trace rides in
+   channels.py    every channel, typed by its payload, the facts of each, and
+                  the field a relayed frame's trace rides in
    operations.py  every request, with its two replies
 
    The payload classes are the OpenAPI schemas', in xynolog/types.py. A
@@ -75,6 +75,231 @@ let by_name ~about ~value_type names =
                       names)));
          ])
 
+(* What Python says of each channel: every fact of its record. *)
+
+(* Prose laid out as a docstring's: its paragraphs, and its items a line
+   each. *)
+let docstring paragraphs =
+  P.As_is (String.concat "\n" (Text.paragraphs ~lead:"" ~width:96 paragraphs))
+
+(* A fact that is one of a few values, as the Python [Literal] of them. *)
+type 'value words = { type_ : string; axis : 'value Fact_words.axis }
+
+let word { axis; _ } value = P.Str (axis.in_words value).Fact_words.wire
+
+let words_alias w =
+  P.alias w.type_
+    (P.sub "Literal" (List.map (fun v -> P.item (word w v)) w.axis.values))
+    ~doc:
+      (docstring
+         [
+           Words w.axis.about;
+           Items
+             (List.map
+                (fun value ->
+                  let { Fact_words.wire; meaning } = w.axis.in_words value in
+                  "`" ^ wire ^ "`: " ^ meaning)
+                w.axis.values);
+         ])
+
+let stream_kind = { type_ = "RecordStreamKind"; axis = Fact_words.stream_kind }
+let kind = { type_ = "ChannelKind"; axis = Fact_words.kind }
+let audience = { type_ = "ChannelAudience"; axis = Fact_words.audience }
+let effect_ = { type_ = "ChannelEffect"; axis = Fact_words.effect_ }
+let delivery = { type_ = "ChannelDelivery"; axis = Fact_words.delivery }
+let maybe type_ = P.Binary (type_, P.Or, P.Name "None")
+let str = P.Name "str"
+let bool = P.Name "bool"
+
+let row_class ~doc name fields =
+  P.frozen_dataclass name ~doc:(P.Wrapped doc)
+    (List.map
+       (fun (name, type_, doc) ->
+         P.assign name ~annotation:type_ ~doc:(P.Wrapped doc))
+       fields)
+
+(* A fact whose cases may carry a value: a class for each, and their union. *)
+let cases ~about name classes =
+  List.map (fun (case, doc, fields) -> row_class ~doc case fields) classes
+  @ [
+      P.alias name ~doc:(P.Wrapped about)
+        (match classes with
+        | [] -> invalid_arg (name ^ " has no case")
+        | (first, _, _) :: rest ->
+            List.fold_left
+              (fun union (case, _, _) -> P.Binary (union, P.Or, P.Name case))
+              (P.Name first) rest);
+    ]
+
+let may_emit_cases =
+  let open Fact_words.Emitters in
+  cases ~about "MayEmit"
+    [
+      ("AnyoneMayEmit", anyone, []);
+      ("RoleMayEmit", role, [ ("role", str, "The role, as a token names it.") ]);
+      ("NobodyMayEmit", nobody, []);
+    ]
+
+let shape_cases =
+  let open Fact_words.Shape in
+  let component = ("component", str, "The component's name.") in
+  cases
+    ~about:(about ^ " `xynolog.types` has its type under the same name.")
+    "ChannelShape"
+    [
+      ("SchemaShape", schema, [ component ]);
+      ( "EnvelopeShape",
+        envelope ^ " Its type is `xynolog.model.Response`.",
+        [ component ] );
+      ( "StoredEventShape",
+        stored_event,
+        let open Fact_words.Stored_event in
+        [
+          ("payload", str, payload);
+          ("enriched", bool, enriched);
+          ("stream", P.Name "RecordStream", stream);
+        ] );
+      ("VoidShape", void, []);
+      ("EmptyShape", empty, []);
+    ]
+
+(* The writer's half of the census that codegen/test/groups.ml holds the
+   record to Protocol's registry by, as Rust's [Facts] is: each pattern names
+   every field of what it reads, and a field or a case the record gains fails
+   this file's build until Python prints it, or until it is bound to [_] with
+   why Python does not. *)
+module Facts = struct
+  [@@@ocaml.warning "@8@9@27"]
+
+  let made class_ fields =
+    P.call class_ (List.map (fun (name, value) -> P.keyword name value) fields)
+
+  let flag value = P.Name (if value then "True" else "False")
+  let option f = function Some value -> f value | None -> P.Name "None"
+  let text value = P.Str value
+
+  let may_emit : May_emit.t -> P.expr = function
+    | Anyone -> made "AnyoneMayEmit" []
+    | Role role -> made "RoleMayEmit" [ ("role", text role) ]
+    | Nobody -> made "NobodyMayEmit" []
+
+  let shape : Registry.shape -> P.expr = function
+    | Schema { component } ->
+        made "SchemaShape" [ ("component", text component) ]
+    | Envelope { component } ->
+        made "EnvelopeShape" [ ("component", text component) ]
+    | Stored_event { payload; enriched; stream = { kind; named_by } } ->
+        made "StoredEventShape"
+          [
+            ("payload", text payload);
+            ("enriched", flag enriched);
+            ( "stream",
+              made "RecordStream"
+                [
+                  ("kind", word stream_kind kind);
+                  ("named_by", option text named_by);
+                ] );
+          ]
+    | Void -> made "VoidShape" []
+    | Empty -> made "EmptyShape" []
+
+  (* A channel's name, by which the table gives its facts, and those facts. *)
+  let row
+      ({
+         name;
+         shape = carries;
+         validate;
+         kind = is;
+         audience = hears;
+         effect_ = does;
+         in_process;
+         may_emit = emitter;
+         instrument;
+         delivery = delivered;
+         stamps;
+         docs = _;
+         schema_docs = _;
+       (* What either says of the channel itself is on the channel's constant.
+            The rest is of a listing of the channels one to a line, and no
+            Python file has one. *)
+       } :
+        Registry.channel) =
+    P.entry (P.Str name)
+      (made "ChannelFacts"
+         [
+           ("shape", shape carries);
+           ("validate", option text validate);
+           ("kind", option (word kind) is);
+           ("audience", option (word audience) hears);
+           ("effect", option (word effect_) does);
+           ("in_process", flag in_process);
+           ("may_emit", may_emit emitter);
+           ("instrument", flag instrument);
+           ("delivery", option (word delivery) delivered);
+           ("stamps", P.strings stamps);
+         ])
+end
+
+let facts_types (registry : R.t) =
+  let module W = Fact_words.Channel in
+  let one_of w = maybe (P.Name w.type_) in
+  [ words_alias stream_kind ]
+  @ [
+      (let open Fact_words.Stream in
+       row_class ~doc:about "RecordStream"
+         [
+           ("kind", P.Name stream_kind.type_, kind);
+           ("named_by", maybe str, named_by);
+         ]);
+    ]
+  @ shape_cases
+  @ [
+      words_alias kind;
+      words_alias audience;
+      words_alias effect_;
+      words_alias delivery;
+    ]
+  @ may_emit_cases
+  @ [
+      row_class ~doc:W.about "ChannelFacts"
+        [
+          ("shape", P.Name "ChannelShape", W.shape);
+          ("validate", maybe str, W.validate);
+          ("kind", one_of kind, W.kind);
+          ("audience", one_of audience, W.audience);
+          ("effect", one_of effect_, W.effect_);
+          ("in_process", bool, W.in_process);
+          ("may_emit", P.Name "MayEmit", W.may_emit);
+          ("instrument", bool, W.instrument registry);
+          ("delivery", one_of delivery, W.delivery);
+          ( "stamps",
+            P.sub "tuple" [ P.item str; P.item P.Ellipsis ],
+            W.stamps registry );
+        ];
+    ]
+
+(* What a type of the facts is declared as, for the module's [__all__]. *)
+let type_name : P.stmt -> string = function
+  | Class { name; _ } | Alias { name; _ } -> name
+  | _ -> invalid_arg "a type of a channel's facts is a class or an alias"
+
+let facts_table (bus : Registry.t) =
+  P.assign "CHANNEL_FACTS"
+    ~about:
+      [ Line "Each channel's facts, by its name, in the registry's order." ]
+    ~annotation:
+      (P.sub "Final"
+         [
+           P.item
+             (P.sub "Mapping" [ P.item str; P.item (P.Name "ChannelFacts") ]);
+         ])
+    ~value:
+      (P.call "MappingProxyType"
+         [
+           P.item
+             (P.Dict (P.items ~magic:true (List.map Facts.row bus.channels)));
+         ])
+
 let channels (bus : Registry.t) =
   let reg = bus.registry in
   let declaration (c : Registry.channel) =
@@ -85,7 +310,7 @@ let channels (bus : Registry.t) =
       | Stored_event { payload; _ } ->
           P.Call
             ( P.sub
-                (if c.audience = Some Registry.Scoped then "ScopedChannel"
+                (if Registry.resource_scoped c then "ScopedChannel"
                  else "RecordedChannel")
                 [ P.item type_; P.item (P.Name payload) ],
               P.items [ name; P.item type_; P.item (P.Name payload) ] )
@@ -94,20 +319,18 @@ let channels (bus : Registry.t) =
             (P.sub "Channel" [ P.item type_ ], P.items [ name; P.item type_ ])
     in
     P.assign (constant c.name) ~annotation:(P.Name "Final") ~value:call
+      ?doc:
+        (match List.concat (Registry.about c) with
+        | [] -> None
+        | said -> Some (docstring said))
   in
   let all_names =
     List.map (fun (c : Registry.channel) -> c.name) bus.channels
   in
-  let bridged =
-    List.concat_map
-      (fun (o : R.operations_item) -> [ o.result; o.failure ])
-      reg.operations
-    @ reg.audience.everyone
-  in
-  let listed ~about name channels =
+  let listed ~about name holds =
     P.assign ~about name
       ~annotation:(final_tuple "ChannelName")
-      ~value:(P.strings ~magic:true channels)
+      ~value:(P.strings ~magic:true (Registry.names_of bus holds))
   in
   P.text
     {
@@ -142,8 +365,9 @@ let channels (bus : Registry.t) =
         [
           [
             P.From ("collections.abc", [ "Mapping" ]);
+            P.From ("dataclasses", [ "dataclass" ]);
             P.From ("types", [ "MappingProxyType" ]);
-            P.From ("typing", [ "Final" ]);
+            P.From ("typing", [ "Final"; "Literal"; "final" ]);
           ];
           [
             From
@@ -163,13 +387,14 @@ let channels (bus : Registry.t) =
             ([
                "BRIDGED_CHANNELS";
                "CHANNELS";
+               "CHANNEL_FACTS";
                "CHANNEL_NAMES";
-               "CHANNEL_SCHEMAS";
                "PERSISTED_EVENT_TYPES";
                "RESOURCE_SCOPED_CHANNELS";
                "TRACE_FIELD";
                "USER_FIELD";
              ]
+            @ List.sort String.compare (List.map type_name (facts_types reg))
             @ List.sort String.compare (List.map constant all_names));
           P.assign "CHANNEL_NAMES"
             ~annotation:(final_tuple "ChannelName")
@@ -183,72 +408,42 @@ let channels (bus : Registry.t) =
                    and not a constant.";
               ]
             ~value_type:"AnyChannel" all_names "CHANNELS";
-          P.assign
-            ~about:
-              [
-                Line
-                  "Each channel, by its name, and the component schema the \
-                   gateway validates a payload emitted on it against: None \
-                   where it validates none.";
-              ]
-            ~annotation:
-              (P.sub "Final"
-                 [
-                   P.item
-                     (P.sub "Mapping"
-                        [
-                          P.item (P.Name "ChannelName");
-                          P.item (P.Binary (P.Name "str", P.Or, P.Name "None"));
-                        ]);
-                 ])
-            ~value:
-              (P.call "MappingProxyType"
-                 [
-                   P.item
-                     (P.Dict
-                        (P.items ~magic:true
-                           (List.map
-                              (fun (c : Registry.channel) ->
-                                P.entry (P.Str c.name)
-                                  (match c.validate with
-                                  | Some schema -> P.Str schema
-                                  | None -> P.Name "None"))
-                              (Registry.in_schemas_order bus))));
-                 ])
-            "CHANNEL_SCHEMAS";
-          listed
-            ~about:
-              (P.verbatim
-                 "The channels a client hears with no scope held, unless it \
-                  names a narrower list: every\n\
-                  operation's result and failure, and the events sent to every \
-                  client.")
-            "BRIDGED_CHANNELS" bridged;
-          listed
-            ~about:
-              [
-                Line
-                  "The channels a resource's scope carries: what holding a \
-                   resource adds to a client's stream.";
-              ]
-            "RESOURCE_SCOPED_CHANNELS" reg.audience.scoped;
-          listed
-            ~about:
-              (P.verbatim
-                 "The channels of the events of the record, each named for the \
-                  event it carries: every event the event log\n\
-                  holds. A follower of the record receives each of them \
-                  (protocol/contract/TRANSPORT-CONTRACT.md § What repairs\n\
-                  a passing frame).")
-            "PERSISTED_EVENT_TYPES"
-            (List.map fst (Registry.recorded bus));
-          P.assign
-            ~about:[ Prose reg.trace.meaning ]
-            "TRACE_FIELD" ~annotation:(P.Name "Final")
-            ~value:(P.Str reg.trace.field);
-          P.assign ~about:[ Prose User_stamp.about ] "USER_FIELD"
-            ~annotation:(P.Name "Final") ~value:(P.Str bus.user_field);
-        ];
+        ]
+        @ facts_types reg
+        @ [
+            facts_table bus;
+            listed
+              ~about:
+                (P.verbatim
+                   "The channels a client hears with no scope held, unless it \
+                    names a narrower list: every\n\
+                    operation's result and failure, and the events sent to \
+                    every client.")
+              "BRIDGED_CHANNELS" Registry.bridged;
+            listed
+              ~about:
+                [
+                  Line
+                    "The channels a resource's scope carries: what holding a \
+                     resource adds to a client's stream.";
+                ]
+              "RESOURCE_SCOPED_CHANNELS" Registry.resource_scoped;
+            listed
+              ~about:
+                (P.verbatim
+                   "The channels of the events of the record, each named for \
+                    the event it carries: every event the event log\n\
+                    holds. A follower of the record receives each of them \
+                    (protocol/contract/TRANSPORT-CONTRACT.md § What repairs\n\
+                    a passing frame).")
+              "PERSISTED_EVENT_TYPES" Registry.persisted;
+            P.assign
+              ~about:[ Prose reg.trace.meaning ]
+              "TRACE_FIELD" ~annotation:(P.Name "Final")
+              ~value:(P.Str reg.trace.field);
+            P.assign ~about:[ Prose User_stamp.about ] "USER_FIELD"
+              ~annotation:(P.Name "Final") ~value:(P.Str bus.user_field);
+          ];
     }
 
 let operations (bus : Registry.t) =
@@ -256,6 +451,7 @@ let operations (bus : Registry.t) =
   let first, rest = bus.limits in
   let operation (o : R.operations_item) =
     let channel name = P.Name ("channels." ^ constant name) in
+    let stated names = P.strings (List.assoc o.request names) in
     P.assign (constant o.request) ~annotation:(P.Name "Final")
       ~value:
         (P.call ~magic:true "Operation"
@@ -263,11 +459,8 @@ let operations (bus : Registry.t) =
              P.keyword "request" (channel o.request);
              P.keyword "result" (channel o.result);
              P.keyword "failure" (channel o.failure);
-             P.keyword "failure_names"
-               (P.tuple
-                  (List.map
-                     (fun name -> P.item (P.Str name))
-                     (List.assoc o.request bus.failure_names)));
+             P.keyword "reply_names" (stated bus.reply_names);
+             P.keyword "failure_names" (stated bus.failure_names);
            ])
   in
   let requests =

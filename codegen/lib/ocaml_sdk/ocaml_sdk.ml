@@ -15,6 +15,7 @@ module Records = Records
 module Http_facts = Http_facts
 module Facts = Facts
 module Bus_modules = Bus_modules
+module Channel_facts = Channel_facts
 module Service_tables = Service_tables
 module Control = Control
 module Held_job_members = Held_job_members
@@ -38,7 +39,7 @@ let files ~root (protocol : Protocol.t) =
     | exception Definitions.Refused message ->
         Error [ { Decode.file = "protocol/specs/src"; pointer = ""; message } ]
   in
-  let* enums = Enums.derive spec typing table in
+  let* enums = Enums.derive spec table in
   let* selector = Selector.derive spec in
   let* records = Records.derive spec typing table in
   let* held_job = Held_job_members.file spec records in
@@ -50,8 +51,7 @@ let files ~root (protocol : Protocol.t) =
   let* http = Http_facts.file codes in
   let* facts = Facts.files spec in
   let* bus = Bus.Registry.of_spec spec in
-  let* shapes = Required.derive spec in
-  let* bus_modules = Bus_modules.files spec bus ~shapes:shapes.shapes in
+  let* bus_modules = Bus_modules.files spec bus in
   let* service_tables = Service_tables.files protocol in
   let* control = Control.file spec in
   let* timing = Timing.Table.derive spec.tables.client_timing in

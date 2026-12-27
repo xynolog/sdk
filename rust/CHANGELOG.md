@@ -470,6 +470,21 @@ the coming release's, and gathers its changes as they land.
   `timing::JOB_POLL_TIMEOUT` and the `job_silence` of `ClientTiming`
   (protocol#309). `mark.delegate` and `yield_.delegate` give a job's end when it
   comes, and a `state::JobsStateUnit` each change of every job.
+- **Breaking:** the module `discovery` of `xynolog`, and that of
+  `xynolog-http-transport` (protocol#317). They read the document a launcher
+  wrote of the knowledge bases it manages, for Xynolog's web app, and both are
+  gone. The document's types leave `types` with them: `DiscoveryDocument`,
+  `DiscoveryState`, `DiscoveryRead`, `DiscoveryManaged`, `DiscoveryAbsent`,
+  `DiscoveryAbsentReason`, `DiscoveryUnchanged` and `DiscoveryDiff`; and so do
+  `ClientDiscoveryAbsent`, the table of those reasons, and
+  `timing::DISCOVERY_INTERVAL`. What a launcher manages is its control API's to
+  say, in a `types::KnowledgeBaseStatus`.
+- **Breaking:** the service role `browser` (protocol#317):
+  `types::ServiceRole::Browser` and
+  `types::SettingsPathParamsDocument::Browser`, and its stack document's types,
+  `types::Browser` and `types::BrowserSpec`. A launcher released before this
+  still names the role in its status, so a program that reads one moves with
+  its launcher.
 
 ### Fixed
 

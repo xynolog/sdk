@@ -38,6 +38,10 @@ type refusal =
       payload : Yojson.Safe.t;
     }
 
+val untraced : Yojson.Safe.t -> Yojson.Safe.t
+(** A frame's [source] without the trace it was sent under, which is the frame's
+    [trace]. *)
+
 val read : Eio.Buf_read.t -> (frame, refusal) result option
 (** Read the next bus event. A refused event is consumed, so the same reader can
     be used for the next event. Returns [None] at end of body. *)
@@ -47,19 +51,6 @@ type emit_error =
   | Invalid_payload of Bus_registry.decode_error
   | Invalid_envelope of Models.decode_error
 
-val encode_envelope :
-  ?scope:Identifiers.Resource_id.t ->
-  ?client_id:string ->
-  ?correlation_id:string ->
-  'a Bus_registry.channel ->
-  string ->
-  (string, emit_error) result
-(** Validate a payload and construct the body for the gateway emit request, on
-    any channel of the registry, those whose payload the gateway does not
-    validate among them: an operation's reply, which an answer sends.
-    [Invalid_payload (Invalid_json _)] for a payload holding a number past every
-    finite float, as [1e400], which is no JSON: nothing is sent. *)
-
 val encode_emit :
   ?scope:Identifiers.Resource_id.t ->
   ?client_id:string ->
@@ -67,8 +58,10 @@ val encode_emit :
   'a Bus_registry.channel ->
   string ->
   (string, emit_error) result
-(** {!encode_envelope} for a channel a program emits, one whose payload the
-    gateway validates: [Not_emittable] for any other. *)
+(** Validate a payload and construct the body for the gateway emit request.
+    [Not_emittable] on a channel nobody may emit, as {!Bus_registry.facts} says
+    of it. [Invalid_payload (Invalid_json _)] for a payload holding a number
+    past every finite float, as [1e400], which is no JSON: nothing is sent. *)
 
 (** A refused frame: one that names its readers, told to them as its frame
     refusal, or one that names no reader, which is not a frame, by its first

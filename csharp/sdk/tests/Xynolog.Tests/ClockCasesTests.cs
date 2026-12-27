@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
-using Xynolog.Discovery;
 using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
@@ -49,7 +48,6 @@ public sealed class ClockCasesTests
         [ClientClockCasesSubject.Renewal] = RenewalAsync,
         [ClientClockCasesSubject.DeviceGrant] = DeviceGrantAsync,
         [ClientClockCasesSubject.HeldJobStall] = HeldJobStallAsync,
-        [ClientClockCasesSubject.Discovery] = DiscoveryAsync,
         [ClientClockCasesSubject.InvalidationWindow] = InvalidationWindowAsync,
         [ClientClockCasesSubject.SaveDebounce] = SaveDebounceAsync,
         [ClientClockCasesSubject.UnansweredRequest] = UnansweredRequestAsync,
@@ -390,22 +388,6 @@ public sealed class ClockCasesTests
             await foreach (var _ in claims.Stalled(stop)) Interlocked.Increment(ref stalls);
         });
         return new Subject(() => Volatile.Read(ref stalls), () => job.ProgressAsync(new JobProgress { Percentage = 50 }));
-    }
-
-    // ── Discovery ───────────────────────────────────────────────────────────
-
-    private static Task<Subject> DiscoveryAsync(ClientClockCasesGiven? given, Case play)
-    {
-        var document = new LauncherDocument(new DiscoveryRead.DiscoveryManaged(new DiscoveryManaged
-        {
-            Kbs = [Read<DiscoveredKB>(
-                """{"host":"localhost","port":4000,"placement":"local","managedBy":"xynolog-launcher","did":"did:web:example.org:kb-a"}""")],
-        }));
-        play.Running(async stop =>
-        {
-            await foreach (var _ in LauncherDiscovery.SubscribeDiscovery(document, LauncherDiscovery.DiscoveryInterval, play.Clock, stop)) { }
-        });
-        return Task.FromResult(new Subject(() => document.Reads, null));
     }
 
     // ── A client's queries and caches ───────────────────────────────────────
@@ -832,16 +814,5 @@ public sealed class ClockCasesTests
         }
 
         private static HttpResponseMessage Answer<T>(T body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
-    }
-
-    /// <summary>A launcher's document: <paramref name="first"/> at the first read, and unchanged at every read after it.</summary>
-    private sealed class LauncherDocument(DiscoveryRead.DiscoveryManaged first) : DiscoveryTransport
-    {
-        private int reads;
-
-        internal int Reads => Volatile.Read(ref reads);
-
-        public Task<DiscoveryRead> ReadAsync(CancellationToken cancellation = default) =>
-            Task.FromResult<DiscoveryRead>(Interlocked.Increment(ref reads) == 1 ? first : new DiscoveryRead.DiscoveryUnchanged(new DiscoveryUnchanged()));
     }
 }

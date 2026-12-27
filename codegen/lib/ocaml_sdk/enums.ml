@@ -1,14 +1,10 @@
 (* Every schema Protocol roots ([Roots.all]) that is a string enum or a
-   string constant, the
-   client types below, why no launcher was found
-   (protocol/specs/src/client/discovery-absent.json), and every record
-   Protocol states in a table ([Table_records]) that is one but a union's
-   tag, which is the union's constructors ([Records]), as a module of the
-   OCaml SDK (ocaml/sdk/lib/enums.ml): a
-   variant per member, with what it means where a table says, and its name
-   both ways. A member is a letter and then
-   letters, digits and . / + - :, so it names a constructor; no two name the
-   same one, and no two enums name one module. *)
+   string constant, the client types below, and every record Protocol states
+   in a table ([Table_records]) that is one but a union's tag, which is the
+   union's constructors ([Records]), as a module of the OCaml SDK
+   (ocaml/sdk/lib/enums.ml): a variant per member, and its name both ways. A
+   member is a letter and then letters, digits and . / + - :, so it names a
+   constructor; no two name the same one, and no two enums name one module. *)
 
 let source = "protocol/specs/src"
 
@@ -22,12 +18,8 @@ let client_types (spec : Spec.t) =
       | _ -> false)
     (Definitions.client_types spec)
 
-type enum = {
-  module_ : string;
-  variants : (string * string * string option) list;
-}
-(** Each variant: its constructor, its member, and what it means where a table
-    of Protocol's says, as the typing reads it ([Typing.Enum]). *)
+type enum = { module_ : string; variants : (string * string) list }
+(** Each variant: its constructor and its member. *)
 
 let is_member value =
   value <> ""
@@ -108,20 +100,12 @@ let tabled ids table =
       | _ -> None)
     table
 
-(* What each of an enum's values means, as the typing reads it
-   ([Typing.Enum]'s [docs]), by value. *)
-let docs_of (typing : Typing.t) name =
-  match (typing.find name).form with
-  | Typing.Enum { values; docs = Some docs; _ } -> List.combine values docs
-  | _ -> []
-
-let derive (spec : Spec.t) (typing : Typing.t) table =
+let derive (spec : Spec.t) table =
   let refusals = ref [] in
   let enum ~file ~pointer name members =
     let refuse at message =
       refusals := { Decode.file; pointer = pointer ^ at; message } :: !refusals
     in
-    let docs = docs_of typing name in
     let variants =
       List.concat
         (List.mapi
@@ -129,13 +113,13 @@ let derive (spec : Spec.t) (typing : Typing.t) table =
              let at = Printf.sprintf "/enum/%d" i in
              match member with
              | String_literal value when is_member value ->
-                 [ (constructor value, value, List.assoc_opt member docs) ]
+                 [ (constructor value, value) ]
              | _ ->
                  refuse at "is no member an OCaml constructor can name";
                  [])
            members)
     in
-    let constructors = List.map (fun (c, _, _) -> c) variants in
+    let constructors = List.map fst variants in
     if
       variants = []
       || List.length (List.sort_uniq compare constructors)
@@ -199,7 +183,7 @@ let banner =
 
 let t e =
   O.type_declaration "t"
-    (Variant (List.map (fun (c, _, about) -> O.constructor ?about c) e.variants))
+    (Variant (List.map (fun (c, _) -> O.constructor c) e.variants))
 
 let impl e =
   O.module_ e.module_
@@ -208,13 +192,13 @@ let impl e =
       O.let_ "to_string"
         (O.function_
            (List.map
-              (fun (c, member, _) ->
+              (fun (c, member) ->
                 O.case (O.Pattern.construct c) (O.string member))
               e.variants));
       O.let_ "of_string"
         (O.function_
            (List.map
-              (fun (c, member, _) ->
+              (fun (c, member) ->
                 O.case (O.Pattern.string member) (O.some (O.construct c)))
               e.variants
            @ [ O.case O.Pattern.any O.none ]));
@@ -244,7 +228,7 @@ let test e rest =
     ("Xynolog.Enums." ^ e.module_)
     (O.sequence
        (List.concat_map
-          (fun (c, member, _) ->
+          (fun (c, member) ->
             [
               check "string" (e.module_ ^ " encode") (O.string member)
                 (O.apply (O.ident "Model.to_string") [ model c ]);

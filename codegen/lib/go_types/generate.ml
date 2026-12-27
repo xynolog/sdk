@@ -294,7 +294,7 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
   | _ when parameters <> [] ->
       refuse "%s: a generic schema other than a struct of members" name
   | T.Union u -> union_declaration st name u doc
-  | T.Enum { base; values; docs } -> enumeration name base values docs doc
+  | T.Enum { base; values } -> enumeration name base values doc
   | form when Option.is_some (T.several_vocabularies form) ->
       several_vocabularies name (Option.get (T.several_vocabularies form)) doc
   | T.Alias ty when T.holds_another st.typing name ->
@@ -442,10 +442,9 @@ and map_of st what key value =
       | None -> string_),
       type_of st what value )
 
-(* A named enumeration: its type, a constant per value named after it, each
-   with what it means where a table says, and [Valid], whether a value is one
-   of them. *)
-and enumeration name (base : T.scalar option) values docs doc =
+(* A named enumeration: its type, a constant per value named after it, and
+   [Valid], whether a value is one of them. *)
+and enumeration name (base : T.scalar option) values doc =
   let base, literal =
     match base with
     | Some (T.Text _) ->
@@ -486,14 +485,8 @@ and enumeration name (base : T.scalar option) values docs doc =
       {
         doc = G.prose ("The values of " ^ name ^ ".");
         specs =
-          List.mapi
-            (fun i (c, value) ->
-              let doc =
-                match docs with
-                | Some docs -> G.prose (c ^ ": " ^ List.nth docs i)
-                | None -> []
-              in
-              G.spec ~doc ~type_:(named name) c value)
+          List.map
+            (fun (c, value) -> G.spec ~type_:(named name) c value)
             constants;
         spacing = Packed;
       };

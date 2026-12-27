@@ -2762,7 +2762,6 @@ export function busReplyBounds(root: string): tables['BusReplyBounds'] {
 export type ClientClockCasesSubject =
   | 'degradedStream'
   | 'deviceGrant'
-  | 'discovery'
   | 'handoffLinger'
   | 'heldJobStall'
   | 'invalidationWindow'
@@ -2830,7 +2829,6 @@ const clientClockCasesSubjectShape: Shape = {
   enum: [
     'degradedStream',
     'deviceGrant',
-    'discovery',
     'handoffLinger',
     'heldJobStall',
     'invalidationWindow',
@@ -2955,17 +2953,6 @@ export function clientConnectionStates(
     root,
     'specs/src/client/connection-states.json',
     { ref: 'ClientConnectionStates' },
-  );
-}
-
-/** protocol/specs/src/client/discovery-absent.json, read as its table's model. */
-export function clientDiscoveryAbsent(
-  root: string,
-): components['schemas']['ClientDiscoveryAbsent'] {
-  return printed<components['schemas']['ClientDiscoveryAbsent']>(
-    root,
-    'specs/src/client/discovery-absent.json',
-    { ref: 'ClientDiscoveryAbsent' },
   );
 }
 
@@ -4972,7 +4959,6 @@ const controlServiceGroupsServiceRoleShape: Shape = {
     'vectors',
     'identity',
     'identity-store',
-    'browser',
     'worker',
     'inference',
     'embedding',
@@ -14266,7 +14252,6 @@ export function smelterReconcileCases(
 }
 
 export type StackCasesSchema =
-  | 'Browser'
   | 'Inference'
   | 'Issuer'
   | 'KnowledgeIndex'
@@ -14330,7 +14315,6 @@ export type StackCasesTable = {
 const stackCasesSchemaShape: Shape = {
   kinds: ['string'],
   enum: [
-    'Browser',
     'Inference',
     'Issuer',
     'KnowledgeIndex',
@@ -18040,7 +18024,6 @@ export const TABLES = {
   busReplyBounds: busReplyBounds,
   clientClockCases: clientClockCases,
   clientConnectionStates: clientConnectionStates,
-  clientDiscoveryAbsent: clientDiscoveryAbsent,
   clientOptionDefaults: clientOptionDefaults,
   clientRefresh: clientRefresh,
   clientRegistry: clientRegistry,
@@ -18181,7 +18164,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/BusReplyBounds.json',
   'https://xynolog.org/protocol/ClientClockCases.json',
   'https://xynolog.org/protocol/ClientConnectionStates.json',
-  'https://xynolog.org/protocol/ClientDiscoveryAbsent.json',
   'https://xynolog.org/protocol/ClientFaultWords.json',
   'https://xynolog.org/protocol/ClientOptionDefaults.json',
   'https://xynolog.org/protocol/ClientRefresh.json',
@@ -18210,13 +18192,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/DelegationFailureCode.json',
   'https://xynolog.org/protocol/Delivered.json',
   'https://xynolog.org/protocol/DeviceCode.json',
-  'https://xynolog.org/protocol/DiscoveryAbsent.json',
-  'https://xynolog.org/protocol/DiscoveryAbsentReason.json',
-  'https://xynolog.org/protocol/DiscoveryDiff.json',
-  'https://xynolog.org/protocol/DiscoveryManaged.json',
-  'https://xynolog.org/protocol/DiscoveryRead.json',
-  'https://xynolog.org/protocol/DiscoveryState.json',
-  'https://xynolog.org/protocol/DiscoveryUnchanged.json',
   'https://xynolog.org/protocol/EngineWithLimits.json',
   'https://xynolog.org/protocol/EnginesWithLimits.json',
   'https://xynolog.org/protocol/Envelope.json',
@@ -18654,6 +18629,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ControlRpcCodes.json',
   'https://xynolog.org/protocol/ControlSender.json',
   'https://xynolog.org/protocol/ControlServiceGroups.json',
+  'https://xynolog.org/protocol/DiscoveredKB.json',
   'https://xynolog.org/protocol/ErrorData.json',
   'https://xynolog.org/protocol/FieldFault.json',
   'https://xynolog.org/protocol/IdentityUser.json',
@@ -18661,6 +18637,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/IdentityUseraddResult.json',
   'https://xynolog.org/protocol/IdentityUsersListParams.json',
   'https://xynolog.org/protocol/IdentityUsersListResult.json',
+  'https://xynolog.org/protocol/KbPlacement.json',
   'https://xynolog.org/protocol/KnowledgeBaseStatus.json',
   'https://xynolog.org/protocol/LocalRoot.json',
   'https://xynolog.org/protocol/LocalTarget.json',
@@ -18717,9 +18694,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Target.json',
   'https://xynolog.org/protocol/UserAction.json',
   'https://xynolog.org/protocol/WorkloadStatus.json',
-  'https://xynolog.org/protocol/DiscoveredKB.json',
-  'https://xynolog.org/protocol/DiscoveryDocument.json',
-  'https://xynolog.org/protocol/KbPlacement.json',
   'https://xynolog.org/protocol/DispatcherConfig.json',
   'https://xynolog.org/protocol/DispatcherHealth.json',
   'https://xynolog.org/protocol/DispatcherMessages.json',
@@ -18817,7 +18791,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/SmelterMessages.json',
   'https://xynolog.org/protocol/SmelterReconcileCases.json',
   'https://xynolog.org/protocol/SmelterReconcileSummary.json',
-  'https://xynolog.org/protocol/Browser.json',
   'https://xynolog.org/protocol/HostPort.json',
   'https://xynolog.org/protocol/Image.json',
   'https://xynolog.org/protocol/Inference.json',
@@ -18940,8 +18913,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/ClientClockCases.json',
   'https://xynolog.org/protocol/ClientConnectionStates.json':
     'specs/src/client/ClientConnectionStates.json',
-  'https://xynolog.org/protocol/ClientDiscoveryAbsent.json':
-    'specs/src/client/ClientDiscoveryAbsent.json',
   'https://xynolog.org/protocol/ClientFaultWords.json':
     'specs/src/client/ClientFaultWords.json',
   'https://xynolog.org/protocol/ClientOptionDefaults.json':
@@ -18998,20 +18969,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/Delivered.json',
   'https://xynolog.org/protocol/DeviceCode.json':
     'specs/src/client/types/DeviceCode.json',
-  'https://xynolog.org/protocol/DiscoveryAbsent.json':
-    'specs/src/client/types/DiscoveryAbsent.json',
-  'https://xynolog.org/protocol/DiscoveryAbsentReason.json':
-    'specs/src/client/types/DiscoveryAbsentReason.json',
-  'https://xynolog.org/protocol/DiscoveryDiff.json':
-    'specs/src/client/types/DiscoveryDiff.json',
-  'https://xynolog.org/protocol/DiscoveryManaged.json':
-    'specs/src/client/types/DiscoveryManaged.json',
-  'https://xynolog.org/protocol/DiscoveryRead.json':
-    'specs/src/client/types/DiscoveryRead.json',
-  'https://xynolog.org/protocol/DiscoveryState.json':
-    'specs/src/client/types/DiscoveryState.json',
-  'https://xynolog.org/protocol/DiscoveryUnchanged.json':
-    'specs/src/client/types/DiscoveryUnchanged.json',
   'https://xynolog.org/protocol/EngineWithLimits.json':
     'specs/src/client/types/EngineWithLimits.json',
   'https://xynolog.org/protocol/EnginesWithLimits.json':
@@ -19886,6 +19843,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/control/ControlSender.json',
   'https://xynolog.org/protocol/ControlServiceGroups.json':
     'specs/src/control/ControlServiceGroups.json',
+  'https://xynolog.org/protocol/DiscoveredKB.json':
+    'specs/src/control/DiscoveredKB.json',
   'https://xynolog.org/protocol/ErrorData.json':
     'specs/src/control/ErrorData.json',
   'https://xynolog.org/protocol/FieldFault.json':
@@ -19900,6 +19859,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/control/IdentityUsersListParams.json',
   'https://xynolog.org/protocol/IdentityUsersListResult.json':
     'specs/src/control/IdentityUsersListResult.json',
+  'https://xynolog.org/protocol/KbPlacement.json':
+    'specs/src/control/KbPlacement.json',
   'https://xynolog.org/protocol/KnowledgeBaseStatus.json':
     'specs/src/control/KnowledgeBaseStatus.json',
   'https://xynolog.org/protocol/LocalRoot.json':
@@ -20007,12 +19968,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/control/UserAction.json',
   'https://xynolog.org/protocol/WorkloadStatus.json':
     'specs/src/control/WorkloadStatus.json',
-  'https://xynolog.org/protocol/DiscoveredKB.json':
-    'specs/src/discovery/DiscoveredKB.json',
-  'https://xynolog.org/protocol/DiscoveryDocument.json':
-    'specs/src/discovery/DiscoveryDocument.json',
-  'https://xynolog.org/protocol/KbPlacement.json':
-    'specs/src/discovery/KbPlacement.json',
   'https://xynolog.org/protocol/DispatcherConfig.json':
     'specs/src/dispatcher/DispatcherConfig.json',
   'https://xynolog.org/protocol/DispatcherHealth.json':
@@ -20205,7 +20160,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/smelter/SmelterReconcileCases.json',
   'https://xynolog.org/protocol/SmelterReconcileSummary.json':
     'specs/src/smelter/SmelterReconcileSummary.json',
-  'https://xynolog.org/protocol/Browser.json': 'specs/src/stack/Browser.json',
   'https://xynolog.org/protocol/HostPort.json': 'specs/src/stack/HostPort.json',
   'https://xynolog.org/protocol/Image.json': 'specs/src/stack/Image.json',
   'https://xynolog.org/protocol/Inference.json':

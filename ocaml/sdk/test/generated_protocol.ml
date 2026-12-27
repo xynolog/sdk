@@ -45,11 +45,10 @@ let selectors () =
 let operations () =
   Alcotest.(check bool)
     "browse operation reads" true
-    (Bus.operation_effect Bus.Operations.browse_resource_requested
-    = Some Bus.Reads);
+    ((Bus.facts Bus.Channels.browse_resource_requested).effect_ = Some Reads);
   Alcotest.(check bool)
     "creation is broadcast" true
-    (Bus.audience Bus.Channels.yield_created = Some Bus.Everyone);
+    ((Bus.facts Bus.Channels.yield_created).audience = Some Everyone);
   let registered = Hashtbl.create 256 in
   List.iter
     (fun (Bus.Channel channel) ->
@@ -64,7 +63,8 @@ let operations () =
       let result = Bus.result operation in
       let failure = Bus.failure operation in
       Alcotest.(check bool)
-        "operation request is emittable" true (Bus.emittable request);
+        "somebody may emit an operation's request" true
+        ((Bus.facts request).may_emit <> Nobody);
       List.iter
         (fun name ->
           Alcotest.(check bool)
@@ -73,8 +73,8 @@ let operations () =
         [ Bus.name request; Bus.name result; Bus.name failure ];
       Alcotest.(check bool)
         "operation replies are correlated" true
-        (Bus.delivery result = Some Bus.Correlated
-        && Bus.delivery failure = Some Bus.Correlated))
+        ((Bus.facts result).delivery = Some Correlated
+        && (Bus.facts failure).delivery = Some Correlated))
     Bus.operations
 
 let payload_codecs () =

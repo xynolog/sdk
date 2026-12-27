@@ -753,80 +753,10 @@ private func openedBeforeActivation(
   }
 }
 
-@Test func discoveryTellsWhyNoLauncherWasFoundAndRejectsAnInvalidMember() async throws {
-  func absentReason(_ state: DiscoveryState) -> DiscoveryAbsentReason? {
-    if case .discoveryAbsent(let absent) = state { return absent.reason }
-    return nil
-  }
-  func absentReason(_ read: DiscoveryRead) -> DiscoveryAbsentReason? {
-    if case .discoveryAbsent(let absent) = read { return absent.reason }
-    return nil
-  }
-  #expect(absentReason(parseDiscoveryDocument("{")) == .notJson)
-  #expect(absentReason(parseDiscoveryDocument(#"{"version":2,"kbs":[]}"#)) == .unsupportedVersion)
-  #expect(absentReason(parseDiscoveryDocument(#"{"version":1,"kbs":[{}]}"#)) == .invalid)
-  guard case .discoveryManaged(let empty) = parseDiscoveryDocument(#"{"version":1,"kbs":[]}"#)
-  else {
-    Issue.record(
-      "A launcher with no knowledge bases must be distinguishable from an absent launcher")
-    return
-  }
-  #expect(empty.kbs.isEmpty)
-
-  let noFile = textDiscovery { throw CocoaError(.fileReadNoSuchFile) }
-  let noAccess = textDiscovery { throw CocoaError(.fileReadNoPermission) }
-  #expect(absentReason(await noFile.read()) == .notFound)
-  #expect(absentReason(await noAccess.read()) == .unreadable)
-}
-
 @Test func redirectSignInUsesTheRFC7636ChallengeVector() {
   #expect(
     codeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
       == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
-}
-
-private actor DiscoveryScript: DiscoveryTransport {
-  private var answers: [DiscoveryRead]
-
-  init(_ answers: [DiscoveryRead]) { self.answers = answers }
-
-  func read() -> DiscoveryRead {
-    answers.isEmpty ? .discoveryUnchanged(DiscoveryUnchanged()) : answers.removeFirst()
-  }
-}
-
-@Test func launcherDiscoveryReportsChangesAndSkipsUnchangedReads() async throws {
-  let first = try DiscoveredKB(
-    host: "localhost", port: 4001, placement: .local,
-    did: KbDid("did:web:one.test"), siteName: "First", managedBy: "launcher")
-  var renamed = first
-  renamed.siteName = "Renamed"
-  let second = try DiscoveredKB(
-    host: "localhost", port: 4002, placement: .local,
-    did: KbDid("did:web:two.test"), siteName: "Second", managedBy: "launcher")
-  let script = DiscoveryScript([
-    .discoveryManaged(DiscoveryManaged(kbs: [first])), .discoveryUnchanged(DiscoveryUnchanged()),
-    .discoveryManaged(DiscoveryManaged(kbs: [first])),
-    .discoveryManaged(DiscoveryManaged(kbs: [renamed, second, second])),
-    .discoveryAbsent(DiscoveryAbsent(reason: .notFound)),
-  ])
-  try await withinTestDeadline {
-    let updates = subscribeDiscovery(script, interval: .milliseconds(1))
-    var iterator = updates.makeAsyncIterator()
-    let initial = try #require(await iterator.next())
-    #expect(initial.added.map(\.port) == [4001])
-    let change = try #require(await iterator.next())
-    #expect(change.added.map(\.port) == [4002, 4002])
-    #expect(change.updated.map(\.siteName) == ["Renamed"])
-    #expect(change.duplicated == ["localhost:4002"])
-    let removed = try #require(await iterator.next())
-    #expect(removed.removed.map(\.port) == [4001, 4002, 4002])
-    guard case .discoveryAbsent(let absent) = removed.state else {
-      Issue.record("Expected an absent launcher")
-      return
-    }
-    #expect(absent.reason == .notFound)
-  }
 }
 
 /// The schema of the `$id` `id`, which `member`, a member of the stored table, names by its `$id`.

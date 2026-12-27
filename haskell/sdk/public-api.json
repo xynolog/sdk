@@ -8,9 +8,9 @@
     "generated/Xynolog/Internal/Generated/BusLogLine.hs": "1791823123bcd036c8142862b5414291efefdceaaeee8b0123ade085183cb1f0",
     "generated/Xynolog/Internal/Generated/CachePersistence.hs": "ba63a70a300129d5bf5ac1b8d5f4b9128f29be00108cd243a7e551a37ed61b5f",
     "generated/Xynolog/Internal/Generated/CacheRefresh.hs": "cc83230e44ae4bfaa667a01dd1736b493df2e6ceb9f5a7922cf67c4cf75994cd",
+    "generated/Xynolog/Internal/Generated/ChannelFacts.hs": "e7613524ec6f4de038400c86ec4ad8dfc4fb7bf41463730c1fb77f53bd8f0748",
     "generated/Xynolog/Internal/Generated/ClientAssertion.hs": "4ffafa6ed2f9bedcb20ed8e2e116b68cf15ce584f2651fe25240573a7f12ef81",
     "generated/Xynolog/Internal/Generated/ClientTiming.hs": "717813a4c56e5aba5d55df58c43e434c226b582e038e47582dc2d0b438e90271",
-    "generated/Xynolog/Internal/Generated/DiscoveryUrlPath.hs": "f155ba75a2dd2255c20357bb580d3c0ded96890c9a18df2e0c00f07d0fc3819b",
     "generated/Xynolog/Internal/Generated/FaultSaid.hs": "73e0a6406e0bfc7945a40f4cb8c757a419fd6845b0e5ecdbc441b91ed68141b9",
     "generated/Xynolog/Internal/Generated/GatewayQueryParameter.hs": "b5da4f0d6d1c816a16b6349e8d4709fcfb1ff99303146c7e38247033649b6165",
     "generated/Xynolog/Internal/Generated/GivenTextFormat.hs": "b0c0d748016bd6d13e0c0b827490ae4d9675ee3e24f9779f8df11a6c9e52b1a7",
@@ -114,7 +114,6 @@
     "generated/Xynolog/Internal/Generated/Models/BrowseRouterPushEvent.hs": "29793c388d6e8df4f9cf6dee47dd52cbf62c629d283206dc0dc46406a21d471a",
     "generated/Xynolog/Internal/Generated/Models/BrowseTagSchemasRequest.hs": "e124cd08e5e20bbf3a4e55ef3ccc3839d82ba20a0123df61b836bff8e68dd4c5",
     "generated/Xynolog/Internal/Generated/Models/BrowseTagSchemasResult.hs": "ea0169dadebf7c34c85aeb65da38ceb395a1d469d1b7317c225ac71604b0acb0",
-    "generated/Xynolog/Internal/Generated/Models/Browser.hs": "298b71a2f5fa232cb1cd370240a6a530677805e6200978311ed667c414b73014",
     "generated/Xynolog/Internal/Generated/Models/BusEmitAccepted.hs": "76f1525a9d146a0a76d21f6eefa457a219efa094efed2b9a83f3694388c9013d",
     "generated/Xynolog/Internal/Generated/Models/BusEmitRequest.hs": "0d2b1e2d3105c83e22756153f48881e665caa1d87da5ca92f56baca22bf2eb4c",
     "generated/Xynolog/Internal/Generated/Models/BusEventMessage.hs": "d05687e13543704c67e9db276ec1e76ac2c9cc437838e498f39d4d664e1ecd96",
@@ -135,7 +134,6 @@
     "generated/Xynolog/Internal/Generated/Models/ClaimOptions.hs": "2c83aae95368e2a81798ec60edc027442923117687ca88c9bc184ca9ea534d65",
     "generated/Xynolog/Internal/Generated/Models/ClaimRefusal.hs": "c300f190cf5c3dbb1f0adf2250fc80f3c2dd4f4e77fd50ae34f3d39360c89010",
     "generated/Xynolog/Internal/Generated/Models/ClientConnectionStates.hs": "fa99f0062684f9397a80858923bb98e6ce9ebbde0be344ed838c348858195e98",
-    "generated/Xynolog/Internal/Generated/Models/ClientDiscoveryAbsent.hs": "2379cf2f6b3d05740cc3554cbb1eb611322cb6036ac4300a3f7bd49bd7489ae1",
     "generated/Xynolog/Internal/Generated/Models/ClientOptionDefaults.hs": "b4b56ccff4befc8fe2ec3e080bdee07f02febbacc1e3d4fb8314d957ae3baaac",
     "generated/Xynolog/Internal/Generated/Models/ClientRefresh.hs": "913a077151fa17f698ef790197c7d4e30ebd4799d854894918d0e260413c18a1",
     "generated/Xynolog/Internal/Generated/Models/ClientSecretForm.hs": "b58453008f67a3c47a9249f7f6f517f2393134f7d105c174032d9b8e35ce5e55",
@@ -185,14 +183,6 @@
     "generated/Xynolog/Internal/Generated/Models/DirEntry.hs": "cc983164081f2c6c84dd6ad421ccdc5c334a6e3d6bb4ec6fd805f21b4f9c18f8",
     "generated/Xynolog/Internal/Generated/Models/DirectoryEntry.hs": "a6856bee3c3102f9e75aab3acd7b3e922ac28dc6e43f755c2ad5827b9f8c7725",
     "generated/Xynolog/Internal/Generated/Models/DiscoveredKB.hs": "3c2fd19d4aef0fd356b9f772cbe67b601caf50c02d472198a8a80a7b382490d8",
-    "generated/Xynolog/Internal/Generated/Models/DiscoveryAbsent.hs": "a3c5bf6b03a5b65fd6127a03547549a4ccda8a73f0db3136620a68af02d74d59",
-    "generated/Xynolog/Internal/Generated/Models/DiscoveryAbsentReason.hs": "f91ffae6c457478ef4ef7b649b2b34b9a8e6da8693c75a3454ced25898488952",
-    "generated/Xynolog/Internal/Generated/Models/DiscoveryDiff.hs": "4319e5bb8355aa7641da3e3d8eb3577c306832a65eb82741eb4b8535c76c2069",
-    "generated/Xynolog/Internal/Generated/Models/DiscoveryDocument.hs": "ae57443d4e71c32b7b11e499b1f54878066ef65b474d6064060b1f4d8bc0de6c",
-    "generated/Xynolog/Internal/Generated/Models/DiscoveryManaged.hs": "0db83faed3747f5fbfd994e5771e30c02ce31818c6dd7779c66aad7ca9f2e234",
-    "generated/Xynolog/Internal/Generated/Models/DiscoveryRead.hs": "acc2853b03ac28de3e370e24b50bd5a14849c87f42dc9ad2d0cb7f9a9d5b20bf",
-    "generated/Xynolog/Internal/Generated/Models/DiscoveryState.hs": "d46e453971267b3f41777281cc06a9aad34c5a4b1e76ba9a0bcbec50acb61d1c",
-    "generated/Xynolog/Internal/Generated/Models/DiscoveryUnchanged.hs": "71cbcf754ecd9dac5908657a2f452cc4e86e9c918cbc8ea614c22781e68e19c7",
     "generated/Xynolog/Internal/Generated/Models/DispatcherConfig.hs": "25e71b4adcd64c0b4420d3ad418f3d0dd6896790ccd54fce2f41a270a20ec36a",
     "generated/Xynolog/Internal/Generated/Models/DispatcherHealth.hs": "1156969239f842cb73bc9d83eadac5af86ec1e8dad0c7be9d4a7c9adcfd0c5ea",
     "generated/Xynolog/Internal/Generated/Models/DispatcherMessages.hs": "a80fe5161626834b4f5091c35b7a3ffa94ac1290e5b4bd987b8a425d55ff8748",
@@ -548,7 +538,7 @@
     "generated/Xynolog/Internal/Generated/Models/ServiceHostResult.hs": "7f9b8a5a3ef10f2989ae683d6d5746bac41b962b146ffdfed1dfae02ebeb4101",
     "generated/Xynolog/Internal/Generated/Models/ServiceIdentity.hs": "208c5c241ea9ff1daaff1080f60d1540c8ff0dc8c4564839f4e276e8a0725aaa",
     "generated/Xynolog/Internal/Generated/Models/ServiceOutput.hs": "28179a862302598bf6eef2c42bc954d444a0ce63e33fdceecd1d6fd9a5c3cfcb",
-    "generated/Xynolog/Internal/Generated/Models/ServiceRole.hs": "32fc85a81ad3e2a62faa1c919677a321a897f0d1f68a6401e654f7d331e49f82",
+    "generated/Xynolog/Internal/Generated/Models/ServiceRole.hs": "5c35a7b2f5349d385cfdd681472c89392b5545cd9f56a2d87b3735fbf4cf8adb",
     "generated/Xynolog/Internal/Generated/Models/ServiceRunParams.hs": "a087a9997c15bcd7b4691431f32bbc3938791ad3fc7b5c4b2ae94e189b0635b4",
     "generated/Xynolog/Internal/Generated/Models/ServiceRunResult.hs": "6c38ceb603a9f736ff38afbb1a5873ba98cadadde2ebe1eb61c35f62006afd6f",
     "generated/Xynolog/Internal/Generated/Models/ServiceSignalParams.hs": "57a8f1370530baff22c4f75f171e8d8a53dbc3d6461d69e932ed40ea0eaa9e33",
@@ -571,7 +561,7 @@
     "generated/Xynolog/Internal/Generated/Models/SettingsListParams.hs": "26bcf3b524f1b7f0800b86df107b895d226ed163c6884ec65bb79b6d3bbc6eb0",
     "generated/Xynolog/Internal/Generated/Models/SettingsListResult.hs": "3bedf07c497bf4bd59aab9305fb3b27dd47f284d6842e60ce567d63a0a54700b",
     "generated/Xynolog/Internal/Generated/Models/SettingsLocaleChangedEvent.hs": "142e41dd21fd9cea2d5860d727022a08510dde348a9de8741d7733685b858ce3",
-    "generated/Xynolog/Internal/Generated/Models/SettingsPathParams.hs": "73eb7c7cbd7298837284130ab924a4ce2def88398b82a9c2b4b9f1c024a1fcba",
+    "generated/Xynolog/Internal/Generated/Models/SettingsPathParams.hs": "5310385df8dbf77aa82a42d6079c851033834d0daaa4fab93bb1cca81341971c",
     "generated/Xynolog/Internal/Generated/Models/SettingsPathResult.hs": "a89dbf228de4cbd81732e8ab6996523caa22caaca47ac5ecdfd47192a2b558f9",
     "generated/Xynolog/Internal/Generated/Models/SettingsSetParams.hs": "cb2ffd48756468c93e4128923ca3ebaad1bcfb53ab3c5d137b8be6d4d53daa97",
     "generated/Xynolog/Internal/Generated/Models/SettingsThemeChangedEvent.hs": "5964d84899f50cb43717645f041116a187590d8b23c5ac7a678c3d668491e054",
@@ -681,7 +671,7 @@
     "generated/Xynolog/Internal/Generated/OperationFailure.hs": "41ddac1bcbb503c2f104e7e1b1983bdb0a1c6db1d8f5594a44ff31a391c9f889",
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "4d6950720d47f262b8dd982b6b012b7d0e847b4349341366ab548ccb48e90da2",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
-    "generated/Xynolog/Internal/Generated/Required.hs": "e7609892a8f1d3b060b8e2f8ec9a93cbb79cb5b9d3729ca724386152ff469d3c",
+    "generated/Xynolog/Internal/Generated/Required.hs": "7ae98d360aecc707f7a500b02805338ee99dcb89840fcfbf119a2cdad416b694",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "38c863af259feeb1e7c03c9ac405cb46e586ad86c1439d6c2469b7dd78e4f6f8",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "913cc5244a366c1863e843793db93399e5b8a82fafb3caa3d3e94867cfc55587",
@@ -690,13 +680,13 @@
     "generated/Xynolog/Internal/Generated/TelemetryNames.hs": "913161aed0a4023bdea1046c85d91d66d14d26c10350adbc66da2dd25d67b81f",
     "generated/Xynolog/Internal/Generated/Testing.hs": "74b05f2827b3da0378e2f3f432498e691584d92b49c053359a465b7eda31e4e5",
     "generated/Xynolog/Internal/Generated/Text.hs": "06639eb9c17b145cb78bdaa08b6926c58e82632a91036c0797904634b1636f08",
-    "generated/Xynolog/Internal/Generated/TimingSettings.hs": "f5fa20ccff75f6b1c87ef56f5c7fc956415ec9337061f532bd4c7ab8ffd6e60a",
+    "generated/Xynolog/Internal/Generated/TimingSettings.hs": "7875570be75d2910875ef6c27ff4a19df8e99e521994b0174f2174c6a2d169b8",
     "generated/Xynolog/Internal/Generated/TransportTiming.hs": "63982fb326682f088254df96b4226efc730cbe01abb38c645903a137b8e5df97",
     "generated/Xynolog/Internal/Generated/UnicodeCase.hs": "591ccb07b6a197882dbe614812ca1b7daece498898ce9af63254c70ea6c77b88",
     "generated/Xynolog/Internal/Generated/WorkerChannels.hs": "60fe875a76c18d27e4f153861f9c2ab365f42bf26eed69e9a9e4d7fc166c731d",
     "generated/Xynolog/Internal/Generated/xynolog_store_policy.h": "05f8728234c04aa10a332be6897a136086189423d73fb5e650a31dcb456c5f84",
-    "generated/Xynolog/McpTools.hs": "f7cd0add0356a8bc17c16f4f3bce9904bc3fc87b7c933e0a8ac39e4e63c50a90",
-    "generated/Xynolog/SchemaTexts.hs": "2b701f6d596eaebdcf98a40173244f44b4092dac16aeaa7f199b35ac2ea47a49",
+    "generated/Xynolog/McpTools.hs": "ee72e62287878dfd67e6166d6c51ac714d68dfa315a570d1e9c08f77dacbdb34",
+    "generated/Xynolog/SchemaTexts.hs": "8ecd3755e7bc976329d93ea182d66df8fc1a60c1eafd33f525adf7e5a1f99cd7",
     "generated/Xynolog/ServiceTexts.hs": "414c3a271255c3dba0f4face4247446ff0e40b26bc77c47019a8ad1430a80626",
     "internal/Xynolog/Internal/Annotations/Id.hs": "eddc1c1b438c8456cf7274e7a537585cbc4a004c685d2b5eb465427f64c93e00",
     "internal/Xynolog/Internal/Annotations/Pdf.hs": "5072e39c92ed275d86fb6fe41ec610006b65a8f21364aa50bd42ef09b73fb8b6",
@@ -734,7 +724,7 @@
     "internal/Xynolog/Internal/Queries.hs": "49f3ef8eb3a52d15246fa0ea4a37a2d4f4678ba63e067277235ce67fdd190cf7",
     "internal/Xynolog/Internal/ReadJson.hs": "25a45855e2b4d161c8b50cfcab12f3f0d7652e512f6641cf886a4479197e8a48",
     "internal/Xynolog/Internal/Refresh.hs": "385da316ae50f457b9d7f82d9107a2dc7ca8b9ffb3962e858b95a8863d10146d",
-    "internal/Xynolog/Internal/Required.hs": "0e4f78a73493ccdf3b6eca8c89779277538a4cbdae28af8a5aeb117381429bba",
+    "internal/Xynolog/Internal/Required.hs": "d862e74a28507fae0819af113f548b58bc1bb22a49a086c1f728ab5a8af851d0",
     "internal/Xynolog/Internal/Required.hs-boot": "8f80be2ab630d3db447ba58aed6ee785bca44ea57d996bda82d61be585cb4ae0",
     "internal/Xynolog/Internal/RetryPolicy.hs": "8e36ff3dedaba147129efab746ee506ab565cecf5c670515f796fd2e32cb176a",
     "internal/Xynolog/Internal/Running.hs": "7b9941a32d9f8d3d744ad56d819ba8b2683e59b11bbab17ea9ec01d9787bbe4f",
@@ -759,7 +749,7 @@
     "src/Xynolog/Browse.hs": "95078b89c60c66227c223237b2a348897fe22e8a1b62a84b312472d274000779",
     "src/Xynolog/Bus.hs": "bb245096d83ca681ccec2c48d6798fa4bdd29ccfbd2a09c17b85bd95ae23eb2e",
     "src/Xynolog/Cache.hs": "73350831633bee45ccbc25a9f55929d775888a987e6de73e141ff938bd57cbea",
-    "src/Xynolog/Channels.hs": "717fdba37fe721e47d66b66d864e65b05fab467f121d0299dc593128caded5fc",
+    "src/Xynolog/Channels.hs": "8017813bb0cbbd76b226c5c659b62e88731055bb3ab3d9f22ecc674a3d2c546f",
     "src/Xynolog/Claims.hs": "890ec782704b0b52cec69c66b224ef8146f738759d5c757c654d6a5c7ecd0204",
     "src/Xynolog/Client.hs": "d63e27ffe07f6a324e247bdd6e41212e8c9a518ec6e20171dd5e96354eca21a5",
     "src/Xynolog/ClientAssertion.hs": "005c48b41c7a88d97d4ca368e705575c165bc184f10e75e2a180d42f608865dc",
@@ -767,7 +757,6 @@
     "src/Xynolog/Control.hs": "5bcdafb300db8d81f249cf6660e9a366ca3928957157074374fdb2c0d4ced650",
     "src/Xynolog/Conversation.hs": "b3a020a76067d9c77a3501143bc13d0e22bae6eaf97aaa9a72117688abfe7dbe",
     "src/Xynolog/Delegation.hs": "d08fea0af534892d4747fba614f1fb6164d0f79bc455b5bd450a5d761e7b75f7",
-    "src/Xynolog/Discovery.hs": "f9065f4b171133efcb5ba817b0e8ee38ae6850e5c0e6060624e1e9662834c9e2",
     "src/Xynolog/ErrorCodes.hs": "3f7b764c7cd40921ce5d7f7d102db449078ec186021a2fcbc8fb4e3b89ba2a88",
     "src/Xynolog/Errors.hs": "6ae257b12d83e9325fa6f4d22dc48a3c3fe9bca544377019015dd7d763cc977d",
     "src/Xynolog/EventBus.hs": "3bcaf7c024c351ddf744a3bc193052176ce9357437c5775e327ddcec35acd742",
@@ -776,7 +765,6 @@
     "src/Xynolog/Gather.hs": "8ec50d7b89dc8b82cfd14073e38365e0233e7a2d41bb2b33875b3d70b5080db7",
     "src/Xynolog/HostName.hs": "9d4bb080b49ac459843a2f26c8b049d8a6c0c949bc9faf58ff7376e89fbf8cd1",
     "src/Xynolog/Http.hs": "35c136ffc1cff1f4189df340d0cd498b1440d1835b643c962f267ee9fb66f7ed",
-    "src/Xynolog/Http/Discovery.hs": "338a7e6a45b22feb04038e80045725fa038201d4cb6589d411485dbb9449e053",
     "src/Xynolog/Http/Routes.hs": "ae65cfacb8d3e377d711ad2feaa3c7b375a9110fac820962456f6a24a6c14d05",
     "src/Xynolog/Identity.hs": "0745425b24342394a04d40eaf96c16e27964efb64671dceb1389b98511db7dcf",
     "src/Xynolog/Issuer.hs": "648b807b27ca923fd21ae5340aa8a0ed6d488cc6558b5b21a0a79475d97354e8",
@@ -814,7 +802,7 @@
     "src/Xynolog/StateValue.hs": "02b60eb1456875a28f141af392f92472ff11ec56e444bca350deae9773b8d32a",
     "src/Xynolog/StoragePersister.hs": "eebac1928434ec2cfab7f2a9f7ad4b048617ef6d258ade75770cdeb2d6e4c6ac",
     "src/Xynolog/System.hs": "bdeba46c5d84a54dd6f4684a5fde33d8d67a2aebf6a48670fefc3d9fe6b02247",
-    "src/Xynolog/Tables.hs": "df99ceeae8b6314e57f96d91ecf4c0558d64211dea80445a690eaaaeb7536226",
+    "src/Xynolog/Tables.hs": "d40359dc74870cb47594d904ee73253270135ef2a2a7e83ba6382ef4da563691",
     "src/Xynolog/Telemetry.hs": "a941a1870672506e2f20eb814937601b4ee32dcdbfc9a0df83b5a57f17ebf750",
     "src/Xynolog/Testing.hs": "4e62b2c167784f45b01703ad7a8857997b1141058b857389cb9e487a74e25976",
     "src/Xynolog/Testing/Client.hs": "d4cb51a7bfa3ddf276c588e923a0ea0d0cbe0220c25fd9be7f4e4255db4322f4",
@@ -822,16 +810,16 @@
     "src/Xynolog/Testing/Sessions.hs": "ce3986c6f4ae295666779d926c16bdaf01abf8766aaaf45d3ea02e4a8b2f90e3",
     "src/Xynolog/Testing/Storage.hs": "e0b914eecd3a20417272adc2fb49c359422ac28cc89f6a6d104feac8af5e115b",
     "src/Xynolog/Testing/Transport.hs": "010211c418251a447d1f33e4de6fbc63f0a6f34646edce7b5b3e333231a198cb",
-    "src/Xynolog/Timing.hs": "39c7551382c54ea79ee69f0a9b7c08c6d6f26ea97b9e2ff55e70cd7031361cfd",
+    "src/Xynolog/Timing.hs": "6b84acf20c022e44050d0fe3184e8f203296d4cfa2f3bbb2fa24a0d4a6bd0d61",
     "src/Xynolog/Timing/Settings.hs": "c60f0f35188f4d022a0b9fe9bcce1c786cb2bdf8825488600efb3c617716b907",
     "src/Xynolog/Tokens.hs": "c65269a8ae419a69d74e8802bb95e104dbd6dfb60813df3288ecdc6042b346db",
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
-    "src/Xynolog/Types.hs": "40bb5cc013aaa30e3ffe03b0ce19a806481580304fd59373efde3d135355abd6",
+    "src/Xynolog/Types.hs": "d120aca3ec66853528e200fb31054db9d74a6fe921417fccb6d4c13fa8fed1a6",
     "src/Xynolog/WireJson.hs": "db8154214a452d02374f46640579f63de0ebf8de76f8353f6b02c54f33ab142e",
     "src/Xynolog/Worker.hs": "10d578671eb67ef3b0095846e531ae0454a298bfb926fbf7cf0427dc37f29f99",
     "src/Xynolog/Yield.hs": "cd1c33a687ac1e00b9e937c42b49ada599cd2c20fe331d4bca72b475f8d0cc8d",
-    "xynolog.cabal.in": "7ed4ac268344737d9a915b262edfb29a2e3a17f8f6126eee7ed27d8a52f4dfc2"
+    "xynolog.cabal.in": "e01f117b1d6eaad5eb5568fd8f472007a90c73812a8d6e58239bfd864b42c6a8"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -1321,10 +1309,46 @@
           "kind": "Xynolog.Channels.Scope -> * -> *",
           "roles": "nominal nominal"
         },
+        "ChannelAudience": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelAudience = ...",
+          "kind": "*"
+        },
+        "ChannelDelivery": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery = ...",
+          "kind": "*"
+        },
+        "ChannelEffect": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelEffect = ...",
+          "kind": "*"
+        },
+        "ChannelFacts": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelFacts = ...",
+          "kind": "*"
+        },
+        "ChannelKind": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelKind = ...",
+          "kind": "*"
+        },
+        "ChannelShape": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelShape = ...",
+          "kind": "*"
+        },
+        "MayEmit": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.MayEmit = ...",
+          "kind": "*"
+        },
         "Operation": {
           "definition": "data Xynolog.Channels.Operation input output failure where ...",
           "kind": "* -> * -> * -> *",
           "roles": "nominal nominal nominal"
+        },
+        "RecordStream": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.RecordStream = ...",
+          "kind": "*"
+        },
+        "RecordStreamKind": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind = ...",
+          "kind": "*"
         },
         "Scope": {
           "definition": "data Xynolog.Channels.Scope = ...",
@@ -1337,6 +1361,10 @@
         },
         "SomeOperation": {
           "definition": "data Xynolog.Channels.SomeOperation where ...",
+          "kind": "*"
+        },
+        "StoredEventShape": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.StoredEventShape = ...",
           "kind": "*"
         }
       },
@@ -1403,6 +1431,22 @@
         "BrowseTagSchemasRequestedOperation": "Xynolog.Channels.Operation Xynolog.Internal.Generated.Models.BrowseTagSchemasRequest.BrowseTagSchemasRequest Xynolog.Internal.Generated.Models.BrowseTagSchemasResult.BrowseTagSchemasResult Xynolog.Internal.Generated.Models.CommandError.CommandError",
         "BrowseTagSchemasResult": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseTagSchemasResult.BrowseTagSchemasResult",
         "BusResumeGap": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BusResumeGap.BusResumeGap",
+        "ChannelAudienceDeclared": "Xynolog.Internal.Generated.ChannelFacts.ChannelAudience",
+        "ChannelAudienceEveryone": "Xynolog.Internal.Generated.ChannelFacts.ChannelAudience",
+        "ChannelAudienceScoped": "Xynolog.Internal.Generated.ChannelFacts.ChannelAudience",
+        "ChannelDeliveryCorrelated": "Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery",
+        "ChannelDeliveryPassing": "Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery",
+        "ChannelDeliveryPositioned": "Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery",
+        "ChannelEffectReads": "Xynolog.Internal.Generated.ChannelFacts.ChannelEffect",
+        "ChannelEffectWrites": "Xynolog.Internal.Generated.ChannelFacts.ChannelEffect",
+        "ChannelFacts": "Xynolog.Internal.Generated.ChannelFacts.ChannelShape -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelKind -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelAudience -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelEffect -> Bool -> Xynolog.Internal.Generated.ChannelFacts.MayEmit -> Bool -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery -> [Data.Text.Internal.Text] -> Xynolog.Internal.Generated.ChannelFacts.ChannelFacts",
+        "ChannelKindCommand": "Xynolog.Internal.Generated.ChannelFacts.ChannelKind",
+        "ChannelKindEvent": "Xynolog.Internal.Generated.ChannelFacts.ChannelKind",
+        "ChannelShapeEmpty": "Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
+        "ChannelShapeEnvelope": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
+        "ChannelShapeSchema": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
+        "ChannelShapeStoredEvent": "Xynolog.Internal.Generated.ChannelFacts.StoredEventShape -> Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
+        "ChannelShapeVoid": "Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
         "ConversationCallTools": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.ConversationCallToolsCommand.ConversationCallToolsCommand",
         "ConversationCallToolsFailed": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.CommandError.CommandError",
         "ConversationCallToolsOk": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.EmptyBusPayload.EmptyBusPayload",
@@ -1549,6 +1593,9 @@
         "MatchSearchRequested": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.MatchSearchRequest.MatchSearchRequest",
         "MatchSearchRequestedOperation": "Xynolog.Channels.Operation Xynolog.Internal.Generated.Models.MatchSearchRequest.MatchSearchRequest Xynolog.Internal.Generated.Models.MatchSearchResult.MatchSearchResult Xynolog.Internal.Generated.Models.MatchSearchFailed.MatchSearchFailed",
         "MatchSearchResults": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.MatchSearchResult.MatchSearchResult",
+        "MayEmitAnyone": "Xynolog.Internal.Generated.ChannelFacts.MayEmit",
+        "MayEmitNobody": "Xynolog.Internal.Generated.ChannelFacts.MayEmit",
+        "MayEmitRole": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.ChannelFacts.MayEmit",
         "NavExternal": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseExternalNavigateEvent.BrowseExternalNavigateEvent",
         "NavLinkClicked": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseLinkClickedEvent.BrowseLinkClickedEvent",
         "NavPush": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseRouterPushEvent.BrowseRouterPushEvent",
@@ -1558,6 +1605,11 @@
         "PanelToggle": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowsePanelToggleEvent.BrowsePanelToggleEvent",
         "PrincipalProfile": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.PrincipalProfileCommand.PrincipalProfileCommand",
         "PrincipalProfiled": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.StoredEventResponse.StoredEventResponse",
+        "RecordStream": "Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.ChannelFacts.RecordStream",
+        "RecordStreamKindConversation": "Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind",
+        "RecordStreamKindPrincipal": "Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind",
+        "RecordStreamKindResource": "Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind",
+        "RecordStreamKindVocabulary": "Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind",
         "Scoped": "Xynolog.Channels.Scope",
         "SessionJoined": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.SessionJoinedEvent.SessionJoinedEvent",
         "SessionLeft": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.SessionLeftEvent.SessionLeftEvent",
@@ -1572,6 +1624,7 @@
         "SmeltRebuildAnchorsOperation": "Xynolog.Channels.Operation Xynolog.Internal.Generated.Models.SmeltRebuildAnchorsCommand.SmeltRebuildAnchorsCommand Xynolog.Internal.Generated.Models.EmptyBusPayload.EmptyBusPayload Xynolog.Internal.Generated.Models.CommandError.CommandError",
         "SmeltSettled": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.SmeltSettled.SmeltSettled",
         "SomeOperation": "Xynolog.Channels.Operation input output failure -> Xynolog.Channels.SomeOperation",
+        "StoredEventShape": "Data.Text.Internal.Text -> Bool -> Xynolog.Internal.Generated.ChannelFacts.RecordStream -> Xynolog.Internal.Generated.ChannelFacts.StoredEventShape",
         "TabsClose": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseResourceCloseEvent.BrowseResourceCloseEvent",
         "TabsReorder": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseResourceReorderEvent.BrowseResourceReorderEvent",
         "WeaveApplied": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.WeaveApplied.WeaveApplied",
@@ -1616,11 +1669,19 @@
         "YieldUpdateOperation": "Xynolog.Channels.Operation Xynolog.Internal.Generated.Models.YieldUpdateCommand.YieldUpdateCommand Xynolog.Internal.Generated.Models.YieldUpdateOk.YieldUpdateOk Xynolog.Internal.Generated.Models.CommandError.CommandError",
         "YieldUpdated": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.StoredEventResponse.StoredEventResponse",
         "allOperations": "[Xynolog.Channels.SomeOperation]",
-        "channelIsScoped": "Xynolog.Channels.Channel scope payload -> Bool",
+        "channelFacts": "Data.Map.Internal.Map Data.Text.Internal.Text Xynolog.Internal.Generated.ChannelFacts.ChannelFacts",
+        "channelFactsAudience": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelAudience",
+        "channelFactsDelivery": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery",
+        "channelFactsEffect": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelEffect",
+        "channelFactsInProcess": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Bool",
+        "channelFactsInstrument": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Bool",
+        "channelFactsKind": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelKind",
+        "channelFactsMayEmit": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Xynolog.Internal.Generated.ChannelFacts.MayEmit",
+        "channelFactsShape": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
+        "channelFactsStamps": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> [Data.Text.Internal.Text]",
+        "channelFactsValidate": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Maybe Data.Text.Internal.Text",
         "channelName": "Xynolog.Channels.Channel scope payload -> Data.Text.Internal.Text",
         "channelNames": "[Data.Text.Internal.Text]",
-        "channelSchema": "Xynolog.Channels.Channel scope payload -> Data.Text.Internal.Text",
-        "channelSchemas": "[(Data.Text.Internal.Text, Maybe Data.Text.Internal.Text)]",
         "decodePayload": "Xynolog.Channels.Channel scope payload -> Data.Aeson.Types.Internal.Value -> Either String payload",
         "encodePayload": "Xynolog.Channels.Channel scope payload -> payload -> Data.Aeson.Types.Internal.Value",
         "globalChannels": "[Data.Text.Internal.Text]",
@@ -1628,9 +1689,13 @@
         "operationChannels": "Xynolog.Channels.Operation input output failure -> (Xynolog.Channels.Channel Xynolog.Channels.Global input, Xynolog.Channels.Channel Xynolog.Channels.Global output, Xynolog.Channels.Channel Xynolog.Channels.Global failure)",
         "operationFailureNames": "Xynolog.Channels.Operation input output failure -> [Data.Text.Internal.Text]",
         "operationReplyNames": "Xynolog.Channels.Operation input output failure -> [Data.Text.Internal.Text]",
-        "persistedEventPayloads": "[(Data.Text.Internal.Text, Data.Text.Internal.Text)]",
         "persistedEventTypes": "[Data.Text.Internal.Text]",
-        "scopedChannels": "[Data.Text.Internal.Text]"
+        "recordStreamKind": "Xynolog.Internal.Generated.ChannelFacts.RecordStream -> Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind",
+        "recordStreamNamedBy": "Xynolog.Internal.Generated.ChannelFacts.RecordStream -> Maybe Data.Text.Internal.Text",
+        "scopedChannels": "[Data.Text.Internal.Text]",
+        "storedEventShapeEnriched": "Xynolog.Internal.Generated.ChannelFacts.StoredEventShape -> Bool",
+        "storedEventShapePayload": "Xynolog.Internal.Generated.ChannelFacts.StoredEventShape -> Data.Text.Internal.Text",
+        "storedEventShapeStream": "Xynolog.Internal.Generated.ChannelFacts.StoredEventShape -> Xynolog.Internal.Generated.ChannelFacts.RecordStream"
       }
     },
     "Xynolog.Claims": {
@@ -1826,36 +1891,6 @@
         "jobErrorFailureClass": "Xynolog.Internal.Delegation.JobError -> Maybe Xynolog.Internal.Generated.Models.FailureClass.FailureClass",
         "jobErrorJobId": "Xynolog.Internal.Delegation.JobError -> Xynolog.Internal.Generated.Models.JobId.JobId",
         "jobErrorMessage": "Xynolog.Internal.Delegation.JobError -> Maybe Data.Text.Internal.Text"
-      }
-    },
-    "Xynolog.Discovery": {
-      "types": {
-        "DiscoveryOptions": {
-          "definition": "data Xynolog.Discovery.DiscoveryOptions = ...",
-          "kind": "*"
-        },
-        "DiscoveryTransport": {
-          "definition": "newtype Xynolog.Discovery.DiscoveryTransport = ...",
-          "kind": "*"
-        },
-        "InvalidDiscoveryInterval": {
-          "definition": "data Xynolog.Discovery.InvalidDiscoveryInterval = ...",
-          "kind": "*"
-        }
-      },
-      "values": {
-        "DiscoveryOptions": "IO Integer -> (Integer -> IO ()) -> Integer -> Xynolog.Discovery.DiscoveryOptions",
-        "DiscoveryTransport": "IO Xynolog.Internal.Generated.Models.DiscoveryRead.DiscoveryRead -> Xynolog.Discovery.DiscoveryTransport",
-        "InvalidDiscoveryInterval": "Xynolog.Discovery.InvalidDiscoveryInterval",
-        "discoveryDiff": "Maybe Xynolog.Internal.Generated.Models.DiscoveryState.DiscoveryState -> Xynolog.Internal.Generated.Models.DiscoveryState.DiscoveryState -> Maybe Xynolog.Internal.Generated.Models.DiscoveryDiff.DiscoveryDiff",
-        "discoveryIntervalMs": "Xynolog.Discovery.DiscoveryOptions -> Integer",
-        "discoveryNow": "Xynolog.Discovery.DiscoveryOptions -> IO Integer",
-        "discoveryUrlPath": "Data.Text.Internal.Text",
-        "discoveryWaitUntil": "Xynolog.Discovery.DiscoveryOptions -> Integer -> IO ()",
-        "parseDiscoveryDocument": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.DiscoveryState.DiscoveryState",
-        "readDiscovery": "Xynolog.Discovery.DiscoveryTransport -> IO Xynolog.Internal.Generated.Models.DiscoveryRead.DiscoveryRead",
-        "subscribeDiscovery": "Xynolog.Discovery.DiscoveryOptions -> Xynolog.Discovery.DiscoveryTransport -> Streaming.Internal.Stream (Data.Functor.Of.Of Xynolog.Internal.Generated.Models.DiscoveryDiff.DiscoveryDiff) IO ()",
-        "textDiscovery": "IO Data.Text.Internal.Text -> Xynolog.Discovery.DiscoveryTransport"
       }
     },
     "Xynolog.ErrorCodes": {
@@ -2168,12 +2203,6 @@
         "newHttpClient": "Network.HTTP.Client.Types.ProxyOverride -> Network.HTTP.Client.Types.ManagerSettings -> IO Xynolog.Internal.Http.HttpClient",
         "newHttpTransport": "Xynolog.Internal.Http.HttpOptions -> IO Xynolog.Http.HttpTransport",
         "transport": "Xynolog.Http.HttpTransport -> Xynolog.Internal.Transport.Transport"
-      }
-    },
-    "Xynolog.Http.Discovery": {
-      "types": {},
-      "values": {
-        "httpDiscovery": "Xynolog.Internal.Http.HttpClient -> Xynolog.Retry.RetryOptions -> Xynolog.Internal.Generated.TransportTiming.TransportTiming -> Data.Text.Internal.Text -> IO Xynolog.Discovery.DiscoveryTransport"
       }
     },
     "Xynolog.Identity": {
@@ -3914,7 +3943,6 @@
         "devicePollFloorMs": "Integer",
         "devicePollMs": "Integer",
         "deviceSlowDownMs": "Integer",
-        "discoveryIntervalMs": "Integer",
         "emitTimeoutMs": "Integer",
         "errorsKeptForFirstReaderCount": "Integer",
         "generatedTextAsksCount": "Integer",
@@ -4670,18 +4698,6 @@
           "definition": "data Xynolog.Internal.Generated.Models.BrowseTagSchemasResult.BrowseTagSchemasResult = ...",
           "kind": "*"
         },
-        "Browser": {
-          "definition": "data Xynolog.Internal.Generated.Models.Browser.Browser = ...",
-          "kind": "*"
-        },
-        "BrowserKind": {
-          "definition": "data Xynolog.Internal.Generated.Models.Browser.BrowserKind = ...",
-          "kind": "*"
-        },
-        "BrowserSpec": {
-          "definition": "data Xynolog.Internal.Generated.Models.Browser.BrowserSpec = ...",
-          "kind": "*"
-        },
         "BusEmitAccepted": {
           "definition": "data Xynolog.Internal.Generated.Models.BusEmitAccepted.BusEmitAccepted = ...",
           "kind": "*"
@@ -4812,14 +4828,6 @@
         },
         "ClientConnectionStatesStatesItem": {
           "definition": "data Xynolog.Internal.Generated.Models.ClientConnectionStates.ClientConnectionStatesStatesItem = ...",
-          "kind": "*"
-        },
-        "ClientDiscoveryAbsent": {
-          "definition": "data Xynolog.Internal.Generated.Models.ClientDiscoveryAbsent.ClientDiscoveryAbsent = ...",
-          "kind": "*"
-        },
-        "ClientDiscoveryAbsentReasonsItem": {
-          "definition": "data Xynolog.Internal.Generated.Models.ClientDiscoveryAbsent.ClientDiscoveryAbsentReasonsItem = ...",
           "kind": "*"
         },
         "ClientOptionDefaults": {
@@ -5536,54 +5544,6 @@
         },
         "DiscoveredKB": {
           "definition": "data Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB = ...",
-          "kind": "*"
-        },
-        "DiscoveryAbsent": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsent = ...",
-          "kind": "*"
-        },
-        "DiscoveryAbsentKind": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsentKind = ...",
-          "kind": "*"
-        },
-        "DiscoveryAbsentReason": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryAbsentReason.DiscoveryAbsentReason = ...",
-          "kind": "*"
-        },
-        "DiscoveryDiff": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryDiff.DiscoveryDiff = ...",
-          "kind": "*"
-        },
-        "DiscoveryDocument": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryDocument.DiscoveryDocument = ...",
-          "kind": "*"
-        },
-        "DiscoveryDocumentVersion": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryDocument.DiscoveryDocumentVersion = ...",
-          "kind": "*"
-        },
-        "DiscoveryManaged": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryManaged.DiscoveryManaged = ...",
-          "kind": "*"
-        },
-        "DiscoveryManagedKind": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryManaged.DiscoveryManagedKind = ...",
-          "kind": "*"
-        },
-        "DiscoveryRead": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryRead.DiscoveryRead = ...",
-          "kind": "*"
-        },
-        "DiscoveryState": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryState.DiscoveryState = ...",
-          "kind": "*"
-        },
-        "DiscoveryUnchanged": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryUnchanged.DiscoveryUnchanged = ...",
-          "kind": "*"
-        },
-        "DiscoveryUnchangedKind": {
-          "definition": "data Xynolog.Internal.Generated.Models.DiscoveryUnchanged.DiscoveryUnchangedKind = ...",
           "kind": "*"
         },
         "DispatcherConfig": {
@@ -9016,9 +8976,6 @@
         "BrowseRouterPushEvent": "Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.BrowseRouterPushEvent.BrowseRouterPushEvent",
         "BrowseTagSchemasRequest": "Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.BrowseTagSchemasRequest.BrowseTagSchemasRequest",
         "BrowseTagSchemasResult": "Xynolog.Internal.Generated.Models.GetTagSchemasResponse.GetTagSchemasResponse -> Xynolog.Internal.Generated.Models.BrowseTagSchemasResult.BrowseTagSchemasResult",
-        "Browser": "Xynolog.Internal.Generated.Models.StackApiVersion.StackApiVersion -> Xynolog.Internal.Generated.Models.Browser.BrowserKind -> Xynolog.Internal.Generated.Models.Metadata.Metadata -> Xynolog.Internal.Generated.Models.Browser.BrowserSpec -> Xynolog.Internal.Generated.Models.Browser.Browser",
-        "BrowserKindBrowser": "Xynolog.Internal.Generated.Models.Browser.BrowserKind",
-        "BrowserSpec": "Xynolog.Internal.Generated.Models.Image.Image -> Xynolog.Internal.Generated.Models.Resources.Resources -> Integer -> Xynolog.Internal.Generated.Models.Browser.BrowserSpec",
         "BusEmitAccepted": "Maybe Integer -> Xynolog.Internal.Generated.Models.BusEmitAccepted.BusEmitAccepted",
         "BusEmitRequest": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.BusEmitRequest.BusEmitRequestPayload -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.BusEmitRequest.BusEmitRequest",
         "BusEmitRequestPayload": "Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.BusEmitRequest.BusEmitRequestPayload",
@@ -9277,8 +9234,6 @@
         "ClaimRefusal": "Maybe Xynolog.ErrorCodes.BusRequestCode -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ClaimRefusal.ClaimRefusal",
         "ClientConnectionStates": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.ClientConnectionStates.ClientConnectionStatesStatesItem] -> Xynolog.Internal.Generated.Models.ClientConnectionStates.ClientConnectionStates",
         "ClientConnectionStatesStatesItem": "Xynolog.Internal.Generated.Models.ConnectionState.ConnectionState -> Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.ConnectionState.ConnectionState] -> Xynolog.Internal.Generated.Models.ClientConnectionStates.ClientConnectionStatesStatesItem",
-        "ClientDiscoveryAbsent": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.ClientDiscoveryAbsent.ClientDiscoveryAbsentReasonsItem] -> Xynolog.Internal.Generated.Models.ClientDiscoveryAbsent.ClientDiscoveryAbsent",
-        "ClientDiscoveryAbsentReasonsItem": "Xynolog.Internal.Generated.Models.DiscoveryAbsentReason.DiscoveryAbsentReason -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ClientDiscoveryAbsent.ClientDiscoveryAbsentReasonsItem",
         "ClientOptionDefaults": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.ClientOptionDefaults.ClientOptionDefaultsDefaultsItem] -> Xynolog.Internal.Generated.Models.ClientOptionDefaults.ClientOptionDefaults",
         "ClientOptionDefaultsDefaultsItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Maybe Xynolog.Internal.Generated.Models.ClientOptionDefaults.ClientOptionDefaultsDefaultsItemSchema -> Maybe Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ClientOptionDefaults.ClientOptionDefaultsDefaultsItem",
         "ClientOptionDefaultsDefaultsItemSchemaDateTime": "Xynolog.Internal.Generated.Models.ClientOptionDefaults.ClientOptionDefaultsDefaultsItemSchemaDateTime -> Xynolog.Internal.Generated.Models.ClientOptionDefaults.ClientOptionDefaultsDefaultsItemSchema",
@@ -9516,25 +9471,6 @@
         "DirectoryEntryDirEntry": "Xynolog.Internal.Generated.Models.DirEntry.DirEntry -> Xynolog.Internal.Generated.Models.DirectoryEntry.DirectoryEntry",
         "DirectoryEntryFileEntry": "Xynolog.Internal.Generated.Models.FileEntry.FileEntry -> Xynolog.Internal.Generated.Models.DirectoryEntry.DirectoryEntry",
         "DiscoveredKB": "Data.Text.Internal.Text -> Integer -> Xynolog.Internal.Generated.Models.KbPlacement.KbPlacement -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.KbDid.KbDid -> Maybe Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB",
-        "DiscoveryAbsent": "Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsentKind -> Xynolog.Internal.Generated.Models.DiscoveryAbsentReason.DiscoveryAbsentReason -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsent",
-        "DiscoveryAbsentKindAbsent": "Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsentKind",
-        "DiscoveryAbsentReasonInvalid": "Xynolog.Internal.Generated.Models.DiscoveryAbsentReason.DiscoveryAbsentReason",
-        "DiscoveryAbsentReasonNotFound": "Xynolog.Internal.Generated.Models.DiscoveryAbsentReason.DiscoveryAbsentReason",
-        "DiscoveryAbsentReasonNotJson": "Xynolog.Internal.Generated.Models.DiscoveryAbsentReason.DiscoveryAbsentReason",
-        "DiscoveryAbsentReasonUnreadable": "Xynolog.Internal.Generated.Models.DiscoveryAbsentReason.DiscoveryAbsentReason",
-        "DiscoveryAbsentReasonUnsupportedVersion": "Xynolog.Internal.Generated.Models.DiscoveryAbsentReason.DiscoveryAbsentReason",
-        "DiscoveryDiff": "Xynolog.Internal.Generated.Models.DiscoveryState.DiscoveryState -> [Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB] -> [Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB] -> [Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB] -> [Data.Text.Internal.Text] -> Xynolog.Internal.Generated.Models.DiscoveryDiff.DiscoveryDiff",
-        "DiscoveryDocument": "Xynolog.Internal.Generated.Models.DiscoveryDocument.DiscoveryDocumentVersion -> [Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB] -> Xynolog.Internal.Generated.Models.DiscoveryDocument.DiscoveryDocument",
-        "DiscoveryDocumentVersion1": "Xynolog.Internal.Generated.Models.DiscoveryDocument.DiscoveryDocumentVersion",
-        "DiscoveryManaged": "Xynolog.Internal.Generated.Models.DiscoveryManaged.DiscoveryManagedKind -> [Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB] -> Xynolog.Internal.Generated.Models.DiscoveryManaged.DiscoveryManaged",
-        "DiscoveryManagedKindManaged": "Xynolog.Internal.Generated.Models.DiscoveryManaged.DiscoveryManagedKind",
-        "DiscoveryReadDiscoveryAbsent": "Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsent -> Xynolog.Internal.Generated.Models.DiscoveryRead.DiscoveryRead",
-        "DiscoveryReadDiscoveryManaged": "Xynolog.Internal.Generated.Models.DiscoveryManaged.DiscoveryManaged -> Xynolog.Internal.Generated.Models.DiscoveryRead.DiscoveryRead",
-        "DiscoveryReadDiscoveryUnchanged": "Xynolog.Internal.Generated.Models.DiscoveryUnchanged.DiscoveryUnchanged -> Xynolog.Internal.Generated.Models.DiscoveryRead.DiscoveryRead",
-        "DiscoveryStateDiscoveryAbsent": "Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsent -> Xynolog.Internal.Generated.Models.DiscoveryState.DiscoveryState",
-        "DiscoveryStateDiscoveryManaged": "Xynolog.Internal.Generated.Models.DiscoveryManaged.DiscoveryManaged -> Xynolog.Internal.Generated.Models.DiscoveryState.DiscoveryState",
-        "DiscoveryUnchanged": "Xynolog.Internal.Generated.Models.DiscoveryUnchanged.DiscoveryUnchangedKind -> Xynolog.Internal.Generated.Models.DiscoveryUnchanged.DiscoveryUnchanged",
-        "DiscoveryUnchangedKindUnchanged": "Xynolog.Internal.Generated.Models.DiscoveryUnchanged.DiscoveryUnchangedKind",
         "DispatcherConfig": "Xynolog.Internal.Generated.Models.KbIdentity.KbIdentity -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ServiceIdentity.ServiceIdentity -> Xynolog.Internal.Generated.Models.DispatcherConfig.DispatcherConfigQueue -> Integer -> Xynolog.Internal.Generated.Models.DispatcherConfig.DispatcherConfigTiming -> Xynolog.Internal.Generated.Models.LogLevel.LogLevel -> Xynolog.Internal.Generated.Models.LogFormat.LogFormat -> Xynolog.Internal.Generated.Models.DispatcherConfig.DispatcherConfig",
         "DispatcherConfigQueue": "Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.DispatcherConfig.DispatcherConfigQueue",
         "DispatcherConfigTiming": "Integer -> Integer -> Integer -> Integer -> Integer -> Integer -> Integer -> Xynolog.Internal.Generated.Models.DispatcherConfig.DispatcherConfigTiming",
@@ -10437,7 +10373,6 @@
         "ServiceIdentity": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ServiceIdentity.ServiceIdentity",
         "ServiceOutput": "Xynolog.Internal.Generated.Models.RequestId.RequestId -> Xynolog.Internal.Generated.Models.RunInstance.RunInstance -> Xynolog.Internal.Generated.Models.OutputStream.OutputStream -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ServiceOutput.ServiceOutput",
         "ServiceRoleArchivist": "Xynolog.Internal.Generated.Models.ServiceRole.ServiceRole",
-        "ServiceRoleBrowser": "Xynolog.Internal.Generated.Models.ServiceRole.ServiceRole",
         "ServiceRoleCollector": "Xynolog.Internal.Generated.Models.ServiceRole.ServiceRole",
         "ServiceRoleDispatcher": "Xynolog.Internal.Generated.Models.ServiceRole.ServiceRole",
         "ServiceRoleEmbedding": "Xynolog.Internal.Generated.Models.ServiceRole.ServiceRole",
@@ -10541,7 +10476,6 @@
         "SettingsListResult": "Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.Setting.Setting] -> Xynolog.Internal.Generated.Models.SettingsListResult.SettingsListResult",
         "SettingsLocaleChangedEvent": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SettingsLocaleChangedEvent.SettingsLocaleChangedEvent",
         "SettingsPathParams": "Xynolog.Internal.Generated.Models.ApiVersion.ApiVersion -> Xynolog.Internal.Generated.Models.SettingsPathParams.SettingsPathParamsDocument -> Xynolog.Internal.Generated.Models.SettingsPathParams.SettingsPathParams",
-        "SettingsPathParamsDocumentBrowser": "Xynolog.Internal.Generated.Models.SettingsPathParams.SettingsPathParamsDocument",
         "SettingsPathParamsDocumentIssuer": "Xynolog.Internal.Generated.Models.SettingsPathParams.SettingsPathParamsDocument",
         "SettingsPathParamsDocumentVectors": "Xynolog.Internal.Generated.Models.SettingsPathParams.SettingsPathParamsDocument",
         "SettingsPathParamsDocumentWorker": "Xynolog.Internal.Generated.Models.SettingsPathParams.SettingsPathParamsDocument",
@@ -11361,14 +11295,6 @@
         "browseRouterPushEventReason": "Xynolog.Internal.Generated.Models.BrowseRouterPushEvent.BrowseRouterPushEvent -> Maybe Data.Text.Internal.Text",
         "browseTagSchemasRequestAdditionalProperties": "Xynolog.Internal.Generated.Models.BrowseTagSchemasRequest.BrowseTagSchemasRequest -> Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value",
         "browseTagSchemasResultResponse": "Xynolog.Internal.Generated.Models.BrowseTagSchemasResult.BrowseTagSchemasResult -> Xynolog.Internal.Generated.Models.GetTagSchemasResponse.GetTagSchemasResponse",
-        "browserApiVersion": "Xynolog.Internal.Generated.Models.Browser.Browser -> Xynolog.Internal.Generated.Models.StackApiVersion.StackApiVersion",
-        "browserKind": "Xynolog.Internal.Generated.Models.Browser.Browser -> Xynolog.Internal.Generated.Models.Browser.BrowserKind",
-        "browserKindText": "Xynolog.Internal.Generated.Models.Browser.BrowserKind -> Data.Text.Internal.Text",
-        "browserMetadata": "Xynolog.Internal.Generated.Models.Browser.Browser -> Xynolog.Internal.Generated.Models.Metadata.Metadata",
-        "browserSpec": "Xynolog.Internal.Generated.Models.Browser.Browser -> Xynolog.Internal.Generated.Models.Browser.BrowserSpec",
-        "browserSpecImage": "Xynolog.Internal.Generated.Models.Browser.BrowserSpec -> Xynolog.Internal.Generated.Models.Image.Image",
-        "browserSpecPort": "Xynolog.Internal.Generated.Models.Browser.BrowserSpec -> Integer",
-        "browserSpecResources": "Xynolog.Internal.Generated.Models.Browser.BrowserSpec -> Xynolog.Internal.Generated.Models.Resources.Resources",
         "busEmitAcceptedSubscribers": "Xynolog.Internal.Generated.Models.BusEmitAccepted.BusEmitAccepted -> Maybe Integer",
         "busEmitRequestChannel": "Xynolog.Internal.Generated.Models.BusEmitRequest.BusEmitRequest -> Data.Text.Internal.Text",
         "busEmitRequestClientId": "Xynolog.Internal.Generated.Models.BusEmitRequest.BusEmitRequest -> Maybe Data.Text.Internal.Text",
@@ -11432,10 +11358,6 @@
         "clientConnectionStatesStatesItemMeaning": "Xynolog.Internal.Generated.Models.ClientConnectionStates.ClientConnectionStatesStatesItem -> Data.Text.Internal.Text",
         "clientConnectionStatesStatesItemMoves": "Xynolog.Internal.Generated.Models.ClientConnectionStates.ClientConnectionStatesStatesItem -> [Xynolog.Internal.Generated.Models.ConnectionState.ConnectionState]",
         "clientConnectionStatesStatesItemState": "Xynolog.Internal.Generated.Models.ClientConnectionStates.ClientConnectionStatesStatesItem -> Xynolog.Internal.Generated.Models.ConnectionState.ConnectionState",
-        "clientDiscoveryAbsentComment": "Xynolog.Internal.Generated.Models.ClientDiscoveryAbsent.ClientDiscoveryAbsent -> Data.Text.Internal.Text",
-        "clientDiscoveryAbsentReasons": "Xynolog.Internal.Generated.Models.ClientDiscoveryAbsent.ClientDiscoveryAbsent -> [Xynolog.Internal.Generated.Models.ClientDiscoveryAbsent.ClientDiscoveryAbsentReasonsItem]",
-        "clientDiscoveryAbsentReasonsItemDocs": "Xynolog.Internal.Generated.Models.ClientDiscoveryAbsent.ClientDiscoveryAbsentReasonsItem -> Data.Text.Internal.Text",
-        "clientDiscoveryAbsentReasonsItemReason": "Xynolog.Internal.Generated.Models.ClientDiscoveryAbsent.ClientDiscoveryAbsentReasonsItem -> Xynolog.Internal.Generated.Models.DiscoveryAbsentReason.DiscoveryAbsentReason",
         "clientOptionDefaultsComment": "Xynolog.Internal.Generated.Models.ClientOptionDefaults.ClientOptionDefaults -> Data.Text.Internal.Text",
         "clientOptionDefaultsDefaults": "Xynolog.Internal.Generated.Models.ClientOptionDefaults.ClientOptionDefaults -> [Xynolog.Internal.Generated.Models.ClientOptionDefaults.ClientOptionDefaultsDefaultsItem]",
         "clientOptionDefaultsDefaultsItemDocs": "Xynolog.Internal.Generated.Models.ClientOptionDefaults.ClientOptionDefaultsDefaultsItem -> Data.Text.Internal.Text",
@@ -11837,23 +11759,6 @@
         "discoveredKBPort": "Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB -> Integer",
         "discoveredKBRepo": "Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB -> Maybe Data.Text.Internal.Text",
         "discoveredKBSiteName": "Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB -> Maybe Data.Text.Internal.Text",
-        "discoveryAbsentDiagnostic": "Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsent -> Maybe Data.Text.Internal.Text",
-        "discoveryAbsentKind": "Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsent -> Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsentKind",
-        "discoveryAbsentKindText": "Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsentKind -> Data.Text.Internal.Text",
-        "discoveryAbsentReason": "Xynolog.Internal.Generated.Models.DiscoveryAbsent.DiscoveryAbsent -> Xynolog.Internal.Generated.Models.DiscoveryAbsentReason.DiscoveryAbsentReason",
-        "discoveryAbsentReasonText": "Xynolog.Internal.Generated.Models.DiscoveryAbsentReason.DiscoveryAbsentReason -> Data.Text.Internal.Text",
-        "discoveryDiffAdded": "Xynolog.Internal.Generated.Models.DiscoveryDiff.DiscoveryDiff -> [Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB]",
-        "discoveryDiffDuplicated": "Xynolog.Internal.Generated.Models.DiscoveryDiff.DiscoveryDiff -> [Data.Text.Internal.Text]",
-        "discoveryDiffRemoved": "Xynolog.Internal.Generated.Models.DiscoveryDiff.DiscoveryDiff -> [Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB]",
-        "discoveryDiffState": "Xynolog.Internal.Generated.Models.DiscoveryDiff.DiscoveryDiff -> Xynolog.Internal.Generated.Models.DiscoveryState.DiscoveryState",
-        "discoveryDiffUpdated": "Xynolog.Internal.Generated.Models.DiscoveryDiff.DiscoveryDiff -> [Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB]",
-        "discoveryDocumentKbs": "Xynolog.Internal.Generated.Models.DiscoveryDocument.DiscoveryDocument -> [Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB]",
-        "discoveryDocumentVersion": "Xynolog.Internal.Generated.Models.DiscoveryDocument.DiscoveryDocument -> Xynolog.Internal.Generated.Models.DiscoveryDocument.DiscoveryDocumentVersion",
-        "discoveryManagedKbs": "Xynolog.Internal.Generated.Models.DiscoveryManaged.DiscoveryManaged -> [Xynolog.Internal.Generated.Models.DiscoveredKB.DiscoveredKB]",
-        "discoveryManagedKind": "Xynolog.Internal.Generated.Models.DiscoveryManaged.DiscoveryManaged -> Xynolog.Internal.Generated.Models.DiscoveryManaged.DiscoveryManagedKind",
-        "discoveryManagedKindText": "Xynolog.Internal.Generated.Models.DiscoveryManaged.DiscoveryManagedKind -> Data.Text.Internal.Text",
-        "discoveryUnchangedKind": "Xynolog.Internal.Generated.Models.DiscoveryUnchanged.DiscoveryUnchanged -> Xynolog.Internal.Generated.Models.DiscoveryUnchanged.DiscoveryUnchangedKind",
-        "discoveryUnchangedKindText": "Xynolog.Internal.Generated.Models.DiscoveryUnchanged.DiscoveryUnchangedKind -> Data.Text.Internal.Text",
         "dispatcherConfigGatewayUrl": "Xynolog.Internal.Generated.Models.DispatcherConfig.DispatcherConfig -> Data.Text.Internal.Text",
         "dispatcherConfigIdentity": "Xynolog.Internal.Generated.Models.DispatcherConfig.DispatcherConfig -> Xynolog.Internal.Generated.Models.ServiceIdentity.ServiceIdentity",
         "dispatcherConfigKb": "Xynolog.Internal.Generated.Models.DispatcherConfig.DispatcherConfig -> Xynolog.Internal.Generated.Models.KbIdentity.KbIdentity",

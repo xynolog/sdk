@@ -29,7 +29,7 @@ let spec_of (spec : Spec.t) : (Typing.t, string) result =
         Typing.of_spec spec ~tables:(Service_tables.tables spec);
         Typing.make
           (Definitions.alone ~ids:spec.ids ~name:"SignIn" sign_in)
-          ~roots:[ "SignIn" ] ~identifiers:[] ~value_docs:[];
+          ~roots:[ "SignIn" ] ~identifiers:[];
       ]
   with
   | types -> Ok types

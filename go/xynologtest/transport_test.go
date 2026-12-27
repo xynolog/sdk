@@ -115,7 +115,7 @@ func TestAFrameEmittedThroughTheDoubleComesBackInTheTraceItWasSentIn(t *testing.
 	}{
 		{traced, bus.BeckonFocus.Channel(), focus},
 		{context.Background(), bus.BeckonFocus.Channel(), focus},
-		{traced, bus.BeckonHover.Channel(), map[string]any{"annotationId": "ann-1"}},
+		{traced, bus.BeckonSparkle.Channel(), map[string]any{"annotationId": "ann-1"}},
 	} {
 		if _, _, err := transport.Emit(emit.ctx, emit.channel, emit.payload, api.Envelope{}); err != nil {
 			t.Fatalf("emitting on %s: %v", emit.channel, err)

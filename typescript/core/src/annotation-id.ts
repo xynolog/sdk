@@ -123,7 +123,7 @@ function canonical(value: unknown): string {
  *
  * The derivation is cached per content checksum, but the entry is gated by a stamp
  * over the Smelter's PDF reader and its OCR engine, each read from what is
- * installed (`stamp_of`, in images' `smelter/follow/src/anchored.rs`), and that
+ * installed (`stamp_of`, in images' `packages/rust/smelter-follow/src/anchored.rs`), and that
  * stamp is deliberately over-eager — **another PDFium, binding, `tesseract` or
  * language data busts it and the same bytes are re-extracted by different
  * code.** So the honest statement is: the PDF path's guarantee holds *per stamp

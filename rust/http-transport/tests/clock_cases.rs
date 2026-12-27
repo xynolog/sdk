@@ -53,7 +53,6 @@ use xynolog::cache::{Cache, CachePersister};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::JOB_CLAIM_CHANNELS;
 use xynolog::client::ClientTiming;
-use xynolog::discovery::{DiscoveryTransport, subscribe_discovery};
 use xynolog::errors::{BusRequestErrorCode, RequestFailure};
 use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_HEALTH, GET_PROTECTED_RESOURCE_METADATA, SUBSCRIBE_TO_BUS,
@@ -66,10 +65,8 @@ use xynolog::transport::{BoxFuture, GatewayOperations, ResourceHold, Transport};
 use xynolog::types::{AccessToken, ClaimOptions, StoredSession};
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{
-    DiscoveredKB, HttpEndpoint, HttpEndpointProtocol, JobFilter, JobProgress, KbTarget,
-    UserResponse,
+    HttpEndpoint, HttpEndpointProtocol, JobFilter, JobProgress, KbTarget, UserResponse,
 };
-use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
 use xynolog_http_transport::agent::AgentToken;
 use xynolog_http_transport::oauth::sign_in_with_device_grant;
 use xynolog_http_transport::service_account::{Credential, SecretCredential, ServiceToken};
@@ -1228,47 +1225,6 @@ fn held_job_stall(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, S
     .boxed_local()
 }
 
-// ── Discovery ───────────────────────────────────────────────────────────
-
-/// A launcher's document: one managed knowledge base at the first read, and
-/// unchanged at every read after it.
-#[derive(Default)]
-struct LauncherDocument {
-    reads: AtomicUsize,
-}
-
-impl DiscoveryTransport for LauncherDocument {
-    fn read(&self) -> BoxFuture<'_, DiscoveryRead> {
-        let read = self.reads.fetch_add(1, Ordering::SeqCst) + 1;
-        Box::pin(async move {
-            if read > 1 {
-                return DiscoveryUnchanged::new().into();
-            }
-            let managed: DiscoveredKB = serde_json::from_value(json!({
-                "host": "localhost", "port": 4000, "placement": "local",
-                "managedBy": "xynolog-launcher", "did": "did:web:example.org:kb-a",
-            }))
-            .expect("a managed knowledge base");
-            DiscoveryManaged::new(vec![managed]).into()
-        })
-    }
-}
-
-fn discovery(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
-    async move {
-        let document = Arc::new(LauncherDocument::default());
-        let mut diffs = subscribe_discovery(document.clone(), xynolog::timing::DISCOVERY_INTERVAL);
-        tokio::spawn(async move { while diffs.next().await.is_some() {} });
-        Subject {
-            counted: Box::new(move || document.reads.load(Ordering::SeqCst)),
-            act: None,
-            network: None,
-            _held: Vec::new(),
-        }
-    }
-    .boxed_local()
-}
-
 // ── A client's queries and caches ───────────────────────────────────────
 
 /// A knowledge base that answers every `browse:events-requested`.
@@ -1374,7 +1330,7 @@ fn save_debounce(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Su
 }
 
 /// How this SDK builds each subject the table names.
-const SUBJECTS: [(ClientClockCasesSubject, Build); 21] = [
+const SUBJECTS: [(ClientClockCasesSubject, Build); 20] = [
     (ClientClockCasesSubject::RefusedStream, refused_stream),
     (ClientClockCasesSubject::UnansweredStream, unanswered_stream),
     (ClientClockCasesSubject::DegradedStream, degraded_stream),
@@ -1384,7 +1340,6 @@ const SUBJECTS: [(ClientClockCasesSubject, Build); 21] = [
     (ClientClockCasesSubject::Renewal, renewal),
     (ClientClockCasesSubject::DeviceGrant, device_grant),
     (ClientClockCasesSubject::HeldJobStall, held_job_stall),
-    (ClientClockCasesSubject::Discovery, discovery),
     (
         ClientClockCasesSubject::InvalidationWindow,
         invalidation_window,

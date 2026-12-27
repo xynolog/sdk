@@ -157,6 +157,18 @@ the coming release's, and gathers its changes as they land.
 - `GatewayMediaTokenClaims` has the `checksum` of the file a media token opens,
   a `GatewayMediaTokenClaimsChecksum`, and `ServiceTexts` gains a function for it,
   `gatewayMediaTokenClaimsChecksum` (protocol#314).
+- `xynolog.channels.CHANNEL_FACTS`: every channel's `ChannelFacts`, by its name.
+  A channel's facts are what its payload is (`shape`, a `ChannelShape`), the
+  schema a payload emitted on it is validated against (`validate`), its `kind`,
+  `audience` and `effect`, whether it never crosses the wire (`inProcess`), who
+  may emit it (`mayEmit`), whether its emitter may say what they did it with
+  (`instrument`), how it is delivered (`delivery`), and the stamps its payload's
+  schema declares (`stamps`). An event of the record's `shape`, a
+  `ChannelShape.StoredEvent`, gives its `RecordStream`: what the stream it is in
+  is of (`kind`), and the member of the event that says which one (`namedBy`).
+  What is absent is null.
+- `Channels.MARK_COMMIT`, `Channels.WEAVE_APPLIED` and `Channels.BUS_RESUME_GAP`
+  say what the bus registry says of them.
 
 ### Changed
 
@@ -287,9 +299,8 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** an agent does not say what it is called (protocol#289): its
   issuer does, in the `name` claim of its token, by which readers name it, as
   they name a person. Nobody may emit `principal:profile`, `session:joined` or
-  `session:left`: `xynolog.channels.CHANNEL_SCHEMAS` names no schema for them,
-  and the gateway refuses an emit of one. A worker's account needs the role
-  `xynolog-worker` alone.
+  `session:left`: the gateway refuses an emit of one. A worker's account needs
+  the role `xynolog-worker` alone.
 - **Breaking:** the interfaces `FrameNamespace`, `MarkNamespace` and
   `BindNamespace` take the `instrument` in the calls named above and in their
   futures: a class that implements one must take it too. Java, which sees no
@@ -416,6 +427,12 @@ the coming release's, and gathers its changes as they land.
   how long `JobsStateUnit` waits to list again after a failure that may pass, as
   before (protocol#309). The constructor, `copy` and `componentN` of
   `ClientTiming` have it third, where `jobSilenceMs` was.
+- **Breaking:** `xynolog.channels.CHANNEL_FACTS` takes the place of
+  `CHANNEL_SCHEMAS`, which gave a channel's `validate`, and of
+  `PERSISTED_EVENT_PAYLOADS`, which gave the `payload` of an event of the
+  record's `ChannelShape.StoredEvent`.
+- `BRIDGED_CHANNELS` and `RESOURCE_SCOPED_CHANNELS` name the channels they did,
+  in the order of the bus registry's event map.
 
 ### Removed
 
@@ -423,6 +440,19 @@ the coming release's, and gathers its changes as they land.
   `JobPollOptions` and the `jobSilenceMs` of `ClientTiming` (protocol#309).
   `mark.delegate` and `yield.delegate` give a job's end when it comes, and
   `JobsStateUnit` each change of every job.
+- **Breaking:** package `xynolog.discovery`, and `xynolog.http.httpDiscovery`
+  (protocol#317). They read the document a launcher wrote of the knowledge
+  bases it manages, for Xynolog's web app, and both are gone. The document's
+  types leave `xynolog.types` with them: `DiscoveryDocument`, `DiscoveryState`,
+  `DiscoveryRead`, `DiscoveryManaged`, `DiscoveryAbsent`,
+  `DiscoveryAbsentReason`, `DiscoveryUnchanged` and `DiscoveryDiff`; and so
+  does `ClientDiscoveryAbsent`, the table of those reasons. What a launcher
+  manages is its control API's to say, in a `KnowledgeBaseStatus`.
+- **Breaking:** the service role `browser` (protocol#317):
+  `ServiceRole.Browser` and `SettingsPathParamsDocument.Browser`, and its stack
+  document's types, `Browser` and `BrowserSpec`. A launcher released before
+  this still names the role in its status, so a program that reads one moves
+  with its launcher.
 
 ### Fixed
 

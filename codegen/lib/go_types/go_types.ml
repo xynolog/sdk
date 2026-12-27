@@ -69,10 +69,8 @@ let file spec =
           header =
             Go_syntax.verbatim
               ("Code generated from the component schemas of \
-                protocol/specs/src/openapi.json, the client types of \
-                protocol/specs/src/client/types and \
-                protocol/specs/src/client/discovery-absent.json — DO NOT \
-                EDIT.\n\n\
+                protocol/specs/src/openapi.json and the client types of \
+                protocol/specs/src/client/types — DO NOT EDIT.\n\n\
                 Regenerate: make generate (" ^ Banner.writer __FILE__ ^ ")");
           package = "api";
           imports = (match generated.imports with [] -> [] | used -> [ used ]);
