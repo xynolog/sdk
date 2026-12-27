@@ -239,7 +239,7 @@ test-suite schema-cases
   -- The reader of Protocol's printed tree, which only this repository's tests read: the source distribution leaves out an
   -- autogen module, and nothing else keeps a test's module from it.
   autogen-modules: Xynolog.ProtocolData
-  ghc-options: -threaded
+  ghc-options: -threaded -rtsopts
   build-depends: xynolog:internal, process >=1.6 && <1.7, directory >=1.3 && <1.4, filepath >=1.5 && <1.6, time >=1.12 && <1.15
 
 executable xynolog-haskell-wire-driver

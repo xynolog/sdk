@@ -371,12 +371,10 @@ case "${1:-}" in
         ln -s /haskell-build dist-newstyle
         find . -name "*.c" -exec touch {} +
         bash ../scripts/cabal-update.sh
-        bash run.sh /tmp/sdk
-        mv coverage.lcov /coverage/haskell.lcov
+        bash trial.sh
         find /haskell-build -mindepth 1 -exec chmod a+rX {} +' --memory "$(sh "$ROOT/haskell/scripts/container-memory.sh")" \
         --volume "$cabal_home:/cabal" --env CABAL_DIR=/cabal --volume "$BUILD:/haskell-build" \
         --volume "$COVERAGE:/coverage"
-      coverage_reports haskell lcov haskell/sdk
     fi
     ;;
   test-ocaml)
