@@ -60,14 +60,14 @@ in_clean_room() {
 
 case "$LANGUAGE" in
   typescript)
-    image="$(ci_image copy clean-room-typescript)"
+    image="$(ci_image pulled clean-room-typescript)"
     in_clean_room 4g "$image" '
       mkdir app && cd app && cp /consumer/package.json /consumer/consume.mjs .
       npm install --no-audit --no-fund /bundle/*.tgz
       node consume.mjs'
     ;;
   python)
-    image="$(ci_image copy clean-room-python)"
+    image="$(ci_image pulled clean-room-python)"
     in_clean_room 4g "$image" '
       python -m venv /tmp/venv
       /tmp/venv/bin/pip install --quiet --find-links /bundle "xynolog==$VERSION"
@@ -78,7 +78,7 @@ case "$LANGUAGE" in
     # lowest Rust the crates declare, its dependencies resolved afresh by the
     # MSRV-aware resolver, and a program built on them; the crates name each
     # other, and the program names them, through the patch.
-    image="$(ci_image copy clean-room-rust)"
+    image="$(ci_image pulled clean-room-rust)"
     in_clean_room 4g "$image" '
       mkdir crates && for crate in /bundle/*.crate; do tar -xzf "$crate" -C crates; done
       mkdir -p app/src && cp /consumer/main.rs app/src/
@@ -106,7 +106,7 @@ case "$LANGUAGE" in
     # go.mod names. When it fails, those tests import a package that commit
     # lacks, or that commit imports a package the SDK no longer has, and
     # go/go.mod has to name a later commit.
-    image="$(ci_image copy clean-room-go)"
+    image="$(ci_image pulled clean-room-go)"
     in_clean_room 4g "$image" '
       export GOTOOLCHAIN=local GOFLAGS=-mod=mod GOPROXY=file:///bundle/go-proxy,https://proxy.golang.org GONOSUMDB=github.com/xynolog/sdk/go
       mkdir app && cd app && go mod init consumer && cp /consumer/main.go .
@@ -125,7 +125,7 @@ case "$LANGUAGE" in
     package="$PUBLISHED/csharp/Xynolog.$VERSION.nupkg"
     frameworks="$(python3 -c 'import sys, zipfile; print("\n".join(sorted({n.split("/")[1] for n in zipfile.ZipFile(sys.argv[1]).namelist() if n.startswith("lib/")})))' "$package")"
     versions="$(bash "$ROOT/scripts/clean-room-runtimes.sh" csharp)"
-    images="$(ci_image copy clean-room-csharp)"
+    images="$(ci_image pulled clean-room-csharp)"
     [[ "$(sed 's/^net//' <<< "$frameworks")" == "$(sed -E 's/^([0-9]+\.[0-9]+).*$/\1/' <<< "$versions")" ]] ||
       { echo "clean-room.sh: the package's frameworks, $frameworks, are not those of the .NET SDKs it is tried on, $versions" >&2; exit 1; }
     while read -r framework image <&3; do
@@ -142,8 +142,8 @@ case "$LANGUAGE" in
     # (JsonObject, StateFlow) compiles against the publication alone, read by
     # Gradle (its module metadata) and by Maven (the POM).
     java="$(sh "$ROOT/kotlin/scripts/jdk-version.sh")"
-    gradle_image="$(ci_image copy jdk)"
-    maven_image="$(ci_image copy clean-room-maven)"
+    gradle_image="$(ci_image pulled jdk)"
+    maven_image="$(ci_image pulled clean-room-maven)"
     repository='mkdir -p "/tmp/repo/org/xynolog/xynolog/$VERSION" && cp /bundle/* "/tmp/repo/org/xynolog/xynolog/$VERSION/"'
     in_clean_room 4g "$gradle_image" "$repository"'
       mkdir app && cd app && cp -R /consumer/gradle/. . && cp /kotlin/gradlew . && mkdir gradle && cp -R /kotlin/gradle/wrapper gradle/ && mkdir -p src/main/java && cp /consumer/Consumer.java src/main/java/
@@ -159,7 +159,7 @@ case "$LANGUAGE" in
     # haddock builds every dependency with its documentation, as a unit apart
     # from one built without, so the build builds them with it too, and each
     # is built once.
-    image="$(ci_image copy clean-room-haskell)"
+    image="$(ci_image pulled clean-room-haskell)"
     in_clean_room 4g "$image" '
       bash /scripts/cabal-update.sh
       mkdir app && cd app && cp /consumer/consumer.cabal /consumer/Main.hs .
@@ -171,7 +171,7 @@ case "$LANGUAGE" in
     # The source archive as opam-repository's CI installs it: a repository of
     # this one package, whose opam file is the archive's own, on the lowest
     # compiler that opam file admits.
-    image="$(ci_image copy clean-room-ocaml)"
+    image="$(ci_image pulled clean-room-ocaml)"
     in_clean_room 4g "$image" 'bash /consumer/install.sh'
     ;;
   swift)
@@ -185,7 +185,7 @@ case "$LANGUAGE" in
     [[ "$(head -n 1 "$DISTRIBUTION/sdk-swift/Package.swift")" == "// swift-tools-version: $lowest" ]] ||
       { echo "clean-room.sh: the distribution's Package.swift does not name the tools version $lowest" >&2; exit 1; }
     memory="$(sh "$ROOT/swift/scripts/container-memory.sh")"
-    image="$(ci_image copy clean-room-swift)"
+    image="$(ci_image pulled clean-room-swift)"
     # git refuses a tree another user owns, as the host's user does the mount.
     in_clean_room "$memory" "$image" '
       cp -R /distribution/sdk-swift .
