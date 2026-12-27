@@ -771,7 +771,7 @@ private func waitingCommit(betweenTwo: Bool)
 @Test func aCommitTheRecordRefusesFailsAtOnceWithTheRecordsReasonAndIsNotSentAgain() async throws {
   let failures = Operations.markCommit.failure
   let refusal = projectFailure(
-    ["message": .string("the record could not append")], on: failures.name, stamps: failures.stamps)
+    ["message": .string("the record could not append")], on: failures.name)
   let worker = try await committingWorker(answering: [.failure(refusal)])
   defer { worker.client.dispose() }
   let failed = try await failure(of: worker.commit()) as? BusRequestError

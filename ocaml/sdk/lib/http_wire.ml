@@ -274,13 +274,17 @@ type trace =
 
 let sent_in trace = Option.fold ~none:[] ~some:Traced.headers trace
 
-(* Posts [encoded], [source] on [channel] as the gateway's emit request, or
-   the refusal of it. *)
-let posted t ?scope ?correlation_id ?trace channel source encoded =
+let emit t ~client_id ?scope ?correlation_id ?trace channel source =
   let body =
-    match encoded with
+    match
+      Wire_stream.encode_emit ~client_id ?scope ?correlation_id channel source
+    with
     | Ok body -> body
-    | Error _ ->
+    | Error Not_emittable ->
+        fail t
+          ~message:("Nobody may emit " ^ Bus_registry.name channel)
+          Error_codes.Transport.Bad_request
+    | Error (Invalid_payload _ | Invalid_envelope _) ->
         fail t ~message:"The emit's payload is not its channel's"
           Error_codes.Transport.Bad_request
   in
@@ -341,16 +345,6 @@ let posted t ?scope ?correlation_id ?trace channel source encoded =
         ~attempts:retry.attempts ~initial_delay:retry.initial_delay_ms
         ~max_delay:retry.max_delay_ms ~jitter:true Gateway_http.emit_on_bus
         read_text)
-
-let emit t ~client_id ?scope ?correlation_id ?trace channel source =
-  posted t ?scope ?correlation_id ?trace channel source
-    (Wire_stream.encode_emit ~client_id ?scope ?correlation_id channel source)
-
-let reply t ~client_id ?correlation_id ?trace channel source =
-  posted t ?correlation_id
-    ?trace:(Option.map (fun given -> Continuing given) trace)
-    channel source
-    (Wire_stream.encode_envelope ~client_id ?correlation_id channel source)
 
 let json_get t ?(auth = true) ?headers path =
   exchange t ~auth ?headers ~timeout_ms:t.timing.http_request_timeout_ms

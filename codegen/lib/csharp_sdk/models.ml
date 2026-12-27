@@ -530,7 +530,8 @@ and enum name ~wired ~attributes values =
         members =
           List.map
             (fun member ->
-              ( (if wired then
+              ( None,
+                (if wired then
                    [
                      {
                        C.name = json "Serialization.JsonStringEnumMemberName";

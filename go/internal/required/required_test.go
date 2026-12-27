@@ -270,21 +270,24 @@ func TestAMemberHoldingATextItDoesNotRecognizeIsLeftOutOfWhatIsRead(t *testing.T
 	}
 }
 
-func TestAFramePayloadIsHeldToItsShapeWithoutTheStampsItsTypeDoesNotName(t *testing.T) {
+func TestAFramePayloadIsHeldToItsShapeWithoutTheStampsItsChannelDoesNotDeclare(t *testing.T) {
 	request := reflect.TypeFor[api.BrowseProfilesRequest]()
 	stamped := []byte(`{"dids":["did:web:example.org:users:a"],"_userId":"did:web:example.org:users:b","_roles":["admin"]}`)
-	if _, fault, faulty := ReadFramePayload(stamped, request); faulty {
+	if _, fault, faulty := ReadFramePayload(stamped, request, nil); faulty {
 		t.Errorf("a payload with the gateway's stamps has the fault %+v", fault)
 	}
 	if _, fault, _ := Read(stamped, request); fault != malformed("_roles") {
 		t.Errorf("a reply that carries what a closed object does not name has the fault %+v", fault)
 	}
 	more := []byte(`{"dids":["did:web:example.org:users:a"],"more":1}`)
-	if _, fault, _ := ReadFramePayload(more, request); fault != malformed("more") {
+	if _, fault, _ := ReadFramePayload(more, request, nil); fault != malformed("more") {
 		t.Errorf("a payload that carries what a closed object does not name has the fault %+v", fault)
 	}
-	if read, ok := ReadFramePayloadAs[api.BrowseProfilesRequest](stamped); !ok || len(read.Dids) != 1 {
-		t.Errorf("a payload with the gateway's stamps reads as %+v, %v", read, ok)
+	// A stamp its channel declares is the payload's, and held to its shape.
+	checkpoint := reflect.TypeFor[api.JobCheckpointCommand]()
+	emitted := []byte(`{"jobId":"job-1","completedUnits":[],"_userId":7,"_roles":["admin"]}`)
+	if _, fault, _ := ReadFramePayload(emitted, checkpoint, []string{"_userId"}); fault != malformed("_userId") {
+		t.Errorf("a payload whose declared stamp is no text has the fault %+v", fault)
 	}
 }
 

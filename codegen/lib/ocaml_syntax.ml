@@ -171,15 +171,28 @@ let constructor ?about ?(args = []) ?result name =
     ~attrs:(Option.to_list (Option.map doc about))
     ~args:(Pcstr_tuple args) ?res:result
 
-let labels fields =
-  List.map (fun (field, t) -> Type.field (named field) t) fields
+(* A record's [fields], each with its text among those [documented] as its doc
+   attribute. *)
+let labels documented fields =
+  List.iter
+    (fun (field, _) ->
+      if not (List.mem_assoc field fields) then
+        invalid_arg
+          (Printf.sprintf "Ocaml_syntax: %S, documented, is no field" field))
+    documented;
+  List.map
+    (fun (field, t) ->
+      Type.field (named field) t
+        ~attrs:
+          (Option.to_list (Option.map doc (List.assoc_opt field documented))))
+    fields
 
 (* A constructor of a variant carrying a record of [fields], with [about] as
-   its doc attribute. *)
-let record_constructor ?about name fields =
+   its doc attribute, and the fields [documented]. *)
+let record_constructor ?about ?(documented = []) name fields =
   Type.constructor (named name)
     ~attrs:(Option.to_list (Option.map doc about))
-    ~args:(Pcstr_record (labels fields))
+    ~args:(Pcstr_record (labels documented fields))
 
 (* What a declared type is: abstract, a record of fields and their types, or
    a variant of constructors. *)
@@ -188,9 +201,13 @@ type kind =
   | Record of (string * Parsetree.core_type) list
   | Variant of Parsetree.constructor_declaration list
 
-(* A type [name] of [params], equal to [manifest] when there is one. *)
-let type_declaration ?(params = []) ?manifest name kind =
+(* A type [name] of [params], equal to [manifest] when there is one, with
+   [about] as its doc attribute, and its fields [documented] when it is a
+   record. *)
+let type_declaration ?about ?(documented = []) ?(params = []) ?manifest name
+    kind =
   Type.mk (named name)
+    ~attrs:(Option.to_list (Option.map doc about))
     ~params:
       (List.map
          (fun p -> (Typ.var p, (Asttypes.NoVariance, Asttypes.NoInjectivity)))
@@ -199,7 +216,7 @@ let type_declaration ?(params = []) ?manifest name kind =
     ~kind:
       (match kind with
       | Abstract -> Ptype_abstract
-      | Record fields -> Ptype_record (labels fields)
+      | Record fields -> Ptype_record (labels documented fields)
       | Variant constructors -> Ptype_variant constructors)
 
 (** {1 Items} *)

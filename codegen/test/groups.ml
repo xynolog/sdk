@@ -650,9 +650,9 @@ module Census = struct
     let {
       R.comment = _ (* The table's note on itself. *);
       channel_order = { event_map; schemas = _ };
-      (* schemas orders the listing of each channel's validate, a fact of
-         every channel together, not of one: a writer lists the records in
-         it. *)
+      (* The order of a list of each channel's validate. No SDK has one: the
+         validate is a field of the channel's record, and the records are in
+         event_map's order. *)
       channels;
       operations;
       docs =
@@ -662,7 +662,9 @@ module Census = struct
           channel_schemas = _;
           emittable_channel = _;
         };
-      (* Prose of the types each SDK derives of every channel. *)
+      (* Prose of what a language names for every channel together:
+         TypeScript's list of the enriched events prints its own, and no SDK
+         names what the other three are of. *)
       in_process = { doc = _; channels = in_process };
       kind = { doc = _; command; event };
       audience = { doc = _; everyone; scoped; declared };
@@ -897,12 +899,13 @@ let every =
                 [
                   "demo:happened";
                   "demo:recorded";
+                  "demo:noted";
                   "demo:work-result";
                   "demo:work-failed";
                 ];
             };
           ];
-        nobody = [ "demo:noted"; "demo:told"; "demo:emptied" ];
+        nobody = [ "demo:told"; "demo:emptied" ];
       };
     instrument =
       {
@@ -982,6 +985,28 @@ let census =
              (fun (c : Bus.Registry.channel) ->
                if c.name = named then Some c.name else None)
              (pinned ()).channels));
+    case "the member the facts' words name is the enriched event's" (fun () ->
+        let spec =
+          match Pinned.protocol with
+          | Ok { Protocol.spec; _ } -> spec
+          | Error errors ->
+              Alcotest.fail
+                (String.concat "\n" (List.map Decode.error_to_string errors))
+        in
+        let component = Bus.Registry.stored_event_component ~enriched:true in
+        let rec declared (schema : Schema.t) =
+          Bus.Registry.properties schema
+          @
+          match schema with
+          | Schema { all_of = Some parts; _ } -> List.concat_map declared parts
+          | Schema _ | Boolean_schema _ -> []
+        in
+        Alcotest.(check bool)
+          "declared" true
+          (match Bus.Registry.component spec component with
+          | Some schema ->
+              List.mem Bus.Fact_words.enriched_member (declared schema)
+          | None -> false));
     case "Rust's type of a channel says what the registry says of it" (fun () ->
         let text =
           match Bus.Rust.channels (every_derived ()) with
@@ -1012,6 +1037,149 @@ let census =
             "/// Of the channel's schema.";
           ]
           before_type);
+    case "Python's constant of a channel says what the registry says of it"
+      (fun () ->
+        let text =
+          match Bus.Python.files (every_derived ()) with
+          | Ok ({ Output.text; _ } :: _) -> text
+          | Ok [] | Error _ -> Alcotest.fail "Python refuses the registry"
+        in
+        let rec after = function
+          | line :: rest when not (String.ends_with ~suffix:"\"\"\"" line) ->
+              line :: after rest
+          | last -> List.filteri (fun i _ -> i = 0) last
+        in
+        let rec under = function
+          | line :: rest
+            when String.starts_with ~prefix:"DEMO_RECORDED: Final" line ->
+              after rest
+          | _ :: rest -> under rest
+          | [] -> Alcotest.fail "no constant is DEMO_RECORDED"
+        in
+        Alcotest.(check (list string))
+          "its doc"
+          [
+            "\"\"\"Of the channel itself.";
+            "";
+            "- One thing.";
+            "- Another.";
+            "";
+            "Of the channel's schema.\"\"\"";
+          ]
+          (under (String.split_on_char '\n' text)));
+    case "Go's value of a channel says what the registry says of it" (fun () ->
+        let text =
+          match Bus.Go.files (every_derived ()) with
+          | Ok ({ Output.text; _ } :: _) -> text
+          | Ok [] | Error _ -> Alcotest.fail "Go refuses the registry"
+        in
+        let is_doc line = String.starts_with ~prefix:"\t//" line in
+        let rec before above = function
+          | line :: _ when String.starts_with ~prefix:"\tDemoRecorded " line ->
+              List.rev above
+          | line :: rest ->
+              before (if is_doc line then line :: above else []) rest
+          | [] -> Alcotest.fail "no value is DemoRecorded"
+        in
+        Alcotest.(check (list string))
+          "its doc"
+          [
+            "\t// DemoRecorded: Of the channel itself.";
+            "\t//";
+            "\t//   - One thing.";
+            "\t//   - Another.";
+            "\t//";
+            "\t// Of the channel's schema.";
+          ]
+          (before [] (String.split_on_char '\n' text)));
+    case "C#'s value of a channel says what the registry says of it" (fun () ->
+        let lines =
+          String.split_on_char '\n' (Bus.Csharp.file (every_derived ())).text
+        in
+        let rec before above = function
+          | line :: _
+            when List.mem "DemoRecorded" (String.split_on_char ' ' line) ->
+              above
+          | line :: rest -> before line rest
+          | [] -> Alcotest.fail "no value is DemoRecorded"
+        in
+        Alcotest.(check string)
+          "its doc"
+          "    /// <summary>Of the channel itself. One thing. Another. Of the \
+           channel's schema.</summary>"
+          (before "" lines));
+    case "TypeScript's map of the channels says of each what the registry does"
+      (fun () ->
+        let text =
+          match Bus.Typescript.files (every_derived ()) with
+          | { Output.text; _ } :: _ -> text
+          | [] -> Alcotest.fail "TypeScript writes no file of the bus"
+        in
+        let rec before above = function
+          | line :: _ when String.starts_with ~prefix:"  'demo:recorded':" line
+            ->
+              List.rev above
+          | ("  /**" as line) :: rest -> before [ line ] rest
+          | line :: rest -> before (line :: above) rest
+          | [] -> Alcotest.fail "no channel is demo:recorded"
+        in
+        Alcotest.(check (list string))
+          "its doc"
+          [
+            "  /**";
+            "   * Of the channel itself.";
+            "   *";
+            "   * - One thing.";
+            "   * - Another.";
+            "   *";
+            "   * Of the channel's schema.";
+            "   */";
+          ]
+          (before [] (String.split_on_char '\n' text)));
+    case "Swift's value of a channel says what the registry says of it"
+      (fun () ->
+        let value =
+          Swift_sdk.Channel_facts.value
+            ((every_derived ()).channel "demo:recorded")
+            ~payload:(Swift_syntax.Named "Demo")
+        in
+        Alcotest.(check (list string))
+          "its doc"
+          [
+            "Of the channel itself.";
+            "";
+            "- One thing.";
+            "- Another.";
+            "";
+            "Of the channel's schema.";
+          ]
+          value.doc);
+    case "Haskell's constructor of a channel says what the registry says of it"
+      (fun () ->
+        Alcotest.(check (list string))
+          "its doc"
+          [
+            "Of the channel itself.";
+            "";
+            "One thing.";
+            "";
+            "Another.";
+            "";
+            "Of the channel's schema.";
+          ]
+          (Haskell_sdk.Channel_facts.about
+             ((every_derived ()).channel "demo:recorded")));
+    case "OCaml's value of a channel says what the registry says of it"
+      (fun () ->
+        Alcotest.(check (option string))
+          "its doc"
+          (Some
+             "Of the channel itself.\n\n\
+              One thing.\n\n\
+              Another.\n\n\
+              Of the channel's schema.")
+          (Ocaml_sdk.Channel_facts.about
+             ((every_derived ()).channel "demo:recorded")));
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list (pair string (option string))))
@@ -1057,7 +1225,7 @@ let census =
             ("demo:work-failed", "role xynolog-worker");
             ("demo:directed", "anyone");
             ("demo:recorded", "role xynolog-worker");
-            ("demo:noted", "nobody");
+            ("demo:noted", "role xynolog-worker");
             ("demo:told", "nobody");
             ("demo:signalled", "nobody");
             ("demo:emptied", "nobody");
@@ -1070,6 +1238,37 @@ let census =
                  | Role role -> "role " ^ role
                  | Nobody -> "nobody" ))
              bus.channels));
+    case "each set of channels an SDK names" (fun () ->
+        let bus = every_derived () in
+        Alcotest.(check (list (pair string (list string))))
+          "sets"
+          [
+            ("broadcast", [ "demo:happened"; "demo:noted" ]);
+            ( "bridged",
+              [
+                "demo:limits-result";
+                "demo:limits-failed";
+                "demo:happened";
+                "demo:work-result";
+                "demo:work-failed";
+                "demo:noted";
+              ] );
+            ("resource-scoped", [ "demo:recorded" ]);
+            ("persisted", [ "demo:recorded"; "demo:noted" ]);
+            ("enriched", [ "demo:recorded" ]);
+            ("in no resource's stream", [ "demo:recorded"; "demo:noted" ]);
+          ]
+          (List.map
+             (fun (set, holds) -> (set, Bus.Registry.names_of bus holds))
+             Bus.Registry.
+               [
+                 ("broadcast", broadcast);
+                 ("bridged", bridged);
+                 ("resource-scoped", resource_scoped);
+                 ("persisted", persisted);
+                 ("enriched", enriched);
+                 ("in no resource's stream", in_no_resource);
+               ]));
     case "which channels take an instrument" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list string))
@@ -1087,6 +1286,47 @@ let census =
           (List.map
              (fun name -> (name, (bus.channel name).stamps))
              [ "demo:recorded"; "demo:directed" ]));
+    case "an operation's request nobody may emit"
+      (refuses
+         {
+           base with
+           may_emit =
+             {
+               base.may_emit with
+               anyone = [];
+               nobody = [ "demo:limits-requested" ];
+             };
+         }
+         "/operations/0/request: is demo:limits-requested, which mayEmit lets \
+          nobody emit, so nobody could ask");
+    case "a stored event nobody may emit, which Go would send" (fun () ->
+        let bus =
+          match
+            derived ~schemas:every_schemas
+              {
+                every with
+                may_emit =
+                  {
+                    every.may_emit with
+                    roles = [];
+                    anyone =
+                      every.may_emit.anyone @ [ "demo:happened"; "demo:noted" ];
+                    nobody = every.may_emit.nobody @ [ "demo:recorded" ];
+                  };
+              }
+          with
+          | Ok bus -> bus
+          | Error errors -> Alcotest.fail (String.concat "\n" errors)
+        in
+        Alcotest.(check (list string))
+          "refusals"
+          [
+            "bus/registry.json: /mayEmit/nobody: demo:recorded carries an \
+             event of the record, whose Go value is one Emit takes";
+          ]
+          (match Bus.Go.files bus with
+          | Ok _ -> []
+          | Error errors -> List.map Decode.error_to_string errors));
     case "a channel with no place in the event map"
       (refuses
          (base

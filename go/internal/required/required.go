@@ -431,27 +431,16 @@ func ReadAs[T any](payload []byte) (T, bool) {
 }
 
 // ReadFramePayload is Read of a frame's payload as its type reads it: what a
-// gateway stamps on a payload (a member whose name begins `_`) that a value of
-// generated does not name is the bus's, not the payload's, and is left out
-// before the payload is held to its shape. What is read keeps it.
-func ReadFramePayload(payload []byte, generated reflect.Type) ([]byte, api.Fault, bool) {
+// gateway stamps on a payload (a member whose name begins `_`) that is none of
+// stamps, those the payload's channel declares, is the bus's, not the
+// payload's, and is left out before the payload is held to its shape. What is
+// read keeps it.
+func ReadFramePayload(payload []byte, generated reflect.Type, stamps []string) ([]byte, api.Fault, bool) {
 	value, isJSON := decoded(payload)
 	if !isJSON {
 		return payload, api.Fault{}, false
 	}
-	read := shapeOf(generated)
-	return readOf(read, payload, unstamped(read, value))
-}
-
-// ReadFramePayloadAs is ReadAs of a frame's payload, read as
-// ReadFramePayload reads it.
-func ReadFramePayloadAs[T any](payload []byte) (T, bool) {
-	var value T
-	read, _, faulty := ReadFramePayload(payload, reflect.TypeFor[T]())
-	if faulty || json.Unmarshal(read, &value) != nil {
-		return value, false
-	}
-	return value, true
+	return readOf(shapeOf(generated), payload, unstamped(stamps, value))
 }
 
 // unread is a member a reader leaves out of what it reads: its way from the
@@ -512,37 +501,20 @@ func unrecognized(s *shape, held any) bool {
 	return recognized != nil && isText && !slices.Contains(recognized, text)
 }
 
-// unstamped is value without the members whose names begin `_` that s names
-// nowhere: not as its own, nor as a variant's or a part's.
-func unstamped(s *shape, value any) any {
+// unstamped is value without the members whose names begin `_` that are none
+// of stamps.
+func unstamped(stamps []string, value any) any {
 	object, isObject := value.(map[string]any)
 	if !isObject {
 		return value
 	}
-	named := map[string]bool{}
-	nameMembers(s, named)
 	kept := make(map[string]any, len(object))
 	for name, held := range object {
-		if !strings.HasPrefix(name, "_") || named[name] {
+		if !strings.HasPrefix(name, "_") || slices.Contains(stamps, name) {
 			kept[name] = held
 		}
 	}
 	return kept
-}
-
-// nameMembers adds to named each member s describes, and each its variants
-// and parts describe.
-func nameMembers(s *shape, named map[string]bool) {
-	s = resolved(s)
-	for name := range s.Members {
-		named[name] = true
-	}
-	for _, variant := range s.OneOf {
-		nameMembers(variant, named)
-	}
-	for _, part := range s.AllOf {
-		nameMembers(part, named)
-	}
 }
 
 // within is way, then name.

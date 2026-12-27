@@ -15,6 +15,8 @@ the coming release's, and gathers its changes as they land.
   ``[ `ResourceOrigin ] Models.t``, which `Records.Resource_origin.to_model`
   makes, and its form carries it as JSON text in the field `originatedFrom`.
   One that states none sends no such field (Protocol c307272, protocol#267).
+- `Wire_stream.untraced`: a frame's `source` without the trace it was sent
+  under, which is the frame's `trace`.
 - The sdk conformance driver's `put` takes `originatedFrom`, an object, for
   Protocol's `sdk/wire/content-upload`.
 - `Client.Job.conclude`: every `job:conclude`, the dispatcher's announcement of
@@ -163,6 +165,25 @@ the coming release's, and gathers its changes as they land.
   (protocol#303).
 - The sdk conformance driver takes `put-message`, `put-given-text`,
   `conversation` and `conversation-run`, and observes the three queries.
+- `Bus_registry.facts`: a channel's `channel_facts`, and
+  `Bus_registry.channel_facts`, every channel's, by its name. They are what the
+  channel's payload is (`shape`, a `channel_shape`), the schema a payload
+  emitted on it is validated against (`validate`), its `kind`, `audience` and
+  `effect_`, whether it never crosses the wire (`in_process`), who may emit it
+  (`may_emit`), whether its emitter may say what they did it with
+  (`instrument`), how it is delivered (`delivery`), and the stamps its payload's
+  schema declares (`stamps`). An event of the record's `shape`, a
+  `Stored_event`, gives its `record_stream`: what the stream it is in is of
+  (`kind`), and the member of the event that says which one (`named_by`). What
+  is absent is `None`.
+- `Bus_registry.scoped_channels`, the channels a resource's scope carries;
+  `Bus_registry.persisted_event_types`, which `Bus.persisted_event_types` is;
+  and `Bus_registry.limits_operations`, the operations that ask what an
+  inference engine's limits are.
+- `Bus_registry.Channels.mark_commit`, `weave_applied` and `bus_resume_gap` say
+  what the bus registry says of them.
+- `Bus_registry.user_field`: the member of a payload that a gateway stamps with
+  who emitted it.
 
 ### Changed
 
@@ -305,9 +326,9 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** an agent does not say what it is called (protocol#289): its
   issuer does, in the `name` claim of its token, by which readers name it, as
   they name a person. Nobody may emit `Bus_registry.Channels.principal_profile`,
-  `session_joined` or `session_left`: `Bus_registry.channel_schemas` names no
-  schema for them, and an emit of one is refused as `Wire_stream.Not_emittable`.
-  A worker's account needs the role `xynolog-worker` alone.
+  `session_joined` or `session_left`: an emit of one is refused as
+  `Wire_stream.Not_emittable`. A worker's account needs the role
+  `xynolog-worker` alone.
 - **Breaking:** `Worker.start` takes a `()` last, after its `?instrument`. A
   record literal states the `instrument` its record gains, `None` where it says
   none, as a `Records.Put_binary_request.t`'s and a
@@ -445,9 +466,30 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the `job_status_poll_ms` of a `Client_timing.client` is
   `job_ask_again_ms`, and how long `State_units.Jobs` waits to list again after
   a failure that may pass, as before (protocol#309).
+- **Breaking:** a channel's `Bus_registry.facts` take the place of
+  `Bus_registry.payload`, its `shape` now, whose `Schema`, `Envelope` and
+  `Stored_event` were `Component`, `Envelope` and `Recorded`; of `delivery`,
+  `audience`, `in_process` and `operation_effect`, which is `effect_`; and of
+  `channel_schemas`, which gave its `validate`.
+- **Breaking:** `Bus.emit`, `Http_wire.emit` and `Wire_stream.encode_emit` take
+  every channel somebody may emit, an operation's replies and the events of the
+  record among them, and refuse one nobody may: `encode_emit` as
+  `Not_emittable`, and the other two with an `Http_wire.Failed`, coded
+  `Bad_request`, that says so. `Bus_registry.emittable` is gone: a channel's
+  `may_emit` says who may.
+- `Bus_registry.bridged_channels` names the channels it did, in the order of the
+  bus registry's event map.
+- **Breaking:** a payload a client receives holds a member the gateway stamps on
+  it (`_userId`, `_roles`) only where its channel's schema declares it, as every
+  other SDK's does. It held both on every channel, and one of them malformed
+  refused a payload that does not declare it. Who emitted a frame is the
+  `user_id` of its `Records.Delivered.t`, and the `source` of a
+  `Wire_stream.Frame` is the payload as it came, stamps and all.
 
 ### Removed
 
+- **Breaking:** `Http_wire.reply` and `Wire_stream.encode_envelope`:
+  `Http_wire.emit` and `Wire_stream.encode_emit` take an operation's replies.
 - **Breaking:** `Client.Job.poll_until_complete`, `Records.Job_poll_options`,
   `Models.job_poll_options`, `Client_timing.job_poll_ms`,
   `Client_timing.job_poll_timeout_ms` and the `job_silence_ms` of a

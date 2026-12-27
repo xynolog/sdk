@@ -160,7 +160,7 @@ func emitFailed(err error) RequestFailure {
 // failure is a rejection. A failure with a fault as its channel's is refused,
 // as a result with one is.
 func failureOf(reply Frame, payload reflect.Type) error {
-	read, fault, faulty := required.ReadFramePayload(reply.Payload, payload)
+	read, fault, faulty := required.ReadFramePayload(reply.Payload, payload, bus.ChannelFacts[reply.Channel].Stamps)
 	if !faulty {
 		var failure api.CommandError
 		if json.Unmarshal(read, &failure) == nil {
@@ -193,9 +193,10 @@ func refusedPayload(frame Frame, fault api.Fault) *api.FrameRefusal {
 // payloadAs is frame with its payload decoded as P, as P's reader reads it;
 // or, true, the payload's first fault as P's, named from the payload, which
 // is the payload itself for one Go's decoding refuses. What a gateway stamps
-// on a payload is the bus's, and P does not read it unless P declares it.
+// on a payload is the bus's, and P does not read it unless frame's channel
+// declares it.
 func payloadAs[P any](frame Frame) (api.Delivered[P], api.Fault, bool) {
-	read, fault, faulty := required.ReadFramePayload(frame.Payload, reflect.TypeFor[P]())
+	read, fault, faulty := required.ReadFramePayload(frame.Payload, reflect.TypeFor[P](), bus.ChannelFacts[frame.Channel].Stamps)
 	if faulty {
 		return api.Delivered[P]{}, fault, true
 	}
@@ -334,8 +335,9 @@ func payloadOf(payload any) (map[string]any, *TransportError) {
 }
 
 // Emit sends one frame on c: how many subscribers the gateway reached, or
-// counted false when it kept no count.
-func Emit[P any](ctx context.Context, w *Wire, c bus.Emittable[P], payload P, envelope api.Envelope) (subscribers int, counted bool, err error) {
+// counted false when it kept no count. A channel nobody may emit does not
+// compile here. The gateway refuses a caller who may not emit c.
+func Emit[P any](ctx context.Context, w *Wire, c bus.Sendable[P], payload P, envelope api.Envelope) (subscribers int, counted bool, err error) {
 	object, refused := payloadOf(payload)
 	if refused != nil {
 		return 0, false, refused
@@ -450,7 +452,7 @@ func Answer[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q, R, F]
 		}
 		// A refused payload that is no JSON object states no member.
 		stated, _ := payloadOf(refusal.Payload)
-		failure, states, err := failurePayload[F](failureNames, stated, api.CommandError{Message: refusal.Error()})
+		failure, states, err := failurePayload(op.Failure(), failureNames, stated, api.CommandError{Message: refusal.Error()})
 		if err != nil || !states {
 			return err
 		}
@@ -477,7 +479,7 @@ func Answer[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q, R, F]
 	if unwritten != nil {
 		return unwritten
 	}
-	failure, states, err := failurePayload[F](failureNames, request, *failed)
+	failure, states, err := failurePayload(op.Failure(), failureNames, request, *failed)
 	if err != nil {
 		return err
 	}
@@ -494,11 +496,11 @@ func (w *Wire) answer(ctx context.Context, channel bus.Channel, payload map[stri
 	return err
 }
 
-// failurePayload is failed as a payload of F, the failure of an operation
+// failurePayload is failed as a payload of failing, the failure of an operation
 // whose failure names names: beside the error, each of them as stated states
 // it. states is false when stated does not state each, or the failure is not
-// what F allows.
-func failurePayload[F any](names []string, stated map[string]any, failed api.CommandError) (failure map[string]any, states bool, err error) {
+// what failing allows.
+func failurePayload[F any](failing bus.Emittable[F], names []string, stated map[string]any, failed api.CommandError) (failure map[string]any, states bool, err error) {
 	failure, refused := payloadOf(failed)
 	if refused != nil {
 		return nil, false, refused
@@ -514,7 +516,7 @@ func failurePayload[F any](names []string, stated map[string]any, failed api.Com
 	if err != nil {
 		return nil, false, err
 	}
-	if _, _, faulty := required.ReadFramePayload(written, reflect.TypeFor[F]()); faulty {
+	if _, _, faulty := required.ReadFramePayload(written, reflect.TypeFor[F](), bus.ChannelFacts[failing.Channel()].Stamps); faulty {
 		return nil, false, nil
 	}
 	return failure, true, nil

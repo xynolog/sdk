@@ -44,24 +44,29 @@ var (
 	ConversationReturnTool           = Operation[api.ConversationReturnToolCommand, Empty, api.CommandError]{"conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed"}
 	ConversationEndRun               = Operation[api.ConversationEndRunCommand, Empty, api.CommandError]{"conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed"}
 	MarkCreateRequest                = Operation[api.MarkCreateRequest, api.MarkCreateOk, api.CommandError]{"mark:create-request", "mark:create-ok", "mark:create-failed"}
-	MarkCommit                       = Operation[api.MarkCommitCommand, api.MarkCommitOk, api.CommandError]{"mark:commit", "mark:commit-ok", "mark:commit-failed"}
-	MarkDelete                       = Operation[api.MarkDeleteCommand, api.MarkDeleteOk, api.CommandError]{"mark:delete", "mark:delete-ok", "mark:delete-failed"}
-	MarkArchive                      = Operation[api.MarkArchiveCommand, Empty, api.CommandError]{"mark:archive", "mark:archive-ok", "mark:archive-failed"}
-	MarkUnarchive                    = Operation[api.MarkUnarchiveCommand, Empty, api.CommandError]{"mark:unarchive", "mark:unarchive-ok", "mark:unarchive-failed"}
-	MarkUpdateEntityTypes            = Operation[api.MarkUpdateEntityTypesCommand, Empty, api.CommandError]{"mark:update-entity-types", "mark:update-entity-types-ok", "mark:update-entity-types-failed"}
-	MarkNameConversation             = Operation[api.MarkNameConversationCommand, Empty, api.CommandError]{"mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed"}
-	MatchSearchRequested             = Operation[api.MatchSearchRequest, api.MatchSearchResult, api.MatchSearchFailed]{"match:search-requested", "match:search-results", "match:search-failed"}
-	MatchResourcesRequested          = Operation[api.MatchResourcesRequest, api.MatchResourcesResult, api.CommandError]{"match:resources-requested", "match:resources-result", "match:resources-failed"}
-	MatchLimitsRequested             = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"match:limits-requested", "match:limits-result", "match:limits-failed"}
-	WeaveRebuild                     = Operation[api.WeaveRebuildCommand, Empty, api.CommandError]{"weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed"}
-	SmeltRebuildAnchors              = Operation[api.SmeltRebuildAnchorsCommand, Empty, api.CommandError]{"smelt:rebuild-anchors", "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed"}
-	YieldCreate                      = Operation[api.YieldCreateCommand, api.YieldCreateOk, api.CommandError]{"yield:create", "yield:create-ok", "yield:create-failed"}
-	YieldClonePersist                = Operation[api.YieldClonePersistCommand, api.YieldClonePersistOk, api.CommandError]{"yield:clone-persist", "yield:clone-persist-ok", "yield:clone-persist-failed"}
-	YieldUpdate                      = Operation[api.YieldUpdateCommand, api.YieldUpdateOk, api.CommandError]{"yield:update", "yield:update-ok", "yield:update-failed"}
-	YieldCloneCreate                 = Operation[api.YieldCloneCreateCommand, api.YieldCloneCreated, api.CommandError]{"yield:clone-create", "yield:clone-created", "yield:clone-create-failed"}
-	YieldCloneResourceRequested      = Operation[api.YieldCloneResourceRequest, Response[api.GetResourceByTokenResponse], api.CommandError]{"yield:clone-resource-requested", "yield:clone-resource-result", "yield:clone-resource-failed"}
-	YieldCloneTokenRequested         = Operation[api.YieldCloneTokenRequest, Response[api.CloneResourceWithTokenResponse], api.CommandError]{"yield:clone-token-requested", "yield:clone-token-generated", "yield:clone-token-failed"}
-	YieldAddTurn                     = Operation[api.YieldAddTurnCommand, Empty, api.CommandError]{"yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed"}
+	// MarkCommit: Persist a detection unit's annotations as ONE acknowledged
+	// batch. Answered only after every annotation is in the event log, so a
+	// worker can gate unit completion on durability instead of on emission —
+	// which is what makes an Archivist outage a delay rather than silent data
+	// loss.
+	MarkCommit                  = Operation[api.MarkCommitCommand, api.MarkCommitOk, api.CommandError]{"mark:commit", "mark:commit-ok", "mark:commit-failed"}
+	MarkDelete                  = Operation[api.MarkDeleteCommand, api.MarkDeleteOk, api.CommandError]{"mark:delete", "mark:delete-ok", "mark:delete-failed"}
+	MarkArchive                 = Operation[api.MarkArchiveCommand, Empty, api.CommandError]{"mark:archive", "mark:archive-ok", "mark:archive-failed"}
+	MarkUnarchive               = Operation[api.MarkUnarchiveCommand, Empty, api.CommandError]{"mark:unarchive", "mark:unarchive-ok", "mark:unarchive-failed"}
+	MarkUpdateEntityTypes       = Operation[api.MarkUpdateEntityTypesCommand, Empty, api.CommandError]{"mark:update-entity-types", "mark:update-entity-types-ok", "mark:update-entity-types-failed"}
+	MarkNameConversation        = Operation[api.MarkNameConversationCommand, Empty, api.CommandError]{"mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed"}
+	MatchSearchRequested        = Operation[api.MatchSearchRequest, api.MatchSearchResult, api.MatchSearchFailed]{"match:search-requested", "match:search-results", "match:search-failed"}
+	MatchResourcesRequested     = Operation[api.MatchResourcesRequest, api.MatchResourcesResult, api.CommandError]{"match:resources-requested", "match:resources-result", "match:resources-failed"}
+	MatchLimitsRequested        = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"match:limits-requested", "match:limits-result", "match:limits-failed"}
+	WeaveRebuild                = Operation[api.WeaveRebuildCommand, Empty, api.CommandError]{"weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed"}
+	SmeltRebuildAnchors         = Operation[api.SmeltRebuildAnchorsCommand, Empty, api.CommandError]{"smelt:rebuild-anchors", "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed"}
+	YieldCreate                 = Operation[api.YieldCreateCommand, api.YieldCreateOk, api.CommandError]{"yield:create", "yield:create-ok", "yield:create-failed"}
+	YieldClonePersist           = Operation[api.YieldClonePersistCommand, api.YieldClonePersistOk, api.CommandError]{"yield:clone-persist", "yield:clone-persist-ok", "yield:clone-persist-failed"}
+	YieldUpdate                 = Operation[api.YieldUpdateCommand, api.YieldUpdateOk, api.CommandError]{"yield:update", "yield:update-ok", "yield:update-failed"}
+	YieldCloneCreate            = Operation[api.YieldCloneCreateCommand, api.YieldCloneCreated, api.CommandError]{"yield:clone-create", "yield:clone-created", "yield:clone-create-failed"}
+	YieldCloneResourceRequested = Operation[api.YieldCloneResourceRequest, Response[api.GetResourceByTokenResponse], api.CommandError]{"yield:clone-resource-requested", "yield:clone-resource-result", "yield:clone-resource-failed"}
+	YieldCloneTokenRequested    = Operation[api.YieldCloneTokenRequest, Response[api.CloneResourceWithTokenResponse], api.CommandError]{"yield:clone-token-requested", "yield:clone-token-generated", "yield:clone-token-failed"}
+	YieldAddTurn                = Operation[api.YieldAddTurnCommand, Empty, api.CommandError]{"yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed"}
 )
 
 // LimitsOperations is the operations that report the limits of the models a

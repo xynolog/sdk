@@ -16,6 +16,10 @@ module R = Tables.Bus_registry
    codegen/test/groups.ml holds the name to the pinned registry. *)
 let resume_gap = "bus:resume-gap"
 
+(* The member an enriched event carries its annotation in, held to the pinned
+   component by the same test. *)
+let enriched_member = "annotation"
+
 (* A value as the registry spells it, which each writer cases for its own
    language, and what it means. *)
 type words = { wire : string; meaning : string }
@@ -205,7 +209,7 @@ module Channel = struct
     "The stamps a gateway puts on a payload (`" ^ registry.stamps.emitter
     ^ "`, `" ^ registry.stamps.roles
     ^ "`) that its payload's schema declares. Any other is the bus's, not the \
-       payload's."
+       payload's. It is left out of what a reader is given."
 end
 
 module Stored_event = struct
@@ -213,8 +217,9 @@ module Stored_event = struct
 
   let enriched =
     "Whether it is published with the annotation it changed, as the view then \
-     holds it, in the event's `annotation`. That may be absent: one the view \
-     does not hold is left out, and an event sent again never has it."
+     holds it, in the event's `" ^ enriched_member
+    ^ "`. That may be absent: one the view does not hold is left out, and an \
+       event sent again never has it."
 
   let stream = "The stream it is recorded in."
 end

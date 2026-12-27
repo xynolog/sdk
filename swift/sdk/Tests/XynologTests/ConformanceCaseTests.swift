@@ -204,12 +204,12 @@ private func traceId(_ trace: TraceCarrier) -> Substring {
     if let returns = step["returns"] {
       #expect(channel == descriptor.result)
       let read = try payloadAsRead(
-        declared(payload, stamps: descriptor.resultStamps), on: descriptor.result)
+        payload, on: descriptor.result)
       #expect(JSONValue.object(try descriptor.response(read)) == returns)
     } else {
       #expect(channel == descriptor.failure)
       let failure = projectFailure(
-        payload, on: descriptor.failure, stamps: descriptor.failureStamps)
+        payload, on: descriptor.failure)
       let code = try required(required(step, "fails").object, "code").text
       #expect((failure as? any RequestFailure)?.requestFailureCode.code == code)
     }

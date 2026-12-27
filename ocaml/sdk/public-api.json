@@ -127,12 +127,12 @@
     "lib/bind.ml": "cf0f7931d956bd1ea1417f57b86a9f7b714508a23d499595e0b466bac8c7ca66",
     "lib/browse.ml": "6e45c26de48038c08b4eb19622d7be43370019526ce061b4566185b3bb464965",
     "lib/browse.mli": "f6696bb09f1dc22bb489b60952994106581947f337a01a06d8c39ec1cf477dd4",
-    "lib/bus.ml": "a39e92e55f88d72194497a2be108e7ccdeb65ab7b912e9d4ecb30c4b12a46f15",
+    "lib/bus.ml": "798db72b14331303c3a1afa2c632f9137ec7db6d2fc9463924898e9139f17ef3",
     "lib/bus_log.ml": "09a3e86a52b34d4f8fa44cdc071f11b92e76b505ae9232721ede9fb5b9c3d684",
     "lib/bus_log.mli": "8527628f428f11c13f7b2934b50ff7016328da11bb287544fcb5f7e5967afd8b",
     "lib/bus_log_line.ml": "078da5a8c5db80215221bc6f8c534d91769a07ed745075ab12cad8ad7742ce40",
-    "lib/bus_registry.ml": "2d63f45a345a49a0e6cb90c6c1b6c0b358fa876744bbf9684a567d72d8c781e3",
-    "lib/bus_registry.mli": "5dcbeeff28d57942125345b3b3df958e2a92e259ca2c72b09da8c14abef7eae8",
+    "lib/bus_registry.ml": "e28c4a57ba750dbe9e97c943a51c1036e41cda316d209986e810ee5b412d517c",
+    "lib/bus_registry.mli": "0dd95e5f79a265cf6ed9438cdc78da8c8b460cf6bc476707fff10c5d23a02af8",
     "lib/bus_reply_bounds.ml": "c2c3bbdc41026b0d205ee250d891c8987d25b69d68771cefba48358696151cda",
     "lib/byte_source.ml": "1a792f21eac43c9c05c48eaf95fdbf5dd06ea3721e92b397ac9bb74a9b868b37",
     "lib/byte_source.mli": "171b890130b6002954d8a743c2d8bf288b4c06fe8d4d3a932e58dff8413fdd48",
@@ -144,7 +144,7 @@
     "lib/client.mli": "a3f753362375de2a024d2708d871da39ef9b4786a1a4266e78a9f08314bb6200",
     "lib/client_core.ml": "138c38b6c216b6007a924dd6b9cc80b14b79f672ba36bc0f04f203ac00297bdc",
     "lib/client_core.mli": "8afe1d8b58c1221c5c4639aafb8e42988d1416f2627a3e9e8c57ef756fccb0a9",
-    "lib/client_query.ml": "49ee9ee1e87d0196d40c23f53dc253e60526e65db3e8d405b0a1ace0fe5d7a62",
+    "lib/client_query.ml": "eff971f7a721bbdb50e0732e6a1c4613a689c2468e90420945655962e679eb0f",
     "lib/client_record.ml": "35fade505a0020f728ebe972f9297f753056dabedca2421f316864f79cfcbdcd",
     "lib/client_timing.ml": "c052f0c1961b06eea28b4e0e3b538878d7946c31d631b8cfd205be198c7c28bd",
     "lib/client_timing.mli": "755181d46888399ec3142b9d16110c52efaaa6e2c1233b144deb93ff826c7adb",
@@ -153,7 +153,7 @@
     "lib/control.ml": "654b4ba5e39280a5d41d2cce664fbd169a7ca7c6daf3d181be56b7a583a860eb",
     "lib/control_service_groups.ml": "335438eee682ba640994704e1542a4f3de753902326ec1b1c309fea9458b23c1",
     "lib/conversation.ml": "d27df97504163cf1e5c0b5cc3ebd7dd470c2cb10c94f6584d684d1cb4a2e0bb5",
-    "lib/delegation.ml": "27037dc64094f2c9e52e7ffb3da0566e24a3ee352718a41d02547f504122c31a",
+    "lib/delegation.ml": "554ce2bc014ee721171db2a73acc0a74f1a5a921d2eb7ed8c904a32d24b744d4",
     "lib/delegation.mli": "fd23fc50c11e28d86b7f38094c9decc4417c3ec060ec0a7737356956f3189c66",
     "lib/dispatcher_messages.ml": "fa2f2131232c12903c6d42bb6ee954d5e19afe515554e9a3e931e9a058503af1",
     "lib/dune": "b41e80aff0f1c85a56b66f6618bf6398891ff97cc70e1cd8c033a5ddcb05bb11",
@@ -178,8 +178,8 @@
     "lib/hover_dwell.ml": "3c70cee22156d1ee46a85645c28e723b8458157d470a52634e0f6c80c78bf22f",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "6339ec623d841e8c60fa0a5be4cf8b112fd9465ec102c85ddc9d4bb893d558a8",
-    "lib/http_wire.ml": "1d1fdce8191f8668b35d690b6dc0b388fd6859f7989c5766c78dbd536ca3fc06",
-    "lib/http_wire.mli": "b933999e8689882e6a05456f2bb0a6beba64831f392d716f9bc600b7d8787ffd",
+    "lib/http_wire.ml": "3d3c976e9a2da398689c657b956e16031ca5485cee75de4ae90a277509bce986",
+    "lib/http_wire.mli": "ba6ba266bfe2773b03e74880551188d4c418737294abff9d8442e12c55c308c2",
     "lib/identifiers.ml": "f856935c26de23f99f415257e0e1c251eba90f07ac0adbf0560386fa00da6801",
     "lib/identifiers.mli": "9ce21b12258837fa1fba8639835309eb0a47f3b33f488696eb6528ff4aa5bfa5",
     "lib/identity.ml": "e768cfbb04f401ca845f40103f72c816077716e9ae253043bcfe94aa62659862",
@@ -251,7 +251,7 @@
     "lib/retry_rules.ml": "6f427d30c947fc33af5c426b6f60dda032ddd9d4038b92d647704d2c4ef9be69",
     "lib/running.ml": "d1e491aa088ca534f4668aa784ce843b98aea9c83b0dfe42c8f679dbb8c0cb03",
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
-    "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
+    "lib/schema_codec.ml": "f7af1b36d56cb01256dee7f750ea75338964b0c94d7b6ce0be921f5e2a508975",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
     "lib/schema_shapes.ml": "a2d188f372a883e83c47830a1ccd4c4608d51f466f51022c3be7e7e6350309f4",
     "lib/schema_texts.ml": "de69282ad2848c1bde3ba198d470bda2b3ffa8a0fc269a82bc5d36d1f9b6bb78",
@@ -297,7 +297,7 @@
     "lib/store_policy.ml": "c7221eaad562a96c2aeed8be431554b75fee2ef1d37e64fa186ec534ecc5b3d8",
     "lib/strict_json.ml": "564f70d90956f29d285dfe929e4c6cdfcf02eb6571944730036337c3ad0a55de",
     "lib/strict_json.mli": "a50ccda2263db02cbb7fdf002155f0ae373d33eb4153f7dbf7102f3f4fcb4a92",
-    "lib/subscription.ml": "b8522f0a54b216f6bffe01224adcff3ce553392852735c404a5d71b865fa3556",
+    "lib/subscription.ml": "682d07eacb9c4a568f9952454e28d49d108bfd45e9064e640ef288ec82bc7c82",
     "lib/subscription.mli": "6b1115059b3541393ca1ba133e3a491f1247a9696a03f5e020a9214deded2e4c",
     "lib/subscription_intf.ml": "b97b9bd08da1488a44de98da9c2e9ab6fa7e26546e6f3f1ffa26809cb713b5e8",
     "lib/system.ml": "2f16fcfcfd61896b7cc514d518af2c79ceeeb9e1f24be300d71f05bd2ac4deb0",
@@ -319,8 +319,8 @@
     "lib/upload.mli": "f5cea79936ef97a12e2c64349af41746fe09816616e13f8709f3f72f163a838f",
     "lib/weaver_folded.ml": "9174af12d09839c66573e6f7687e70a73605a2b88f90da148d0bd9cb272838bb",
     "lib/weaver_messages.ml": "29aacf3aed9edbc9fe9ae103441cdaabc638f603e8faa626463e1816f4614d4b",
-    "lib/wire_stream.ml": "06a46cd504fec202db2b7d4d51e8946ec7d13381f99f73e2dd73a9e9c0e44305",
-    "lib/wire_stream.mli": "4d700a330c211d586fe30a5c0664d42801619cf4ddad96f20e57e99107ffe03a",
+    "lib/wire_stream.ml": "5c142c78100053d1df6c2f6def39573b4b11dd59af69c46bdbbfd7819d11dcb9",
+    "lib/wire_stream.mli": "ae38e5cf2fc898148507432cf41a9da3f9dc43aa64b038ca10c813f2d580d0e7",
     "lib/worker.ml": "1b4bb7efe0672c58eb36f0453d0d832e08143c59813f2d673fdb915a26219c46",
     "lib/worker.mli": "940b1279a23de2cbd73d61d76cfb253355df7450a331c26a71d806f3ae653a51",
     "lib/worker_answer_formats.ml": "713d5e6500ce02845631a23dd01bc07b6917ca82aa94da798c42425cc9bcdde8",
@@ -6126,27 +6126,33 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Bus_registry.delivery",
-      "declaration": "type delivery = Positioned | Correlated | Passing",
+      "path": "Xynolog.Bus_registry.record_stream_kind",
+      "declaration": "type record_stream_kind = Resource | Vocabulary | Principal | Conversation",
       "representation": "variant",
       "constructors": [
-        "Positioned",
-        "Correlated",
-        "Passing"
+        "Resource",
+        "Vocabulary",
+        "Principal",
+        "Conversation"
       ],
       "variants": [
         {
-          "name": "Positioned",
+          "name": "Resource",
           "fields": [],
           "unit": true
         },
         {
-          "name": "Correlated",
+          "name": "Vocabulary",
           "fields": [],
           "unit": true
         },
         {
-          "name": "Passing",
+          "name": "Principal",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Conversation",
           "fields": [],
           "unit": true
         }
@@ -6154,8 +6160,88 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Bus_registry.audience",
-      "declaration": "type audience = Everyone | Scoped | Declared",
+      "path": "Xynolog.Bus_registry.record_stream",
+      "declaration": "type record_stream = { kind : record_stream_kind; named_by : string option; }",
+      "representation": "record",
+      "fields": [
+        "kind",
+        "named_by"
+      ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Bus_registry.channel_shape",
+      "declaration": "type channel_shape =\n    Schema of { component : string; }\n  | Envelope of { component : string; }\n  | Stored_event of { payload : string; enriched : bool;\n      stream : record_stream;\n    }\n  | Void\n  | Empty",
+      "representation": "variant",
+      "constructors": [
+        "Schema",
+        "Envelope",
+        "Stored_event",
+        "Void",
+        "Empty"
+      ],
+      "variants": [
+        {
+          "name": "Schema",
+          "fields": [
+            "component"
+          ],
+          "unit": false
+        },
+        {
+          "name": "Envelope",
+          "fields": [
+            "component"
+          ],
+          "unit": false
+        },
+        {
+          "name": "Stored_event",
+          "fields": [
+            "payload",
+            "enriched",
+            "stream"
+          ],
+          "unit": false
+        },
+        {
+          "name": "Void",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Empty",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Bus_registry.channel_kind",
+      "declaration": "type channel_kind = Command | Event",
+      "representation": "variant",
+      "constructors": [
+        "Command",
+        "Event"
+      ],
+      "variants": [
+        {
+          "name": "Command",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Event",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Bus_registry.channel_audience",
+      "declaration": "type channel_audience = Everyone | Scoped | Declared",
       "representation": "variant",
       "constructors": [
         "Everyone",
@@ -6182,21 +6268,21 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Bus_registry.operation_effect",
-      "declaration": "type operation_effect = Reads | Writes",
+      "path": "Xynolog.Bus_registry.channel_effect",
+      "declaration": "type channel_effect = Writes | Reads",
       "representation": "variant",
       "constructors": [
-        "Reads",
-        "Writes"
+        "Writes",
+        "Reads"
       ],
       "variants": [
         {
-          "name": "Reads",
+          "name": "Writes",
           "fields": [],
           "unit": true
         },
         {
-          "name": "Writes",
+          "name": "Reads",
           "fields": [],
           "unit": true
         }
@@ -6204,45 +6290,76 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Bus_registry.payload",
-      "declaration": "type payload =\n    Component of string\n  | Envelope of string\n  | Recorded of { envelope : string; payload : string; }\n  | Empty\n  | Void",
+      "path": "Xynolog.Bus_registry.channel_delivery",
+      "declaration": "type channel_delivery = Positioned | Correlated | Passing",
       "representation": "variant",
       "constructors": [
-        "Component",
-        "Envelope",
-        "Recorded",
-        "Empty",
-        "Void"
+        "Positioned",
+        "Correlated",
+        "Passing"
       ],
       "variants": [
         {
-          "name": "Component",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Envelope",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Recorded",
-          "fields": [
-            "envelope",
-            "payload"
-          ],
-          "unit": false
-        },
-        {
-          "name": "Empty",
+          "name": "Positioned",
           "fields": [],
           "unit": true
         },
         {
-          "name": "Void",
+          "name": "Correlated",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Passing",
           "fields": [],
           "unit": true
         }
+      ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Bus_registry.may_emit",
+      "declaration": "type may_emit = Anyone | Role of string | Nobody",
+      "representation": "variant",
+      "constructors": [
+        "Anyone",
+        "Role",
+        "Nobody"
+      ],
+      "variants": [
+        {
+          "name": "Anyone",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Role",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Nobody",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Bus_registry.channel_facts",
+      "declaration": "type channel_facts = {\n  shape : channel_shape;\n  validate : string option;\n  kind : channel_kind option;\n  audience : channel_audience option;\n  effect_ : channel_effect option;\n  in_process : bool;\n  may_emit : may_emit;\n  instrument : bool;\n  delivery : channel_delivery option;\n  stamps : string list;\n}",
+      "representation": "record",
+      "fields": [
+        "shape",
+        "validate",
+        "kind",
+        "audience",
+        "effect_",
+        "in_process",
+        "may_emit",
+        "instrument",
+        "delivery",
+        "stamps"
       ]
     },
     {
@@ -6344,33 +6461,8 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Bus_registry.payload",
-      "declaration": "val payload : 'a channel -> payload"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Bus_registry.delivery",
-      "declaration": "val delivery : 'a channel -> delivery option"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Bus_registry.emittable",
-      "declaration": "val emittable : 'a channel -> bool"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Bus_registry.audience",
-      "declaration": "val audience : 'a channel -> audience option"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Bus_registry.in_process",
-      "declaration": "val in_process : 'a channel -> bool"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Bus_registry.operation_effect",
-      "declaration": "val operation_effect :\n  ('request, 'result, 'failure) operation -> operation_effect option"
+      "path": "Xynolog.Bus_registry.facts",
+      "declaration": "val facts : 'a channel -> channel_facts"
     },
     {
       "kind": "value",
@@ -6404,6 +6496,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Bus_registry.user_field",
+      "declaration": "val user_field : string"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Bus_registry.stream_event",
       "declaration": "val stream_event : string"
     },
@@ -6421,6 +6518,26 @@
       "kind": "value",
       "path": "Xynolog.Bus_registry.bridged_channels",
       "declaration": "val bridged_channels : packed_channel list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_registry.scoped_channels",
+      "declaration": "val scoped_channels : packed_channel list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_registry.persisted_event_types",
+      "declaration": "val persisted_event_types : string list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_registry.limits_operations",
+      "declaration": "val limits_operations : packed_operation list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_registry.channel_facts",
+      "declaration": "val channel_facts : (string * channel_facts) list"
     },
     {
       "kind": "module",
@@ -7776,11 +7893,6 @@
       "kind": "value",
       "path": "Xynolog.Bus_registry.Operations.yield_add_turn",
       "declaration": "val yield_add_turn :\n  ([ `YieldAddTurnCommand ] component, empty, [ `CommandError ] component)\n  operation"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Bus_registry.channel_schemas",
-      "declaration": "val channel_schemas : (string * string option) list"
     },
     {
       "kind": "module",
@@ -39869,6 +39981,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Wire_stream.untraced",
+      "declaration": "val untraced : Yojson.Safe.t -> Yojson.Safe.t"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Wire_stream.read",
       "declaration": "val read : Eio.Buf_read.t -> (frame, refusal) result option"
     },
@@ -39899,11 +40016,6 @@
           "unit": false
         }
       ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Wire_stream.encode_envelope",
-      "declaration": "val encode_envelope :\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?client_id:string ->\n  ?correlation_id:string ->\n  'a Xynolog__.Bus_registry.channel -> string -> (string, emit_error) result"
     },
     {
       "kind": "value",
@@ -40326,11 +40438,6 @@
       "kind": "value",
       "path": "Xynolog.Http_wire.emit",
       "declaration": "val emit :\n  t ->\n  client_id:string ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?correlation_id:string ->\n  ?trace:trace -> 'a Xynolog__.Bus_registry.channel -> string -> string"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Http_wire.reply",
-      "declaration": "val reply :\n  t ->\n  client_id:string ->\n  ?correlation_id:string ->\n  ?trace:Xynolog__.Records.Trace_carrier.t ->\n  'a Xynolog__.Bus_registry.channel -> string -> string"
     },
     {
       "kind": "value",

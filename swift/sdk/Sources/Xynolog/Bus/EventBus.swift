@@ -23,14 +23,12 @@ public final class EventBus: Sendable {
     }
   }
   public func frames<Payload>(_ channel: Channel<Payload>) -> Typed<Payload> {
-    Typed(channel: channel.name, stamps: channel.stamps, source: listen([channel.name]))
+    Typed(channel: channel.name, source: listen([channel.name]))
   }
   public func frames<Payload>(_ channel: ScopedChannel<Payload>, resource: ResourceId) -> Typed<
     Payload
   > {
-    Typed(
-      channel: channel.name, stamps: channel.stamps, source: listen([channel.name]),
-      resource: resource)
+    Typed(channel: channel.name, source: listen([channel.name]), resource: resource)
   }
   func listen(_ channels: [String]) -> Events<Carried> {
     let id = UUID()

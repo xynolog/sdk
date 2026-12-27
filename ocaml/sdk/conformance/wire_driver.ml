@@ -363,7 +363,7 @@ let run mode env =
     | None -> raise (Misuse "open first")
   in
   let report_frame = function
-    | Ok (Xynolog.Wire_stream.Frame { route; payload = Ok payload; trace; _ })
+    | Ok (Xynolog.Wire_stream.Frame { route; source; payload = Ok _; trace; _ })
       when Hashtbl.mem listens route.channel ->
         output_json
           (Line.Frame
@@ -373,7 +373,9 @@ let run mode env =
                    channel = route.channel;
                    payload =
                      Xynolog.Types.Present
-                       (Yojson.Raw.from_string (B.encode payload));
+                       (Yojson.Raw.from_string
+                          (Yojson.Safe.to_string
+                             (Xynolog.Wire_stream.untraced source)));
                    correlation_id = route.correlation_id;
                    scope =
                      Option.map Xynolog.Identifiers.Resource_id.to_string
@@ -1032,14 +1034,9 @@ let run mode env =
         done_
     | "subscribe-resource" ->
         let name = string "resource" input in
-        let channels =
-          List.filter
-            (fun (B.Channel ch) -> B.audience ch = Some B.Scoped)
-            B.channels
-        in
         let release =
           S.hold_scope (get_client ()).subscription
-            { resource = resource_of_name name; channels }
+            { resource = resource_of_name name; channels = B.scoped_channels }
         in
         Hashtbl.replace holds name
           (release :: Option.value (Hashtbl.find_opt holds name) ~default:[]);

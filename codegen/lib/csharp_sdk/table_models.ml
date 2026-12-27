@@ -131,7 +131,8 @@ let enum ~model owner cases =
       members =
         List.map
           (fun (_, v) ->
-            ( [
+            ( None,
+              [
                 {
                   C.name =
                     "global::System.Text.Json.Serialization.JsonStringEnumMemberName";

@@ -1146,7 +1146,7 @@ private struct ReadFailure: Error {}
   let released = Watched(false)
   let source = Events(stream, stop: { continuation.finish() })
   let typed = Typed<EnrichedResourceEvent>(
-    channel: Channels.markAdded.name, stamps: Channels.markAdded.stamps, source: source,
+    channel: Channels.markAdded.name, source: source,
     resource: try ResourceId("res-1"), hold: ResourceHold { released.set(true) })
   continuation.finish(throwing: ReadFailure())
   var iterator = typed.makeAsyncIterator()

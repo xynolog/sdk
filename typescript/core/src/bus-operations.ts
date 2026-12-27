@@ -6,30 +6,24 @@
 // names which one each channel carries, and every payload type here is
 // derived from that. Add or change a channel THERE.
 
-import type { EventMap, EventName, EmittableChannel } from './bus-protocol';
+import type { EventMap, EventName } from './bus-protocol';
+import type { BridgedChannel } from './bridged-channels';
 
 /**
  * BUS_OPERATIONS — the request/reply operations registry.
  *
  * Each entry declares ONE operation as a triple, so its three facts are
  * stated together rather than maintained independently across call sites:
- *   - the request channel (the key — an `EmittableChannel`),
+ *   - the request channel (the key),
  *   - the `result` channel (success reply),
  *   - and the `failure` channel.
  *
- * `BridgedChannel` / `BRIDGED_CHANNELS` are DERIVED from this map
- * (bridging.ts): every reply lands in the bridged fan-in set by
- * construction, so "a reply channel forgotten from BRIDGED_CHANNELS" is not
- * representable.
- *
- * `Partial<Record<EmittableChannel, …>>` enforces that every key is a real
- * emittable request. `result`/`failure` stay `EventName` rather than
- * `BridgedChannel` to avoid a circular reference (BridgedChannel derives from
- * this map); the derivation closes the loop instead.
+ * Each reply is a `BridgedChannel`: a full client is always subscribed to it, so
+ * "a reply channel no client hears" is not representable.
  */
 export interface BusOperationSpec {
-  result: EventName;
-  failure: EventName;
+  result: BridgedChannel;
+  failure: BridgedChannel;
 }
 
 export const BUS_OPERATIONS = {
@@ -233,7 +227,7 @@ export const BUS_OPERATIONS = {
     result: 'yield:add-turn-ok',
     failure: 'yield:add-turn-failed',
   },
-} as const satisfies Partial<Record<EmittableChannel, BusOperationSpec>>;
+} as const satisfies Partial<Record<EventName, BusOperationSpec>>;
 
 /** The request-channel key of a registered operation — what `Bus.request` takes. */
 export type BusOperationKey = keyof typeof BUS_OPERATIONS;
@@ -374,3 +368,15 @@ export const FAILURE_NAMES = {
   readonly [Op in BusOperationKey]: readonly (keyof EventMap[Op] &
     keyof EventMap[(typeof BUS_OPERATIONS)[Op]['failure'] & EventName])[];
 };
+
+/**
+ * The operations that report the limits of the models a service holds
+ * credentials for.
+ */
+export const LIMITS_OPERATIONS = [
+  'gather:limits-requested',
+  'job:limits-requested',
+  'match:limits-requested',
+] as const satisfies readonly BusOperationKey[];
+
+export type LimitsOperation = (typeof LIMITS_OPERATIONS)[number];

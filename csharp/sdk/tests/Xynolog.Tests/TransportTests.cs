@@ -304,7 +304,7 @@ public sealed partial class TransportTests
             })
             .OfType<BusFrameCasesBusFrame>()
             .First(stated => stated.Channel == BusChannels.BeckonFocus.Name);
-        Assert.False(frame.Payload.TryGetProperty(ProtocolFacts.TraceField, out _), "the case's frame carries a trace");
+        Assert.False(frame.Payload.TryGetProperty(BusChannels.TraceField, out _), "the case's frame carries a trace");
         var received = TelemetrySpans.BusRecv.Replace(TelemetrySpans.Channel, BusChannels.BeckonFocus.Name, StringComparison.Ordinal);
         var begun = new List<Activity>();
         using var listener = decision is { } sampled

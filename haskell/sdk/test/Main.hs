@@ -10,6 +10,7 @@ import BusCases (busCases)
 import BusLogCases (busLogCases)
 import CacheCases (cacheCases)
 import CacheDocumentCases (cacheDocumentCases)
+import ChannelFactsCases (channelFactsCases)
 import ClientAssertionCases (clientAssertionCases)
 import ClockCases (cacheClockCases, clientClockCases, clockCensus, httpClockCases)
 import Control.Monad (forM, forM_, unless)
@@ -68,7 +69,7 @@ import VocabularyCases (vocabularyCases)
 import WorkerCases (workerCases)
 import Xynolog.Channels qualified as Channels
 import Xynolog.Internal.Codec (Kind (..), Signature (..), admittedBy, readMember)
-import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, roundTripChannel)
+import Xynolog.Internal.Generated.ChannelRoundTrip (roundTripChannel)
 import Xynolog.Internal.Generated.ErrorRoundTrip (roundTripError)
 import Xynolog.Internal.Generated.FaultSaidRows (faultSaidRows)
 import Xynolog.Internal.Generated.RoundTrip (enumerationCases, holdingUnnamed, roundTrip, unionMembers)
@@ -637,6 +638,7 @@ runCases root = do
   faultSaidCases
   putStrLn "PASS each text of the services' tables filled by its function"
   channelCases
+  channelFactsCases protocol
   factCases protocol
   retryCases protocol
   metadata <-
@@ -660,11 +662,7 @@ runCases root = do
   busCases protocol command browse event (failureRows ++ [(Nothing, fallback, Nothing), (Just "__unknown_test_code", fallback, Nothing)])
   answerCases protocol
   schemaFixtures <- traverse (either (ioError . userError) pure . sample 0) schemaShapes
-  -- A payload a channel names by no component schema, an envelope or the
-  -- empty payload, is sampled from the channel's own shape.
-  channelFixtures <- forM Channels.channelNames $ \name -> do
-    (_, named, _) <- either (ioError . userError) pure (channelMetadata name)
-    (named,) <$> either (ioError . userError) pure (sample 0 (channelShape name))
+  channelFixtures <- forM Channels.channelNames $ \name -> (name,) <$> either (ioError . userError) pure (sample 0 (channelShape name))
   let fixtures = Map.union schemaFixtures (Map.fromList channelFixtures)
   registryRuntimeCases fixtures
   testingCases fixtures

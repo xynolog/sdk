@@ -186,11 +186,8 @@ let linger () =
     ]
     lines
 
-(* A frame that carried no trace, received while a tracer records the root
-   bus.recv span it begins, is written in that span's trace. *)
-let received_traced () =
-  Recorded_tracer.with_tracer Opentelemetry.Trace_sampler.always_on
-  @@ fun recorded ->
+(* The bus log lines a client writes as its stream carries it [frame]. *)
+let received frame =
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let clock =
@@ -225,25 +222,34 @@ let received_traced () =
     | [ stream ] -> stream
     | _ -> Alcotest.fail "the client opened no single stream"
   in
-  let reply = `Assoc [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ] in
-  let correlation_id = "received-0123456789" in
   let lines =
     captured (fun () ->
         Eio.Stream.add stream
           ("event: bus-event\ndata: "
-          ^ Yojson.Safe.to_string
-              (`Assoc
-                 [
-                   ("channel", `String "job:created");
-                   ("payload", reply);
-                   ("correlationId", `String correlation_id);
-                 ])
+          ^ Yojson.Safe.to_string (`Assoc frame)
           ^ "\n\n");
         settle ())
   in
   Client.close client;
   Session.close session;
   settle ();
+  lines
+
+(* A frame that carried no trace, received while a tracer records the root
+   bus.recv span it begins, is written in that span's trace. *)
+let received_traced () =
+  Recorded_tracer.with_tracer Opentelemetry.Trace_sampler.always_on
+  @@ fun recorded ->
+  let reply = `Assoc [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ] in
+  let correlation_id = "received-0123456789" in
+  let lines =
+    received
+      [
+        ("channel", `String "job:created");
+        ("payload", reply);
+        ("correlationId", `String correlation_id);
+      ]
+  in
   match
     List.filter
       (fun span ->
@@ -263,6 +269,32 @@ let received_traced () =
   | spans ->
       Alcotest.failf "%d bus.recv:job:created spans were recorded"
         (List.length spans)
+
+(* A frame's line shows the payload the frame carried, with the stamps its
+   channel does not declare, which a reader is not given, and without its trace,
+   which the line's own part shows. *)
+let received_stamped () =
+  let trace = "4bf92f3577b34da6a3ce929d0e0e4736" in
+  let carried =
+    [
+      ("annotationId", `String "ann-1");
+      ("resourceId", `String "res-1");
+      ("_userId", `String "did:web:example.org:users:alice");
+      ("_roles", `List [ `String "xynolog-user" ]);
+    ]
+  in
+  let sent_under =
+    `Assoc [ ("traceparent", `String ("00-" ^ trace ^ "-00f067aa0ba902b7-01")) ]
+  in
+  Alcotest.(check (list string))
+    "RECV, with the gateway's stamps"
+    [ Bus_log.line Lines.Recv ~channel:"beckon:focus" ~trace (`Assoc carried) ]
+    (received
+       [
+         ("channel", `String "beckon:focus");
+         ( "payload",
+           `Assoc (carried @ [ (Bus_registry.trace_field, sent_under) ]) );
+       ])
 
 let conversation = Result.get_ok (Identifiers.Conversation_id.of_string "c-1")
 let run = Result.get_ok (Identifiers.Run_id.of_string "run-1")
@@ -483,6 +515,27 @@ let written_in said sent lines =
        said sent)
     lines
 
+(* An emit on a channel nobody may emit fails with what is wrong, sends nothing
+   and writes no line. *)
+let refused () =
+  let said = ref [] in
+  let sent, lines =
+    requests (fun http ->
+        match
+          Http_wire.emit http ~client_id:"requests-test"
+            Bus_registry.Channels.panel_toggle {|{"panel":"history"}|}
+        with
+        | exception Http_wire.Failed { code; message; _ } ->
+            said := [ (Error_codes.Transport.code code, message) ]
+        | _ -> ())
+  in
+  Alcotest.(check (list (pair string string)))
+    "the emit's failure"
+    [ ("bad-request", "Nobody may emit panel:toggle") ]
+    !said;
+  Alcotest.(check int) "requests" 0 (List.length sent);
+  Alcotest.(check (list string)) "lines" [] lines
+
 (* With no OpenTelemetry tracer installed, an emit given no trace and a content
    request are sent in no trace, and their lines show none. *)
 let untraced () =
@@ -597,9 +650,11 @@ let () =
       ( "received",
         [
           Alcotest.test_case "in its recorded root span" `Quick received_traced;
+          Alcotest.test_case "with the gateway's stamps" `Quick received_stamped;
         ] );
       ( "requests",
         [
+          Alcotest.test_case "refused" `Quick refused;
           Alcotest.test_case "untraced" `Quick untraced;
           Alcotest.test_case "traced" `Quick traced;
           Alcotest.test_case "dropped" `Quick dropped;

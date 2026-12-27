@@ -24,6 +24,7 @@ import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import Data.Vector qualified as Vector
 import Xynolog.Internal.Codec (nearestDouble)
+import Xynolog.Internal.Generated.ChannelFacts (ChannelFacts (channelFactsStamps), channelFacts)
 import Xynolog.Internal.Generated.FaultSaid (said)
 import Xynolog.Internal.Generated.Models.Fault (Fault (..))
 import Xynolog.Internal.Generated.Models.FrameRefusalReason (FrameRefusalReason (..))
@@ -330,17 +331,12 @@ faultChannel :: Text -> Value -> Maybe Fault
 faultChannel name value = let Tables _ channels _ = tables in walk (lookupShape name channels) (channelValue name value) ""
 
 -- | What a channel's typed reader decodes: its payload as read, without the
--- members its shape does not declare that start with an underscore.
+-- members that start with an underscore, but the stamps its schema declares.
 channelValue :: Text -> Value -> Value
 channelValue name (Object fields) =
-  let Tables _ channels _ = tables
-      shape = lookupShape name channels
-      declared original =
-        let own = resolved original
-         in map fst (members own)
-              ++ concatMap declared (fromMaybe [] (oneOf own) ++ allOf own)
-      names = declared shape
-   in Object (KM.filterWithKey (\key _ -> let text = Key.toText key in not (Text.isPrefixOf "_" text) || text `elem` names) (readObject shape fields))
+  let stamps = channelFactsStamps (fromMaybe (error ("unknown channel: " ++ Text.unpack name)) (Map.lookup name channelFacts))
+      kept key = not (Text.isPrefixOf "_" key) || key `elem` stamps
+   in Object (KM.filterWithKey (\key _ -> kept (Key.toText key)) (channelRead name fields))
 channelValue _ value = value
 
 -- | A channel's payload as its reader reads it.

@@ -51,7 +51,7 @@ public final class MarkStateUnit: StateUnit {
       let channel = Channels.markRequested
       guard
         case .delivered(let requested) = heard(
-          MarkRequestedEvent.self, on: channel.name, stamps: channel.stamps, carried),
+          MarkRequestedEvent.self, on: channel.name, carried),
         requested.payload.source == resourceId
       else { return }
       let request = requested.payload
@@ -63,7 +63,7 @@ public final class MarkStateUnit: StateUnit {
       let channel = Channels.markSubmit
       guard
         case .delivered(let submitted) = heard(
-          MarkSubmitEvent.self, on: channel.name, stamps: channel.stamps, carried),
+          MarkSubmitEvent.self, on: channel.name, carried),
         submitted.payload.source == resourceId
       else { return }
       let submission = submitted.payload

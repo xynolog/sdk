@@ -2,9 +2,8 @@
  * Type-level guard — the engines' bus operation.
  *
  * Pins the `browse:engines` OPERATION, not just its schemas: the request
- * channel must be a registered `BusOperationKey` (which transitively requires
- * the EventMap + CHANNEL_SCHEMAS entries and derives the replies into
- * `BRIDGED_CHANNELS`), and `BusResult` must infer the reply-shape-standard
+ * channel must be a registered `BusOperationKey` (whose replies are each a
+ * `BridgedChannel`), and `BusResult` must infer the reply-shape-standard
  * payload `{ engines: EngineEntry[] }` from the result channel. An entry is an
  * engine — a provider and a model — with the jobs it is used for, or without
  * them when only Librarian actors ask it. It carries no identity.

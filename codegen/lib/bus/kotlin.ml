@@ -1,6 +1,6 @@
 (* The bus as the Kotlin SDK reads it: the channels (xynolog.channels), each
-   typed by the payload a frame on it carries and with the stamps that
-   payload declares, the audiences and the trace field; the operations
+   typed by the payload a frame on it carries, the sets of them a transport
+   and a follower name, the facts of each and the trace field; the operations
    (xynolog.bus), each typed by its three channels. *)
 
 module K = Kotlin_syntax
@@ -10,9 +10,36 @@ module Types = Kotlin_sdk.Types
 
 let generated = K.annotation "Generated"
 
+(* A fact that is one of a few values, as an enum class. *)
+type 'value words = { type_ : string; axis : 'value Fact_words.axis }
+
+let stream_kind = { type_ = "RecordStreamKind"; axis = Fact_words.stream_kind }
+let kind = { type_ = "ChannelKind"; axis = Fact_words.kind }
+let audience = { type_ = "ChannelAudience"; axis = Fact_words.audience }
+let effect_ = { type_ = "ChannelEffect"; axis = Fact_words.effect_ }
+let delivery = { type_ = "ChannelDelivery"; axis = Fact_words.delivery }
+let facts_type = "ChannelFacts"
+let shape_type = "ChannelShape"
+let stream_type = "RecordStream"
+let may_emit_type = "MayEmit"
+
 (* The types xynolog.channels declares beside the channels, which no
    component schema may share a name with. *)
-let channel_types = [ "Channel"; "ScopedChannel"; "Response" ]
+let channel_types =
+  [
+    "Channel";
+    "ScopedChannel";
+    "Response";
+    facts_type;
+    shape_type;
+    stream_type;
+    may_emit_type;
+    stream_kind.type_;
+    kind.type_;
+    audience.type_;
+    effect_.type_;
+    delivery.type_;
+  ]
 
 (* What a channel carries, in Kotlin: its type, that type's serializer, the
    types of xynolog.types it names (a component schema, or the generator's
@@ -79,123 +106,278 @@ let imports ~types carried =
            c.components)
        carried)
 
+(* What Kotlin says of each channel: every fact of its record. *)
+
+let text = K.Type "String"
+
+let words_type { type_; axis } =
+  K.class_ ~about:(K.Doc axis.about) ~annotations:[ generated ]
+    ~visibility:K.Public
+    ~entries:
+      (List.map
+         (fun value ->
+           let { Fact_words.wire; meaning } = axis.in_words value in
+           K.entry ~about:(K.Doc meaning) (Text.pascal wire))
+         axis.values)
+    K.Enum_class type_
+
+(* A data class of values, each a name, a type and what it is; or, of none,
+   the one object there is of it. *)
+let given ?supers ~about name values =
+  let class_ =
+    K.class_ ~about:(K.Doc about) ?supers ~annotations:[ generated ]
+      ~visibility:K.Public
+  in
+  match values with
+  | [] -> class_ K.Data_object name
+  | _ ->
+      class_
+        ~constructor:
+          (K.constructor
+             (List.map
+                (fun (name, type_, about) ->
+                  K.param ~about:(K.Doc about)
+                    ~binding:
+                      (K.Bound { visibility = K.Public; mutable_ = false })
+                    name type_)
+                values))
+        K.Data_class name
+
+(* A fact whose cases may carry a value: a sealed interface, each case within
+   it. *)
+let cases ~about name cases =
+  K.class_ ~about:(K.Doc about) ~annotations:[ generated ] ~visibility:K.Public
+    ~members:
+      (List.map
+         (fun (case, about, values) ->
+           given ~supers:[ K.super (K.Type name) ] ~about case values)
+         cases)
+    K.Sealed_interface name
+
+let may_emit_cases =
+  let open Fact_words.Emitters in
+  cases ~about may_emit_type
+    [
+      ("Anyone", anyone, []);
+      ("Role", role, [ ("role", text, "The role, as a token names it.") ]);
+      ("Nobody", nobody, []);
+    ]
+
+let shape_cases =
+  let open Fact_words.Shape in
+  let component = ("component", text, "The component's name.") in
+  cases
+    ~about:(about ^ " Package xynolog.types has its type under the same name.")
+    shape_type
+    [
+      ("Schema", schema, [ component ]);
+      ("Envelope", envelope ^ " Its type is `Response`.", [ component ]);
+      ( "StoredEvent",
+        stored_event,
+        let open Fact_words.Stored_event in
+        [
+          ("payload", text, payload);
+          ("enriched", K.Type "Boolean", enriched);
+          ("stream", K.Type stream_type, stream);
+        ] );
+      ("Void", void, []);
+      ("Empty", empty, []);
+    ]
+
+let facts_types (bus : Registry.t) =
+  let module W = Fact_words.Channel in
+  let one_of (words : _ words) = K.Nullable (K.Type words.type_) in
+  [
+    given ~about:W.about facts_type
+      [
+        ("shape", K.Type shape_type, W.shape);
+        ("validate", K.Nullable text, W.validate);
+        ("kind", one_of kind, W.kind);
+        ("audience", one_of audience, W.audience);
+        ("effect", one_of effect_, W.effect_);
+        ("inProcess", K.Type "Boolean", W.in_process);
+        ("mayEmit", K.Type may_emit_type, W.may_emit);
+        ("instrument", K.Type "Boolean", W.instrument bus.registry);
+        ("delivery", one_of delivery, W.delivery);
+        ("stamps", K.Generic ("List", [ text ]), W.stamps bus.registry);
+      ];
+    shape_cases;
+    given ~about:Fact_words.Stream.about stream_type
+      [
+        ("kind", K.Type stream_kind.type_, Fact_words.Stream.kind);
+        ("namedBy", K.Nullable text, Fact_words.Stream.named_by);
+      ];
+    words_type stream_kind;
+    words_type kind;
+    words_type audience;
+    words_type effect_;
+    words_type delivery;
+    may_emit_cases;
+  ]
+
+(* The writer's half of the census that codegen/test/groups.ml holds the
+   record to Protocol's registry by, as Rust's [Facts] is: each pattern names
+   every field of what it reads, and a field or a case the record gains fails
+   this file's build until Kotlin prints it, or until it is bound to [_] with
+   why Kotlin does not. *)
+module Facts = struct
+  [@@@ocaml.warning "@8@9@27"]
+
+  let option f = function Some value -> f value | None -> K.Null
+  let string value = K.Str value
+
+  let listed = function
+    | [] -> K.call (K.Name "emptyList") []
+    | list -> strings list
+
+  let word { type_; axis } value =
+    K.Name (type_ ^ "." ^ Text.pascal (axis.in_words value).Fact_words.wire)
+
+  let may_emit : May_emit.t -> K.expr = function
+    | Anyone -> K.Name (may_emit_type ^ ".Anyone")
+    | Role role -> K.call (K.Name (may_emit_type ^ ".Role")) [ string role ]
+    | Nobody -> K.Name (may_emit_type ^ ".Nobody")
+
+  let shape : Registry.shape -> K.expr = function
+    | Schema { component } ->
+        K.call (K.Name (shape_type ^ ".Schema")) [ string component ]
+    | Envelope { component } ->
+        K.call (K.Name (shape_type ^ ".Envelope")) [ string component ]
+    | Stored_event { payload; enriched; stream = { kind; named_by } } ->
+        K.named_call
+          (K.Name (shape_type ^ ".StoredEvent"))
+          [
+            ("payload", string payload);
+            ("enriched", K.Bool enriched);
+            ( "stream",
+              K.call (K.Name stream_type)
+                [ word stream_kind kind; option string named_by ] );
+          ]
+    | Void -> K.Name (shape_type ^ ".Void")
+    | Empty -> K.Name (shape_type ^ ".Empty")
+
+  (* A channel's name, by which the table gives its facts, and those facts. *)
+  let row
+      ({
+         name;
+         shape = carries;
+         validate;
+         kind = is;
+         audience = hears;
+         effect_ = does;
+         in_process;
+         may_emit = emitter;
+         instrument;
+         delivery = delivered;
+         stamps;
+         docs = _;
+         schema_docs = _;
+       (* What either says of the channel itself is on the channel's
+            constant. The rest is of a listing of the channels one to a line,
+            and no Kotlin file has one. *)
+       } :
+        Registry.channel) =
+    K.Binary
+      ( string name,
+        K.To,
+        K.named_call ~layout:K.Lines (K.Name facts_type)
+          [
+            ("shape", shape carries);
+            ("validate", option string validate);
+            ("kind", option (word kind) is);
+            ("audience", option (word audience) hears);
+            ("effect", option (word effect_) does);
+            ("inProcess", K.Bool in_process);
+            ("mayEmit", may_emit emitter);
+            ("instrument", K.Bool instrument);
+            ("delivery", option (word delivery) delivered);
+            ("stamps", listed stamps);
+          ] )
+end
+
+(* What the registry says of a channel itself, where it says anything, a
+   member's depth in. *)
+let about c : K.doc option =
+  match List.concat (Registry.about c) with
+  | [] -> None
+  | said ->
+      Some
+        (K.Block
+           (String.concat "\n" (Text.paragraphs ~lead:"     * " ~width:80 said)))
+
 let channels_file ~types (bus : Registry.t) =
-  let reg = bus.registry in
   let rows =
     List.map (fun (c : Registry.channel) -> (c, carried ~types c)) bus.channels
   in
   let member ((c : Registry.channel), carried) =
     let kind =
-      if c.audience = Some Registry.Scoped then "ScopedChannel" else "Channel"
+      if Registry.resource_scoped c then "ScopedChannel" else "Channel"
     in
-    let stamps =
-      match c.stamps with
-      | [] -> K.call (K.Name "emptySet") []
-      | stamps -> K.call (K.Name "setOf") (List.map (fun s -> K.Str s) stamps)
-    in
-    K.property
+    K.property ?about:(about c)
       ~annotations:[ K.annotation "JvmField" ]
       ~visibility:K.Public
       ~type_:(K.Generic (kind, [ carried.type_ ]))
       ~value:
-        (K.Same_line
-           (K.call (K.Name kind) [ K.Str c.name; carried.serializer; stamps ]))
+        (K.Same_line (K.call (K.Name kind) [ K.Str c.name; carried.serializer ]))
       (constant c.name)
   in
   let names ?(visibility = K.Public) ~about name list =
     K.property ~about:(K.Doc about)
       ~annotations:(if visibility = K.Public then [ generated ] else [])
       ~visibility
-      ~type_:(K.Generic ("List", [ K.Type "String" ]))
+      ~type_:(K.Generic ("List", [ text ]))
       ~value:(K.Same_line (strings list))
       name
   in
-  let replies =
-    List.concat_map
-      (fun (o : R.operations_item) -> [ o.result; o.failure ])
-      reg.operations
-  in
-  let bridged =
-    List.fold_left
-      (fun seen ch -> if List.mem ch seen then seen else seen @ [ ch ])
-      []
-      (reg.audience.everyone @ replies)
-  in
-  let persisted = Registry.recorded bus in
   Kotlin_sdk.table ~from_:Registry.file __FILE__ ~package:"xynolog.channels"
     ~name:"Channels"
     ~imports:("xynolog.Generated" :: imports ~types (List.map snd rows))
-    [
-      K.property
-        ~about:
-          (K.Block
-             "The field of a relayed frame's payload its trace rides in (the \
-              bus registry's `trace`).")
-        ~annotations:[ generated ] ~visibility:K.Public ~const:true
-        ~type_:(K.Type "String") ~value:(K.Same_line (K.Str reg.trace.field))
-        "TRACE_FIELD";
-      K.property ~about:(K.Block User_stamp.about) ~annotations:[ generated ]
-        ~visibility:K.Internal ~const:true ~type_:(K.Type "String")
-        ~value:(K.Same_line (K.Str bus.user_field)) "USER_FIELD";
-      K.class_
-        ~about:
-          (K.Doc
-             "Every channel of the bus, by name, each typed by the payload a \
-              frame on it carries; a channel a resource's scope carries is a \
-              `ScopedChannel`.")
-        ~annotations:[ generated ] ~visibility:K.Public
-        ~members:(List.map member rows) K.Object "Channels";
-      names ~about:"Every channel's name, in the registry's order."
-        "CHANNEL_NAMES"
-        (List.map (fun (c : Registry.channel) -> c.name) bus.channels);
-      names
-        ~about:
-          "What a full client gives its transport to name on no scope: the \
-           channels every client hears, and every operation's reply channels."
-        "BRIDGED_CHANNELS" bridged;
-      names ~about:"The channels a resource's scope carries."
-        "RESOURCE_SCOPED_CHANNELS" reg.audience.scoped;
-      names ~visibility:K.Internal
-        ~about:"The type of every event of the record." "PERSISTED"
-        (List.map fst persisted);
-      K.property
-        ~about:
-          (K.Doc
-             "Each event of the record, by its type, and the component schema \
-              of the payload it carries.")
-        ~annotations:[ generated ] ~visibility:K.Public
-        ~type_:(K.Generic ("Map", [ K.Type "String"; K.Type "String" ]))
-        ~value:
-          (K.Same_line
-             (K.call ~layout:K.Lines (K.Name "mapOf")
-                (List.map
-                   (fun (event, (stored : Registry.stored_event)) ->
-                     K.Binary (K.Str event, K.To, K.Str stored.payload))
-                   persisted)))
-        "PERSISTED_EVENT_PAYLOADS";
-      K.property
-        ~about:
-          (K.Doc
-             "Each channel, by its name, and the component schema the gateway \
-              validates a payload emitted on it against: null where it \
-              validates none.")
-        ~annotations:[ generated ] ~visibility:K.Public
-        ~type_:
-          (K.Generic ("Map", [ K.Type "String"; K.Nullable (K.Type "String") ]))
-        ~value:
-          (K.Same_line
-             (K.call ~layout:K.Lines (K.Name "mapOf")
-                (List.map
-                   (fun (c : Registry.channel) ->
-                     K.Binary
-                       ( K.Str c.name,
-                         K.To,
-                         match c.validate with
-                         | Some schema -> K.Str schema
-                         | None -> K.Null ))
-                   (Registry.in_schemas_order bus))))
-        "CHANNEL_SCHEMAS";
-    ]
+    ([
+       K.property
+         ~about:
+           (K.Block
+              "The field of a relayed frame's payload its trace rides in (the \
+               bus registry's `trace`).")
+         ~annotations:[ generated ] ~visibility:K.Public ~const:true ~type_:text
+         ~value:(K.Same_line (K.Str bus.registry.trace.field)) "TRACE_FIELD";
+       K.property ~about:(K.Block User_stamp.about) ~annotations:[ generated ]
+         ~visibility:K.Internal ~const:true ~type_:text
+         ~value:(K.Same_line (K.Str bus.user_field)) "USER_FIELD";
+       K.class_
+         ~about:
+           (K.Doc
+              "Every channel of the bus, by name, each typed by the payload a \
+               frame on it carries; a channel a resource's scope carries is a \
+               `ScopedChannel`.")
+         ~annotations:[ generated ] ~visibility:K.Public
+         ~members:(List.map member rows) K.Object "Channels";
+       names ~about:"Every channel's name, in the registry's order."
+         "CHANNEL_NAMES"
+         (List.map (fun (c : Registry.channel) -> c.name) bus.channels);
+       names
+         ~about:
+           "What a full client gives its transport to name on no scope: the \
+            channels every client hears, and every operation's reply channels."
+         "BRIDGED_CHANNELS"
+         (Registry.names_of bus Registry.bridged);
+       names ~about:"The channels a resource's scope carries."
+         "RESOURCE_SCOPED_CHANNELS"
+         (Registry.names_of bus Registry.resource_scoped);
+       names ~visibility:K.Internal
+         ~about:"The type of every event of the record." "PERSISTED"
+         (Registry.names_of bus Registry.persisted);
+     ]
+    @ facts_types bus
+    @ [
+        K.property ~about:(K.Doc "Each channel's facts, by its name.")
+          ~annotations:[ generated ] ~visibility:K.Public
+          ~type_:(K.Generic ("Map", [ text; K.Type facts_type ]))
+          ~value:
+            (K.Same_line
+               (K.call ~layout:K.Lines (K.Name "mapOf")
+                  (List.map Facts.row bus.channels)))
+          "CHANNEL_FACTS";
+      ])
 
 let operations_file ~types (bus : Registry.t) =
   let reg = bus.registry in

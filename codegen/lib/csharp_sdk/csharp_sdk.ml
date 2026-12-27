@@ -150,7 +150,6 @@ let typed_tables =
    each as: those whose schemas [Roots.all] does not root. *)
 let tables =
   [
-    ("Registry", "bus/registry.json");
     ("Timing", "client/timing.json");
     ("Log", "bus/log-cases.json");
     ("ClientAssertion", "session/client-assertion-cases.json");

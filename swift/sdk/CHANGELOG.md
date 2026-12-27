@@ -145,6 +145,17 @@ the coming release's, and gathers its changes as they land.
   `gatewayMediaTokenClaimsChecksum` (protocol#314).
 - `GatewayQueryParameter` names the query parameter a media token goes in, as
   `mediaToken` (protocol#314).
+- `channelFacts`: every channel's `ChannelFacts`, by its name. A channel's facts
+  are what its payload is (`shape`, a `ChannelShape`), the schema a payload
+  emitted on it is validated against (`validate`), its `kind`, `audience` and
+  `effect`, whether it never crosses the wire (`inProcess`), who may emit it
+  (`mayEmit`), whether its emitter may say what they did it with (`instrument`),
+  how it is delivered (`delivery`), and the stamps its payload's schema declares
+  (`stamps`). An event of the record's `shape`, a `ChannelShape.storedEvent`,
+  gives its `RecordStream`: what the stream it is in is of (`kind`), and the
+  member of the event that says which one (`namedBy`). What is absent is nil.
+- `Channels.markCommit`, `Channels.weaveApplied` and `Channels.busResumeGap` say
+  what the bus registry says of them.
 
 ### Changed
 
@@ -266,9 +277,8 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** an agent does not say what it is called (protocol#289): its
   issuer does, in the `name` claim of its token, by which readers name it, as
   they name a person. Nobody may emit `principal:profile`, `session:joined` or
-  `session:left`: `channelSchemas` names no schema for them, and the gateway
-  refuses an emit of one. A worker's account needs the role `xynolog-worker`
-  alone.
+  `session:left`: the gateway refuses an emit of one. A worker's account needs
+  the role `xynolog-worker` alone.
 - **Breaking:** a type of your own that conforms to `FrameNamespaceProtocol`,
   `MarkNamespaceProtocol`, `BindNamespaceProtocol`, `HeldJob`, `HeldMarkJob` or
   `HeldYieldJob` must take the `instrument` too.
@@ -375,6 +385,12 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the `jobStatusPollMs` of `ClientTiming` is `jobAskAgainMs`, and
   how long a `JobsStateUnit` waits to list again after a failure that may pass,
   as before (protocol#309).
+- **Breaking:** `channelFacts` takes the place of `channelSchemas`, which gave a
+  channel's `validate`; of `persistedEventPayloads`, which gave the `payload` of
+  an event of the record's `ChannelShape.storedEvent`; and of the `stamps` of a
+  `Channel` and a `ScopedChannel`, which have a `name` alone.
+- `bridgedChannels` and `resourceScopedChannels` name the channels they did, in
+  the order of the bus registry's event map.
 
 ### Removed
 

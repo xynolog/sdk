@@ -151,6 +151,18 @@ the coming release's, and gathers its changes as they land.
   `GetConversation` and `GetConversationRun` are what it records of a call.
 - The sdk conformance drivers take `put-message`, `put-given-text`,
   `conversation` and `conversation-run`, and observe the three queries.
+- `xynolog.channels.CHANNEL_FACTS`: every channel, by its name and in the order
+  of the bus registry's event map, with its `ChannelFacts`. A channel's facts
+  are what its payload is (`shape`, a `ChannelShape`), the schema a payload
+  emitted on it is validated against (`validate`), its `kind`, `audience` and
+  `effect`, whether it never crosses the wire (`in_process`), who may emit it
+  (`may_emit`, a `MayEmit`), whether its emitter may say what they did it with
+  (`instrument`), how it is delivered (`delivery`), and the stamps its payload's
+  schema declares (`stamps`). An event of the record's `shape`, a
+  `StoredEventShape`, gives its `RecordStream`: what the stream it is in is of
+  (`kind`), and the member of the event that says which one (`named_by`).
+- `xynolog.channels.MARK_COMMIT`, `WEAVE_APPLIED` and `BUS_RESUME_GAP` say what
+  the bus registry says of them.
 
 ### Changed
 
@@ -269,8 +281,8 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** an agent does not say what it is called (protocol#289): its
   issuer does, in the `name` claim of its token, by which readers name it, as
   they name a person. Nobody may emit `principal:profile`, `session:joined` or
-  `session:left`: `xynolog.channels.CHANNEL_SCHEMAS` names no schema for them,
-  and the gateway refuses an emit of one. A worker's account needs the role
+  `session:left`: each one's `may_emit` in `xynolog.channels.CHANNEL_FACTS` is
+  `NobodyMayEmit()`, and the gateway refuses an emit of one. A worker's account needs the role
   `xynolog-worker` alone.
 - Of the refusals in `xynolog.service_texts`,
   `archivist_messages_refusals_annotation_with_provenance` takes the place of
@@ -386,6 +398,15 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the `job_status_poll_ms` of `ClientTiming` is
   `job_ask_again_ms`, and how long `JobsStateUnit` waits to list again after a
   failure that may pass, as before (protocol#309).
+- **Breaking:** `xynolog.channels.CHANNEL_FACTS` takes the place of
+  `xynolog.channels.CHANNEL_SCHEMAS`, which gave a channel's `validate`.
+- **Breaking:** a channel has no `stamps`: its facts' `stamps` are the same. A
+  channel is read by the stamps of its name, so one made for a name the bus
+  registry does not have cannot be read.
+- **Breaking:** an `xynolog.channel.Operation` is given its `reply_names`, as it
+  is its `failure_names`.
+- `xynolog.channels.BRIDGED_CHANNELS` and `RESOURCE_SCOPED_CHANNELS` name the
+  channels they did, in the order of the bus registry's event map.
 
 ### Removed
 
