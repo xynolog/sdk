@@ -147,6 +147,10 @@ private val PRIMITIVE_KINDS: Map<SerialKind, String> = mapOf(
 
 private tailrec fun resolved(shape: Shape): Shape = if (shape.ref == null) shape else resolved(schema(shape.ref))
 
+/** The most code points a text of `descriptor`'s type may have, which its schema states. */
+internal fun longestOf(descriptor: SerialDescriptor): Int =
+    checkNotNull(resolved(shapeOf(descriptor)).maxLength) { "${descriptor.serialName} states no longest text" }
+
 /**
  * Whether `kinds` allow `value`: none allow any, and an integer is a number
  * whose double, the one nearest its text, has no fractional part, whatever its

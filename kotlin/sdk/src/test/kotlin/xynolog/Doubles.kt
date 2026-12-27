@@ -199,6 +199,7 @@ internal class Recording :
                 *listOfNotNull(
                     request.replaces?.let { "replaces" to JsonPrimitive(it) },
                     request.jobId?.let { "jobId" to JsonPrimitive(it.value) },
+                    request.attempt?.let { "attempt" to JsonPrimitive(it.value) },
                     request.language?.let { "language" to JsonPrimitive(it) },
                     request.instrument?.let(::madeWith),
                 ).toTypedArray(),

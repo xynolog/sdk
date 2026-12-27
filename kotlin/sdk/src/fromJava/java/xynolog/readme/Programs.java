@@ -16,8 +16,8 @@ import xynolog.types.Annotation;
 import xynolog.types.CacheState;
 import xynolog.types.GatheredContext;
 import xynolog.types.GenerationJobParams;
+import xynolog.types.JobComplete;
 import xynolog.types.MarkDeleteCommand;
-import xynolog.types.YieldJobCompleteCommand;
 
 /**
  * The README's Java programs. Each region between `// readme: <name>` and
@@ -36,14 +36,14 @@ public final class Programs {
         return client;
     }
 
-    /** Gather the context around an annotation, and delegate a summary of it as a `yield` job, waiting for its completion. */
-    public static YieldJobCompleteCommand gatherThenDelegate(XynologClient client, ResourceId resource, AnnotationId annotation)
+    /** Gather the context around an annotation, and delegate a summary of it as a `yield` job, waiting until it is complete. */
+    public static JobComplete gatherThenDelegate(XynologClient client, ResourceId resource, AnnotationId annotation)
             throws InterruptedException, ExecutionException {
         // readme: gather-then-delegate-java
         GatheredContext context = client.getGather().annotation(resource, annotation, null).awaitFuture().get().getResponse();
         GenerationJobParams params = GenerationJobParams.builder("A summary", "file://summary.md", context).build();
-        YieldJobCompleteCommand done = client.getYield().delegate(params, null).awaitFuture().get();
-        System.out.println("made " + done.getResult());
+        JobComplete done = client.getYield().delegate(params, null).awaitFuture().get();
+        System.out.println("made " + done.getMade());
         // readme: end
         return done;
     }

@@ -88,7 +88,7 @@ internal val RUN = RunId("run-1")
 internal val OTHER_CONVERSATION = ConversationId("c-2")
 internal val OTHER_RUN = RunId("run-2")
 
-internal val LIMITS = listOf("gather:limits-requested", "job:limits-requested", "match:limits-requested")
+internal val LIMITS = listOf("gather:limits-requested", "match:limits-requested")
 
 /** The operations each live query asks, or the read of the content transport it makes, as client/surface.json names that read. */
 internal val ASKS: Map<CacheQuery, List<String>> = mapOf(

@@ -126,7 +126,7 @@ public class XynologClient @JvmOverloads constructor(
     /** Attention: driving the other participants' viewers. */
     public val beckon: BeckonNamespaceImpl = BeckonNamespaceImpl(links)
 
-    /** Jobs: their lifecycle, their status, the list of those the queue has, their cancellation, and a worker's claiming of them. */
+    /** Jobs: what is announced of them, their status, the list of those the queue has, asking for one, taking and ending one, who takes them, and a worker's claiming of them. */
     public val job: JobNamespaceImpl = JobNamespaceImpl(links)
 
     /** Running a model over a conversation: what is recorded of the run. */

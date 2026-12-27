@@ -8,15 +8,16 @@ import xynolog.channels.Channels
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.UserId
 import xynolog.types.AnnotationSelector
 import xynolog.types.CreateAnnotationRequest
 import xynolog.types.Instrument
+import xynolog.types.MarkAnnotationRequest
 import xynolog.types.MarkArchiveCommand
 import xynolog.types.MarkCreateOkResponse
 import xynolog.types.MarkCreateRequest
 import xynolog.types.MarkDeleteCommand
-import xynolog.types.MarkJobCompleteCommand
-import xynolog.types.MarkJobCreateCommand
+import xynolog.types.MarkJobDescription
 import xynolog.types.MarkJobParams
 import xynolog.types.MarkNameConversationCommand
 import xynolog.types.MarkRequestedEvent
@@ -33,12 +34,21 @@ import java.util.concurrent.CompletableFuture
  * sends the `instrument` it is given, what it was done with, as it is given.
  */
 public class MarkNamespaceImpl internal constructor(private val links: Links) : MarkNamespace {
-    /** Create an annotation on the resource its target names: the annotation as the knowledge base made it. Its `instrument` goes beside it, never in it. */
-    override suspend fun annotation(input: CreateAnnotationRequest, instrument: List<Instrument>?): MarkCreateOkResponse =
-        links.request(Operations.MARK_CREATE_REQUEST, MarkCreateRequest(resourceId = input.target.source, request = input, instrument = instrument)).response
+    /** Create an annotation on the resource its target names: the annotation as the knowledge base made it. Its `instrument` goes beside it, never in it, and so does the job it is for, where it is for one. */
+    override suspend fun annotation(input: MarkAnnotationRequest, instrument: List<Instrument>?): MarkCreateOkResponse =
+        links.request(
+            Operations.MARK_CREATE_REQUEST,
+            MarkCreateRequest(
+                resourceId = input.target.source,
+                request = CreateAnnotationRequest(motivation = input.motivation, target = input.target, body = input.body),
+                instrument = instrument,
+                jobId = input.jobId,
+                attempt = input.attempt,
+            ),
+        ).response
 
     /** `annotation`, for Java. */
-    override fun annotationFuture(input: CreateAnnotationRequest, instrument: List<Instrument>?): CompletableFuture<MarkCreateOkResponse> =
+    override fun annotationFuture(input: MarkAnnotationRequest, instrument: List<Instrument>?): CompletableFuture<MarkCreateOkResponse> =
         links.future { annotation(input, instrument) }
 
     /** Delete an annotation of a resource. */
@@ -93,14 +103,15 @@ public class MarkNamespaceImpl internal constructor(private val links: Links) : 
         links.future { nameConversation(conversationId, name, instrument) }
 
     /**
-     * Delegate the annotating of a resource, as a `mark` job: its progress,
-     * any attempt that will be tried again, and its completion. `params` is
-     * the job's parameters, one shape for each motivation, and its
-     * `motivation` says which.
+     * Delegate the annotating of a resource, as a `mark` job, asked of
+     * `askedOf` alone where somebody is named: the job at each change, and as
+     * it ended. The result of one that is complete says how many annotations
+     * it found, or is a decline. `params` is the job's parameters, one shape
+     * for each motivation, and its `motivation` says which.
      */
     @JvmExposeBoxed
-    override fun delegate(resourceId: ResourceId, params: MarkJobParams): Delegation<MarkJobCompleteCommand> =
-        follow(links, MarkJobCreateCommand(resourceId = resourceId, params = params), MarkJobCompleteCommand::class.java, null)
+    override fun delegate(resourceId: ResourceId, params: MarkJobParams, askedOf: UserId?): Delegation =
+        follow(links, MarkJobDescription(resourceId = resourceId, params = params), askedOf)
 
     /** Signal: an annotation of a span is asked for in this viewer. */
     @JvmExposeBoxed

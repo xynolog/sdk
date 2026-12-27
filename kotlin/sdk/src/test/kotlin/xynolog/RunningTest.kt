@@ -22,8 +22,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
-import xynolog.types.JobEvent
-import xynolog.types.MarkJobCompleteCommand
+import xynolog.types.Job
 import java.util.concurrent.CompletableFuture
 
 /** A long-running operation: its reports, its final value, consumed once, and abandoned by its caller. */
@@ -80,10 +79,10 @@ class RunningTest {
 
     @Test
     fun cancellingTheFutureOfItsOutcomeEndsTheWorkOfARunningOperationAndOfADelegation() = runBlocking {
-        suspend fun endsTheWork(whose: String, awaiting: (Running<JobEvent<MarkJobCompleteCommand>>) -> CompletableFuture<*>) {
+        suspend fun endsTheWork(whose: String, awaiting: (Running<Job>) -> CompletableFuture<*>) {
             val began = CompletableDeferred<Unit>()
             val ended = CompletableDeferred<Unit>()
-            val following = Running<JobEvent<MarkJobCompleteCommand>>(scope) {
+            val following = Running<Job>(scope) {
                 began.complete(Unit)
                 try {
                     awaitCancellation()

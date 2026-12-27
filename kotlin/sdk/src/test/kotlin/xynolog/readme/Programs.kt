@@ -17,7 +17,8 @@ import xynolog.types.CacheState
 import xynolog.types.GenerationJobParams
 import xynolog.types.GivenTextKind
 import xynolog.types.Instrument
-import xynolog.types.JobEvent
+import xynolog.types.JobComplete
+import xynolog.types.JobRunning
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
 import xynolog.types.byteSourceOf
@@ -42,10 +43,10 @@ internal suspend fun gatherThenDelegate(client: XynologClient, resource: Resourc
     // readme: gather-then-delegate
     val context = client.gather.annotation(resource, annotation).await().response
     val params = GenerationJobParams(title = "A summary", storageUri = "file://summary.md", context = context)
-    client.yield.delegate(params).collect { event ->
-        when (event) {
-            is JobEvent.Progress -> println("${event.data.percentage}%")
-            is JobEvent.Complete -> println("made ${event.data.result}")
+    client.yield.delegate(params).collect { job ->
+        when (job) {
+            is JobRunning -> println("under way: ${job.progress}")
+            is JobComplete -> println("made ${job.made}")
             else -> {}
         }
     }

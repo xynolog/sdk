@@ -42,6 +42,7 @@ import xynolog.types.CreateResourceResponse
 import xynolog.types.GivenTextKind
 import xynolog.types.Instrument
 import xynolog.types.InstrumentSettingsValue
+import xynolog.types.JobAttempt
 import xynolog.types.OriginLearned
 import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
@@ -306,7 +307,7 @@ private const val CHECKSUM = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd1
 /** The anchored text of a PDF, the smallest there is, with all an upload of one can state and with only what it must. */
 private val packed = """{"declined":"encrypted"}""".toByteArray()
 private val leastText = PutAnchoredTextRequest(file = byteSourceOf(packed), contentChecksum = "cccc")
-private val wholeText = leastText.copy(replaces = "aaaa", jobId = JobId("job-1"), language = "es", instrument = written)
+private val wholeText = leastText.copy(replaces = "aaaa", jobId = JobId("job-1"), attempt = JobAttempt(2), language = "es", instrument = written)
 
 /** What a gateway answers a further file with, here a drawing it held already: neither its `rel` nor where it is are the upload's. */
 private const val ADDED = """{"representation":{"mediaType":"application/vnd.apple.drawing","storageUri":"file://held/first.drawing","byteSize":262,"checksum":"$CHECKSUM","rel":"other"}}"""
@@ -501,6 +502,7 @@ class HttpContentTransportTest {
             originatedFrom = ResourceOrigin("https://example.org/a.txt?page=1", OriginLearned.Read),
             instrument = written,
             jobId = JobId("job-1"),
+            attempt = JobAttempt(2),
             isDraft = true,
             cloneToken = "a-token",
             archiveOriginal = false,
@@ -706,7 +708,7 @@ class HttpContentTransportTest {
     @Test
     fun anAnchoredTextIsSentToItsResourcesRepresentations() = runBlocking {
         val what = listOf("format" to "application/vnd.xynolog.anchored-text+json", "rel" to "anchored-text", "contentChecksum" to "cccc")
-        val more = listOf("replaces" to "aaaa", "jobId" to "job-1", "language" to "es", "instrument" to WRITTEN)
+        val more = listOf("replaces" to "aaaa", "jobId" to "job-1", "attempt" to "2", "language" to "es", "instrument" to WRITTEN)
         for ((sent, stated) in listOf(wholeText to what + more, leastText to what, leastText.copy(language = "") to what)) {
             UploadGateway(Answered(202, ADDED)).use { gateway ->
                 val answer = textAdded(gateway, sent)

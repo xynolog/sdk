@@ -22,7 +22,6 @@ import kotlinx.serialization.json.JsonElement;
 import kotlinx.serialization.json.JsonNull;
 import kotlinx.serialization.json.JsonObject;
 import kotlinx.serialization.json.JsonPrimitive;
-import xynolog.ClientTiming;
 import xynolog.XynologClient;
 import xynolog.errors.TransportError;
 import xynolog.http.HttpContentTransport;
@@ -32,6 +31,7 @@ import xynolog.jobs.Claims;
 import xynolog.jobs.HeldJob;
 import xynolog.jobs.HeldMarkJob;
 import xynolog.jobs.HeldYieldJob;
+import xynolog.jobs.Worker;
 import xynolog.jobs.WorkerChannelsKt;
 import xynolog.telemetry.TelemetryKt;
 import xynolog.transport.ResourceHold;
@@ -54,6 +54,7 @@ import xynolog.types.Instrument;
 import xynolog.types.JobCheckpoint;
 import xynolog.types.JobFailure;
 import xynolog.types.JobReached;
+import xynolog.types.JobReply;
 import xynolog.types.TraceCarrier;
 import xynolog.types.UnitCursor;
 
@@ -75,13 +76,15 @@ import xynolog.types.UnitCursor;
  *
  * The end of its input is not a stop: the driver then ends as a worker that is
  * killed does, closing its client and transport and saying nothing more. Only
- * `close` stops the worker, failing a job it holds first.
+ * `close` stops the worker, which lets go of a job it holds first.
  */
 public final class WorkerDriver {
     private HttpTransport transport;
     private HttpContentTransport content;
     private XynologClient client;
-    private JsonObject claimWaits = new JsonObject(Map.of());
+    private ClaimOptions claimWaits;
+    /** The worker, from the first `claim` on: a later client is given it too. */
+    private Worker worker;
     private Claims claims;
     private HeldJob job;
     private Span span;
@@ -174,7 +177,7 @@ public final class WorkerDriver {
         else throw new IllegalStateException("a held job of no verb: " + handed.getClass());
         HeldJobRecord record = handed.getRecord();
         return ConformanceHeldJob.builder(record.getJobId(), record.getJobType(), record.getResourceId(),
-                record.getParams(), record.getCompletedUnits(), record.getUnitCursors(), record.getRetryCount(),
+                record.getParams(), record.getAttempt(), record.getCompletedUnits(), record.getUnitCursors(), record.getRetryCount(),
                 record.getMaxRetries(), description).build();
     }
 
@@ -190,14 +193,13 @@ public final class WorkerDriver {
 
     /**
      * Something done for the held job, called with its span current, or, given
-     * `continuing`, with a span `elsewhere` current: the job's future, settling
-     * the operation.
+     * `continuing`, with a span `elsewhere` current: the job's future.
      */
-    private CompletableFuture<JsonElement> working(JsonObject args, Function<HeldJob, CompletableFuture<Unit>> call) {
+    private <T> CompletableFuture<T> working(JsonObject args, Function<HeldJob, CompletableFuture<T>> call) {
         HeldJob held = held();
         if (args.containsKey("continuing")) {
             Span elsewhere = elsewhere(text(args, "continuing"));
-            CompletableFuture<JsonElement> done;
+            CompletableFuture<T> done;
             try {
                 done = calledIn(elsewhere, held, call);
             } catch (RuntimeException failed) {
@@ -213,13 +215,18 @@ public final class WorkerDriver {
         return calledIn(current, held, call);
     }
 
-    private static CompletableFuture<JsonElement> calledIn(Span current, HeldJob held, Function<HeldJob, CompletableFuture<Unit>> call) {
+    private static <T> CompletableFuture<T> calledIn(Span current, HeldJob held, Function<HeldJob, CompletableFuture<T>> call) {
         Scope inSpan = current.makeCurrent();
         try {
-            return call.apply(held).thenApply(_ -> JsonNull.INSTANCE);
+            return call.apply(held);
         } finally {
             inSpan.close();
         }
+    }
+
+    /** What the held job says of its work, settling the operation. */
+    private CompletableFuture<JsonElement> saying(JsonObject args, Function<HeldJob, CompletableFuture<Unit>> call) {
+        return working(args, call).thenApply(_ -> JsonNull.INSTANCE);
     }
 
     /** A span of its own, as a worker's code serving something else is in: a child of `traceparent`, and not of the job's span. */
@@ -229,13 +236,13 @@ public final class WorkerDriver {
                 .startSpan());
     }
 
-    /** The held job, settled: its span ends once that is done, however it went. */
-    private CompletableFuture<JsonElement> settling(JsonObject args, Function<HeldJob, CompletableFuture<Unit>> call) {
+    /** The end of the held job's attempt, settling the operation with what the queue answered: the job's span ends once that is done, however it went. */
+    private CompletableFuture<JsonElement> settling(JsonObject args, Function<HeldJob, CompletableFuture<JobReply>> call) {
         Span ending;
         synchronized (this) {
             ending = span;
         }
-        return working(args, call).whenComplete((_, _) -> ending.end());
+        return working(args, call).whenComplete((_, _) -> ending.end()).thenApply(Stated::written);
     }
 
     // ── The operations ──────────────────────────────────────────────
@@ -250,15 +257,18 @@ public final class WorkerDriver {
         return claims;
     }
 
+    /**
+     * Open a client. One that was open is closed first, as the client of a
+     * worker whose token is gone: its claims go with it, and the worker, with
+     * the job it holds, does not.
+     */
     private JsonElement open(JsonObject args) {
+        XynologClient before;
         synchronized (this) {
-            if (client != null) throw new Misuse("a transport is already open");
+            before = client;
         }
-        // The claim's waits are held for its options, which `claim` makes; every other row is the transport's.
+        if (before != null) dispose(before);
         WorkerTiming timing = Stated.workerTiming(args.containsKey("timing") ? object(args, "timing") : new JsonObject(Map.of()));
-        synchronized (this) {
-            claimWaits = timing.getClaimWaits();
-        }
         boolean commits = false;
         if (args.containsKey("commits")) {
             if (!(args.get("commits") instanceof JsonPrimitive stated) || stated.isString() || !Set.of("true", "false").contains(stated.getContent())) {
@@ -276,12 +286,15 @@ public final class WorkerDriver {
         synchronized (this) {
             transport = made;
             content = new HttpContentTransport(made);
-            client = new XynologClient(made, content, made, new ClientTiming());
+            client = new XynologClient(made, content, made, timing.getClient());
+            claimWaits = timing.getClaimWaits();
+            claims = null;
+            reported = null;
         }
         return JsonNull.INSTANCE;
     }
 
-    /** A worker that stops: a job it still holds is failed first. */
+    /** A worker that stops: what it still holds is let go of first. */
     private JsonElement close() {
         XynologClient opened = opened();
         Claims stopping;
@@ -312,16 +325,39 @@ public final class WorkerDriver {
         return JsonNull.INSTANCE;
     }
 
+    /** The worker a case states: what it takes, and the engine it does it with. */
+    private static Worker workerOf(JsonObject args) {
+        return new Worker(Stated.accepts(args.get("accepts")),
+                args.containsKey("engine") ? Stated.engine(args.get("engine")) : null,
+                args.containsKey("limits") ? Stated.limits(args.get("limits")) : null);
+    }
+
+    /** The worker's engine has these limits from now on. */
+    private JsonElement limits(JsonObject args) {
+        Worker made;
+        synchronized (this) {
+            made = worker;
+        }
+        if (made == null) throw new Misuse("no worker was made");
+        made.setLimits(Stated.limits(object(args, "limits")));
+        return JsonNull.INSTANCE;
+    }
+
     /** Begin claiming, and say what the claims hand out and tell. */
     private JsonElement claim(JsonObject args) {
         synchronized (this) {
             if (claims != null) throw new Misuse("the worker is already claiming");
         }
+        XynologClient opened = opened();
         ClaimOptions options;
+        Worker given;
         synchronized (this) {
-            options = Stated.claimOptions(args.get("accepts"), claimWaits);
+            options = claimWaits;
+            if (args.containsKey("accepts")) worker = workerOf(args);
+            if (worker == null) throw new Misuse("no worker was made");
+            given = worker;
         }
-        Claims made = opened().getJob().claim(options);
+        Claims made = opened.getJob().claim(given, options);
         synchronized (this) {
             claims = made;
         }
@@ -356,23 +392,18 @@ public final class WorkerDriver {
         }
     }
 
-    private CompletableFuture<JsonElement> start(JsonObject args) {
-        List<Instrument> instrument = instrument(args);
-        return working(args, job -> job.startFuture(instrument));
-    }
-
     private CompletableFuture<JsonElement> progress(JsonObject args) {
         Map<String, JsonElement> stated = new LinkedHashMap<>();
         for (String name : List.of("percentage", "message")) {
             if (args.containsKey(name)) stated.put(name, args.get(name));
         }
         var progress = Stated.progress(new JsonObject(stated));
-        return working(args, job -> job.progressFuture(progress));
+        return saying(args, job -> job.progressFuture(progress));
     }
 
     private CompletableFuture<JsonElement> checkpoint(JsonObject args) {
         JobCheckpoint checkpoint = JobCheckpoint.builder(texts(args, "completedUnits")).unitCursors(cursors(args)).build();
-        return working(args, job -> job.checkpointFuture(checkpoint));
+        return saying(args, job -> job.checkpointFuture(checkpoint));
     }
 
     /** The held job commits for itself: it cites its own id. */
@@ -385,7 +416,7 @@ public final class WorkerDriver {
         }
         var annotations = Stated.annotations(args.get("annotations"));
         List<Instrument> instrument = instrument(args);
-        return working(args, job -> job.commitFuture(resource, annotations, instrument));
+        return saying(args, job -> job.commitFuture(resource, annotations, instrument));
     }
 
     /** A completion is its verb's, so the verb is read before the result is given. */
@@ -405,16 +436,17 @@ public final class WorkerDriver {
         return settling(args, job -> job.failFuture(error, failure, instrument));
     }
 
-    private CompletableFuture<JsonElement> cancel(JsonObject args) {
+    private CompletableFuture<JsonElement> release(JsonObject args) {
         JobReached reached = JobReached.builder().completedUnits(units(args)).unitCursors(cursors(args)).build();
-        return settling(args, job -> job.cancelFuture(reached));
+        List<Instrument> instrument = instrument(args);
+        return settling(args, job -> job.releaseFuture(reached, instrument));
     }
 
     private JsonElement vitals() {
         return Stated.written(claiming().vitals());
     }
 
-    /** Close the client and the transport, telling the suite nothing more: what a stop does after its failing, and all a killed worker does. */
+    /** Close the client and the transport, telling the suite nothing more: what a stop does once the worker has stopped, and all a killed worker does. */
     private void dispose(XynologClient opened) {
         List<Flow.Subscription> told;
         List<ResourceHold> held;
@@ -456,14 +488,13 @@ public final class WorkerDriver {
         operations.put("close", now(args -> close()));
         operations.put("subscribe-resource", now(this::subscribeResource));
         operations.put("claim", now(this::claim));
-        operations.put("start", later(this::start));
+        operations.put("limits", now(this::limits));
         operations.put("progress", later(this::progress));
         operations.put("checkpoint", later(this::checkpoint));
-        // Not in turn: a commit settles when the record answers it, and the suite asks other things of the worker until then.
         operations.put("commit", later(this::commit));
         operations.put("complete", later(this::complete));
         operations.put("fail", later(this::fail));
-        operations.put("cancel", later(this::cancel));
+        operations.put("release", later(this::release));
         operations.put("vitals", now(args -> vitals()));
         // Answered after everything the worker reported before it.
         operations.put("sync", now(args -> JsonNull.INSTANCE));
@@ -476,7 +507,8 @@ public final class WorkerDriver {
             WorkerDriver driver = new WorkerDriver();
             Map<String, JavaOperation> operations = driver.operations();
             Set<String> inTurn = new java.util.HashSet<>(operations.keySet());
-            inTurn.remove("commit");
+            // What settles when the record or the queue answers it: the suite asks other things of the worker until then.
+            inTurn.removeAll(Set.of("commit", "complete", "fail", "release"));
             ProtocolKt.serveJava(operations, inTurn, driver::finish);
         } finally {
             if (exporting != null) exporting.close();

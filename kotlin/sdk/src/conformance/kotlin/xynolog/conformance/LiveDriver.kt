@@ -22,7 +22,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.longOrNull
+import xynolog.Delegation
 import xynolog.XynologClient
 import xynolog.cache.Cached
 import xynolog.channels.BRIDGED_CHANNELS
@@ -33,7 +33,6 @@ import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
-import xynolog.kind
 import xynolog.registry.personKey
 import xynolog.storage.CachePersistence
 import xynolog.storage.MemoryStorage
@@ -58,11 +57,6 @@ import xynolog.types.ConversationRunDetail
 import xynolog.types.EnginesWithLimits
 import xynolog.types.GenerationJobParams
 import xynolog.types.GetReferencedByResponse
-import xynolog.types.JobCompleteCommand
-import xynolog.types.JobCreatedResultResponse
-import xynolog.types.JobEvent
-import xynolog.types.JobFailCommand
-import xynolog.types.JobProgress
 import xynolog.types.ListConversationsResponse
 import xynolog.types.ListResourcesResponse
 import xynolog.types.MarkJobParams
@@ -71,6 +65,7 @@ import xynolog.types.ReferencedByFilters
 import xynolog.types.ResourceDescriptor
 import xynolog.types.ResourceSearchFilters
 import xynolog.types.TagSchema
+import xynolog.types.Job as QueuesJob
 
 /**
  * The Kotlin SDK's live driver: the program the SDK conformance suite talks to
@@ -101,26 +96,6 @@ private fun <T> state(state: CacheState<T>, written: (T) -> JsonElement): Confor
 private fun emitted(name: String, state: ConformanceDriverLineEmissionEmissionState) {
     Say.line(ConformanceDriverLineEmission(ConformanceDriverLineEmissionEmission(name, state)))
 }
-
-/** A job event as the suite reads one: its kind, and what it carries. */
-private fun event(event: JobEvent<JobCompleteCommand>): JsonObject = JsonObject(
-    mapOf(
-        "kind" to JsonPrimitive(event.kind.value),
-        "data" to when (event) {
-            is JobEvent.Created -> wire.encodeToJsonElement(JobCreatedResultResponse.serializer(), event.data)
-            is JobEvent.Progress -> wire.encodeToJsonElement(JobProgress.serializer(), event.data)
-            is JobEvent.Failed -> wire.encodeToJsonElement(JobFailCommand.serializer(), event.data)
-            is JobEvent.Refused -> JsonObject(
-                mapOf(
-                    "channel" to JsonPrimitive(event.data.channel),
-                    "member" to JsonPrimitive(event.data.member),
-                    "reason" to JsonPrimitive(event.data.reason.value),
-                ),
-            )
-            is JobEvent.Complete -> wire.encodeToJsonElement(JobCompleteCommand.serializer(), event.data)
-        },
-    ),
-)
 
 private class Opened(val client: XynologClient, val transport: HttpTransport, val content: HttpContentTransport)
 
@@ -171,11 +146,7 @@ private class LiveDriver : Driver {
         "addEntityTypes" -> value(JsonArray(client().frame.addEntityTypes(args.texts("types")).map(::JsonPrimitive)))
         "addTagSchema" -> value(JsonPrimitive(client().frame.addTagSchema(wire.decodeFromJsonElement(TagSchema.serializer(), args.obj("schema")))))
         "markDelegate" -> follow(args.text("observer"), client().mark.delegate(resource(args.text("resource")), wire.decodeFromJsonElement(MarkJobParams.serializer(), args.obj("params"))))
-        "yieldDelegate" -> {
-            val params = wire.decodeFromJsonElement(GenerationJobParams.serializer(), args.obj("params"))
-            val stallDeadlineMs = (args["stallDeadlineMs"] as? JsonPrimitive)?.longOrNull
-            follow(args.text("observer"), client().yield.delegate(params, stallDeadlineMs))
-        }
+        "yieldDelegate" -> follow(args.text("observer"), client().yield.delegate(wire.decodeFromJsonElement(GenerationJobParams.serializer(), args.obj("params"))))
         "anchoredText" -> value(wire.encodeToJsonElement(AnchoredTextAnswer.serializer(), client().browse.resourceAnchoredText(resource(args.text("resource")))))
         "sync" -> JsonNull.also { synchronized(this) { opened }?.let { report(it.transport.state.value) } }
         else -> throw Misuse("$op is not an operation of this driver")
@@ -293,14 +264,14 @@ private class LiveDriver : Driver {
         job.cancel()
     }
 
-    /** A job's follower, reported as an observer is: each event a ready state, its failure a failed state, and its end a completion. */
-    private fun follow(name: String, events: Flow<JobEvent<JobCompleteCommand>>): JsonElement {
+    /** A job's follower, reported as an observer is: each copy of the job a ready state, its failure a failed state, and its end a completion. */
+    private fun follow(name: String, following: Delegation): JsonElement {
         synchronized(this) {
             if (name in observers) throw Misuse("$name already observes")
         }
         val job = observing.launch {
             try {
-                events.collect { emitted(name, ConformanceDriverLineEmissionEmissionStateReady(value = event(it))) }
+                following.collect { emitted(name, ConformanceDriverLineEmissionEmissionStateReady(value = wire.encodeToJsonElement(QueuesJob.serializer(), it))) }
             } catch (failed: XynologError) {
                 emitted(name, ConformanceDriverLineEmissionEmissionStateFailed(error = failure(failed)))
             } finally {

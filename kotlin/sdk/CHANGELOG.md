@@ -17,12 +17,38 @@ the coming release's, and gathers its changes as they land.
   c307272, protocol#267).
 - The sdk conformance driver's `put` takes `originatedFrom`, an object, for
   Protocol's `sdk/wire/content-upload`.
-- `client.job.conclude()`: every `job:conclude`, the dispatcher's announcement
-  of an end no worker reports (Protocol 5eb0791, protocol#273). A
-  `JobConclusion` is a `CancelledJobConclusion`, or a `FailedJobConclusion` of
-  a job whose worker went silent. A resource's scope carries the recorded
-  cancellation, `Channels.JOB_CANCELLED`, whose event's payload is a
-  `JobCancelledPayload`.
+- A job is for anyone, and has a holder (protocol#328). Whoever asks may name
+  the one who is to do it, somebody takes it, and only they can end it.
+  `client.job.create(job, askedOf)` asks for a job, a `JobDescription`, and
+  answers with the job, which its caller need not follow. `job.take(job,
+  instrument)` takes one that waits, and `job.complete(job, result, instrument)`
+  and `job.release(job, reached, instrument)` end the attempt of whoever holds
+  it. Each is answered with whether it was `accepted` and the `job` as it
+  stands, so somebody who comes too late is told who has it, and nothing fails.
+  Each has its future for Java.
+- `client.job.workers()`: the accounts whose programs take jobs, and what each of
+  their workers accepts. `client.browse.profiles(dids)`: everybody a knowledge
+  base knows by name, or those of some DIDs, for whoever is to ask somebody by
+  name.
+- `mark.delegate`, `yield.delegate` and `yield.delegateAnchoredText` take
+  `askedOf`, whom the job is asked of, null for anybody.
+- `xynolog.jobs.Worker`: one of the things a program runs that take jobs, with
+  the `id` it was made with, what it `accepts`, and its `engine` and `limits`
+  where it has them. A program makes each once, when it starts, and gives it to
+  `job.claim` of whatever client it has. So the job in hand, and an end that was
+  not answered, outlive a client that is replaced. A client tells the queue which
+  workers it runs before any of them claims, and again when that changes, and
+  ends what a killed run of the program left.
+- A held job is given back with `release`, with the units it reached: it waits
+  for somebody again, and no try is spent.
+- What was made for a job, by the record and by nobody's word: the `made` of a
+  `Job` that ended, a `JobMade`, which counts the annotations or names the
+  resource or the text.
+- `xynolog.jobs.jobDescription`: what a job asks for, read from the job.
+- A resource's scope carries the recorded cancellation of a job,
+  `Channels.JOB_CANCELLED`, whose event's payload is a `JobCancelledPayload`
+  (protocol#273), and that a job was given back, `Channels.JOB_RELEASED`, whose
+  event's payload is a `JobReleasedPayload` (protocol#328).
 - `JobsStateUnit`: every job of a knowledge base, or of one of its resources,
   as one `JobsState` a program reads and watches: this client's own and
   everyone else's, the open ones and each that ended in the last day
@@ -38,10 +64,9 @@ the coming release's, and gathers its changes as they land.
 - A job's `metadata` has a `revision`, which each change of the job raises, and
   the `params` of a job of one annotation name it, as `annotationId`
   (protocol#290).
-- Who asked for a cancellation, where the queue knows (protocol#273 and
-  protocol#276): `cancelledBy` of a `JobCancelled`, a `CancelledJobConclusion`
-  and a `JobCancelledPayload`, and `cancelRequestedBy` of a `JobRunning`. Null
-  says the queue has no record of it.
+- Who asked for a stop, and when: `cancelRequested` of a `JobRunning` and of a
+  job that ended after it was asked for, a `JobStopRequested` (protocol#273,
+  protocol#276 and protocol#328).
 - `SpecificResource` has a `selector`: the passage of its source it names, as
   a generation's citation states it (protocol#271).
 - `ServiceTables.WORKER_GENERATION_CHOICES`, a `WorkerGenerationChoices`: the
@@ -91,14 +116,14 @@ the coming release's, and gathers its changes as they land.
   do their futures for Java: `frame.addEntityType`, `frame.addEntityTypes`,
   `frame.addTagSchema`, `mark.annotation`, `mark.delete`, `mark.archive`,
   `mark.unarchive`, `mark.updateEntityTypes` and `bind.body`, and a held job's
-  `start`, `commit`, `complete` and `fail`. An upload states one as
+  `commit`, `complete`, `fail` and `release`. An upload states one as
   `PutBinaryRequest.instrument`, each further file its own as
   `PutRepresentationRequest.instrument`, and a clone as
   `CreateFromTokenOptions.instrument`. Each call says its own, and none is kept
-  for the next. A failure the SDK says of itself carries none.
+  for the next. An end the SDK says of itself carries none.
 - The sdk conformance driver's `put` and `upload` take an `instrument`, and so
   does each of their `representations`. The worker conformance driver's
-  `start`, `commit`, `complete` and `fail` take one.
+  `commit`, `complete`, `fail` and `release` take one.
 - `cloneFormat` and `storageFileName` of `xynolog.mediatypes`, which were
   internal: the format a clone is stored in, by its source's media type, and a
   file name made from a title in a format, or null for a format the registry has
@@ -176,10 +201,9 @@ the coming release's, and gathers its changes as they land.
   as `contentChecksum`, and, where those have a text already, which one it
   `replaces`. A `Representation` has a `contentChecksum`, which says of an
   anchored text what it was read from.
-- `client.yield.delegateAnchoredText(resourceId, params)`: asks a worker to read
-  a file for its text, and follows the job (protocol#308). Its result, an
-  `AnchoredTextJobDone`, says what became of the text. The follower waits for as
-  long as the job runs.
+- `client.yield.delegateAnchoredText(resourceId, params, askedOf)`: asks a worker to
+  read a file for its text, and follows the job (protocol#308). Its result, an
+  `AnchoredTextJobDone`, says what became of the text.
 - `xynolog.resources.anchoredTextChecksum(resource, taken, absent)`: which of a
   resource's files is the text of what it now shows, or why there is none. It
   gives what `taken` makes of the file's checksum, or `absent` of an
@@ -195,8 +219,8 @@ the coming release's, and gathers its changes as they land.
   `representations(resourceId)` gives what a resource holds, for a test to answer
   the resource's description with.
 - `Channels.JOB_ASK`, by which a service has the queue hold a job that a rule
-  asks for, and `JobRule`, the rule: a job's `metadata`, its assignment and its
-  end name it where nobody asked for the job (protocol#311). `ServiceTables`
+  asks for, and `JobRule`, the rule: a job's `metadata` and the events of its
+  attempts name it where nobody asked for the job (protocol#311). `ServiceTables`
   gains what the service that asks goes by: `STEWARD_FOLLOWED`, `STEWARD_RULES`
   and `STEWARD_WORDS`.
 - `ServiceTexts` gains a function for each refusal of an anchored text, such as
@@ -274,16 +298,55 @@ the coming release's, and gathers its changes as they land.
   `jobId`, and those of `SpecificResource` take `selector` before `purpose`, so
   code that gives or takes a later member by position no longer compiles or
   reads another member.
-- **Breaking:** the interface `JobNamespace` has `announce`, `conclude`, `list`
-  and `listFuture`, which a class that implements it must have too.
-  `ChannelName`, `UnscopedChannelName`, `ScopedChannelName` and `OperationName`
-  have the new channels, so a `when` over one that names every value without an
-  `else` no longer compiles.
-- `mark.delegate` and `yield.delegate` follow `job:conclude` (protocol#273). A
-  cancellation ends the delegation with `job.cancelled` when it is announced.
-  The conclusion of a job whose worker went silent is given as the `job:fail` it
-  stands for: a `JobEvent.Failed` when the queue will try the job again, and
-  `job.failed` with its `failureClass` when it will not.
+- **Breaking:** the interface `JobNamespace` has `announce`, `list`, `create`,
+  `take`, `complete`, `release` and `workers`, with the futures of all but the
+  first, and `BrowseNamespace` has `profiles` and `profilesFuture`, which a class
+  that implements one must have too. `ChannelName`, `UnscopedChannelName`,
+  `ScopedChannelName` and `OperationName` have the new channels, so a `when` over
+  one that names every value without an `else` no longer compiles.
+- **Breaking:** a `Delegation` gives the job itself (protocol#328): a `Job` each
+  time the queue has changed it, as it was asked for first, and awaited, the
+  `JobComplete`. It gave a `JobEvent` for each frame a worker sent, and has no
+  type parameter now. A job that waits again after a failure is given as that,
+  with its `lastAttempt`, and a job that failed or was cancelled is given before
+  the follower fails with it. A follower gives up on no job by itself: whoever
+  has it may be a person. So `yield.delegate` takes no stall deadline.
+- **Breaking:** `job.claim(worker, options)` takes a `Worker`, and `ClaimOptions`
+  holds waits alone, so it may be left out, or null from Java. It took what the
+  worker accepts (protocol#328).
+- **Breaking:** a held job has no `start`: claiming it is what starts it. Its
+  `complete` and `fail` give a `JobReply` once the queue has answered, and say
+  the end again until it does, where they returned once it was sent. A held job
+  has no `cancel`: asked to stop, it says `release`. Its `annotationId` is gone,
+  and `cancelled` turns true as well when the queue no longer has the job held in
+  this attempt (protocol#328).
+- **Breaking:** a worker that stops gives its job back, so the job waits for
+  somebody again and has spent no try. It failed it (protocol#328).
+- **Breaking:** `job.cancel`, which takes an `instrument`, answers with a
+  `JobReply`, and so does its future for Java (protocol#328).
+- **Breaking:** a `MarkJobDone` states what was `found` and not what was
+  `persisted`, and a `YieldJobDone` names no resource: the job's `made` says what
+  the record has (protocol#328).
+- **Breaking:** the event of the end of a job says who held it and in which
+  attempt, and `instrument` is what the holder says of the end alone. The
+  command that creates an annotation or uploads a file for a job names the
+  `attempt` beside the `jobId` (protocol#328).
+- **Breaking:** `mark.annotation`, and its future for Java, take a
+  `MarkAnnotationRequest`, where they took a `CreateAnnotationRequest`. It has
+  the same `motivation`, `target` and `body`, and names the job an annotation is
+  written for by its `jobId` and `attempt` (protocol#328).
+- **Breaking:** a `MarkStateUnit` and a `YieldStateUnit` hold the `job` as it
+  stands, which `dismissJob` lets go of, in place of its id, its progress and its
+  outcome, and `requestDelegate` and `generate` take `askedOf` (protocol#328).
+- **Breaking:** `BusRequestErrorCode` has `NotRegistered`, of a claim by a worker
+  the queue was not told of, and no `Unauthorized`: no account is refused a claim
+  for what it is (protocol#328).
+- The conformance drivers run what Protocol's suites ask of a worker, of whoever
+  holds a job and of whoever follows one (protocol#328).
+- **Breaking:** an `EngineEntry` and an `EngineWithLimits` have no `jobs`:
+  `job.workers()` says what each worker accepts (protocol#328).
+- **Breaking:** a held job that commits is not stalled: a commit is activity, as
+  a progress report and a checkpoint are (protocol#328).
 - **Breaking:** a held job sends a batch again when nobody answers its commit
   (protocol#302), where it asked the record whether the batch's last annotation
   was there. `commit` and `commitFuture` do so for up to twice
@@ -291,11 +354,10 @@ the coming release's, and gathers its changes as they land.
   fail as the last sending did. The record's refusal fails a commit at once.
   `ClaimOptions` has a new `markCommitAgainMs`, how long a commit waits to send
   its batch again after any failure but a timeout, which is followed at once. A `mark:commit-ok` that cannot be read is no longer a
-  yes: the batch is sent again, once. A commit that still waits when its job is
-  settled, let go of, or failed by `Claims.stop` ends at once as `bus.closed`.
-  `DurabilityEvidence` is gone, and the `durability` of `JobFailCommand`,
-  `MarkJobCompleteCommand`, `YieldJobCompleteCommand`, `JobFailedPayload` and
-  `JobCompletedPayload` with it. `JOB_COMMIT_CHANNELS` names the replies of
+  yes: the batch is sent again, once. A commit that still waits when its job's
+  attempt is ended, or `Claims.stop` is called, ends at once as `bus.closed`.
+  `DurabilityEvidence` is gone, and the `durability` of a completion and of a
+  failure with it. `JOB_COMMIT_CHANNELS` names the replies of
   `mark:commit` alone: a worker that asks for an annotation names the replies of
   `browse:annotation-requested` itself.
 - **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
@@ -336,12 +398,12 @@ the coming release's, and gathers its changes as they land.
   issuer does, in the `name` claim of its token, by which readers name it, as
   they name a person. Nobody may emit `principal:profile`, `session:joined` or
   `session:left`: the gateway refuses an emit of one. A worker's account needs
-  the role `xynolog-worker` alone.
+  no role.
 - **Breaking:** the interfaces `FrameNamespace`, `MarkNamespace` and
   `BindNamespace` take the `instrument` in the calls named above and in their
   futures: a class that implements one must take it too. Java, which sees no
   default, passes one or `null` to each of those futures, and to a held job's
-  `startFuture`, `commitFuture`, `completeFuture` and `failFuture`.
+  `commitFuture`, `completeFuture`, `failFuture` and `releaseFuture`.
 - **Breaking:** the constructor, `copy` and `componentN` of a type that gains
   an `instrument` take it where Protocol lists it, which in most is before
   members the type had: in a `StoredEventResponse` before `resourceId`, in a
@@ -447,18 +509,13 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance driver takes `media-url`, a `resource` and a `checksum`,
   in place of `media-token`, for Protocol's `sdk/wire/media-url`.
   `ConformanceStepBackendBackend` gains `AddressOpened` (protocol#314).
-- `mark.delegate` and `yield.delegate` are told how their job goes, and ask for
-  its status on no timer (protocol#309). They read `job:announce` beside the
-  frames a worker sends, so a job's end is learned though the frame that said it
-  was lost. They ask for the status only where they may have missed something:
-  the stream opened again after a drop, a frame was refused, or the queue let go
-  of the job. An ask that failed and may yet be answered is made again after
-  `jobAskAgainMs`.
-- **Breaking:** the stall deadline of `yield.delegate` runs only while the job
-  does (protocol#309). A generation that waits for a worker, the first time or
-  to be tried again, is not given up on however long it waits, where one that
-  waited past its deadline was cancelled. So a `JobError` always has the `jobId`
-  of its job, where a stalled one's could be null, and its constructor takes one.
+- `mark.delegate` and `yield.delegate` are told how their job goes, by
+  `job:announce`, and ask for its status on no timer (protocol#309). They ask
+  only where they may have missed something: the stream opened again after a drop,
+  an announcement was refused, or the queue let go of the job. An ask that failed
+  and may yet be answered is made again after `jobAskAgainMs`.
+- **Breaking:** a `JobError` always has the `jobId` of its job, where a stalled
+  one's could be null, and its constructor takes one (protocol#309).
 - **Breaking:** the `jobStatusPollMs` of `ClientTiming` is `jobAskAgainMs`, and
   how long `JobsStateUnit` waits to list again after a failure that may pass, as
   before (protocol#309). The constructor, `copy` and `componentN` of
@@ -477,15 +534,14 @@ the coming release's, and gathers its changes as they land.
   request that fails.
 - **Breaking:** a `yield` job yields a resource or an anchored text
   (protocol#308). A `HeldYieldJob`'s `description` and the `params` of a
-  `YieldJobCreateCommand` are each a `YieldJobParams`, which is a
+  `YieldJobDescription` are each a `YieldJobParams`, which is a
   `GenerationJobParams` or an `AnchoredTextJobParams`, and a `yield` job's result
-  may be an `AnchoredTextJobDone`. A `job:start` of a `yield` job says what it
-  yields.
+  may be an `AnchoredTextJobDone`.
 - **Breaking:** a `YieldJobFilter` has `params`, which say what the jobs it
   admits yield and, of a text, from which media type (protocol#308).
-- **Breaking:** the `engine` of a `WorkerEngineHealth`, and of `Claims.health`,
-  may be null: a worker's engine that reads files for their text has no model. A
-  `WorkerEngineConfig` is one of the two (protocol#308).
+- **Breaking:** the `engine` of a `WorkerEngineHealth` may be null: a worker's
+  engine that reads files for their text has no model. A `WorkerEngineConfig` is
+  one of the two (protocol#308).
 - **Breaking:** an `ExtractionMethod` may be `Transcribed`, a text somebody wrote
   out, and is no longer `TextPassthrough` (protocol#307). The anchored text's own
   type, `application/vnd.xynolog.anchored-text+json`, is a `SupportedMediaType`.
@@ -496,6 +552,20 @@ the coming release's, and gathers its changes as they land.
   `JobPollOptions` and the `jobSilenceMs` of `ClientTiming` (protocol#309).
   `mark.delegate` and `yield.delegate` give a job's end when it comes, and
   `JobsStateUnit` each change of every job.
+- **Breaking:** what a worker said of a job for whoever followed it to put
+  together (protocol#328): `client.job.queued`, `progress`, `complete` and
+  `fail`, the streams of them, with `JobEvent`, its `kind`, a `JobEventKind`,
+  `JobCompleteCommand` and `JobFailCommand`; `JobErrorCode.Stalled`; the stall deadline of a generation, with
+  `Timings.GENERATION_STALL_FLOOR_MS`, `Timings.GENERATION_STALL_PER_TOKEN_MS` and
+  `Timings.GENERATION_STALL_ASSUMED_TOKENS_COUNT`; and
+  `Timings.DELEGATE_SILENCE_MS`. `client.job.announce()` gives each job as it
+  stands.
+- **Breaking:** `Claims.health` (protocol#328): `Claims.vitals()` is what a worker
+  can say of itself, and its `Worker` states its engine and what it accepts.
+- **Breaking:** `xynolog.jobs.willRetryAfter` (protocol#328), for the dispatcher
+  alone decides whether a job is tried again.
+- **Breaking:** the realm's role `xynolog-worker` (protocol#328): the queue asks
+  who a worker is, and for no role.
 - **Breaking:** package `xynolog.discovery`, and `xynolog.http.httpDiscovery`
   (protocol#317). They read the document a launcher wrote of the knowledge
   bases it manages, for Xynolog's web app, and both are gone. The document's
