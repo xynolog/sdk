@@ -13,10 +13,11 @@
 //! most one, and is refused as a knowledge base refuses it, but for what only
 //! the record knows, a job's holder and the bytes the display had before.
 //! Nobody names its place, so nothing says where it is stored. What a
-//! resource's description names is a test's to answer, from `representations`. A message put to a turn twice is one resource, and so is a text a
-//! model is given, whoever gives it. What an upload says of a conversation the
-//! double keeps nowhere but in its calls: a conversation and a run are read as
-//! a test seeded them.
+//! resource's description names is a test's to answer, from
+//! `representations`. A message put to a turn twice is one resource, and so is
+//! a text a model is given, whoever gives it. What an upload says of a
+//! conversation the double keeps nowhere but in its calls: a conversation and
+//! a run are read as a test seeded them.
 
 use crate::anchored_text::unpack_anchored_text;
 use crate::errors::TransportError;
