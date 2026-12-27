@@ -194,14 +194,15 @@ public class Claims internal constructor(
 
     /**
      * This worker's health as `engine`'s, which its host reports among its
-     * knowledge base's engines: its vitals, and the jobs these claims take.
+     * knowledge base's engines: its vitals, and the jobs these claims take. A
+     * worker that reads files for their text has no engine, and gives null.
      * Made by the wire, so every member of the vitals is the health's with no
      * list of them here.
      */
-    public fun health(engine: Engine): WorkerEngineHealth {
+    public fun health(engine: Engine?): WorkerEngineHealth {
         val now = wireJson.encodeToJsonElement(WorkerVitals.serializer(), vitals()).jsonObject
-        val claiming = mapOf("engine" to wireJson.encodeToJsonElement(Engine.serializer(), engine), "jobs" to JsonArray(filters))
-        return wireJson.decodeFromJsonElement(WorkerEngineHealth.serializer(), JsonObject(now + claiming))
+        val run = engine?.let { mapOf("engine" to wireJson.encodeToJsonElement(Engine.serializer(), it)) }.orEmpty()
+        return wireJson.decodeFromJsonElement(WorkerEngineHealth.serializer(), JsonObject(now + run + ("jobs" to JsonArray(filters))))
     }
 
     /**

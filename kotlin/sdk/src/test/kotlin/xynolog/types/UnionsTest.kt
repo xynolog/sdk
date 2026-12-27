@@ -46,7 +46,7 @@ class UnionsTest {
         val lacking = assertThrows(SerializationException::class.java) { answer("""{"kind":"declined"}""") }
         assertTrue(lacking.message.orEmpty().contains("declined"), lacking.message)
         val unnamed = assertThrows(SerializationException::class.java) { answer("""{"kind":"later"}""") }
-        assertTrue(unnamed.message.orEmpty().contains("`extracted`, `declined`, `not-yet`, `no-map`, `unknown`"), unnamed.message)
+        assertTrue(unnamed.message.orEmpty().contains("`extracted`, `declined`, `not-yet`, `no-map`"), unnamed.message)
     }
 
     @Test

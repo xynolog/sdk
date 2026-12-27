@@ -56,6 +56,7 @@ class MediaTypesTest {
     fun eachWordForWhereATypesTextComesFromIsSomeRows() {
         // Each word is some row's, so the rows tell each from the others.
         assertEquals(TextSource.entries.toSet(), MEDIA_TYPES.map { it.textSource }.toSet())
+        assertEquals(AnchoringModel.entries.toSet(), MEDIA_TYPES.map { it.anchoring }.toSet())
     }
 
     @Test

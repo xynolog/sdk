@@ -49,7 +49,6 @@ import xynolog.transport.Upload
 import xynolog.transport.Variable
 import xynolog.transport.Watched
 import xynolog.types.AddRepresentationResponse
-import xynolog.types.AnchoredTextAnswer
 import xynolog.types.CacheState
 import xynolog.types.ConnectionState
 import xynolog.types.Conversation
@@ -57,6 +56,7 @@ import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -308,9 +308,7 @@ internal class KbContent(private val answered: Boolean = true) : ContentTranspor
 
     override fun getAnnotationsFuture(resourceId: ResourceId): CompletableFuture<GetAnnotationsResponse> = unasked()
 
-    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = unasked()
-
-    override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = unasked()
+    override fun putAnchoredText(resourceId: ResourceId, request: PutAnchoredTextRequest): Upload<AddRepresentationResponse> = unasked()
 
     override fun putMessage(conversationId: ConversationId, turnId: TurnId, request: PutMessageRequest): Upload<CreateResourceResponse> = unasked()
 

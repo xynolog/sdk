@@ -32,13 +32,13 @@ import xynolog.identifiers.RunId;
 import xynolog.identifiers.TurnId;
 import xynolog.testing.ContentCall;
 import xynolog.testing.FaultyTransport;
-import xynolog.testing.GetAnchoredText;
 import xynolog.testing.GetBinary;
 import xynolog.testing.GetBinaryStream;
 import xynolog.testing.GetConversation;
 import xynolog.testing.GetConversationRun;
 import xynolog.testing.GetResourceGraph;
 import xynolog.testing.InMemoryContent;
+import xynolog.testing.PutAnchoredText;
 import xynolog.testing.PutGivenText;
 import xynolog.testing.PutMessage;
 import xynolog.testing.PutRepresentation;
@@ -62,6 +62,8 @@ import xynolog.types.CancelledJobConclusion;
 import xynolog.types.CreateAnnotationRequest;
 import xynolog.types.CreateResourceResponse;
 import xynolog.types.Delivered;
+import xynolog.types.ExtractionDeclined;
+import xynolog.types.ExtractionDeclinedReason;
 import xynolog.types.GatherResourceOptions;
 import xynolog.types.GatheredContext;
 import xynolog.types.GivenTextKind;
@@ -77,6 +79,7 @@ import xynolog.types.MarkJobQueuedEvent;
 import xynolog.types.MarkSubmitEvent;
 import xynolog.types.MatchSearchRequest;
 import xynolog.types.Motivation;
+import xynolog.types.PutAnchoredTextRequest;
 import xynolog.types.PutGivenTextRequest;
 import xynolog.types.PutMessageRequest;
 import xynolog.types.PutRepresentationRequest;
@@ -261,7 +264,6 @@ final class NamespacesTest {
     @Test
     void browseReadsAResourceThroughTheContent() throws Exception {
         assertEquals(RESOURCE, assertInstanceOf(GetResourceGraph.class, read(client.getBrowse().resourceGraphFuture(RESOURCE))).getResourceId());
-        assertEquals(RESOURCE, assertInstanceOf(GetAnchoredText.class, read(client.getBrowse().resourceAnchoredTextFuture(RESOURCE))).getResourceId());
         assertEquals(RESOURCE, assertInstanceOf(GetBinary.class, read(client.getBrowse().resourceRepresentationFuture(RESOURCE, null))).getResourceId());
         assertEquals("9f86d081", assertInstanceOf(GetBinary.class, read(client.getBrowse().resourceRepresentationFuture(RESOURCE, "9f86d081"))).getChecksum());
         assertEquals(RESOURCE, assertInstanceOf(GetBinaryStream.class, read(client.getBrowse().resourceRepresentationStreamFuture(RESOURCE, null))).getResourceId());
@@ -355,6 +357,27 @@ final class NamespacesTest {
             assertEquals(drawing, put.getRequest());
             assertEquals(RepresentationRel.Source, upload.awaitFuture().get(10, SECONDS).getRepresentation().getRel());
         }
+    }
+
+    @Test
+    void yieldAddsAnAnchoredTextThatBrowseReads() throws Exception {
+        content.seed(RESOURCE, new ResourceRepresentation(new Binary("a PDF".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "application/pdf"));
+        String display = content.representations(RESOURCE).get(0).getChecksum();
+        PutAnchoredTextRequest text = PutAnchoredTextRequest.builder(
+                ByteSources.byteSourceOf("{\"declined\":\"encrypted\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8)), display).language("en").jobId(JOB).build();
+        try (Upload<AddRepresentationResponse> upload = client.getYield().anchoredText(RESOURCE, text)) {
+            PutAnchoredText put = assertInstanceOf(PutAnchoredText.class, read(upload.awaitFuture()));
+            assertEquals(RESOURCE, put.getResourceId());
+            assertEquals(text, put.getRequest());
+            assertEquals(RepresentationRel.AnchoredText, upload.awaitFuture().get(10, SECONDS).getRepresentation().getRel());
+        }
+        String added = content.representations(RESOURCE).get(1).getChecksum();
+        transport.queueReply("browse:resource-requested", List.of(json("{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"res-1\",\"name\":\"A paper\","
+                + "\"representations\":[{\"mediaType\":\"application/pdf\",\"rel\":\"display\",\"checksum\":\"" + display + "\"},"
+                + "{\"mediaType\":\"application/vnd.xynolog.anchored-text+json\",\"rel\":\"anchored-text\",\"checksum\":\"" + added + "\",\"contentChecksum\":\"" + display + "\"}]},"
+                + "\"lastSequence\":2}")));
+        ExtractionDeclined declined = assertInstanceOf(ExtractionDeclined.class, client.getBrowse().resourceAnchoredTextFuture(RESOURCE).get(10, SECONDS));
+        assertEquals(ExtractionDeclinedReason.Encrypted, declined.getDeclined());
     }
 
     @Test
