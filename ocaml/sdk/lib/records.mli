@@ -635,6 +635,17 @@ module Job_event : sig
   val to_json : ('c -> Yojson.Safe.t) -> 'c t -> Yojson.Safe.t
 end
 
+module Put_anchored_text_request : sig
+  type t = {
+    file : Byte_source.t;
+    instrument : [ `Instrument ] Models.t list option;
+    job_id : Identifiers.Job_id.t option;
+    content_checksum : string;
+    replaces : string option;
+    language : string option;
+  }
+end
+
 module Put_given_text_request : sig
   type t = { made_as : Enums.Given_text_kind.t; file : Byte_source.t }
 end
@@ -986,7 +997,7 @@ end
 
 module Anchored_text_absent : sig
   module Kind : sig
-    type t = Not_yet | No_map | Unknown
+    type t = Not_yet | No_map
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -1165,6 +1176,16 @@ module Extraction_declined : sig
 
   val to_model :
     t -> ([ `ExtractionDeclined ] Models.t, Models.decode_error) result
+end
+
+module Page_anchored_text_declined : sig
+  type t = { declined : Enums.Extraction_declined_reason.t }
+
+  val of_model : [ `PageAnchoredTextDeclined ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `PageAnchoredTextDeclined ] Models.t, Models.decode_error) result
 end
 
 module File_entry : sig
@@ -1415,7 +1436,11 @@ module Job_declined : sig
     val of_string : string -> t option
   end
 
-  type t = { declined : bool; reason : Reason.t }
+  type t = {
+    declined : bool;
+    reason : Reason.t;
+    content_checksum : string option;
+  }
 
   val of_model : [ `JobDeclined ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -1445,6 +1470,7 @@ module Job_cancelled_payload : sig
     job_id : string;
     job_type : Enums.Job_type.t;
     requester : string;
+    rule : Enums.Job_rule.t option;
     cancelled_by : string option;
   }
 
@@ -1661,6 +1687,7 @@ module Cancelled_job_conclusion : sig
     resource_id : string;
     outcome : Outcome.t;
     requester : string;
+    rule : Enums.Job_rule.t option;
     cancelled_by : string option;
   }
 
@@ -1719,9 +1746,11 @@ module Job_assign_command : sig
     field_user_id : string option;
     job_id : string;
     job_type : Enums.Job_type.t;
+    yields : Enums.Job_yield.t option;
     resource_id : string;
     holder : string;
     requester : string;
+    rule : Enums.Job_rule.t option;
   }
 
   val of_model : [ `JobAssignCommand ] Models.t -> t
@@ -1735,6 +1764,7 @@ module Job_started_payload : sig
   type t = {
     job_id : string;
     job_type : Enums.Job_type.t;
+    yields : Enums.Job_yield.t option;
     annotation_id : string option;
     total_steps : int option;
   }
@@ -1750,9 +1780,11 @@ module Job_assigned_payload : sig
   type t = {
     job_id : string;
     job_type : Enums.Job_type.t;
+    yields : Enums.Job_yield.t option;
     resource_id : string;
     holder : string;
     requester : string;
+    rule : Enums.Job_rule.t option;
   }
 
   val of_model : [ `JobAssignedPayload ] Models.t -> t
@@ -1959,6 +1991,38 @@ module Representation_fields : sig
     t -> ([ `RepresentationFields ] Models.t, Models.decode_error) result
 end
 
+module Anchored_text_fields : sig
+  module Format : sig
+    type t = Application_vnd_xynolog_anchored_text_plusjson
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  module Rel : sig
+    type t = Anchored_text
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    format : Format.t;
+    rel : Rel.t;
+    content_checksum : string;
+    replaces : string option;
+    job_id : string option;
+    language : string option;
+    instrument : string option;
+  }
+
+  val of_model : [ `AnchoredTextFields ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `AnchoredTextFields ] Models.t, Models.decode_error) result
+end
+
 module Representation_upload : sig
   type t = {
     format : string;
@@ -1974,6 +2038,39 @@ module Representation_upload : sig
 
   val to_model :
     t -> ([ `RepresentationUpload ] Models.t, Models.decode_error) result
+end
+
+module Anchored_text_upload : sig
+  module Format : sig
+    type t = Application_vnd_xynolog_anchored_text_plusjson
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  module Rel : sig
+    type t = Anchored_text
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    format : Format.t;
+    rel : Rel.t;
+    content_checksum : string;
+    replaces : string option;
+    job_id : string option;
+    language : string option;
+    instrument : string option;
+    file : Binary.t;
+  }
+
+  val of_model : [ `AnchoredTextUpload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `AnchoredTextUpload ] Models.t, Models.decode_error) result
 end
 
 module Representation_removed_payload : sig
@@ -2194,16 +2291,6 @@ module User_response : sig
   val of_model : [ `UserResponse ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `UserResponse ] Models.t, Models.decode_error) result
-end
-
-module Smelt_rebuild_anchors_command : sig
-  type t = { resource_id : string option; field_user_id : string option }
-
-  val of_model : [ `SmeltRebuildAnchorsCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `SmeltRebuildAnchorsCommand ] Models.t, Models.decode_error) result
 end
 
 module Weave_rebuild_command : sig
@@ -2483,7 +2570,15 @@ module Tagging_job_params : sig
 end
 
 module Generation_job_request : sig
+  module Yields : sig
+    type t = Resource
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
   type t = {
+    yields : Yields.t;
     title : string;
     storage_uri : string;
     prompt : string option;
@@ -2505,19 +2600,42 @@ module Generation_job_request : sig
     t -> ([ `GenerationJobRequest ] Models.t, Models.decode_error) result
 end
 
-module Yield_job_filter : sig
-  module Job_type : sig
-    type t = Yield
+module Anchored_text_job_params : sig
+  module Yields : sig
+    type t = Anchored_text
 
     val to_string : t -> string
     val of_string : string -> t option
   end
 
-  type t = { job_type : Job_type.t }
+  type t = {
+    yields : Yields.t;
+    media_type : Enums.Derived_text_media_type.t;
+    replaces : string option;
+  }
 
-  val of_model : [ `YieldJobFilter ] Models.t -> t
+  val of_model : [ `AnchoredTextJobParams ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `YieldJobFilter ] Models.t, Models.decode_error) result
+
+  val to_model :
+    t -> ([ `AnchoredTextJobParams ] Models.t, Models.decode_error) result
+end
+
+module Anchored_text_job_done : sig
+  module Anchored_text : sig
+    type t = Added | Other_media_type | Already_there | Content_unrecorded
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = { anchored_text : Anchored_text.t; content_checksum : string option }
+
+  val of_model : [ `AnchoredTextJobDone ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `AnchoredTextJobDone ] Models.t, Models.decode_error) result
 end
 
 module Service_identity : sig
@@ -2824,40 +2942,6 @@ module Tool_returned_payload : sig
     t -> ([ `ToolReturnedPayload ] Models.t, Models.decode_error) result
 end
 
-module Anchored_text_declined_entry : sig
-  type t = {
-    v : int;
-    stamp : string;
-    declined : Enums.Extraction_declined_reason.t;
-  }
-
-  val of_model : [ `AnchoredTextDeclinedEntry ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `AnchoredTextDeclinedEntry ] Models.t, Models.decode_error) result
-end
-
-module Anchored_text_entries : sig
-  type t = { checksums : string list }
-
-  val of_model : [ `AnchoredTextEntries ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `AnchoredTextEntries ] Models.t, Models.decode_error) result
-end
-
-module Anchored_text_stamp : sig
-  type t = { stamp : string }
-
-  val of_model : [ `AnchoredTextStamp ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `AnchoredTextStamp ] Models.t, Models.decode_error) result
-end
-
 module Archivist_health : sig
   module Status : sig
     type t = Ok
@@ -2952,7 +3036,11 @@ module Conformance_failure : sig
 end
 
 module Conformance_http_fetch : sig
-  type t = { fetch : string; params : Yojson.Raw.t Types.presence }
+  type t = {
+    fetch : string;
+    params : Yojson.Raw.t Types.presence;
+    status : int option;
+  }
 
   val of_model : [ `ConformanceHttpFetch ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -3640,7 +3728,6 @@ module Smelter_reconcile_summary : sig
     resources_unavailable : int;
     resources_failed : int;
     resources_restamped : int;
-    resources_reanchored : int;
     resource_vectors_deleted : int;
     annotations_embedded : int;
     annotations_restamped : int;
@@ -3729,6 +3816,16 @@ module Worker_active_job : sig
     t -> ([ `WorkerActiveJob ] Models.t, Models.decode_error) result
 end
 
+module Worker_reader_engine_config : sig
+  type t = { reads : Enums.Derived_text_media_type.t list }
+
+  val of_model : [ `WorkerReaderEngineConfig ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `WorkerReaderEngineConfig ] Models.t, Models.decode_error) result
+end
+
 module One_or_more_strings : sig
   type t = Text of string | List of string list
 
@@ -3755,6 +3852,15 @@ end
 
 module Mark_job_filter_params : sig
   type t = { motivation : Enums.Motivation.t }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Yield_job_filter_params : sig
+  type t = {
+    yields : Enums.Job_yield.t;
+    media_type : Enums.Derived_text_media_type.t option;
+  }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -3804,6 +3910,12 @@ end
 
 module Contextual_summary_response_context : sig
   type t = { before : string option; selected : string; after : string option }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Page_anchored_text_extracted_lines_item : sig
+  type t = { p : int; y : float; h : float; words : float list list }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -3913,12 +4025,6 @@ end
 
 module Yield_create_command_generated_from : sig
   type t = { resource_id : string option; annotation_id : string option }
-
-  val to_json : t -> Yojson.Raw.t
-end
-
-module Anchored_text_extracted_entry_lines_item : sig
-  type t = { p : int; y : float; h : float; words : float list list }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -4939,6 +5045,23 @@ module Extracted_text : sig
   val to_model : t -> ([ `ExtractedText ] Models.t, Models.decode_error) result
 end
 
+module Page_anchored_text_extracted : sig
+  type t = {
+    text : string;
+    lines : Page_anchored_text_extracted_lines_item.t list;
+    method_ : Enums.Extraction_method.t;
+    pdf_class : Enums.Pdf_class.t option;
+    ocr_confidence : Ocr_confidence.t option;
+    unread_pages : int list option;
+  }
+
+  val of_model : [ `PageAnchoredTextExtracted ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `PageAnchoredTextExtracted ] Models.t, Models.decode_error) result
+end
+
 module Frame_add_ok : sig
   type t = { response : Frame_add_ok_response.t }
 
@@ -5159,6 +5282,7 @@ module Job_metadata : sig
     id : string;
     type_ : Enums.Job_type.t;
     user_id : string;
+    rule : Enums.Job_rule.t option;
     created : string;
     revision : int;
     retry_count : int;
@@ -5170,29 +5294,6 @@ module Job_metadata : sig
   val of_model : [ `JobMetadata ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `JobMetadata ] Models.t, Models.decode_error) result
-end
-
-module Yield_job_queued_event : sig
-  module Job_type : sig
-    type t = Yield
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    job_id : string;
-    job_type : Job_type.t;
-    resource_id : string;
-    user_id : string;
-    params : Generation_job_request.t;
-  }
-
-  val of_model : [ `YieldJobQueuedEvent ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `YieldJobQueuedEvent ] Models.t, Models.decode_error) result
 end
 
 module Mark_job_filter : sig
@@ -5208,6 +5309,21 @@ module Mark_job_filter : sig
   val of_model : [ `MarkJobFilter ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `MarkJobFilter ] Models.t, Models.decode_error) result
+end
+
+module Yield_job_filter : sig
+  module Job_type : sig
+    type t = Yield
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = { job_type : Job_type.t; params : Yield_job_filter_params.t }
+
+  val of_model : [ `YieldJobFilter ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `YieldJobFilter ] Models.t, Models.decode_error) result
 end
 
 module Profiles_projection : sig
@@ -5266,25 +5382,6 @@ module Turn_added_payload : sig
 
   val to_model :
     t -> ([ `TurnAddedPayload ] Models.t, Models.decode_error) result
-end
-
-module Anchored_text_extracted_entry : sig
-  type t = {
-    v : int;
-    stamp : string;
-    text : string;
-    lines : Anchored_text_extracted_entry_lines_item.t list;
-    method_ : Enums.Extraction_method.t;
-    pdf_class : Enums.Pdf_class.t option;
-    ocr_confidence : Ocr_confidence.t option;
-    unread_pages : int list option;
-  }
-
-  val of_model : [ `AnchoredTextExtractedEntry ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `AnchoredTextExtractedEntry ] Models.t, Models.decode_error) result
 end
 
 module Archivist_streams_response : sig
@@ -5883,6 +5980,14 @@ module Resources : sig
   val to_model : t -> ([ `Resources ] Models.t, Models.decode_error) result
 end
 
+module Agent : sig
+  type t = AgentPerson of Agent_person.t | AgentSoftware of Agent_software.t
+
+  val of_model : [ `Agent ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `Agent ] Models.t, Models.decode_error) result
+end
+
 module Selector : sig
   type t =
     | TextPositionSelector of Text_position_selector.t
@@ -5893,14 +5998,6 @@ module Selector : sig
   val of_model : [ `Selector ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `Selector ] Models.t, Models.decode_error) result
-end
-
-module Agent : sig
-  type t = AgentPerson of Agent_person.t | AgentSoftware of Agent_software.t
-
-  val of_model : [ `Agent ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `Agent ] Models.t, Models.decode_error) result
 end
 
 module Browse_profiles_result_response : sig
@@ -5989,19 +6086,12 @@ module Job_result : sig
   type t =
     | MarkJobDone of Mark_job_done.t
     | YieldJobDone of Yield_job_done.t
+    | AnchoredTextJobDone of Anchored_text_job_done.t
     | JobDeclined of Job_declined.t
 
   val of_model : [ `JobResult ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `JobResult ] Models.t, Models.decode_error) result
-end
-
-module Kb_endpoint : sig
-  type t = HttpEndpoint of Http_endpoint.t | LocalEndpoint of Local_endpoint.t
-
-  val of_model : [ `KbEndpoint ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `KbEndpoint ] Models.t, Models.decode_error) result
 end
 
 module Mark_job_params : sig
@@ -6017,6 +6107,26 @@ module Mark_job_params : sig
   val to_model : t -> ([ `MarkJobParams ] Models.t, Models.decode_error) result
 end
 
+module Kb_endpoint : sig
+  type t = HttpEndpoint of Http_endpoint.t | LocalEndpoint of Local_endpoint.t
+
+  val of_model : [ `KbEndpoint ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `KbEndpoint ] Models.t, Models.decode_error) result
+end
+
+module Yield_job_request : sig
+  type t =
+    | GenerationJobRequest of Generation_job_request.t
+    | AnchoredTextJobParams of Anchored_text_job_params.t
+
+  val of_model : [ `YieldJobRequest ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `YieldJobRequest ] Models.t, Models.decode_error) result
+end
+
 module Mark_job_result : sig
   type t = MarkJobDone of Mark_job_done.t | JobDeclined of Job_declined.t
 
@@ -6026,7 +6136,10 @@ module Mark_job_result : sig
 end
 
 module Yield_job_result : sig
-  type t = YieldJobDone of Yield_job_done.t | JobDeclined of Job_declined.t
+  type t =
+    | YieldJobDone of Yield_job_done.t
+    | AnchoredTextJobDone of Anchored_text_job_done.t
+    | JobDeclined of Job_declined.t
 
   val of_model : [ `YieldJobResult ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -6041,6 +6154,12 @@ module Archivist_engines_jobs_mark : sig
     linking : Engine.t option;
     tagging : Engine.t option;
   }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Archivist_engines_jobs_yield : sig
+  type t = { resource : Engine.t option }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -6621,6 +6740,7 @@ module Job_start_command : sig
     resource_id : string;
     job_id : string;
     job_type : Enums.Job_type.t;
+    yields : Enums.Job_yield.t option;
     annotation_id : string option;
     attempt : int option;
   }
@@ -6762,6 +6882,8 @@ module Representation : sig
     conforms_to : One_or_more_uris.t option;
     tags : string list option;
     rel : Rel.t option;
+    content_checksum : string option;
+    generator : Agent.t option;
     instrument : Instrument.t list option;
     extra : (string * Yojson.Raw.t) list;
   }
@@ -6942,6 +7064,29 @@ module Mark_job_queued_event : sig
 
   val to_model :
     t -> ([ `MarkJobQueuedEvent ] Models.t, Models.decode_error) result
+end
+
+module Yield_job_queued_event : sig
+  module Job_type : sig
+    type t = Yield
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    job_id : string;
+    job_type : Job_type.t;
+    resource_id : string;
+    user_id : string;
+    params : Yield_job_request.t;
+  }
+
+  val of_model : [ `YieldJobQueuedEvent ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `YieldJobQueuedEvent ] Models.t, Models.decode_error) result
 end
 
 module Mark_job_complete_command : sig
@@ -7322,7 +7467,6 @@ module Smelter_config : sig
     embedding : Embedding_config.t;
     vectors : Vectors_config.t;
     chunking : Smelter_chunking.t;
-    pdfs_at_once : int;
     cursors_path : Cursors_path.t;
     port : int;
     log_level : Enums.Log_level.t;
@@ -7421,22 +7565,10 @@ end
 module Archivist_engines_jobs : sig
   type t = {
     mark : Archivist_engines_jobs_mark.t option;
-    yield : Engine.t option;
+    yield : Archivist_engines_jobs_yield.t option;
   }
 
   val to_json : t -> Yojson.Raw.t
-end
-
-module Anchored_text_entry : sig
-  type t =
-    | AnchoredTextExtractedEntry of Anchored_text_extracted_entry.t
-    | AnchoredTextDeclinedEntry of Anchored_text_declined_entry.t
-
-  val of_model : [ `AnchoredTextEntry ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `AnchoredTextEntry ] Models.t, Models.decode_error) result
 end
 
 module
@@ -7499,7 +7631,7 @@ module Conformance_step_backend : sig
       | Content
       | Description
       | Annotations
-      | Anchored_text
+      | Representation
       | Conversation
       | Conversation_run
       | Uploaded
@@ -7689,7 +7821,7 @@ module Knowledge_index_spec_librarian : sig
 end
 
 module Knowledge_index_spec_smelter : sig
-  type t = { image : Image.t; resources : Resources.t; pdfs_at_once : int }
+  type t = { image : Image.t; resources : Resources.t }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -7779,6 +7911,18 @@ module Extraction_outcome : sig
 
   val to_model :
     t -> ([ `ExtractionOutcome ] Models.t, Models.decode_error) result
+end
+
+module Page_anchored_text : sig
+  type t =
+    | PageAnchoredTextExtracted of Page_anchored_text_extracted.t
+    | PageAnchoredTextDeclined of Page_anchored_text_declined.t
+
+  val of_model : [ `PageAnchoredText ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `PageAnchoredText ] Models.t, Models.decode_error) result
 end
 
 module Bus_stream_message : sig
@@ -7949,7 +8093,7 @@ module Mark_requested_event : sig
 end
 
 module Representation_added_payload : sig
-  type t = { representation : Representation.t }
+  type t = { representation : Representation.t; job_id : string option }
 
   val of_model : [ `RepresentationAddedPayload ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -8170,16 +8314,6 @@ module Tool_call_made : sig
   val to_model : t -> ([ `ToolCallMade ] Models.t, Models.decode_error) result
 end
 
-module Anchored_text_write : sig
-  type t = { content_checksum : string; entry : Anchored_text_entry.t }
-
-  val of_model : [ `AnchoredTextWrite ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `AnchoredTextWrite ] Models.t, Models.decode_error) result
-end
-
 module Archivist_events_response : sig
   type t = { events : Stored_event_response.t list; last_sequence : int }
 
@@ -8324,24 +8458,9 @@ module Vector_store : sig
   val to_model : t -> ([ `VectorStore ] Models.t, Models.decode_error) result
 end
 
-module Worker_engine_config : sig
-  type t = {
-    engine : Engine.t;
-    jobs : Job_filter.t list;
-    base_url : string;
-    api_key_env : string option;
-  }
-
-  val of_model : [ `WorkerEngineConfig ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `WorkerEngineConfig ] Models.t, Models.decode_error) result
-end
-
 module Worker_engine_health : sig
   type t = {
-    engine : Engine.t;
+    engine : Engine.t option;
     jobs : Job_filter.t list;
     last_queued_event_at : string option;
     last_claim_at : string option;
@@ -8356,6 +8475,21 @@ module Worker_engine_health : sig
 
   val to_model :
     t -> ([ `WorkerEngineHealth ] Models.t, Models.decode_error) result
+end
+
+module Worker_model_engine_config : sig
+  type t = {
+    engine : Engine.t;
+    jobs : Job_filter.t list;
+    base_url : string;
+    api_key_env : string option;
+  }
+
+  val of_model : [ `WorkerModelEngineConfig ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `WorkerModelEngineConfig ] Models.t, Models.decode_error) result
 end
 
 module Resource_descriptor_representations : sig
@@ -8725,7 +8859,6 @@ module Archivist_config : sig
     identity : Service_identity.t;
     root : string;
     state_home : string;
-    anchored_text_dir : string;
     engines : Archivist_engines.t;
     port : int;
     skip_rebuild : bool;
@@ -8879,21 +9012,6 @@ module Worker_pool : sig
   val to_model : t -> ([ `WorkerPool ] Models.t, Models.decode_error) result
 end
 
-module Worker_knowledge_base_config : sig
-  type t = {
-    domain : string;
-    gateway_url : string;
-    identity : Worker_knowledge_base_config_identity.t;
-    engines : Worker_engine_config.t list;
-  }
-
-  val of_model : [ `WorkerKnowledgeBaseConfig ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `WorkerKnowledgeBaseConfig ] Models.t, Models.decode_error) result
-end
-
 module Worker_knowledge_base_health : sig
   module State : sig
     type t = Starting | Working | Refused
@@ -8967,6 +9085,18 @@ module Inference_spec : sig
   }
 
   val to_json : t -> Yojson.Raw.t
+end
+
+module Worker_engine_config : sig
+  type t =
+    | WorkerModelEngineConfig of Worker_model_engine_config.t
+    | WorkerReaderEngineConfig of Worker_reader_engine_config.t
+
+  val of_model : [ `WorkerEngineConfig ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `WorkerEngineConfig ] Models.t, Models.decode_error) result
 end
 
 module Conformance_driver_line_emission : sig
@@ -9189,20 +9319,6 @@ module Inference : sig
   val to_model : t -> ([ `Inference ] Models.t, Models.decode_error) result
 end
 
-module Worker_config : sig
-  type t = {
-    knowledge_bases : Worker_knowledge_base_config.t list;
-    model_catalogue : string;
-    port : int;
-    log_level : Enums.Log_level.t;
-    log_format : Enums.Log_format.t;
-  }
-
-  val of_model : [ `WorkerConfig ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `WorkerConfig ] Models.t, Models.decode_error) result
-end
-
 module Worker_health : sig
   module Status : sig
     type t = Ok
@@ -9219,6 +9335,21 @@ module Worker_health : sig
   val of_model : [ `WorkerHealth ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `WorkerHealth ] Models.t, Models.decode_error) result
+end
+
+module Worker_knowledge_base_config : sig
+  type t = {
+    domain : string;
+    gateway_url : string;
+    identity : Worker_knowledge_base_config_identity.t;
+    engines : Worker_engine_config.t list;
+  }
+
+  val of_model : [ `WorkerKnowledgeBaseConfig ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `WorkerKnowledgeBaseConfig ] Models.t, Models.decode_error) result
 end
 
 module Annotation_bodies : sig
@@ -9448,6 +9579,20 @@ module Job_record : sig
   val of_model : [ `JobRecord ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `JobRecord ] Models.t, Models.decode_error) result
+end
+
+module Worker_config : sig
+  type t = {
+    knowledge_bases : Worker_knowledge_base_config.t list;
+    model_catalogue : string;
+    port : int;
+    log_level : Enums.Log_level.t;
+    log_format : Enums.Log_format.t;
+  }
+
+  val of_model : [ `WorkerConfig ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `WorkerConfig ] Models.t, Models.decode_error) result
 end
 
 module Body_operation : sig
@@ -9818,7 +9963,15 @@ module Gather_resource_complete : sig
 end
 
 module Generation_job_params : sig
+  module Yields : sig
+    type t = Resource
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
   type t = {
+    yields : Yields.t;
     title : string;
     storage_uri : string;
     prompt : string option;
@@ -9857,6 +10010,16 @@ module Match_search_request : sig
     t -> ([ `MatchSearchRequest ] Models.t, Models.decode_error) result
 end
 
+module Yield_job_params : sig
+  type t =
+    | GenerationJobParams of Generation_job_params.t
+    | AnchoredTextJobParams of Anchored_text_job_params.t
+
+  val of_model : [ `YieldJobParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `YieldJobParams ] Models.t, Models.decode_error) result
+end
+
 module Yield_job_create_command : sig
   module Job_type : sig
     type t = Yield
@@ -9869,7 +10032,8 @@ module Yield_job_create_command : sig
     field_user_id : string option;
     field_roles : string list option;
     job_type : Job_type.t;
-    params : Generation_job_params.t;
+    resource_id : string option;
+    params : Yield_job_params.t;
   }
 
   val of_model : [ `YieldJobCreateCommand ] Models.t -> t
@@ -9882,7 +10046,7 @@ end
 module Conformance_held_job_description : sig
   type t =
     | MarkJobParams of Mark_job_params.t
-    | GenerationJobParams of Generation_job_params.t
+    | YieldJobParams of Yield_job_params.t
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -9917,6 +10081,21 @@ module Job_create_command : sig
 
   val to_model :
     t -> ([ `JobCreateCommand ] Models.t, Models.decode_error) result
+end
+
+module Job_ask_command : sig
+  type t = {
+    field_user_id : string option;
+    field_roles : string list option;
+    job_id : string;
+    requester : string;
+    rule : Enums.Job_rule.t;
+    job : Job_create_command.t;
+  }
+
+  val of_model : [ `JobAskCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `JobAskCommand ] Models.t, Models.decode_error) result
 end
 
 module Conformance_driver_line_claimed : sig

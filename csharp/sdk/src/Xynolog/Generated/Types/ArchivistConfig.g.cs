@@ -11,7 +11,6 @@ public sealed record ArchivistConfig
     [global::Xynolog.Serialization.Wire("identity")] public required global::Xynolog.Types.ServiceIdentity Identity { get; init; }
     [global::Xynolog.Serialization.Wire("root")] public required string Root { get; init; }
     [global::Xynolog.Serialization.Wire("stateHome")] public required string StateHome { get; init; }
-    [global::Xynolog.Serialization.Wire("anchoredTextDir")] public required string AnchoredTextDir { get; init; }
     [global::Xynolog.Serialization.Wire("engines")] public required global::Xynolog.Types.ArchivistEngines Engines { get; init; }
     [global::Xynolog.Serialization.Wire("port")] public required long Port { get; init; }
     [global::Xynolog.Serialization.Wire("skipRebuild")] public required bool SkipRebuild { get; init; }

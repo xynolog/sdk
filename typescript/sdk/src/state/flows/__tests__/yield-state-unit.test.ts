@@ -43,6 +43,7 @@ describe('createYieldStateUnit', () => {
 
     stateUnit.generate(
       {
+        yields: 'resource',
         title: 'Test',
         storageUri: 'store://t',
         outputMediaType: 'application/pdf',
@@ -71,6 +72,7 @@ describe('createYieldStateUnit', () => {
     const stateUnit = createYieldStateUnit(tc.client, 'en');
 
     stateUnit.generate({
+      yields: 'resource',
       title: 'Test',
       storageUri: 'store://t',
       context: CTX_RES,
@@ -106,8 +108,8 @@ describe('YieldStateUnit — StateUnit axioms', () => {
         u.jobId$,
       ],
       invocations: (u) => [
-        () => u.generate({ ...opts, context: CTX_ANN }),
-        () => u.generate({ ...opts, context: CTX_RES }),
+        () => u.generate({ yields: 'resource', ...opts, context: CTX_ANN }),
+        () => u.generate({ yields: 'resource', ...opts, context: CTX_RES }),
       ],
       numRuns: 15,
     });

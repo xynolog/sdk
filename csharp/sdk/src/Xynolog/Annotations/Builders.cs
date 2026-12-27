@@ -77,8 +77,7 @@ public static partial class AnnotationTools
             Spanned.Text(var value) => value,
         };
         var text = new ScalarText(source);
-        if (anchored is not null && anchored.Items.Any(item => !ValidSpan(item.Start, item.End, text.Length)))
-            throw Refused(SpanRefusal.ItemOutOfRange);
+        if (anchored is not null) RefuseStrays(anchored, text);
 
         var span = input.Span;
         if (!ValidSpan(span.Start, span.End, text.Length)) throw Refused(SpanRefusal.SpanOutOfRange);

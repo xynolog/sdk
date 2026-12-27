@@ -120,7 +120,7 @@ let learned (job : Records.Job_complete.t) =
         | Records.Job_result.MarkJobDone done_ ->
             Some (Records.Mark_job_result.MarkJobDone done_)
         | JobDeclined declined -> Some (JobDeclined declined)
-        | YieldJobDone _ -> None)
+        | YieldJobDone _ | AnchoredTextJobDone _ -> None)
       |> Option.map (fun result ->
           Records.Job_complete_command.MarkJobCompleteCommand
             {
@@ -136,6 +136,7 @@ let learned (job : Records.Job_complete.t) =
       held (function
         | Records.Job_result.YieldJobDone done_ ->
             Some (Records.Yield_job_result.YieldJobDone done_)
+        | AnchoredTextJobDone done_ -> Some (AnchoredTextJobDone done_)
         | JobDeclined declined -> Some (JobDeclined declined)
         | MarkJobDone _ -> None)
       |> Option.map (fun result ->

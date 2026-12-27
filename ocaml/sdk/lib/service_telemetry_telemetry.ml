@@ -441,12 +441,10 @@ let table : t =
        [
          ((Dispatcher : services_item), [ "bus" ]);
          ((Archivist : services_item), [ "bus" ]);
-         ( (Worker : services_item),
-           [ "bus"; "content.put"; "content.get"; "content.get_anchored_text" ]
-         );
+         ((Worker : services_item), [ "bus"; "content.put"; "content.get" ]);
          ((Weaver : services_item), [ "bus" ]);
          ((Smelter : services_item), [ "bus" ]);
-         ((Librarian : services_item), [ "bus"; "content.get_anchored_text" ]);
+         ((Librarian : services_item), [ "bus"; "content.get" ]);
        ];
      resource =
        [
@@ -622,23 +620,6 @@ let table : t =
           }
            : spans_item);
          ({
-            name = "archivist.resources.anchored_text";
-            services = [ (Gateway : services_item) ];
-            kind = (Client : kind);
-            when_ = (Traffic : when_);
-            meaning = "A resource's anchored text asked of the Archivist.";
-            attributes =
-              [
-                ({
-                   key = "peer.service";
-                   only = None;
-                   values = Some [ (String "archivist" : values_item) ];
-                 }
-                  : attributes_item);
-              ];
-          }
-           : spans_item);
-         ({
             name = "archivist.conversations.get";
             services = [ (Gateway : services_item) ];
             kind = (Client : kind);
@@ -722,6 +703,17 @@ let table : t =
                          (String "assessing" : values_item);
                          (String "linking" : values_item);
                          (String "tagging" : values_item);
+                       ];
+                 }
+                  : attributes_item);
+                ({
+                   key = "job.yields";
+                   only = Some "on a yield job";
+                   values =
+                     Some
+                       [
+                         (String "resource" : values_item);
+                         (String "anchored-text" : values_item);
                        ];
                  }
                   : attributes_item);
@@ -1162,6 +1154,40 @@ let table : t =
           }
            : metrics_item);
          ({
+            name = "xynolog.steward.resources";
+            services = [ (Dispatcher : services_item) ];
+            instrument = (Gauge : instrument);
+            unit = None;
+            when_ = (Export : when_);
+            planes = None;
+            meaning =
+              "The resources that lack what a rule says must hold, by what the \
+               Steward last found of each. `waits`: a job that makes it so is \
+               open. `later`: it is asked for again, by the rule's `retry` or \
+               once the rule goes on. `gives-up`: it is not asked for again, \
+               which is the number to watch. `unread`: what the rule wants to \
+               know of it could not be read, and is read again at each tick.";
+            attributes =
+              [
+                ({ key = "job.rule"; only = None; values = None }
+                  : attributes_item);
+                ({
+                   key = "job.rule.outcome";
+                   only = None;
+                   values =
+                     Some
+                       [
+                         (String "waits" : values_item);
+                         (String "later" : values_item);
+                         (String "gives-up" : values_item);
+                         (String "unread" : values_item);
+                       ];
+                 }
+                  : attributes_item);
+              ];
+          }
+           : metrics_item);
+         ({
             name = "xynolog.vector.index.size";
             services = [ (Smelter : services_item) ];
             instrument = (Gauge : instrument);
@@ -1275,6 +1301,17 @@ let table : t =
                  }
                   : attributes_item);
                 ({
+                   key = "job.yields";
+                   only = Some "on a yield job";
+                   values =
+                     Some
+                       [
+                         (String "resource" : values_item);
+                         (String "anchored-text" : values_item);
+                       ];
+                 }
+                  : attributes_item);
+                ({
                    key = "job.outcome";
                    only = None;
                    values =
@@ -1323,6 +1360,17 @@ let table : t =
                          (String "assessing" : values_item);
                          (String "linking" : values_item);
                          (String "tagging" : values_item);
+                       ];
+                 }
+                  : attributes_item);
+                ({
+                   key = "job.yields";
+                   only = Some "on a yield job";
+                   values =
+                     Some
+                       [
+                         (String "resource" : values_item);
+                         (String "anchored-text" : values_item);
                        ];
                  }
                   : attributes_item);

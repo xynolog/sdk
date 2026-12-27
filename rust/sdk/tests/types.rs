@@ -7,19 +7,19 @@ use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use xynolog::bus::operation;
 use xynolog::types::{
-    Agent, AgentPerson, AgentSoftware, AnchoredTextAnswer, AnchoredTextDeclinedEntry,
-    AnchoredTextDeclinedEntryV, AnchoredTextEntry, AnchoredTextExtractedEntry, BodyOperation,
-    BodyOperationAdd, BodyOperationRemove, BodyOperationReplace, BusEventMessage, BusPingMessage,
-    BusStreamMessage, ConformanceBusFetch, ConformanceHttpFetch, ConformanceStep,
-    ConformanceStepFetchesFetchesItem, ExtractionDeclinedReason, GraphAnnotationNode,
-    GraphResourceNode, HighlightingJobParams, Job, JobCancelled, JobComplete, JobCreateCommand,
-    JobDeclined, JobDeclinedReason, JobFailed, JobFilter, JobPending, JobProgressAnalyzing,
-    JobProgressAnalyzingTags, JobProgressCompleteCreated, JobProgressCompleteGenerated,
-    JobProgressCreatingAnnotations, JobProgressCreatingResource, JobProgressCreatingTagAnnotations,
-    JobProgressDetectingEntities, JobProgressGeneratingResource, JobProgressLoading,
-    JobProgressMessage, JobQueuedEvent, JobResult, JobRunning, JobStoredProgress, JobStoredResult,
-    KnowledgeGraphNodesItem, LinkingJobParams, MarkJobCreateCommand, MarkJobFilter,
-    MarkJobFilterParams, MarkJobParams, Motivation, Signature, TaggingJobParams, YieldJobFilter,
+    Agent, AgentPerson, AgentSoftware, AnchoredTextAnswer, BodyOperation, BodyOperationAdd,
+    BodyOperationRemove, BodyOperationReplace, BusEventMessage, BusPingMessage, BusStreamMessage,
+    ConformanceBusFetch, ConformanceHttpFetch, ConformanceStep, ConformanceStepFetchesFetchesItem,
+    GraphAnnotationNode, GraphResourceNode, HighlightingJobParams, Job, JobCancelled, JobComplete,
+    JobCreateCommand, JobDeclined, JobDeclinedReason, JobFailed, JobFilter, JobPending,
+    JobProgressAnalyzing, JobProgressAnalyzingTags, JobProgressCompleteCreated,
+    JobProgressCompleteGenerated, JobProgressCreatingAnnotations, JobProgressCreatingResource,
+    JobProgressCreatingTagAnnotations, JobProgressDetectingEntities, JobProgressGeneratingResource,
+    JobProgressLoading, JobProgressMessage, JobQueuedEvent, JobResult, JobRunning,
+    JobStoredProgress, JobStoredResult, JobYield, KnowledgeGraphNodesItem, LinkingJobParams,
+    MarkJobCreateCommand, MarkJobFilter, MarkJobFilterParams, MarkJobParams, Motivation,
+    PageAnchoredText, PageAnchoredTextDeclined, PageAnchoredTextExtracted, Signature,
+    TaggingJobParams, YieldJobFilter, YieldJobFilterParams,
 };
 
 fn metadata() -> Value {
@@ -169,20 +169,6 @@ fn a_property_of_one_value_is_written_as_it_and_read_from_it_alone() {
         .is_err(),
         "a decline whose `declined` is text is read"
     );
-
-    let entry = AnchoredTextDeclinedEntry::new("stamp", ExtractionDeclinedReason::NoTextLayer);
-    let wire = serde_json::to_value(&entry).expect("an entry writes");
-    assert_eq!(wire["v"], json!(AnchoredTextDeclinedEntryV::VALUE));
-    assert_eq!(
-        serde_json::from_value::<AnchoredTextDeclinedEntry>(wire.clone()).expect("an entry reads"),
-        entry
-    );
-    let mut other = wire;
-    other["v"] = json!(AnchoredTextDeclinedEntryV::VALUE + 1);
-    assert!(
-        serde_json::from_value::<AnchoredTextDeclinedEntry>(other).is_err(),
-        "an entry of another format is read"
-    );
 }
 
 /// A union whose members state several values of the property that tells
@@ -208,7 +194,7 @@ fn a_union_is_decoded_as_the_one_member_that_admits_a_value() {
         .expect_err("an answer of no kind")
         .to_string();
     assert!(
-        unnamed.contains("`extracted`, `declined`, `not-yet`, `no-map`, `unknown`"),
+        unnamed.contains("`extracted`, `declined`, `not-yet`, `no-map`"),
         "{unnamed}"
     );
 }
@@ -281,7 +267,7 @@ fn an_announcement_and_a_filter_decode_as_the_member_their_job_type_names() {
 
     let filters: Vec<JobFilter> = serde_json::from_value(json!([
         { "jobType": "mark", "params": { "motivation": "tagging" } },
-        { "jobType": "yield" },
+        { "jobType": "yield", "params": { "yields": "anchored-text" } },
     ]))
     .expect("filters decode");
     assert_eq!(
@@ -291,11 +277,15 @@ fn an_announcement_and_a_filter_decode_as_the_member_their_job_type_names() {
                 motivation: Motivation::Tagging
             })
             .into(),
-            YieldJobFilter::new().into(),
+            YieldJobFilter::new(YieldJobFilterParams::new(JobYield::AnchoredText)).into(),
         ]
     );
-    // A mark filter always states its motivation.
-    assert!(serde_json::from_value::<JobFilter>(json!({ "jobType": "mark" })).is_err());
+    // A mark filter always states its motivation, and a yield filter what the
+    // job yields.
+    for job_type in ["mark", "yield"] {
+        let lacking = serde_json::from_value::<JobFilter>(json!({ "jobType": job_type }));
+        assert!(lacking.is_err(), "{job_type}");
+    }
 }
 
 /// A value of `M`, and the union `U` that member is wherever `U` is wanted.
@@ -464,16 +454,14 @@ fn each_member_of_a_union_is_read_and_written_as_itself() {
             })),
         ],
     );
-    each_member::<AnchoredTextEntry>(
-        AnchoredTextEntry::MEMBERS,
+    each_member::<PageAnchoredText>(
+        PageAnchoredText::MEMBERS,
         vec![
-            member::<AnchoredTextExtractedEntry, _>(json!({
-                "v": 3, "stamp": "s", "text": "a", "method": "ocr",
-                "lines": [{ "p": 1, "y": 0.5, "h": 0.25, "words": [[0, 0.5]] }],
+            member::<PageAnchoredTextExtracted, _>(json!({
+                "text": "a", "method": "ocr",
+                "lines": [{ "p": 1, "y": 0.5, "h": 0.25, "words": [[0, 0.5, 0, 1]] }],
             })),
-            member::<AnchoredTextDeclinedEntry, _>(
-                json!({ "v": 3, "stamp": "s", "declined": "encrypted" }),
-            ),
+            member::<PageAnchoredTextDeclined, _>(json!({ "declined": "encrypted" })),
         ],
     );
 }

@@ -214,6 +214,7 @@ fn gather_keeps_the_state_unit_axioms() {
 
 fn generation(more: Value) -> GenerationJobParams {
     let mut params = object(json!({
+        "yields": "resource",
         "title": "A title",
         "storageUri": "file://generated.md",
         "context": context(),

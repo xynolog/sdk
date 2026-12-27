@@ -932,7 +932,7 @@ private func heldJobStall(
   async throws -> Subject
 {
   let probe = ProbeTransport(channels: jobClaimChannels)
-  surfaceReplies(probe, cloneAnswer: nil)
+  surfaceReplies(probe, answers: nil)
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   let claims = client.job.claim(
     ClaimOptions(
@@ -973,7 +973,7 @@ private func invalidationWindow(
   -> Subject
 {
   let probe = ProbeTransport(channels: bridgedChannels)
-  surfaceReplies(probe, cloneAnswer: nil)
+  surfaceReplies(probe, answers: nil)
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   let resource = try ResourceId("res-1")
   let events = client.browse.events(resource)

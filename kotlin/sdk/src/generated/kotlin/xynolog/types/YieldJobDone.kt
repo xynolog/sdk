@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
-/** What a `yield` job reports when it has made its resource. The worker creates the resource first (the create round trip returns its id), then emits job:complete carrying it, so resourceId is always present on the wire. */
+/** What a `yield` job that yields a resource reports when it has made it. The worker creates the resource first (the create round trip returns its id), then emits job:complete carrying it, so resourceId is always present on the wire. */
 @Generated
 @Serializable
 public data class YieldJobDone(

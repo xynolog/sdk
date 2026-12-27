@@ -7,16 +7,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** How a text was extracted: a plain text taken as it is, a PDF's text layer read, a grid written as rows, a filled form's values read, or pixels read by OCR. */
+/** How a text was read: a PDF's text layer (`pdf-text-layer`), a grid written as rows (`table`), a filled form's values (`form`), pixels by OCR (`ocr`), or by somebody who wrote it out or corrected it, a person or a model (`transcribed`). */
 @Generated
 @Serializable
 public enum class ExtractionMethod(
     /** The value as the wire spells it. */
     public val value: String,
 ) {
-    @SerialName("text-passthrough")
-    TextPassthrough("text-passthrough"),
-
     @SerialName("pdf-text-layer")
     PdfTextLayer("pdf-text-layer"),
 
@@ -28,4 +25,7 @@ public enum class ExtractionMethod(
 
     @SerialName("ocr")
     Ocr("ocr"),
+
+    @SerialName("transcribed")
+    Transcribed("transcribed"),
 }

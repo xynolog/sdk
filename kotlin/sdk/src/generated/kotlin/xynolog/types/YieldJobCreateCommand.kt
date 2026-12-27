@@ -8,9 +8,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
+import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
-/** Create a `yield` job: make a resource from a gathered context. It names no resource of its own: the job is about the resource its context focuses on, which the Dispatcher reads from `params.context.focus`. */
+/** Create a `yield` job, which makes what its `params` say it `yields`. One that yields an anchored text names the resource whose text it is, in `resourceId`. One that yields a resource names none: it is about the resource its context focuses on, which the Dispatcher reads from `params.context.focus`. */
 @Generated
 @Serializable
 public data class YieldJobCreateCommand(
@@ -23,26 +24,33 @@ public data class YieldJobCreateCommand(
     public val roles: kotlin.collections.List<String>? = null,
     @EncodeDefault
     public val jobType: YieldJobCreateCommandJobType = YieldJobCreateCommandJobType.Yield,
-    public val params: GenerationJobParams,
+    /** The resource whose anchored text is yielded. On a job that yields one, and on no other. */
+    @get:JvmExposeBoxed
+    public val resourceId: ResourceId? = null,
+    public val params: YieldJobParams,
 ) : JobCreateCommand {
     /** How Java makes a `YieldJobCreateCommand`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val params: GenerationJobParams,
+        private val params: YieldJobParams,
     ) {
         private var userId: UserId? = null
         private var roles: kotlin.collections.List<String>? = null
+        private var resourceId: ResourceId? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
         public fun roles(roles: kotlin.collections.List<String>?): Builder = apply { this.roles = roles }
 
-        public fun build(): YieldJobCreateCommand = YieldJobCreateCommand(userId = userId, roles = roles, params = params)
+        @JvmExposeBoxed
+        public fun resourceId(resourceId: ResourceId?): Builder = apply { this.resourceId = resourceId }
+
+        public fun build(): YieldJobCreateCommand = YieldJobCreateCommand(userId = userId, roles = roles, resourceId = resourceId, params = params)
     }
 
     public companion object {
         /** A builder of a `YieldJobCreateCommand` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(params: GenerationJobParams): Builder = Builder(params)
+        public fun builder(params: YieldJobParams): Builder = Builder(params)
     }
 }

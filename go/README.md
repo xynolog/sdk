@@ -102,6 +102,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	// Generate: a new resource, grounded in that context and linked to its source.
 	task := "summary"
 	done, err := client.Yield.Delegate(api.GenerationJobParams{
+		Yields:     api.GenerationJobRequestYieldsResource,
 		Title:      "Attention Is All You Need: a summary",
 		StorageUri: "file://generated/attention-summary.md",
 		Context:    gathered,
@@ -110,7 +111,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	if err != nil {
 		return api.ResourceId{}, false, err
 	}
-	// What a yield job reports is the resource it made. One that could not read what it was given declines, and makes nothing.
+	// A job that generates reports the resource it made. One that could not read what it was given declines, and makes nothing.
 	if done.Result == nil {
 		return api.ResourceId{}, false, nil
 	}
@@ -463,11 +464,13 @@ Every method returns one of nine shapes, and the table says which:
   its parameters, which are the protocol's own shapes: `api.MarkJobParams`,
   one of `HighlightingJobParams`, `CommentingJobParams`,
   `AssessingJobParams`, `LinkingJobParams` and `TaggingJobParams`; and
-  `api.GenerationJobParams` for a `yield` job. Waited for, the job gives its
-  verb's completion: an `api.MarkJobCompleteCommand`, whose `Result` is the
-  job's counts (`MarkJobDone`) or a decline (`JobDeclined`), or an
-  `api.YieldJobCompleteCommand`, whose `Result` is the resource the job made
-  (`YieldJobDone`) or a decline. Ranged over, its events are
+  `api.GenerationJobParams` for a `yield` job, or `api.AnchoredTextJobParams`
+  for one that reads a file for its text (`Yield.DelegateAnchoredText`). Waited
+  for, the job gives its verb's completion: an `api.MarkJobCompleteCommand`,
+  whose `Result` is the job's counts (`MarkJobDone`) or a decline
+  (`JobDeclined`), or an `api.YieldJobCompleteCommand`, whose `Result` is the
+  resource the job made (`YieldJobDone`), what became of the text it read
+  (`AnchoredTextJobDone`), or a decline. Ranged over, its events are
   `api.JobEvent[C]`: `api.JobEventCreated[C]`, `api.JobEventProgress[C]`,
   `api.JobEventFailed[C]`, `api.JobEventRefused[C]` and
   `api.JobEventComplete[C]`, read with a type switch. A `JobEventRefused` is
@@ -843,7 +846,8 @@ func Run(ctx context.Context, client *xynolog.Client, model, provider string) er
   `job.Cancel`.
 - **A job's params are read once.** A `*xynolog.HeldMarkJob`'s
   `Description()` is its params as an `api.MarkJobParams`, and a
-  `*xynolog.HeldYieldJob`'s as an `api.GenerationJobParams`, without what the
+  `*xynolog.HeldYieldJob`'s as an `api.YieldJobParams`, whose `Member()` is an
+  `api.GenerationJobParams` or an `api.AnchoredTextJobParams`, without what the
   dispatcher adds: read them there, not from `Record().Params`.
 - **Each job has a trace of its own.** `job.Trace()` is the trace its reply
   arrived in, or one begun for it where its reply was read, never none; with
@@ -893,6 +897,19 @@ every SDK reads and builds them, case for case
   or what with: the knowledge base refuses an annotation that does. It names
   the maker itself, and takes what it was made with from the `instrument` of
   the call that sends it.
+
+- **A PDF is annotated through its anchored text**, its text with the place of
+  each word, which is kept as one of the PDF's files.
+  `client.Browse.ResourceAnchoredText` finds that file, reads it and unpacks it.
+  The words are found in its `Text`, and `annotations.TextUnder` gives the ones
+  under a rectangle a person drew.
+- **An anchored text may not be there yet**, and reading it never waits for one:
+  the answer is the text, a decline that says why there is none to read, or that
+  nobody has added one. `client.Yield.DelegateAnchoredText` asks a worker to
+  read the file, and its follower says when the text is there. A program that
+  has read a file itself adds its text with `client.Yield.AnchoredText`. A
+  resource whose bytes are its text, such as a Markdown file, has no anchored
+  text and needs none.
 
 ## Several knowledge bases
 
@@ -1237,6 +1254,11 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   `Representations` of an `api.PutBinaryRequest`, or later, by
   `PutRepresentation`, which `client.Yield.Representation` calls. An upload
   of several files reports them as one.
+- **A file's anchored text is an upload too**: `PutAnchoredText` adds the text of
+  a file whose bytes are not its text, such as a PDF, to the resource that shows
+  it. An `api.PutAnchoredTextRequest` says which bytes it was read from, its
+  `ContentChecksum`, and, where those have a text already, which one it
+  `Replaces`. `client.Yield.AnchoredText` is this one.
 - **What a file was made with** is the `Instrument` of its own request: an
   `api.PutBinaryRequest`'s is the display's, and an
   `api.PutRepresentationRequest`'s that file's alone. An
@@ -1259,10 +1281,8 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   call asks the gateway for a new one, and a program that shows a file for
   longer asks again before then. Whoever holds the address can read the file
   until it ends.
-- **A resource's description and its anchored text are read here too**, by
-  `GetResourceGraph` and `GetAnchoredText`, which are what
-  `client.Browse.ResourceGraph` and `client.Browse.ResourceAnchoredText`
-  call.
+- **A resource's description is read here too**, by `GetResourceGraph`, which is
+  what `client.Browse.ResourceGraph` calls.
 - **The text of a resource** (`client.Browse.ResourceContent`) is its bytes
   read as a browser reads them, by [the rule every Xynolog reader
   keeps][resource-text]. `xynolog.DecodeRepresentation(data, mediaType)` is
@@ -1325,7 +1345,7 @@ eight characters of the correlation id and of the trace's id, and the payload
 as JSON:
 
 ```
-[bus EMIT] job:claim cid=a89a670a {"accepts":[{"jobType":"yield"}]}
+[bus EMIT] job:claim cid=a89a670a {"accepts":[{"jobType":"yield","params":{"yields":"resource"}}]}
 [bus RECV] job:claim-failed cid=a89a670a {"code":"none-pending","message":"No pending job matches"}
 ```
 

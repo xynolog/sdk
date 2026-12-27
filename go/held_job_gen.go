@@ -26,9 +26,9 @@ type HeldJobRecordMembers interface {
 	// its final counts.
 	UnitCursors() map[string]api.UnitCursor
 	RetryCount() int
-	// MaxRetries How many transient failures the queue retries: 0 for
-	// generation, whose re-run produces different content; 1 for every other
-	// type.
+	// MaxRetries How many transient failures the queue retries, which
+	// definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one
+	// that yields a resource, whose re-run makes another; 1 for every other.
 	MaxRetries() int
 }
 

@@ -127,11 +127,11 @@ newRig samples clock = do
         Content.ContentTransport
           (\_ _ -> unexpected)
           (\_ _ _ -> unexpected)
+          (\_ _ _ -> unexpected)
           (\_ _ _ _ -> unexpected)
           (\_ _ -> unexpected)
           (\_ _ -> unexpected)
           (\_ _ _ -> unexpected)
-          (\_ -> unexpected)
           (\_ -> unexpected)
           (\_ -> unexpected)
           (\_ -> unexpected)
@@ -394,6 +394,28 @@ stallCase samples = withRig samples $ \rig -> do
   void (nextRequest rig (Channel.channelName Channel.JobCancelRequested))
   asksNoMore rig "a stalled generation was asked about again"
 
+-- | A page that is read says nothing, and a scan's may take minutes: no
+-- silence is a stall of a job for a text, and nobody cancels it. The completion
+-- learned of then is that job's.
+textCase :: Map.Map Text Value -> IO ()
+textCase samples = withRig samples $ \rig -> do
+  let params = AnchoredTextJobParams {anchoredTextJobParamsYields = AnchoredTextJobParamsYieldsAnchoredText, anchoredTextJobParamsMediaType = DerivedTextMediaTypeApplicationPdf, anchoredTextJobParamsReplaces = Nothing}
+      added = AnchoredTextJobDone {anchoredTextJobDoneAnchoredText = AnchoredTextJobDoneAnchoredTextAdded, anchoredTextJobDoneContentChecksum = Just (Text.replicate 8 "9f86d081")}
+  operation <- Yield.delegateAnchoredText (Client.yield (client rig)) (resourceId rig) params
+  worker <- async (Running.await operation)
+  void (nextRequest rig (Channel.channelName Channel.JobCreate))
+  runningJob rig JobTypeYield 2 >>= announced rig
+  asksNoMore rig "a job for a text that said nothing was asked about or cancelled"
+  Time.advance (time rig) (3 * 3600 * 1000000000)
+  poll worker >>= require "a job for a text that said nothing was given up on" . maybe True (const False)
+  completed <- completedJob rig JobTypeYield (JobStoredResultJobResult (JobResultAnchoredTextJobDone added))
+  announced rig $ case completed of
+    JobJobComplete held -> JobJobComplete held {jobCompleteMetadata = (jobCompleteMetadata held) {jobMetadataRevision = 3}}
+    other -> other
+  learned <- wait worker
+  require ("a job for a text did not complete with what became of it: " ++ show learned) (yieldJobCompleteCommandResult learned == Just (YieldJobResultAnchoredTextJobDone added))
+  asksNoMore rig "a job for a text that is over was asked about"
+
 defaultStallCase :: Map.Map Text Value -> IO ()
 defaultStallCase samples = withRig samples $ \rig -> do
   params <- fixture samples "GenerationJobParams"
@@ -537,6 +559,6 @@ disposalCases samples = withRig samples $ \rig -> do
 
 delegationCases :: Map.Map Text Value -> IO ()
 delegationCases samples = do
-  outcome <- timeout 15000000 (bufferedCases samples >> statusCases samples >> announcedCancellationCase samples >> sweptCase samples >> stallCase samples >> defaultStallCase samples >> followCase samples >> reopenedCases samples >> letGoCases samples >> disposalCases samples)
+  outcome <- timeout 15000000 (bufferedCases samples >> statusCases samples >> announcedCancellationCase samples >> sweptCase samples >> stallCase samples >> textCase samples >> defaultStallCase samples >> followCase samples >> reopenedCases samples >> letGoCases samples >> disposalCases samples)
   require "delegation lifecycle did not settle" (outcome == Just ())
   putStrLn "PASS lazy delegation, ordered early reports, the queue's own copies, the dispatcher's conclusions, the follow rule, typed endings, stall cancellation, drops over at once, followers let go of and joined disposal"

@@ -277,9 +277,11 @@ annotations, anchored text, and [conversations](#conversations) and their runs.
 `PutBinaryRequest`: the file its readers are shown, and in
 `putBinaryRequestRepresentations` any further ones, each a
 `PutRepresentationRequest` whose `putRepresentationRequestRel` says what it is
-for. `Content.putRepresentation` adds such a file to a resource there is. Each
+for. `Content.putRepresentation` adds such a file to a resource there is, and
+`Content.putAnchoredText` adds its [text](#a-pdfs-text). Each
 request states what its own file was made with, as its
-`putBinaryRequestInstrument` or `putRepresentationRequestInstrument`. Each
+`putBinaryRequestInstrument`, `putRepresentationRequestInstrument` or
+`putAnchoredTextRequestInstrument`. Each
 file is a `ByteSource` of either kind. `Held` is a file's path: the SDK opens the
 file for each sending and closes it however the sending ends. One upload has
 one length: the size of its files when the upload begins, which every progress
@@ -380,6 +382,9 @@ floor, or is an explicit one of the call's. It runs only while the job does:
 from when the queue says that it runs, and again from each later word of it. A
 job that waits for a worker, the first time or to be tried again, is not given
 up on. On expiry it requests cancellation of the job and raises `job.stalled`.
+`Yield.delegateAnchoredText` asks a worker to read a file for its
+[text](#a-pdfs-text), and is followed as `Yield.delegate` is. It has no stall
+deadline: a page that is read says nothing, and a scan's may take minutes.
 `Yield.resource` takes a `PutBinaryRequest`, its bytes a
 `ByteSource`, and returns `Running UploadProgress CreateResourceResponse`,
 reporting started, byte progress and finished; abandoning its reader cancels
@@ -463,6 +468,29 @@ or, given a `representationChecksum`, the representation that has it.
 Persisted query documents and replay bookmarks share the application storage.
 Query behavior follows the
 [cache contract](https://github.com/xynolog/protocol/blob/main/contract/CACHE-SEMANTICS.md).
+
+## A PDF's text
+
+A PDF is annotated through its anchored text, its text with the place of each
+word, which is kept as one of the PDF's files. `Browse.resourceAnchoredText`
+finds that file, reads it and unpacks it. The words are found in its
+`extractedTextText`, and `Xynolog.Annotations.textUnder` gives the ones under a
+rectangle a person drew.
+
+An anchored text may not be there yet, and reading it never waits for one. The
+`AnchoredTextAnswer` is an `ExtractedText`, an `ExtractionDeclined`, which says
+why there is no text to read, or an `AnchoredTextAbsent` when nobody has added
+one. `Yield.delegateAnchoredText` asks a worker to read the file, and its
+follower says when the text is there. A program that has read a file itself adds
+its text with `Yield.anchoredText`, an upload too: a `PutAnchoredTextRequest`
+says which bytes it was read from, its `putAnchoredTextRequestContentChecksum`,
+and, where those have a text already, which one it replaces. A resource whose
+bytes are its text, such as a Markdown file, has no anchored text and needs none.
+
+A program that holds a description or a file already takes the two steps of that
+read itself. `Xynolog.Resources.anchoredTextChecksum` says which of a
+`ResourceDescriptor`'s files is the text of what it now shows, or why there is
+none, and `unpackAnchoredText` gives what such a file holds.
 
 ## Conversations
 
@@ -674,13 +702,15 @@ its client's. It is lazy: the first
 matching announcement while idle, or a stream reopening. Bracket it with
 `stop` so a job still held when the worker stops is failed for retry before
 the transport closes.
+What it accepts is a list of `JobFilter`, each the mark jobs of one motivation,
+or the yield jobs that yield a resource, or the text of a file of one media type.
 A claimed job whose params are not its job type's, `MarkJobParams` or
-`GenerationJobParams`, is never handed out: the worker fails it at once as
+`YieldJobParams`, is never handed out: the worker fails it at once as
 deterministic, naming the first fault, and claims again. A job it hands out
 gives those params as it read them in its `description`, a `MarkDescription`
-or a `YieldDescription` as its verb is, and whoever holds it reads them there
-and never decodes `params` again. A yield job's `annotationId` is the
-annotation its context is focused on.
+or a `YieldDescription` as its verb is, a generation's or a text's, and whoever
+holds it reads them there and never decodes `params` again. A generation's
+`annotationId` is the annotation its context is focused on.
 
 A worker says what it did a job with, as the last argument of `start`, `commit`,
 `complete` and `fail`. The example states its model, and who provides it, as it

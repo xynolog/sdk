@@ -11,7 +11,7 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class ArchivistLayoutStorageUriIndex(
-    /** The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store. */
+    /** The tree the file is in: `root`, the working tree, or `stateHome`, the state directory. */
     public val tree: ArchivistLayoutStreamsResourceTree,
     /** Its path in its tree, `/`-separated. */
     public val path: String,

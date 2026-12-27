@@ -29,6 +29,7 @@ let stated =
     ("lib/strict_json.ml", 1, "the reader");
     ("lib/tokens.ml", 1, literal);
     ("lib/wire_stream.ml", 1, literal);
+    ("test/anchored_text_behavior.ml", 1, sent);
     ("test/answer_cases.ml", 1, sent);
     ("test/cache_cases.ml", 1, stored);
     ("test/completion_behavior.ml", 1, stored);

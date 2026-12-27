@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a job does, as the verb that asks for it: `mark` annotates a resource, `yield` makes one. A job description is its `jobType` and the parameters that verb takes; a `mark` job's parameters state its motivation. */
+/** What a job does, as the verb that asks for it: `mark` annotates a resource, `yield` makes one, or makes the anchored text of one. A job description is its `jobType` and the parameters that verb takes; a `mark` job's parameters state its motivation, and a `yield` job's what it yields. */
 @Generated
 @Serializable
 public enum class JobType(

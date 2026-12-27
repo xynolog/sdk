@@ -1143,6 +1143,133 @@ extension ProtocolData {
       try c.encode(self.cases, as: "cases")
     }
   }
+  /// `pdf_coordinate` of the model `annotations_text_under_cases`.
+  public struct AnnotationsTextUnderCasesPdfCoordinate: Codable, Sendable, Hashable {
+    public let page: Int
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["page", "x", "y", "width", "height"],
+        in: "ProtocolData.AnnotationsTextUnderCasesPdfCoordinate")
+      self.page = try c.value("page")
+      self.x = try c.value("x")
+      self.y = try c.value("y")
+      self.width = try c.value("width")
+      self.height = try c.value("height")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.page, as: "page")
+      try c.encode(self.x, as: "x")
+      try c.encode(self.y, as: "y")
+      try c.encode(self.width, as: "width")
+      try c.encode(self.height, as: "height")
+    }
+  }
+  /// `answered` of the model `annotations_text_under_cases`.
+  public struct AnnotationsTextUnderCasesAnswered: Codable, Sendable, Hashable {
+    public let why: String
+    public let anchored: JSONValue
+    public let rect: AnnotationsTextUnderCasesPdfCoordinate
+    public let under: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "anchored", "rect", "under"], in: "ProtocolData.AnnotationsTextUnderCasesAnswered")
+      self.why = try c.value("why")
+      self.anchored = try c.value("anchored")
+      self.rect = try c.value("rect")
+      self.under = try c.value("under")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.anchored, as: "anchored")
+      try c.encode(self.rect, as: "rect")
+      try c.encode(self.under, as: "under")
+    }
+  }
+  /// `refused` of the model `annotations_text_under_cases`.
+  public struct AnnotationsTextUnderCasesRefused: Codable, Sendable, Hashable {
+    public let why: String
+    public let anchored: JSONValue
+    public let rect: AnnotationsTextUnderCasesPdfCoordinate
+    public let refused: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "anchored", "rect", "refused"], in: "ProtocolData.AnnotationsTextUnderCasesRefused")
+      self.why = try c.value("why")
+      self.anchored = try c.value("anchored")
+      self.rect = try c.value("rect")
+      self.refused = try c.value("refused")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.anchored, as: "anchored")
+      try c.encode(self.rect, as: "rect")
+      try c.encode(self.refused, as: "refused")
+    }
+  }
+  /// `cases_item` of the model `annotations_text_under_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum AnnotationsTextUnderCasesCasesItem: Codable, Sendable, Hashable {
+    case answered(AnnotationsTextUnderCasesAnswered)
+    case refused(AnnotationsTextUnderCasesRefused)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "anchored", "rect", "under"],
+          allowed: ["why", "anchored", "rect", "under"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "anchored", "rect", "refused"],
+          allowed: ["why", "anchored", "rect", "refused"], fixed: [], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.AnnotationsTextUnderCasesCasesItem",
+        members: Self.members,
+        variants: [
+          (
+            "answered",
+            { decoder in try Self.answered(AnnotationsTextUnderCasesAnswered(from: decoder)) }
+          ),
+          (
+            "refused",
+            { decoder in try Self.refused(AnnotationsTextUnderCasesRefused(from: decoder)) }
+          ),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .answered(let value): try value.encode(to: encoder)
+      case .refused(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// The table, as its schema's model `annotations_text_under_cases` states it.
+  public struct AnnotationsTextUnderCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [AnnotationsTextUnderCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.AnnotationsTextUnderCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
   /// `messages_item` of the model `archivist_conversation_file_cases`.
   public struct ArchivistConversationFileCasesMessagesItem: Codable, Sendable, Hashable {
     public let why: String
@@ -1286,6 +1413,7 @@ extension ProtocolData {
     case gatherReferencedByRequested = "gather:referenced-by-requested"
     case gatherLimitsRequested = "gather:limits-requested"
     case jobCreate = "job:create"
+    case jobAsk = "job:ask"
     case jobStatusRequested = "job:status-requested"
     case jobListRequested = "job:list-requested"
     case jobLimitsRequested = "job:limits-requested"
@@ -1306,7 +1434,6 @@ extension ProtocolData {
     case matchResourcesRequested = "match:resources-requested"
     case matchLimitsRequested = "match:limits-requested"
     case weaveRebuild = "weave:rebuild"
-    case smeltRebuildAnchors = "smelt:rebuild-anchors"
     case yieldCreate = "yield:create"
     case yieldClonePersist = "yield:clone-persist"
     case yieldUpdate = "yield:update"
@@ -7825,9 +7952,16 @@ extension ProtocolData {
     case linking = "linking"
     case tagging = "tagging"
   }
+  /// `job_yield` of the model `jobs_filter_cases`.
+  public enum JobsFilterCasesJobYield: String, Codable, Sendable, CaseIterable {
+    case resource = "resource"
+    case anchoredText = "anchored-text"
+  }
   /// `params` of the model `jobs_filter_cases`.
   public struct JobsFilterCasesParams: Codable, Sendable, Hashable {
     public let motivation: JobsFilterCasesMotivation?
+    public let yields: JobsFilterCasesJobYield?
+    public let mediaType: Bool
     public let schemaId: String?
     public let categories: [String]?
     public let title: String?
@@ -7841,10 +7975,12 @@ extension ProtocolData {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "motivation", "schemaId", "categories", "title", "storageUri", "outputMediaType", "tone",
-          "language", "entityTypes", "resourceId",
+          "motivation", "yields", "mediaType", "schemaId", "categories", "title", "storageUri",
+          "outputMediaType", "tone", "language", "entityTypes", "resourceId",
         ], in: "ProtocolData.JobsFilterCasesParams")
       self.motivation = try c.ifPresent("motivation")
+      self.yields = try c.ifPresent("yields")
+      self.mediaType = try c.statesFixed("mediaType", "application/pdf")
       self.schemaId = try c.ifPresent("schemaId")
       self.categories = try c.ifPresent("categories")
       self.title = try c.ifPresent("title")
@@ -7858,6 +7994,8 @@ extension ProtocolData {
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encodeIfPresent(self.motivation, as: "motivation")
+      try c.encodeIfPresent(self.yields, as: "yields")
+      if self.mediaType { try c.encode("application/pdf", as: "mediaType") }
       try c.encodeIfPresent(self.schemaId, as: "schemaId")
       try c.encodeIfPresent(self.categories, as: "categories")
       try c.encodeIfPresent(self.title, as: "title")
@@ -7964,6 +8102,100 @@ extension ProtocolData {
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.JobsRetryCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
+  /// `job_type` of the model `jobs_turn_cases`.
+  public enum JobsTurnCasesJobType: String, Codable, Sendable, CaseIterable {
+    case mark = "mark"
+    case yield = "yield"
+  }
+  /// `job_yield` of the model `jobs_turn_cases`.
+  public enum JobsTurnCasesJobYield: String, Codable, Sendable, CaseIterable {
+    case resource = "resource"
+    case anchoredText = "anchored-text"
+  }
+  /// `status` of the model `jobs_turn_cases`.
+  public enum JobsTurnCasesStatus: String, Codable, Sendable, CaseIterable {
+    case pending = "pending"
+    case running = "running"
+    case complete = "complete"
+    case failed = "failed"
+    case cancelled = "cancelled"
+  }
+  /// `queue_item` of the model `jobs_turn_cases`.
+  public struct JobsTurnCasesQueueItem: Codable, Sendable, Hashable {
+    public let id: String
+    public let jobType: JobsTurnCasesJobType
+    public let yields: JobsTurnCasesJobYield?
+    public let resourceId: String
+    public let status: JobsTurnCasesStatus
+    public let created: String
+    public let rule: Bool
+    public let replaces: Bool
+    public let stopAsked: Bool
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        [
+          "id", "jobType", "yields", "resourceId", "status", "created", "rule", "replaces",
+          "stopAsked",
+        ], in: "ProtocolData.JobsTurnCasesQueueItem")
+      self.id = try c.value("id")
+      self.jobType = try c.value("jobType")
+      self.yields = try c.ifPresent("yields")
+      self.resourceId = try c.value("resourceId")
+      self.status = try c.value("status")
+      self.created = try c.value("created")
+      self.rule = try c.statesFixed("rule", true)
+      self.replaces = try c.statesFixed("replaces", true)
+      self.stopAsked = try c.statesFixed("stopAsked", true)
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.id, as: "id")
+      try c.encode(self.jobType, as: "jobType")
+      try c.encodeIfPresent(self.yields, as: "yields")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.status, as: "status")
+      try c.encode(self.created, as: "created")
+      if self.rule { try c.encode(true, as: "rule") }
+      if self.replaces { try c.encode(true, as: "replaces") }
+      if self.stopAsked { try c.encode(true, as: "stopAsked") }
+    }
+  }
+  /// `cases_item` of the model `jobs_turn_cases`.
+  public struct JobsTurnCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let queue: [JobsTurnCasesQueueItem]
+    public let turns: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["why", "queue", "turns"], in: "ProtocolData.JobsTurnCasesCasesItem")
+      self.why = try c.value("why")
+      self.queue = try c.value("queue")
+      self.turns = try c.value("turns")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.queue, as: "queue")
+      try c.encode(self.turns, as: "turns")
+    }
+  }
+  /// The table, as its schema's model `jobs_turn_cases` states it.
+  public struct JobsTurnCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [JobsTurnCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.JobsTurnCasesTable")
       self.comment = try c.value("$comment")
       self.cases = try c.value("cases")
     }
@@ -13877,277 +14109,22 @@ extension ProtocolData {
       try c.encode(self.layout, as: "layout")
     }
   }
-  /// `held_beside` of the model `smelter_extraction_cases`.
-  public struct SmelterExtractionCasesHeldBeside: Codable, Sendable, Hashable {
-    public let encrypted: String
-    public let legibleScan: String
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(
-        ["encrypted", "legibleScan"], in: "ProtocolData.SmelterExtractionCasesHeldBeside")
-      self.encrypted = try c.value("encrypted")
-      self.legibleScan = try c.value("legibleScan")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.encrypted, as: "encrypted")
-      try c.encode(self.legibleScan, as: "legibleScan")
-    }
-  }
-  /// `pdf_class` of the model `smelter_extraction_cases`.
-  public enum SmelterExtractionCasesPdfClass: String, Codable, Sendable, CaseIterable {
-    case a = "A"
-    case b = "B"
-    case c = "C"
-    case d = "D"
-    case e = "E"
-  }
-  /// `extraction_method` of the model `smelter_extraction_cases`.
-  public enum SmelterExtractionCasesExtractionMethod: String, Codable, Sendable, CaseIterable {
-    case textPassthrough = "text-passthrough"
-    case pdfTextLayer = "pdf-text-layer"
-    case table = "table"
-    case form = "form"
-    case ocr = "ocr"
-  }
-  /// `read` of the model `smelter_extraction_cases`.
-  public struct SmelterExtractionCasesRead: Codable, Sendable, Hashable {
-    public let why: String
-    public let fixture: String
-    public let pdfClass: SmelterExtractionCasesPdfClass
-    public let method: SmelterExtractionCasesExtractionMethod
-    public let pagesWithItems: Int
-    public let words: [String]
-    public let onPage: [String: Int]?
-    public let absent: [String]?
-    public let rows: [[String]]?
-    public let unreadPages: [Int]?
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(
-        [
-          "why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent",
-          "rows", "unreadPages",
-        ], in: "ProtocolData.SmelterExtractionCasesRead")
-      self.why = try c.value("why")
-      self.fixture = try c.value("fixture")
-      self.pdfClass = try c.value("pdfClass")
-      self.method = try c.value("method")
-      self.pagesWithItems = try c.value("pagesWithItems")
-      self.words = try c.value("words")
-      self.onPage = try c.ifPresent("onPage")
-      self.absent = try c.ifPresent("absent")
-      self.rows = try c.ifPresent("rows")
-      self.unreadPages = try c.ifPresent("unreadPages")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.why, as: "why")
-      try c.encode(self.fixture, as: "fixture")
-      try c.encode(self.pdfClass, as: "pdfClass")
-      try c.encode(self.method, as: "method")
-      try c.encode(self.pagesWithItems, as: "pagesWithItems")
-      try c.encode(self.words, as: "words")
-      try c.encodeIfPresent(self.onPage, as: "onPage")
-      try c.encodeIfPresent(self.absent, as: "absent")
-      try c.encodeIfPresent(self.rows, as: "rows")
-      try c.encodeIfPresent(self.unreadPages, as: "unreadPages")
-    }
-  }
-  /// `extraction_declined_reason` of the model `smelter_extraction_cases`.
-  public enum SmelterExtractionCasesExtractionDeclinedReason: String, Codable, Sendable,
-    CaseIterable
-  {
-    case noTextLayer = "no-text-layer"
-    case encrypted = "encrypted"
-    case corrupt = "corrupt"
-    case tooLarge = "too-large"
-  }
-  /// `file_declined` of the model `smelter_extraction_cases`.
-  public struct SmelterExtractionCasesFileDeclined: Codable, Sendable, Hashable {
-    public let why: String
-    public let fixture: String
-    public let declined: SmelterExtractionCasesExtractionDeclinedReason
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(
-        ["why", "fixture", "declined"], in: "ProtocolData.SmelterExtractionCasesFileDeclined")
-      self.why = try c.value("why")
-      self.fixture = try c.value("fixture")
-      self.declined = try c.value("declined")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.why, as: "why")
-      try c.encode(self.fixture, as: "fixture")
-      try c.encode(self.declined, as: "declined")
-    }
-  }
-  /// `utf8` of the model `smelter_extraction_cases`.
-  public struct SmelterExtractionCasesUtf8: Codable, Sendable, Hashable {
-    public let utf8: String
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(["utf8"], in: "ProtocolData.SmelterExtractionCasesUtf8")
-      self.utf8 = try c.value("utf8")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.utf8, as: "utf8")
-    }
-  }
-  /// `length` of the model `smelter_extraction_cases`.
-  public struct SmelterExtractionCasesLength: Codable, Sendable, Hashable {
-    public let length: Int
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(["length"], in: "ProtocolData.SmelterExtractionCasesLength")
-      self.length = try c.value("length")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.length, as: "length")
-    }
-  }
-  /// `bytes` of the model `smelter_extraction_cases`: one of its members, read as the one UnionSignature finds.
-  public indirect enum SmelterExtractionCasesBytes: Codable, Sendable, Hashable {
-    case utf8(SmelterExtractionCasesUtf8)
-    case length(SmelterExtractionCasesLength)
-    static let members: [[UnionSignature]] = [
-      [
-        UnionSignature(kind: .object, required: ["utf8"], allowed: ["utf8"], fixed: [], values: nil)
-      ],
-      [
-        UnionSignature(
-          kind: .object, required: ["length"], allowed: ["length"], fixed: [], values: nil)
-      ],
-    ]
-    public init(from decoder: any Decoder) throws {
-      self = try UnionSignature.decode(
-        from: decoder, union: "ProtocolData.SmelterExtractionCasesBytes", members: Self.members,
-        variants: [
-          ("utf8", { decoder in try Self.utf8(SmelterExtractionCasesUtf8(from: decoder)) }),
-          ("length", { decoder in try Self.length(SmelterExtractionCasesLength(from: decoder)) }),
-        ])
-    }
-    public func encode(to encoder: any Encoder) throws {
-      switch self {
-      case .utf8(let value): try value.encode(to: encoder)
-      case .length(let value): try value.encode(to: encoder)
-      }
-    }
-  }
-  /// `bytes_declined` of the model `smelter_extraction_cases`.
-  public struct SmelterExtractionCasesBytesDeclined: Codable, Sendable, Hashable {
-    public let why: String
-    public let bytes: SmelterExtractionCasesBytes
-    public let declined: SmelterExtractionCasesExtractionDeclinedReason
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(
-        ["why", "bytes", "declined"], in: "ProtocolData.SmelterExtractionCasesBytesDeclined")
-      self.why = try c.value("why")
-      self.bytes = try c.value("bytes")
-      self.declined = try c.value("declined")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.why, as: "why")
-      try c.encode(self.bytes, as: "bytes")
-      try c.encode(self.declined, as: "declined")
-    }
-  }
-  /// `cases_item` of the model `smelter_extraction_cases`: one of its members, read as the one UnionSignature finds.
-  public indirect enum SmelterExtractionCasesCasesItem: Codable, Sendable, Hashable {
-    case read(SmelterExtractionCasesRead)
-    case fileDeclined(SmelterExtractionCasesFileDeclined)
-    case bytesDeclined(SmelterExtractionCasesBytesDeclined)
-    static let members: [[UnionSignature]] = [
-      [
-        UnionSignature(
-          kind: .object,
-          required: ["why", "fixture", "pdfClass", "method", "pagesWithItems", "words"],
-          allowed: [
-            "why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent",
-            "rows", "unreadPages",
-          ], fixed: [], values: nil)
-      ],
-      [
-        UnionSignature(
-          kind: .object, required: ["why", "fixture", "declined"],
-          allowed: ["why", "fixture", "declined"], fixed: [], values: nil)
-      ],
-      [
-        UnionSignature(
-          kind: .object, required: ["why", "bytes", "declined"],
-          allowed: ["why", "bytes", "declined"], fixed: [], values: nil)
-      ],
-    ]
-    public init(from decoder: any Decoder) throws {
-      self = try UnionSignature.decode(
-        from: decoder, union: "ProtocolData.SmelterExtractionCasesCasesItem", members: Self.members,
-        variants: [
-          ("read", { decoder in try Self.read(SmelterExtractionCasesRead(from: decoder)) }),
-          (
-            "fileDeclined",
-            { decoder in try Self.fileDeclined(SmelterExtractionCasesFileDeclined(from: decoder)) }
-          ),
-          (
-            "bytesDeclined",
-            { decoder in try Self.bytesDeclined(SmelterExtractionCasesBytesDeclined(from: decoder))
-            }
-          ),
-        ])
-    }
-    public func encode(to encoder: any Encoder) throws {
-      switch self {
-      case .read(let value): try value.encode(to: encoder)
-      case .fileDeclined(let value): try value.encode(to: encoder)
-      case .bytesDeclined(let value): try value.encode(to: encoder)
-      }
-    }
-  }
-  /// The table, as its schema's model `smelter_extraction_cases` states it.
-  public struct SmelterExtractionCasesTable: Codable, Sendable, Hashable {
-    public let comment: String
-    public let fixtures: String
-    public let heldBeside: SmelterExtractionCasesHeldBeside
-    public let largestPdfBytes: Int
-    public let cases: [SmelterExtractionCasesCasesItem]
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(
-        ["$comment", "fixtures", "heldBeside", "largestPdfBytes", "cases"],
-        in: "ProtocolData.SmelterExtractionCasesTable")
-      self.comment = try c.value("$comment")
-      self.fixtures = try c.value("fixtures")
-      self.heldBeside = try c.value("heldBeside")
-      self.largestPdfBytes = try c.value("largestPdfBytes")
-      self.cases = try c.value("cases")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.comment, as: "$comment")
-      try c.encode(self.fixtures, as: "fixtures")
-      try c.encode(self.heldBeside, as: "heldBeside")
-      try c.encode(self.largestPdfBytes, as: "largestPdfBytes")
-      try c.encode(self.cases, as: "cases")
-    }
-  }
   /// `resources_item` of the model `smelter_reconcile_cases`.
   public struct SmelterReconcileCasesResourcesItem: Codable, Sendable, Hashable {
     public let id: String
     public let checksum: String?
     public let mediaType: String?
+    public let anchoredTextChecksum: String?
     public let entityTypes: [String]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["id", "checksum", "mediaType", "entityTypes"],
+        ["id", "checksum", "mediaType", "anchoredTextChecksum", "entityTypes"],
         in: "ProtocolData.SmelterReconcileCasesResourcesItem")
       self.id = try c.value("id")
       self.checksum = try c.ifPresent("checksum")
       self.mediaType = try c.ifPresent("mediaType")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.entityTypes = try c.value("entityTypes")
     }
     public func encode(to encoder: any Encoder) throws {
@@ -14155,6 +14132,7 @@ extension ProtocolData {
       try c.encode(self.id, as: "id")
       try c.encodeIfPresent(self.checksum, as: "checksum")
       try c.encodeIfPresent(self.mediaType, as: "mediaType")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encode(self.entityTypes, as: "entityTypes")
     }
   }
@@ -14163,19 +14141,23 @@ extension ProtocolData {
     public let id: String
     public let checksum: String
     public let mediaType: String
+    public let anchoredTextChecksum: String?
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["id", "checksum", "mediaType"], in: "ProtocolData.SmelterReconcileCasesDeclinedItem")
+        ["id", "checksum", "mediaType", "anchoredTextChecksum"],
+        in: "ProtocolData.SmelterReconcileCasesDeclinedItem")
       self.id = try c.value("id")
       self.checksum = try c.value("checksum")
       self.mediaType = try c.value("mediaType")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.id, as: "id")
       try c.encode(self.checksum, as: "checksum")
       try c.encode(self.mediaType, as: "mediaType")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
     }
   }
   /// `annotations_item` of the model `smelter_reconcile_cases`.
@@ -14215,6 +14197,23 @@ extension ProtocolData {
       try c.encode(self.annotations, as: "annotations")
     }
   }
+  /// `anchored_text` of the model `smelter_reconcile_cases`.
+  public struct SmelterReconcileCasesAnchoredText: Codable, Sendable, Hashable {
+    public let checksum: String
+    public let contentChecksum: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["checksum", "contentChecksum"], in: "ProtocolData.SmelterReconcileCasesAnchoredText")
+      self.checksum = try c.value("checksum")
+      self.contentChecksum = try c.value("contentChecksum")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.checksum, as: "checksum")
+      try c.encode(self.contentChecksum, as: "contentChecksum")
+    }
+  }
   /// `item_annotations_item` of the model `smelter_reconcile_cases`.
   public struct SmelterReconcileCasesItemAnnotationsItem: Codable, Sendable, Hashable {
     public let id: String
@@ -14240,16 +14239,18 @@ extension ProtocolData {
     public let id: String
     public let mediaType: String?
     public let checksum: String?
+    public let anchoredText: SmelterReconcileCasesAnchoredText?
     public let entityTypes: [String]
     public let annotations: [SmelterReconcileCasesItemAnnotationsItem]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["id", "mediaType", "checksum", "entityTypes", "annotations"],
+        ["id", "mediaType", "checksum", "anchoredText", "entityTypes", "annotations"],
         in: "ProtocolData.SmelterReconcileCasesCatalogItem")
       self.id = try c.value("id")
       self.mediaType = try c.ifPresent("mediaType")
       self.checksum = try c.ifPresent("checksum")
+      self.anchoredText = try c.ifPresent("anchoredText")
       self.entityTypes = try c.value("entityTypes")
       self.annotations = try c.value("annotations")
     }
@@ -14258,6 +14259,7 @@ extension ProtocolData {
       try c.encode(self.id, as: "id")
       try c.encodeIfPresent(self.mediaType, as: "mediaType")
       try c.encodeIfPresent(self.checksum, as: "checksum")
+      try c.encodeIfPresent(self.anchoredText, as: "anchoredText")
       try c.encode(self.entityTypes, as: "entityTypes")
       try c.encode(self.annotations, as: "annotations")
     }
@@ -14289,21 +14291,6 @@ extension ProtocolData {
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode("restamp", as: "kind")
-      try c.encode(self.resource, as: "resource")
-    }
-  }
-  /// `reanchor` of the model `smelter_reconcile_cases`.
-  public struct SmelterReconcileCasesReanchor: Codable, Sendable, Hashable {
-    public let resource: String
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(["kind", "resource"], in: "ProtocolData.SmelterReconcileCasesReanchor")
-      try c.fixed("kind", "reanchor")
-      self.resource = try c.value("resource")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode("reanchor", as: "kind")
       try c.encode(self.resource, as: "resource")
     }
   }
@@ -14381,7 +14368,6 @@ extension ProtocolData {
   public indirect enum SmelterReconcileCasesWorkItem: Codable, Sendable, Hashable {
     case embed(SmelterReconcileCasesEmbed)
     case restamp(SmelterReconcileCasesRestamp)
-    case reanchor(SmelterReconcileCasesReanchor)
     case purge(SmelterReconcileCasesPurge)
     case embedAnnotation(SmelterReconcileCasesEmbedAnnotation)
     case purgeAnnotation(SmelterReconcileCasesPurgeAnnotation)
@@ -14396,11 +14382,6 @@ extension ProtocolData {
         UnionSignature(
           kind: .object, required: ["kind", "resource"], allowed: ["kind", "resource"],
           fixed: [.init(property: "kind", values: [.text("restamp")])], values: nil)
-      ],
-      [
-        UnionSignature(
-          kind: .object, required: ["kind", "resource"], allowed: ["kind", "resource"],
-          fixed: [.init(property: "kind", values: [.text("reanchor")])], values: nil)
       ],
       [
         UnionSignature(
@@ -14431,10 +14412,6 @@ extension ProtocolData {
         variants: [
           ("embed", { decoder in try Self.embed(SmelterReconcileCasesEmbed(from: decoder)) }),
           ("restamp", { decoder in try Self.restamp(SmelterReconcileCasesRestamp(from: decoder)) }),
-          (
-            "reanchor",
-            { decoder in try Self.reanchor(SmelterReconcileCasesReanchor(from: decoder)) }
-          ),
           ("purge", { decoder in try Self.purge(SmelterReconcileCasesPurge(from: decoder)) }),
           (
             "embedAnnotation",
@@ -14460,7 +14437,6 @@ extension ProtocolData {
       switch self {
       case .embed(let value): try value.encode(to: encoder)
       case .restamp(let value): try value.encode(to: encoder)
-      case .reanchor(let value): try value.encode(to: encoder)
       case .purge(let value): try value.encode(to: encoder)
       case .embedAnnotation(let value): try value.encode(to: encoder)
       case .purgeAnnotation(let value): try value.encode(to: encoder)
@@ -14472,17 +14448,14 @@ extension ProtocolData {
   public struct SmelterReconcileCasesCasesItem: Codable, Sendable, Hashable {
     public let why: String
     public let index: SmelterReconcileCasesIndex
-    public let anchored: [String]
     public let catalog: [SmelterReconcileCasesCatalogItem]
     public let work: [SmelterReconcileCasesWorkItem]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["why", "index", "anchored", "catalog", "work"],
-        in: "ProtocolData.SmelterReconcileCasesCasesItem")
+        ["why", "index", "catalog", "work"], in: "ProtocolData.SmelterReconcileCasesCasesItem")
       self.why = try c.value("why")
       self.index = try c.value("index")
-      self.anchored = try c.value("anchored")
       self.catalog = try c.value("catalog")
       self.work = try c.value("work")
     }
@@ -14490,7 +14463,6 @@ extension ProtocolData {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.why, as: "why")
       try c.encode(self.index, as: "index")
-      try c.encode(self.anchored, as: "anchored")
       try c.encode(self.catalog, as: "catalog")
       try c.encode(self.work, as: "work")
     }
@@ -14707,6 +14679,752 @@ extension ProtocolData {
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.StackCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
+  /// `cases_item` of the model `steward_id_cases`.
+  public struct StewardIdCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let rule: String
+    public let resourceId: String
+    public let checksum: String
+    public let number: Int
+    public let id: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "rule", "resourceId", "checksum", "number", "id"],
+        in: "ProtocolData.StewardIdCasesCasesItem")
+      self.why = try c.value("why")
+      self.rule = try c.value("rule")
+      self.resourceId = try c.value("resourceId")
+      self.checksum = try c.value("checksum")
+      self.number = try c.value("number")
+      self.id = try c.value("id")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.rule, as: "rule")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.checksum, as: "checksum")
+      try c.encode(self.number, as: "number")
+      try c.encode(self.id, as: "id")
+    }
+  }
+  /// The table, as its schema's model `steward_id_cases` states it.
+  public struct StewardIdCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [StewardIdCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.StewardIdCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
+  /// `resource` of the model `steward_look_cases`.
+  public struct StewardLookCasesResource: Codable, Sendable, Hashable {
+    public let textSource: String
+    public let archived: Bool
+    public let text: Bool
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["textSource", "archived", "text"], in: "ProtocolData.StewardLookCasesResource")
+      self.textSource = try c.value("textSource")
+      self.archived = try c.value("archived")
+      self.text = try c.value("text")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.textSource, as: "textSource")
+      try c.encode(self.archived, as: "archived")
+      try c.encode(self.text, as: "text")
+    }
+  }
+  /// `status` of the model `steward_look_cases`.
+  public enum StewardLookCasesStatus: String, Codable, Sendable, CaseIterable {
+    case pending = "pending"
+    case running = "running"
+    case complete = "complete"
+    case failed = "failed"
+    case cancelled = "cancelled"
+  }
+  /// `failure_class` of the model `steward_look_cases`.
+  public enum StewardLookCasesFailureClass: String, Codable, Sendable, CaseIterable {
+    case transient = "transient"
+    case deterministic = "deterministic"
+    case withheld = "withheld"
+  }
+  /// `about` of the model `steward_look_cases`.
+  public enum StewardLookCasesAbout: String, Codable, Sendable, CaseIterable {
+    case these = "these"
+    case others = "others"
+  }
+  /// `queue_item` of the model `steward_look_cases`.
+  public struct StewardLookCasesQueueItem: Codable, Sendable, Hashable {
+    public let job: String
+    public let status: StewardLookCasesStatus
+    public let stopAsked: Bool
+    public let completedAt: String?
+    public let failureClass: StewardLookCasesFailureClass?
+    public let about: StewardLookCasesAbout?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["job", "status", "stopAsked", "completedAt", "failureClass", "about"],
+        in: "ProtocolData.StewardLookCasesQueueItem")
+      self.job = try c.value("job")
+      self.status = try c.value("status")
+      self.stopAsked = try c.statesFixed("stopAsked", true)
+      self.completedAt = try c.ifPresent("completedAt")
+      self.failureClass = try c.ifPresent("failureClass")
+      self.about = try c.ifPresent("about")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.job, as: "job")
+      try c.encode(self.status, as: "status")
+      if self.stopAsked { try c.encode(true, as: "stopAsked") }
+      try c.encodeIfPresent(self.completedAt, as: "completedAt")
+      try c.encodeIfPresent(self.failureClass, as: "failureClass")
+      try c.encodeIfPresent(self.about, as: "about")
+    }
+  }
+  /// `event` of the model `steward_look_cases`.
+  public enum StewardLookCasesEvent: String, Codable, Sendable, CaseIterable {
+    case jobAssigned = "job:assigned"
+    case jobCompleted = "job:completed"
+    case jobFailed = "job:failed"
+    case jobCancelled = "job:cancelled"
+  }
+  /// `log_item` of the model `steward_look_cases`.
+  public struct StewardLookCasesLogItem: Codable, Sendable, Hashable {
+    public let job: String
+    public let event: StewardLookCasesEvent
+    public let at: String
+    public let failureClass: StewardLookCasesFailureClass?
+    public let willRetry: Bool?
+    public let about: StewardLookCasesAbout?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["job", "event", "at", "failureClass", "willRetry", "about"],
+        in: "ProtocolData.StewardLookCasesLogItem")
+      self.job = try c.value("job")
+      self.event = try c.value("event")
+      self.at = try c.value("at")
+      self.failureClass = try c.ifPresent("failureClass")
+      self.willRetry = try c.ifPresent("willRetry")
+      self.about = try c.ifPresent("about")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.job, as: "job")
+      try c.encode(self.event, as: "event")
+      try c.encode(self.at, as: "at")
+      try c.encodeIfPresent(self.failureClass, as: "failureClass")
+      try c.encodeIfPresent(self.willRetry, as: "willRetry")
+      try c.encodeIfPresent(self.about, as: "about")
+    }
+  }
+  /// `nothing` of the model `steward_look_cases`.
+  public struct StewardLookCasesNothing: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["nothing"], in: "ProtocolData.StewardLookCasesNothing")
+      try c.fixed("nothing", true)
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(true, as: "nothing")
+    }
+  }
+  /// `waits` of the model `steward_look_cases`.
+  public struct StewardLookCasesWaits: Codable, Sendable, Hashable {
+    public let waits: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["waits"], in: "ProtocolData.StewardLookCasesWaits")
+      self.waits = try c.value("waits")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.waits, as: "waits")
+    }
+  }
+  /// `asks` of the model `steward_look_cases`.
+  public struct StewardLookCasesAsks: Codable, Sendable, Hashable {
+    public let asks: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["asks"], in: "ProtocolData.StewardLookCasesAsks")
+      self.asks = try c.value("asks")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.asks, as: "asks")
+    }
+  }
+  /// `later` of the model `steward_look_cases`.
+  public struct StewardLookCasesLater: Codable, Sendable, Hashable {
+    public let later: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["later"], in: "ProtocolData.StewardLookCasesLater")
+      self.later = try c.value("later")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.later, as: "later")
+    }
+  }
+  /// `gives_up` of the model `steward_look_cases`.
+  public struct StewardLookCasesGivesUp: Codable, Sendable, Hashable {
+    public let givesUp: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["givesUp"], in: "ProtocolData.StewardLookCasesGivesUp")
+      self.givesUp = try c.value("givesUp")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.givesUp, as: "givesUp")
+    }
+  }
+  /// `does` of the model `steward_look_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum StewardLookCasesDoes: Codable, Sendable, Hashable {
+    case nothing(StewardLookCasesNothing)
+    case waits(StewardLookCasesWaits)
+    case asks(StewardLookCasesAsks)
+    case later(StewardLookCasesLater)
+    case givesUp(StewardLookCasesGivesUp)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["nothing"], allowed: ["nothing"],
+          fixed: [.init(property: "nothing", values: [.boolean(true)])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["waits"], allowed: ["waits"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(kind: .object, required: ["asks"], allowed: ["asks"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["later"], allowed: ["later"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["givesUp"], allowed: ["givesUp"], fixed: [], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.StewardLookCasesDoes", members: Self.members,
+        variants: [
+          ("nothing", { decoder in try Self.nothing(StewardLookCasesNothing(from: decoder)) }),
+          ("waits", { decoder in try Self.waits(StewardLookCasesWaits(from: decoder)) }),
+          ("asks", { decoder in try Self.asks(StewardLookCasesAsks(from: decoder)) }),
+          ("later", { decoder in try Self.later(StewardLookCasesLater(from: decoder)) }),
+          ("givesUp", { decoder in try Self.givesUp(StewardLookCasesGivesUp(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .nothing(let value): try value.encode(to: encoder)
+      case .waits(let value): try value.encode(to: encoder)
+      case .asks(let value): try value.encode(to: encoder)
+      case .later(let value): try value.encode(to: encoder)
+      case .givesUp(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `cases_item` of the model `steward_look_cases`.
+  public struct StewardLookCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let rule: String
+    public let resource: StewardLookCasesResource?
+    public let queue: [StewardLookCasesQueueItem]
+    public let log: [StewardLookCasesLogItem]
+    public let does: StewardLookCasesDoes
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "rule", "resource", "queue", "log", "does"],
+        in: "ProtocolData.StewardLookCasesCasesItem")
+      self.why = try c.value("why")
+      self.rule = try c.value("rule")
+      self.resource = try c.ifPresent("resource")
+      self.queue = try c.value("queue")
+      self.log = try c.value("log")
+      self.does = try c.value("does")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.rule, as: "rule")
+      try c.encodeIfPresent(self.resource, as: "resource")
+      try c.encode(self.queue, as: "queue")
+      try c.encode(self.log, as: "log")
+      try c.encode(self.does, as: "does")
+    }
+  }
+  /// The table, as its schema's model `steward_look_cases` states it.
+  public struct StewardLookCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let now: String
+    public let cases: [StewardLookCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "now", "cases"], in: "ProtocolData.StewardLookCasesTable")
+      self.comment = try c.value("$comment")
+      self.now = try c.value("now")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.now, as: "now")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
+  /// `status` of the model `steward_pause_cases`.
+  public enum StewardPauseCasesStatus: String, Codable, Sendable, CaseIterable {
+    case pending = "pending"
+    case running = "running"
+    case complete = "complete"
+    case failed = "failed"
+    case cancelled = "cancelled"
+  }
+  /// `failure_class` of the model `steward_pause_cases`.
+  public enum StewardPauseCasesFailureClass: String, Codable, Sendable, CaseIterable {
+    case transient = "transient"
+    case deterministic = "deterministic"
+    case withheld = "withheld"
+  }
+  /// `queue_item` of the model `steward_pause_cases`.
+  public struct StewardPauseCasesQueueItem: Codable, Sendable, Hashable {
+    public let rule: String?
+    public let status: StewardPauseCasesStatus
+    public let stopAsked: Bool
+    public let completedAt: String?
+    public let failureClass: StewardPauseCasesFailureClass?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["rule", "status", "stopAsked", "completedAt", "failureClass"],
+        in: "ProtocolData.StewardPauseCasesQueueItem")
+      self.rule = try c.ifPresent("rule")
+      self.status = try c.value("status")
+      self.stopAsked = try c.statesFixed("stopAsked", true)
+      self.completedAt = try c.ifPresent("completedAt")
+      self.failureClass = try c.ifPresent("failureClass")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encodeIfPresent(self.rule, as: "rule")
+      try c.encode(self.status, as: "status")
+      if self.stopAsked { try c.encode(true, as: "stopAsked") }
+      try c.encodeIfPresent(self.completedAt, as: "completedAt")
+      try c.encodeIfPresent(self.failureClass, as: "failureClass")
+    }
+  }
+  /// `asks_for` of the model `steward_pause_cases`.
+  public enum StewardPauseCasesAsksFor: String, Codable, Sendable, CaseIterable {
+    case everything = "everything"
+    case one = "one"
+    case nothing = "nothing"
+  }
+  /// `rules_item` of the model `steward_pause_cases`.
+  public struct StewardPauseCasesRulesItem: Codable, Sendable, Hashable {
+    public let rule: String
+    public let asksFor: StewardPauseCasesAsksFor
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["rule", "asksFor"], in: "ProtocolData.StewardPauseCasesRulesItem")
+      self.rule = try c.value("rule")
+      self.asksFor = try c.value("asksFor")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.rule, as: "rule")
+      try c.encode(self.asksFor, as: "asksFor")
+    }
+  }
+  /// `cases_item` of the model `steward_pause_cases`.
+  public struct StewardPauseCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let queue: [StewardPauseCasesQueueItem]
+    public let rules: [StewardPauseCasesRulesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["why", "queue", "rules"], in: "ProtocolData.StewardPauseCasesCasesItem")
+      self.why = try c.value("why")
+      self.queue = try c.value("queue")
+      self.rules = try c.value("rules")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.queue, as: "queue")
+      try c.encode(self.rules, as: "rules")
+    }
+  }
+  /// The table, as its schema's model `steward_pause_cases` states it.
+  public struct StewardPauseCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [StewardPauseCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.StewardPauseCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
+  /// `steward_rules_word` of the model `steward_rule_cases`.
+  public enum StewardRuleCasesStewardRulesWord: String, Codable, Sendable, CaseIterable {
+    case resource = "resource"
+    case archived = "archived"
+    case content = "content"
+    case textual = "textual"
+    case text = "text"
+  }
+  /// `steward_rules_where_item` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesStewardRulesWhereItem: Codable, Sendable, Hashable {
+    public let not: Bool
+    public let word: StewardRuleCasesStewardRulesWord
+    public let of: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["not", "word", "of"], in: "ProtocolData.StewardRuleCasesStewardRulesWhereItem")
+      self.not = try c.statesFixed("not", true)
+      self.word = try c.value("word")
+      self.of = try c.value("of")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      if self.not { try c.encode(true, as: "not") }
+      try c.encode(self.word, as: "word")
+      try c.encode(self.of, as: "of")
+    }
+  }
+  /// `steward_rules_holds` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesStewardRulesHolds: Codable, Sendable, Hashable {
+    public let word: StewardRuleCasesStewardRulesWord
+    public let of: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["word", "of"], in: "ProtocolData.StewardRuleCasesStewardRulesHolds")
+      self.word = try c.value("word")
+      self.of = try c.value("of")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.word, as: "word")
+      try c.encode(self.of, as: "of")
+    }
+  }
+  /// `job_type` of the model `steward_rule_cases`.
+  public enum StewardRuleCasesJobType: String, Codable, Sendable, CaseIterable {
+    case mark = "mark"
+    case yield = "yield"
+  }
+  /// `job_yield` of the model `steward_rule_cases`.
+  public enum StewardRuleCasesJobYield: String, Codable, Sendable, CaseIterable {
+    case resource = "resource"
+    case anchoredText = "anchored-text"
+  }
+  /// `steward_rules_make` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesStewardRulesMake: Codable, Sendable, Hashable {
+    public let jobType: StewardRuleCasesJobType
+    public let yields: StewardRuleCasesJobYield?
+    public let of: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["jobType", "yields", "of"], in: "ProtocolData.StewardRuleCasesStewardRulesMake")
+      self.jobType = try c.value("jobType")
+      self.yields = try c.ifPresent("yields")
+      self.of = try c.value("of")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.jobType, as: "jobType")
+      try c.encodeIfPresent(self.yields, as: "yields")
+      try c.encode(self.of, as: "of")
+    }
+  }
+  /// `steward_rules_for` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesStewardRulesFor: Codable, Sendable, Hashable {
+    public let of: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["word", "of"], in: "ProtocolData.StewardRuleCasesStewardRulesFor")
+      try c.fixed("word", "creator")
+      self.of = try c.value("of")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("creator", as: "word")
+      try c.encode(self.of, as: "of")
+    }
+  }
+  /// `steward_rules_retry` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesStewardRulesRetry: Codable, Sendable, Hashable {
+    public let count: Int
+    public let everyMs: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["count", "everyMs"], in: "ProtocolData.StewardRuleCasesStewardRulesRetry")
+      self.count = try c.value("count")
+      self.everyMs = try c.value("everyMs")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.count, as: "count")
+      try c.encode(self.everyMs, as: "everyMs")
+    }
+  }
+  /// `steward_rules_rules_item` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesStewardRulesRulesItem: Codable, Sendable, Hashable {
+    public let name: String
+    public let `where`: [StewardRuleCasesStewardRulesWhereItem]
+    public let holds: StewardRuleCasesStewardRulesHolds
+    public let make: StewardRuleCasesStewardRulesMake
+    public let `for`: StewardRuleCasesStewardRulesFor
+    public let retry: StewardRuleCasesStewardRulesRetry
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["name", "where", "holds", "make", "for", "retry"],
+        in: "ProtocolData.StewardRuleCasesStewardRulesRulesItem")
+      self.name = try c.value("name")
+      self.`where` = try c.value("where")
+      self.holds = try c.value("holds")
+      self.make = try c.value("make")
+      self.`for` = try c.value("for")
+      self.retry = try c.value("retry")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.name, as: "name")
+      try c.encode(self.`where`, as: "where")
+      try c.encode(self.holds, as: "holds")
+      try c.encode(self.make, as: "make")
+      try c.encode(self.`for`, as: "for")
+      try c.encode(self.retry, as: "retry")
+    }
+  }
+  /// `display` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesDisplay: Codable, Sendable, Hashable {
+    public let mediaType: String
+    public let checksum: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["mediaType", "checksum"], in: "ProtocolData.StewardRuleCasesDisplay")
+      self.mediaType = try c.value("mediaType")
+      self.checksum = try c.value("checksum")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.mediaType, as: "mediaType")
+      try c.encode(self.checksum, as: "checksum")
+    }
+  }
+  /// `record_item` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesRecordItem: Codable, Sendable, Hashable {
+    public let resourceId: String
+    public let archived: Bool
+    public let creator: String
+    public let display: StewardRuleCasesDisplay?
+    public let texts: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["resourceId", "archived", "creator", "display", "texts"],
+        in: "ProtocolData.StewardRuleCasesRecordItem")
+      self.resourceId = try c.value("resourceId")
+      self.archived = try c.value("archived")
+      self.creator = try c.value("creator")
+      self.display = try c.ifPresent("display")
+      self.texts = try c.value("texts")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.archived, as: "archived")
+      try c.encode(self.creator, as: "creator")
+      try c.encodeIfPresent(self.display, as: "display")
+      try c.encode(self.texts, as: "texts")
+    }
+  }
+  /// `lacks_item` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesLacksItem: Codable, Sendable, Hashable {
+    public let rule: String
+    public let requester: String
+    public let contentChecksum: String
+    public let job: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["rule", "requester", "contentChecksum", "job"],
+        in: "ProtocolData.StewardRuleCasesLacksItem")
+      self.rule = try c.value("rule")
+      self.requester = try c.value("requester")
+      self.contentChecksum = try c.value("contentChecksum")
+      self.job = try c.value("job")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.rule, as: "rule")
+      try c.encode(self.requester, as: "requester")
+      try c.encode(self.contentChecksum, as: "contentChecksum")
+      try c.encode(self.job, as: "job")
+    }
+  }
+  /// `cases_item` of the model `steward_rule_cases`.
+  public struct StewardRuleCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let record: [StewardRuleCasesRecordItem]
+    public let lacks: [StewardRuleCasesLacksItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["why", "record", "lacks"], in: "ProtocolData.StewardRuleCasesCasesItem")
+      self.why = try c.value("why")
+      self.record = try c.value("record")
+      self.lacks = try c.value("lacks")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.record, as: "record")
+      try c.encode(self.lacks, as: "lacks")
+    }
+  }
+  /// The table, as its schema's model `steward_rule_cases` states it.
+  public struct StewardRuleCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let rules: [StewardRuleCasesStewardRulesRulesItem]
+    public let cases: [StewardRuleCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "rules", "cases"], in: "ProtocolData.StewardRuleCasesTable")
+      self.comment = try c.value("$comment")
+      self.rules = try c.value("rules")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.rules, as: "rules")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
+  /// `taken` of the model `text_anchored_text_cases`.
+  public struct TextAnchoredTextCasesTaken: Codable, Sendable, Hashable {
+    public let why: String
+    public let resource: JSONValue
+    public let taken: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "resource", "taken"], in: "ProtocolData.TextAnchoredTextCasesTaken")
+      self.why = try c.value("why")
+      self.resource = try c.value("resource")
+      self.taken = try c.value("taken")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.resource, as: "resource")
+      try c.encode(self.taken, as: "taken")
+    }
+  }
+  /// `absent_absent` of the model `text_anchored_text_cases`.
+  public enum TextAnchoredTextCasesAbsentAbsent: String, Codable, Sendable, CaseIterable {
+    case notYet = "not-yet"
+    case noMap = "no-map"
+  }
+  /// `absent` of the model `text_anchored_text_cases`.
+  public struct TextAnchoredTextCasesAbsent: Codable, Sendable, Hashable {
+    public let why: String
+    public let resource: JSONValue
+    public let absent: TextAnchoredTextCasesAbsentAbsent
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "resource", "absent"], in: "ProtocolData.TextAnchoredTextCasesAbsent")
+      self.why = try c.value("why")
+      self.resource = try c.value("resource")
+      self.absent = try c.value("absent")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.resource, as: "resource")
+      try c.encode(self.absent, as: "absent")
+    }
+  }
+  /// `cases_item` of the model `text_anchored_text_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum TextAnchoredTextCasesCasesItem: Codable, Sendable, Hashable {
+    case taken(TextAnchoredTextCasesTaken)
+    case absent(TextAnchoredTextCasesAbsent)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "resource", "taken"],
+          allowed: ["why", "resource", "taken"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "resource", "absent"],
+          allowed: ["why", "resource", "absent"], fixed: [], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.TextAnchoredTextCasesCasesItem", members: Self.members,
+        variants: [
+          ("taken", { decoder in try Self.taken(TextAnchoredTextCasesTaken(from: decoder)) }),
+          ("absent", { decoder in try Self.absent(TextAnchoredTextCasesAbsent(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .taken(let value): try value.encode(to: encoder)
+      case .absent(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// The table, as its schema's model `text_anchored_text_cases` states it.
+  public struct TextAnchoredTextCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [TextAnchoredTextCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.TextAnchoredTextCasesTable")
       self.comment = try c.value("$comment")
       self.cases = try c.value("cases")
     }
@@ -15113,6 +15831,92 @@ extension ProtocolData {
       try c.encode(self.cases, as: "cases")
     }
   }
+  /// `unpacked` of the model `text_unpack_cases`.
+  public struct TextUnpackCasesUnpacked: Codable, Sendable, Hashable {
+    public let why: String
+    public let packed: String
+    public let unpacked: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "packed", "unpacked"], in: "ProtocolData.TextUnpackCasesUnpacked")
+      self.why = try c.value("why")
+      self.packed = try c.value("packed")
+      self.unpacked = try c.value("unpacked")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.packed, as: "packed")
+      try c.encode(self.unpacked, as: "unpacked")
+    }
+  }
+  /// `refused` of the model `text_unpack_cases`.
+  public struct TextUnpackCasesRefused: Codable, Sendable, Hashable {
+    public let why: String
+    public let packed: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["why", "packed", "refused"], in: "ProtocolData.TextUnpackCasesRefused")
+      self.why = try c.value("why")
+      self.packed = try c.value("packed")
+      try c.fixed("refused", true)
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.packed, as: "packed")
+      try c.encode(true, as: "refused")
+    }
+  }
+  /// `cases_item` of the model `text_unpack_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum TextUnpackCasesCasesItem: Codable, Sendable, Hashable {
+    case unpacked(TextUnpackCasesUnpacked)
+    case refused(TextUnpackCasesRefused)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "packed", "unpacked"],
+          allowed: ["why", "packed", "unpacked"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "packed", "refused"],
+          allowed: ["why", "packed", "refused"],
+          fixed: [.init(property: "refused", values: [.boolean(true)])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.TextUnpackCasesCasesItem", members: Self.members,
+        variants: [
+          ("unpacked", { decoder in try Self.unpacked(TextUnpackCasesUnpacked(from: decoder)) }),
+          ("refused", { decoder in try Self.refused(TextUnpackCasesRefused(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .unpacked(let value): try value.encode(to: encoder)
+      case .refused(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// The table, as its schema's model `text_unpack_cases` states it.
+  public struct TextUnpackCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [TextUnpackCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.TextUnpackCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
   /// `resources` of the model `vectors_payload_cases`.
   public struct VectorsPayloadCasesResources: Codable, Sendable, Hashable {
     public let indexes: [String: String]
@@ -15192,6 +15996,7 @@ extension ProtocolData {
     public let chunkIndex: Int
     public let text: String
     public let contentChecksum: String
+    public let anchoredTextChecksum: String?
     public let mediaType: String
     public let entityTypes: [String]
     public let machineRead: Bool
@@ -15199,13 +16004,14 @@ extension ProtocolData {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "resourceId", "chunkIndex", "text", "contentChecksum", "mediaType", "entityTypes",
-          "machineRead",
+          "resourceId", "chunkIndex", "text", "contentChecksum", "anchoredTextChecksum",
+          "mediaType", "entityTypes", "machineRead",
         ], in: "ProtocolData.VectorsPayloadCasesPayload")
       self.resourceId = try c.value("resourceId")
       self.chunkIndex = try c.value("chunkIndex")
       self.text = try c.value("text")
       self.contentChecksum = try c.value("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.value("mediaType")
       self.entityTypes = try c.value("entityTypes")
       self.machineRead = try c.statesFixed("machineRead", true)
@@ -15216,6 +16022,7 @@ extension ProtocolData {
       try c.encode(self.chunkIndex, as: "chunkIndex")
       try c.encode(self.text, as: "text")
       try c.encode(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encode(self.mediaType, as: "mediaType")
       try c.encode(self.entityTypes, as: "entityTypes")
       if self.machineRead { try c.encode(true, as: "machineRead") }
@@ -15271,15 +16078,17 @@ extension ProtocolData {
   /// `stamp_` of the model `vectors_payload_cases`.
   public struct VectorsPayloadCasesStamp: Codable, Sendable, Hashable {
     public let contentChecksum: String
+    public let anchoredTextChecksum: String?
     public let mediaType: String
     public let entityTypes: [String]
     public let machineRead: Bool
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["contentChecksum", "mediaType", "entityTypes", "machineRead"],
+        ["contentChecksum", "anchoredTextChecksum", "mediaType", "entityTypes", "machineRead"],
         in: "ProtocolData.VectorsPayloadCasesStamp")
       self.contentChecksum = try c.value("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.value("mediaType")
       self.entityTypes = try c.value("entityTypes")
       self.machineRead = try c.statesFixed("machineRead", true)
@@ -15287,6 +16096,7 @@ extension ProtocolData {
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encode(self.mediaType, as: "mediaType")
       try c.encode(self.entityTypes, as: "entityTypes")
       if self.machineRead { try c.encode(true, as: "machineRead") }
@@ -15297,6 +16107,7 @@ extension ProtocolData {
     public let resourceId: String
     public let chunks: [VectorsPayloadCasesChunksItem]
     public let contentChecksum: String
+    public let anchoredTextChecksum: String?
     public let mediaType: String
     public let entityTypes: [String]
     public let machineRead: Bool?
@@ -15306,12 +16117,13 @@ extension ProtocolData {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes", "machineRead",
-          "points", "stamp",
+          "resourceId", "chunks", "contentChecksum", "anchoredTextChecksum", "mediaType",
+          "entityTypes", "machineRead", "points", "stamp",
         ], in: "ProtocolData.VectorsPayloadCasesResourceStoredResourceStored")
       self.resourceId = try c.value("resourceId")
       self.chunks = try c.value("chunks")
       self.contentChecksum = try c.value("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.value("mediaType")
       self.entityTypes = try c.value("entityTypes")
       self.machineRead = try c.ifPresent("machineRead")
@@ -15323,6 +16135,7 @@ extension ProtocolData {
       try c.encode(self.resourceId, as: "resourceId")
       try c.encode(self.chunks, as: "chunks")
       try c.encode(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encode(self.mediaType, as: "mediaType")
       try c.encode(self.entityTypes, as: "entityTypes")
       try c.encodeIfPresent(self.machineRead, as: "machineRead")
@@ -15494,15 +16307,17 @@ extension ProtocolData {
   public struct VectorsPayloadCasesDeclineStoredPointPayload: Codable, Sendable, Hashable {
     public let resourceId: String
     public let contentChecksum: String
+    public let anchoredTextChecksum: String?
     public let mediaType: String
     public let reason: String
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["resourceId", "contentChecksum", "mediaType", "reason"],
+        ["resourceId", "contentChecksum", "anchoredTextChecksum", "mediaType", "reason"],
         in: "ProtocolData.VectorsPayloadCasesDeclineStoredPointPayload")
       self.resourceId = try c.value("resourceId")
       self.contentChecksum = try c.value("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.value("mediaType")
       self.reason = try c.value("reason")
     }
@@ -15510,6 +16325,7 @@ extension ProtocolData {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.resourceId, as: "resourceId")
       try c.encode(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encode(self.mediaType, as: "mediaType")
       try c.encode(self.reason, as: "reason")
     }
@@ -15535,16 +16351,18 @@ extension ProtocolData {
   public struct VectorsPayloadCasesDeclineStoredDeclineStored: Codable, Sendable, Hashable {
     public let resourceId: String
     public let contentChecksum: String
+    public let anchoredTextChecksum: String?
     public let mediaType: String
     public let reason: String
     public let point: VectorsPayloadCasesDeclineStoredPoint
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["resourceId", "contentChecksum", "mediaType", "reason", "point"],
+        ["resourceId", "contentChecksum", "anchoredTextChecksum", "mediaType", "reason", "point"],
         in: "ProtocolData.VectorsPayloadCasesDeclineStoredDeclineStored")
       self.resourceId = try c.value("resourceId")
       self.contentChecksum = try c.value("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.value("mediaType")
       self.reason = try c.value("reason")
       self.point = try c.value("point")
@@ -15553,6 +16371,7 @@ extension ProtocolData {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.resourceId, as: "resourceId")
       try c.encode(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encode(self.mediaType, as: "mediaType")
       try c.encode(self.reason, as: "reason")
       try c.encode(self.point, as: "point")
@@ -15581,6 +16400,7 @@ extension ProtocolData {
     public let chunkIndex: Int
     public let text: String
     public let contentChecksum: String?
+    public let anchoredTextChecksum: String?
     public let mediaType: String?
     public let entityTypes: [String]?
     public let machineRead: Bool
@@ -15588,13 +16408,14 @@ extension ProtocolData {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "resourceId", "chunkIndex", "text", "contentChecksum", "mediaType", "entityTypes",
-          "machineRead",
+          "resourceId", "chunkIndex", "text", "contentChecksum", "anchoredTextChecksum",
+          "mediaType", "entityTypes", "machineRead",
         ], in: "ProtocolData.VectorsPayloadCasesStampReadPayload")
       self.resourceId = try c.ifPresent("resourceId")
       self.chunkIndex = try c.value("chunkIndex")
       self.text = try c.value("text")
       self.contentChecksum = try c.ifPresent("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.ifPresent("mediaType")
       self.entityTypes = try c.ifPresent("entityTypes")
       self.machineRead = try c.statesFixed("machineRead", true)
@@ -15605,6 +16426,7 @@ extension ProtocolData {
       try c.encode(self.chunkIndex, as: "chunkIndex")
       try c.encode(self.text, as: "text")
       try c.encodeIfPresent(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encodeIfPresent(self.mediaType, as: "mediaType")
       try c.encodeIfPresent(self.entityTypes, as: "entityTypes")
       if self.machineRead { try c.encode(true, as: "machineRead") }
@@ -15613,15 +16435,17 @@ extension ProtocolData {
   /// `stamp_read_stamp` of the model `vectors_payload_cases`.
   public struct VectorsPayloadCasesStampReadStamp: Codable, Sendable, Hashable {
     public let contentChecksum: String?
+    public let anchoredTextChecksum: String?
     public let mediaType: String?
     public let entityTypes: [String]
     public let machineRead: Bool
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["contentChecksum", "mediaType", "entityTypes", "machineRead"],
+        ["contentChecksum", "anchoredTextChecksum", "mediaType", "entityTypes", "machineRead"],
         in: "ProtocolData.VectorsPayloadCasesStampReadStamp")
       self.contentChecksum = try c.ifPresent("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.ifPresent("mediaType")
       self.entityTypes = try c.value("entityTypes")
       self.machineRead = try c.statesFixed("machineRead", true)
@@ -15629,6 +16453,7 @@ extension ProtocolData {
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encodeIfPresent(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encodeIfPresent(self.mediaType, as: "mediaType")
       try c.encode(self.entityTypes, as: "entityTypes")
       if self.machineRead { try c.encode(true, as: "machineRead") }
@@ -15763,6 +16588,7 @@ extension ProtocolData {
     public let chunkIndex: Int?
     public let text: String
     public let contentChecksum: String?
+    public let anchoredTextChecksum: String?
     public let mediaType: String?
     public let entityTypes: [String]
     public let annotationId: String?
@@ -15772,13 +16598,14 @@ extension ProtocolData {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "resourceId", "chunkIndex", "text", "contentChecksum", "mediaType", "entityTypes",
-          "annotationId", "motivation", "machineRead",
+          "resourceId", "chunkIndex", "text", "contentChecksum", "anchoredTextChecksum",
+          "mediaType", "entityTypes", "annotationId", "motivation", "machineRead",
         ], in: "ProtocolData.VectorsPayloadCasesResultReadPayload")
       self.resourceId = try c.value("resourceId")
       self.chunkIndex = try c.ifPresent("chunkIndex")
       self.text = try c.value("text")
       self.contentChecksum = try c.ifPresent("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.ifPresent("mediaType")
       self.entityTypes = try c.value("entityTypes")
       self.annotationId = try c.ifPresent("annotationId")
@@ -15791,6 +16618,7 @@ extension ProtocolData {
       try c.encodeIfPresent(self.chunkIndex, as: "chunkIndex")
       try c.encode(self.text, as: "text")
       try c.encodeIfPresent(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encodeIfPresent(self.mediaType, as: "mediaType")
       try c.encode(self.entityTypes, as: "entityTypes")
       try c.encodeIfPresent(self.annotationId, as: "annotationId")
@@ -16065,6 +16893,7 @@ extension ProtocolData {
     public let resourceId: String
     public let chunks: [VectorsStoreCasesChunksItem]
     public let contentChecksum: String
+    public let anchoredTextChecksum: String?
     public let mediaType: String
     public let entityTypes: [String]
     public let machineRead: Bool
@@ -16072,13 +16901,14 @@ extension ProtocolData {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "write", "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes",
-          "machineRead",
+          "write", "resourceId", "chunks", "contentChecksum", "anchoredTextChecksum", "mediaType",
+          "entityTypes", "machineRead",
         ], in: "ProtocolData.VectorsStoreCasesResourcePut")
       try c.fixed("write", "resourcePut")
       self.resourceId = try c.value("resourceId")
       self.chunks = try c.value("chunks")
       self.contentChecksum = try c.value("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.value("mediaType")
       self.entityTypes = try c.value("entityTypes")
       self.machineRead = try c.statesFixed("machineRead", true)
@@ -16089,6 +16919,7 @@ extension ProtocolData {
       try c.encode(self.resourceId, as: "resourceId")
       try c.encode(self.chunks, as: "chunks")
       try c.encode(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encode(self.mediaType, as: "mediaType")
       try c.encode(self.entityTypes, as: "entityTypes")
       if self.machineRead { try c.encode(true, as: "machineRead") }
@@ -16231,16 +17062,18 @@ extension ProtocolData {
   public struct VectorsStoreCasesResourceDeclined: Codable, Sendable, Hashable {
     public let resourceId: String
     public let contentChecksum: String
+    public let anchoredTextChecksum: String?
     public let mediaType: String
     public let reason: String
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["write", "resourceId", "contentChecksum", "mediaType", "reason"],
+        ["write", "resourceId", "contentChecksum", "anchoredTextChecksum", "mediaType", "reason"],
         in: "ProtocolData.VectorsStoreCasesResourceDeclined")
       try c.fixed("write", "resourceDeclined")
       self.resourceId = try c.value("resourceId")
       self.contentChecksum = try c.value("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.value("mediaType")
       self.reason = try c.value("reason")
     }
@@ -16249,6 +17082,7 @@ extension ProtocolData {
       try c.encode("resourceDeclined", as: "write")
       try c.encode(self.resourceId, as: "resourceId")
       try c.encode(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encode(self.mediaType, as: "mediaType")
       try c.encode(self.reason, as: "reason")
     }
@@ -16287,8 +17121,8 @@ extension ProtocolData {
             "write", "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes",
           ],
           allowed: [
-            "write", "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes",
-            "machineRead",
+            "write", "resourceId", "chunks", "contentChecksum", "anchoredTextChecksum", "mediaType",
+            "entityTypes", "machineRead",
           ],
           fixed: [
             .init(property: "write", values: [.text("resourcePut")]),
@@ -16343,8 +17177,9 @@ extension ProtocolData {
         UnionSignature(
           kind: .object,
           required: ["write", "resourceId", "contentChecksum", "mediaType", "reason"],
-          allowed: ["write", "resourceId", "contentChecksum", "mediaType", "reason"],
-          fixed: [.init(property: "write", values: [.text("resourceDeclined")])], values: nil)
+          allowed: [
+            "write", "resourceId", "contentChecksum", "anchoredTextChecksum", "mediaType", "reason",
+          ], fixed: [.init(property: "write", values: [.text("resourceDeclined")])], values: nil)
       ],
       [
         UnionSignature(
@@ -16629,15 +17464,17 @@ extension ProtocolData {
   /// `answers_value` of the model `vectors_store_cases`.
   public struct VectorsStoreCasesAnswersValue: Codable, Sendable, Hashable {
     public let contentChecksum: String
+    public let anchoredTextChecksum: String?
     public let mediaType: String
     public let entityTypes: [String]
     public let machineRead: Bool
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["contentChecksum", "mediaType", "entityTypes", "machineRead"],
+        ["contentChecksum", "anchoredTextChecksum", "mediaType", "entityTypes", "machineRead"],
         in: "ProtocolData.VectorsStoreCasesAnswersValue")
       self.contentChecksum = try c.value("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.value("mediaType")
       self.entityTypes = try c.value("entityTypes")
       self.machineRead = try c.statesFixed("machineRead", true)
@@ -16645,6 +17482,7 @@ extension ProtocolData {
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encode(self.mediaType, as: "mediaType")
       try c.encode(self.entityTypes, as: "entityTypes")
       if self.machineRead { try c.encode(true, as: "machineRead") }
@@ -16721,20 +17559,23 @@ extension ProtocolData {
   /// `declined_listed_answers_value` of the model `vectors_store_cases`.
   public struct VectorsStoreCasesDeclinedListedAnswersValue: Codable, Sendable, Hashable {
     public let contentChecksum: String
+    public let anchoredTextChecksum: String?
     public let mediaType: String
     public let reason: String
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["contentChecksum", "mediaType", "reason"],
+        ["contentChecksum", "anchoredTextChecksum", "mediaType", "reason"],
         in: "ProtocolData.VectorsStoreCasesDeclinedListedAnswersValue")
       self.contentChecksum = try c.value("contentChecksum")
+      self.anchoredTextChecksum = try c.ifPresent("anchoredTextChecksum")
       self.mediaType = try c.value("mediaType")
       self.reason = try c.value("reason")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.contentChecksum, as: "contentChecksum")
+      try c.encodeIfPresent(self.anchoredTextChecksum, as: "anchoredTextChecksum")
       try c.encode(self.mediaType, as: "mediaType")
       try c.encode(self.reason, as: "reason")
     }
@@ -17910,6 +18751,269 @@ extension ProtocolData {
       try c.encode(self.comment, as: "$comment")
       try c.encode(self.cases, as: "cases")
       try c.encode(self.contexts, as: "contexts")
+    }
+  }
+  /// `held_beside` of the model `worker_extraction_cases`.
+  public struct WorkerExtractionCasesHeldBeside: Codable, Sendable, Hashable {
+    public let encrypted: String
+    public let legibleScan: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["encrypted", "legibleScan"], in: "ProtocolData.WorkerExtractionCasesHeldBeside")
+      self.encrypted = try c.value("encrypted")
+      self.legibleScan = try c.value("legibleScan")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.encrypted, as: "encrypted")
+      try c.encode(self.legibleScan, as: "legibleScan")
+    }
+  }
+  /// `pdf_class` of the model `worker_extraction_cases`.
+  public enum WorkerExtractionCasesPdfClass: String, Codable, Sendable, CaseIterable {
+    case a = "A"
+    case b = "B"
+    case c = "C"
+    case d = "D"
+    case e = "E"
+  }
+  /// `extraction_method` of the model `worker_extraction_cases`.
+  public enum WorkerExtractionCasesExtractionMethod: String, Codable, Sendable, CaseIterable {
+    case pdfTextLayer = "pdf-text-layer"
+    case table = "table"
+    case form = "form"
+    case ocr = "ocr"
+    case transcribed = "transcribed"
+  }
+  /// `read` of the model `worker_extraction_cases`.
+  public struct WorkerExtractionCasesRead: Codable, Sendable, Hashable {
+    public let why: String
+    public let fixture: String
+    public let pdfClass: WorkerExtractionCasesPdfClass
+    public let method: WorkerExtractionCasesExtractionMethod
+    public let pagesWithItems: Int
+    public let words: [String]
+    public let onPage: [String: Int]?
+    public let absent: [String]?
+    public let rows: [[String]]?
+    public let unreadPages: [Int]?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        [
+          "why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent",
+          "rows", "unreadPages",
+        ], in: "ProtocolData.WorkerExtractionCasesRead")
+      self.why = try c.value("why")
+      self.fixture = try c.value("fixture")
+      self.pdfClass = try c.value("pdfClass")
+      self.method = try c.value("method")
+      self.pagesWithItems = try c.value("pagesWithItems")
+      self.words = try c.value("words")
+      self.onPage = try c.ifPresent("onPage")
+      self.absent = try c.ifPresent("absent")
+      self.rows = try c.ifPresent("rows")
+      self.unreadPages = try c.ifPresent("unreadPages")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.fixture, as: "fixture")
+      try c.encode(self.pdfClass, as: "pdfClass")
+      try c.encode(self.method, as: "method")
+      try c.encode(self.pagesWithItems, as: "pagesWithItems")
+      try c.encode(self.words, as: "words")
+      try c.encodeIfPresent(self.onPage, as: "onPage")
+      try c.encodeIfPresent(self.absent, as: "absent")
+      try c.encodeIfPresent(self.rows, as: "rows")
+      try c.encodeIfPresent(self.unreadPages, as: "unreadPages")
+    }
+  }
+  /// `extraction_declined_reason` of the model `worker_extraction_cases`.
+  public enum WorkerExtractionCasesExtractionDeclinedReason: String, Codable, Sendable, CaseIterable
+  {
+    case noTextLayer = "no-text-layer"
+    case encrypted = "encrypted"
+    case corrupt = "corrupt"
+    case tooLarge = "too-large"
+  }
+  /// `file_declined` of the model `worker_extraction_cases`.
+  public struct WorkerExtractionCasesFileDeclined: Codable, Sendable, Hashable {
+    public let why: String
+    public let fixture: String
+    public let declined: WorkerExtractionCasesExtractionDeclinedReason
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "fixture", "declined"], in: "ProtocolData.WorkerExtractionCasesFileDeclined")
+      self.why = try c.value("why")
+      self.fixture = try c.value("fixture")
+      self.declined = try c.value("declined")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.fixture, as: "fixture")
+      try c.encode(self.declined, as: "declined")
+    }
+  }
+  /// `utf8` of the model `worker_extraction_cases`.
+  public struct WorkerExtractionCasesUtf8: Codable, Sendable, Hashable {
+    public let utf8: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["utf8"], in: "ProtocolData.WorkerExtractionCasesUtf8")
+      self.utf8 = try c.value("utf8")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.utf8, as: "utf8")
+    }
+  }
+  /// `length` of the model `worker_extraction_cases`.
+  public struct WorkerExtractionCasesLength: Codable, Sendable, Hashable {
+    public let length: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["length"], in: "ProtocolData.WorkerExtractionCasesLength")
+      self.length = try c.value("length")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.length, as: "length")
+    }
+  }
+  /// `bytes` of the model `worker_extraction_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum WorkerExtractionCasesBytes: Codable, Sendable, Hashable {
+    case utf8(WorkerExtractionCasesUtf8)
+    case length(WorkerExtractionCasesLength)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(kind: .object, required: ["utf8"], allowed: ["utf8"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["length"], allowed: ["length"], fixed: [], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.WorkerExtractionCasesBytes", members: Self.members,
+        variants: [
+          ("utf8", { decoder in try Self.utf8(WorkerExtractionCasesUtf8(from: decoder)) }),
+          ("length", { decoder in try Self.length(WorkerExtractionCasesLength(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .utf8(let value): try value.encode(to: encoder)
+      case .length(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `bytes_declined` of the model `worker_extraction_cases`.
+  public struct WorkerExtractionCasesBytesDeclined: Codable, Sendable, Hashable {
+    public let why: String
+    public let bytes: WorkerExtractionCasesBytes
+    public let declined: WorkerExtractionCasesExtractionDeclinedReason
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "bytes", "declined"], in: "ProtocolData.WorkerExtractionCasesBytesDeclined")
+      self.why = try c.value("why")
+      self.bytes = try c.value("bytes")
+      self.declined = try c.value("declined")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.bytes, as: "bytes")
+      try c.encode(self.declined, as: "declined")
+    }
+  }
+  /// `cases_item` of the model `worker_extraction_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum WorkerExtractionCasesCasesItem: Codable, Sendable, Hashable {
+    case read(WorkerExtractionCasesRead)
+    case fileDeclined(WorkerExtractionCasesFileDeclined)
+    case bytesDeclined(WorkerExtractionCasesBytesDeclined)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object,
+          required: ["why", "fixture", "pdfClass", "method", "pagesWithItems", "words"],
+          allowed: [
+            "why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent",
+            "rows", "unreadPages",
+          ], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "fixture", "declined"],
+          allowed: ["why", "fixture", "declined"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "bytes", "declined"],
+          allowed: ["why", "bytes", "declined"], fixed: [], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.WorkerExtractionCasesCasesItem", members: Self.members,
+        variants: [
+          ("read", { decoder in try Self.read(WorkerExtractionCasesRead(from: decoder)) }),
+          (
+            "fileDeclined",
+            { decoder in try Self.fileDeclined(WorkerExtractionCasesFileDeclined(from: decoder)) }
+          ),
+          (
+            "bytesDeclined",
+            { decoder in try Self.bytesDeclined(WorkerExtractionCasesBytesDeclined(from: decoder)) }
+          ),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .read(let value): try value.encode(to: encoder)
+      case .fileDeclined(let value): try value.encode(to: encoder)
+      case .bytesDeclined(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// The table, as its schema's model `worker_extraction_cases` states it.
+  public struct WorkerExtractionCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let fixtures: String
+    public let heldBeside: WorkerExtractionCasesHeldBeside
+    public let largestPdfBytes: Int
+    public let largestTextWords: Int
+    public let largestTextCharacters: Int
+    public let cases: [WorkerExtractionCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        [
+          "$comment", "fixtures", "heldBeside", "largestPdfBytes", "largestTextWords",
+          "largestTextCharacters", "cases",
+        ], in: "ProtocolData.WorkerExtractionCasesTable")
+      self.comment = try c.value("$comment")
+      self.fixtures = try c.value("fixtures")
+      self.heldBeside = try c.value("heldBeside")
+      self.largestPdfBytes = try c.value("largestPdfBytes")
+      self.largestTextWords = try c.value("largestTextWords")
+      self.largestTextCharacters = try c.value("largestTextCharacters")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.fixtures, as: "fixtures")
+      try c.encode(self.heldBeside, as: "heldBeside")
+      try c.encode(self.largestPdfBytes, as: "largestPdfBytes")
+      try c.encode(self.largestTextWords, as: "largestTextWords")
+      try c.encode(self.largestTextCharacters, as: "largestTextCharacters")
+      try c.encode(self.cases, as: "cases")
     }
   }
   /// `status` of the model `worker_failure_class_cases`: one of its members, read as the one UnionSignature finds.

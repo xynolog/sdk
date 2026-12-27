@@ -13,10 +13,35 @@ from the bottom-left corner of the page, `y` growing upward.
 from decimal import Decimal
 from typing import Final
 
+from xynolog.errors import SpanRefusedError
 from xynolog.types import AnchoredText, PdfCoordinate, PdfTextItem
 
 _SAME_LINE: Final = 2
 """Items whose `y` is within this many points of the first item of a line are on that line."""
+
+
+def is_a_span_of(length: int, start: object, end: object) -> bool:
+    """Whether two offsets are a span of a text of `length` code points: whole numbers, in order, inside the text.
+
+    A type checker holds a caller to whole numbers. Code that has none hands
+    on whatever it read, and that is refused here by name.
+    """
+    return isinstance(start, int) and isinstance(end, int) and 0 <= start <= end <= length
+
+
+def refuse_strays(anchored: AnchoredText) -> None:
+    """Refuse an anchored text that has an item which is no stretch of its text.
+
+    The items are what say where the text is on a page, by their own offsets,
+    so one such item leaves none of them to be believed.
+    """
+    for index, item in enumerate(anchored.items):
+        if not is_a_span_of(len(anchored.text), item.start, item.end):
+            raise SpanRefusedError(
+                "item-out-of-range",
+                f"item {index} of the anchored text is offsets {item.start} to {item.end}, "
+                f"which is no stretch of a text of {len(anchored.text)} code points",
+            )
 
 
 def _lines(items: list[PdfTextItem]) -> list[list[PdfTextItem]]:

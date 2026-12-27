@@ -20,6 +20,7 @@ public data class SmelterReconcileCasesResourcesItem(
     public val id: String,
     public val checksum: String? = null,
     public val mediaType: String? = null,
+    public val anchoredTextChecksum: String? = null,
     public val entityTypes: List<String>,
 )
 
@@ -30,6 +31,7 @@ public data class SmelterReconcileCasesDeclinedItem(
     public val id: String,
     public val checksum: String,
     public val mediaType: String,
+    public val anchoredTextChecksum: String? = null,
 )
 
 /** `annotations_item` of the model of SmelterReconcileCases. */
@@ -49,6 +51,14 @@ public data class SmelterReconcileCasesIndex(
     public val annotations: List<SmelterReconcileCasesAnnotationsItem>,
 )
 
+/** `anchored_text` of the model of SmelterReconcileCases. */
+@Generated
+@Serializable
+public data class SmelterReconcileCasesAnchoredText(
+    public val checksum: String,
+    public val contentChecksum: String,
+)
+
 /** `item_annotations_item` of the model of SmelterReconcileCases. */
 @Generated
 @Serializable
@@ -65,6 +75,7 @@ public data class SmelterReconcileCasesCatalogItem(
     public val id: String,
     public val mediaType: String? = null,
     public val checksum: String? = null,
+    public val anchoredText: SmelterReconcileCasesAnchoredText? = null,
     public val entityTypes: List<String>,
     public val annotations: List<SmelterReconcileCasesItemAnnotationsItem>,
 )
@@ -90,18 +101,6 @@ public data class SmelterReconcileCasesRestamp(
 ) {
     init {
         require(kind == "restamp") { "SmelterReconcileCasesRestamp states kind as \"restamp\"" }
-    }
-}
-
-/** `reanchor` of the model of SmelterReconcileCases. */
-@Generated
-@Serializable
-public data class SmelterReconcileCasesReanchor(
-    public val kind: String,
-    public val resource: String,
-) {
-    init {
-        require(kind == "reanchor") { "SmelterReconcileCasesReanchor states kind as \"reanchor\"" }
     }
 }
 
@@ -171,12 +170,6 @@ public sealed interface SmelterReconcileCasesWorkItem {
         internal object Serializer : WrapperSerializer<SmelterReconcileCasesWorkItem.Restamp, SmelterReconcileCasesRestamp>(SmelterReconcileCasesWorkItem.Restamp::class, SmelterReconcileCasesRestamp.serializer(), { SmelterReconcileCasesWorkItem.Restamp(it) }, SmelterReconcileCasesWorkItem.Restamp::value)
     }
 
-    /** The case Reanchor: its payload, as `value`. */
-    @Serializable(with = SmelterReconcileCasesWorkItem.Reanchor.Serializer::class)
-    public data class Reanchor(public val value: SmelterReconcileCasesReanchor) : SmelterReconcileCasesWorkItem {
-        internal object Serializer : WrapperSerializer<SmelterReconcileCasesWorkItem.Reanchor, SmelterReconcileCasesReanchor>(SmelterReconcileCasesWorkItem.Reanchor::class, SmelterReconcileCasesReanchor.serializer(), { SmelterReconcileCasesWorkItem.Reanchor(it) }, SmelterReconcileCasesWorkItem.Reanchor::value)
-    }
-
     /** The case Purge: its payload, as `value`. */
     @Serializable(with = SmelterReconcileCasesWorkItem.Purge.Serializer::class)
     public data class Purge(public val value: SmelterReconcileCasesPurge) : SmelterReconcileCasesWorkItem {
@@ -228,15 +221,6 @@ internal object SmelterReconcileCasesWorkItemSerializer : SignatureUnionSerializ
                 kind = Kind.OBJECT,
                 required = listOf("kind", "resource"),
                 allowed = listOf("kind", "resource"),
-                fixed = listOf("kind" to listOf(Literal.Text("reanchor"))),
-                values = null,
-            ),
-        ),
-        listOf(
-            Signature(
-                kind = Kind.OBJECT,
-                required = listOf("kind", "resource"),
-                allowed = listOf("kind", "resource"),
                 fixed = listOf("kind" to listOf(Literal.Text("purge"))),
                 values = null,
             ),
@@ -273,7 +257,6 @@ internal object SmelterReconcileCasesWorkItemSerializer : SignatureUnionSerializ
         listOf(
             SmelterReconcileCasesWorkItem.Embed.serializer(),
             SmelterReconcileCasesWorkItem.Restamp.serializer(),
-            SmelterReconcileCasesWorkItem.Reanchor.serializer(),
             SmelterReconcileCasesWorkItem.Purge.serializer(),
             SmelterReconcileCasesWorkItem.EmbedAnnotation.serializer(),
             SmelterReconcileCasesWorkItem.PurgeAnnotation.serializer(),
@@ -288,7 +271,6 @@ internal object SmelterReconcileCasesWorkItemSerializer : SignatureUnionSerializ
 public data class SmelterReconcileCasesCasesItem(
     public val why: String,
     public val index: SmelterReconcileCasesIndex,
-    public val anchored: List<String>,
     public val catalog: List<SmelterReconcileCasesCatalogItem>,
     public val work: List<SmelterReconcileCasesWorkItem>,
 )

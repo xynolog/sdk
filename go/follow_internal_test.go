@@ -79,8 +79,8 @@ func TestEachVerbsResultMembersAreTheSpecsUnion(t *testing.T) {
 	}
 }
 
-// A verb's result has no discriminant: each of its two members is told from
-// the other by the members it alone requires, and a result that is not
+// A verb's result has no discriminant: each of its members is told from the
+// others by the members it alone requires, and a result that is not
 // exactly one of the verb's is none: the other verb's among them.
 func TestAResultIsReadAsExactlyOneOfItsVerbsMembers(t *testing.T) {
 	for _, c := range []struct {
@@ -89,6 +89,7 @@ func TestAResultIsReadAsExactlyOneOfItsVerbsMembers(t *testing.T) {
 	}{
 		{"a mark job's counts", `{"found":4,"persisted":3}`, true, false},
 		{"the resource a yield job made", `{"resourceId":"res-new","resourceName":"Generated","truncated":false,"citations":0,"citationsDropped":0}`, false, true},
+		{"what became of the text a yield job was to add", `{"anchoredText":"already-there"}`, false, true},
 		{"a decline", `{"declined":true,"reason":"encrypted"}`, true, true},
 		{"no member's required members", `{}`, false, false},
 		{"half of a member's required members", `{"found":4,"resourceId":"res-new"}`, false, false},

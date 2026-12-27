@@ -1,4 +1,5 @@
 import type {
+  AnchoredTextJobParams,
   ResourceId,
   EventBus,
   GenerationJobParams,
@@ -28,6 +29,7 @@ import type {
   CreateFromTokenOptions,
   CreateResourceResponse,
   Instrument,
+  PutAnchoredTextRequest,
   PutBinaryOptions,
   PutBinaryRequest,
   PutGivenTextRequest,
@@ -143,6 +145,24 @@ export class Yield implements YieldNamespace {
   }
 
   /**
+   * Add the anchored text of a file whose bytes are not its text, such as a
+   * PDF, to the resource that shows it. `data.contentChecksum` names the bytes
+   * it was read from, and `data.replaces` the anchored text of theirs it takes
+   * the place of. Awaited, it gives the representation as the resource holds
+   * it.
+   */
+  anchoredText(
+    resourceId: ResourceId,
+    data: PutAnchoredTextRequest,
+  ): UploadObservable<AddRepresentationResponse> {
+    return uploading(
+      lengthOf(data.file),
+      (options) => this.content.putAnchoredText(resourceId, data, options),
+      () => resourceId,
+    );
+  }
+
+  /**
    * Make a message, and add it to a conversation as a turn. The upload
    * begins the conversation when it is its first turn, and ends the run whose
    * answer it is when it states one. The two ids are its name: sent again
@@ -251,6 +271,28 @@ export class Yield implements YieldNamespace {
       { jobType: 'yield', params },
       YIELD,
       stallDeadlineMs ?? deriveStallDeadlineMs(params.maxTokens),
+    );
+  }
+
+  /**
+   * Ask a worker to read a resource's file for its text, and follow the job.
+   * Its result says what became of the text, which is then the resource's
+   * anchored text (`browse.resourceAnchoredText`). The follower waits for as
+   * long as the job runs: a long scan is read page by page, and says little.
+   *
+   * ⚠️ Cold, as `delegate` is: each subscription creates the job again.
+   */
+  delegateAnchoredText(
+    resourceId: ResourceId,
+    params: AnchoredTextJobParams,
+  ): DelegationObservable<YieldJobCompleteCommand> {
+    return delegated(
+      this.transport,
+      this.wire,
+      this.bus,
+      this.timing,
+      { jobType: 'yield', resourceId, params },
+      YIELD,
     );
   }
 

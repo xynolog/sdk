@@ -58,8 +58,10 @@ import xynolog.transport.ResourceHold
 import xynolog.transport.Transport
 import xynolog.transport.Variable
 import xynolog.transport.Watched
+import xynolog.types.AnchoredTextJobParams
 import xynolog.types.CommentingJobParams
 import xynolog.types.ConnectionState
+import xynolog.types.DerivedTextMediaType
 import xynolog.types.FailureClass
 import xynolog.types.FrameRefusal
 import xynolog.types.FrameRefusalReason
@@ -76,6 +78,7 @@ import xynolog.types.MarkJobCompleteCommand
 import xynolog.types.MarkJobDone
 import xynolog.types.YieldJobCompleteCommand
 import xynolog.types.YieldJobDone
+import xynolog.types.YieldJobResult
 import xynolog.types.wireJson
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
@@ -204,7 +207,7 @@ private fun XynologClient.highlighting(): Delegation<MarkJobCompleteCommand> = m
 private fun XynologClient.generation(stallDeadlineMs: Long?): Delegation<YieldJobCompleteCommand> {
     val params = wireJson.decodeFromJsonElement(
         GenerationJobParams.serializer(),
-        JsonObject(mapOf("title" to JsonPrimitive("A summary"), "storageUri" to JsonPrimitive("file://a-summary.md"), "context" to CONTEXT)),
+        JsonObject(mapOf("yields" to JsonPrimitive("resource"), "title" to JsonPrimitive("A summary"), "storageUri" to JsonPrimitive("file://a-summary.md"), "context" to CONTEXT)),
     )
     return yield.delegate(params, stallDeadlineMs)
 }
@@ -722,7 +725,7 @@ class FollowTest {
         assertEquals(
             listOf(
                 json("""{"jobType":"mark","resourceId":"res-1","params":{"motivation":"commenting","density":1.5}}"""),
-                JsonObject(mapOf("jobType" to JsonPrimitive("yield"), "params" to JsonObject(mapOf("title" to JsonPrimitive("A summary"), "storageUri" to JsonPrimitive("file://a-summary.md"), "context" to CONTEXT)))),
+                JsonObject(mapOf("jobType" to JsonPrimitive("yield"), "params" to JsonObject(mapOf("yields" to JsonPrimitive("resource"), "title" to JsonPrimitive("A summary"), "storageUri" to JsonPrimitive("file://a-summary.md"), "context" to CONTEXT)))),
             ),
             queue.asked("job:create").map { it.payload },
         )
@@ -802,6 +805,28 @@ class FollowTest {
         assertEquals(Timings.GENERATION_STALL_FLOOR_MS, generationStallDeadlineMs(100))
         assertEquals(300_000L, generationStallDeadlineMs(4000))
         assertEquals(300_075L, generationStallDeadlineMs(4001))
+    }
+
+    // A job for a text, which may be silent for as long as it runs.
+
+    /** A page that is read says nothing, and a scan's may take minutes: no silence is a stall, and nobody cancels the job. */
+    @Test
+    fun aJobForATextThatRunsAndSaysNothingIsWaitedFor() = runTest {
+        val (client, queue) = world("job-1")
+        val done = awaiting(client.yield.delegateAnchoredText(RESOURCE, AnchoredTextJobParams(mediaType = DerivedTextMediaType.ApplicationPdf)))
+        queue.until("job:create")
+        assertEquals(
+            json("""{"jobType":"yield","resourceId":"res-1","params":{"yields":"anchored-text","mediaType":"application/pdf"}}"""),
+            queue.asked("job:create").single().payload,
+        )
+        client.announce(status("running", verb = "yield"))
+        advanceTimeBy(3 * 60 * 60 * 1000L)
+        assertFalse(done.isCompleted, "the text was given up on")
+        assertEquals(emptyList<Asked>(), queue.asked("job:cancel-requested"))
+        val result = json("""{"anchoredText":"added","contentChecksum":"${"9f".repeat(32)}"}""")
+        client.say("job:complete", "job-1", "yield", "result" to result)
+        assertEquals(result, wireJson.encodeToJsonElement(YieldJobResult.serializer(), checkNotNull(soon(done).result)))
+        client.close()
     }
 
     // A client's waits, and its end.

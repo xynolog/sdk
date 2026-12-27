@@ -5,7 +5,7 @@ type phase = Claimed | Started | Settled
 
 type description =
   | Mark of Records.Mark_job_params.t
-  | Yield of Records.Generation_job_params.t
+  | Yield of Records.Yield_job_params.t
 
 type held = {
   http : Http_wire.t;
@@ -45,28 +45,19 @@ let trace job = job.trace
 let id job = Identifiers.Job_id.to_string (job_id job)
 let attempt job = retry_count job + 1
 
+(* Whether [job] has every member the filter states, at the same path and with
+   the same value. What the filter leaves out is not compared. *)
+let rec states filter (job : Yojson.Safe.t) =
+  match (filter, job) with
+  | `Assoc wanted, `Assoc held ->
+      List.for_all
+        (fun (name, value) ->
+          Option.exists (states value) (List.assoc_opt name held))
+        wanted
+  | _ -> filter = job
+
 let accepts ~filters ~announcement =
-  let verb = J.member "jobType" announcement in
-  let job_type =
-    match verb with
-    | `String value -> Enums.Job_type.of_string value
-    | _ -> None
-  in
-  let motivation value =
-    match J.member "params" value with
-    | `Assoc _ as params -> J.member "motivation" params
-    | _ -> `Null
-  in
-  J.to_list filters
-  |> List.exists (fun filter ->
-      J.member "jobType" filter = verb
-      &&
-      match job_type with
-      | Some Enums.Job_type.Yield -> true
-      | Some Enums.Job_type.Mark ->
-          let wanted = motivation filter in
-          wanted <> `Null && wanted = motivation announcement
-      | None -> false)
+  List.exists (fun filter -> states filter announcement) (J.to_list filters)
 
 (* A claimed job's params read as its job type's schema, with what the
    dispatcher adds left out (WORKER-CONTRACT R3), or what its job:fail says
@@ -86,16 +77,22 @@ let described (record : Records.Held_job_record.t) =
       |> Result.map (fun params ->
           Mark (Records.Mark_job_params.of_model params))
   | Yield ->
-      read Models.generation_job_params
+      read Models.yield_job_params
       |> Result.map (fun params ->
-          Yield (Records.Generation_job_params.of_model params))
+          Yield (Records.Yield_job_params.of_model params))
 
-(* The annotation a job is anchored to: the one a yield job's context is
-   focused on. A yield job focused on a resource is anchored to none, and so
-   is a mark job. *)
-let anchor_of = function
+(* What a yield job yields; none for a mark job. *)
+let yields_of = function
   | Mark _ -> None
-  | Yield params -> (
+  | Yield (GenerationJobParams _) -> Some Enums.Job_yield.Resource
+  | Yield (AnchoredTextJobParams _) -> Some Enums.Job_yield.Anchored_text
+
+(* The annotation a job is anchored to: the one a generation's context is
+   focused on. A generation focused on a resource is anchored to none, and so
+   are a job for a text and a mark job. *)
+let anchor_of = function
+  | Mark _ | Yield (AnchoredTextJobParams _) -> None
+  | Yield (GenerationJobParams params) -> (
       match params.context.focus with
       | Records.Gathered_context_focus.Annotation focus -> (
           match Identifiers.Annotation_id.of_string focus.annotation.id with
@@ -141,6 +138,7 @@ let start job ?instrument () =
                resource_id = resource job;
                job_id = id job;
                job_type = job_type job;
+               yields = Option.bind job.described yields_of;
                annotation_id = anchor job;
                attempt = Some (attempt job);
              });

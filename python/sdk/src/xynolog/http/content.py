@@ -1,21 +1,20 @@
 """Bytes over the gateway's HTTP transport, as a `xynolog.transport.ContentTransport`.
 
 An upload of a resource with its files (`POST /resources`), of one more file of
-one (`POST /resources/{id}/representations`), of a message
+one or of its anchored text (`POST /resources/{id}/representations`), of a message
 (`PUT /conversations/{conversationId}/turns/{turnId}`) or of a text a model is
 given (`POST /given-texts`), a resource's bytes whole or as a stream
 (`GET /resources/{id}`), its description as linked data
 (`GET /resources/{id}/jsonld`), its annotations
-(`GET /resources/{id}/annotations`), its anchored text
-(`GET /resources/{id}/anchored-text`), and a conversation
+(`GET /resources/{id}/annotations`), and a conversation
 (`GET /conversations/{conversationId}`) and a run over it
 (`GET /conversations/{conversationId}/runs/{runId}`). Bytes never ride the bus.
 
 It makes its requests as the bus transport makes its own, so one here is
 refused, tried again and reported as any other; and each but the reads of a
 conversation and of a run is made in a span of the telemetry table
-(`content.put`, `content.get`, `content.get_graph`, `content.get_annotations`,
-`content.get_anchored_text`).
+(`content.put`, `content.get`, `content.get_graph`,
+`content.get_annotations`).
 """
 
 import uuid
@@ -37,7 +36,6 @@ from xynolog.http.exchange import Exchange
 from xynolog.http.gateway_http import (
     GET_CONVERSATION,
     GET_CONVERSATION_RUN,
-    GET_RESOURCE_ANCHORED_TEXT,
     GET_RESOURCE_ANNOTATIONS,
     GET_RESOURCE_JSON_LD,
     GET_RESOURCE_REPRESENTATION,
@@ -60,7 +58,9 @@ from xynolog.model import WireModel, json_text, written
 from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
     AddRepresentationResponse,
-    AnchoredTextAnswer,
+    AnchoredTextFieldsFormat,
+    AnchoredTextFieldsRel,
+    AnchoredTextUpload,
     ByteSource,
     ByteStream,
     Conversation,
@@ -72,6 +72,7 @@ from xynolog.types import (
     Instrument,
     MessageUpload,
     ProducedBytes,
+    PutAnchoredTextRequest,
     PutBinaryRequest,
     PutGivenTextRequest,
     PutMessageRequest,
@@ -92,7 +93,6 @@ __all__ = ["HttpContentTransport", "form_of", "path_of"]
 _UPLOAD_PIECE_BYTES: Final = 64 * 1024
 
 _NAMES: Final = TypeAdapter[list[str]](list[str])
-_ANCHORED_TEXT: Final = TypeAdapter[AnchoredTextAnswer](AnchoredTextAnswer)
 
 
 def _flag(value: bool | None) -> str | None:
@@ -173,7 +173,7 @@ class _Uploading:
     route: GatewayRoute
     path: str
     sends: str
-    form: type[ResourceUpload | RepresentationUpload | MessageUpload | GivenTextUpload]
+    form: type[ResourceUpload | RepresentationUpload | AnchoredTextUpload | MessageUpload | GivenTextUpload]
     texts: Mapping[str, str]
     """The fields of its form beside its files, each by its name in `form`. One with nothing to say is not here."""
     files: Sequence[_File]
@@ -213,6 +213,31 @@ def _of_a_representation(resource_id: ResourceId, request: PutRepresentationRequ
         files=[_file_of(request, "file")],
         format=request.format,
         line={"resourceId": resource_id, "format": request.format, "rel": request.rel, "storageUri": request.storage_uri},
+    )
+
+
+def _of_an_anchored_text(resource_id: ResourceId, request: PutAnchoredTextRequest) -> _Uploading:
+    """Its caller names no file: the file is named by what it is of its resource."""
+    format_: AnchoredTextFieldsFormat = "application/vnd.xynolog.anchored-text+json"
+    rel: AnchoredTextFieldsRel = "anchored-text"
+    said = {
+        "format": format_,
+        "rel": rel,
+        "content_checksum": request.content_checksum,
+        "replaces": request.replaces,
+        "job_id": request.job_id,
+        "language": request.language or None,
+        "instrument": _made_with(request.instrument),
+    }
+    return _Uploading(
+        route=UPLOAD_REPRESENTATION,
+        path=path_of(UPLOAD_REPRESENTATION, {"id": resource_id}),
+        sends=UPLOAD_REPRESENTATION_SENDS,
+        form=AnchoredTextUpload,
+        texts={name: value for name, value in said.items() if value is not None},
+        files=[_File("file", rel, format_, request.file)],
+        format=format_,
+        line={"resourceId": resource_id, "format": format_, "rel": rel, "contentChecksum": request.content_checksum},
     )
 
 
@@ -435,6 +460,13 @@ class HttpContentTransport(ContentTransport):
         return Upload(lambda report: self._exchange.run(put(report)), lambda _: resource_id)
 
     @override
+    def put_anchored_text(self, resource_id: ResourceId, request: PutAnchoredTextRequest) -> Upload[AddRepresentationResponse]:
+        async def put(report: Callable[[UploadProgress], None]) -> AddRepresentationResponse:
+            return await self._put(AddRepresentationResponse, _of_an_anchored_text(resource_id, request), report)
+
+        return Upload(lambda report: self._exchange.run(put(report)), lambda _: resource_id)
+
+    @override
     def put_message(self, conversation_id: ConversationId, turn_id: TurnId, request: PutMessageRequest) -> Upload[CreateResourceResponse]:
         async def put(report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
             return await self._put(CreateResourceResponse, _of_a_message(conversation_id, turn_id, request), report)
@@ -575,24 +607,6 @@ class HttpContentTransport(ContentTransport):
                 GET_RESOURCE_ANNOTATIONS.method,
                 path_of(GET_RESOURCE_ANNOTATIONS, {"id": resource_id}),
                 resend="by-the-rule",
-            )
-
-    @override
-    async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
-        with telemetry.getting_anchored_text(resource_id):
-            bus_log(
-                "GET",
-                "content",
-                {"resourceId": resource_id, "anchoredText": True},
-                scope=None,
-                correlation_id=None,
-                trace=telemetry.active(),
-            )
-            return await self._exchange.answer_one_of(
-                _ANCHORED_TEXT,
-                AnchoredTextAnswer,
-                GET_RESOURCE_ANCHORED_TEXT.method,
-                path_of(GET_RESOURCE_ANCHORED_TEXT, {"id": resource_id}),
             )
 
     @override

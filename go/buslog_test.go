@@ -351,7 +351,7 @@ func TestWhatIsSentIsWrittenOnceInTheTraceItIsSentWith(t *testing.T) {
 		switch r.URL.Path {
 		case RouteUploadResource.Path:
 			_, _ = w.Write([]byte(`{"resourceId":"res-1"}`))
-		case resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-1")):
+		case resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-1")), resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-2")):
 			_, _ = w.Write([]byte(`{"representation":{"mediaType":"text/plain","rel":"other"}}`))
 		default:
 			_, _ = w.Write([]byte(`{}`))
@@ -417,6 +417,13 @@ func TestWhatIsSentIsWrittenOnceInTheTraceItIsSentWith(t *testing.T) {
 	}
 	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemPUT, "content", resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-1"))), map[string]any{"resourceId": "res-1", "format": "text/plain", "rel": "other", "storageUri": "file://uploads/an-added-name.txt", "sizeBytes": float64(5)}; !reflect.DeepEqual(got, want) {
 		t.Errorf("the added file's PUT line shows %v, want %v", got, want)
+	}
+	anchored := api.PutAnchoredTextRequest{File: api.ByteSourceOf([]byte(`{"declined":"encrypted"}`)), ContentChecksum: "a-checksum", Language: new("en")}
+	if _, err := content.PutAnchoredText(ctx, mustResource(t, "res-2"), anchored).Wait(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemPUT, "content", resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-2"))), map[string]any{"resourceId": "res-2", "format": "application/vnd.xynolog.anchored-text+json", "rel": "anchored-text", "contentChecksum": "a-checksum", "sizeBytes": float64(24)}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the anchored text's PUT line shows %v, want %v", got, want)
 	}
 }
 

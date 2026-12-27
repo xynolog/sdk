@@ -4,6 +4,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -23,6 +24,7 @@ import xynolog.bus.BusKt;
 import xynolog.errors.BusRequestError;
 import xynolog.errors.IdentityUnverifiableError;
 import xynolog.errors.IdentityUnverifiableReason;
+import xynolog.errors.TransportError;
 import xynolog.http.AuthorizationKt;
 import xynolog.http.ConnectKt;
 import xynolog.http.EndpointKt;
@@ -35,6 +37,7 @@ import xynolog.registry.SessionFactoryOptions;
 import xynolog.registry.StoredKeysKt;
 import xynolog.registry.XynologBrowser;
 import xynolog.registry.XynologBrowserConfig;
+import xynolog.resources.AnchoredTexts;
 import xynolog.resources.Resources;
 import xynolog.retry.RetryKt;
 import xynolog.session.SessionSignals;
@@ -49,6 +52,8 @@ import xynolog.types.AnnotationSelector;
 import xynolog.types.BeginAuthorizationOptions;
 import xynolog.types.ConnectionIdentity;
 import xynolog.types.Expected;
+import xynolog.types.ExtractionDeclined;
+import xynolog.types.ExtractionDeclinedReason;
 import xynolog.types.HttpEndpoint;
 import xynolog.types.HttpEndpointProtocol;
 import xynolog.types.KbDescription;
@@ -134,6 +139,21 @@ final class ModulesTest {
         ResourceDescriptor sourceAlone = ResourceDescriptor.builder(context, RESOURCE, "A drawing", source).build();
         assertNull(Resources.primaryRepresentation(sourceAlone));
         assertNull(Resources.primaryMediaType(sourceAlone));
+    }
+
+    @Test
+    void whichAnchoredTextAResourceHasIsReadFromJavaAndUnpacked() {
+        Representation display = Representation.builder("application/pdf").rel(RepresentationRel.Display).checksum("aaaa").build();
+        Representation text = Representation.builder("application/vnd.xynolog.anchored-text+json").rel(RepresentationRel.AnchoredText).checksum("bbbb").contentChecksum("aaaa").build();
+        ResourceDescriptorContext context = new ResourceDescriptorContext.Text("https://schema.org");
+        ResourceDescriptor read = ResourceDescriptor.builder(context, RESOURCE, "A paper", new ResourceDescriptorRepresentations.List(List.of(display, text))).build();
+        assertEquals("bbbb", AnchoredTexts.<String>anchoredTextChecksum(read, checksum -> checksum, absent -> absent.getKind().getValue()));
+        ResourceDescriptor unread = ResourceDescriptor.builder(context, RESOURCE, "A paper", display).build();
+        assertEquals("not-yet", AnchoredTexts.<String>anchoredTextChecksum(unread, checksum -> checksum, absent -> absent.getKind().getValue()));
+
+        ExtractionDeclined declined = assertInstanceOf(ExtractionDeclined.class, AnchoredTexts.unpackAnchoredText("{\"declined\":\"corrupt\"}".getBytes(UTF_8)));
+        assertEquals(ExtractionDeclinedReason.Corrupt, declined.getDeclined());
+        assertThrows(TransportError.class, () -> AnchoredTexts.unpackAnchoredText("no text".getBytes(UTF_8)));
     }
 
     @Test

@@ -9,5 +9,4 @@ public enum AnchoredTextAbsentKind
 {
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("not-yet")] NotYet,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("no-map")] NoMap,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("unknown")] Unknown,
 }

@@ -54,6 +54,11 @@ public enum ProtocolData: Sendable {
   public static func annotationsSvgSizeCases(_ root: URL) throws -> AnnotationsSvgSizeCasesTable {
     return try readPrinted(root, "specs/src/annotations/svg-size-cases.json")
   }
+  /// specs/src/annotations/text-under-cases.json of the tree laid at `root`.
+  public static func annotationsTextUnderCases(_ root: URL) throws -> AnnotationsTextUnderCasesTable
+  {
+    return try readPrinted(root, "specs/src/annotations/text-under-cases.json")
+  }
   /// specs/src/archivist/conversation-file-cases.json of the tree laid at `root`.
   public static func archivistConversationFileCases(_ root: URL) throws
     -> ArchivistConversationFileCasesTable
@@ -236,6 +241,10 @@ public enum ProtocolData: Sendable {
   /// specs/src/jobs/storage.json of the tree laid at `root`.
   public static func jobsStorage(_ root: URL) throws -> JobsStorage {
     return try readPrinted(root, "specs/src/jobs/storage.json")
+  }
+  /// specs/src/jobs/turn-cases.json of the tree laid at `root`.
+  public static func jobsTurnCases(_ root: URL) throws -> JobsTurnCasesTable {
+    return try readPrinted(root, "specs/src/jobs/turn-cases.json")
   }
   /// specs/src/json/binary-cases.json of the tree laid at `root`.
   public static func jsonBinaryCases(_ root: URL) throws -> JsonBinaryCasesTable {
@@ -427,10 +436,6 @@ public enum ProtocolData: Sendable {
   public static func smelterApplied(_ root: URL) throws -> SmelterApplied {
     return try readPrinted(root, "specs/src/smelter/applied.json")
   }
-  /// specs/src/smelter/extraction-cases.json of the tree laid at `root`.
-  public static func smelterExtractionCases(_ root: URL) throws -> SmelterExtractionCasesTable {
-    return try readPrinted(root, "specs/src/smelter/extraction-cases.json")
-  }
   /// specs/src/smelter/messages.json of the tree laid at `root`.
   public static func smelterMessages(_ root: URL) throws -> SmelterMessages {
     return try readPrinted(root, "specs/src/smelter/messages.json")
@@ -442,6 +447,38 @@ public enum ProtocolData: Sendable {
   /// specs/src/stack/cases.json of the tree laid at `root`.
   public static func stackCases(_ root: URL) throws -> StackCasesTable {
     return try readPrinted(root, "specs/src/stack/cases.json")
+  }
+  /// specs/src/steward/followed.json of the tree laid at `root`.
+  public static func stewardFollowed(_ root: URL) throws -> StewardFollowed {
+    return try readPrinted(root, "specs/src/steward/followed.json")
+  }
+  /// specs/src/steward/id-cases.json of the tree laid at `root`.
+  public static func stewardIdCases(_ root: URL) throws -> StewardIdCasesTable {
+    return try readPrinted(root, "specs/src/steward/id-cases.json")
+  }
+  /// specs/src/steward/look-cases.json of the tree laid at `root`.
+  public static func stewardLookCases(_ root: URL) throws -> StewardLookCasesTable {
+    return try readPrinted(root, "specs/src/steward/look-cases.json")
+  }
+  /// specs/src/steward/pause-cases.json of the tree laid at `root`.
+  public static func stewardPauseCases(_ root: URL) throws -> StewardPauseCasesTable {
+    return try readPrinted(root, "specs/src/steward/pause-cases.json")
+  }
+  /// specs/src/steward/rule-cases.json of the tree laid at `root`.
+  public static func stewardRuleCases(_ root: URL) throws -> StewardRuleCasesTable {
+    return try readPrinted(root, "specs/src/steward/rule-cases.json")
+  }
+  /// specs/src/steward/rules.json of the tree laid at `root`.
+  public static func stewardRules(_ root: URL) throws -> StewardRules {
+    return try readPrinted(root, "specs/src/steward/rules.json")
+  }
+  /// specs/src/steward/words.json of the tree laid at `root`.
+  public static func stewardWords(_ root: URL) throws -> StewardWords {
+    return try readPrinted(root, "specs/src/steward/words.json")
+  }
+  /// specs/src/text/anchored-text-cases.json of the tree laid at `root`.
+  public static func textAnchoredTextCases(_ root: URL) throws -> TextAnchoredTextCasesTable {
+    return try readPrinted(root, "specs/src/text/anchored-text-cases.json")
   }
   /// specs/src/text/chunk-cases.json of the tree laid at `root`.
   public static func textChunkCases(_ root: URL) throws -> TextChunkCasesTable {
@@ -458,6 +495,10 @@ public enum ProtocolData: Sendable {
   /// specs/src/text/offset-cases.json of the tree laid at `root`.
   public static func textOffsetCases(_ root: URL) throws -> TextOffsetCasesTable {
     return try readPrinted(root, "specs/src/text/offset-cases.json")
+  }
+  /// specs/src/text/unpack-cases.json of the tree laid at `root`.
+  public static func textUnpackCases(_ root: URL) throws -> TextUnpackCasesTable {
+    return try readPrinted(root, "specs/src/text/unpack-cases.json")
   }
   /// specs/src/vectors/payload-cases.json of the tree laid at `root`.
   public static func vectorsPayloadCases(_ root: URL) throws -> VectorsPayloadCasesTable {
@@ -494,6 +535,10 @@ public enum ProtocolData: Sendable {
   /// specs/src/worker/citation-cases.json of the tree laid at `root`.
   public static func workerCitationCases(_ root: URL) throws -> WorkerCitationCasesTable {
     return try readPrinted(root, "specs/src/worker/citation-cases.json")
+  }
+  /// specs/src/worker/extraction-cases.json of the tree laid at `root`.
+  public static func workerExtractionCases(_ root: URL) throws -> WorkerExtractionCasesTable {
+    return try readPrinted(root, "specs/src/worker/extraction-cases.json")
   }
   /// specs/src/worker/failure-class-cases.json of the tree laid at `root`.
   public static func workerFailureClassCases(_ root: URL) throws -> WorkerFailureClassCasesTable {
@@ -535,6 +580,9 @@ public enum ProtocolData: Sendable {
       file: "specs/src/annotations/region-cases.json", load: ProtocolData.annotationsRegionCases),
     Table(
       file: "specs/src/annotations/svg-size-cases.json", load: ProtocolData.annotationsSvgSizeCases),
+    Table(
+      file: "specs/src/annotations/text-under-cases.json",
+      load: ProtocolData.annotationsTextUnderCases),
     Table(
       file: "specs/src/archivist/conversation-file-cases.json",
       load: ProtocolData.archivistConversationFileCases),
@@ -586,6 +634,7 @@ public enum ProtocolData: Sendable {
     Table(file: "specs/src/jobs/filter-cases.json", load: ProtocolData.jobsFilterCases),
     Table(file: "specs/src/jobs/retry-cases.json", load: ProtocolData.jobsRetryCases),
     Table(file: "specs/src/jobs/storage.json", load: ProtocolData.jobsStorage),
+    Table(file: "specs/src/jobs/turn-cases.json", load: ProtocolData.jobsTurnCases),
     Table(file: "specs/src/json/binary-cases.json", load: ProtocolData.jsonBinaryCases),
     Table(file: "specs/src/json/number-cases.json", load: ProtocolData.jsonNumberCases),
     Table(file: "specs/src/kb-identity/cases.json", load: ProtocolData.kbIdentityCases),
@@ -653,15 +702,23 @@ public enum ProtocolData: Sendable {
     Table(file: "specs/src/sign-in-store/names.json", load: ProtocolData.signInStoreNames),
     Table(file: "specs/src/sign-in-store/owner-only.json", load: ProtocolData.signInStoreOwnerOnly),
     Table(file: "specs/src/smelter/applied.json", load: ProtocolData.smelterApplied),
-    Table(
-      file: "specs/src/smelter/extraction-cases.json", load: ProtocolData.smelterExtractionCases),
     Table(file: "specs/src/smelter/messages.json", load: ProtocolData.smelterMessages),
     Table(file: "specs/src/smelter/reconcile-cases.json", load: ProtocolData.smelterReconcileCases),
     Table(file: "specs/src/stack/cases.json", load: ProtocolData.stackCases),
+    Table(file: "specs/src/steward/followed.json", load: ProtocolData.stewardFollowed),
+    Table(file: "specs/src/steward/id-cases.json", load: ProtocolData.stewardIdCases),
+    Table(file: "specs/src/steward/look-cases.json", load: ProtocolData.stewardLookCases),
+    Table(file: "specs/src/steward/pause-cases.json", load: ProtocolData.stewardPauseCases),
+    Table(file: "specs/src/steward/rule-cases.json", load: ProtocolData.stewardRuleCases),
+    Table(file: "specs/src/steward/rules.json", load: ProtocolData.stewardRules),
+    Table(file: "specs/src/steward/words.json", load: ProtocolData.stewardWords),
+    Table(
+      file: "specs/src/text/anchored-text-cases.json", load: ProtocolData.textAnchoredTextCases),
     Table(file: "specs/src/text/chunk-cases.json", load: ProtocolData.textChunkCases),
     Table(file: "specs/src/text/decode-cases.json", load: ProtocolData.textDecodeCases),
     Table(file: "specs/src/text/encoding-cases.json", load: ProtocolData.textEncodingCases),
     Table(file: "specs/src/text/offset-cases.json", load: ProtocolData.textOffsetCases),
+    Table(file: "specs/src/text/unpack-cases.json", load: ProtocolData.textUnpackCases),
     Table(file: "specs/src/vectors/payload-cases.json", load: ProtocolData.vectorsPayloadCases),
     Table(file: "specs/src/vectors/store-cases.json", load: ProtocolData.vectorsStoreCases),
     Table(file: "specs/src/vectors/token-cases.json", load: ProtocolData.vectorsTokenCases),
@@ -671,6 +728,7 @@ public enum ProtocolData: Sendable {
     Table(file: "specs/src/worker/answer-formats.json", load: ProtocolData.workerAnswerFormats),
     Table(file: "specs/src/worker/chunk-plan-cases.json", load: ProtocolData.workerChunkPlanCases),
     Table(file: "specs/src/worker/citation-cases.json", load: ProtocolData.workerCitationCases),
+    Table(file: "specs/src/worker/extraction-cases.json", load: ProtocolData.workerExtractionCases),
     Table(
       file: "specs/src/worker/failure-class-cases.json", load: ProtocolData.workerFailureClassCases),
     Table(
@@ -692,12 +750,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/AnnotationsReconcileCases.json",
     "https://xynolog.org/protocol/AnnotationsRegionCases.json",
     "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
-    "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
-    "https://xynolog.org/protocol/AnchoredTextEntries.json",
-    "https://xynolog.org/protocol/AnchoredTextEntry.json",
-    "https://xynolog.org/protocol/AnchoredTextExtractedEntry.json",
-    "https://xynolog.org/protocol/AnchoredTextStamp.json",
-    "https://xynolog.org/protocol/AnchoredTextWrite.json",
+    "https://xynolog.org/protocol/AnnotationsTextUnderCases.json",
     "https://xynolog.org/protocol/ArchivistConfig.json",
     "https://xynolog.org/protocol/ArchivistConversationFileCases.json",
     "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
@@ -770,6 +823,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/PdfCoordinate.json",
     "https://xynolog.org/protocol/PendingAnnotation.json",
     "https://xynolog.org/protocol/PermissionDenied.json",
+    "https://xynolog.org/protocol/PutAnchoredTextRequest.json",
     "https://xynolog.org/protocol/PutBinaryRequest.json",
     "https://xynolog.org/protocol/PutGivenTextRequest.json",
     "https://xynolog.org/protocol/PutMessageRequest.json",
@@ -798,6 +852,10 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/AnchoredText.json",
     "https://xynolog.org/protocol/AnchoredTextAbsent.json",
     "https://xynolog.org/protocol/AnchoredTextAnswer.json",
+    "https://xynolog.org/protocol/AnchoredTextFields.json",
+    "https://xynolog.org/protocol/AnchoredTextJobDone.json",
+    "https://xynolog.org/protocol/AnchoredTextJobParams.json",
+    "https://xynolog.org/protocol/AnchoredTextUpload.json",
     "https://xynolog.org/protocol/Annotation.json",
     "https://xynolog.org/protocol/AnnotationAddedPayload.json",
     "https://xynolog.org/protocol/AnnotationBodies.json",
@@ -892,6 +950,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/CreateAnnotationRequest.json",
     "https://xynolog.org/protocol/CreateResourceResponse.json",
     "https://xynolog.org/protocol/CursorsPath.json",
+    "https://xynolog.org/protocol/DerivedTextMediaType.json",
     "https://xynolog.org/protocol/DirEntry.json",
     "https://xynolog.org/protocol/DirectoryEntry.json",
     "https://xynolog.org/protocol/Engine.json",
@@ -957,6 +1016,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Instrument.json",
     "https://xynolog.org/protocol/Job.json",
     "https://xynolog.org/protocol/JobAnnouncement.json",
+    "https://xynolog.org/protocol/JobAskCommand.json",
     "https://xynolog.org/protocol/JobAssignCommand.json",
     "https://xynolog.org/protocol/JobAssignedPayload.json",
     "https://xynolog.org/protocol/JobCancelCommand.json",
@@ -1003,6 +1063,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobRecord.json",
     "https://xynolog.org/protocol/JobReportProgressCommand.json",
     "https://xynolog.org/protocol/JobResult.json",
+    "https://xynolog.org/protocol/JobRule.json",
     "https://xynolog.org/protocol/JobRunning.json",
     "https://xynolog.org/protocol/JobStartCommand.json",
     "https://xynolog.org/protocol/JobStartedPayload.json",
@@ -1011,6 +1072,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobStoredProgress.json",
     "https://xynolog.org/protocol/JobStoredResult.json",
     "https://xynolog.org/protocol/JobType.json",
+    "https://xynolog.org/protocol/JobYield.json",
     "https://xynolog.org/protocol/KbDescription.json",
     "https://xynolog.org/protocol/KbDid.json",
     "https://xynolog.org/protocol/KbEndpoint.json",
@@ -1066,6 +1128,9 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/OneOrMoreStrings.json",
     "https://xynolog.org/protocol/OneOrMoreUris.json",
     "https://xynolog.org/protocol/OriginLearned.json",
+    "https://xynolog.org/protocol/PageAnchoredText.json",
+    "https://xynolog.org/protocol/PageAnchoredTextDeclined.json",
+    "https://xynolog.org/protocol/PageAnchoredTextExtracted.json",
     "https://xynolog.org/protocol/PdfClass.json",
     "https://xynolog.org/protocol/PdfTextItem.json",
     "https://xynolog.org/protocol/PersistedEventId.json",
@@ -1109,7 +1174,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/SettingsHoverDelayChangedEvent.json",
     "https://xynolog.org/protocol/SettingsLocaleChangedEvent.json",
     "https://xynolog.org/protocol/SettingsThemeChangedEvent.json",
-    "https://xynolog.org/protocol/SmeltRebuildAnchorsCommand.json",
     "https://xynolog.org/protocol/SmeltSettled.json",
     "https://xynolog.org/protocol/SpecificResource.json",
     "https://xynolog.org/protocol/StatusResponse.json",
@@ -1155,7 +1219,9 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/YieldJobCreateCommand.json",
     "https://xynolog.org/protocol/YieldJobDone.json",
     "https://xynolog.org/protocol/YieldJobFilter.json",
+    "https://xynolog.org/protocol/YieldJobParams.json",
     "https://xynolog.org/protocol/YieldJobQueuedEvent.json",
+    "https://xynolog.org/protocol/YieldJobRequest.json",
     "https://xynolog.org/protocol/YieldJobResult.json",
     "https://xynolog.org/protocol/YieldUpdateCommand.json",
     "https://xynolog.org/protocol/YieldUpdateOk.json",
@@ -1279,6 +1345,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobsFilterCases.json",
     "https://xynolog.org/protocol/JobsRetryCases.json",
     "https://xynolog.org/protocol/JobsStorage.json",
+    "https://xynolog.org/protocol/JobsTurnCases.json",
     "https://xynolog.org/protocol/JsonBinaryCases.json",
     "https://xynolog.org/protocol/JsonNumberCases.json",
     "https://xynolog.org/protocol/KbIdentityCases.json",
@@ -1340,7 +1407,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/SmelterApplied.json",
     "https://xynolog.org/protocol/SmelterChunking.json",
     "https://xynolog.org/protocol/SmelterConfig.json",
-    "https://xynolog.org/protocol/SmelterExtractionCases.json",
     "https://xynolog.org/protocol/SmelterHealth.json",
     "https://xynolog.org/protocol/SmelterMessages.json",
     "https://xynolog.org/protocol/SmelterReconcileCases.json",
@@ -1361,10 +1427,19 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/StackKnowledgeBase.json",
     "https://xynolog.org/protocol/VectorStore.json",
     "https://xynolog.org/protocol/WorkerPool.json",
+    "https://xynolog.org/protocol/StewardFollowed.json",
+    "https://xynolog.org/protocol/StewardIdCases.json",
+    "https://xynolog.org/protocol/StewardLookCases.json",
+    "https://xynolog.org/protocol/StewardPauseCases.json",
+    "https://xynolog.org/protocol/StewardRuleCases.json",
+    "https://xynolog.org/protocol/StewardRules.json",
+    "https://xynolog.org/protocol/StewardWords.json",
+    "https://xynolog.org/protocol/TextAnchoredTextCases.json",
     "https://xynolog.org/protocol/TextChunkCases.json",
     "https://xynolog.org/protocol/TextDecodeCases.json",
     "https://xynolog.org/protocol/TextEncodingCases.json",
     "https://xynolog.org/protocol/TextOffsetCases.json",
+    "https://xynolog.org/protocol/TextUnpackCases.json",
     "https://xynolog.org/protocol/MemoryVectorsConfig.json",
     "https://xynolog.org/protocol/QdrantVectorsConfig.json",
     "https://xynolog.org/protocol/VectorsConfig.json",
@@ -1383,14 +1458,17 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/WorkerConfig.json",
     "https://xynolog.org/protocol/WorkerEngineConfig.json",
     "https://xynolog.org/protocol/WorkerEngineHealth.json",
+    "https://xynolog.org/protocol/WorkerExtractionCases.json",
     "https://xynolog.org/protocol/WorkerFailureClassCases.json",
     "https://xynolog.org/protocol/WorkerGenerationChoices.json",
     "https://xynolog.org/protocol/WorkerHealth.json",
     "https://xynolog.org/protocol/WorkerKnowledgeBaseConfig.json",
     "https://xynolog.org/protocol/WorkerKnowledgeBaseHealth.json",
     "https://xynolog.org/protocol/WorkerMessages.json",
+    "https://xynolog.org/protocol/WorkerModelEngineConfig.json",
     "https://xynolog.org/protocol/WorkerParserCases.json",
     "https://xynolog.org/protocol/WorkerPromptCases.json",
+    "https://xynolog.org/protocol/WorkerReaderEngineConfig.json",
   ]
   /// Each schema's file, by its $id.
   static let schemaFiles: [String: String] = [
@@ -1413,18 +1491,8 @@ public enum ProtocolData: Sendable {
       "specs/src/annotations/AnnotationsRegionCases.json",
     "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json":
       "specs/src/annotations/AnnotationsSvgSizeCases.json",
-    "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json":
-      "specs/src/archivist/AnchoredTextDeclinedEntry.json",
-    "https://xynolog.org/protocol/AnchoredTextEntries.json":
-      "specs/src/archivist/AnchoredTextEntries.json",
-    "https://xynolog.org/protocol/AnchoredTextEntry.json":
-      "specs/src/archivist/AnchoredTextEntry.json",
-    "https://xynolog.org/protocol/AnchoredTextExtractedEntry.json":
-      "specs/src/archivist/AnchoredTextExtractedEntry.json",
-    "https://xynolog.org/protocol/AnchoredTextStamp.json":
-      "specs/src/archivist/AnchoredTextStamp.json",
-    "https://xynolog.org/protocol/AnchoredTextWrite.json":
-      "specs/src/archivist/AnchoredTextWrite.json",
+    "https://xynolog.org/protocol/AnnotationsTextUnderCases.json":
+      "specs/src/annotations/AnnotationsTextUnderCases.json",
     "https://xynolog.org/protocol/ArchivistConfig.json": "specs/src/archivist/ArchivistConfig.json",
     "https://xynolog.org/protocol/ArchivistConversationFileCases.json":
       "specs/src/archivist/ArchivistConversationFileCases.json",
@@ -1519,6 +1587,8 @@ public enum ProtocolData: Sendable {
       "specs/src/client/types/PendingAnnotation.json",
     "https://xynolog.org/protocol/PermissionDenied.json":
       "specs/src/client/types/PermissionDenied.json",
+    "https://xynolog.org/protocol/PutAnchoredTextRequest.json":
+      "specs/src/client/types/PutAnchoredTextRequest.json",
     "https://xynolog.org/protocol/PutBinaryRequest.json":
       "specs/src/client/types/PutBinaryRequest.json",
     "https://xynolog.org/protocol/PutGivenTextRequest.json":
@@ -1567,6 +1637,14 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/AnchoredTextAbsent.json",
     "https://xynolog.org/protocol/AnchoredTextAnswer.json":
       "specs/src/components/schemas/AnchoredTextAnswer.json",
+    "https://xynolog.org/protocol/AnchoredTextFields.json":
+      "specs/src/components/schemas/AnchoredTextFields.json",
+    "https://xynolog.org/protocol/AnchoredTextJobDone.json":
+      "specs/src/components/schemas/AnchoredTextJobDone.json",
+    "https://xynolog.org/protocol/AnchoredTextJobParams.json":
+      "specs/src/components/schemas/AnchoredTextJobParams.json",
+    "https://xynolog.org/protocol/AnchoredTextUpload.json":
+      "specs/src/components/schemas/AnchoredTextUpload.json",
     "https://xynolog.org/protocol/Annotation.json": "specs/src/components/schemas/Annotation.json",
     "https://xynolog.org/protocol/AnnotationAddedPayload.json":
       "specs/src/components/schemas/AnnotationAddedPayload.json",
@@ -1751,6 +1829,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/CreateResourceResponse.json",
     "https://xynolog.org/protocol/CursorsPath.json":
       "specs/src/components/schemas/CursorsPath.json",
+    "https://xynolog.org/protocol/DerivedTextMediaType.json":
+      "specs/src/components/schemas/DerivedTextMediaType.json",
     "https://xynolog.org/protocol/DirEntry.json": "specs/src/components/schemas/DirEntry.json",
     "https://xynolog.org/protocol/DirectoryEntry.json":
       "specs/src/components/schemas/DirectoryEntry.json",
@@ -1874,6 +1954,8 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Job.json": "specs/src/components/schemas/Job.json",
     "https://xynolog.org/protocol/JobAnnouncement.json":
       "specs/src/components/schemas/JobAnnouncement.json",
+    "https://xynolog.org/protocol/JobAskCommand.json":
+      "specs/src/components/schemas/JobAskCommand.json",
     "https://xynolog.org/protocol/JobAssignCommand.json":
       "specs/src/components/schemas/JobAssignCommand.json",
     "https://xynolog.org/protocol/JobAssignedPayload.json":
@@ -1959,6 +2041,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobReportProgressCommand.json":
       "specs/src/components/schemas/JobReportProgressCommand.json",
     "https://xynolog.org/protocol/JobResult.json": "specs/src/components/schemas/JobResult.json",
+    "https://xynolog.org/protocol/JobRule.json": "specs/src/components/schemas/JobRule.json",
     "https://xynolog.org/protocol/JobRunning.json": "specs/src/components/schemas/JobRunning.json",
     "https://xynolog.org/protocol/JobStartCommand.json":
       "specs/src/components/schemas/JobStartCommand.json",
@@ -1973,6 +2056,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobStoredResult.json":
       "specs/src/components/schemas/JobStoredResult.json",
     "https://xynolog.org/protocol/JobType.json": "specs/src/components/schemas/JobType.json",
+    "https://xynolog.org/protocol/JobYield.json": "specs/src/components/schemas/JobYield.json",
     "https://xynolog.org/protocol/KbDescription.json":
       "specs/src/components/schemas/KbDescription.json",
     "https://xynolog.org/protocol/KbDid.json": "specs/src/components/schemas/KbDid.json",
@@ -2074,6 +2158,12 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/OneOrMoreUris.json",
     "https://xynolog.org/protocol/OriginLearned.json":
       "specs/src/components/schemas/OriginLearned.json",
+    "https://xynolog.org/protocol/PageAnchoredText.json":
+      "specs/src/components/schemas/PageAnchoredText.json",
+    "https://xynolog.org/protocol/PageAnchoredTextDeclined.json":
+      "specs/src/components/schemas/PageAnchoredTextDeclined.json",
+    "https://xynolog.org/protocol/PageAnchoredTextExtracted.json":
+      "specs/src/components/schemas/PageAnchoredTextExtracted.json",
     "https://xynolog.org/protocol/PdfClass.json": "specs/src/components/schemas/PdfClass.json",
     "https://xynolog.org/protocol/PdfTextItem.json":
       "specs/src/components/schemas/PdfTextItem.json",
@@ -2154,8 +2244,6 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/SettingsLocaleChangedEvent.json",
     "https://xynolog.org/protocol/SettingsThemeChangedEvent.json":
       "specs/src/components/schemas/SettingsThemeChangedEvent.json",
-    "https://xynolog.org/protocol/SmeltRebuildAnchorsCommand.json":
-      "specs/src/components/schemas/SmeltRebuildAnchorsCommand.json",
     "https://xynolog.org/protocol/SmeltSettled.json":
       "specs/src/components/schemas/SmeltSettled.json",
     "https://xynolog.org/protocol/SpecificResource.json":
@@ -2241,8 +2329,12 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/YieldJobDone.json",
     "https://xynolog.org/protocol/YieldJobFilter.json":
       "specs/src/components/schemas/YieldJobFilter.json",
+    "https://xynolog.org/protocol/YieldJobParams.json":
+      "specs/src/components/schemas/YieldJobParams.json",
     "https://xynolog.org/protocol/YieldJobQueuedEvent.json":
       "specs/src/components/schemas/YieldJobQueuedEvent.json",
+    "https://xynolog.org/protocol/YieldJobRequest.json":
+      "specs/src/components/schemas/YieldJobRequest.json",
     "https://xynolog.org/protocol/YieldJobResult.json":
       "specs/src/components/schemas/YieldJobResult.json",
     "https://xynolog.org/protocol/YieldUpdateCommand.json":
@@ -2419,6 +2511,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobsFilterCases.json": "specs/src/jobs/JobsFilterCases.json",
     "https://xynolog.org/protocol/JobsRetryCases.json": "specs/src/jobs/JobsRetryCases.json",
     "https://xynolog.org/protocol/JobsStorage.json": "specs/src/jobs/JobsStorage.json",
+    "https://xynolog.org/protocol/JobsTurnCases.json": "specs/src/jobs/JobsTurnCases.json",
     "https://xynolog.org/protocol/JsonBinaryCases.json": "specs/src/json/JsonBinaryCases.json",
     "https://xynolog.org/protocol/JsonNumberCases.json": "specs/src/json/JsonNumberCases.json",
     "https://xynolog.org/protocol/KbIdentityCases.json":
@@ -2519,8 +2612,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/SmelterApplied.json": "specs/src/smelter/SmelterApplied.json",
     "https://xynolog.org/protocol/SmelterChunking.json": "specs/src/smelter/SmelterChunking.json",
     "https://xynolog.org/protocol/SmelterConfig.json": "specs/src/smelter/SmelterConfig.json",
-    "https://xynolog.org/protocol/SmelterExtractionCases.json":
-      "specs/src/smelter/SmelterExtractionCases.json",
     "https://xynolog.org/protocol/SmelterHealth.json": "specs/src/smelter/SmelterHealth.json",
     "https://xynolog.org/protocol/SmelterMessages.json": "specs/src/smelter/SmelterMessages.json",
     "https://xynolog.org/protocol/SmelterReconcileCases.json":
@@ -2544,10 +2635,21 @@ public enum ProtocolData: Sendable {
       "specs/src/stack/StackKnowledgeBase.json",
     "https://xynolog.org/protocol/VectorStore.json": "specs/src/stack/VectorStore.json",
     "https://xynolog.org/protocol/WorkerPool.json": "specs/src/stack/WorkerPool.json",
+    "https://xynolog.org/protocol/StewardFollowed.json": "specs/src/steward/StewardFollowed.json",
+    "https://xynolog.org/protocol/StewardIdCases.json": "specs/src/steward/StewardIdCases.json",
+    "https://xynolog.org/protocol/StewardLookCases.json": "specs/src/steward/StewardLookCases.json",
+    "https://xynolog.org/protocol/StewardPauseCases.json":
+      "specs/src/steward/StewardPauseCases.json",
+    "https://xynolog.org/protocol/StewardRuleCases.json": "specs/src/steward/StewardRuleCases.json",
+    "https://xynolog.org/protocol/StewardRules.json": "specs/src/steward/StewardRules.json",
+    "https://xynolog.org/protocol/StewardWords.json": "specs/src/steward/StewardWords.json",
+    "https://xynolog.org/protocol/TextAnchoredTextCases.json":
+      "specs/src/text/TextAnchoredTextCases.json",
     "https://xynolog.org/protocol/TextChunkCases.json": "specs/src/text/TextChunkCases.json",
     "https://xynolog.org/protocol/TextDecodeCases.json": "specs/src/text/TextDecodeCases.json",
     "https://xynolog.org/protocol/TextEncodingCases.json": "specs/src/text/TextEncodingCases.json",
     "https://xynolog.org/protocol/TextOffsetCases.json": "specs/src/text/TextOffsetCases.json",
+    "https://xynolog.org/protocol/TextUnpackCases.json": "specs/src/text/TextUnpackCases.json",
     "https://xynolog.org/protocol/MemoryVectorsConfig.json":
       "specs/src/vectors/MemoryVectorsConfig.json",
     "https://xynolog.org/protocol/QdrantVectorsConfig.json":
@@ -2576,6 +2678,8 @@ public enum ProtocolData: Sendable {
       "specs/src/worker/WorkerEngineConfig.json",
     "https://xynolog.org/protocol/WorkerEngineHealth.json":
       "specs/src/worker/WorkerEngineHealth.json",
+    "https://xynolog.org/protocol/WorkerExtractionCases.json":
+      "specs/src/worker/WorkerExtractionCases.json",
     "https://xynolog.org/protocol/WorkerFailureClassCases.json":
       "specs/src/worker/WorkerFailureClassCases.json",
     "https://xynolog.org/protocol/WorkerGenerationChoices.json":
@@ -2586,10 +2690,14 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/WorkerKnowledgeBaseHealth.json":
       "specs/src/worker/WorkerKnowledgeBaseHealth.json",
     "https://xynolog.org/protocol/WorkerMessages.json": "specs/src/worker/WorkerMessages.json",
+    "https://xynolog.org/protocol/WorkerModelEngineConfig.json":
+      "specs/src/worker/WorkerModelEngineConfig.json",
     "https://xynolog.org/protocol/WorkerParserCases.json":
       "specs/src/worker/WorkerParserCases.json",
     "https://xynolog.org/protocol/WorkerPromptCases.json":
       "specs/src/worker/WorkerPromptCases.json",
+    "https://xynolog.org/protocol/WorkerReaderEngineConfig.json":
+      "specs/src/worker/WorkerReaderEngineConfig.json",
   ]
   /// The schema whose $id is `id`, of the tree laid at `root`, as its JSON. Protocol states
   /// no schema of any other $id than `schemaIds` names.
@@ -2618,6 +2726,9 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "chunked-stream",
         json: try readPrinted(root, "conformance/sdk/wire/chunked-stream.json")),
+      CorpusCase(
+        name: "content-add-anchored-text",
+        json: try readPrinted(root, "conformance/sdk/wire/content-add-anchored-text.json")),
       CorpusCase(
         name: "content-add-representation",
         json: try readPrinted(root, "conformance/sdk/wire/content-add-representation.json")),
@@ -2800,6 +2911,9 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "upload-unsized-unanswered",
         json: try readPrinted(root, "conformance/sdk/wire/upload-unsized-unanswered.json")),
+      CorpusCase(
+        name: "anchored-text-read",
+        json: try readPrinted(root, "conformance/sdk/live/anchored-text-read.json")),
       CorpusCase(
         name: "body-updated-appends",
         json: try readPrinted(root, "conformance/sdk/live/body-updated-appends.json")),
@@ -3013,6 +3127,8 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "stop-while-held",
         json: try readPrinted(root, "conformance/worker/cases/stop-while-held.json")),
+      CorpusCase(
+        name: "text-job", json: try readPrinted(root, "conformance/worker/cases/text-job.json")),
       CorpusCase(
         name: "vitals", json: try readPrinted(root, "conformance/worker/cases/vitals.json")),
     ]

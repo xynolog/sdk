@@ -93,6 +93,7 @@ import type {
   JobId,
   JobReached,
   JobType,
+  JobYield,
   ResourceId,
   TraceCarrier,
   WorkerVitals,
@@ -176,7 +177,7 @@ interface Held<T extends JobType, R> extends Readonly<
   readonly record: HeldJobRecord;
   /**
    * The job's params as the worker read them: its verb's schema
-   * (`MarkJobParams` for `mark`, `GenerationJobParams` for `yield`), without
+   * (`MarkJobParams` for `mark`, `YieldJobParams` for `yield`), without
    * what the dispatcher adds (WORKER-CONTRACT R3). Read them here, never by
    * reading `params` again.
    */
@@ -279,16 +280,18 @@ function readAs<S extends (typeof JOB_PARAMS_SCHEMAS)[JobType]>(
     : { read: reading.read as components['schemas'][S] };
 }
 
-/** A claimed job's params, read as its verb's, and the annotation the job is anchored to. */
+/** A claimed job's params, read as its verb's, with what a `yield` job yields and the annotation the job is anchored to. */
 type ParamsRead =
   | {
       jobType: 'mark';
       description: JobParamsOf<'mark'>;
+      yields: undefined;
       annotationId: undefined;
     }
   | {
       jobType: 'yield';
       description: JobParamsOf<'yield'>;
+      yields: JobYield;
       annotationId: AnnotationId | undefined;
     };
 
@@ -297,8 +300,8 @@ type ParamsRead =
  * dispatcher adds left out (WORKER-CONTRACT R3): the held job's
  * `description`, and the annotation the job is anchored to, the one a
  * `yield` job's context is focused on; or what its `job:fail` says of the
- * first fault. A `yield` job focused on a resource is anchored to none, and
- * so is a `mark` job.
+ * first fault. A `yield` job focused on a resource is anchored to none, nor is
+ * one that yields an anchored text, or a `mark` job.
  */
 function paramsRead(
   jobType: JobType,
@@ -314,16 +317,29 @@ function paramsRead(
     const reading = readAs(JOB_PARAMS_SCHEMAS.mark, sent);
     return 'fault' in reading
       ? refused(reading.fault)
-      : { jobType, description: reading.read, annotationId: undefined };
+      : {
+          jobType,
+          description: reading.read,
+          yields: undefined,
+          annotationId: undefined,
+        };
   }
   const reading = readAs(JOB_PARAMS_SCHEMAS.yield, sent);
   if ('fault' in reading) return refused(reading.fault);
-  const { focus } = reading.read.context;
+  const description = reading.read;
   return {
     jobType,
-    description: reading.read,
-    annotationId: focus.kind === 'annotation' ? focus.annotation.id : undefined,
+    description,
+    yields: description.yields,
+    annotationId: anchorOf(description),
   };
+}
+
+/** The annotation a `yield` job is anchored to: the one its context is focused on, where it is given a context and that is focused on one. */
+function anchorOf(description: JobParamsOf<'yield'>): AnnotationId | undefined {
+  if (description.yields === 'anchored-text') return undefined;
+  const { focus } = description.context;
+  return focus.kind === 'annotation' ? focus.annotation.id : undefined;
 }
 
 /** What a held job's messages name it by. `job:cancel` carries this and no more. */
@@ -377,6 +393,8 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
     claimed: ClaimedJob,
     /** Its params, read as its verb's. */
     readonly description: JobParamsOf<T>,
+    /** What a `yield` job yields, which its `job:start` says and no message after. */
+    private readonly yields: JobYield | undefined,
     /** The annotation the job is anchored to, read from its params. */
     annotationId: AnnotationId | undefined,
     private readonly holder: Holder,
@@ -473,7 +491,11 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
     this.state = 'begun';
     await this.holder.emit(
       'job:start',
-      { ...this.identity, ...doneWith(instrument) },
+      {
+        ...this.identity,
+        ...(this.yields === undefined ? {} : { yields: this.yields }),
+        ...doneWith(instrument),
+      },
       this.trace,
     );
   }
@@ -617,6 +639,7 @@ function heldJob(
         'mark',
         claimed,
         read.description,
+        read.yields,
         read.annotationId,
         holder,
         trace,
@@ -627,6 +650,7 @@ function heldJob(
         'yield',
         claimed,
         read.description,
+        read.yields,
         read.annotationId,
         holder,
         trace,

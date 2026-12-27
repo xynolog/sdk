@@ -9,21 +9,38 @@ let stall_deadline_ms max_tokens =
   max Client_timing.generation_stall_floor_ms
     (Client_timing.generation_stall_per_token_ms * tokens)
 
-let delegate client ?stall_deadline_ms:stall
-    (params : R.Generation_job_params.t) ~on_report ~on_failure ~on_close () =
-  let command =
-    R.Job_create_command.YieldJobCreateCommand
-      { field_user_id = None; field_roles = None; job_type = Yield; params }
-  in
+let follow client ?resource_id ?stall_ms params ~on_report ~on_failure ~on_close
+    () =
   Delegation.start
     (Client_core.delegation client)
-    ~command:(Delegation.command command)
-    ~stall_ms:
-      (Option.value stall ~default:(stall_deadline_ms params.max_tokens))
-    ~completion:Models.yield_job_complete_command
+    ~command:
+      (Delegation.command
+         (YieldJobCreateCommand
+            {
+              field_user_id = None;
+              field_roles = None;
+              job_type = Yield;
+              resource_id;
+              params;
+            }))
+    ?stall_ms ~completion:Models.yield_job_complete_command
     ~on_report:
       (Delegation.reports R.Yield_job_complete_command.of_model on_report)
     ~on_failure ~on_close ()
+
+let delegate client ?stall_deadline_ms:stall
+    (params : R.Generation_job_params.t) =
+  follow client
+    ~stall_ms:
+      (Option.value stall ~default:(stall_deadline_ms params.max_tokens))
+    (GenerationJobParams params)
+
+(* It has no stall deadline: a page that is read says nothing, and a scan's may
+   take minutes. *)
+let delegate_anchored_text client resource params =
+  follow client
+    ~resource_id:(Identifiers.Resource_id.to_string resource)
+    (AnchoredTextJobParams params)
 
 let resource client request ~on_progress =
   Upload.make (fun () ->
@@ -37,6 +54,13 @@ let representation client resource request ~on_progress =
         R.Add_representation_response.of_model (fun () ->
           Http_wire.put_representation (Client_core.http client) resource
             request ~on_progress))
+
+let anchored_text client resource request ~on_progress =
+  Upload.make (fun () ->
+      Client_core.gateway Models.add_representation_response
+        R.Add_representation_response.of_model (fun () ->
+          Http_wire.put_anchored_text (Client_core.http client) resource request
+            ~on_progress))
 
 let message client conversation turn request ~on_progress =
   Upload.make (fun () ->

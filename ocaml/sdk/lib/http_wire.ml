@@ -483,10 +483,6 @@ let annotations t =
   resource_json t Telemetry_facts.content_get_annotations "annotations"
     Gateway_http.get_resource_annotations
 
-let anchored_text t =
-  resource_json t Telemetry_facts.content_get_anchored_text "anchoredText"
-    Gateway_http.get_resource_anchored_text
-
 (* A read of a conversation, or of a run over one, has no span of its own: it
    is sent, and its bus log line written, in the ambient one's trace. *)
 let conversation_json t route ids =
@@ -616,8 +612,10 @@ let instrument_text =
   Option.map (fun used ->
       Strict_json.write (Table_codec.json_list Table_codec.json_model used))
 
-(* What an upload states of a file beside the display. An empty language is
-   none. The record is taken whole, as [resource_parts] takes its own. *)
+(* The language a file is stated in: an empty one is none. *)
+let stated_language language = if language = Some "" then None else language
+
+(* What an upload states of a file beside the display. The record is taken whole, as [resource_parts] takes its own. *)
 let[@warning "+9"] fields_of
     ({ file = _; format; rel; storage_uri; language; instrument } :
       Records.Put_representation_request.t) : Records.Representation_fields.t =
@@ -625,7 +623,7 @@ let[@warning "+9"] fields_of
     format;
     rel;
     storage_uri;
-    language = (if language = Some "" then None else language);
+    language = stated_language language;
     instrument = instrument_text instrument;
   }
 
@@ -725,6 +723,44 @@ let[@warning "+9"] representation_parts
       (instrument, instrument_);
     ]
   @ [ (file, unnamed added.file) ]
+
+let anchored_text_format =
+  Records.Anchored_text_fields.Format.(
+    to_string Application_vnd_xynolog_anchored_text_plusjson)
+
+let anchored_text_rel =
+  Records.Anchored_text_fields.Rel.(to_string Anchored_text)
+
+(* Each member of an upload of an anchored text, in the form's order: its type
+   and its role, which no caller says, and what the request says of it. Its
+   file is named by that role. The record is taken whole, as [resource_parts]
+   takes its own. *)
+let[@warning "+9"] anchored_text_parts t
+    ({
+       file = file_;
+       instrument = instrument_;
+       job_id = job_id_;
+       content_checksum = content_checksum_;
+       replaces = replaces_;
+       language = language_;
+     } :
+      Records.Put_anchored_text_request.t) =
+  let open Gateway_http.Anchored_text_upload_field in
+  texts
+    [
+      (format, Some anchored_text_format);
+      (rel, Some anchored_text_rel);
+      (content_checksum, Some content_checksum_);
+      (replaces, replaces_);
+      (job_id, Option.map Identifiers.Job_id.to_string job_id_);
+      (language, stated_language language_);
+      (instrument, instrument_text instrument_);
+    ]
+  @ [
+      ( file,
+        attached t ~filename:anchored_text_rel ~media_type:anchored_text_format
+          file_ );
+    ]
 
 (* Each member of an upload of a message, in the form's order. The record is
    taken whole, as [resource_parts] takes its own. *)
@@ -1070,6 +1106,12 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
       ]
     ~made:"resource" ~resource_of:created ~on_progress
 
+(* The resource an upload added a file to, once its [answer] names the file. *)
+let added_to resource answer =
+  match read_body Models.add_representation_response answer with
+  | Ok _ -> Some resource
+  | Error _ -> None
+
 let put_representation t resource
     (request : Records.Put_representation_request.t) ~on_progress =
   upload t Gateway_http.upload_representation ~ids:(of_resource resource)
@@ -1083,12 +1125,22 @@ let put_representation t resource
         ("rel", `String (Enums.Added_representation_role.to_string request.rel));
         ("storageUri", `String request.storage_uri);
       ]
-    ~made:"representation"
-    ~resource_of:(fun answer ->
-      match read_body Models.add_representation_response answer with
-      | Ok _ -> Some resource
-      | Error _ -> None)
-    ~on_progress
+    ~made:"representation" ~resource_of:(added_to resource) ~on_progress
+
+let put_anchored_text t resource (request : Records.Put_anchored_text_request.t)
+    ~on_progress =
+  upload t Gateway_http.upload_representation ~ids:(of_resource resource)
+    ~sends:Gateway_http.Media.upload_representation_sends
+    ~parts:(anchored_text_parts t request)
+    ~format:anchored_text_format
+    ~line:
+      [
+        named resource;
+        ("format", `String anchored_text_format);
+        ("rel", `String anchored_text_rel);
+        ("contentChecksum", `String request.content_checksum);
+      ]
+    ~made:"representation" ~resource_of:(added_to resource) ~on_progress
 
 let put_message t conversation turn (request : Records.Put_message_request.t)
     ~on_progress =

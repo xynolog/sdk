@@ -37,6 +37,7 @@ import xynolog.kind
 import xynolog.registry.personKey
 import xynolog.storage.CachePersistence
 import xynolog.storage.MemoryStorage
+import xynolog.types.AnchoredTextAnswer
 import xynolog.types.Annotation
 import xynolog.types.AttributedEvent
 import xynolog.types.BrowseConversationsRequest
@@ -124,10 +125,10 @@ private fun event(event: JobEvent<JobCompleteCommand>): JsonObject = JsonObject(
 private class Opened(val client: XynologClient, val transport: HttpTransport, val content: HttpContentTransport)
 
 private class LiveDriver : Driver {
-    override val operations = setOf("open", "close", "observe", "unobserve", "fresh", "invalidate", "delete", "addEntityType", "addEntityTypes", "addTagSchema", "markDelegate", "yieldDelegate", "sync")
+    override val operations = setOf("open", "close", "observe", "unobserve", "fresh", "invalidate", "delete", "addEntityType", "addEntityTypes", "addTagSchema", "markDelegate", "yieldDelegate", "anchoredText", "sync")
 
     // These wait on the knowledge base, and run beside what follows them; every other operation settles before the next is read.
-    override val inTurn = operations - setOf("fresh", "delete", "addEntityType", "addEntityTypes", "addTagSchema")
+    override val inTurn = operations - setOf("fresh", "anchoredText", "delete", "addEntityType", "addEntityTypes", "addTagSchema")
 
     /** What a client given `persist` keeps, across the `close` and the `open` that follows, as storage keeps it across a reload. */
     private val storage = MemoryStorage()
@@ -175,6 +176,7 @@ private class LiveDriver : Driver {
             val stallDeadlineMs = (args["stallDeadlineMs"] as? JsonPrimitive)?.longOrNull
             follow(args.text("observer"), client().yield.delegate(params, stallDeadlineMs))
         }
+        "anchoredText" -> value(wire.encodeToJsonElement(AnchoredTextAnswer.serializer(), client().browse.resourceAnchoredText(resource(args.text("resource")))))
         "sync" -> JsonNull.also { synchronized(this) { opened }?.let { report(it.transport.state.value) } }
         else -> throw Misuse("$op is not an operation of this driver")
     }

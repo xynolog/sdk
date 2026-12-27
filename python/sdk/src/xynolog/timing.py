@@ -18,7 +18,6 @@ from typing import Final, final
 from xynolog.types import RetryBudget
 
 __all__ = [
-    "ANCHORED_TEXT_REASK_MS",
     "CHECKS_AT_ONCE_COUNT",
     "ClientTiming",
     "DEGRADED_THRESHOLD_MS",
@@ -28,7 +27,6 @@ __all__ = [
     "DEVICE_SLOW_DOWN_MS",
     "EMIT_TIMEOUT_MS",
     "ERRORS_KEPT_FOR_FIRST_READER_COUNT",
-    "GENERATED_TEXT_ASKS_COUNT",
     "GENERATION_STALL_ASSUMED_TOKENS_COUNT",
     "GENERATION_STALL_FLOOR_MS",
     "GENERATION_STALL_PER_TOKEN_MS",
@@ -42,10 +40,12 @@ __all__ = [
     "JOB_CLAIM_TIMEOUT_MS",
     "MARK_COMMIT_AGAIN_MS",
     "MARK_COMMIT_TIMEOUT_MS",
+    "MAX_GENERATED_BYTES_COUNT",
     "MAX_RECONNECT_MS",
     "MAX_STORED_BYTES_COUNT",
     "MIN_REFRESH_DELAY_MS",
     "PDF_COMPILE_TIMEOUT_MS",
+    "READER_TIMEOUT_MS",
     "RECONNECT_DEBOUNCE_MS",
     "REFRESH_BEFORE_EXP_MS",
     "REFRESH_RETRY",
@@ -187,15 +187,6 @@ MARK_COMMIT_TIMEOUT_MS: Final = 60000
 # `bus.timeout` nothing more is waited.
 MARK_COMMIT_AGAIN_MS: Final = 5000
 
-# How many times a worker asks for the anchored text of a PDF it has just yielded (`GET
-# /resources/{id}/anchored-text`) before it gives up on anchoring that PDF's citations. The text
-# is the Smelter's to derive and is not there the moment the resource is. Each ask is answered
-# at once when the text is stored, and otherwise waits at the Archivist for the Smelter to say
-# it has settled the content (`smelt:settled`) before it is answered that the text is not there
-# yet. So the count bounds the whole wait, and a worker that reaches it completes the job with
-# the resource and without the citations.
-GENERATED_TEXT_ASKS_COUNT: Final = 8
-
 # How long a worker lets one run of the `typst` program go on: a compile of the source its model
 # wrote for a PDF, and the asking where that source's marks landed. One still running here is
 # ended, and the source is as one the compiler refused (WORKER-SERVICE.md Y19). Typst is a
@@ -203,6 +194,13 @@ GENERATED_TEXT_ASKS_COUNT: Final = 8
 # prose compiles in under a fifth of a second, so one that reaches this is at fault, and is not
 # only long.
 PDF_COMPILE_TIMEOUT_MS: Final = 30000
+
+# How long a worker lets a process that reads a file for its text go on over what it is asked of
+# one page, or over the words in one image (WORKER-SERVICE.md W6). One still running here is
+# ended. On a server with an AMD EPYC 7763, an ordinary page of a scan took 7 seconds, and the
+# largest image that is read, a newspaper's page full of small print, 80. So one that reaches
+# this is at fault, and is not only large, unless the machine is less than half as fast.
+READER_TIMEOUT_MS: Final = 180000
 
 # How long a worker gives one generation, from its request to the whole of its answer, with
 # every asking again of it and the waits between them (WORKER-SERVICE.md F9). One not answered
@@ -213,19 +211,12 @@ PDF_COMPILE_TIMEOUT_MS: Final = 30000
 INFERENCE_TIMEOUT_MS: Final = 600000
 
 # How often a worker says again where a job stands (`job:report-progress`) while a detection
-# awaits a generation (WORKER-SERVICE.md F9), and while a commit of a job's annotations awaits
-# the record's answer (F16). A text that is one piece crosses no boundary between pieces, so a
-# job on it would otherwise say nothing from its first asking to its last, and whoever follows
-# it would take minutes of silence for a job that died (`delegateSilenceMs`, `heldJobStallMs`).
+# awaits a generation (WORKER-SERVICE.md F9), while a commit of a job's annotations awaits the
+# record's answer (F16), and while a file is read for its text (W11, Y15). A text that is one
+# piece crosses no boundary between pieces, so a job on it would otherwise say nothing from its
+# first asking to its last, and whoever follows it would take minutes of silence for a job that
+# died (`delegateSilenceMs`, `heldJobStallMs`).
 INFERENCE_HEARTBEAT_MS: Final = 15000
-
-# How long a viewer waits before it asks again for a resource's anchored text (`GET
-# /resources/{id}/anchored-text`), after an answer that the text is not there yet or an ask that
-# got no answer. The Archivist holds an ask while the Smelter reads the content and answers as
-# soon as it has, so this wait is only for the answers that come at once: a text that is not
-# there and is not being read, and a failure. A viewer does not annotate a resource until it
-# holds the resource's text.
-ANCHORED_TEXT_REASK_MS: Final = 5000
 
 # How long a pointer rests on an annotation before the viewer says it is hovered. Shorter, and a
 # pointer crossing the page hovers everything on its way.
@@ -249,6 +240,12 @@ INFERENCE_LIMITS_TIMEOUT_MS: Final = 1500
 # reply to a schema (LIBRARIAN.md § Boot). A provider not heard of by then does not keep it from
 # starting: it logs that it does not know, and starts.
 INFERENCE_SCHEMA_TIMEOUT_MS: Final = 1500
+
+# The largest document, in bytes, a worker uploads of those it makes (WORKER-SERVICE.md Y14).
+# One larger fails its job. A worker holds what it makes in memory, beside the process that
+# makes a PDF, so this may be less than what it reads of a PDF. No honest document comes near
+# it.
+MAX_GENERATED_BYTES_COUNT: Final = 209715200
 
 # Every entry's name, as the table states it.
 TIMING_NAMES: Final[tuple[str, ...]] = (
@@ -285,16 +282,16 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
     "heldJobStallCheckMs",
     "markCommitTimeoutMs",
     "markCommitAgainMs",
-    "generatedTextAsksCount",
     "pdfCompileTimeoutMs",
+    "readerTimeoutMs",
     "inferenceTimeoutMs",
     "inferenceHeartbeatMs",
-    "anchoredTextReaskMs",
     "hoverDelayMs",
     "searchDebounceMs",
     "checksAtOnceCount",
     "inferenceLimitsTimeoutMs",
     "inferenceSchemaTimeoutMs",
+    "maxGeneratedBytesCount",
 )
 
 
@@ -319,7 +316,7 @@ class TransportTiming:
     emit_retry: RetryBudget = RetryBudget(attempts=4, initial_delay_ms=1000, max_delay_ms=4000)
     """The retry budget of ONE emit. Per request, never per boot pass: re-running a whole catch-up pass to recover from one refusal re-sends hundreds of emits that already succeeded. Small on purpose: an emit a caller awaits must fail while the caller still cares, and the patience for a gateway that is down belongs to the pass above it."""
     http_request_timeout_ms: int = 30000
-    """The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description or of its anchored text, and a request to the issuer (its discovery, a grant, a revocation). Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. A read of anchored text may be held by the Archivist while the Smelter reads the content, and the gateway waits for the Archivist as the Archivist's document states (definitions/archivist/openapi.ml): this deadline is longer than its `connectSeconds` and `readSeconds` together, and the hold is shorter than `readSeconds`, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold."""
+    """The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description, and a request to the issuer (its discovery, a grant, a revocation). Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. The gateway waits for the Archivist as the Archivist's document states (definitions/archivist/openapi.ml): this deadline is longer than its `connectSeconds` and `readSeconds` together, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold."""
     stream_open_timeout_ms: int = 30000
     """How long a client waits for the gateway to answer the request that opens its stream (POST /bus/subscribe): for the answer's status and headers. Unanswered here, the open has failed, and the stream is opened again on the backoff (`reconnectMs`), as after any open that failed. Without it, a gateway that accepts the connection and says nothing is waited on for as long as the process lives, and the stream is never opened again. The gateway answers an open as promptly as one of its own operations, so this is as long as `httpRequestTimeoutMs`. Only the answer is bounded here. An answer that refuses the open has its body read within `httpRequestTimeoutMs`, as any refusal's is: one not read by then is the refusal with none of the gateway's words. An open stream that carries nothing for a while has not failed, since a knowledge base where nothing happens has nothing to send."""
     reconnect_ms: int = 5000

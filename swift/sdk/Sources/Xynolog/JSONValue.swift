@@ -13,10 +13,10 @@ public enum JSONValue: Codable, Sendable, Hashable {
     let value = try decoder.singleValueContainer()
     if value.decodeNil() {
       self = .null
-    } else if let decoded = try? value.decode(Bool.self) {
-      self = .bool(decoded)
     } else if let decoded = try? value.decode(Double.self) {
       self = .number(decoded)
+    } else if let decoded = try? value.decode(Bool.self) {
+      self = .bool(decoded)
     } else if let decoded = try? value.decode(String.self) {
       self = .string(decoded)
     } else if let decoded = try? value.decode([JSONValue].self) {

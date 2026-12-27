@@ -272,7 +272,7 @@ let record_views () =
   let outcome =
     Result.get_ok
       (M.decode M.extraction_outcome
-         {|{"kind":"extracted","method":"text-passthrough","text":"sample","items":[]}|})
+         {|{"kind":"extracted","method":"ocr","text":"sample","items":[]}|})
     |> R.Extraction_outcome.of_model
   in
   match outcome with
@@ -280,7 +280,7 @@ let record_views () =
       Alcotest.(check string) "composed record inherits text" "sample" view.text;
       Alcotest.(check bool)
         "composed record keeps branch method" true
-        (view.method_ = Xynolog.Enums.Extraction_method.Text_passthrough)
+        (view.method_ = Xynolog.Enums.Extraction_method.Ocr)
   | _ -> Alcotest.fail "expected extracted variant"
 
 let () =

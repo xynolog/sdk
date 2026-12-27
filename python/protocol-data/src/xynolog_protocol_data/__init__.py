@@ -58,6 +58,9 @@ from xynolog.types import (
     SignInStoreOwnerOnly,
     SmelterApplied,
     SmelterMessages,
+    StewardFollowed,
+    StewardRules,
+    StewardWords,
     WeaverFolded,
     WeaverMessages,
     WorkerAnswerFormats,
@@ -114,6 +117,11 @@ __all__ = [
     "AnnotationsSvgSizeCasesCasesItem",
     "AnnotationsSvgSizeCasesSize",
     "AnnotationsSvgSizeCasesTable",
+    "AnnotationsTextUnderCasesAnswered",
+    "AnnotationsTextUnderCasesCasesItem",
+    "AnnotationsTextUnderCasesPdfCoordinate",
+    "AnnotationsTextUnderCasesRefused",
+    "AnnotationsTextUnderCasesTable",
     "ArchivistConversationFileCasesGivenItem",
     "ArchivistConversationFileCasesGivenTextKind",
     "ArchivistConversationFileCasesMessagesItem",
@@ -407,12 +415,19 @@ __all__ = [
     "JobsFilterCasesCasesItem",
     "JobsFilterCasesJob",
     "JobsFilterCasesJobType",
+    "JobsFilterCasesJobYield",
     "JobsFilterCasesMotivation",
     "JobsFilterCasesParams",
     "JobsFilterCasesTable",
     "JobsRetryCasesCasesItem",
     "JobsRetryCasesFailureClass",
     "JobsRetryCasesTable",
+    "JobsTurnCasesCasesItem",
+    "JobsTurnCasesJobType",
+    "JobsTurnCasesJobYield",
+    "JobsTurnCasesQueueItem",
+    "JobsTurnCasesStatus",
+    "JobsTurnCasesTable",
     "JsonBinaryCasesCasesItem",
     "JsonBinaryCasesTable",
     "JsonNumberCasesCasesItem",
@@ -682,18 +697,7 @@ __all__ = [
     "SignInStoreCasesSystem",
     "SignInStoreCasesTable",
     "SignInStoreCasesWhen",
-    "SmelterExtractionCasesBytes",
-    "SmelterExtractionCasesBytesDeclined",
-    "SmelterExtractionCasesCasesItem",
-    "SmelterExtractionCasesExtractionDeclinedReason",
-    "SmelterExtractionCasesExtractionMethod",
-    "SmelterExtractionCasesFileDeclined",
-    "SmelterExtractionCasesHeldBeside",
-    "SmelterExtractionCasesLength",
-    "SmelterExtractionCasesPdfClass",
-    "SmelterExtractionCasesRead",
-    "SmelterExtractionCasesTable",
-    "SmelterExtractionCasesUtf8",
+    "SmelterReconcileCasesAnchoredText",
     "SmelterReconcileCasesAnnotationsItem",
     "SmelterReconcileCasesCasesItem",
     "SmelterReconcileCasesCatalogItem",
@@ -704,7 +708,6 @@ __all__ = [
     "SmelterReconcileCasesItemAnnotationsItem",
     "SmelterReconcileCasesPurge",
     "SmelterReconcileCasesPurgeAnnotation",
-    "SmelterReconcileCasesReanchor",
     "SmelterReconcileCasesResourcesItem",
     "SmelterReconcileCasesRestamp",
     "SmelterReconcileCasesRestampAnnotation",
@@ -718,7 +721,50 @@ __all__ = [
     "StackCasesReason",
     "StackCasesSchema",
     "StackCasesTable",
+    "StewardIdCasesCasesItem",
+    "StewardIdCasesTable",
+    "StewardLookCasesAbout",
+    "StewardLookCasesAsks",
+    "StewardLookCasesCasesItem",
+    "StewardLookCasesDoes",
+    "StewardLookCasesEvent",
+    "StewardLookCasesFailureClass",
+    "StewardLookCasesGivesUp",
+    "StewardLookCasesLater",
+    "StewardLookCasesLogItem",
+    "StewardLookCasesNothing",
+    "StewardLookCasesQueueItem",
+    "StewardLookCasesResource",
+    "StewardLookCasesStatus",
+    "StewardLookCasesTable",
+    "StewardLookCasesWaits",
+    "StewardPauseCasesAsksFor",
+    "StewardPauseCasesCasesItem",
+    "StewardPauseCasesFailureClass",
+    "StewardPauseCasesQueueItem",
+    "StewardPauseCasesRulesItem",
+    "StewardPauseCasesStatus",
+    "StewardPauseCasesTable",
+    "StewardRuleCasesCasesItem",
+    "StewardRuleCasesDisplay",
+    "StewardRuleCasesJobType",
+    "StewardRuleCasesJobYield",
+    "StewardRuleCasesLacksItem",
+    "StewardRuleCasesRecordItem",
+    "StewardRuleCasesStewardRulesFor",
+    "StewardRuleCasesStewardRulesHolds",
+    "StewardRuleCasesStewardRulesMake",
+    "StewardRuleCasesStewardRulesRetry",
+    "StewardRuleCasesStewardRulesRulesItem",
+    "StewardRuleCasesStewardRulesWhereItem",
+    "StewardRuleCasesStewardRulesWord",
+    "StewardRuleCasesTable",
     "TABLES",
+    "TextAnchoredTextCasesAbsent",
+    "TextAnchoredTextCasesAbsentAbsent",
+    "TextAnchoredTextCasesCasesItem",
+    "TextAnchoredTextCasesTable",
+    "TextAnchoredTextCasesTaken",
     "TextChunkCasesCasesItem",
     "TextChunkCasesChunking",
     "TextChunkCasesCutsItem",
@@ -737,6 +783,10 @@ __all__ = [
     "TextOffsetCasesCasesItem",
     "TextOffsetCasesSpansItem",
     "TextOffsetCasesTable",
+    "TextUnpackCasesCasesItem",
+    "TextUnpackCasesRefused",
+    "TextUnpackCasesTable",
+    "TextUnpackCasesUnpacked",
     "VectorsPayloadCasesAnnotationStampRead",
     "VectorsPayloadCasesAnnotationStampReadAnnotationStampRead",
     "VectorsPayloadCasesAnnotationStampReadPayload",
@@ -848,6 +898,18 @@ __all__ = [
     "WorkerCitationCasesFormat",
     "WorkerCitationCasesResolved",
     "WorkerCitationCasesTable",
+    "WorkerExtractionCasesBytes",
+    "WorkerExtractionCasesBytesDeclined",
+    "WorkerExtractionCasesCasesItem",
+    "WorkerExtractionCasesExtractionDeclinedReason",
+    "WorkerExtractionCasesExtractionMethod",
+    "WorkerExtractionCasesFileDeclined",
+    "WorkerExtractionCasesHeldBeside",
+    "WorkerExtractionCasesLength",
+    "WorkerExtractionCasesPdfClass",
+    "WorkerExtractionCasesRead",
+    "WorkerExtractionCasesTable",
+    "WorkerExtractionCasesUtf8",
     "WorkerFailureClassCasesCasesItem",
     "WorkerFailureClassCasesFailure",
     "WorkerFailureClassCasesFailureClass",
@@ -889,6 +951,7 @@ __all__ = [
     "annotations_reconcile_cases",
     "annotations_region_cases",
     "annotations_svg_size_cases",
+    "annotations_text_under_cases",
     "archivist_conversation_file_cases",
     "archivist_default_entity_types",
     "archivist_layout",
@@ -935,6 +998,7 @@ __all__ = [
     "jobs_filter_cases",
     "jobs_retry_cases",
     "jobs_storage",
+    "jobs_turn_cases",
     "json_binary_cases",
     "json_number_cases",
     "kb_identity_cases",
@@ -983,14 +1047,22 @@ __all__ = [
     "sign_in_store_names",
     "sign_in_store_owner_only",
     "smelter_applied",
-    "smelter_extraction_cases",
     "smelter_messages",
     "smelter_reconcile_cases",
     "stack_cases",
+    "steward_followed",
+    "steward_id_cases",
+    "steward_look_cases",
+    "steward_pause_cases",
+    "steward_rule_cases",
+    "steward_rules",
+    "steward_words",
+    "text_anchored_text_cases",
     "text_chunk_cases",
     "text_decode_cases",
     "text_encoding_cases",
     "text_offset_cases",
+    "text_unpack_cases",
     "vectors_payload_cases",
     "vectors_store_cases",
     "vectors_token_cases",
@@ -1000,6 +1072,7 @@ __all__ = [
     "worker_answer_formats",
     "worker_chunk_plan_cases",
     "worker_citation_cases",
+    "worker_extraction_cases",
     "worker_failure_class_cases",
     "worker_generation_choices",
     "worker_messages",
@@ -1326,6 +1399,36 @@ class AnnotationsSvgSizeCasesTable(WireModel, frozen=True, extra="forbid"):
     cases: list[AnnotationsSvgSizeCasesCasesItem]
 
 
+class AnnotationsTextUnderCasesPdfCoordinate(WireModel, frozen=True, extra="forbid"):
+    page: int
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+class AnnotationsTextUnderCasesAnswered(WireModel, frozen=True, extra="forbid"):
+    why: str
+    anchored: JsonValue
+    rect: AnnotationsTextUnderCasesPdfCoordinate
+    under: str
+
+
+class AnnotationsTextUnderCasesRefused(WireModel, frozen=True, extra="forbid"):
+    why: str
+    anchored: JsonValue
+    rect: AnnotationsTextUnderCasesPdfCoordinate
+    refused: str
+
+
+type AnnotationsTextUnderCasesCasesItem = AnnotationsTextUnderCasesAnswered | AnnotationsTextUnderCasesRefused
+
+
+class AnnotationsTextUnderCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[AnnotationsTextUnderCasesCasesItem]
+
+
 class ArchivistConversationFileCasesMessagesItem(WireModel, frozen=True, extra="forbid"):
     why: str
     conversation_id: Annotated[str, Field(alias="conversationId")]
@@ -1386,6 +1489,7 @@ type BusAnswerCasesOperationName = Literal[
     "gather:referenced-by-requested",
     "gather:limits-requested",
     "job:create",
+    "job:ask",
     "job:status-requested",
     "job:list-requested",
     "job:limits-requested",
@@ -1406,7 +1510,6 @@ type BusAnswerCasesOperationName = Literal[
     "match:resources-requested",
     "match:limits-requested",
     "weave:rebuild",
-    "smelt:rebuild-anchors",
     "yield:create",
     "yield:clone-persist",
     "yield:update",
@@ -3115,9 +3218,13 @@ type JobsFilterCasesJobType = Literal["mark", "yield"]
 
 type JobsFilterCasesMotivation = Literal["assessing", "commenting", "highlighting", "linking", "tagging"]
 
+type JobsFilterCasesJobYield = Literal["resource", "anchored-text"]
+
 
 class JobsFilterCasesParams(WireModel, frozen=True, extra="forbid"):
     motivation: JobsFilterCasesMotivation | None = None
+    yields: JobsFilterCasesJobYield | None = None
+    media_type: Annotated[Literal["application/pdf"] | None, Field(alias="mediaType")] = None
     schema_id: Annotated[str | None, Field(alias="schemaId")] = None
     categories: list[str] | None = None
     title: str | None = None
@@ -3160,6 +3267,36 @@ class JobsRetryCasesCasesItem(WireModel, frozen=True, extra="forbid"):
 class JobsRetryCasesTable(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment")]
     cases: list[JobsRetryCasesCasesItem]
+
+
+type JobsTurnCasesJobType = Literal["mark", "yield"]
+
+type JobsTurnCasesJobYield = Literal["resource", "anchored-text"]
+
+type JobsTurnCasesStatus = Literal["pending", "running", "complete", "failed", "cancelled"]
+
+
+class JobsTurnCasesQueueItem(WireModel, frozen=True, extra="forbid"):
+    id: str
+    job_type: Annotated[JobsTurnCasesJobType, Field(alias="jobType")]
+    yields: JobsTurnCasesJobYield | None = None
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    status: JobsTurnCasesStatus
+    created: str
+    rule: Literal[True] | None = None
+    replaces: Literal[True] | None = None
+    stop_asked: Annotated[Literal[True] | None, Field(alias="stopAsked")] = None
+
+
+class JobsTurnCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    queue: list[JobsTurnCasesQueueItem]
+    turns: list[str]
+
+
+class JobsTurnCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[JobsTurnCasesCasesItem]
 
 
 class JsonBinaryCasesCasesItem(WireModel, frozen=True, extra="forbid"):
@@ -4743,70 +4880,11 @@ class SignInStoreCasesTable(WireModel, frozen=True, extra="forbid"):
     layout: list[SignInStoreCasesLayoutItem]
 
 
-class SmelterExtractionCasesHeldBeside(WireModel, frozen=True, extra="forbid"):
-    encrypted: str
-    legible_scan: Annotated[str, Field(alias="legibleScan")]
-
-
-type SmelterExtractionCasesPdfClass = Literal["A", "B", "C", "D", "E"]
-
-type SmelterExtractionCasesExtractionMethod = Literal["text-passthrough", "pdf-text-layer", "table", "form", "ocr"]
-
-
-class SmelterExtractionCasesRead(WireModel, frozen=True, extra="forbid"):
-    why: str
-    fixture: str
-    pdf_class: Annotated[SmelterExtractionCasesPdfClass, Field(alias="pdfClass")]
-    method: SmelterExtractionCasesExtractionMethod
-    pages_with_items: Annotated[int, Field(alias="pagesWithItems")]
-    words: list[str]
-    on_page: Annotated[dict[str, int] | None, Field(alias="onPage")] = None
-    absent: list[str] | None = None
-    rows: list[list[str]] | None = None
-    unread_pages: Annotated[list[int] | None, Field(alias="unreadPages")] = None
-
-
-type SmelterExtractionCasesExtractionDeclinedReason = Literal["no-text-layer", "encrypted", "corrupt", "too-large"]
-
-
-class SmelterExtractionCasesFileDeclined(WireModel, frozen=True, extra="forbid"):
-    why: str
-    fixture: str
-    declined: SmelterExtractionCasesExtractionDeclinedReason
-
-
-class SmelterExtractionCasesUtf8(WireModel, frozen=True, extra="forbid"):
-    utf8: str
-
-
-class SmelterExtractionCasesLength(WireModel, frozen=True, extra="forbid"):
-    length: int
-
-
-type SmelterExtractionCasesBytes = SmelterExtractionCasesUtf8 | SmelterExtractionCasesLength
-
-
-class SmelterExtractionCasesBytesDeclined(WireModel, frozen=True, extra="forbid"):
-    why: str
-    bytes: SmelterExtractionCasesBytes
-    declined: SmelterExtractionCasesExtractionDeclinedReason
-
-
-type SmelterExtractionCasesCasesItem = SmelterExtractionCasesRead | SmelterExtractionCasesFileDeclined | SmelterExtractionCasesBytesDeclined
-
-
-class SmelterExtractionCasesTable(WireModel, frozen=True, extra="forbid"):
-    comment: Annotated[str, Field(alias="$comment")]
-    fixtures: str
-    held_beside: Annotated[SmelterExtractionCasesHeldBeside, Field(alias="heldBeside")]
-    largest_pdf_bytes: Annotated[int, Field(alias="largestPdfBytes")]
-    cases: list[SmelterExtractionCasesCasesItem]
-
-
 class SmelterReconcileCasesResourcesItem(WireModel, frozen=True, extra="forbid"):
     id: str
     checksum: str | None = None
     media_type: Annotated[str | None, Field(alias="mediaType")] = None
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     entity_types: Annotated[list[str], Field(alias="entityTypes")]
 
 
@@ -4814,6 +4892,7 @@ class SmelterReconcileCasesDeclinedItem(WireModel, frozen=True, extra="forbid"):
     id: str
     checksum: str
     media_type: Annotated[str, Field(alias="mediaType")]
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
 
 
 class SmelterReconcileCasesAnnotationsItem(WireModel, frozen=True, extra="forbid"):
@@ -4827,6 +4906,11 @@ class SmelterReconcileCasesIndex(WireModel, frozen=True, extra="forbid"):
     annotations: list[SmelterReconcileCasesAnnotationsItem]
 
 
+class SmelterReconcileCasesAnchoredText(WireModel, frozen=True, extra="forbid"):
+    checksum: str
+    content_checksum: Annotated[str, Field(alias="contentChecksum")]
+
+
 class SmelterReconcileCasesItemAnnotationsItem(WireModel, frozen=True, extra="forbid"):
     id: str
     quote: str
@@ -4837,6 +4921,7 @@ class SmelterReconcileCasesCatalogItem(WireModel, frozen=True, extra="forbid"):
     id: str
     media_type: Annotated[str | None, Field(alias="mediaType")] = None
     checksum: str | None = None
+    anchored_text: Annotated[SmelterReconcileCasesAnchoredText | None, Field(alias="anchoredText")] = None
     entity_types: Annotated[list[str], Field(alias="entityTypes")]
     annotations: list[SmelterReconcileCasesItemAnnotationsItem]
 
@@ -4848,11 +4933,6 @@ class SmelterReconcileCasesEmbed(WireModel, frozen=True, extra="forbid"):
 
 class SmelterReconcileCasesRestamp(WireModel, frozen=True, extra="forbid"):
     kind: Literal["restamp"]
-    resource: str
-
-
-class SmelterReconcileCasesReanchor(WireModel, frozen=True, extra="forbid"):
-    kind: Literal["reanchor"]
     resource: str
 
 
@@ -4881,7 +4961,6 @@ class SmelterReconcileCasesRestampAnnotation(WireModel, frozen=True, extra="forb
 type SmelterReconcileCasesWorkItem = Annotated[
     SmelterReconcileCasesEmbed
     | SmelterReconcileCasesRestamp
-    | SmelterReconcileCasesReanchor
     | SmelterReconcileCasesPurge
     | SmelterReconcileCasesEmbedAnnotation
     | SmelterReconcileCasesPurgeAnnotation
@@ -4893,7 +4972,6 @@ type SmelterReconcileCasesWorkItem = Annotated[
 class SmelterReconcileCasesCasesItem(WireModel, frozen=True, extra="forbid"):
     why: str
     index: SmelterReconcileCasesIndex
-    anchored: list[str]
     catalog: list[SmelterReconcileCasesCatalogItem]
     work: list[SmelterReconcileCasesWorkItem]
 
@@ -4949,6 +5027,225 @@ type StackCasesCasesItem = StackCasesPatchAccepted | StackCasesPatchRefused | St
 class StackCasesTable(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment")]
     cases: list[StackCasesCasesItem]
+
+
+class StewardIdCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    rule: str
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    checksum: str
+    number: int
+    id: str
+
+
+class StewardIdCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[StewardIdCasesCasesItem]
+
+
+class StewardLookCasesResource(WireModel, frozen=True, extra="forbid"):
+    text_source: Annotated[str, Field(alias="textSource")]
+    archived: bool
+    text: bool
+
+
+type StewardLookCasesStatus = Literal["pending", "running", "complete", "failed", "cancelled"]
+
+type StewardLookCasesFailureClass = Literal["transient", "deterministic", "withheld"]
+
+type StewardLookCasesAbout = Literal["these", "others"]
+
+
+class StewardLookCasesQueueItem(WireModel, frozen=True, extra="forbid"):
+    job: str
+    status: StewardLookCasesStatus
+    stop_asked: Annotated[Literal[True] | None, Field(alias="stopAsked")] = None
+    completed_at: Annotated[str | None, Field(alias="completedAt")] = None
+    failure_class: Annotated[StewardLookCasesFailureClass | None, Field(alias="failureClass")] = None
+    about: StewardLookCasesAbout | None = None
+
+
+type StewardLookCasesEvent = Literal["job:assigned", "job:completed", "job:failed", "job:cancelled"]
+
+
+class StewardLookCasesLogItem(WireModel, frozen=True, extra="forbid"):
+    job: str
+    event: StewardLookCasesEvent
+    at: str
+    failure_class: Annotated[StewardLookCasesFailureClass | None, Field(alias="failureClass")] = None
+    will_retry: Annotated[bool | None, Field(alias="willRetry")] = None
+    about: StewardLookCasesAbout | None = None
+
+
+class StewardLookCasesNothing(WireModel, frozen=True, extra="forbid"):
+    nothing: Literal[True]
+
+
+class StewardLookCasesWaits(WireModel, frozen=True, extra="forbid"):
+    waits: str
+
+
+class StewardLookCasesAsks(WireModel, frozen=True, extra="forbid"):
+    asks: str
+
+
+class StewardLookCasesLater(WireModel, frozen=True, extra="forbid"):
+    later: str
+
+
+class StewardLookCasesGivesUp(WireModel, frozen=True, extra="forbid"):
+    gives_up: Annotated[str, Field(alias="givesUp")]
+
+
+type StewardLookCasesDoes = (
+    StewardLookCasesNothing | StewardLookCasesWaits | StewardLookCasesAsks | StewardLookCasesLater | StewardLookCasesGivesUp
+)
+
+
+class StewardLookCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    rule: str
+    resource: StewardLookCasesResource | None = None
+    queue: list[StewardLookCasesQueueItem]
+    log: list[StewardLookCasesLogItem]
+    does: StewardLookCasesDoes
+
+
+class StewardLookCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    now: str
+    cases: list[StewardLookCasesCasesItem]
+
+
+type StewardPauseCasesStatus = Literal["pending", "running", "complete", "failed", "cancelled"]
+
+type StewardPauseCasesFailureClass = Literal["transient", "deterministic", "withheld"]
+
+
+class StewardPauseCasesQueueItem(WireModel, frozen=True, extra="forbid"):
+    rule: str | None = None
+    status: StewardPauseCasesStatus
+    stop_asked: Annotated[Literal[True] | None, Field(alias="stopAsked")] = None
+    completed_at: Annotated[str | None, Field(alias="completedAt")] = None
+    failure_class: Annotated[StewardPauseCasesFailureClass | None, Field(alias="failureClass")] = None
+
+
+type StewardPauseCasesAsksFor = Literal["everything", "one", "nothing"]
+
+
+class StewardPauseCasesRulesItem(WireModel, frozen=True, extra="forbid"):
+    rule: str
+    asks_for: Annotated[StewardPauseCasesAsksFor, Field(alias="asksFor")]
+
+
+class StewardPauseCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    queue: list[StewardPauseCasesQueueItem]
+    rules: list[StewardPauseCasesRulesItem]
+
+
+class StewardPauseCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[StewardPauseCasesCasesItem]
+
+
+type StewardRuleCasesStewardRulesWord = Literal["resource", "archived", "content", "textual", "text"]
+
+
+class StewardRuleCasesStewardRulesWhereItem(WireModel, frozen=True, extra="forbid"):
+    not_: Annotated[Literal[True] | None, Field(alias="not")] = None
+    word: StewardRuleCasesStewardRulesWord
+    of: list[str]
+
+
+class StewardRuleCasesStewardRulesHolds(WireModel, frozen=True, extra="forbid"):
+    word: StewardRuleCasesStewardRulesWord
+    of: list[str]
+
+
+type StewardRuleCasesJobType = Literal["mark", "yield"]
+
+type StewardRuleCasesJobYield = Literal["resource", "anchored-text"]
+
+
+class StewardRuleCasesStewardRulesMake(WireModel, frozen=True, extra="forbid"):
+    job_type: Annotated[StewardRuleCasesJobType, Field(alias="jobType")]
+    yields: StewardRuleCasesJobYield | None = None
+    of: list[str]
+
+
+class StewardRuleCasesStewardRulesFor(WireModel, frozen=True, extra="forbid"):
+    word: Literal["creator"]
+    of: list[str]
+
+
+class StewardRuleCasesStewardRulesRetry(WireModel, frozen=True, extra="forbid"):
+    count: int
+    every_ms: Annotated[int, Field(alias="everyMs")]
+
+
+class StewardRuleCasesStewardRulesRulesItem(WireModel, frozen=True, extra="forbid"):
+    name: str
+    where: list[StewardRuleCasesStewardRulesWhereItem]
+    holds: StewardRuleCasesStewardRulesHolds
+    make: StewardRuleCasesStewardRulesMake
+    for_: Annotated[StewardRuleCasesStewardRulesFor, Field(alias="for")]
+    retry: StewardRuleCasesStewardRulesRetry
+
+
+class StewardRuleCasesDisplay(WireModel, frozen=True, extra="forbid"):
+    media_type: Annotated[str, Field(alias="mediaType")]
+    checksum: str
+
+
+class StewardRuleCasesRecordItem(WireModel, frozen=True, extra="forbid"):
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    archived: bool
+    creator: str
+    display: StewardRuleCasesDisplay | None = None
+    texts: list[str]
+
+
+class StewardRuleCasesLacksItem(WireModel, frozen=True, extra="forbid"):
+    rule: str
+    requester: str
+    content_checksum: Annotated[str, Field(alias="contentChecksum")]
+    job: JsonValue
+
+
+class StewardRuleCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    record: list[StewardRuleCasesRecordItem]
+    lacks: list[StewardRuleCasesLacksItem]
+
+
+class StewardRuleCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    rules: list[StewardRuleCasesStewardRulesRulesItem]
+    cases: list[StewardRuleCasesCasesItem]
+
+
+class TextAnchoredTextCasesTaken(WireModel, frozen=True, extra="forbid"):
+    why: str
+    resource: JsonValue
+    taken: str
+
+
+type TextAnchoredTextCasesAbsentAbsent = Literal["not-yet", "no-map"]
+
+
+class TextAnchoredTextCasesAbsent(WireModel, frozen=True, extra="forbid"):
+    why: str
+    resource: JsonValue
+    absent: TextAnchoredTextCasesAbsentAbsent
+
+
+type TextAnchoredTextCasesCasesItem = TextAnchoredTextCasesTaken | TextAnchoredTextCasesAbsent
+
+
+class TextAnchoredTextCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[TextAnchoredTextCasesCasesItem]
 
 
 class TextChunkCasesSmelterChunking(WireModel, frozen=True, extra="forbid"):
@@ -5056,6 +5353,26 @@ class TextOffsetCasesTable(WireModel, frozen=True, extra="forbid"):
     cases: list[TextOffsetCasesCasesItem]
 
 
+class TextUnpackCasesUnpacked(WireModel, frozen=True, extra="forbid"):
+    why: str
+    packed: str
+    unpacked: JsonValue
+
+
+class TextUnpackCasesRefused(WireModel, frozen=True, extra="forbid"):
+    why: str
+    packed: str
+    refused: Literal[True]
+
+
+type TextUnpackCasesCasesItem = TextUnpackCasesUnpacked | TextUnpackCasesRefused
+
+
+class TextUnpackCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[TextUnpackCasesCasesItem]
+
+
 class VectorsPayloadCasesResources(WireModel, frozen=True, extra="forbid"):
     distance: Literal["Cosine"]
     indexes: dict[str, str]
@@ -5084,6 +5401,7 @@ class VectorsPayloadCasesPayload(WireModel, frozen=True, extra="forbid"):
     chunk_index: Annotated[int, Field(alias="chunkIndex")]
     text: str
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str, Field(alias="mediaType")]
     entity_types: Annotated[list[str], Field(alias="entityTypes")]
     machine_read: Annotated[Literal[True] | None, Field(alias="machineRead")] = None
@@ -5105,6 +5423,7 @@ class VectorsPayloadCasesPointsItem(WireModel, frozen=True, extra="forbid"):
 
 class VectorsPayloadCasesStamp(WireModel, frozen=True, extra="forbid"):
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str, Field(alias="mediaType")]
     entity_types: Annotated[list[str], Field(alias="entityTypes")]
     machine_read: Annotated[Literal[True] | None, Field(alias="machineRead")] = None
@@ -5114,6 +5433,7 @@ class VectorsPayloadCasesResourceStoredResourceStored(WireModel, frozen=True, ex
     resource_id: Annotated[str, Field(alias="resourceId")]
     chunks: list[VectorsPayloadCasesChunksItem]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str, Field(alias="mediaType")]
     entity_types: Annotated[list[str], Field(alias="entityTypes")]
     machine_read: Annotated[bool | None, Field(alias="machineRead")] = None
@@ -5172,6 +5492,7 @@ class VectorsPayloadCasesAnnotationStored(WireModel, frozen=True, extra="forbid"
 class VectorsPayloadCasesDeclineStoredPointPayload(WireModel, frozen=True, extra="forbid"):
     resource_id: Annotated[str, Field(alias="resourceId")]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str, Field(alias="mediaType")]
     reason: str
 
@@ -5184,6 +5505,7 @@ class VectorsPayloadCasesDeclineStoredPoint(WireModel, frozen=True, extra="forbi
 class VectorsPayloadCasesDeclineStoredDeclineStored(WireModel, frozen=True, extra="forbid"):
     resource_id: Annotated[str, Field(alias="resourceId")]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str, Field(alias="mediaType")]
     reason: str
     point: VectorsPayloadCasesDeclineStoredPoint
@@ -5199,6 +5521,7 @@ class VectorsPayloadCasesStampReadPayload(WireModel, frozen=True, extra="forbid"
     chunk_index: Annotated[int, Field(alias="chunkIndex")]
     text: str
     content_checksum: Annotated[str | None, Field(alias="contentChecksum")] = None
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str | None, Field(alias="mediaType")] = None
     entity_types: Annotated[list[str] | None, Field(alias="entityTypes")] = None
     machine_read: Annotated[Literal[True] | None, Field(alias="machineRead")] = None
@@ -5206,6 +5529,7 @@ class VectorsPayloadCasesStampReadPayload(WireModel, frozen=True, extra="forbid"
 
 class VectorsPayloadCasesStampReadStamp(WireModel, frozen=True, extra="forbid"):
     content_checksum: Annotated[str | None, Field(alias="contentChecksum")] = None
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str | None, Field(alias="mediaType")] = None
     entity_types: Annotated[list[str], Field(alias="entityTypes")]
     machine_read: Annotated[Literal[True] | None, Field(alias="machineRead")] = None
@@ -5253,6 +5577,7 @@ class VectorsPayloadCasesResultReadPayload(WireModel, frozen=True, extra="forbid
     chunk_index: Annotated[int | None, Field(alias="chunkIndex")] = None
     text: str
     content_checksum: Annotated[str | None, Field(alias="contentChecksum")] = None
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str | None, Field(alias="mediaType")] = None
     entity_types: Annotated[list[str], Field(alias="entityTypes")]
     annotation_id: Annotated[str | None, Field(alias="annotationId")] = None
@@ -5325,6 +5650,7 @@ class VectorsStoreCasesResourcePut(WireModel, frozen=True, extra="forbid"):
     resource_id: Annotated[str, Field(alias="resourceId")]
     chunks: list[VectorsStoreCasesChunksItem]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str, Field(alias="mediaType")]
     entity_types: Annotated[list[str], Field(alias="entityTypes")]
     machine_read: Annotated[Literal[True] | None, Field(alias="machineRead")] = None
@@ -5375,6 +5701,7 @@ class VectorsStoreCasesResourceDeclined(WireModel, frozen=True, extra="forbid"):
     write: Literal["resourceDeclined"]
     resource_id: Annotated[str, Field(alias="resourceId")]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str, Field(alias="mediaType")]
     reason: str
 
@@ -5464,6 +5791,7 @@ class VectorsStoreCasesCounted(WireModel, frozen=True, extra="forbid"):
 
 class VectorsStoreCasesAnswersValue(WireModel, frozen=True, extra="forbid"):
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str, Field(alias="mediaType")]
     entity_types: Annotated[list[str], Field(alias="entityTypes")]
     machine_read: Annotated[Literal[True] | None, Field(alias="machineRead")] = None
@@ -5492,6 +5820,7 @@ class VectorsStoreCasesAnnotationStampsListed(WireModel, frozen=True, extra="for
 
 class VectorsStoreCasesDeclinedListedAnswersValue(WireModel, frozen=True, extra="forbid"):
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
+    anchored_text_checksum: Annotated[str | None, Field(alias="anchoredTextChecksum")] = None
     media_type: Annotated[str, Field(alias="mediaType")]
     reason: str
 
@@ -5799,6 +6128,68 @@ class WorkerCitationCasesTable(WireModel, frozen=True, extra="forbid"):
     contexts: list[WorkerCitationCasesContextsItem]
 
 
+class WorkerExtractionCasesHeldBeside(WireModel, frozen=True, extra="forbid"):
+    encrypted: str
+    legible_scan: Annotated[str, Field(alias="legibleScan")]
+
+
+type WorkerExtractionCasesPdfClass = Literal["A", "B", "C", "D", "E"]
+
+type WorkerExtractionCasesExtractionMethod = Literal["pdf-text-layer", "table", "form", "ocr", "transcribed"]
+
+
+class WorkerExtractionCasesRead(WireModel, frozen=True, extra="forbid"):
+    why: str
+    fixture: str
+    pdf_class: Annotated[WorkerExtractionCasesPdfClass, Field(alias="pdfClass")]
+    method: WorkerExtractionCasesExtractionMethod
+    pages_with_items: Annotated[int, Field(alias="pagesWithItems")]
+    words: list[str]
+    on_page: Annotated[dict[str, int] | None, Field(alias="onPage")] = None
+    absent: list[str] | None = None
+    rows: list[list[str]] | None = None
+    unread_pages: Annotated[list[int] | None, Field(alias="unreadPages")] = None
+
+
+type WorkerExtractionCasesExtractionDeclinedReason = Literal["no-text-layer", "encrypted", "corrupt", "too-large"]
+
+
+class WorkerExtractionCasesFileDeclined(WireModel, frozen=True, extra="forbid"):
+    why: str
+    fixture: str
+    declined: WorkerExtractionCasesExtractionDeclinedReason
+
+
+class WorkerExtractionCasesUtf8(WireModel, frozen=True, extra="forbid"):
+    utf8: str
+
+
+class WorkerExtractionCasesLength(WireModel, frozen=True, extra="forbid"):
+    length: int
+
+
+type WorkerExtractionCasesBytes = WorkerExtractionCasesUtf8 | WorkerExtractionCasesLength
+
+
+class WorkerExtractionCasesBytesDeclined(WireModel, frozen=True, extra="forbid"):
+    why: str
+    bytes: WorkerExtractionCasesBytes
+    declined: WorkerExtractionCasesExtractionDeclinedReason
+
+
+type WorkerExtractionCasesCasesItem = WorkerExtractionCasesRead | WorkerExtractionCasesFileDeclined | WorkerExtractionCasesBytesDeclined
+
+
+class WorkerExtractionCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    fixtures: str
+    held_beside: Annotated[WorkerExtractionCasesHeldBeside, Field(alias="heldBeside")]
+    largest_pdf_bytes: Annotated[int, Field(alias="largestPdfBytes")]
+    largest_text_words: Annotated[int, Field(alias="largestTextWords")]
+    largest_text_characters: Annotated[int, Field(alias="largestTextCharacters")]
+    cases: list[WorkerExtractionCasesCasesItem]
+
+
 type WorkerFailureClassCasesStatus = int | str
 
 
@@ -6010,12 +6401,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnnotationsReconcileCases.json": "specs/src/annotations/AnnotationsReconcileCases.json",
         "https://xynolog.org/protocol/AnnotationsRegionCases.json": "specs/src/annotations/AnnotationsRegionCases.json",
         "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json": "specs/src/annotations/AnnotationsSvgSizeCases.json",
-        "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json": "specs/src/archivist/AnchoredTextDeclinedEntry.json",
-        "https://xynolog.org/protocol/AnchoredTextEntries.json": "specs/src/archivist/AnchoredTextEntries.json",
-        "https://xynolog.org/protocol/AnchoredTextEntry.json": "specs/src/archivist/AnchoredTextEntry.json",
-        "https://xynolog.org/protocol/AnchoredTextExtractedEntry.json": "specs/src/archivist/AnchoredTextExtractedEntry.json",
-        "https://xynolog.org/protocol/AnchoredTextStamp.json": "specs/src/archivist/AnchoredTextStamp.json",
-        "https://xynolog.org/protocol/AnchoredTextWrite.json": "specs/src/archivist/AnchoredTextWrite.json",
+        "https://xynolog.org/protocol/AnnotationsTextUnderCases.json": "specs/src/annotations/AnnotationsTextUnderCases.json",
         "https://xynolog.org/protocol/ArchivistConfig.json": "specs/src/archivist/ArchivistConfig.json",
         "https://xynolog.org/protocol/ArchivistConversationFileCases.json": "specs/src/archivist/ArchivistConversationFileCases.json",
         "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json": "specs/src/archivist/ArchivistDefaultEntityTypes.json",
@@ -6088,6 +6474,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/PdfCoordinate.json": "specs/src/client/types/PdfCoordinate.json",
         "https://xynolog.org/protocol/PendingAnnotation.json": "specs/src/client/types/PendingAnnotation.json",
         "https://xynolog.org/protocol/PermissionDenied.json": "specs/src/client/types/PermissionDenied.json",
+        "https://xynolog.org/protocol/PutAnchoredTextRequest.json": "specs/src/client/types/PutAnchoredTextRequest.json",
         "https://xynolog.org/protocol/PutBinaryRequest.json": "specs/src/client/types/PutBinaryRequest.json",
         "https://xynolog.org/protocol/PutGivenTextRequest.json": "specs/src/client/types/PutGivenTextRequest.json",
         "https://xynolog.org/protocol/PutMessageRequest.json": "specs/src/client/types/PutMessageRequest.json",
@@ -6116,6 +6503,10 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnchoredText.json": "specs/src/components/schemas/AnchoredText.json",
         "https://xynolog.org/protocol/AnchoredTextAbsent.json": "specs/src/components/schemas/AnchoredTextAbsent.json",
         "https://xynolog.org/protocol/AnchoredTextAnswer.json": "specs/src/components/schemas/AnchoredTextAnswer.json",
+        "https://xynolog.org/protocol/AnchoredTextFields.json": "specs/src/components/schemas/AnchoredTextFields.json",
+        "https://xynolog.org/protocol/AnchoredTextJobDone.json": "specs/src/components/schemas/AnchoredTextJobDone.json",
+        "https://xynolog.org/protocol/AnchoredTextJobParams.json": "specs/src/components/schemas/AnchoredTextJobParams.json",
+        "https://xynolog.org/protocol/AnchoredTextUpload.json": "specs/src/components/schemas/AnchoredTextUpload.json",
         "https://xynolog.org/protocol/Annotation.json": "specs/src/components/schemas/Annotation.json",
         "https://xynolog.org/protocol/AnnotationAddedPayload.json": "specs/src/components/schemas/AnnotationAddedPayload.json",
         "https://xynolog.org/protocol/AnnotationBodies.json": "specs/src/components/schemas/AnnotationBodies.json",
@@ -6210,6 +6601,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/CreateAnnotationRequest.json": "specs/src/components/schemas/CreateAnnotationRequest.json",
         "https://xynolog.org/protocol/CreateResourceResponse.json": "specs/src/components/schemas/CreateResourceResponse.json",
         "https://xynolog.org/protocol/CursorsPath.json": "specs/src/components/schemas/CursorsPath.json",
+        "https://xynolog.org/protocol/DerivedTextMediaType.json": "specs/src/components/schemas/DerivedTextMediaType.json",
         "https://xynolog.org/protocol/DirEntry.json": "specs/src/components/schemas/DirEntry.json",
         "https://xynolog.org/protocol/DirectoryEntry.json": "specs/src/components/schemas/DirectoryEntry.json",
         "https://xynolog.org/protocol/Engine.json": "specs/src/components/schemas/Engine.json",
@@ -6275,6 +6667,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/Instrument.json": "specs/src/components/schemas/Instrument.json",
         "https://xynolog.org/protocol/Job.json": "specs/src/components/schemas/Job.json",
         "https://xynolog.org/protocol/JobAnnouncement.json": "specs/src/components/schemas/JobAnnouncement.json",
+        "https://xynolog.org/protocol/JobAskCommand.json": "specs/src/components/schemas/JobAskCommand.json",
         "https://xynolog.org/protocol/JobAssignCommand.json": "specs/src/components/schemas/JobAssignCommand.json",
         "https://xynolog.org/protocol/JobAssignedPayload.json": "specs/src/components/schemas/JobAssignedPayload.json",
         "https://xynolog.org/protocol/JobCancelCommand.json": "specs/src/components/schemas/JobCancelCommand.json",
@@ -6321,6 +6714,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobRecord.json": "specs/src/components/schemas/JobRecord.json",
         "https://xynolog.org/protocol/JobReportProgressCommand.json": "specs/src/components/schemas/JobReportProgressCommand.json",
         "https://xynolog.org/protocol/JobResult.json": "specs/src/components/schemas/JobResult.json",
+        "https://xynolog.org/protocol/JobRule.json": "specs/src/components/schemas/JobRule.json",
         "https://xynolog.org/protocol/JobRunning.json": "specs/src/components/schemas/JobRunning.json",
         "https://xynolog.org/protocol/JobStartCommand.json": "specs/src/components/schemas/JobStartCommand.json",
         "https://xynolog.org/protocol/JobStartedPayload.json": "specs/src/components/schemas/JobStartedPayload.json",
@@ -6329,6 +6723,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobStoredProgress.json": "specs/src/components/schemas/JobStoredProgress.json",
         "https://xynolog.org/protocol/JobStoredResult.json": "specs/src/components/schemas/JobStoredResult.json",
         "https://xynolog.org/protocol/JobType.json": "specs/src/components/schemas/JobType.json",
+        "https://xynolog.org/protocol/JobYield.json": "specs/src/components/schemas/JobYield.json",
         "https://xynolog.org/protocol/KbDescription.json": "specs/src/components/schemas/KbDescription.json",
         "https://xynolog.org/protocol/KbDid.json": "specs/src/components/schemas/KbDid.json",
         "https://xynolog.org/protocol/KbEndpoint.json": "specs/src/components/schemas/KbEndpoint.json",
@@ -6384,6 +6779,9 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/OneOrMoreStrings.json": "specs/src/components/schemas/OneOrMoreStrings.json",
         "https://xynolog.org/protocol/OneOrMoreUris.json": "specs/src/components/schemas/OneOrMoreUris.json",
         "https://xynolog.org/protocol/OriginLearned.json": "specs/src/components/schemas/OriginLearned.json",
+        "https://xynolog.org/protocol/PageAnchoredText.json": "specs/src/components/schemas/PageAnchoredText.json",
+        "https://xynolog.org/protocol/PageAnchoredTextDeclined.json": "specs/src/components/schemas/PageAnchoredTextDeclined.json",
+        "https://xynolog.org/protocol/PageAnchoredTextExtracted.json": "specs/src/components/schemas/PageAnchoredTextExtracted.json",
         "https://xynolog.org/protocol/PdfClass.json": "specs/src/components/schemas/PdfClass.json",
         "https://xynolog.org/protocol/PdfTextItem.json": "specs/src/components/schemas/PdfTextItem.json",
         "https://xynolog.org/protocol/PersistedEventId.json": "specs/src/components/schemas/PersistedEventId.json",
@@ -6427,7 +6825,6 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/SettingsHoverDelayChangedEvent.json": "specs/src/components/schemas/SettingsHoverDelayChangedEvent.json",
         "https://xynolog.org/protocol/SettingsLocaleChangedEvent.json": "specs/src/components/schemas/SettingsLocaleChangedEvent.json",
         "https://xynolog.org/protocol/SettingsThemeChangedEvent.json": "specs/src/components/schemas/SettingsThemeChangedEvent.json",
-        "https://xynolog.org/protocol/SmeltRebuildAnchorsCommand.json": "specs/src/components/schemas/SmeltRebuildAnchorsCommand.json",
         "https://xynolog.org/protocol/SmeltSettled.json": "specs/src/components/schemas/SmeltSettled.json",
         "https://xynolog.org/protocol/SpecificResource.json": "specs/src/components/schemas/SpecificResource.json",
         "https://xynolog.org/protocol/StatusResponse.json": "specs/src/components/schemas/StatusResponse.json",
@@ -6473,7 +6870,9 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/YieldJobCreateCommand.json": "specs/src/components/schemas/YieldJobCreateCommand.json",
         "https://xynolog.org/protocol/YieldJobDone.json": "specs/src/components/schemas/YieldJobDone.json",
         "https://xynolog.org/protocol/YieldJobFilter.json": "specs/src/components/schemas/YieldJobFilter.json",
+        "https://xynolog.org/protocol/YieldJobParams.json": "specs/src/components/schemas/YieldJobParams.json",
         "https://xynolog.org/protocol/YieldJobQueuedEvent.json": "specs/src/components/schemas/YieldJobQueuedEvent.json",
+        "https://xynolog.org/protocol/YieldJobRequest.json": "specs/src/components/schemas/YieldJobRequest.json",
         "https://xynolog.org/protocol/YieldJobResult.json": "specs/src/components/schemas/YieldJobResult.json",
         "https://xynolog.org/protocol/YieldUpdateCommand.json": "specs/src/components/schemas/YieldUpdateCommand.json",
         "https://xynolog.org/protocol/YieldUpdateOk.json": "specs/src/components/schemas/YieldUpdateOk.json",
@@ -6597,6 +6996,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobsFilterCases.json": "specs/src/jobs/JobsFilterCases.json",
         "https://xynolog.org/protocol/JobsRetryCases.json": "specs/src/jobs/JobsRetryCases.json",
         "https://xynolog.org/protocol/JobsStorage.json": "specs/src/jobs/JobsStorage.json",
+        "https://xynolog.org/protocol/JobsTurnCases.json": "specs/src/jobs/JobsTurnCases.json",
         "https://xynolog.org/protocol/JsonBinaryCases.json": "specs/src/json/JsonBinaryCases.json",
         "https://xynolog.org/protocol/JsonNumberCases.json": "specs/src/json/JsonNumberCases.json",
         "https://xynolog.org/protocol/KbIdentityCases.json": "specs/src/kb-identity/KbIdentityCases.json",
@@ -6658,7 +7058,6 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/SmelterApplied.json": "specs/src/smelter/SmelterApplied.json",
         "https://xynolog.org/protocol/SmelterChunking.json": "specs/src/smelter/SmelterChunking.json",
         "https://xynolog.org/protocol/SmelterConfig.json": "specs/src/smelter/SmelterConfig.json",
-        "https://xynolog.org/protocol/SmelterExtractionCases.json": "specs/src/smelter/SmelterExtractionCases.json",
         "https://xynolog.org/protocol/SmelterHealth.json": "specs/src/smelter/SmelterHealth.json",
         "https://xynolog.org/protocol/SmelterMessages.json": "specs/src/smelter/SmelterMessages.json",
         "https://xynolog.org/protocol/SmelterReconcileCases.json": "specs/src/smelter/SmelterReconcileCases.json",
@@ -6679,10 +7078,19 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/StackKnowledgeBase.json": "specs/src/stack/StackKnowledgeBase.json",
         "https://xynolog.org/protocol/VectorStore.json": "specs/src/stack/VectorStore.json",
         "https://xynolog.org/protocol/WorkerPool.json": "specs/src/stack/WorkerPool.json",
+        "https://xynolog.org/protocol/StewardFollowed.json": "specs/src/steward/StewardFollowed.json",
+        "https://xynolog.org/protocol/StewardIdCases.json": "specs/src/steward/StewardIdCases.json",
+        "https://xynolog.org/protocol/StewardLookCases.json": "specs/src/steward/StewardLookCases.json",
+        "https://xynolog.org/protocol/StewardPauseCases.json": "specs/src/steward/StewardPauseCases.json",
+        "https://xynolog.org/protocol/StewardRuleCases.json": "specs/src/steward/StewardRuleCases.json",
+        "https://xynolog.org/protocol/StewardRules.json": "specs/src/steward/StewardRules.json",
+        "https://xynolog.org/protocol/StewardWords.json": "specs/src/steward/StewardWords.json",
+        "https://xynolog.org/protocol/TextAnchoredTextCases.json": "specs/src/text/TextAnchoredTextCases.json",
         "https://xynolog.org/protocol/TextChunkCases.json": "specs/src/text/TextChunkCases.json",
         "https://xynolog.org/protocol/TextDecodeCases.json": "specs/src/text/TextDecodeCases.json",
         "https://xynolog.org/protocol/TextEncodingCases.json": "specs/src/text/TextEncodingCases.json",
         "https://xynolog.org/protocol/TextOffsetCases.json": "specs/src/text/TextOffsetCases.json",
+        "https://xynolog.org/protocol/TextUnpackCases.json": "specs/src/text/TextUnpackCases.json",
         "https://xynolog.org/protocol/MemoryVectorsConfig.json": "specs/src/vectors/MemoryVectorsConfig.json",
         "https://xynolog.org/protocol/QdrantVectorsConfig.json": "specs/src/vectors/QdrantVectorsConfig.json",
         "https://xynolog.org/protocol/VectorsConfig.json": "specs/src/vectors/VectorsConfig.json",
@@ -6701,14 +7109,17 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/WorkerConfig.json": "specs/src/worker/WorkerConfig.json",
         "https://xynolog.org/protocol/WorkerEngineConfig.json": "specs/src/worker/WorkerEngineConfig.json",
         "https://xynolog.org/protocol/WorkerEngineHealth.json": "specs/src/worker/WorkerEngineHealth.json",
+        "https://xynolog.org/protocol/WorkerExtractionCases.json": "specs/src/worker/WorkerExtractionCases.json",
         "https://xynolog.org/protocol/WorkerFailureClassCases.json": "specs/src/worker/WorkerFailureClassCases.json",
         "https://xynolog.org/protocol/WorkerGenerationChoices.json": "specs/src/worker/WorkerGenerationChoices.json",
         "https://xynolog.org/protocol/WorkerHealth.json": "specs/src/worker/WorkerHealth.json",
         "https://xynolog.org/protocol/WorkerKnowledgeBaseConfig.json": "specs/src/worker/WorkerKnowledgeBaseConfig.json",
         "https://xynolog.org/protocol/WorkerKnowledgeBaseHealth.json": "specs/src/worker/WorkerKnowledgeBaseHealth.json",
         "https://xynolog.org/protocol/WorkerMessages.json": "specs/src/worker/WorkerMessages.json",
+        "https://xynolog.org/protocol/WorkerModelEngineConfig.json": "specs/src/worker/WorkerModelEngineConfig.json",
         "https://xynolog.org/protocol/WorkerParserCases.json": "specs/src/worker/WorkerParserCases.json",
         "https://xynolog.org/protocol/WorkerPromptCases.json": "specs/src/worker/WorkerPromptCases.json",
+        "https://xynolog.org/protocol/WorkerReaderEngineConfig.json": "specs/src/worker/WorkerReaderEngineConfig.json",
     }
 )
 """Each schema's file, by its `$id`."""
@@ -6720,6 +7131,7 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
     {
         "attach-gate": "conformance/sdk/wire/attach-gate.json",
         "chunked-stream": "conformance/sdk/wire/chunked-stream.json",
+        "content-add-anchored-text": "conformance/sdk/wire/content-add-anchored-text.json",
         "content-add-representation": "conformance/sdk/wire/content-add-representation.json",
         "content-read": "conformance/sdk/wire/content-read.json",
         "content-upload": "conformance/sdk/wire/content-upload.json",
@@ -6785,6 +7197,7 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "upload-unanswered": "conformance/sdk/wire/upload-unanswered.json",
         "upload-unsized-progress": "conformance/sdk/wire/upload-unsized-progress.json",
         "upload-unsized-unanswered": "conformance/sdk/wire/upload-unsized-unanswered.json",
+        "anchored-text-read": "conformance/sdk/live/anchored-text-read.json",
         "body-updated-appends": "conformance/sdk/live/body-updated-appends.json",
         "closed-read": "conformance/sdk/live/closed-read.json",
         "closed-while-fetching": "conformance/sdk/live/closed-while-fetching.json",
@@ -6871,6 +7284,7 @@ _WORKER_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "refusal": "conformance/worker/cases/refusal.json",
         "stall": "conformance/worker/cases/stall.json",
         "stop-while-held": "conformance/worker/cases/stop-while-held.json",
+        "text-job": "conformance/worker/cases/text-job.json",
         "vitals": "conformance/worker/cases/vitals.json",
     }
 )
@@ -6918,6 +7332,11 @@ def annotations_region_cases(root: Path) -> AnnotationsRegionCasesTable:
 def annotations_svg_size_cases(root: Path) -> AnnotationsSvgSizeCasesTable:
     """`annotations/svg-size-cases.json`, read as `AnnotationsSvgSizeCasesTable`."""
     return read_model(root, "specs/src/annotations/svg-size-cases.json", AnnotationsSvgSizeCasesTable)
+
+
+def annotations_text_under_cases(root: Path) -> AnnotationsTextUnderCasesTable:
+    """`annotations/text-under-cases.json`, read as `AnnotationsTextUnderCasesTable`."""
+    return read_model(root, "specs/src/annotations/text-under-cases.json", AnnotationsTextUnderCasesTable)
 
 
 def archivist_conversation_file_cases(root: Path) -> ArchivistConversationFileCasesTable:
@@ -7145,6 +7564,11 @@ def jobs_storage(root: Path) -> JobsStorage:
     return read_model(root, "specs/src/jobs/storage.json", JobsStorage)
 
 
+def jobs_turn_cases(root: Path) -> JobsTurnCasesTable:
+    """`jobs/turn-cases.json`, read as `JobsTurnCasesTable`."""
+    return read_model(root, "specs/src/jobs/turn-cases.json", JobsTurnCasesTable)
+
+
 def json_binary_cases(root: Path) -> JsonBinaryCasesTable:
     """`json/binary-cases.json`, read as `JsonBinaryCasesTable`."""
     return read_model(root, "specs/src/json/binary-cases.json", JsonBinaryCasesTable)
@@ -7370,11 +7794,6 @@ def smelter_applied(root: Path) -> SmelterApplied:
     return read_model(root, "specs/src/smelter/applied.json", SmelterApplied)
 
 
-def smelter_extraction_cases(root: Path) -> SmelterExtractionCasesTable:
-    """`smelter/extraction-cases.json`, read as `SmelterExtractionCasesTable`."""
-    return read_model(root, "specs/src/smelter/extraction-cases.json", SmelterExtractionCasesTable)
-
-
 def smelter_messages(root: Path) -> SmelterMessages:
     """`smelter/messages.json`, read as `SmelterMessages`."""
     return read_model(root, "specs/src/smelter/messages.json", SmelterMessages)
@@ -7388,6 +7807,46 @@ def smelter_reconcile_cases(root: Path) -> SmelterReconcileCasesTable:
 def stack_cases(root: Path) -> StackCasesTable:
     """`stack/cases.json`, read as `StackCasesTable`."""
     return read_model(root, "specs/src/stack/cases.json", StackCasesTable)
+
+
+def steward_followed(root: Path) -> StewardFollowed:
+    """`steward/followed.json`, read as `StewardFollowed`."""
+    return read_model(root, "specs/src/steward/followed.json", StewardFollowed)
+
+
+def steward_id_cases(root: Path) -> StewardIdCasesTable:
+    """`steward/id-cases.json`, read as `StewardIdCasesTable`."""
+    return read_model(root, "specs/src/steward/id-cases.json", StewardIdCasesTable)
+
+
+def steward_look_cases(root: Path) -> StewardLookCasesTable:
+    """`steward/look-cases.json`, read as `StewardLookCasesTable`."""
+    return read_model(root, "specs/src/steward/look-cases.json", StewardLookCasesTable)
+
+
+def steward_pause_cases(root: Path) -> StewardPauseCasesTable:
+    """`steward/pause-cases.json`, read as `StewardPauseCasesTable`."""
+    return read_model(root, "specs/src/steward/pause-cases.json", StewardPauseCasesTable)
+
+
+def steward_rule_cases(root: Path) -> StewardRuleCasesTable:
+    """`steward/rule-cases.json`, read as `StewardRuleCasesTable`."""
+    return read_model(root, "specs/src/steward/rule-cases.json", StewardRuleCasesTable)
+
+
+def steward_rules(root: Path) -> StewardRules:
+    """`steward/rules.json`, read as `StewardRules`."""
+    return read_model(root, "specs/src/steward/rules.json", StewardRules)
+
+
+def steward_words(root: Path) -> StewardWords:
+    """`steward/words.json`, read as `StewardWords`."""
+    return read_model(root, "specs/src/steward/words.json", StewardWords)
+
+
+def text_anchored_text_cases(root: Path) -> TextAnchoredTextCasesTable:
+    """`text/anchored-text-cases.json`, read as `TextAnchoredTextCasesTable`."""
+    return read_model(root, "specs/src/text/anchored-text-cases.json", TextAnchoredTextCasesTable)
 
 
 def text_chunk_cases(root: Path) -> TextChunkCasesTable:
@@ -7408,6 +7867,11 @@ def text_encoding_cases(root: Path) -> TextEncodingCasesTable:
 def text_offset_cases(root: Path) -> TextOffsetCasesTable:
     """`text/offset-cases.json`, read as `TextOffsetCasesTable`."""
     return read_model(root, "specs/src/text/offset-cases.json", TextOffsetCasesTable)
+
+
+def text_unpack_cases(root: Path) -> TextUnpackCasesTable:
+    """`text/unpack-cases.json`, read as `TextUnpackCasesTable`."""
+    return read_model(root, "specs/src/text/unpack-cases.json", TextUnpackCasesTable)
 
 
 def vectors_payload_cases(root: Path) -> VectorsPayloadCasesTable:
@@ -7453,6 +7917,11 @@ def worker_chunk_plan_cases(root: Path) -> WorkerChunkPlanCasesTable:
 def worker_citation_cases(root: Path) -> WorkerCitationCasesTable:
     """`worker/citation-cases.json`, read as `WorkerCitationCasesTable`."""
     return read_model(root, "specs/src/worker/citation-cases.json", WorkerCitationCasesTable)
+
+
+def worker_extraction_cases(root: Path) -> WorkerExtractionCasesTable:
+    """`worker/extraction-cases.json`, read as `WorkerExtractionCasesTable`."""
+    return read_model(root, "specs/src/worker/extraction-cases.json", WorkerExtractionCasesTable)
 
 
 def worker_failure_class_cases(root: Path) -> WorkerFailureClassCasesTable:
@@ -7515,6 +7984,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "annotations_reconcile_cases": annotations_reconcile_cases,
         "annotations_region_cases": annotations_region_cases,
         "annotations_svg_size_cases": annotations_svg_size_cases,
+        "annotations_text_under_cases": annotations_text_under_cases,
         "archivist_conversation_file_cases": archivist_conversation_file_cases,
         "archivist_default_entity_types": archivist_default_entity_types,
         "archivist_layout": archivist_layout,
@@ -7560,6 +8030,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "jobs_filter_cases": jobs_filter_cases,
         "jobs_retry_cases": jobs_retry_cases,
         "jobs_storage": jobs_storage,
+        "jobs_turn_cases": jobs_turn_cases,
         "json_binary_cases": json_binary_cases,
         "json_number_cases": json_number_cases,
         "kb_identity_cases": kb_identity_cases,
@@ -7605,14 +8076,22 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "sign_in_store_names": sign_in_store_names,
         "sign_in_store_owner_only": sign_in_store_owner_only,
         "smelter_applied": smelter_applied,
-        "smelter_extraction_cases": smelter_extraction_cases,
         "smelter_messages": smelter_messages,
         "smelter_reconcile_cases": smelter_reconcile_cases,
         "stack_cases": stack_cases,
+        "steward_followed": steward_followed,
+        "steward_id_cases": steward_id_cases,
+        "steward_look_cases": steward_look_cases,
+        "steward_pause_cases": steward_pause_cases,
+        "steward_rule_cases": steward_rule_cases,
+        "steward_rules": steward_rules,
+        "steward_words": steward_words,
+        "text_anchored_text_cases": text_anchored_text_cases,
         "text_chunk_cases": text_chunk_cases,
         "text_decode_cases": text_decode_cases,
         "text_encoding_cases": text_encoding_cases,
         "text_offset_cases": text_offset_cases,
+        "text_unpack_cases": text_unpack_cases,
         "vectors_payload_cases": vectors_payload_cases,
         "vectors_store_cases": vectors_store_cases,
         "vectors_token_cases": vectors_token_cases,
@@ -7622,6 +8101,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "worker_answer_formats": worker_answer_formats,
         "worker_chunk_plan_cases": worker_chunk_plan_cases,
         "worker_citation_cases": worker_citation_cases,
+        "worker_extraction_cases": worker_extraction_cases,
         "worker_failure_class_cases": worker_failure_class_cases,
         "worker_generation_choices": worker_generation_choices,
         "worker_messages": worker_messages,

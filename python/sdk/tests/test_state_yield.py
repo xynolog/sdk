@@ -25,6 +25,7 @@ from xynolog.transport import Frame
 from xynolog.types import GatheredContext, GenerationJobParams, JobProgress
 
 PARAMS = GenerationJobParams(
+    yields="resource",
     title="A title",
     storage_uri="file://generated.md",
     context=GatheredContext.model_validate(

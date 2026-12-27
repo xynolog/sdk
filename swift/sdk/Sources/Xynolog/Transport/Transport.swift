@@ -49,7 +49,6 @@ public protocol ContentTransport: Sendable {
     -> ResourceRepresentationStream
   func getAnnotations(_ resource: ResourceId) async throws -> GetAnnotationsResponse
   func getResourceGraph(_ resource: ResourceId) async throws -> GetResourceResponse
-  func getAnchoredText(_ resource: ResourceId) async throws -> AnchoredTextAnswer
   /// A conversation: its turns, and the runs over it with how each stands.
   func getConversation(_ conversation: ConversationId) async throws -> Conversation
   /// A run over a conversation, with each tool it called.
@@ -59,6 +58,11 @@ public protocol ContentTransport: Sendable {
   func putBinary(_ request: PutBinaryRequest) -> Upload<CreateResourceResponse>
   /// Adds one more file to a resource, beside its display.
   func putRepresentation(resource: ResourceId, request: PutRepresentationRequest) -> Upload<
+    AddRepresentationResponse
+  >
+  /// Adds the anchored text of what a resource shows, or showed: one more of its files, or, in the
+  /// place of the text those bytes have, the one the request says it replaces.
+  func putAnchoredText(resource: ResourceId, request: PutAnchoredTextRequest) -> Upload<
     AddRepresentationResponse
   >
   /// Adds a turn to a conversation: its message, which becomes a resource. A message sent again

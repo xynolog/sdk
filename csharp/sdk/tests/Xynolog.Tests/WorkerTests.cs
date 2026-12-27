@@ -27,6 +27,8 @@ public sealed partial class TransportTests
         foreach (var member in members)
             Assert.Equal(member.GetValue(vitals), typeof(WorkerEngineHealth).GetProperty(member.Name)?.GetValue(health));
         Assert.All(typeof(WorkerEngineHealth).GetProperties(), member => Assert.NotNull(member.GetValue(health)));
+        // An engine that reads files for their text has no model.
+        Assert.DoesNotContain("engine", JsonSerializer.SerializeToElement(Claims.Health(vitals, null, [])).EnumerateObject().Select(member => member.Name));
     }
 
     private static object VitalsSample(System.Reflection.PropertyInfo member) => member.PropertyType switch
@@ -134,7 +136,7 @@ public sealed partial class TransportTests
         using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
-        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "yield" } }));
+        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "yield", @params = new { yields = "resource" } } }));
         var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
         var next = worker.NextAsync(deadline.Token);
         var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
@@ -148,9 +150,11 @@ public sealed partial class TransportTests
 
         await job.StartAsync(cancellation: deadline.Token);
         var start = await ReadJobRequestAsync(server, BusChannels.JobStart.Name, deadline.Token);
-        Assert.Equal(annotation.Id, Required<JobStartCommand>(start.GetProperty("payload")).AnnotationId);
+        var started = Required<JobStartCommand>(start.GetProperty("payload"));
+        Assert.Equal((annotation.Id, JobYield.Resource), (started.AnnotationId, started.Yields));
         await job.ProgressAsync(new JobProgress { Percentage = 50 }, deadline.Token);
         var progress = await ReadJobRequestAsync(server, BusChannels.JobReportProgress.Name, deadline.Token);
+        Assert.False(progress.GetProperty("payload").TryGetProperty("yields", out _));
         var report = Required<JobReportProgressCommand>(progress.GetProperty("payload"));
         Assert.Equal(annotation.Id, report.AnnotationId);
         Assert.Equal(annotation.Id, report.Progress?.AnnotationId);
@@ -165,6 +169,42 @@ public sealed partial class TransportTests
         }), cancellation: deadline.Token);
         var completed = await ReadJobRequestAsync(server, BusChannels.JobComplete.Name, deadline.Token);
         Assert.Equal(annotation.Id, Required<YieldJobCompleteCommand>(completed.GetProperty("payload")).AnnotationId);
+        var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
+        await worker.StopAsync().WaitAsync(deadline.Token);
+    }
+
+    /// <summary>A job that reads a file for its text is a yield job too: its description is that kind's params, no annotation
+    /// anchors it, and its start says what it yields, which no message after it does.</summary>
+    [Fact]
+    public async Task AWorkerIsHandedAJobForATextAndSaysWhatItYields()
+    {
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(transport);
+        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "yield", @params = new { yields = "anchored-text", mediaType = "application/pdf" } } }));
+        var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
+        var next = worker.NextAsync(deadline.Token);
+        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        var parameters = new AnchoredTextJobParams { MediaType = DerivedTextMediaType.ApplicationPdf, Replaces = SumOf(NoTextLayer) };
+        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningJob("job-1", JobType.Yield, 0, Members(parameters)) });
+        var job = Assert.IsType<HeldYieldJob>(await next);
+        Assert.Equal(parameters, Assert.IsType<YieldJobParams.AnchoredTextJobParams>(job.Description).Value);
+        Assert.Null(job.AnnotationId);
+
+        await job.StartAsync(cancellation: deadline.Token);
+        var start = await ReadJobRequestAsync(server, BusChannels.JobStart.Name, deadline.Token);
+        Assert.Equal("anchored-text", Text(start.GetProperty("payload"), "yields"));
+        await job.ProgressAsync(new JobProgress { Percentage = 50 }, deadline.Token);
+        var progress = await ReadJobRequestAsync(server, BusChannels.JobReportProgress.Name, deadline.Token);
+        Assert.False(progress.GetProperty("payload").TryGetProperty("yields", out _));
+        await job.CompleteAsync(new YieldJobResult.AnchoredTextJobDone(TextAdded), cancellation: deadline.Token);
+        var completed = (await ReadJobRequestAsync(server, BusChannels.JobComplete.Name, deadline.Token)).GetProperty("payload");
+        Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(TextAdded), completed.GetProperty("result")), completed.GetRawText());
+        Assert.False(completed.TryGetProperty("yields", out _));
         var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
         Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
         await worker.StopAsync().WaitAsync(deadline.Token);
@@ -635,7 +675,7 @@ public sealed partial class TransportTests
             if (Text(sent, "channel") == BusOperations.MarkCommit.Request.Name)
                 Reply(server, sent, BusOperations.MarkCommit.Result.Name, new MarkCommitOk { Response = new MarkCommitOkResponse { Persisted = 1, AnnotationIds = [annotation.Id] } });
         };
-        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield" } }));
+        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield", @params = new { yields = "resource" } } }));
         var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
         var next = worker.NextAsync(deadline.Token);
         var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
@@ -718,7 +758,7 @@ public sealed partial class TransportTests
         using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
-        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield" } }));
+        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield", @params = new { yields = "resource" } } }));
         var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
         await using var refused = worker.Refused(deadline.Token).GetAsyncEnumerator();
         var told = refused.MoveNextAsync().AsTask();
@@ -734,13 +774,13 @@ public sealed partial class TransportTests
         var malformed = new (JobRunning Job, string Failure)[]
         {
             (RunningJob("job-1", JobType.Yield, 0, untitled), """
-                {"resourceId":"res-1","jobId":"job-1","jobType":"yield","attempt":1,"error":"the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`","failureClass":"deterministic","willRetry":false}
+                {"resourceId":"res-1","jobId":"job-1","jobType":"yield","attempt":1,"error":"the params of a `yield` job are not `YieldJobParams`'s: it has no `title`","failureClass":"deterministic","willRetry":false}
                 """),
             (RunningJob("job-2", JobType.Mark, 1, new JsonObject { ["motivation"] = "highlighting", ["density"] = "many" }), """
                 {"resourceId":"res-1","jobId":"job-2","jobType":"mark","attempt":2,"error":"the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed","failureClass":"deterministic","willRetry":false}
                 """),
             (RunningJob("job-3", JobType.Yield, 0, unread), """
-                {"resourceId":"res-1","jobId":"job-3","jobType":"yield","attempt":1,"error":"the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed","failureClass":"deterministic","willRetry":false}
+                {"resourceId":"res-1","jobId":"job-3","jobType":"yield","attempt":1,"error":"the params of a `yield` job are not `YieldJobParams`'s: its `context.semanticContext` is malformed","failureClass":"deterministic","willRetry":false}
                 """),
         };
         foreach (var (job, failure) in malformed)
@@ -785,7 +825,7 @@ public sealed partial class TransportTests
         using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
-        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield" } }));
+        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield", @params = new { yields = "resource" } } }));
         var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
         var next = worker.NextAsync(deadline.Token);
         var claimTraces = new List<string?>();

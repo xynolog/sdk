@@ -19,7 +19,6 @@ internal sealed record GatewayRoute(global::System.Net.Http.HttpMethod Method, s
     internal static readonly GatewayRoute UploadRepresentation = new(global::System.Net.Http.HttpMethod.Post, "/resources/{id}/representations", true);
     internal static readonly GatewayRoute GetResourceJsonLd = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/jsonld", false);
     internal static readonly GatewayRoute GetResourceAnnotations = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/annotations", false);
-    internal static readonly GatewayRoute GetResourceAnchoredText = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/anchored-text", false);
     internal static readonly GatewayRoute GetResourceRepresentationWithMediaToken = new(global::System.Net.Http.HttpMethod.Get, "/api/resources/{id}", false);
     internal static readonly GatewayRoute GetConversation = new(global::System.Net.Http.HttpMethod.Get, "/conversations/{conversationId}", false);
     internal static readonly GatewayRoute UploadMessage = new(global::System.Net.Http.HttpMethod.Put, "/conversations/{conversationId}/turns/{turnId}", false);
@@ -48,7 +47,6 @@ internal static class GatewayMedia
     internal const string UploadRepresentationAnswers = "application/json";
     internal const string GetResourceJsonLdAnswers = "application/ld+json";
     internal const string GetResourceAnnotationsAnswers = "application/json";
-    internal const string GetResourceAnchoredTextAnswers = "application/json";
     internal const string GetResourceRepresentationWithMediaTokenAnswers = "*/*";
     internal const string GetConversationAnswers = "application/json";
     internal const string UploadMessageSends = "multipart/form-data";
@@ -110,6 +108,18 @@ internal static class RepresentationUploadField
     internal const string Format = "format";
     internal const string Rel = "rel";
     internal const string StorageUri = "storageUri";
+    internal const string Language = "language";
+    internal const string Instrument = "instrument";
+    internal const string File = "file";
+}
+
+internal static class AnchoredTextUploadField
+{
+    internal const string Format = "format";
+    internal const string Rel = "rel";
+    internal const string ContentChecksum = "contentChecksum";
+    internal const string Replaces = "replaces";
+    internal const string JobId = "jobId";
     internal const string Language = "language";
     internal const string Instrument = "instrument";
     internal const string File = "file";

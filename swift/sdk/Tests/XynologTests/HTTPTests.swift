@@ -717,6 +717,44 @@ private func formSent(adding request: PutRepresentationRequest) async throws -> 
   let alone = try await formSent(adding: unsaid)
   #expect(alone.map(\.member) == ["format", "rel", "storageUri", "file"])
 }
+/// An anchored text's form states its type and its role, which no caller says, and what it was read
+/// from. Its file is named by that role. An empty language is none, and what is not given is not sent.
+@Test func anAnchoredTextIsSentAsTheTextOfWhatItWasReadFrom() async throws {
+  let packed = Data(#"{"declined":"no-text-layer"}"#.utf8)
+  let format = "application/vnd.xynolog.anchored-text+json"
+  func formSent(_ request: PutAnchoredTextRequest) async throws -> [SentPart] {
+    let (_, arrivals) = try await uploading([added]) { transport in
+      try await transport.putAnchoredText(
+        resource: ResourceId("res-1"), request: request
+      ).completed()
+    }
+    let arrival = try #require(arrivals.first)
+    #expect(arrival.path == "/resources/res-1/representations")
+    return try parts(of: arrival.body)
+  }
+  func text(_ member: String, _ value: String) -> SentPart {
+    SentPart(
+      head: "Content-Disposition: form-data; name=\"\(member)\"", bytes: Data(value.utf8))
+  }
+  let stated = [
+    text("format", format), text("rel", "anchored-text"), text("contentChecksum", "9f86d081"),
+  ]
+  let file = SentPart(
+    head: "Content-Disposition: form-data; name=\"file\"; filename=\"anchored-text\"\r\n"
+      + "Content-Type: \(format)", bytes: packed)
+  var request = PutAnchoredTextRequest(
+    file: byteSourceOf(packed), contentChecksum: "9f86d081", language: "")
+  #expect(try await formSent(request) == stated + [file])
+  request.replaces = "60303ae2"
+  request.jobId = try JobId("job-1")
+  request.language = "es"
+  request.instrument = [Instrument(name: "tesseract")]
+  #expect(
+    try await formSent(request) == stated + [
+      text("replaces", "60303ae2"), text("jobId", "job-1"), text("language", "es"),
+      text("instrument", #"[{"name":"tesseract"}]"#), file,
+    ])
+}
 /// The files' lengths together, and then the whole body's, are more than a length holds.
 @Test(arguments: [Int64.max, Int64.max - 1])
 func anUploadStatingMoreBytesThanALengthHoldsFailsUnsent(ofItsDisplay length: Int64) async throws {

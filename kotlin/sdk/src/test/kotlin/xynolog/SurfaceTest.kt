@@ -43,6 +43,7 @@ import xynolog.transport.Heard
 import xynolog.transport.Refused
 import xynolog.types.AddedRepresentationRole
 import xynolog.types.AnchorRect
+import xynolog.types.AnchoredTextJobParams
 import xynolog.types.AnnotationSelector
 import xynolog.types.BindBodyOperation
 import xynolog.types.BindInitiateCommand
@@ -64,6 +65,7 @@ import xynolog.types.MarkSubmitEvent
 import xynolog.types.MatchSearchOptions
 import xynolog.types.MatchSearchRequest
 import xynolog.types.Motivation
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -217,6 +219,20 @@ private val calls: Map<String, Call> = mapOf(
         )
     },
     "yield.representation" to { c, a -> c.yield.representation(a.resource(), added(a.getValue("data").jsonObject)) },
+    "yield.anchoredText" to { c, a ->
+        val data = a.getValue("data").jsonObject
+        c.yield.anchoredText(
+            a.resource(),
+            PutAnchoredTextRequest(
+                file = byteSourceOf(data.text("file").toByteArray()),
+                contentChecksum = data.text("contentChecksum"),
+                replaces = data["replaces"]?.jsonPrimitive?.content,
+                jobId = data["jobId"]?.let { JobId(it.jsonPrimitive.content) },
+                language = data["language"]?.jsonPrimitive?.content,
+                instrument = data.instrument(),
+            ),
+        )
+    },
     "yield.message" to { c, a ->
         val data = a.getValue("data").jsonObject
         c.yield.message(
@@ -240,6 +256,7 @@ private val calls: Map<String, Call> = mapOf(
         c.yield.givenText(PutGivenTextRequest(wireJson.decodeFromJsonElement(GivenTextKind.serializer(), data.getValue("madeAs")), byteSourceOf(data.text("file").toByteArray())))
     },
     "yield.delegate" to { c, a -> c.yield.delegate(a.read("params", GenerationJobParams.serializer()), a["stallDeadlineMs"]?.jsonPrimitive?.long).await() },
+    "yield.delegateAnchoredText" to { c, a -> c.yield.delegateAnchoredText(a.resource(), a.read("params", AnchoredTextJobParams.serializer())).await() },
     "yield.createFromToken" to { c, a -> c.yield.createFromToken(a.read("options", CreateFromTokenOptions.serializer())) },
     "yield.cloneToken" to { c, a -> c.yield.cloneToken(a.resource()) },
     "yield.fromToken" to { c, a -> c.yield.fromToken(a.text("token")) },

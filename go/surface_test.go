@@ -250,6 +250,17 @@ func (f statedFile) request() api.PutRepresentationRequest {
 	return api.PutRepresentationRequest{File: api.ByteSourceOf([]byte(f.File)), Format: f.Format, Rel: f.Rel, StorageUri: f.StorageURI, Instrument: f.Instrument}
 }
 
+// statedAnchoredText is an anchored text as a case states it, its bytes as
+// text.
+type statedAnchoredText struct {
+	File            string            `json:"file"`
+	ContentChecksum string            `json:"contentChecksum"`
+	Replaces        *string           `json:"replaces"`
+	JobID           *api.JobId        `json:"jobId"`
+	Language        *string           `json:"language"`
+	Instrument      *[]api.Instrument `json:"instrument"`
+}
+
 // statedMessage is a turn's message as a case states it, its bytes as text.
 type statedMessage struct {
 	Name        string            `json:"name"`
@@ -452,6 +463,16 @@ var calls = map[string]call{
 		var data statedFile
 		a.into("data", &data)
 		_, _ = c.Yield.Representation(ctx, a.rid("resourceId"), data.request()).Wait(ctx)
+	},
+	"yield.anchoredText": func(ctx context.Context, c *xynolog.Client, a args) {
+		data := *optional[statedAnchoredText](a, "data")
+		_, _ = c.Yield.AnchoredText(ctx, a.rid("resourceId"), api.PutAnchoredTextRequest{
+			File: api.ByteSourceOf([]byte(data.File)), ContentChecksum: data.ContentChecksum, Replaces: data.Replaces,
+			JobId: data.JobID, Language: data.Language, Instrument: data.Instrument,
+		}).Wait(ctx)
+	},
+	"yield.delegateAnchoredText": func(ctx context.Context, c *xynolog.Client, a args) {
+		_, _ = c.Yield.DelegateAnchoredText(a.rid("resourceId"), decodeInto[api.AnchoredTextJobParams](a, a.given["params"])).Wait(ctx)
 	},
 	"yield.message": func(ctx context.Context, c *xynolog.Client, a args) {
 		data := *optional[statedMessage](a, "data")
@@ -757,6 +778,22 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 		case made.Added != nil:
 			given = givenFile(t, why, *made.Added)
 			given["resourceId"] = made.Resource.String()
+		case made.AnchoredText != nil:
+			given = map[string]any{
+				"resourceId": made.Resource.String(), "content": contentOf(t, why, made.AnchoredText.File), "contentChecksum": made.AnchoredText.ContentChecksum,
+			}
+			if made.AnchoredText.Replaces != nil {
+				given["replaces"] = *made.AnchoredText.Replaces
+			}
+			if made.AnchoredText.JobId != nil {
+				given["jobId"] = made.AnchoredText.JobId.String()
+			}
+			if made.AnchoredText.Language != nil {
+				given["language"] = *made.AnchoredText.Language
+			}
+			if made.AnchoredText.Instrument != nil {
+				given["instrument"] = *made.AnchoredText.Instrument
+			}
 		case made.Message != nil:
 			given = map[string]any{
 				"conversationId": made.Conversation.String(), "turnId": made.Turn.String(),

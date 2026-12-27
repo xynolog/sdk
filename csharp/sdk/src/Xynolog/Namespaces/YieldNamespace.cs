@@ -8,8 +8,8 @@ using static Xynolog.Resources.ResourceReaders;
 
 namespace Xynolog.Namespaces;
 
-/// <summary>Creating resources, by upload, by a generation delegated as a job, by cloning, and adding files to them; and
-/// adding to a conversation, whose messages are resources.</summary>
+/// <summary>Creating resources, by upload, by a generation delegated as a job, by cloning, and adding files to them, the
+/// text of a file among those; and adding to a conversation, whose messages are resources.</summary>
 internal sealed class YieldNamespace : IYieldNamespace
 {
     private readonly JobFollower follower;
@@ -35,6 +35,12 @@ internal sealed class YieldNamespace : IYieldNamespace
     /// id. Awaited, it gives the representation as the resource holds it.</summary>
     public Upload<AddRepresentationResponse> Representation(ResourceId resourceId, PutRepresentationRequest data, CancellationToken cancellation = default) =>
         new((progress, stopping) => content.PutRepresentationAsync(resourceId, data, progress, stopping), cancellation);
+
+    /// <summary>Uploads the anchored text of what a resource shows, one more of its files, reporting its progress and then
+    /// the resource's id. Awaited, it gives the representation as the resource holds it. <paramref name="data"/> says which
+    /// bytes it was read from, and, where those have a text already, which one it replaces.</summary>
+    public Upload<AddRepresentationResponse> AnchoredText(ResourceId resourceId, PutAnchoredTextRequest data, CancellationToken cancellation = default) =>
+        new((progress, stopping) => content.PutAnchoredTextAsync(resourceId, data, progress, stopping), cancellation);
 
     /// <summary>Uploads a message and adds it to a conversation as the turn <paramref name="turnId"/>, reporting its progress
     /// and then the id of the resource the message is. The caller makes the turn's id, and the conversation's before its
@@ -102,9 +108,18 @@ internal sealed class YieldNamespace : IYieldNamespace
         ArgumentOutOfRangeException.ThrowIfGreaterThan(stall, int.MaxValue, nameof(stallDeadlineMs));
         return follower.Follow(new JobCreateCommand.YieldJobCreateCommand(new YieldJobCreateCommand
         {
-            Params = params_,
+            Params = new YieldJobParams.GenerationJobParams(params_),
         }), JobCompletion.Yield, (int)stall);
     }
+
+    /// <summary>Has a worker read what a resource shows for its text, and follows the job, whose result says what became of
+    /// the text. It waits for as long as the job runs: a long scan takes as long as it takes.</summary>
+    public Delegation<YieldJobCompleteCommand> DelegateAnchoredText(ResourceId resourceId, AnchoredTextJobParams params_) =>
+        follower.Follow(new JobCreateCommand.YieldJobCreateCommand(new YieldJobCreateCommand
+        {
+            ResourceId = resourceId,
+            Params = new YieldJobParams.AnchoredTextJobParams(params_),
+        }), JobCompletion.Yield);
 
     private static int GenerationStallMs(long? maxTokens)
     {

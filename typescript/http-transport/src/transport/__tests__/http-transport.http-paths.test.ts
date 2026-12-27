@@ -8,8 +8,8 @@
  * Covers:
  *   - Auth / status / health endpoints
  *   - Binary content (`HttpContentTransport.getBinary` + stream)
- *   - A resource's description, its annotations and its anchored text
- *     (`HttpContentTransport.getResourceGraph`, `getAnnotations`, `getAnchoredText`)
+ *   - A resource's description and its annotations
+ *     (`HttpContentTransport.getResourceGraph`, `getAnnotations`)
  *   - A conversation and a run over it (`HttpContentTransport.getConversation`,
  *     `getConversationRun`)
  *   - Multipart upload (`HttpContentTransport.putBinary`)
@@ -459,66 +459,6 @@ describe('HttpTransport — HTTP wire shape', () => {
       });
       expect(mockKy.get).toHaveBeenCalledWith(
         `${testBaseUrl}/resources/${testResourceId}/annotations`,
-        { headers: { Authorization: 'Bearer tok-123' } },
-      );
-    });
-  });
-
-  describe('Anchored text (HttpContentTransport.getAnchoredText)', () => {
-    test('GETs /resources/:id/anchored-text and returns the body as the answer', async () => {
-      const answer = {
-        kind: 'extracted',
-        text: 'hello',
-        items: [],
-        method: 'pdf-text-layer',
-      };
-      vi.mocked(mockKy.get).mockReturnValue({
-        text: vi.fn().mockResolvedValue(JSON.stringify(answer)),
-      } as never);
-
-      const result = await content.getAnchoredText(testResourceId);
-      expect(result).toEqual(answer);
-      // No deadline of its own: the transport's is the one that outlasts the
-      // Archivist's wait for the Smelter.
-      expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/${testResourceId}/anchored-text`,
-        { headers: {} },
-      );
-    });
-
-    test('an absence is the answer, and no failure', async () => {
-      vi.mocked(mockKy.get).mockReturnValue({
-        text: vi.fn().mockResolvedValue(JSON.stringify({ kind: 'not-yet' })),
-      } as never);
-
-      await expect(content.getAnchoredText(testResourceId)).resolves.toEqual({
-        kind: 'not-yet',
-      });
-    });
-
-    test('an id is one segment of the path, whatever text a caller with no type checker hands over', async () => {
-      vi.mocked(mockKy.get).mockReturnValue({
-        text: vi.fn().mockResolvedValue(JSON.stringify({ kind: 'unknown' })),
-      } as never);
-
-      // Not a ResourceId: its constructor refuses this. JavaScript does not ask.
-      await content.getAnchoredText('what? 100% #1/x' as never);
-      expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/what%3F%20100%25%20%231%2Fx/anchored-text`,
-        { headers: {} },
-      );
-    });
-
-    test('sends the bearer auth header when a token is provided', async () => {
-      vi.mocked(mockKy.get).mockReturnValue({
-        text: vi.fn().mockResolvedValue(JSON.stringify({ kind: 'unknown' })),
-      } as never);
-
-      await content.getAnchoredText(testResourceId, {
-        auth: 'tok-123' as never,
-      });
-      expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/${testResourceId}/anchored-text`,
         { headers: { Authorization: 'Bearer tok-123' } },
       );
     });

@@ -17,6 +17,7 @@ mark =
               JobStoredResultJobResult value -> case value of
                 JobResultMarkJobDone done -> Just (Just (MarkJobResultMarkJobDone done))
                 JobResultYieldJobDone _ -> Nothing
+                JobResultAnchoredTextJobDone _ -> Nothing
                 JobResultJobDeclined decline -> Just (Just (MarkJobResultJobDeclined decline))
             pure (MarkJobCompleteCommand {markJobCompleteCommandUserId = Nothing, markJobCompleteCommandInstrument = Nothing, markJobCompleteCommandAttempt = Nothing, markJobCompleteCommandJobId = (jobMetadataId (jobCompleteMetadata job)), markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark, markJobCompleteCommandResourceId = (jobParamsResourceId (jobCompleteParams job)), markJobCompleteCommandResult = result})
     )
@@ -35,6 +36,7 @@ yield =
               JobStoredResultJobResult value -> case value of
                 JobResultMarkJobDone _ -> Nothing
                 JobResultYieldJobDone done -> Just (Just (YieldJobResultYieldJobDone done))
+                JobResultAnchoredTextJobDone done -> Just (Just (YieldJobResultAnchoredTextJobDone done))
                 JobResultJobDeclined decline -> Just (Just (YieldJobResultJobDeclined decline))
             pure (YieldJobCompleteCommand {yieldJobCompleteCommandUserId = Nothing, yieldJobCompleteCommandInstrument = Nothing, yieldJobCompleteCommandAnnotationId = Nothing, yieldJobCompleteCommandAttempt = Nothing, yieldJobCompleteCommandJobId = (jobMetadataId (jobCompleteMetadata job)), yieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield, yieldJobCompleteCommandResourceId = (jobParamsResourceId (jobCompleteParams job)), yieldJobCompleteCommandResult = result})
     )

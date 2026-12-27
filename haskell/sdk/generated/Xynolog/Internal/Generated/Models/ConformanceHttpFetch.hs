@@ -12,12 +12,13 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ConformanceHttpFetch = ConformanceHttpFetch
   { conformanceHttpFetchFetch :: Text,
-    conformanceHttpFetchParams :: Maybe Value
+    conformanceHttpFetchParams :: Maybe Value,
+    conformanceHttpFetchStatus :: Maybe Integer
   }
   deriving (Eq, Show)
 
-instance FromJSON ConformanceHttpFetch where parseJSON = checked "ConformanceHttpFetch" $ withObject "ConformanceHttpFetch" (\fields -> ConformanceHttpFetch <$> (fields .: "fetch") <*> optional fields "params")
+instance FromJSON ConformanceHttpFetch where parseJSON = checked "ConformanceHttpFetch" $ withObject "ConformanceHttpFetch" (\fields -> ConformanceHttpFetch <$> (fields .: "fetch") <*> optional fields "params" <*> optional fields "status")
 
-instance ToJSON ConformanceHttpFetch where toJSON value = Object (KM.fromList (concat [[("fetch", toJSON (conformanceHttpFetchFetch value))], optionalPair "params" (conformanceHttpFetchParams value)]))
+instance ToJSON ConformanceHttpFetch where toJSON value = Object (KM.fromList (concat [[("fetch", toJSON (conformanceHttpFetchFetch value))], optionalPair "params" (conformanceHttpFetchParams value), optionalPair "status" (conformanceHttpFetchStatus value)]))
 
 instance Held ConformanceHttpFetch where heldAs _ = Component "ConformanceHttpFetch"

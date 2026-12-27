@@ -8,4 +8,5 @@ namespace Xynolog.Types;
 public sealed record JobsStorageConsumer
 {
     [global::Xynolog.Serialization.Wire("durableName")] public required string DurableName { get; init; }
+    [global::Xynolog.Serialization.Wire("maxAckPending")] public required long MaxAckPending { get; init; }
 }

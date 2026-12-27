@@ -239,7 +239,9 @@ type heldJob struct {
 	trace        api.TraceCarrier
 	record       api.HeldJobRecord
 	annotationID api.AnnotationId
-	cancelled    *Variable[bool]
+	// yields is what a yield job yields; nil for a mark job.
+	yields    *api.JobYield
+	cancelled *Variable[bool]
 	// over is done from the moment the job is asked to be settled: nothing
 	// about it changes after, and a commit that waits ends.
 	over context.Context
@@ -354,7 +356,7 @@ func (h *heldJob) Start(ctx context.Context, instrument *[]api.Instrument) error
 	h.mu.Unlock()
 	return say(ctx, h, bus.JobStart, api.JobStartCommand{
 		ResourceId: h.record.ResourceId, JobId: h.record.JobId, JobType: h.record.JobType, Attempt: h.attempt(), AnnotationId: h.anchor(),
-		Instrument: instrument,
+		Yields: h.yields, Instrument: instrument,
 	})
 }
 
@@ -547,13 +549,14 @@ func (j *HeldMarkJob) Complete(ctx context.Context, result api.MarkJobResult, in
 // job, and fails.
 type HeldYieldJob struct {
 	heldJob
-	description api.GenerationJobParams
+	description api.YieldJobParams
 }
 
-// Description is the job's params as the worker read them, as
-// GenerationJobParams, without what the dispatcher adds (WORKER-CONTRACT
-// R3): read them here, not from Record's Params.
-func (j *HeldYieldJob) Description() api.GenerationJobParams { return j.description }
+// Description is the job's params as the worker read them, as YieldJobParams,
+// a GenerationJobParams or an AnchoredTextJobParams, without what the
+// dispatcher adds (WORKER-CONTRACT R3): read them here, not from Record's
+// Params.
+func (j *HeldYieldJob) Description() api.YieldJobParams { return j.description }
 
 // Complete settles the job: job:complete, with what a yield job reports.
 func (j *HeldYieldJob) Complete(ctx context.Context, result api.YieldJobResult, instrument *[]api.Instrument) error {
@@ -571,9 +574,26 @@ func (j *HeldYieldJob) Complete(ctx context.Context, result api.YieldJobResult, 
 	return say(ctx, &j.heldJob, bus.JobComplete, completed)
 }
 
-// anchorOf is the annotation a yield job is anchored to: the one its
-// context is focused on. One focused on a resource is anchored to none, as
-// every mark job is.
+// yieldOf is what a yield job yields, and the annotation it is anchored to: the
+// one a generation's context is focused on. One focused on a resource is
+// anchored to none, and so is a job for a text, as every mark job is.
+func yieldOf(params api.YieldJobParams) (api.JobYield, api.AnnotationId, error) {
+	member, err := params.Member()
+	if err != nil {
+		return "", api.AnnotationId{}, err
+	}
+	switch params := member.(type) {
+	case api.GenerationJobParams:
+		return api.JobYieldResource, anchorOf(params), nil
+	case api.AnchoredTextJobParams:
+		return api.JobYieldAnchoredText, api.AnnotationId{}, nil
+	default:
+		panic(fmt.Sprintf("a YieldJobParams is a %T", member))
+	}
+}
+
+// anchorOf is the annotation a generation's context is focused on; the zero
+// AnnotationId for one focused on a resource.
 func anchorOf(generation api.GenerationJobParams) api.AnnotationId {
 	var focus api.GatheredContextFocusAnnotation
 	if generation.Context.Focus.As(&focus) != nil || focus.Kind != api.GatheredContextFocusAnnotationKindAnnotation {
@@ -1130,9 +1150,11 @@ func (c *Claims) claimNext() (HeldJob, *api.ClaimRefusal, bool) {
 		job, held = mark, &mark.heldJob
 	} else {
 		yield := &HeldYieldJob{}
-		yield.description, notItsParams = paramsAs[api.GenerationJobParams](running.Metadata.Type, running.Params)
+		yield.description, notItsParams = paramsAs[api.YieldJobParams](running.Metadata.Type, running.Params)
 		if notItsParams == nil {
-			yield.annotationID = anchorOf(yield.description)
+			var yields api.JobYield
+			yields, yield.annotationID, notItsParams = yieldOf(yield.description)
+			yield.yields = &yields
 		}
 		job, held = yield, &yield.heldJob
 	}

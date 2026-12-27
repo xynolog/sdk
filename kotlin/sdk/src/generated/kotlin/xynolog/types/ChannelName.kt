@@ -548,6 +548,9 @@ public enum class ChannelName(
     @SerialName("job:create")
     JobCreate("job:create"),
 
+    @SerialName("job:ask")
+    JobAsk("job:ask"),
+
     @SerialName("job:claim")
     JobClaim("job:claim"),
 
@@ -568,6 +571,12 @@ public enum class ChannelName(
 
     @SerialName("job:create-failed")
     JobCreateFailed("job:create-failed"),
+
+    @SerialName("job:ask-ok")
+    JobAskOk("job:ask-ok"),
+
+    @SerialName("job:ask-failed")
+    JobAskFailed("job:ask-failed"),
 
     @SerialName("job:claimed")
     JobClaimed("job:claimed"),
@@ -643,15 +652,6 @@ public enum class ChannelName(
 
     @SerialName("weave:rebuild-failed")
     WeaveRebuildFailed("weave:rebuild-failed"),
-
-    @SerialName("smelt:rebuild-anchors")
-    SmeltRebuildAnchors("smelt:rebuild-anchors"),
-
-    @SerialName("smelt:rebuild-anchors-ok")
-    SmeltRebuildAnchorsOk("smelt:rebuild-anchors-ok"),
-
-    @SerialName("smelt:rebuild-anchors-failed")
-    SmeltRebuildAnchorsFailed("smelt:rebuild-anchors-failed"),
 
     @SerialName("settings:theme-changed")
     SettingsThemeChanged("settings:theme-changed"),

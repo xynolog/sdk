@@ -300,7 +300,7 @@ let conversation = Result.get_ok (Identifiers.Conversation_id.of_string "c-1")
 let run = Result.get_ok (Identifiers.Run_id.of_string "run-1")
 
 (* An emit given no trace, uploads, then a read of a resource's content whole,
-   as a stream, and as its graph, annotations and anchored text. *)
+   as a stream, and as its graph and annotations. *)
 let spanned http =
   let request : Records.Put_binary_request.t =
     {
@@ -336,6 +336,16 @@ let spanned http =
       instrument = None;
     }
   in
+  let its_text file : Records.Put_anchored_text_request.t =
+    {
+      file;
+      content_checksum = "9f86d081";
+      replaces = None;
+      job_id = None;
+      language = Some "es";
+      instrument = None;
+    }
+  in
   let message file : Records.Put_message_request.t =
     {
       name = "In the hills";
@@ -365,6 +375,9 @@ let spanned http =
         (Http_wire.put_representation http resource (outline source)
            ~on_progress:ignore);
       ignore
+        (Http_wire.put_anchored_text http resource (its_text source)
+           ~on_progress:ignore);
+      ignore
         (Http_wire.put_message http conversation turn (message source)
            ~on_progress:ignore);
       ignore
@@ -380,8 +393,7 @@ let spanned http =
         (fun ~content_type:_ _ -> ()))
     [ None; Some "9f86d081" ];
   ignore (Http_wire.graph http resource);
-  ignore (Http_wire.annotations http resource);
-  ignore (Http_wire.anchored_text http resource)
+  ignore (Http_wire.annotations http resource)
 
 (* The requests [made] makes of a gateway that answers each, where [around]
    runs them: the traceparent each was sent with, in turn, and the bus log
@@ -427,7 +439,8 @@ let requests ?(around = fun made -> made ()) made =
 
 (* What each line of [spanned] says, on its channel: an emit's payload; an
    upload's name, or, for a file added to a resource, the resource and the
-   file's rel, or, for a message, its conversation and turn, or, for a text a
+   file's rel, and, for its anchored text, what that was read from in place of
+   where it is stored, or, for a message, its conversation and turn, or, for a text a
    model is given, which one it is, then its format, where it is stored and the
    size of its files together, when the source of each states its own; and a
    read's resource, which read it is, and the checksum it names. *)
@@ -460,6 +473,18 @@ let said =
          ]
         @ size) )
   in
+  let its_text size =
+    ( Lines.Put,
+      "content",
+      `Assoc
+        ([
+           ("resourceId", `String "res-1");
+           ("format", `String "application/vnd.xynolog.anchored-text+json");
+           ("rel", `String "anchored-text");
+           ("contentChecksum", `String "9f86d081");
+         ]
+        @ size) )
+  in
   let message size =
     ( Lines.Put,
       "content",
@@ -487,10 +512,12 @@ let said =
     (Lines.Emit, "beckon:sparkle", `Assoc [ ("annotationId", `String "ann-1") ]);
     put [ ("sizeBytes", `Int 27) ];
     added outline;
+    its_text outline;
     message outline;
     given outline;
     put [];
     added [];
+    its_text [];
     message [];
     given [];
     read [];
@@ -499,7 +526,6 @@ let said =
     read [ ("stream", `Bool true); checksum ];
     kind "graph";
     kind "annotations";
-    kind "anchoredText";
   ]
 
 (* Each request is written once, on its channel, in the trace it is sent with,

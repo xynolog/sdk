@@ -8,21 +8,24 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** `yield` jobs. */
+/** `yield` jobs that yield one thing: a resource, or the anchored text of a file of one media type. */
 @Generated
 @Serializable
 public data class YieldJobFilter(
     @EncodeDefault
     public val jobType: YieldJobFilterJobType = YieldJobFilterJobType.Yield,
+    public val params: YieldJobFilterParams,
 ) : JobFilter {
     /** How Java makes a `YieldJobFilter`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
-    public class Builder internal constructor() {
-        public fun build(): YieldJobFilter = YieldJobFilter()
+    public class Builder internal constructor(
+        private val params: YieldJobFilterParams,
+    ) {
+        public fun build(): YieldJobFilter = YieldJobFilter(params = params)
     }
 
     public companion object {
         /** A builder of a `YieldJobFilter` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(): Builder = Builder()
+        public fun builder(params: YieldJobFilterParams): Builder = Builder(params)
     }
 }

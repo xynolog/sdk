@@ -29,6 +29,7 @@ from xynolog.testing import FaultyTransport, InMemoryContent, Refuse, StubGatewa
 from xynolog.timing import GENERATION_STALL_FLOOR_MS
 from xynolog.transport import Frame
 from xynolog.types import (
+    AnchoredTextJobParams,
     CommentingJobParams,
     FrameRefusal,
     GatheredContext,
@@ -88,7 +89,7 @@ def highlighting(client: Client) -> Delegation[MarkJobCompleteCommand]:
 
 
 def generation(client: Client, *, stall_deadline_ms: int | None, max_tokens: int | None = None) -> Delegation[YieldJobCompleteCommand]:
-    stated: JsonObject = {"title": "A summary", "storageUri": "file://a-summary.md", "context": CONTEXT}
+    stated: JsonObject = {"yields": "resource", "title": "A summary", "storageUri": "file://a-summary.md", "context": CONTEXT}
     if max_tokens is not None:
         stated["maxTokens"] = max_tokens
     return client.yield_.delegate(GenerationJobParams.model_validate(stated), stall_deadline_ms=stall_deadline_ms)
@@ -789,13 +790,21 @@ def test_an_option_of_a_job_given_as_nothing_is_not_sent() -> None:
         }
         came: JsonObject = {**CONTEXT, "focus": {"kind": "resource", "resource": described}}
         params = GenerationJobParams(
-            title="A summary", storage_uri="file://a-summary.md", context=GatheredContext.model_validate(came), prompt=None, max_tokens=None
+            yields="resource",
+            title="A summary",
+            storage_uri="file://a-summary.md",
+            context=GatheredContext.model_validate(came),
+            prompt=None,
+            max_tokens=None,
         )
         generating = asyncio.ensure_future(_awaited(client.yield_.delegate(params)))
         await turns()
         assert [dict(frame.payload) for frame in asked(transport, "job:create")] == [
             {"jobType": "mark", "resourceId": "res-1", "params": {"motivation": "commenting", "density": 1.5}},
-            {"jobType": "yield", "params": {"title": "A summary", "storageUri": "file://a-summary.md", "context": came}},
+            {
+                "jobType": "yield",
+                "params": {"yields": "resource", "title": "A summary", "storageUri": "file://a-summary.md", "context": came},
+            },
         ]
         say(client, "job:complete", "job-1")
         say(client, "job:complete", "job-2", "yield")
@@ -900,6 +909,32 @@ def test_a_generation_waits_as_long_as_its_length_allows_when_no_deadline_is_sta
         with pytest.raises(JobError) as ended:
             await soon(stalled)
         assert ended.value.code == "job.stalled"
+        await client.close()
+
+    run(scenario())
+
+
+# ── A job for a resource's anchored text, which has no deadline ─────────
+
+
+def test_a_job_for_a_text_that_runs_and_says_nothing_is_waited_for() -> None:
+    async def scenario() -> None:
+        client, transport = world()
+        params = AnchoredTextJobParams(yields="anchored-text", media_type="application/pdf")
+        reading = asyncio.ensure_future(_awaited(client.yield_.delegate_anchored_text(RESOURCE, params)))
+        await turns()
+        # The job names its resource: it has no context that would.
+        assert [dict(frame.payload) for frame in asked(transport, "job:create")] == [
+            {"jobType": "yield", "resourceId": "res-1", "params": {"yields": "anchored-text", "mediaType": "application/pdf"}}
+        ]
+        announce(client, job_held("running", "yield"))
+        # Longer than any generation may be silent: a worker reads a long scan so.
+        await pass_time(4 * 3600, step=600)
+        assert not reading.done()
+        assert asked(transport, "job:cancel-requested") == []
+        said: JsonObject = {"anchoredText": "added", "contentChecksum": "9f" * 32}
+        say(client, "job:complete", "job-1", "yield", result=said)
+        assert written(await soon(reading))["result"] == said
         await client.close()
 
     run(scenario())

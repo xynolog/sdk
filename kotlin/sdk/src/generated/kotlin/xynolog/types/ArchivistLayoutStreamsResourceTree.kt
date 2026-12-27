@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store. */
+/** The tree the file is in: `root`, the working tree, or `stateHome`, the state directory. */
 @Generated
 @Serializable
 public enum class ArchivistLayoutStreamsResourceTree(
@@ -19,7 +19,4 @@ public enum class ArchivistLayoutStreamsResourceTree(
 
     @SerialName("stateHome")
     StateHome("stateHome"),
-
-    @SerialName("anchoredTextDir")
-    AnchoredTextDir("anchoredTextDir"),
 }

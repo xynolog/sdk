@@ -154,6 +154,32 @@ extension PutRepresentationRequest {
     }
   }
 }
+extension PutAnchoredTextRequest {
+  /// What is said of it. An empty language is none.
+  fileprivate var fields: AnchoredTextFields {
+    get throws {
+      AnchoredTextFields(
+        contentChecksum: contentChecksum, replaces: replaces, jobId: jobId,
+        language: language.flatMap { $0.isEmpty ? nil : $0 },
+        instrument: try instrument.map { try jsonText($0) })
+    }
+  }
+  /// Its file has no name of its own: the resource keeps it by what it is for.
+  fileprivate func held(under member: AnchoredTextUploadField) throws -> FormMember {
+    let fields = try fields
+    return switch member {
+    case .format: .text(fields.format.rawValue)
+    case .rel: .text(fields.rel.rawValue)
+    case .contentChecksum: .text(fields.contentChecksum)
+    case .replaces: .text(fields.replaces)
+    case .jobId: .text(fields.jobId?.value)
+    case .language: .text(fields.language)
+    case .instrument: .text(fields.instrument)
+    case .file:
+      .files([FormFile(name: fields.rel.rawValue, format: fields.format.rawValue, source: file)])
+    }
+  }
+}
 extension PutMessageRequest {
   fileprivate func held(under member: MessageUploadField) throws -> FormMember {
     switch member {
@@ -530,6 +556,21 @@ extension HttpTransport: ContentTransport {
           "rel": .string(request.rel.rawValue), "storageUri": .string(request.storageUri),
         ], form: { try Multipart(request.held(under:)) }, resource: { _ in resource }))
   }
+  public nonisolated func putAnchoredText(
+    resource: ResourceId, request: PutAnchoredTextRequest
+  ) -> Upload<AddRepresentationResponse> {
+    let format = AnchoredTextFieldsFormat.applicationVndXynologAnchoredTextPlusJson.rawValue
+    return upload(
+      OutgoingUpload(
+        route: .uploadRepresentation,
+        path: GatewayRoute.uploadRepresentation.path(for: resource),
+        mediaType: GatewayMedia.uploadRepresentationSends, format: format,
+        logged: [
+          "resourceId": .string(resource.value), "format": .string(format),
+          "rel": .string(AnchoredTextFieldsRel.anchoredText.rawValue),
+          "contentChecksum": .string(request.contentChecksum),
+        ], form: { try Multipart(request.held(under:)) }, resource: { _ in resource }))
+  }
   public nonisolated func putMessage(
     conversation: ConversationId, turn: TurnId, request: PutMessageRequest
   ) -> Upload<CreateResourceResponse> {
@@ -784,19 +825,6 @@ extension HttpTransport: ContentTransport {
     return try await answer(
       GetAnnotationsResponse.self, method: GatewayRoute.getResourceAnnotations.method,
       path: GatewayRoute.getResourceAnnotations.path(for: resource),
-      trace: traceCarrier(read))
-  }
-  public func getAnchoredText(_ resource: ResourceId) async throws -> AnchoredTextAnswer {
-    let read = transportSpan(
-      .contentGetAnchoredText, attributes: [attributeResourceId: .string(resource.value)])
-    defer { read.end() }
-    BusLog.line(
-      .get, channel: "content",
-      payload: ["resourceId": .string(resource.value), "anchoredText": .bool(true)], scope: nil,
-      correlationID: nil, traceparent: traceCarrier(read)["traceparent"])
-    return try await answer(
-      AnchoredTextAnswer.self, method: GatewayRoute.getResourceAnchoredText.method,
-      path: GatewayRoute.getResourceAnchoredText.path(for: resource),
       trace: traceCarrier(read))
   }
   public func getConversation(_ conversation: ConversationId) async throws -> Conversation {

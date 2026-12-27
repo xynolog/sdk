@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Annotations.Pdf (locate, fragmentOf) where
+module Xynolog.Internal.Annotations.Pdf (locate, fragmentOf, under) where
 
 import Data.List (sortOn)
 import Data.List.NonEmpty (NonEmpty (..))
@@ -8,6 +8,7 @@ import Data.List.NonEmpty qualified as NE
 import Data.Scientific (FPFormat (Fixed), Scientific, formatScientific, fromFloatDigits, normalize, toRealFloat)
 import Data.Text (Text)
 import Data.Text qualified as Text
+import Xynolog.Internal.Annotations.Spans (between, whiteSpace)
 import Xynolog.Types
 
 locate :: AnchoredText -> Integer -> Integer -> ([PdfTextItem], [PdfCoordinate])
@@ -51,3 +52,30 @@ fragmentOf rectangle =
     decimal value =
       let written = Text.pack (formatScientific Fixed Nothing (normalize value))
        in maybe written id (Text.stripSuffix ".0" written)
+
+-- | The text under a rectangle, of an anchored text whose items are each a
+-- stretch of its text.
+under :: AnchoredText -> PdfCoordinate -> Text
+under anchored rectangle = Text.dropAround whiteSpace (quoted (sortOn pdfTextItemStart (filter isUnder (anchoredTextItems anchored))))
+  where
+    whole = anchoredTextText anchored
+    slice start end = between whole (fromInteger start) (fromInteger end)
+    wordsOf item = slice (pdfTextItemStart item) (pdfTextItemEnd item)
+    quoted [] = ""
+    quoted items@(first : rest) = Text.concat (wordsOf first : zipWith following items rest)
+    following prior item =
+      let gap = slice (pdfTextItemEnd prior) (pdfTextItemStart item)
+       in (if Text.all whiteSpace gap then gap else " ") <> wordsOf item
+    -- A rectangle drawn by hand runs over the edges of the lines beside the
+    -- ones it is meant for, and clips a word it is not meant for: an item is
+    -- under it when it has at least half of the item's area. An item of no
+    -- area never is.
+    isUnder item =
+      let number = toRealFloat :: Scientific -> Double
+          shared at size at' size' = min (number at + number size) (number at' + number size') - max (number at) (number at')
+          width = shared (pdfTextItemX item) (pdfTextItemWidth item) (pdfCoordinateX rectangle) (pdfCoordinateWidth rectangle)
+          height = shared (pdfTextItemY item) (pdfTextItemHeight item) (pdfCoordinateY rectangle) (pdfCoordinateHeight rectangle)
+       in pdfTextItemPage item == pdfCoordinatePage rectangle
+            && width > 0
+            && height > 0
+            && width * height >= 0.5 * number (pdfTextItemWidth item) * number (pdfTextItemHeight item)

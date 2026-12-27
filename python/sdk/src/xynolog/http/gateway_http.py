@@ -39,8 +39,6 @@ __all__ = [
     "GET_OPEN_API_DOCUMENT_ANSWERS",
     "GET_PROTECTED_RESOURCE_METADATA",
     "GET_PROTECTED_RESOURCE_METADATA_ANSWERS",
-    "GET_RESOURCE_ANCHORED_TEXT",
-    "GET_RESOURCE_ANCHORED_TEXT_ANSWERS",
     "GET_RESOURCE_ANNOTATIONS",
     "GET_RESOURCE_ANNOTATIONS_ANSWERS",
     "GET_RESOURCE_JSON_LD",
@@ -140,9 +138,6 @@ GET_RESOURCE_JSON_LD: Final = GatewayRoute(method="GET", path="/resources/{id}/j
 # `getResourceAnnotations`.
 GET_RESOURCE_ANNOTATIONS: Final = GatewayRoute(method="GET", path="/resources/{id}/annotations", keyed=False)
 
-# `getResourceAnchoredText`.
-GET_RESOURCE_ANCHORED_TEXT: Final = GatewayRoute(method="GET", path="/resources/{id}/anchored-text", keyed=False)
-
 # `getResourceRepresentationWithMediaToken`.
 GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN: Final = GatewayRoute(method="GET", path="/api/resources/{id}", keyed=False)
 
@@ -177,7 +172,6 @@ UPLOAD_REPRESENTATION_SENDS: Final = "multipart/form-data"
 UPLOAD_REPRESENTATION_ANSWERS: Final = "application/json"
 GET_RESOURCE_JSON_LD_ANSWERS: Final = "application/ld+json"
 GET_RESOURCE_ANNOTATIONS_ANSWERS: Final = "application/json"
-GET_RESOURCE_ANCHORED_TEXT_ANSWERS: Final = "application/json"
 GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_ANSWERS: Final = "*/*"
 GET_CONVERSATION_ANSWERS: Final = "application/json"
 UPLOAD_MESSAGE_SENDS: Final = "multipart/form-data"

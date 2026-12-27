@@ -15,15 +15,15 @@ use crate::timing::{
 };
 use crate::transport::{ContentTransport, Upload};
 use crate::types::{
-    AddRepresentationResponse, CloneResourceWithTokenResponse, CreateFromTokenOptions,
-    CreateResourceResponse, GenerationJobParams, Instrument, ResourceDescriptor,
-    YieldAddTurnCommand, YieldCloneResourceRequest, YieldCloneTokenRequest,
-    YieldJobCompleteCommand, YieldJobCreateCommand,
+    AddRepresentationResponse, AnchoredTextJobParams, CloneResourceWithTokenResponse,
+    CreateFromTokenOptions, CreateResourceResponse, GenerationJobParams, Instrument,
+    ResourceDescriptor, YieldAddTurnCommand, YieldCloneResourceRequest, YieldCloneTokenRequest,
+    YieldJobCompleteCommand, YieldJobCreateCommand, YieldJobParams,
 };
 use crate::types::{ConversationId, ResourceId, RunId, TurnId};
 use crate::types::{
-    Envelope, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest,
-    byte_source_of,
+    Envelope, PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
+    PutRepresentationRequest, byte_source_of,
 };
 use std::sync::Arc;
 use std::time::Duration;
@@ -64,6 +64,19 @@ impl YieldNamespace for Yield {
         data: PutRepresentationRequest,
     ) -> Upload<AddRepresentationResponse> {
         self.content.put_representation(resource_id, data)
+    }
+
+    /// Upload the anchored text of a resource, whose text is not its bytes: the
+    /// upload's progress, and the text as the resource now holds it. `data`
+    /// says which bytes of the display it was read from, and, where those have
+    /// a text, the one this is in place of: naming another fails as
+    /// `conflict`. The knowledge base chooses its place.
+    fn anchored_text(
+        &self,
+        resource_id: &ResourceId,
+        data: PutAnchoredTextRequest,
+    ) -> Upload<AddRepresentationResponse> {
+        self.content.put_anchored_text(resource_id, data)
     }
 
     /// Upload a message and add it to a conversation as the turn `turn_id`:
@@ -112,8 +125,8 @@ impl YieldNamespace for Yield {
     }
 
     /// Delegate the making of a resource from a gathered context as a `yield`
-    /// job: its progress and its completion, whose result is a `yield` job's:
-    /// the resource it made, or a decline. The context's focus says what
+    /// job: its progress and its completion, whose result says which resource it
+    /// made, or is a decline. The context's focus says what
     /// the job is about, so the job names no resource. A follower whose job
     /// runs and says nothing for `stall_deadline_ms` milliseconds, or, when
     /// none is stated, for a floor or a wait that grows with
@@ -130,8 +143,33 @@ impl YieldNamespace for Yield {
         follow(
             self.links.clone(),
             Following {
-                create: YieldJobCreateCommand::new(params).into(),
+                create: YieldJobCreateCommand::new(YieldJobParams::GenerationJobParams(params))
+                    .into(),
                 stall: Some(within),
+            },
+        )
+    }
+
+    /// Delegate the reading of a resource's text to a worker, as a `yield` job
+    /// too: its progress and its completion, whose result says what became of
+    /// the text, or a decline. The worker reads the bytes the display has by
+    /// then. Where those have a text already, it leaves it, unless
+    /// `params.replaces` names that text by its checksum. The follower waits
+    /// for as long as the job runs.
+    fn delegate_anchored_text(
+        &self,
+        resource_id: &ResourceId,
+        params: AnchoredTextJobParams,
+    ) -> Delegation<YieldJobCompleteCommand> {
+        follow(
+            self.links.clone(),
+            Following {
+                create: YieldJobCreateCommand {
+                    resource_id: Some(resource_id.clone()),
+                    ..YieldJobCreateCommand::new(YieldJobParams::AnchoredTextJobParams(params))
+                }
+                .into(),
+                stall: None,
             },
         )
     }

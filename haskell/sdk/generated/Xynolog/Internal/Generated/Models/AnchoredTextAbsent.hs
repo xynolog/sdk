@@ -21,16 +21,14 @@ instance ToJSON AnchoredTextAbsent where toJSON value = Object (KM.fromList (con
 
 instance Held AnchoredTextAbsent where heldAs _ = Component "AnchoredTextAbsent"
 
-data AnchoredTextAbsentKind = AnchoredTextAbsentKindNotYet | AnchoredTextAbsentKindNoMap | AnchoredTextAbsentKindUnknown deriving (Eq, Show)
+data AnchoredTextAbsentKind = AnchoredTextAbsentKindNotYet | AnchoredTextAbsentKindNoMap deriving (Eq, Show)
 
-instance FromJSON AnchoredTextAbsentKind where parseJSON = \value -> if value == String "not-yet" then pure AnchoredTextAbsentKindNotYet else if value == String "no-map" then pure AnchoredTextAbsentKindNoMap else if value == String "unknown" then pure AnchoredTextAbsentKindUnknown else fail "unknown enumeration member"
+instance FromJSON AnchoredTextAbsentKind where parseJSON = \value -> if value == String "not-yet" then pure AnchoredTextAbsentKindNotYet else if value == String "no-map" then pure AnchoredTextAbsentKindNoMap else fail "unknown enumeration member"
 
 instance ToJSON AnchoredTextAbsentKind where
   toJSON AnchoredTextAbsentKindNotYet = String "not-yet"
   toJSON AnchoredTextAbsentKindNoMap = String "no-map"
-  toJSON AnchoredTextAbsentKindUnknown = String "unknown"
 
 anchoredTextAbsentKindText :: AnchoredTextAbsentKind -> Text
 anchoredTextAbsentKindText AnchoredTextAbsentKindNotYet = "not-yet"
 anchoredTextAbsentKindText AnchoredTextAbsentKindNoMap = "no-map"
-anchoredTextAbsentKindText AnchoredTextAbsentKindUnknown = "unknown"

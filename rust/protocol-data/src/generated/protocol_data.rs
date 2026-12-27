@@ -776,6 +776,76 @@ pub fn annotations_svg_size_cases(root: &Path) -> Result<AnnotationsSvgSizeCases
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct AnnotationsTextUnderCasesPdfCoordinate {
+    pub page: i64,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsTextUnderCasesAnswered {
+    pub why: String,
+    pub anchored: Value,
+    pub rect: AnnotationsTextUnderCasesPdfCoordinate,
+    pub under: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsTextUnderCasesRefused {
+    pub why: String,
+    pub anchored: Value,
+    pub rect: AnnotationsTextUnderCasesPdfCoordinate,
+    pub refused: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum AnnotationsTextUnderCasesCasesItem {
+    Answered(AnnotationsTextUnderCasesAnswered),
+    Refused(AnnotationsTextUnderCasesRefused),
+}
+
+impl AnnotationsTextUnderCasesCasesItem {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["why", "anchored", "rect", "under"],
+            allowed: Some(&["why", "anchored", "rect", "under"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["why", "anchored", "rect", "refused"],
+            allowed: Some(&["why", "anchored", "rect", "refused"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(AnnotationsTextUnderCasesCasesItem, Answered, Refused);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsTextUnderCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<AnnotationsTextUnderCasesCasesItem>,
+}
+
+/// `specs/src/annotations/text-under-cases.json`, read as `AnnotationsTextUnderCases`.
+pub fn annotations_text_under_cases(root: &Path) -> Result<AnnotationsTextUnderCases, Error> {
+    read(root, "specs/src/annotations/text-under-cases.json")
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct ArchivistConversationFileCasesMessagesItem {
     pub why: String,
     #[serde(rename = "conversationId")]
@@ -922,6 +992,8 @@ pub enum BusAnswerCasesOperationName {
     GatherLimitsRequested,
     #[serde(rename = "job:create")]
     JobCreate,
+    #[serde(rename = "job:ask")]
+    JobAsk,
     #[serde(rename = "job:status-requested")]
     JobStatusRequested,
     #[serde(rename = "job:list-requested")]
@@ -962,8 +1034,6 @@ pub enum BusAnswerCasesOperationName {
     MatchLimitsRequested,
     #[serde(rename = "weave:rebuild")]
     WeaveRebuild,
-    #[serde(rename = "smelt:rebuild-anchors")]
-    SmeltRebuildAnchors,
     #[serde(rename = "yield:create")]
     YieldCreate,
     #[serde(rename = "yield:clone-persist")]
@@ -1015,6 +1085,7 @@ impl BusAnswerCasesOperationName {
             }
             BusAnswerCasesOperationName::GatherLimitsRequested => "gather:limits-requested",
             BusAnswerCasesOperationName::JobCreate => "job:create",
+            BusAnswerCasesOperationName::JobAsk => "job:ask",
             BusAnswerCasesOperationName::JobStatusRequested => "job:status-requested",
             BusAnswerCasesOperationName::JobListRequested => "job:list-requested",
             BusAnswerCasesOperationName::JobLimitsRequested => "job:limits-requested",
@@ -1035,7 +1106,6 @@ impl BusAnswerCasesOperationName {
             BusAnswerCasesOperationName::MatchResourcesRequested => "match:resources-requested",
             BusAnswerCasesOperationName::MatchLimitsRequested => "match:limits-requested",
             BusAnswerCasesOperationName::WeaveRebuild => "weave:rebuild",
-            BusAnswerCasesOperationName::SmeltRebuildAnchors => "smelt:rebuild-anchors",
             BusAnswerCasesOperationName::YieldCreate => "yield:create",
             BusAnswerCasesOperationName::YieldClonePersist => "yield:clone-persist",
             BusAnswerCasesOperationName::YieldUpdate => "yield:update",
@@ -6963,6 +7033,37 @@ impl JobsFilterCasesMotivation {
     }
 }
 
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum JobsFilterCasesJobYield {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "anchored-text")]
+    AnchoredText,
+}
+
+impl JobsFilterCasesJobYield {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            JobsFilterCasesJobYield::Resource => "resource",
+            JobsFilterCasesJobYield::AnchoredText => "anchored-text",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum JobsFilterCasesParamsMediaType {
+    #[serde(rename = "application/pdf")]
+    Value,
+}
+
+impl JobsFilterCasesParamsMediaType {
+    /// The one value it is.
+    pub const VALUE: &'static str = "application/pdf";
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobsFilterCasesParams {
@@ -6972,6 +7073,19 @@ pub struct JobsFilterCasesParams {
         skip_serializing_if = "Option::is_none"
     )]
     pub motivation: Option<JobsFilterCasesMotivation>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub yields: Option<JobsFilterCasesJobYield>,
+    #[serde(rename = "mediaType")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub media_type: Option<JobsFilterCasesParamsMediaType>,
     #[serde(rename = "schemaId")]
     #[serde(
         default,
@@ -7120,6 +7234,148 @@ pub fn jobs_retry_cases(root: &Path) -> Result<JobsRetryCases, Error> {
 /// `specs/src/jobs/storage.json`, read as `types::JobsStorage`.
 pub fn jobs_storage(root: &Path) -> Result<types::JobsStorage, Error> {
     read(root, "specs/src/jobs/storage.json")
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum JobsTurnCasesJobType {
+    #[serde(rename = "mark")]
+    Mark,
+    #[serde(rename = "yield")]
+    Yield,
+}
+
+impl JobsTurnCasesJobType {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            JobsTurnCasesJobType::Mark => "mark",
+            JobsTurnCasesJobType::Yield => "yield",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum JobsTurnCasesJobYield {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "anchored-text")]
+    AnchoredText,
+}
+
+impl JobsTurnCasesJobYield {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            JobsTurnCasesJobYield::Resource => "resource",
+            JobsTurnCasesJobYield::AnchoredText => "anchored-text",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum JobsTurnCasesStatus {
+    #[serde(rename = "pending")]
+    Pending,
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "complete")]
+    Complete,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "cancelled")]
+    Cancelled,
+}
+
+impl JobsTurnCasesStatus {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            JobsTurnCasesStatus::Pending => "pending",
+            JobsTurnCasesStatus::Running => "running",
+            JobsTurnCasesStatus::Complete => "complete",
+            JobsTurnCasesStatus::Failed => "failed",
+            JobsTurnCasesStatus::Cancelled => "cancelled",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct JobsTurnCasesQueueItemRule;
+
+constant!(JobsTurnCasesQueueItemRule, bool, true);
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct JobsTurnCasesQueueItemReplaces;
+
+constant!(JobsTurnCasesQueueItemReplaces, bool, true);
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct JobsTurnCasesQueueItemStopAsked;
+
+constant!(JobsTurnCasesQueueItemStopAsked, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobsTurnCasesQueueItem {
+    pub id: String,
+    #[serde(rename = "jobType")]
+    pub job_type: JobsTurnCasesJobType,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub yields: Option<JobsTurnCasesJobYield>,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    pub status: JobsTurnCasesStatus,
+    pub created: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub rule: Option<JobsTurnCasesQueueItemRule>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub replaces: Option<JobsTurnCasesQueueItemReplaces>,
+    #[serde(rename = "stopAsked")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub stop_asked: Option<JobsTurnCasesQueueItemStopAsked>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobsTurnCasesCasesItem {
+    pub why: String,
+    pub queue: Vec<JobsTurnCasesQueueItem>,
+    pub turns: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobsTurnCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<JobsTurnCasesCasesItem>,
+}
+
+/// `specs/src/jobs/turn-cases.json`, read as `JobsTurnCases`.
+pub fn jobs_turn_cases(root: &Path) -> Result<JobsTurnCases, Error> {
+    read(root, "specs/src/jobs/turn-cases.json")
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -11605,272 +11861,6 @@ pub fn smelter_applied(root: &Path) -> Result<types::SmelterApplied, Error> {
     read(root, "specs/src/smelter/applied.json")
 }
 
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SmelterExtractionCasesHeldBeside {
-    pub encrypted: String,
-    #[serde(rename = "legibleScan")]
-    pub legible_scan: String,
-}
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum SmelterExtractionCasesPdfClass {
-    #[serde(rename = "A")]
-    A,
-    #[serde(rename = "B")]
-    B,
-    #[serde(rename = "C")]
-    C,
-    #[serde(rename = "D")]
-    D,
-    #[serde(rename = "E")]
-    E,
-}
-
-impl SmelterExtractionCasesPdfClass {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            SmelterExtractionCasesPdfClass::A => "A",
-            SmelterExtractionCasesPdfClass::B => "B",
-            SmelterExtractionCasesPdfClass::C => "C",
-            SmelterExtractionCasesPdfClass::D => "D",
-            SmelterExtractionCasesPdfClass::E => "E",
-        }
-    }
-}
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum SmelterExtractionCasesExtractionMethod {
-    #[serde(rename = "text-passthrough")]
-    TextPassthrough,
-    #[serde(rename = "pdf-text-layer")]
-    PdfTextLayer,
-    #[serde(rename = "table")]
-    Table,
-    #[serde(rename = "form")]
-    Form,
-    #[serde(rename = "ocr")]
-    Ocr,
-}
-
-impl SmelterExtractionCasesExtractionMethod {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            SmelterExtractionCasesExtractionMethod::TextPassthrough => "text-passthrough",
-            SmelterExtractionCasesExtractionMethod::PdfTextLayer => "pdf-text-layer",
-            SmelterExtractionCasesExtractionMethod::Table => "table",
-            SmelterExtractionCasesExtractionMethod::Form => "form",
-            SmelterExtractionCasesExtractionMethod::Ocr => "ocr",
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SmelterExtractionCasesRead {
-    pub why: String,
-    pub fixture: String,
-    #[serde(rename = "pdfClass")]
-    pub pdf_class: SmelterExtractionCasesPdfClass,
-    pub method: SmelterExtractionCasesExtractionMethod,
-    #[serde(rename = "pagesWithItems")]
-    pub pages_with_items: i64,
-    pub words: Vec<String>,
-    #[serde(rename = "onPage")]
-    #[serde(
-        default,
-        deserialize_with = "stated",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub on_page: Option<BTreeMap<String, i64>>,
-    #[serde(
-        default,
-        deserialize_with = "stated",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub absent: Option<Vec<String>>,
-    #[serde(
-        default,
-        deserialize_with = "stated",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub rows: Option<Vec<Vec<String>>>,
-    #[serde(rename = "unreadPages")]
-    #[serde(
-        default,
-        deserialize_with = "stated",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub unread_pages: Option<Vec<i64>>,
-}
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum SmelterExtractionCasesExtractionDeclinedReason {
-    #[serde(rename = "no-text-layer")]
-    NoTextLayer,
-    #[serde(rename = "encrypted")]
-    Encrypted,
-    #[serde(rename = "corrupt")]
-    Corrupt,
-    #[serde(rename = "too-large")]
-    TooLarge,
-}
-
-impl SmelterExtractionCasesExtractionDeclinedReason {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            SmelterExtractionCasesExtractionDeclinedReason::NoTextLayer => "no-text-layer",
-            SmelterExtractionCasesExtractionDeclinedReason::Encrypted => "encrypted",
-            SmelterExtractionCasesExtractionDeclinedReason::Corrupt => "corrupt",
-            SmelterExtractionCasesExtractionDeclinedReason::TooLarge => "too-large",
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SmelterExtractionCasesFileDeclined {
-    pub why: String,
-    pub fixture: String,
-    pub declined: SmelterExtractionCasesExtractionDeclinedReason,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SmelterExtractionCasesUtf8 {
-    pub utf8: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SmelterExtractionCasesLength {
-    pub length: i64,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-#[serde(untagged)]
-pub enum SmelterExtractionCasesBytes {
-    Utf8(SmelterExtractionCasesUtf8),
-    Length(SmelterExtractionCasesLength),
-}
-
-impl SmelterExtractionCasesBytes {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &["utf8"],
-            allowed: Some(&["utf8"]),
-            fixed: &[],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["length"],
-            allowed: Some(&["length"]),
-            fixed: &[],
-            values: None,
-        }],
-    ];
-}
-
-union!(SmelterExtractionCasesBytes, Utf8, Length);
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SmelterExtractionCasesBytesDeclined {
-    pub why: String,
-    pub bytes: SmelterExtractionCasesBytes,
-    pub declined: SmelterExtractionCasesExtractionDeclinedReason,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-#[serde(untagged)]
-pub enum SmelterExtractionCasesCasesItem {
-    Read(SmelterExtractionCasesRead),
-    FileDeclined(SmelterExtractionCasesFileDeclined),
-    BytesDeclined(SmelterExtractionCasesBytesDeclined),
-}
-
-impl SmelterExtractionCasesCasesItem {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &[
-                "why",
-                "fixture",
-                "pdfClass",
-                "method",
-                "pagesWithItems",
-                "words",
-            ],
-            allowed: Some(&[
-                "why",
-                "fixture",
-                "pdfClass",
-                "method",
-                "pagesWithItems",
-                "words",
-                "onPage",
-                "absent",
-                "rows",
-                "unreadPages",
-            ]),
-            fixed: &[],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["why", "fixture", "declined"],
-            allowed: Some(&["why", "fixture", "declined"]),
-            fixed: &[],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["why", "bytes", "declined"],
-            allowed: Some(&["why", "bytes", "declined"]),
-            fixed: &[],
-            values: None,
-        }],
-    ];
-}
-
-union!(
-    SmelterExtractionCasesCasesItem,
-    Read,
-    FileDeclined,
-    BytesDeclined,
-);
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SmelterExtractionCases {
-    #[serde(rename = "$comment")]
-    pub _comment: String,
-    pub fixtures: String,
-    #[serde(rename = "heldBeside")]
-    pub held_beside: SmelterExtractionCasesHeldBeside,
-    #[serde(rename = "largestPdfBytes")]
-    pub largest_pdf_bytes: i64,
-    pub cases: Vec<SmelterExtractionCasesCasesItem>,
-}
-
-/// `specs/src/smelter/extraction-cases.json`, read as `SmelterExtractionCases`.
-pub fn smelter_extraction_cases(root: &Path) -> Result<SmelterExtractionCases, Error> {
-    read(root, "specs/src/smelter/extraction-cases.json")
-}
-
 /// `specs/src/smelter/messages.json`, read as `types::SmelterMessages`.
 pub fn smelter_messages(root: &Path) -> Result<types::SmelterMessages, Error> {
     read(root, "specs/src/smelter/messages.json")
@@ -11893,6 +11883,13 @@ pub struct SmelterReconcileCasesResourcesItem {
         skip_serializing_if = "Option::is_none"
     )]
     pub media_type: Option<String>,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "entityTypes")]
     pub entity_types: Vec<String>,
 }
@@ -11904,6 +11901,13 @@ pub struct SmelterReconcileCasesDeclinedItem {
     pub checksum: String,
     #[serde(rename = "mediaType")]
     pub media_type: String,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -11920,6 +11924,14 @@ pub struct SmelterReconcileCasesIndex {
     pub resources: Vec<SmelterReconcileCasesResourcesItem>,
     pub declined: Vec<SmelterReconcileCasesDeclinedItem>,
     pub annotations: Vec<SmelterReconcileCasesAnnotationsItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmelterReconcileCasesAnchoredText {
+    pub checksum: String,
+    #[serde(rename = "contentChecksum")]
+    pub content_checksum: String,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -11948,6 +11960,13 @@ pub struct SmelterReconcileCasesCatalogItem {
         skip_serializing_if = "Option::is_none"
     )]
     pub checksum: Option<String>,
+    #[serde(rename = "anchoredText")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text: Option<SmelterReconcileCasesAnchoredText>,
     #[serde(rename = "entityTypes")]
     pub entity_types: Vec<String>,
     pub annotations: Vec<SmelterReconcileCasesItemAnnotationsItem>,
@@ -11986,24 +12005,6 @@ impl SmelterReconcileCasesRestampKind {
 #[serde(deny_unknown_fields)]
 pub struct SmelterReconcileCasesRestamp {
     pub kind: SmelterReconcileCasesRestampKind,
-    pub resource: String,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub enum SmelterReconcileCasesReanchorKind {
-    #[serde(rename = "reanchor")]
-    Value,
-}
-
-impl SmelterReconcileCasesReanchorKind {
-    /// The one value it is.
-    pub const VALUE: &'static str = "reanchor";
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SmelterReconcileCasesReanchor {
-    pub kind: SmelterReconcileCasesReanchorKind,
     pub resource: String,
 }
 
@@ -12086,7 +12087,6 @@ pub struct SmelterReconcileCasesRestampAnnotation {
 pub enum SmelterReconcileCasesWorkItem {
     Embed(SmelterReconcileCasesEmbed),
     Restamp(SmelterReconcileCasesRestamp),
-    Reanchor(SmelterReconcileCasesReanchor),
     Purge(SmelterReconcileCasesPurge),
     EmbedAnnotation(SmelterReconcileCasesEmbedAnnotation),
     PurgeAnnotation(SmelterReconcileCasesPurgeAnnotation),
@@ -12108,13 +12108,6 @@ impl SmelterReconcileCasesWorkItem {
             required: &["kind", "resource"],
             allowed: Some(&["kind", "resource"]),
             fixed: &[("kind", &[Literal::Text("restamp")])],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["kind", "resource"],
-            allowed: Some(&["kind", "resource"]),
-            fixed: &[("kind", &[Literal::Text("reanchor")])],
             values: None,
         }],
         &[Signature {
@@ -12152,7 +12145,6 @@ union!(
     SmelterReconcileCasesWorkItem,
     Embed,
     Restamp,
-    Reanchor,
     Purge,
     EmbedAnnotation,
     PurgeAnnotation,
@@ -12164,7 +12156,6 @@ union!(
 pub struct SmelterReconcileCasesCasesItem {
     pub why: String,
     pub index: SmelterReconcileCasesIndex,
-    pub anchored: Vec<String>,
     pub catalog: Vec<SmelterReconcileCasesCatalogItem>,
     pub work: Vec<SmelterReconcileCasesWorkItem>,
 }
@@ -12394,6 +12385,760 @@ pub struct StackCases {
 /// `specs/src/stack/cases.json`, read as `StackCases`.
 pub fn stack_cases(root: &Path) -> Result<StackCases, Error> {
     read(root, "specs/src/stack/cases.json")
+}
+
+/// `specs/src/steward/followed.json`, read as `types::StewardFollowed`.
+pub fn steward_followed(root: &Path) -> Result<types::StewardFollowed, Error> {
+    read(root, "specs/src/steward/followed.json")
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardIdCasesCasesItem {
+    pub why: String,
+    pub rule: String,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    pub checksum: String,
+    pub number: i64,
+    pub id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardIdCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<StewardIdCasesCasesItem>,
+}
+
+/// `specs/src/steward/id-cases.json`, read as `StewardIdCases`.
+pub fn steward_id_cases(root: &Path) -> Result<StewardIdCases, Error> {
+    read(root, "specs/src/steward/id-cases.json")
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardLookCasesResource {
+    #[serde(rename = "textSource")]
+    pub text_source: String,
+    pub archived: bool,
+    pub text: bool,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardLookCasesStatus {
+    #[serde(rename = "pending")]
+    Pending,
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "complete")]
+    Complete,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "cancelled")]
+    Cancelled,
+}
+
+impl StewardLookCasesStatus {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardLookCasesStatus::Pending => "pending",
+            StewardLookCasesStatus::Running => "running",
+            StewardLookCasesStatus::Complete => "complete",
+            StewardLookCasesStatus::Failed => "failed",
+            StewardLookCasesStatus::Cancelled => "cancelled",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardLookCasesFailureClass {
+    #[serde(rename = "transient")]
+    Transient,
+    #[serde(rename = "deterministic")]
+    Deterministic,
+    #[serde(rename = "withheld")]
+    Withheld,
+}
+
+impl StewardLookCasesFailureClass {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardLookCasesFailureClass::Transient => "transient",
+            StewardLookCasesFailureClass::Deterministic => "deterministic",
+            StewardLookCasesFailureClass::Withheld => "withheld",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardLookCasesAbout {
+    #[serde(rename = "these")]
+    These,
+    #[serde(rename = "others")]
+    Others,
+}
+
+impl StewardLookCasesAbout {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardLookCasesAbout::These => "these",
+            StewardLookCasesAbout::Others => "others",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StewardLookCasesQueueItemStopAsked;
+
+constant!(StewardLookCasesQueueItemStopAsked, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardLookCasesQueueItem {
+    pub job: String,
+    pub status: StewardLookCasesStatus,
+    #[serde(rename = "stopAsked")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub stop_asked: Option<StewardLookCasesQueueItemStopAsked>,
+    #[serde(rename = "completedAt")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub completed_at: Option<String>,
+    #[serde(rename = "failureClass")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub failure_class: Option<StewardLookCasesFailureClass>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub about: Option<StewardLookCasesAbout>,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardLookCasesEvent {
+    #[serde(rename = "job:assigned")]
+    JobAssigned,
+    #[serde(rename = "job:completed")]
+    JobCompleted,
+    #[serde(rename = "job:failed")]
+    JobFailed,
+    #[serde(rename = "job:cancelled")]
+    JobCancelled,
+}
+
+impl StewardLookCasesEvent {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardLookCasesEvent::JobAssigned => "job:assigned",
+            StewardLookCasesEvent::JobCompleted => "job:completed",
+            StewardLookCasesEvent::JobFailed => "job:failed",
+            StewardLookCasesEvent::JobCancelled => "job:cancelled",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardLookCasesLogItem {
+    pub job: String,
+    pub event: StewardLookCasesEvent,
+    pub at: String,
+    #[serde(rename = "failureClass")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub failure_class: Option<StewardLookCasesFailureClass>,
+    #[serde(rename = "willRetry")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub will_retry: Option<bool>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub about: Option<StewardLookCasesAbout>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StewardLookCasesNothingNothing;
+
+constant!(StewardLookCasesNothingNothing, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardLookCasesNothing {
+    pub nothing: StewardLookCasesNothingNothing,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardLookCasesWaits {
+    pub waits: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardLookCasesAsks {
+    pub asks: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardLookCasesLater {
+    pub later: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardLookCasesGivesUp {
+    #[serde(rename = "givesUp")]
+    pub gives_up: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum StewardLookCasesDoes {
+    Nothing(StewardLookCasesNothing),
+    Waits(StewardLookCasesWaits),
+    Asks(StewardLookCasesAsks),
+    Later(StewardLookCasesLater),
+    GivesUp(StewardLookCasesGivesUp),
+}
+
+impl StewardLookCasesDoes {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["nothing"],
+            allowed: Some(&["nothing"]),
+            fixed: &[("nothing", &[Literal::Boolean(true)])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["waits"],
+            allowed: Some(&["waits"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["asks"],
+            allowed: Some(&["asks"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["later"],
+            allowed: Some(&["later"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["givesUp"],
+            allowed: Some(&["givesUp"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(StewardLookCasesDoes, Nothing, Waits, Asks, Later, GivesUp);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardLookCasesCasesItem {
+    pub why: String,
+    pub rule: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub resource: Option<StewardLookCasesResource>,
+    pub queue: Vec<StewardLookCasesQueueItem>,
+    pub log: Vec<StewardLookCasesLogItem>,
+    pub does: StewardLookCasesDoes,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardLookCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub now: String,
+    pub cases: Vec<StewardLookCasesCasesItem>,
+}
+
+/// `specs/src/steward/look-cases.json`, read as `StewardLookCases`.
+pub fn steward_look_cases(root: &Path) -> Result<StewardLookCases, Error> {
+    read(root, "specs/src/steward/look-cases.json")
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardPauseCasesStatus {
+    #[serde(rename = "pending")]
+    Pending,
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "complete")]
+    Complete,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "cancelled")]
+    Cancelled,
+}
+
+impl StewardPauseCasesStatus {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardPauseCasesStatus::Pending => "pending",
+            StewardPauseCasesStatus::Running => "running",
+            StewardPauseCasesStatus::Complete => "complete",
+            StewardPauseCasesStatus::Failed => "failed",
+            StewardPauseCasesStatus::Cancelled => "cancelled",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardPauseCasesFailureClass {
+    #[serde(rename = "transient")]
+    Transient,
+    #[serde(rename = "deterministic")]
+    Deterministic,
+    #[serde(rename = "withheld")]
+    Withheld,
+}
+
+impl StewardPauseCasesFailureClass {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardPauseCasesFailureClass::Transient => "transient",
+            StewardPauseCasesFailureClass::Deterministic => "deterministic",
+            StewardPauseCasesFailureClass::Withheld => "withheld",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StewardPauseCasesQueueItemStopAsked;
+
+constant!(StewardPauseCasesQueueItemStopAsked, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardPauseCasesQueueItem {
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub rule: Option<String>,
+    pub status: StewardPauseCasesStatus,
+    #[serde(rename = "stopAsked")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub stop_asked: Option<StewardPauseCasesQueueItemStopAsked>,
+    #[serde(rename = "completedAt")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub completed_at: Option<String>,
+    #[serde(rename = "failureClass")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub failure_class: Option<StewardPauseCasesFailureClass>,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardPauseCasesAsksFor {
+    #[serde(rename = "everything")]
+    Everything,
+    #[serde(rename = "one")]
+    One,
+    #[serde(rename = "nothing")]
+    Nothing,
+}
+
+impl StewardPauseCasesAsksFor {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardPauseCasesAsksFor::Everything => "everything",
+            StewardPauseCasesAsksFor::One => "one",
+            StewardPauseCasesAsksFor::Nothing => "nothing",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardPauseCasesRulesItem {
+    pub rule: String,
+    #[serde(rename = "asksFor")]
+    pub asks_for: StewardPauseCasesAsksFor,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardPauseCasesCasesItem {
+    pub why: String,
+    pub queue: Vec<StewardPauseCasesQueueItem>,
+    pub rules: Vec<StewardPauseCasesRulesItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardPauseCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<StewardPauseCasesCasesItem>,
+}
+
+/// `specs/src/steward/pause-cases.json`, read as `StewardPauseCases`.
+pub fn steward_pause_cases(root: &Path) -> Result<StewardPauseCases, Error> {
+    read(root, "specs/src/steward/pause-cases.json")
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardRuleCasesStewardRulesWord {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "archived")]
+    Archived,
+    #[serde(rename = "content")]
+    Content,
+    #[serde(rename = "textual")]
+    Textual,
+    #[serde(rename = "text")]
+    Text,
+}
+
+impl StewardRuleCasesStewardRulesWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardRuleCasesStewardRulesWord::Resource => "resource",
+            StewardRuleCasesStewardRulesWord::Archived => "archived",
+            StewardRuleCasesStewardRulesWord::Content => "content",
+            StewardRuleCasesStewardRulesWord::Textual => "textual",
+            StewardRuleCasesStewardRulesWord::Text => "text",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StewardRuleCasesStewardRulesWhereItemNot;
+
+constant!(StewardRuleCasesStewardRulesWhereItemNot, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesStewardRulesWhereItem {
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub not: Option<StewardRuleCasesStewardRulesWhereItemNot>,
+    pub word: StewardRuleCasesStewardRulesWord,
+    pub of: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesStewardRulesHolds {
+    pub word: StewardRuleCasesStewardRulesWord,
+    pub of: Vec<String>,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardRuleCasesJobType {
+    #[serde(rename = "mark")]
+    Mark,
+    #[serde(rename = "yield")]
+    Yield,
+}
+
+impl StewardRuleCasesJobType {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardRuleCasesJobType::Mark => "mark",
+            StewardRuleCasesJobType::Yield => "yield",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardRuleCasesJobYield {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "anchored-text")]
+    AnchoredText,
+}
+
+impl StewardRuleCasesJobYield {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardRuleCasesJobYield::Resource => "resource",
+            StewardRuleCasesJobYield::AnchoredText => "anchored-text",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesStewardRulesMake {
+    #[serde(rename = "jobType")]
+    pub job_type: StewardRuleCasesJobType,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub yields: Option<StewardRuleCasesJobYield>,
+    pub of: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum StewardRuleCasesStewardRulesForWord {
+    #[serde(rename = "creator")]
+    Value,
+}
+
+impl StewardRuleCasesStewardRulesForWord {
+    /// The one value it is.
+    pub const VALUE: &'static str = "creator";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesStewardRulesFor {
+    pub word: StewardRuleCasesStewardRulesForWord,
+    pub of: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesStewardRulesRetry {
+    pub count: i64,
+    #[serde(rename = "everyMs")]
+    pub every_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesStewardRulesRulesItem {
+    pub name: String,
+    pub r#where: Vec<StewardRuleCasesStewardRulesWhereItem>,
+    pub holds: StewardRuleCasesStewardRulesHolds,
+    pub make: StewardRuleCasesStewardRulesMake,
+    pub r#for: StewardRuleCasesStewardRulesFor,
+    pub retry: StewardRuleCasesStewardRulesRetry,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesDisplay {
+    #[serde(rename = "mediaType")]
+    pub media_type: String,
+    pub checksum: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesRecordItem {
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    pub archived: bool,
+    pub creator: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub display: Option<StewardRuleCasesDisplay>,
+    pub texts: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesLacksItem {
+    pub rule: String,
+    pub requester: String,
+    #[serde(rename = "contentChecksum")]
+    pub content_checksum: String,
+    pub job: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCasesCasesItem {
+    pub why: String,
+    pub record: Vec<StewardRuleCasesRecordItem>,
+    pub lacks: Vec<StewardRuleCasesLacksItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRuleCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub rules: Vec<StewardRuleCasesStewardRulesRulesItem>,
+    pub cases: Vec<StewardRuleCasesCasesItem>,
+}
+
+/// `specs/src/steward/rule-cases.json`, read as `StewardRuleCases`.
+pub fn steward_rule_cases(root: &Path) -> Result<StewardRuleCases, Error> {
+    read(root, "specs/src/steward/rule-cases.json")
+}
+
+/// `specs/src/steward/rules.json`, read as `types::StewardRules`.
+pub fn steward_rules(root: &Path) -> Result<types::StewardRules, Error> {
+    read(root, "specs/src/steward/rules.json")
+}
+
+/// `specs/src/steward/words.json`, read as `types::StewardWords`.
+pub fn steward_words(root: &Path) -> Result<types::StewardWords, Error> {
+    read(root, "specs/src/steward/words.json")
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextAnchoredTextCasesTaken {
+    pub why: String,
+    pub resource: Value,
+    pub taken: String,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum TextAnchoredTextCasesAbsentAbsent {
+    #[serde(rename = "not-yet")]
+    NotYet,
+    #[serde(rename = "no-map")]
+    NoMap,
+}
+
+impl TextAnchoredTextCasesAbsentAbsent {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            TextAnchoredTextCasesAbsentAbsent::NotYet => "not-yet",
+            TextAnchoredTextCasesAbsentAbsent::NoMap => "no-map",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextAnchoredTextCasesAbsent {
+    pub why: String,
+    pub resource: Value,
+    pub absent: TextAnchoredTextCasesAbsentAbsent,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum TextAnchoredTextCasesCasesItem {
+    Taken(TextAnchoredTextCasesTaken),
+    Absent(TextAnchoredTextCasesAbsent),
+}
+
+impl TextAnchoredTextCasesCasesItem {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["why", "resource", "taken"],
+            allowed: Some(&["why", "resource", "taken"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["why", "resource", "absent"],
+            allowed: Some(&["why", "resource", "absent"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(TextAnchoredTextCasesCasesItem, Taken, Absent);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextAnchoredTextCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<TextAnchoredTextCasesCasesItem>,
+}
+
+/// `specs/src/text/anchored-text-cases.json`, read as `TextAnchoredTextCases`.
+pub fn text_anchored_text_cases(root: &Path) -> Result<TextAnchoredTextCases, Error> {
+    read(root, "specs/src/text/anchored-text-cases.json")
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -12629,6 +13374,69 @@ pub fn text_offset_cases(root: &Path) -> Result<TextOffsetCases, Error> {
     read(root, "specs/src/text/offset-cases.json")
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextUnpackCasesUnpacked {
+    pub why: String,
+    pub packed: String,
+    pub unpacked: Value,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TextUnpackCasesRefusedRefused;
+
+constant!(TextUnpackCasesRefusedRefused, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextUnpackCasesRefused {
+    pub why: String,
+    pub packed: String,
+    pub refused: TextUnpackCasesRefusedRefused,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum TextUnpackCasesCasesItem {
+    Unpacked(TextUnpackCasesUnpacked),
+    Refused(TextUnpackCasesRefused),
+}
+
+impl TextUnpackCasesCasesItem {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["why", "packed", "unpacked"],
+            allowed: Some(&["why", "packed", "unpacked"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["why", "packed", "refused"],
+            allowed: Some(&["why", "packed", "refused"]),
+            fixed: &[("refused", &[Literal::Boolean(true)])],
+            values: None,
+        }],
+    ];
+}
+
+union!(TextUnpackCasesCasesItem, Unpacked, Refused);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextUnpackCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<TextUnpackCasesCasesItem>,
+}
+
+/// `specs/src/text/unpack-cases.json`, read as `TextUnpackCases`.
+pub fn text_unpack_cases(root: &Path) -> Result<TextUnpackCases, Error> {
+    read(root, "specs/src/text/unpack-cases.json")
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum VectorsPayloadCasesResourcesDistance {
     #[serde(rename = "Cosine")]
@@ -12702,6 +13510,13 @@ pub struct VectorsPayloadCasesPayload {
     pub text: String,
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     pub media_type: String,
     #[serde(rename = "entityTypes")]
@@ -12757,6 +13572,13 @@ constant!(VectorsPayloadCasesStampMachineRead, bool, true);
 pub struct VectorsPayloadCasesStamp {
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     pub media_type: String,
     #[serde(rename = "entityTypes")]
@@ -12778,6 +13600,13 @@ pub struct VectorsPayloadCasesResourceStoredResourceStored {
     pub chunks: Vec<VectorsPayloadCasesChunksItem>,
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     pub media_type: String,
     #[serde(rename = "entityTypes")]
@@ -12926,6 +13755,13 @@ pub struct VectorsPayloadCasesDeclineStoredPointPayload {
     pub resource_id: String,
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     pub media_type: String,
     pub reason: String,
@@ -12946,6 +13782,13 @@ pub struct VectorsPayloadCasesDeclineStoredDeclineStored {
     pub resource_id: String,
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     pub media_type: String,
     pub reason: String,
@@ -12985,6 +13828,13 @@ pub struct VectorsPayloadCasesStampReadPayload {
         skip_serializing_if = "Option::is_none"
     )]
     pub content_checksum: Option<String>,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     #[serde(
         default,
@@ -13023,6 +13873,13 @@ pub struct VectorsPayloadCasesStampReadStamp {
         skip_serializing_if = "Option::is_none"
     )]
     pub content_checksum: Option<String>,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     #[serde(
         default,
@@ -13184,6 +14041,13 @@ pub struct VectorsPayloadCasesResultReadPayload {
         skip_serializing_if = "Option::is_none"
     )]
     pub content_checksum: Option<String>,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     #[serde(
         default,
@@ -13410,6 +14274,13 @@ pub struct VectorsStoreCasesResourcePut {
     pub chunks: Vec<VectorsStoreCasesChunksItem>,
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     pub media_type: String,
     #[serde(rename = "entityTypes")]
@@ -13608,6 +14479,13 @@ pub struct VectorsStoreCasesResourceDeclined {
     pub resource_id: String,
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     pub media_type: String,
     pub reason: String,
@@ -13663,6 +14541,7 @@ impl VectorsStoreCasesWritesItem {
                 "resourceId",
                 "chunks",
                 "contentChecksum",
+                "anchoredTextChecksum",
                 "mediaType",
                 "entityTypes",
                 "machineRead",
@@ -13748,6 +14627,7 @@ impl VectorsStoreCasesWritesItem {
                 "write",
                 "resourceId",
                 "contentChecksum",
+                "anchoredTextChecksum",
                 "mediaType",
                 "reason",
             ]),
@@ -14029,6 +14909,13 @@ constant!(VectorsStoreCasesAnswersValueMachineRead, bool, true);
 pub struct VectorsStoreCasesAnswersValue {
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     pub media_type: String,
     #[serde(rename = "entityTypes")]
@@ -14117,6 +15004,13 @@ pub struct VectorsStoreCasesAnnotationStampsListed {
 pub struct VectorsStoreCasesDeclinedListedAnswersValue {
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
+    #[serde(rename = "anchoredTextChecksum")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_text_checksum: Option<String>,
     #[serde(rename = "mediaType")]
     pub media_type: String,
     pub reason: String,
@@ -15140,6 +16034,276 @@ pub fn worker_citation_cases(root: &Path) -> Result<WorkerCitationCases, Error> 
     read(root, "specs/src/worker/citation-cases.json")
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerExtractionCasesHeldBeside {
+    pub encrypted: String,
+    #[serde(rename = "legibleScan")]
+    pub legible_scan: String,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum WorkerExtractionCasesPdfClass {
+    #[serde(rename = "A")]
+    A,
+    #[serde(rename = "B")]
+    B,
+    #[serde(rename = "C")]
+    C,
+    #[serde(rename = "D")]
+    D,
+    #[serde(rename = "E")]
+    E,
+}
+
+impl WorkerExtractionCasesPdfClass {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            WorkerExtractionCasesPdfClass::A => "A",
+            WorkerExtractionCasesPdfClass::B => "B",
+            WorkerExtractionCasesPdfClass::C => "C",
+            WorkerExtractionCasesPdfClass::D => "D",
+            WorkerExtractionCasesPdfClass::E => "E",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum WorkerExtractionCasesExtractionMethod {
+    #[serde(rename = "pdf-text-layer")]
+    PdfTextLayer,
+    #[serde(rename = "table")]
+    Table,
+    #[serde(rename = "form")]
+    Form,
+    #[serde(rename = "ocr")]
+    Ocr,
+    #[serde(rename = "transcribed")]
+    Transcribed,
+}
+
+impl WorkerExtractionCasesExtractionMethod {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            WorkerExtractionCasesExtractionMethod::PdfTextLayer => "pdf-text-layer",
+            WorkerExtractionCasesExtractionMethod::Table => "table",
+            WorkerExtractionCasesExtractionMethod::Form => "form",
+            WorkerExtractionCasesExtractionMethod::Ocr => "ocr",
+            WorkerExtractionCasesExtractionMethod::Transcribed => "transcribed",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerExtractionCasesRead {
+    pub why: String,
+    pub fixture: String,
+    #[serde(rename = "pdfClass")]
+    pub pdf_class: WorkerExtractionCasesPdfClass,
+    pub method: WorkerExtractionCasesExtractionMethod,
+    #[serde(rename = "pagesWithItems")]
+    pub pages_with_items: i64,
+    pub words: Vec<String>,
+    #[serde(rename = "onPage")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub on_page: Option<BTreeMap<String, i64>>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub absent: Option<Vec<String>>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub rows: Option<Vec<Vec<String>>>,
+    #[serde(rename = "unreadPages")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub unread_pages: Option<Vec<i64>>,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum WorkerExtractionCasesExtractionDeclinedReason {
+    #[serde(rename = "no-text-layer")]
+    NoTextLayer,
+    #[serde(rename = "encrypted")]
+    Encrypted,
+    #[serde(rename = "corrupt")]
+    Corrupt,
+    #[serde(rename = "too-large")]
+    TooLarge,
+}
+
+impl WorkerExtractionCasesExtractionDeclinedReason {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            WorkerExtractionCasesExtractionDeclinedReason::NoTextLayer => "no-text-layer",
+            WorkerExtractionCasesExtractionDeclinedReason::Encrypted => "encrypted",
+            WorkerExtractionCasesExtractionDeclinedReason::Corrupt => "corrupt",
+            WorkerExtractionCasesExtractionDeclinedReason::TooLarge => "too-large",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerExtractionCasesFileDeclined {
+    pub why: String,
+    pub fixture: String,
+    pub declined: WorkerExtractionCasesExtractionDeclinedReason,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerExtractionCasesUtf8 {
+    pub utf8: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerExtractionCasesLength {
+    pub length: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum WorkerExtractionCasesBytes {
+    Utf8(WorkerExtractionCasesUtf8),
+    Length(WorkerExtractionCasesLength),
+}
+
+impl WorkerExtractionCasesBytes {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["utf8"],
+            allowed: Some(&["utf8"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["length"],
+            allowed: Some(&["length"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(WorkerExtractionCasesBytes, Utf8, Length);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerExtractionCasesBytesDeclined {
+    pub why: String,
+    pub bytes: WorkerExtractionCasesBytes,
+    pub declined: WorkerExtractionCasesExtractionDeclinedReason,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum WorkerExtractionCasesCasesItem {
+    Read(WorkerExtractionCasesRead),
+    FileDeclined(WorkerExtractionCasesFileDeclined),
+    BytesDeclined(WorkerExtractionCasesBytesDeclined),
+}
+
+impl WorkerExtractionCasesCasesItem {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &[
+                "why",
+                "fixture",
+                "pdfClass",
+                "method",
+                "pagesWithItems",
+                "words",
+            ],
+            allowed: Some(&[
+                "why",
+                "fixture",
+                "pdfClass",
+                "method",
+                "pagesWithItems",
+                "words",
+                "onPage",
+                "absent",
+                "rows",
+                "unreadPages",
+            ]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["why", "fixture", "declined"],
+            allowed: Some(&["why", "fixture", "declined"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["why", "bytes", "declined"],
+            allowed: Some(&["why", "bytes", "declined"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    WorkerExtractionCasesCasesItem,
+    Read,
+    FileDeclined,
+    BytesDeclined,
+);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerExtractionCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub fixtures: String,
+    #[serde(rename = "heldBeside")]
+    pub held_beside: WorkerExtractionCasesHeldBeside,
+    #[serde(rename = "largestPdfBytes")]
+    pub largest_pdf_bytes: i64,
+    #[serde(rename = "largestTextWords")]
+    pub largest_text_words: i64,
+    #[serde(rename = "largestTextCharacters")]
+    pub largest_text_characters: i64,
+    pub cases: Vec<WorkerExtractionCasesCasesItem>,
+}
+
+/// `specs/src/worker/extraction-cases.json`, read as `WorkerExtractionCases`.
+pub fn worker_extraction_cases(root: &Path) -> Result<WorkerExtractionCases, Error> {
+    read(root, "specs/src/worker/extraction-cases.json")
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum WorkerFailureClassCasesStatus {
@@ -16066,28 +17230,8 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/annotations/AnnotationsSvgSizeCases.json",
     ),
     (
-        "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
-        "specs/src/archivist/AnchoredTextDeclinedEntry.json",
-    ),
-    (
-        "https://xynolog.org/protocol/AnchoredTextEntries.json",
-        "specs/src/archivist/AnchoredTextEntries.json",
-    ),
-    (
-        "https://xynolog.org/protocol/AnchoredTextEntry.json",
-        "specs/src/archivist/AnchoredTextEntry.json",
-    ),
-    (
-        "https://xynolog.org/protocol/AnchoredTextExtractedEntry.json",
-        "specs/src/archivist/AnchoredTextExtractedEntry.json",
-    ),
-    (
-        "https://xynolog.org/protocol/AnchoredTextStamp.json",
-        "specs/src/archivist/AnchoredTextStamp.json",
-    ),
-    (
-        "https://xynolog.org/protocol/AnchoredTextWrite.json",
-        "specs/src/archivist/AnchoredTextWrite.json",
+        "https://xynolog.org/protocol/AnnotationsTextUnderCases.json",
+        "specs/src/annotations/AnnotationsTextUnderCases.json",
     ),
     (
         "https://xynolog.org/protocol/ArchivistConfig.json",
@@ -16378,6 +17522,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/client/types/PermissionDenied.json",
     ),
     (
+        "https://xynolog.org/protocol/PutAnchoredTextRequest.json",
+        "specs/src/client/types/PutAnchoredTextRequest.json",
+    ),
+    (
         "https://xynolog.org/protocol/PutBinaryRequest.json",
         "specs/src/client/types/PutBinaryRequest.json",
     ),
@@ -16488,6 +17636,22 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/AnchoredTextAnswer.json",
         "specs/src/components/schemas/AnchoredTextAnswer.json",
+    ),
+    (
+        "https://xynolog.org/protocol/AnchoredTextFields.json",
+        "specs/src/components/schemas/AnchoredTextFields.json",
+    ),
+    (
+        "https://xynolog.org/protocol/AnchoredTextJobDone.json",
+        "specs/src/components/schemas/AnchoredTextJobDone.json",
+    ),
+    (
+        "https://xynolog.org/protocol/AnchoredTextJobParams.json",
+        "specs/src/components/schemas/AnchoredTextJobParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/AnchoredTextUpload.json",
+        "specs/src/components/schemas/AnchoredTextUpload.json",
     ),
     (
         "https://xynolog.org/protocol/Annotation.json",
@@ -16866,6 +18030,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/CursorsPath.json",
     ),
     (
+        "https://xynolog.org/protocol/DerivedTextMediaType.json",
+        "specs/src/components/schemas/DerivedTextMediaType.json",
+    ),
+    (
         "https://xynolog.org/protocol/DirEntry.json",
         "specs/src/components/schemas/DirEntry.json",
     ),
@@ -17126,6 +18294,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/JobAnnouncement.json",
     ),
     (
+        "https://xynolog.org/protocol/JobAskCommand.json",
+        "specs/src/components/schemas/JobAskCommand.json",
+    ),
+    (
         "https://xynolog.org/protocol/JobAssignCommand.json",
         "specs/src/components/schemas/JobAssignCommand.json",
     ),
@@ -17310,6 +18482,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/JobResult.json",
     ),
     (
+        "https://xynolog.org/protocol/JobRule.json",
+        "specs/src/components/schemas/JobRule.json",
+    ),
+    (
         "https://xynolog.org/protocol/JobRunning.json",
         "specs/src/components/schemas/JobRunning.json",
     ),
@@ -17340,6 +18516,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/JobType.json",
         "specs/src/components/schemas/JobType.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobYield.json",
+        "specs/src/components/schemas/JobYield.json",
     ),
     (
         "https://xynolog.org/protocol/KbDescription.json",
@@ -17562,6 +18742,18 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/OriginLearned.json",
     ),
     (
+        "https://xynolog.org/protocol/PageAnchoredText.json",
+        "specs/src/components/schemas/PageAnchoredText.json",
+    ),
+    (
+        "https://xynolog.org/protocol/PageAnchoredTextDeclined.json",
+        "specs/src/components/schemas/PageAnchoredTextDeclined.json",
+    ),
+    (
+        "https://xynolog.org/protocol/PageAnchoredTextExtracted.json",
+        "specs/src/components/schemas/PageAnchoredTextExtracted.json",
+    ),
+    (
         "https://xynolog.org/protocol/PdfClass.json",
         "specs/src/components/schemas/PdfClass.json",
     ),
@@ -17732,10 +18924,6 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/SettingsThemeChangedEvent.json",
         "specs/src/components/schemas/SettingsThemeChangedEvent.json",
-    ),
-    (
-        "https://xynolog.org/protocol/SmeltRebuildAnchorsCommand.json",
-        "specs/src/components/schemas/SmeltRebuildAnchorsCommand.json",
     ),
     (
         "https://xynolog.org/protocol/SmeltSettled.json",
@@ -17918,8 +19106,16 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/YieldJobFilter.json",
     ),
     (
+        "https://xynolog.org/protocol/YieldJobParams.json",
+        "specs/src/components/schemas/YieldJobParams.json",
+    ),
+    (
         "https://xynolog.org/protocol/YieldJobQueuedEvent.json",
         "specs/src/components/schemas/YieldJobQueuedEvent.json",
+    ),
+    (
+        "https://xynolog.org/protocol/YieldJobRequest.json",
+        "specs/src/components/schemas/YieldJobRequest.json",
     ),
     (
         "https://xynolog.org/protocol/YieldJobResult.json",
@@ -18414,6 +19610,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/jobs/JobsStorage.json",
     ),
     (
+        "https://xynolog.org/protocol/JobsTurnCases.json",
+        "specs/src/jobs/JobsTurnCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/JsonBinaryCases.json",
         "specs/src/json/JsonBinaryCases.json",
     ),
@@ -18658,10 +19858,6 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/smelter/SmelterConfig.json",
     ),
     (
-        "https://xynolog.org/protocol/SmelterExtractionCases.json",
-        "specs/src/smelter/SmelterExtractionCases.json",
-    ),
-    (
         "https://xynolog.org/protocol/SmelterHealth.json",
         "specs/src/smelter/SmelterHealth.json",
     ),
@@ -18742,6 +19938,38 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/stack/WorkerPool.json",
     ),
     (
+        "https://xynolog.org/protocol/StewardFollowed.json",
+        "specs/src/steward/StewardFollowed.json",
+    ),
+    (
+        "https://xynolog.org/protocol/StewardIdCases.json",
+        "specs/src/steward/StewardIdCases.json",
+    ),
+    (
+        "https://xynolog.org/protocol/StewardLookCases.json",
+        "specs/src/steward/StewardLookCases.json",
+    ),
+    (
+        "https://xynolog.org/protocol/StewardPauseCases.json",
+        "specs/src/steward/StewardPauseCases.json",
+    ),
+    (
+        "https://xynolog.org/protocol/StewardRuleCases.json",
+        "specs/src/steward/StewardRuleCases.json",
+    ),
+    (
+        "https://xynolog.org/protocol/StewardRules.json",
+        "specs/src/steward/StewardRules.json",
+    ),
+    (
+        "https://xynolog.org/protocol/StewardWords.json",
+        "specs/src/steward/StewardWords.json",
+    ),
+    (
+        "https://xynolog.org/protocol/TextAnchoredTextCases.json",
+        "specs/src/text/TextAnchoredTextCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/TextChunkCases.json",
         "specs/src/text/TextChunkCases.json",
     ),
@@ -18756,6 +19984,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/TextOffsetCases.json",
         "specs/src/text/TextOffsetCases.json",
+    ),
+    (
+        "https://xynolog.org/protocol/TextUnpackCases.json",
+        "specs/src/text/TextUnpackCases.json",
     ),
     (
         "https://xynolog.org/protocol/MemoryVectorsConfig.json",
@@ -18830,6 +20062,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/worker/WorkerEngineHealth.json",
     ),
     (
+        "https://xynolog.org/protocol/WorkerExtractionCases.json",
+        "specs/src/worker/WorkerExtractionCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/WorkerFailureClassCases.json",
         "specs/src/worker/WorkerFailureClassCases.json",
     ),
@@ -18854,6 +20090,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/worker/WorkerMessages.json",
     ),
     (
+        "https://xynolog.org/protocol/WorkerModelEngineConfig.json",
+        "specs/src/worker/WorkerModelEngineConfig.json",
+    ),
+    (
         "https://xynolog.org/protocol/WorkerParserCases.json",
         "specs/src/worker/WorkerParserCases.json",
     ),
@@ -18861,12 +20101,20 @@ const SCHEMAS: &[(&str, &str)] = &[
         "https://xynolog.org/protocol/WorkerPromptCases.json",
         "specs/src/worker/WorkerPromptCases.json",
     ),
+    (
+        "https://xynolog.org/protocol/WorkerReaderEngineConfig.json",
+        "specs/src/worker/WorkerReaderEngineConfig.json",
+    ),
 ];
 
 /// The sdk suite's cases: each by name, and its file.
 const SDK_SUITE: &[(&str, &str)] = &[
     ("attach-gate", "conformance/sdk/wire/attach-gate.json"),
     ("chunked-stream", "conformance/sdk/wire/chunked-stream.json"),
+    (
+        "content-add-anchored-text",
+        "conformance/sdk/wire/content-add-anchored-text.json",
+    ),
     (
         "content-add-representation",
         "conformance/sdk/wire/content-add-representation.json",
@@ -19063,6 +20311,10 @@ const SDK_SUITE: &[(&str, &str)] = &[
     (
         "upload-unsized-unanswered",
         "conformance/sdk/wire/upload-unsized-unanswered.json",
+    ),
+    (
+        "anchored-text-read",
+        "conformance/sdk/live/anchored-text-read.json",
     ),
     (
         "body-updated-appends",
@@ -19303,6 +20555,7 @@ const WORKER_SUITE: &[(&str, &str)] = &[
         "stop-while-held",
         "conformance/worker/cases/stop-while-held.json",
     ),
+    ("text-job", "conformance/worker/cases/text-job.json"),
     ("vitals", "conformance/worker/cases/vitals.json"),
 ];
 
@@ -19321,6 +20574,7 @@ pub const TABLES: &[&str] = &[
     "annotations_reconcile_cases",
     "annotations_region_cases",
     "annotations_svg_size_cases",
+    "annotations_text_under_cases",
     "archivist_conversation_file_cases",
     "archivist_default_entity_types",
     "archivist_layout",
@@ -19366,6 +20620,7 @@ pub const TABLES: &[&str] = &[
     "jobs_filter_cases",
     "jobs_retry_cases",
     "jobs_storage",
+    "jobs_turn_cases",
     "json_binary_cases",
     "json_number_cases",
     "kb_identity_cases",
@@ -19411,14 +20666,22 @@ pub const TABLES: &[&str] = &[
     "sign_in_store_names",
     "sign_in_store_owner_only",
     "smelter_applied",
-    "smelter_extraction_cases",
     "smelter_messages",
     "smelter_reconcile_cases",
     "stack_cases",
+    "steward_followed",
+    "steward_id_cases",
+    "steward_look_cases",
+    "steward_pause_cases",
+    "steward_rule_cases",
+    "steward_rules",
+    "steward_words",
+    "text_anchored_text_cases",
     "text_chunk_cases",
     "text_decode_cases",
     "text_encoding_cases",
     "text_offset_cases",
+    "text_unpack_cases",
     "vectors_payload_cases",
     "vectors_store_cases",
     "vectors_token_cases",
@@ -19428,6 +20691,7 @@ pub const TABLES: &[&str] = &[
     "worker_answer_formats",
     "worker_chunk_plan_cases",
     "worker_citation_cases",
+    "worker_extraction_cases",
     "worker_failure_class_cases",
     "worker_generation_choices",
     "worker_messages",
@@ -19449,6 +20713,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "annotations_reconcile_cases" => Some(annotations_reconcile_cases(root).map(drop)),
         "annotations_region_cases" => Some(annotations_region_cases(root).map(drop)),
         "annotations_svg_size_cases" => Some(annotations_svg_size_cases(root).map(drop)),
+        "annotations_text_under_cases" => Some(annotations_text_under_cases(root).map(drop)),
         "archivist_conversation_file_cases" => {
             Some(archivist_conversation_file_cases(root).map(drop))
         }
@@ -19496,6 +20761,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "jobs_filter_cases" => Some(jobs_filter_cases(root).map(drop)),
         "jobs_retry_cases" => Some(jobs_retry_cases(root).map(drop)),
         "jobs_storage" => Some(jobs_storage(root).map(drop)),
+        "jobs_turn_cases" => Some(jobs_turn_cases(root).map(drop)),
         "json_binary_cases" => Some(json_binary_cases(root).map(drop)),
         "json_number_cases" => Some(json_number_cases(root).map(drop)),
         "kb_identity_cases" => Some(kb_identity_cases(root).map(drop)),
@@ -19543,14 +20809,22 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "sign_in_store_names" => Some(sign_in_store_names(root).map(drop)),
         "sign_in_store_owner_only" => Some(sign_in_store_owner_only(root).map(drop)),
         "smelter_applied" => Some(smelter_applied(root).map(drop)),
-        "smelter_extraction_cases" => Some(smelter_extraction_cases(root).map(drop)),
         "smelter_messages" => Some(smelter_messages(root).map(drop)),
         "smelter_reconcile_cases" => Some(smelter_reconcile_cases(root).map(drop)),
         "stack_cases" => Some(stack_cases(root).map(drop)),
+        "steward_followed" => Some(steward_followed(root).map(drop)),
+        "steward_id_cases" => Some(steward_id_cases(root).map(drop)),
+        "steward_look_cases" => Some(steward_look_cases(root).map(drop)),
+        "steward_pause_cases" => Some(steward_pause_cases(root).map(drop)),
+        "steward_rule_cases" => Some(steward_rule_cases(root).map(drop)),
+        "steward_rules" => Some(steward_rules(root).map(drop)),
+        "steward_words" => Some(steward_words(root).map(drop)),
+        "text_anchored_text_cases" => Some(text_anchored_text_cases(root).map(drop)),
         "text_chunk_cases" => Some(text_chunk_cases(root).map(drop)),
         "text_decode_cases" => Some(text_decode_cases(root).map(drop)),
         "text_encoding_cases" => Some(text_encoding_cases(root).map(drop)),
         "text_offset_cases" => Some(text_offset_cases(root).map(drop)),
+        "text_unpack_cases" => Some(text_unpack_cases(root).map(drop)),
         "vectors_payload_cases" => Some(vectors_payload_cases(root).map(drop)),
         "vectors_store_cases" => Some(vectors_store_cases(root).map(drop)),
         "vectors_token_cases" => Some(vectors_token_cases(root).map(drop)),
@@ -19560,6 +20834,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "worker_answer_formats" => Some(worker_answer_formats(root).map(drop)),
         "worker_chunk_plan_cases" => Some(worker_chunk_plan_cases(root).map(drop)),
         "worker_citation_cases" => Some(worker_citation_cases(root).map(drop)),
+        "worker_extraction_cases" => Some(worker_extraction_cases(root).map(drop)),
         "worker_failure_class_cases" => Some(worker_failure_class_cases(root).map(drop)),
         "worker_generation_choices" => Some(worker_generation_choices(root).map(drop)),
         "worker_messages" => Some(worker_messages(root).map(drop)),

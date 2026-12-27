@@ -10,5 +10,6 @@ public sealed record JobCancelledPayload
     [global::Xynolog.Serialization.Wire("jobId")] public required global::Xynolog.Identifiers.JobId JobId { get; init; }
     [global::Xynolog.Serialization.Wire("jobType")] public required global::Xynolog.Types.JobType JobType { get; init; }
     [global::Xynolog.Serialization.Wire("requester")] public required global::Xynolog.Identifiers.UserId Requester { get; init; }
+    [global::Xynolog.Serialization.Wire("rule")] public global::Xynolog.Types.JobRule? Rule { get; init; }
     [global::Xynolog.Serialization.Wire("cancelledBy")] public global::Xynolog.Identifiers.UserId? CancelledBy { get; init; }
 }

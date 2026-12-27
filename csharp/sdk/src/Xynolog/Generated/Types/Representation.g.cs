@@ -24,6 +24,8 @@ public sealed record Representation
     [global::Xynolog.Serialization.Wire("conformsTo")] public global::Xynolog.Types.OneOrMoreUris? ConformsTo { get; init; }
     [global::Xynolog.Serialization.Wire("tags")] public global::System.Collections.Generic.IReadOnlyList<string>? Tags { get; init; }
     [global::Xynolog.Serialization.Wire("rel")] public global::Xynolog.Types.RepresentationRel? Rel { get; init; }
+    [global::Xynolog.Serialization.Wire("contentChecksum")] public string? ContentChecksum { get; init; }
+    [global::Xynolog.Serialization.Wire("generator")] public global::Xynolog.Types.Agent? Generator { get; init; }
     [global::Xynolog.Serialization.Wire("instrument")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? Instrument { get; init; }
     [global::Xynolog.Serialization.WireRest] public global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Text.Json.JsonElement> AdditionalProperties { get; init; } = new global::System.Collections.Generic.Dictionary<string, global::System.Text.Json.JsonElement>();
 }

@@ -258,6 +258,13 @@ module type Yield = sig
     on_progress:(Upload_progress.t -> unit) ->
     Add_representation_response.t Upload.t
 
+  val anchored_text :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Put_anchored_text_request.t ->
+    on_progress:(Upload_progress.t -> unit) ->
+    Add_representation_response.t Upload.t
+
   val message :
     Client_core.t ->
     Identifiers.Conversation_id.t ->
@@ -286,6 +293,16 @@ module type Yield = sig
     Client_core.t ->
     ?stall_deadline_ms:int ->
     Generation_job_params.t ->
+    on_report:(Yield_job_complete_command.t Job_event.t -> unit) ->
+    on_failure:(Delegation.failure -> unit) ->
+    on_close:(unit -> unit) ->
+    unit ->
+    Delegation.release
+
+  val delegate_anchored_text :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Anchored_text_job_params.t ->
     on_report:(Yield_job_complete_command.t Job_event.t -> unit) ->
     on_failure:(Delegation.failure -> unit) ->
     on_close:(unit -> unit) ->

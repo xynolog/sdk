@@ -71,11 +71,14 @@ let distinct names =
 (* Whether [member] of [owner]'s [oneOf] or [anyOf] only holds the object to
    its own members ([shape_only]). *)
 let constrains (owner : Schema.t Schema.layer) (member : Schema.t) =
-  let narrows = function
+  let rec narrows = function
     | Schema.Schema l ->
         List.for_all
-          (fun k -> List.mem k [ "const"; "enum"; "description" ])
+          (fun k -> List.mem k [ "const"; "enum"; "description"; "properties" ])
           (Schema.keywords l)
+        && List.for_all
+             (fun (_, value) -> narrows value)
+             (Option.value l.properties ~default:[])
     | Schema.Boolean_schema _ -> false
   in
   match member with
@@ -407,7 +410,7 @@ let rec closed_within ids ~find = function
    [anyOf] each of whose members only holds an object to its own members:
    each states no more than which members it carries ([required]), which it
    does not ([not]), and the one value or values ([const], [enum]) a member
-   the object states takes. *)
+   the object states takes, or a member of that member's takes. *)
 (* A schema of several types but null and nothing else, as the [anyOf] of a
    schema of each: a value of it is a value of one of them. [minimum] and
    [maximum] hold only a number to their rules, so they go with a number. *)

@@ -18,9 +18,11 @@ public data class JobCancelledPayload(
     @get:JvmExposeBoxed
     public val jobId: JobId,
     public val jobType: JobType,
-    /** The DID of the principal whose `job:create` created the job. */
+    /** The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for. */
     @get:JvmExposeBoxed
     public val requester: UserId,
+    /** The rule that asked for the job. Absent where somebody asked for it. */
+    public val rule: JobRule? = null,
     /** The DID of the principal who asked for the cancellation. Absent when the `job:conclude` names nobody. */
     @get:JvmExposeBoxed
     public val cancelledBy: UserId? = null,
@@ -31,12 +33,15 @@ public data class JobCancelledPayload(
         private val jobType: JobType,
         private val requester: UserId,
     ) {
+        private var rule: JobRule? = null
         private var cancelledBy: UserId? = null
+
+        public fun rule(rule: JobRule?): Builder = apply { this.rule = rule }
 
         @JvmExposeBoxed
         public fun cancelledBy(cancelledBy: UserId?): Builder = apply { this.cancelledBy = cancelledBy }
 
-        public fun build(): JobCancelledPayload = JobCancelledPayload(jobId = jobId, jobType = jobType, requester = requester, cancelledBy = cancelledBy)
+        public fun build(): JobCancelledPayload = JobCancelledPayload(jobId = jobId, jobType = jobType, requester = requester, rule = rule, cancelledBy = cancelledBy)
     }
 
     public companion object {

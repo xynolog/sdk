@@ -6,6 +6,8 @@ package xynolog
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
@@ -131,10 +133,55 @@ func (n *browseNamespace) ResourceGraph(ctx context.Context, resourceID api.Reso
 	return n.content.GetResourceGraph(ctx, resourceID)
 }
 
-// ResourceAnchoredText is a resource's anchored text: the text read out of
-// its content, with where each run of it is on a page.
+// ResourceAnchoredText is a resource's anchored text, of what it shows now:
+// the text of a PDF, or of another file whose text is not its bytes, with where
+// each word is; the decline that says why there is none; or that there is no
+// such text here (no-map) or none yet (not-yet). It never waits for one.
+//
+// The text is one of the resource's files. The resource is described, and the
+// file it names is read and unpacked. Where the file is gone or holds other
+// bytes, as when another was put in its place, that is done once more, from the
+// description on.
 func (n *browseNamespace) ResourceAnchoredText(ctx context.Context, resourceID api.ResourceId) (api.AnchoredTextAnswer, error) {
-	return n.content.GetAnchoredText(ctx, resourceID)
+	answer, isReplaced, err := n.describedText(ctx, resourceID)
+	if isReplaced {
+		answer, _, err = n.describedText(ctx, resourceID)
+	}
+	return answer, err
+}
+
+// describedText is the anchored text that a resource's description names, read
+// as the description says it is. isReplaced is whether it failed because the
+// file is not the one described: gone, or of other bytes.
+func (n *browseNamespace) describedText(ctx context.Context, resourceID api.ResourceId) (answer api.AnchoredTextAnswer, isReplaced bool, err error) {
+	described, err := Request(ctx, n.links.wire, bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resourceID})
+	if err != nil {
+		return answer, false, err
+	}
+	checksum, absent, err := AnchoredTextChecksum(described.Response.Resource)
+	if err != nil {
+		return answer, false, err
+	}
+	if absent != nil {
+		return answer, false, answer.From(*absent)
+	}
+	file, err := n.content.GetBinary(ctx, resourceID, &checksum)
+	if err != nil {
+		var failed *TransportError
+		return answer, errors.As(err, &failed) && failed.Code == api.TransportErrorCodeNotFound, err
+	}
+	if checksumOf(file.Data) != checksum {
+		return answer, true, transportErrorWithoutResponse(fmt.Sprintf("The file read as %s's anchored text is not the one of checksum %s", resourceID, checksum), api.TransportErrorCodeError)
+	}
+	unpacked, err := UnpackAnchoredText(file.Data)
+	if err != nil {
+		return answer, false, err
+	}
+	encoded, err := unpacked.MarshalJSON()
+	if err != nil {
+		return answer, false, err
+	}
+	return answer, false, answer.UnmarshalJSON(encoded)
 }
 
 // ResourceRepresentation is a resource's bytes, with their media type: its

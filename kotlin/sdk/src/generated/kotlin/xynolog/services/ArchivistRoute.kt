@@ -44,12 +44,6 @@ public enum class ArchivistRoute(
     /** A resource's annotations */
     GetResourceAnnotations("GET", "/resources/{id}/annotations"),
 
-    /** A resource's anchored text */
-    GetResourceAnchoredText("GET", "/resources/{id}/anchored-text"),
-
-    /** Store a resource's anchored text */
-    PutResourceAnchoredText("PUT", "/resources/{id}/anchored-text"),
-
     /** A conversation */
     GetConversation("GET", "/conversations/{conversationId}"),
 
@@ -61,15 +55,6 @@ public enum class ArchivistRoute(
 
     /** Store a text a model is given */
     StoreGivenText("POST", "/given-texts"),
-
-    /** The anchored-text store's keys */
-    ListAnchoredTextEntries("GET", "/anchored-text/entries"),
-
-    /** The anchored-text entry stored for a resource's content */
-    GetStoredResourceAnchoredText("GET", "/resources/{id}/anchored-text/stored"),
-
-    /** State the anchored-text store's stamp */
-    PutAnchoredTextStamp("PUT", "/anchored-text/stamp"),
 }
 
 /** How long a caller waits for the Archivist. */

@@ -23,6 +23,7 @@ __all__ = [
     "XYNOLOG_BUS_LOG",
     "SUPERVISE_EVENTS",
     "SUPERVISE_NAME",
+    "PATH",
 ]
 
 # The gateway's signing key ring: comma-separated keys of at least 32 characters, whitespace
@@ -84,3 +85,8 @@ SUPERVISE_EVENTS: Final = "SUPERVISE_EVENTS"
 
 # The name the supervisor records each life under, in SUPERVISE_EVENTS.
 SUPERVISE_NAME: Final = "SUPERVISE_NAME"
+
+# Where a worker whose document has an entry that reads files finds `tesseract`, the first of
+# that name (contract/WORKER-SERVICE.md W5). Without one there it refuses to start. It finds no
+# other program by it, and hands it to none.
+PATH: Final = "PATH"

@@ -171,31 +171,86 @@ let reread fields reads =
 let by_name fields =
   List.sort (fun (left, _) (right, _) -> String.compare left right) fields
 
-(* [fields] as read beside [applied], the shapes that held them: a member none
-   of them names is read past where one of them states [held] of the object,
-   and kept where none does. *)
-let read_past applied fields =
-  if List.exists (fun shape -> shape.held <> None) applied then
-    let names =
-      List.concat_map
-        (fun shape ->
-          List.concat (List.filter_map Fun.id [ shape.held; shape.closed ]))
-        applied
-    in
-    List.filter (fun (key, _) -> List.mem key names) fields
-  else fields
+(* What the shapes that held a value name of it, and of the values in it. Two of
+   them may each hold a member of the same object, as a command's shape and the
+   branch of it that states its params' kind do: what a member keeps is known
+   once every shape has held it. *)
+module Kept = struct
+  type t = {
+    held : bool;
+    names : string list;
+    members : (string * t) list;
+    items : t list;
+  }
 
-let rec validate direction path shape value =
-  let* value, applied = hold direction path [] shape value in
-  match (direction, value) with
-  | Reading, `Assoc fields -> Ok (`Assoc (read_past applied fields))
-  | _ -> Ok value
+  let nothing = { held = false; names = []; members = []; items = [] }
+
+  let by (shape : Schema_shape.t) =
+    match (shape.held, shape.closed) with
+    | None, None -> nothing
+    | held, closed ->
+        {
+          nothing with
+          held = held <> None;
+          names = List.concat (List.filter_map Fun.id [ held; closed ]);
+        }
+
+  let of_members members =
+    match List.filter (fun (_, kept) -> kept != nothing) members with
+    | [] -> nothing
+    | members -> { nothing with members }
+
+  let of_items items =
+    if List.for_all (( == ) nothing) items then nothing
+    else { nothing with items }
+
+  let rec together left right =
+    if left == nothing then right
+    else if right == nothing then left
+    else
+      {
+        held = left.held || right.held;
+        names = left.names @ right.names;
+        members =
+          List.fold_left
+            (fun members (key, kept) ->
+              match List.assoc_opt key members with
+              | None -> (key, kept) :: members
+              | Some other ->
+                  (key, together other kept) :: List.remove_assoc key members)
+            left.members right.members;
+        items =
+          (match (left.items, right.items) with
+          | items, [] | [], items -> items
+          | left, right -> List.map2 together left right);
+      }
+
+  (* [value] without what is read past: a member none of the shapes that held
+     its object names, where one of them states [held] of it. *)
+  let rec read kept (value : Yojson.Raw.t) : Yojson.Raw.t =
+    match value with
+    | `Assoc fields ->
+        `Assoc
+          (List.filter_map
+             (fun (key, value) ->
+               if kept.held && not (List.mem key kept.names) then None
+               else
+                 Some
+                   ( key,
+                     Option.fold ~none:value
+                       ~some:(fun kept -> read kept value)
+                       (List.assoc_opt key kept.members) ))
+             fields)
+    | `List values when kept.items <> [] ->
+        `List (List.map2 read kept.items values)
+    | value -> value
+end
 
 (* [value] held to [shape] beside [around], the shapes that hold the same value
    around it: the one [shape] is a part of, and the one it is a branch of
-   without its other branches. The value is read with the shapes that held it:
-   [shape], the branch of it that did, and its parts. *)
-and hold direction path around shape value =
+   without its other branches. The value is read with what the shapes that held
+   it name: [shape], the branch of it that did, and its parts. *)
+let rec hold direction path around shape value =
   let shape = resolve shape in
   let holders = shape :: around in
   let* () = check path (allows_value shape value) in
@@ -211,21 +266,23 @@ and hold direction path around shape value =
          ~some:(fun codes -> recognizes codes value)
          shape.recognized)
   in
-  let* value = validate_kind direction path holders shape value in
+  let* value, within = validate_kind direction path holders shape value in
   let around_branch = { shape with variants = [] } :: around in
   let* value, branch =
     validate_variants direction path around_branch shape value
   in
   let* value, parts = validate_all direction path holders shape.all_of value in
-  Ok (value, (shape :: branch) @ parts)
+  Ok
+    ( value,
+      List.fold_left Kept.together (Kept.by shape) [ within; branch; parts ] )
 
 and validate_all direction path around parts value =
   match parts with
-  | [] -> Ok (value, [])
+  | [] -> Ok (value, Kept.nothing)
   | part :: rest ->
-      let* value, applied = hold direction path around part value in
+      let* value, kept = hold direction path around part value in
       let* value, others = validate_all direction path around rest value in
-      Ok (value, applied @ others)
+      Ok (value, Kept.together kept others)
 
 and validate_kind direction path holders shape = function
   | `Assoc fields ->
@@ -234,8 +291,8 @@ and validate_kind direction path holders shape = function
           (within Int.compare shape.min_members shape.max_members
              (List.length fields))
       in
-      let* fields = validate_object direction path holders shape fields in
-      Ok (`Assoc fields)
+      let* fields, kept = validate_object direction path holders shape fields in
+      Ok (`Assoc fields, kept)
   | `List values -> (
       let* () =
         check path
@@ -244,12 +301,13 @@ and validate_kind direction path holders shape = function
       in
       match shape.items with
       | Some item ->
-          let* values = read_each (validate direction path item) values in
-          Ok (`List values)
+          let* reads = read_each (hold direction path [] item) values in
+          let values, kept = List.split reads in
+          Ok (`List values, Kept.of_items kept)
       | None ->
           if List.exists (says (fun shape -> shape.items <> None)) holders then
-            Ok (`List values)
-          else Ok (`List (List.map carried values)))
+            Ok (`List values, Kept.nothing)
+          else Ok (`List (List.map carried values), Kept.nothing))
   | `Stringlit literal as value ->
       let content = text literal in
       let length =
@@ -262,7 +320,7 @@ and validate_kind direction path holders shape = function
                ~some:(fun terms -> Pattern.matches terms content)
                shape.pattern)
       in
-      Ok value
+      Ok (value, Kept.nothing)
   | (`Intlit literal | `Floatlit literal) as value ->
       let* () =
         if shape.minimum = None && shape.maximum = None then Ok ()
@@ -272,8 +330,8 @@ and validate_kind direction path holders shape = function
                (fun numeric bound -> compare_number numeric (number bound))
                shape.minimum shape.maximum (number literal))
       in
-      Ok (number_written holders shape value)
-  | (`Bool _ | `Null) as value -> Ok value
+      Ok (number_written holders shape value, Kept.nothing)
+  | (`Bool _ | `Null) as value -> Ok (value, Kept.nothing)
 
 and validate_object direction path holders shape received =
   let member key = List.assoc_opt key shape.members in
@@ -309,9 +367,13 @@ and validate_object direction path holders shape received =
         match List.assoc_opt key fields with
         | None -> Ok []
         | Some value ->
-            let* read = validate direction (child path key) shape value in
-            Ok [ (key, read) ])
+            let* read, kept = hold direction (child path key) [] shape value in
+            Ok [ (key, read, kept) ])
       shape.members
+  in
+  let members = List.concat members in
+  let kept =
+    Kept.of_members (List.map (fun (key, _, kept) -> (key, kept)) members)
   in
   let held key =
     List.exists
@@ -323,7 +385,7 @@ and validate_object direction path holders shape received =
     List.map
       (fun (key, value) ->
         if held key then (key, value) else (key, carried value))
-      (reread fields (List.concat members))
+      (reread fields (List.map (fun (key, read, _) -> (key, read)) members))
   in
   let* () =
     Option.fold ~none:(Ok ())
@@ -340,7 +402,7 @@ and validate_object direction path holders shape received =
           (fun (key, _) ->
             check (child path key)
               (Result.is_ok
-                 (validate direction "" names
+                 (hold direction "" [] names
                     (`Stringlit (Yojson.Safe.to_string (`String key))))))
           (by_name received))
       shape.names
@@ -353,20 +415,24 @@ and validate_object direction path holders shape received =
       shape.not_all
   in
   match shape.values with
-  | None -> Ok fields
+  | None -> Ok (fields, kept)
   | Some shape ->
       let* values =
         read_each
           (fun (key, value) ->
-            let* read = validate direction path shape value in
-            Ok (key, read))
+            let* read, kept = hold direction path [] shape value in
+            Ok (key, read, kept))
           (by_name fields)
       in
-      Ok (reread fields values)
+      Ok
+        ( reread fields (List.map (fun (key, read, _) -> (key, read)) values),
+          Kept.together kept
+            (Kept.of_members
+               (List.map (fun (key, _, kept) -> (key, kept)) values)) )
 
 and validate_variants direction path around shape value =
   match shape.variants with
-  | [] -> Ok (value, [])
+  | [] -> Ok (value, Kept.nothing)
   | variants -> (
       let selected =
         match (shape.discriminator, value) with
@@ -398,17 +464,23 @@ and validate_variants direction path around shape value =
               | Ok _ as read -> read
               | Error _ as fault -> try_rest fault rest)))
 
+let read_as direction shape value =
+  let* value, kept = hold direction "" [] shape value in
+  match direction with
+  | Reading -> Ok (Kept.read kept value)
+  | Writing -> Ok value
+
 let decode shape source =
   match Strict_json.parse source with
   | Error message -> Error (Invalid_json message)
   | Ok value -> (
-      match validate Writing "" shape value with
+      match read_as Writing shape value with
       | Ok value -> Ok value
       | Error fault -> Error (Invalid_payload fault))
 
 (* A value as the table reads it: a member whose code the table does not
    recognize is left out, as a reader leaves it. *)
-let read shape value = validate Reading "" shape value
+let read shape value = read_as Reading shape value
 
 (* A frame's payload, read as [shape]. A member a gateway stamps on it, one
    whose name begins "_", is the payload's where it is among [stamps], those
@@ -430,5 +502,5 @@ let decode_received stamps shape source =
                  members)
         | value -> value
       in
-      validate Reading "" shape payload
+      read shape payload
       |> Result.map_error (fun fault -> Invalid_payload fault)

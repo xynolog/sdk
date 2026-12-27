@@ -159,6 +159,40 @@ the coming release's, and gathers its changes as they land.
 - `bus.Sendable`: a channel somebody may emit, which `Emit` takes.
 - `bus.MarkCommit`, `bus.WeaveApplied` and `bus.BusResumeGap` say what the bus
   registry says of them.
+- `Yield.AnchoredText`, and the content transport's `PutAnchoredText`: the text
+  of a file whose bytes are not its text, such as a PDF, with the place of each
+  word, added as one of its resource's files (protocol#307). An
+  `api.PutAnchoredTextRequest` says which bytes it was read from, as
+  `ContentChecksum`, and, where those have a text already, which one it
+  `Replaces`. An `api.Representation` has a `ContentChecksum`, which says of an
+  anchored text what it was read from.
+- `Yield.DelegateAnchoredText`: asks a worker to read a file for its text, and
+  follows the job (protocol#308). Its result, an `api.AnchoredTextJobDone`, says
+  what became of the text. The follower waits for as long as the job runs.
+- `AnchoredTextChecksum`: which of a resource's files is the text of what it now
+  shows, or why there is none.
+- `UnpackAnchoredText`: the text and the place of each word that such a file
+  holds, or the decline that says why there is none.
+- `annotations.TextUnder`: the text under a rectangle on a page, for the quote of
+  an annotation drawn there. It refuses a text with an item outside it, as
+  `AnnotationOfSpan` does.
+- `xynologtest.InMemoryContent` takes an anchored text, records what it was
+  given as a call's `AnchoredText`, and refuses one as a knowledge base does. Its
+  `Representations` gives what a resource holds, for a test to answer the
+  resource's description with.
+- `bus.JobAsk`, by which a service has the queue hold a job that a rule asks for,
+  and `api.JobRule`, the rule: a job's `Metadata`, its assignment and its end
+  name it where nobody asked for the job (protocol#311). `servicetables` gains
+  what the service that asks goes by: `StewardFollowed`, `StewardRules` and
+  `StewardWords`.
+- `servicetexts` gains a function for each refusal of an anchored text, such as
+  `ArchivistMessagesHttpRepresentationTextReplaced`, and for what a worker says
+  of a file it reads.
+- A `mediatypes.Row` says how an annotation is anchored in the type, its
+  `Anchoring` (protocol#307).
+- The sdk conformance drivers take `put-anchored-text` and `anchoredText`, for
+  Protocol's `sdk/wire/content-add-anchored-text` and
+  `sdk/live/anchored-text-read`.
 
 ### Changed
 
@@ -413,6 +447,31 @@ the coming release's, and gathers its changes as they land.
   `bus.ResourceScopedChannels` name the channels they did, in the order of the
   bus registry's event map. The order of `bus.BridgedChannels` was another in
   each process.
+- **Breaking:** `Browse.ResourceAnchoredText` reads the text from the resource's
+  files, and never waits (protocol#307). It asks for the resource's description,
+  reads the anchored text that says it was read from the display's present
+  bytes, and unpacks it. Where the file is gone or holds other bytes, it begins
+  again, once. An answer is never `unknown`: a resource nobody has is a request
+  that fails.
+- **Breaking:** a `yield` job yields a resource or an anchored text
+  (protocol#308). A `HeldYieldJob`'s `Description` and the `Params` of an
+  `api.YieldJobCreateCommand` are each an `api.YieldJobParams`, which is an
+  `api.GenerationJobParams` or an `api.AnchoredTextJobParams`, and a `yield`
+  job's result may be an `api.AnchoredTextJobDone`. An
+  `api.GenerationJobParams` states `Yields`, which is
+  `api.GenerationJobRequestYieldsResource`, and is refused without it. A
+  `job:start` of a `yield` job says what it yields.
+- **Breaking:** a filter of `yield` jobs has `params`, which say what the jobs it
+  admits yield and, of a text, from which media type (protocol#308).
+- **Breaking:** the `Engine` of an `api.WorkerEngineHealth` may be absent: a
+  worker's engine that reads files for their text has no model. An
+  `api.WorkerEngineConfig` is one of the two (protocol#308).
+- **Breaking:** the text source of a media type whose text has to be read out of
+  its bytes is `mediatypes.TextSourceDerived`, where it was
+  `TextSourcePdfTextLayer` (protocol#307), and the anchored text's own type,
+  `application/vnd.xynolog.anchored-text+json`, is an `api.SupportedMediaType`.
+- **Breaking:** an `api.ExtractionMethod` may be `transcribed`, a text somebody
+  wrote out, and is no longer `text-passthrough` (protocol#307).
 
 ### Removed
 
@@ -432,6 +491,14 @@ the coming release's, and gathers its changes as they land.
   stack document's types, `api.Browser` and `api.BrowserSpec`. A launcher
   released before this still names the role in its status, so a program that
   reads one moves with its launcher.
+- **Breaking:** the separate store of anchored texts (protocol#307): the content
+  transport's `GetAnchoredText`, the gateway's route it read, and the
+  Archivist's five; `api.AnchoredTextEntry` and the other types of an entry, its
+  stamp and its write; the reason `unknown` for a text's absence; the channels
+  `smelt:rebuild-anchors`, `-ok` and `-failed`; `PdfsAtOnce` and
+  `AnchoredTextDir` of the services' settings; the functions of `servicetexts`
+  for what is gone; `xynologtest.InMemoryContent`'s `SeedAnchoredText`; and the
+  span `content.get_anchored_text`.
 
 ### Fixed
 

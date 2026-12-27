@@ -10,7 +10,7 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class DispatcherConfigTiming(
-    /** How often the queue wakes workers again for its pending jobs and sweeps for dead workers. Waking them again is insurance against a lost wake-up, not dispatch. */
+    /** How often the queue wakes workers again for its pending jobs and sweeps for dead workers, and how soon the Steward asks again for what it could not read or ask for. Waking workers again is insurance against a lost wake-up, not dispatch. */
     public val tickMs: Long,
     /** How long a running job may go without progress, a checkpoint or a claim before its worker is presumed dead. */
     public val staleRunningMs: Long,
@@ -18,7 +18,7 @@ public data class DispatcherConfigTiming(
     public val ackWaitMs: Long,
     /** How long the queue keeps a job once it has ended, and a job record that does not decode after its last write. Past it no list and no status gives the job. */
     public val retentionMs: Long,
-    /** How often the jobs and records past `retentionMs` are announced as let go of, and deleted. */
+    /** How often the jobs and records past `retentionMs` are announced as let go of, and deleted, and how often the Steward looks at every resource. */
     public val retentionSweepMs: Long,
     /** The least time between two progress writes for one job. A report that comes sooner waits, in place of any that waits already, and is written when this has passed. */
     public val progressWriteIntervalMs: Long,

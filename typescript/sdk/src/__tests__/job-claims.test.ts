@@ -128,8 +128,9 @@ const annotation = (id: string): Annotation => ({
 /** A highlighting job's params, as the caller sent them. */
 const HIGHLIGHTING = { motivation: 'highlighting' };
 
-/** A yield job's params: what it makes, and from `context`. */
+/** The params of a yield job that yields a resource: what it makes, and from `context`. */
 const generation = (context: unknown): Record<string, unknown> => ({
+  yields: 'resource',
   title: 'A summary',
   storageUri: 'file://summary.md',
   context,
@@ -378,7 +379,15 @@ type Motivation = Extract<
   JobFilter,
   { jobType: 'mark' }
 >['params']['motivation'];
-const YIELD: JobFilter = { jobType: 'yield' };
+const YIELD: JobFilter = {
+  jobType: 'yield',
+  params: { yields: 'resource' },
+};
+/** The params of a yield job that yields the anchored text of a PDF, which are its filter's too. */
+const A_TEXT = {
+  yields: 'anchored-text',
+  mediaType: 'application/pdf',
+} as const;
 const mark = (motivation: Motivation): JobFilter => ({
   jobType: 'mark',
   params: { motivation },
@@ -386,6 +395,7 @@ const mark = (motivation: Motivation): JobFilter => ({
 /** A worker that takes every job: one filter for each. */
 const EVERYTHING: JobFilter[] = [
   YIELD,
+  { jobType: 'yield', params: A_TEXT },
   mark('highlighting'),
   mark('commenting'),
   mark('assessing'),
@@ -407,7 +417,11 @@ const queued = (
     ? {
         ...about,
         jobType: 'yield',
-        params: { title: 'Ouranos', storageUri: 'file://generated/ouranos.md' },
+        params: {
+          yields: 'resource',
+          title: 'Ouranos',
+          storageUri: 'file://generated/ouranos.md',
+        },
       }
     : {
         ...about,
@@ -1042,7 +1056,7 @@ describe('job.claim — the held job', () => {
       components['schemas']['MarkJobParams']
     >();
     expectTypeOf<HeldYieldJob['description']>().toEqualTypeOf<
-      components['schemas']['GenerationJobParams']
+      components['schemas']['YieldJobParams']
     >();
   });
 
@@ -1140,7 +1154,7 @@ describe('job.claim — the held job', () => {
         'job-1',
         'yield',
         1,
-        "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`",
+        "the params of a `yield` job are not `YieldJobParams`'s: it has no `title`",
       ),
       failed(
         'job-2',
@@ -1152,7 +1166,7 @@ describe('job.claim — the held job', () => {
         'job-3',
         'yield',
         1,
-        "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed",
+        "the params of a `yield` job are not `YieldJobParams`'s: its `context.semanticContext` is malformed",
       ),
     ]);
     expect(r.refusals, 'none is a refusal of the claim').toEqual([]);
@@ -1254,7 +1268,8 @@ describe('job.claim — the held job', () => {
       annotationId: 'ann-7',
     };
     expect(h.said().map(({ payload }) => payload)).toEqual([
-      identity,
+      // What it yields is said as it starts, and by no message after.
+      { ...identity, yields: 'resource' },
       {
         ...identity,
         percentage: 5,
@@ -1269,6 +1284,39 @@ describe('job.claim — the held job', () => {
           citations: 2,
           citationsDropped: 1,
         },
+      },
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+  it('a job that yields an anchored text says so as it starts, is anchored to no annotation, and completes with what became of the text', async () => {
+    const { job, subscription } = await holding(
+      h,
+      'j1',
+      { type: 'yield' },
+      A_TEXT,
+    );
+    expect(job.annotationId).toBeUndefined();
+    expect(job.description).toEqual(A_TEXT);
+
+    await job.start();
+    await job.progress({ percentage: 40 });
+    if (job.jobType !== 'yield') throw new Error('the record says yield');
+    await job.complete({ anchoredText: 'added', contentChecksum: 'c0ffee' });
+
+    const identity = {
+      resourceId: 'res-1',
+      jobId: 'j1',
+      jobType: 'yield',
+      attempt: 1,
+    };
+    expect(h.said().map(({ payload }) => payload)).toEqual([
+      { ...identity, yields: 'anchored-text' },
+      { ...identity, percentage: 40, progress: { percentage: 40 } },
+      {
+        ...identity,
+        result: { anchoredText: 'added', contentChecksum: 'c0ffee' },
       },
     ]);
 

@@ -51,7 +51,7 @@ const DRAFT: GenerationDraft = freshGenerationDraft('Untitled', 'en');
 
 const engineWithCeiling = (maxOutputTokens: number): EngineWithLimits => ({
   engine: { provider: 'anthropic', model: 'claude-sonnet-5' },
-  jobs: [{ jobType: 'yield' }],
+  jobs: [{ jobType: 'yield', params: { yields: 'resource' } }],
   limits: { contextTokens: 200_000, maxOutputTokens },
 });
 
@@ -536,7 +536,7 @@ describe('temperature gating — the Creativity slider follows the model', () =>
   // absence of discovery means no claim, and the control stays.
   const rejectingEngine = (): EngineWithLimits => ({
     engine: { provider: 'anthropic', model: 'claude-sonnet-5' },
-    jobs: [{ jobType: 'yield' }],
+    jobs: [{ jobType: 'yield', params: { yields: 'resource' } }],
     limits: {
       contextTokens: 200_000,
       maxOutputTokens: 64_000,

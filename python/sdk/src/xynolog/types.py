@@ -30,13 +30,13 @@ __all__ = [
     "AnchoredText",
     "AnchoredTextAbsent",
     "AnchoredTextAnswer",
-    "AnchoredTextDeclinedEntry",
-    "AnchoredTextEntries",
-    "AnchoredTextEntry",
-    "AnchoredTextExtractedEntry",
-    "AnchoredTextExtractedEntryLinesItem",
-    "AnchoredTextStamp",
-    "AnchoredTextWrite",
+    "AnchoredTextFields",
+    "AnchoredTextFieldsFormat",
+    "AnchoredTextFieldsRel",
+    "AnchoredTextJobDone",
+    "AnchoredTextJobDoneAnchoredText",
+    "AnchoredTextJobParams",
+    "AnchoredTextUpload",
     "Annotation",
     "AnnotationAddedPayload",
     "AnnotationBodies",
@@ -59,14 +59,14 @@ __all__ = [
     "ArchivistEnginesActors",
     "ArchivistEnginesJobs",
     "ArchivistEnginesJobsMark",
+    "ArchivistEnginesJobsYield",
     "ArchivistEventsResponse",
     "ArchivistHealth",
     "ArchivistHealthActorsItem",
     "ArchivistHealthStatus",
     "ArchivistLayout",
-    "ArchivistLayoutAnchoredTextEntry",
-    "ArchivistLayoutAnchoredTextStamp",
     "ArchivistLayoutChosenFiles",
+    "ArchivistLayoutChosenFilesAnchoredText",
     "ArchivistLayoutChosenFilesGivenText",
     "ArchivistLayoutChosenFilesMessage",
     "ArchivistLayoutEventFile",
@@ -341,6 +341,7 @@ __all__ = [
     "CursorsPath",
     "DelegationFailureCode",
     "Delivered",
+    "DerivedTextMediaType",
     "DeviceCode",
     "DirEntry",
     "DirectoryEntry",
@@ -514,6 +515,7 @@ __all__ = [
     "JanusGraphConfig",
     "Job",
     "JobAnnouncement",
+    "JobAskCommand",
     "JobAssignCommand",
     "JobAssignedPayload",
     "JobCancelCommand",
@@ -577,6 +579,7 @@ __all__ = [
     "JobRecord",
     "JobReportProgressCommand",
     "JobResult",
+    "JobRule",
     "JobRunning",
     "JobStartCommand",
     "JobStartedPayload",
@@ -587,6 +590,7 @@ __all__ = [
     "JobStoredResult",
     "JobStoredResultEmpty",
     "JobType",
+    "JobYield",
     "JobsBudgets",
     "JobsBudgetsBudgetsItem",
     "JobsState",
@@ -736,6 +740,10 @@ __all__ = [
     "OperationName",
     "OriginLearned",
     "OutputStream",
+    "PageAnchoredText",
+    "PageAnchoredTextDeclined",
+    "PageAnchoredTextExtracted",
+    "PageAnchoredTextExtractedLinesItem",
     "PdfClass",
     "PdfCoordinate",
     "PdfTextItem",
@@ -760,6 +768,7 @@ __all__ = [
     "ProtectedResourceMetadata",
     "ProtectedResourceMetadataBearerMethodsSupportedItem",
     "Provider",
+    "PutAnchoredTextRequest",
     "PutBinaryRequest",
     "PutGivenTextRequest",
     "PutMessageRequest",
@@ -924,7 +933,6 @@ __all__ = [
     "SignInStoreOwnerOnlyDirectoryAccessList",
     "SignInStoreOwnerOnlyDirectoryMode",
     "SignedIn",
-    "SmeltRebuildAnchorsCommand",
     "SmeltSettled",
     "SmeltSettledOutcome",
     "SmeltSettledReason",
@@ -941,7 +949,6 @@ __all__ = [
     "SmelterHealthStatus",
     "SmelterMessages",
     "SmelterMessagesLoggedItem",
-    "SmelterMessagesRefusalsItem",
     "SmelterReconcileSummary",
     "SpecificResource",
     "StackApiVersion",
@@ -967,6 +974,25 @@ __all__ = [
     "StatusResponseFeatures",
     "StatusSnapshotParams",
     "StatusSnapshotResult",
+    "StewardFollowed",
+    "StewardRules",
+    "StewardRulesRulesItem",
+    "StewardRulesRulesItemFor",
+    "StewardRulesRulesItemForWord",
+    "StewardRulesRulesItemHolds",
+    "StewardRulesRulesItemHoldsWord",
+    "StewardRulesRulesItemMake",
+    "StewardRulesRulesItemRetry",
+    "StewardRulesRulesItemWhereItem",
+    "StewardRulesRulesItemWhereItemWord",
+    "StewardWords",
+    "StewardWordsPeopleItem",
+    "StewardWordsPeopleItemOfItem",
+    "StewardWordsPeopleItemWord",
+    "StewardWordsPredicatesItem",
+    "StewardWordsPredicatesItemMadeBy",
+    "StewardWordsPredicatesItemOfItem",
+    "StewardWordsPredicatesItemWord",
     "StorageUriEntry",
     "StoredEventResponse",
     "StoredSession",
@@ -1050,10 +1076,12 @@ __all__ = [
     "WorkerMessagesSaidItem",
     "WorkerMessagesStopDetailsItem",
     "WorkerMessagesWaitsItem",
+    "WorkerModelEngineConfig",
     "WorkerPool",
     "WorkerPoolKind",
     "WorkerPoolSpec",
     "WorkerPoolSpecWorker",
+    "WorkerReaderEngineConfig",
     "WorkerVitals",
     "WorkloadStatus",
     "WorkloadStatusLedger",
@@ -1072,7 +1100,10 @@ __all__ = [
     "YieldJobCreateCommand",
     "YieldJobDone",
     "YieldJobFilter",
+    "YieldJobFilterParams",
+    "YieldJobParams",
     "YieldJobQueuedEvent",
+    "YieldJobRequest",
     "YieldJobResult",
     "YieldUpdateCommand",
     "YieldUpdateOk",
@@ -1134,6 +1165,48 @@ type RepresentationRel = Annotated[
 ]
 
 
+class AgentPerson(WireModel, frozen=True, extra="forbid"):
+    """
+    A human participant, the Person branch of Agent: who they are, and nothing else.
+    """
+
+    type: Annotated[Literal["Person"], Field(alias="@type")]
+    id: Annotated[str, Field(alias="@id", description="DID-shaped identifier (e.g. did:web:host:users:email%40host)")]
+    name: Annotated[
+        str | None,
+        Field(
+            description="Display name. ABSENT until resolved: a Person is identified by `@id` and nothing else, and what they are called is recorded once per change, in a log of their own, and filled in when a record is read. An artifact therefore never freezes a name, which is what lets a correction reach every artifact its subject ever wrote. Absent also means genuinely unknown — a DID this knowledge base has no profile for."
+        ),
+    ] = None
+
+
+class AgentSoftware(WireModel, frozen=True, extra="forbid"):
+    """
+    A software peer, the Software branch of Agent: an agent, which is an account as a person is. It is who it is, and nothing else: the model it ran, and how that was set, are its act's `instrument`. Its `name` is no part of what the knowledge base writes: what its issuer calls it is its profile, and readers fill it in, as they do a person's.
+    """
+
+    type: Annotated[Literal["Software"], Field(alias="@type")]
+    id: Annotated[
+        str,
+        Field(alias="@id", description="The agent's DID: did:web:<domain>:agents:<subject>, its account at the knowledge base's issuer"),
+    ]
+    name: Annotated[
+        str | None,
+        Field(
+            description="What the agent is called. ABSENT until resolved: filled in from its profile when a record is read, as a Person's name is. Absent also where its issuer has given it no name. Not parsed."
+        ),
+    ] = None
+
+
+type Agent = Annotated[
+    AgentPerson | AgentSoftware,
+    Field(
+        description="Who did something, or asked for it: a Web Annotation / W3C PROV Agent, identified by its DID and nothing else. Discriminated by @type: Person or Software (named member schemas: AgentPerson, AgentSoftware). The two are peers, and are described alike. What an agent used is no part of who it is: an act says that in its `instrument`.",
+        discriminator="type",
+    ),
+]
+
+
 class Instrument(WireModel, frozen=True, extra="forbid"):
     """
     One thing an act was done with: a model, a text extractor, an application, a pen. It is what the one who acted says, recorded as theirs and not checked. Who acted is never said here: that is the event's `userId`, which the gateway verified.
@@ -1191,6 +1264,19 @@ class Representation(WireModel, frozen=True, extra="allow"):
     ] = None
     tags: list[str] | None = None
     rel: RepresentationRel | None = None
+    content_checksum: Annotated[
+        str | None,
+        Field(
+            alias="contentChecksum",
+            description="The checksum of the content an anchored text was read from, as its upload states. A resource shows the text of its display's present bytes alone. An event that adds one may be of a text read from content the resource had before: where this is not the display's `checksum`, the text is not what the display says. No other rendition has it.",
+        ),
+    ] = None
+    generator: Annotated[
+        Agent | None,
+        Field(
+            description="Who added this rendition to the resource: the verified sender of the upload, a person or software alike. Never accepted from an uploader. The display has none: the resource's `generator` made it. A rendition read from the graph, as a search's may be, does not carry it."
+        ),
+    ] = None
     instrument: Annotated[
         list[Instrument] | None,
         Field(
@@ -1210,49 +1296,7 @@ class AddRepresentationResponse(WireModel, frozen=True):
 type AddedRepresentationRole = Annotated[
     Literal["source", "thumbnail", "preview", "optimized", "other"],
     Field(
-        description="What a file added to a resource is for, as Representation's `rel` says it. Never `display`: a resource has one, the file it was created with. Never `anchored-text`: no upload adds one."
-    ),
-]
-
-
-class AgentPerson(WireModel, frozen=True, extra="forbid"):
-    """
-    A human participant, the Person branch of Agent: who they are, and nothing else.
-    """
-
-    type: Annotated[Literal["Person"], Field(alias="@type")]
-    id: Annotated[str, Field(alias="@id", description="DID-shaped identifier (e.g. did:web:host:users:email%40host)")]
-    name: Annotated[
-        str | None,
-        Field(
-            description="Display name. ABSENT until resolved: a Person is identified by `@id` and nothing else, and what they are called is recorded once per change, in a log of their own, and filled in when a record is read. An artifact therefore never freezes a name, which is what lets a correction reach every artifact its subject ever wrote. Absent also means genuinely unknown — a DID this knowledge base has no profile for."
-        ),
-    ] = None
-
-
-class AgentSoftware(WireModel, frozen=True, extra="forbid"):
-    """
-    A software peer, the Software branch of Agent: an agent, which is an account as a person is. It is who it is, and nothing else: the model it ran, and how that was set, are its act's `instrument`. Its `name` is no part of what the knowledge base writes: what its issuer calls it is its profile, and readers fill it in, as they do a person's.
-    """
-
-    type: Annotated[Literal["Software"], Field(alias="@type")]
-    id: Annotated[
-        str,
-        Field(alias="@id", description="The agent's DID: did:web:<domain>:agents:<subject>, its account at the knowledge base's issuer"),
-    ]
-    name: Annotated[
-        str | None,
-        Field(
-            description="What the agent is called. ABSENT until resolved: filled in from its profile when a record is read, as a Person's name is. Absent also where its issuer has given it no name. Not parsed."
-        ),
-    ] = None
-
-
-type Agent = Annotated[
-    AgentPerson | AgentSoftware,
-    Field(
-        description="Who did something, or asked for it: a Web Annotation / W3C PROV Agent, identified by its DID and nothing else. Discriminated by @type: Person or Software (named member schemas: AgentPerson, AgentSoftware). The two are peers, and are described alike. What an agent used is no part of who it is: an act says that in its `instrument`.",
-        discriminator="type",
+        description="What a file added to a resource is for, as Representation's `rel` says it. Never `display`: a resource has one, the file it was created with. Never `anchored-text`: AnchoredTextFields is what an upload states of one."
     ),
 ]
 
@@ -1306,28 +1350,28 @@ class AnchoredTextAbsent(WireModel, frozen=True):
     """
     There is no coordinate map to serve, and WHY — the distinction a bare null could not carry.
 
-    One member covers all three absences because none carries a payload; `kind` alone is the fact. Retryability is legible from the name, deliberately: a caller must not need a lookup table to decide whether to come back.
+    One member covers both absences because neither carries a payload; `kind` alone is the fact. Retryability is legible from the name, deliberately: a caller must not need a lookup table to decide whether to come back.
     """
 
     kind: Annotated[
-        Literal["not-yet", "no-map", "unknown"],
+        Literal["not-yet", "no-map"],
         Field(
-            description="Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.\n\n`not-yet` — the resource's media type has text that is derived by reading its content, and the store holds no entry for this content: the Smelter has not read it yet, or the entry was lost (a loss the Smelter's reconcile pass re-derives). RETRY.\n\n`no-map` — the resource's media type has no derived text, so no entry exists and none will until the type is given a reader. Decided by the media type alone, and answered at once. TERMINAL.\n\n`unknown` — no content identity to look up: the resource is not in the view store, or its display carries no checksum. TERMINAL."
+            description="Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.\n\n`not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.\n\n`no-map` — the resource's media type has no derived text, or the resource has no display. TERMINAL, while its display is of that type."
         ),
     ]
 
 
 type ExtractionMethod = Annotated[
-    Literal["text-passthrough", "pdf-text-layer", "table", "form", "ocr"],
+    Literal["pdf-text-layer", "table", "form", "ocr", "transcribed"],
     Field(
-        description="How a text was extracted: a plain text taken as it is, a PDF's text layer read, a grid written as rows, a filled form's values read, or pixels read by OCR."
+        description="How a text was read: a PDF's text layer (`pdf-text-layer`), a grid written as rows (`table`), a filled form's values (`form`), pixels by OCR (`ocr`), or by somebody who wrote it out or corrected it, a person or a model (`transcribed`)."
     ),
 ]
 
 type PdfClass = Annotated[
     Literal["A", "B", "C", "D", "E", "F", "G"],
     Field(
-        description="The class a PDF is sorted into, which decides how its text is read. definitions/tables/smelter/extraction_cases.ml states what each class is."
+        description="The class a PDF is sorted into, which decides how its text is read. definitions/tables/worker/extraction_cases.ml states what each class is."
     ),
 ]
 
@@ -1344,7 +1388,7 @@ class OcrConfidence(WireModel, frozen=True):
 
 class ExtractedText(AnchoredText, frozen=True):
     """
-    A successful extraction: the anchored text plus its provenance. The 'extracted' member of ExtractionOutcome, the record the anchored-text store holds.
+    A successful extraction: the anchored text plus its provenance. The 'extracted' member of ExtractionOutcome.
     """
 
     kind: Annotated[
@@ -1390,111 +1434,123 @@ class ExtractionDeclined(WireModel, frozen=True):
 type AnchoredTextAnswer = Annotated[
     ExtractedText | ExtractionDeclined | AnchoredTextAbsent,
     Field(
-        description="What a reader gets when it asks for a resource's coordinate map: the map, a stored decline, or a named absence.\n\nDistinct from `ExtractionOutcome` on purpose. That type is what the STORE holds and what an extractor RETURNS — neither of which can ever be 'not yet'. This is the read answer, which can, so widening ExtractionOutcome itself would have put an impossible state into the store's own type.\n\nFlat, one discriminant: every member carries `kind`, rather than nesting an outcome inside a status envelope and giving the wire two `kind` fields at different depths.",
+        description="What a reader gets when it asks for a resource's coordinate map: the map, a decline, or a named absence.\n\nDistinct from `ExtractionOutcome` on purpose. That type is what an extractor RETURNS, which can never be 'not yet'. This is the read answer, which can, so widening ExtractionOutcome itself would have put an impossible state into an extraction's own type.\n\nFlat, one discriminant: every member carries `kind`, rather than nesting an outcome inside a status envelope and giving the wire two `kind` fields at different depths.",
         discriminator="kind",
     ),
 ]
 
-
-class AnchoredTextDeclinedEntry(WireModel, frozen=True, extra="forbid"):
-    """
-    The bytes were declined: no text is extracted from them.
-    """
-
-    v: Annotated[Literal[3], Field(description="The entry format.")]
-    stamp: Annotated[
-        str,
-        Field(
-            description="The stamp the entry was derived under: the PDF reader's and the OCR engine's. A reader takes the entry only when it equals the stamp the Smelter last stated."
-        ),
-    ]
-    declined: Annotated[ExtractionDeclinedReason, Field(description="Why extraction yielded nothing, by class.")]
-
-
-class AnchoredTextEntries(WireModel, frozen=True, extra="forbid"):
-    """
-    The keys of the entries the anchored-text store holds under the stamp last stated: one checksum for each set of bytes whose text is stored, in no order.
-    """
-
-    checksums: list[str]
-
-
-class AnchoredTextExtractedEntryLinesItem(WireModel, frozen=True, extra="forbid"):
-    """
-    One line of text: the words that share a page, a baseline and a height.
-    """
-
-    p: Annotated[int, Field(description="The page, counted from 1.")]
-    y: Annotated[float, Field(description="The line's vertical position in PDF points, from the bottom of the page.")]
-    h: Annotated[float, Field(description="The line's height in PDF points.")]
-    words: Annotated[
-        list[list[float]],
-        Field(
-            description="Each word as `[x, width, start, end]`: its horizontal position and width in PDF points, and the offsets of its text in `text`, which are whole numbers of Unicode code points from the start of `text`."
-        ),
-    ]
-
-
-class AnchoredTextExtractedEntry(WireModel, frozen=True, extra="forbid"):
-    """
-    The text extracted from the bytes, where each word is on the page, and how it was extracted.
-    """
-
-    v: Annotated[Literal[3], Field(description="The entry format.")]
-    stamp: Annotated[
-        str,
-        Field(
-            description="The stamp the entry was derived under: the PDF reader's and the OCR engine's. A reader takes the entry only when it equals the stamp the Smelter last stated."
-        ),
-    ]
-    text: Annotated[str, Field(description="The extracted text.")]
-    lines: Annotated[
-        list[AnchoredTextExtractedEntryLinesItem], Field(description="Where each word of `text` is, line by line, in reading order.")
-    ]
-    method: Annotated[ExtractionMethod, Field(description="How the text was extracted.")]
-    pdf_class: Annotated[PdfClass | None, Field(alias="pdfClass", description="PDF classification, when the source was a PDF.")] = None
-    ocr_confidence: Annotated[
-        OcrConfidence | None,
-        Field(alias="ocrConfidence", description="How well the engine read the pixels, when any of this text came from OCR."),
-    ] = None
-    unread_pages: Annotated[
-        list[int] | None,
-        Field(
-            alias="unreadPages",
-            description="1-indexed pages this extraction could not read — present only for partially covered documents (class C).",
-        ),
-    ] = None
-
-
-type AnchoredTextEntry = Annotated[
-    AnchoredTextExtractedEntry | AnchoredTextDeclinedEntry,
+type AnchoredTextFieldsFormat = Annotated[
+    Literal["application/vnd.xynolog.anchored-text+json"],
     Field(
-        description="One entry of the anchored-text store: the file `<ab>/<cd>/<key>.json` under the store's directory, where the key is the SHA-256 of the bytes the text was extracted from, in hex. The Smelter derives it and stores it over the Archivist's HTTP surface (`AnchoredTextWrite`); the Archivist writes it, as compact JSON with `v` and `stamp` first, to a sibling temporary file renamed onto the path. The stamp the Smelter states (`AnchoredTextStamp`) is kept, followed by a newline, in the file `STAMP` at the store's root."
+        description="The media type of an anchored text, which no upload gives a file of another `rel`. The bytes are a PageAnchoredText."
     ),
 ]
 
+type AnchoredTextFieldsRel = Literal["anchored-text"]
 
-class AnchoredTextStamp(WireModel, frozen=True, extra="forbid"):
+
+class AnchoredTextFields(WireModel, frozen=True):
     """
-    The stamp an anchored-text store's entries are taken under: which PDF reader and which OCR engine derived them. Its writer states it before it writes or lists an entry; an entry stored under another stamp is answered to no reader.
-    """
-
-    stamp: Annotated[str, Field(description="The stamp: no white space, since it is held in a file of one line.")]
-
-
-class AnchoredTextWrite(WireModel, frozen=True, extra="forbid"):
-    """
-    A write of an anchored-text entry for the bytes of one resource: what the Smelter derived from them, and their checksum. The Archivist files the entry under the checksum, so every resource whose bytes those are has it, and refuses the write when the resource's display has other bytes.
+    What an upload states of an anchored text it adds to a resource. It names no place: the Archivist chooses it. The text belongs to the content it was read from, which has at most one, so the one added takes the place of that content's. The resource shows the one of its display's present bytes.
     """
 
+    format: AnchoredTextFieldsFormat
+    rel: AnchoredTextFieldsRel
     content_checksum: Annotated[
         str,
         Field(
             alias="contentChecksum",
-            description="The SHA-256 of the bytes the text was derived from, as 64 lower-case hexadecimal digits: the key the entry is filed under.",
+            description="The checksum of the bytes this text was read from: the display's, or those of a content it had before, as when it was given new content while the text was read. The upload is refused where the display never had them.",
         ),
     ]
-    entry: AnchoredTextEntry
+    replaces: Annotated[
+        str | None,
+        Field(
+            description="The checksum of the anchored text this one takes the place of, which is the one read from the same bytes. Absent where there is none. The upload is refused where those bytes have another by now."
+        ),
+    ] = None
+    job_id: Annotated[
+        JobId | None,
+        Field(
+            alias="jobId",
+            description="The job this text is added for: one that yields it, or the one that made the resource. The knowledge base records it, holds the upload to that job, and refuses a worker-role upload that cites none. Absent for a person's own.",
+        ),
+    ] = None
+    language: Annotated[str | None, Field(description="IETF BCP 47 language tag (e.g., en, es-ES).")] = None
+    instrument: Annotated[
+        str | None,
+        Field(
+            description="What this file was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that adds the file, as the uploader's own word, and the representation shows it. The display, and each other file, says its own."
+        ),
+    ] = None
+
+
+type AnchoredTextJobDoneAnchoredText = Annotated[
+    Literal["added", "other-media-type", "already-there", "content-unrecorded"],
+    Field(
+        description="What became of the text. `added`: the content has it. The rest say why nothing was added. `other-media-type`: the resource has no display, or one that is not of the job's `mediaType`. `already-there`: the content has an anchored text, and the job does not name it as the one to replace. `content-unrecorded`: the display's file holds bytes the record does not say it has, as when new content was saved there and is not recorded yet."
+    ),
+]
+
+
+class AnchoredTextJobDone(WireModel, frozen=True, extra="forbid"):
+    """
+    What a `yield` job that yields an anchored text reports, where it read a text or added nothing. Where the resource has no text to read, that is added as a decline, and the job reports JobDeclined.
+    """
+
+    anchored_text: Annotated[AnchoredTextJobDoneAnchoredText, Field(alias="anchoredText")]
+    content_checksum: Annotated[
+        str | None,
+        Field(
+            alias="contentChecksum",
+            description="The content this is about, on a job that was to add a resource's anchored text: the checksum of the bytes the job read, or, where it read none, of the display's by the record. Absent where the record has none to name, since the resource has no display or its file holds bytes the record does not say it has; and on any other job.",
+        ),
+    ] = None
+
+
+type DerivedTextMediaType = Annotated[
+    Literal["application/pdf"],
+    Field(
+        description="A media type whose text is derived: not its bytes decoded, but read from them and added to the resource as an anchored text. Each type whose `textSource` in definitions/tables/media_types/registry.ml is `derived`, and no other."
+    ),
+]
+
+
+class AnchoredTextJobParams(WireModel, frozen=True, extra="forbid"):
+    """
+    The parameters of a `yield` job that yields a resource's anchored text. The resource is the `job:create`'s own `resourceId`. Whoever holds the job reads the bytes the resource's display has when it begins, and adds the text to the resource as theirs, or a decline that says why they have none.
+    """
+
+    yields: Literal["anchored-text"]
+    media_type: Annotated[
+        DerivedTextMediaType,
+        Field(
+            alias="mediaType",
+            description="The media type of the resource's display, without its parameters and in lower case: of the file the text is read from, which a worker says it reads. Where the display is of another type, nothing is added.",
+        ),
+    ]
+    replaces: Annotated[
+        str | None,
+        Field(
+            description="The checksum of the anchored text this one is to take the place of. Where the bytes the display has by then have a text that is not named here, nothing is added. Where they have none, this says nothing."
+        ),
+    ] = None
+
+
+type Binary = Annotated[
+    Annotated[bytes, StandardBase64()],
+    Field(
+        description="Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as definitions/tables/json/binary_cases.ml states it."
+    ),
+]
+
+
+class AnchoredTextUpload(AnchoredTextFields, frozen=True):
+    """
+    The multipart upload that adds an anchored text to a resource: the file, and its AnchoredTextFields. It is sent and forwarded as a RepresentationUpload is, and by the same routes.
+    """
+
+    file: Annotated[Binary, Field(description="The bytes, as the part carries them.")]
 
 
 type AnnotationContext = Annotated[Literal["http://www.w3.org/ns/anno.jsonld"], Field(description="W3C Web Annotation JSON-LD context")]
@@ -1666,7 +1722,7 @@ class Annotation(WireModel, frozen=True):
     creator: Annotated[
         Agent | None,
         Field(
-            description="Web Annotation creator — who requested the annotation. DERIVED by the knowledge base at write time, never accepted from an emitter (a payload carrying it is refused): the verified emitter of the write, or, when the write cites a job, the verified emitter of the job:create that produced it. A Person for human-requested work; a Software peer for autonomous-agent work."
+            description="Web Annotation creator — whom the annotation was made for. DERIVED by the knowledge base at write time, never accepted from an emitter (a payload carrying it is refused): the verified emitter of the write, or, when the write cites a job, whoever that job was for. A Person for human-requested work; a Software peer for autonomous-agent work."
         ),
     ] = None
     created: Annotated[
@@ -1819,13 +1875,21 @@ class ArchivistEnginesJobsMark(WireModel, frozen=True, extra="forbid"):
     tagging: Engine | None = None
 
 
+class ArchivistEnginesJobsYield(WireModel, frozen=True, extra="forbid"):
+    """
+    The engine for `yield` jobs of each thing a model yields.
+    """
+
+    resource: Engine | None = None
+
+
 class ArchivistEnginesJobs(WireModel, frozen=True, extra="forbid"):
     """
-    The engine each job is done with when software does it, keyed as a job description is: by `jobType`, and for `mark` by motivation.
+    The engine each job is done with when software does it, keyed as a job description is: by `jobType`, for `mark` by motivation, and for `yield` by what is yielded.
     """
 
     mark: ArchivistEnginesJobsMark | None = None
-    yield_: Annotated[Engine | None, Field(alias="yield")] = None
+    yield_: Annotated[ArchivistEnginesJobsYield | None, Field(alias="yield")] = None
 
 
 class ArchivistEnginesActors(WireModel, frozen=True, extra="forbid"):
@@ -1901,13 +1965,6 @@ class ArchivistConfig(WireModel, frozen=True, extra="forbid"):
         Field(
             alias="stateHome",
             description="The state volume, this knowledge base's alone: the Archivist keeps the knowledge base's views and projections in it, at its top.",
-        ),
-    ]
-    anchored_text_dir: Annotated[
-        str,
-        Field(
-            alias="anchoredTextDir",
-            description="The anchored-text store, which only the Archivist mounts: the Smelter stores each entry in it over HTTP, and the Archivist serves it.",
         ),
     ]
     engines: ArchivistEngines
@@ -1998,10 +2055,8 @@ class ArchivistHealth(WireModel, frozen=True):
 
 
 type ArchivistLayoutStreamsResourceTree = Annotated[
-    Literal["root", "stateHome", "anchoredTextDir"],
-    Field(
-        description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
-    ),
+    Literal["root", "stateHome"],
+    Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
 ]
 
 
@@ -2025,9 +2080,7 @@ class ArchivistLayoutStreamsVocabulary(WireModel, frozen=True, extra="forbid"):
     name: Annotated[str, Field(description="The stream's name, as a resource's is.")]
     tree: Annotated[
         ArchivistLayoutStreamsResourceTree,
-        Field(
-            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
-        ),
+        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
     ]
     path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
 
@@ -2040,9 +2093,7 @@ class ArchivistLayoutStreamsPrincipal(WireModel, frozen=True, extra="forbid"):
     name: Annotated[str, Field(description="The stream's name, as a resource's is.")]
     tree: Annotated[
         ArchivistLayoutStreamsResourceTree,
-        Field(
-            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
-        ),
+        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
     ]
     path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
 
@@ -2055,9 +2106,7 @@ class ArchivistLayoutStreamsConversation(WireModel, frozen=True, extra="forbid")
     name: Annotated[str, Field(description="The stream's name, as a resource's is.")]
     tree: Annotated[
         ArchivistLayoutStreamsResourceTree,
-        Field(
-            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
-        ),
+        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
     ]
     path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
 
@@ -2080,9 +2129,7 @@ class ArchivistLayoutChosenFilesMessage(WireModel, frozen=True, extra="forbid"):
 
     tree: Annotated[
         ArchivistLayoutStreamsResourceTree,
-        Field(
-            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
-        ),
+        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
     ]
     path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
 
@@ -2094,9 +2141,19 @@ class ArchivistLayoutChosenFilesGivenText(WireModel, frozen=True, extra="forbid"
 
     tree: Annotated[
         ArchivistLayoutStreamsResourceTree,
-        Field(
-            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
-        ),
+        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
+    ]
+    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
+
+
+class ArchivistLayoutChosenFilesAnchoredText(WireModel, frozen=True, extra="forbid"):
+    """
+    The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum.
+    """
+
+    tree: Annotated[
+        ArchivistLayoutStreamsResourceTree,
+        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
     ]
     path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
 
@@ -2108,6 +2165,7 @@ class ArchivistLayoutChosenFiles(WireModel, frozen=True, extra="forbid"):
 
     message: ArchivistLayoutChosenFilesMessage
     given_text: Annotated[ArchivistLayoutChosenFilesGivenText, Field(alias="givenText")]
+    anchored_text: Annotated[ArchivistLayoutChosenFilesAnchoredText, Field(alias="anchoredText")]
 
 
 class ArchivistLayoutEventFile(WireModel, frozen=True, extra="forbid"):
@@ -2128,9 +2186,7 @@ class ArchivistLayoutView(WireModel, frozen=True, extra="forbid"):
 
     tree: Annotated[
         ArchivistLayoutStreamsResourceTree,
-        Field(
-            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
-        ),
+        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
     ]
     path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
     schema_: Annotated[JsonValue, Field(alias="schema", description="The schema a view is.")]
@@ -2148,9 +2204,7 @@ class ArchivistLayoutProjections(WireModel, frozen=True, extra="forbid"):
 
     tree: Annotated[
         ArchivistLayoutStreamsResourceTree,
-        Field(
-            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
-        ),
+        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
     ]
     path: Annotated[str, Field(description="The directory that holds them, in its tree, `/`-separated.")]
     files: Annotated[list[ArchivistLayoutProjectionsFilesItem], Field(description="Each projection's file.")]
@@ -2163,41 +2217,10 @@ class ArchivistLayoutStorageUriIndex(WireModel, frozen=True, extra="forbid"):
 
     tree: Annotated[
         ArchivistLayoutStreamsResourceTree,
-        Field(
-            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
-        ),
+        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
     ]
     path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
     schema_: Annotated[JsonValue, Field(alias="schema", description="The schema an entry is.")]
-
-
-class ArchivistLayoutAnchoredTextEntry(WireModel, frozen=True, extra="forbid"):
-    """
-    An entry of the anchored-text store, keyed by the checksum of the content it was extracted from.
-    """
-
-    tree: Annotated[
-        ArchivistLayoutStreamsResourceTree,
-        Field(
-            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
-        ),
-    ]
-    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
-    schema_: Annotated[JsonValue, Field(alias="schema", description="The schema an entry is.")]
-
-
-class ArchivistLayoutAnchoredTextStamp(WireModel, frozen=True, extra="forbid"):
-    """
-    The file holding the stamp the anchored-text store's entries are taken under: the stamp, followed by a newline.
-    """
-
-    tree: Annotated[
-        ArchivistLayoutStreamsResourceTree,
-        Field(
-            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
-        ),
-    ]
-    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
 
 
 class ArchivistLayout(WireModel, frozen=True, extra="forbid"):
@@ -2213,8 +2236,6 @@ class ArchivistLayout(WireModel, frozen=True, extra="forbid"):
     view: ArchivistLayoutView
     projections: ArchivistLayoutProjections
     storage_uri_index: Annotated[ArchivistLayoutStorageUriIndex, Field(alias="storageUriIndex")]
-    anchored_text_entry: Annotated[ArchivistLayoutAnchoredTextEntry, Field(alias="anchoredTextEntry")]
-    anchored_text_stamp: Annotated[ArchivistLayoutAnchoredTextStamp, Field(alias="anchoredTextStamp")]
 
 
 class ArchivistMessagesBootItem(WireModel, frozen=True, extra="forbid"):
@@ -2548,13 +2569,6 @@ class BeginAuthorizationOptions(WireModel, frozen=True, extra="forbid"):
         Field(alias="expectedName", description="The knowledge base's name the person believed they chose: verified after, never assumed."),
     ] = None
 
-
-type Binary = Annotated[
-    Annotated[bytes, StandardBase64()],
-    Field(
-        description="Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as definitions/tables/json/binary_cases.ml states it."
-    ),
-]
 
 type BindBodyOperationOp = Annotated[Literal["add", "remove", "replace"], Field(description="The type of body operation")]
 
@@ -2957,12 +2971,31 @@ class MarkJobFilter(WireModel, frozen=True, extra="forbid"):
     params: MarkJobFilterParams
 
 
+type JobYield = Annotated[
+    Literal["resource", "anchored-text"],
+    Field(
+        description="What a `yield` job yields. `resource`: a new resource, made from a gathered context. `anchored-text`: the text of a resource that is there, with the place of each word, which is added to it."
+    ),
+]
+
+
+class YieldJobFilterParams(WireModel, frozen=True, extra="forbid"):
+    yields: JobYield
+    media_type: Annotated[
+        DerivedTextMediaType | None,
+        Field(
+            alias="mediaType", description="The type of file whose text is yielded. Stated where that is what is yielded, and nowhere else."
+        ),
+    ] = None
+
+
 class YieldJobFilter(WireModel, frozen=True, extra="forbid"):
     """
-    `yield` jobs.
+    `yield` jobs that yield one thing: a resource, or the anchored text of a file of one media type.
     """
 
     job_type: Annotated[Literal["yield"], Field(alias="jobType")]
+    params: YieldJobFilterParams
 
 
 type JobFilter = Annotated[
@@ -3611,7 +3644,14 @@ class Cancelled(WireModel, frozen=True, extra="forbid"):
 type JobType = Annotated[
     Literal["mark", "yield"],
     Field(
-        description="What a job does, as the verb that asks for it: `mark` annotates a resource, `yield` makes one. A job description is its `jobType` and the parameters that verb takes; a `mark` job's parameters state its motivation."
+        description="What a job does, as the verb that asks for it: `mark` annotates a resource, `yield` makes one, or makes the anchored text of one. A job description is its `jobType` and the parameters that verb takes; a `mark` job's parameters state its motivation, and a `yield` job's what it yields."
+    ),
+]
+
+type JobRule = Annotated[
+    Literal["resource-text"],
+    Field(
+        description="A rule by which the Steward asks for jobs, by its name in definitions/tables/steward/rules.ml. `resource-text`: every resource that is not archived has its text."
     ),
 ]
 
@@ -3629,7 +3669,13 @@ class CancelledJobConclusion(WireModel, frozen=True):
     job_type: Annotated[JobType, Field(alias="jobType")]
     resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource the job is about.")]
     outcome: Literal["cancelled"]
-    requester: Annotated[UserId, Field(description="The DID of the principal whose `job:create` created the job.")]
+    requester: Annotated[
+        UserId,
+        Field(
+            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for."
+        ),
+    ]
+    rule: Annotated[JobRule | None, Field(description="The rule that asked for the job. Absent where somebody asked for it.")] = None
     cancelled_by: Annotated[
         UserId | None,
         Field(
@@ -3819,6 +3865,7 @@ type ChannelName = Annotated[
         "job:status-requested",
         "job:list-requested",
         "job:create",
+        "job:ask",
         "job:claim",
         "job:status-result",
         "job:status-failed",
@@ -3826,6 +3873,8 @@ type ChannelName = Annotated[
         "job:list-failed",
         "job:created",
         "job:create-failed",
+        "job:ask-ok",
+        "job:ask-failed",
         "job:claimed",
         "job:claim-failed",
         "job:cancel-ok",
@@ -3851,9 +3900,6 @@ type ChannelName = Annotated[
         "weave:rebuild",
         "weave:rebuild-ok",
         "weave:rebuild-failed",
-        "smelt:rebuild-anchors",
-        "smelt:rebuild-anchors-ok",
-        "smelt:rebuild-anchors-failed",
         "settings:theme-changed",
         "settings:line-numbers-toggled",
         "settings:locale-changed",
@@ -4572,7 +4618,7 @@ type ConformanceStepBackendBackend = Annotated[
         "content",
         "description",
         "annotations",
-        "anchored-text",
+        "representation",
         "conversation",
         "conversation-run",
         "uploaded",
@@ -4696,6 +4742,7 @@ class ConformanceHttpFetch(WireModel, frozen=True, extra="forbid"):
 
     fetch: Annotated[str, Field(description="The operation, by its method and path.")]
     params: JsonValue | None = None
+    status: Annotated[int | None, Field(description="The status it was answered: 200 where the case does not say.")] = None
 
 
 type ConformanceStepFetchesFetchesItem = ConformanceBusFetch | ConformanceHttpFetch
@@ -5001,7 +5048,7 @@ class ConformanceDriverLineCompleted(WireModel, frozen=True, extra="forbid"):
 
 class JobParams(WireModel, frozen=True, extra="allow"):
     """
-    A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: a `mark` job's own, and for a `yield` job the one its context focuses on. For a `yield` job whose context focuses on an annotation it adds `annotationId`, that annotation's id. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed.
+    A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: the one the `job:create` names, or, for a job that yields a resource, the one its context focuses on. For a `yield` job whose context focuses on an annotation it adds `annotationId`, that annotation's id. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed.
     """
 
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
@@ -5009,7 +5056,7 @@ class JobParams(WireModel, frozen=True, extra="allow"):
         AnnotationId | None,
         Field(
             alias="annotationId",
-            description="The annotation a `yield` job's context focuses on: the reference the resource is generated for. Absent when the context focuses on a resource, and from every `mark` job.",
+            description="The annotation a `yield` job's context focuses on: the reference the resource is generated for. Absent when the context focuses on a resource, and from every job that has no context.",
         ),
     ] = None
     schema_: Annotated[
@@ -5153,6 +5200,7 @@ type SupportedMediaType = Annotated[
         "image/tiff",
         "image/x-icon",
         "application/vnd.apple.drawing",
+        "application/vnd.xynolog.anchored-text+json",
         "video/mp4",
         "video/mpeg",
         "video/webm",
@@ -5195,9 +5243,13 @@ type SupportedMediaType = Annotated[
 
 class GenerationJobRequest(WireModel, frozen=True):
     """
-    What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what `job:queued` carries of the job's parameters.
+    What a `yield` job that yields a resource is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what `job:queued` carries of the job's parameters.
     """
 
+    yields: Annotated[
+        Literal["resource"],
+        Field(description="What the job yields: a resource. A job that yields a resource's anchored text takes other parameters."),
+    ]
     title: Annotated[
         str, Field(description="Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.")
     ]
@@ -5482,7 +5534,7 @@ class GatheredContext(WireModel, frozen=True):
 
 class GenerationJobParams(GenerationJobRequest, frozen=True):
     """
-    The parameters of a `yield` job: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name.
+    The parameters of a `yield` job that yields a resource: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name.
     """
 
     context: Annotated[
@@ -5491,6 +5543,12 @@ class GenerationJobParams(GenerationJobRequest, frozen=True):
             description="The gathered context that grounds the generation. Its `focus` names the anchor: the DISPATCHER derives the job's resourceId from it (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker auto-binding to focus.annotation) and REJECTS a caller-supplied id — the context is authoritative. Under `cite`, the ids its embedding carries are the only valid citation targets."
         ),
     ]
+
+
+type YieldJobParams = Annotated[
+    GenerationJobParams | AnchoredTextJobParams,
+    Field(description="The parameters of a `yield` job, told apart by what it `yields`.", discriminator="yields"),
+]
 
 
 class ConformanceHeldJob(WireModel, frozen=True, extra="forbid"):
@@ -5518,13 +5576,13 @@ class ConformanceHeldJob(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="maxRetries",
-            description="How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.",
+            description="How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other.",
         ),
     ]
     description: Annotated[
-        MarkJobParams | GenerationJobParams,
+        MarkJobParams | YieldJobParams,
         Field(
-            description="The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3)."
+            description="The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's YieldJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3)."
         ),
     ]
 
@@ -6410,7 +6468,7 @@ class DispatcherConfigTiming(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="tickMs",
-            description="How often the queue wakes workers again for its pending jobs and sweeps for dead workers. Waking them again is insurance against a lost wake-up, not dispatch.",
+            description="How often the queue wakes workers again for its pending jobs and sweeps for dead workers, and how soon the Steward asks again for what it could not read or ask for. Waking workers again is insurance against a lost wake-up, not dispatch.",
         ),
     ]
     stale_running_ms: Annotated[
@@ -6438,7 +6496,7 @@ class DispatcherConfigTiming(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="retentionSweepMs",
-            description="How often the jobs and records past `retentionMs` are announced as let go of, and deleted.",
+            description="How often the jobs and records past `retentionMs` are announced as let go of, and deleted, and how often the Steward looks at every resource.",
         ),
     ]
     progress_write_interval_ms: Annotated[
@@ -6915,7 +6973,7 @@ class Expected(WireModel, frozen=True, extra="forbid"):
 type ExtractionOutcome = Annotated[
     ExtractedText | ExtractionDeclined,
     Field(
-        description="The full outcome of text extraction for one representation — the record the anchored-text store holds and the wire serves. Discriminated on `kind`: 'extracted' — the anchored text with its provenance; 'declined' — a named decline. ocrConfidence is extraction quality for operators, deliberately not anchor confidence.",
+        description="The full outcome of text extraction for one representation. Discriminated on `kind`: 'extracted' — the anchored text with its provenance; 'declined' — a named decline. ocrConfidence is extraction quality for operators, deliberately not anchor confidence.",
         discriminator="kind",
     ),
 ]
@@ -6934,7 +6992,12 @@ class FailedJobConclusion(WireModel, frozen=True):
     job_type: Annotated[JobType, Field(alias="jobType")]
     resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource the job is about.")]
     outcome: Literal["failed"]
-    requester: Annotated[UserId, Field(description="The DID of the principal whose `job:create` created the job.")]
+    requester: Annotated[
+        UserId,
+        Field(
+            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for."
+        ),
+    ]
     attempt: Annotated[int, Field(description="Which attempt the sweep concluded, 1-based: the job's `retryCount` before it, and one.")]
     error: Annotated[str, Field(description="The sweep's error, the `presumed-dead` of definitions/tables/dispatcher/messages.ml.")]
     failure_class: Annotated[FailureClass, Field(alias="failureClass")]
@@ -7779,7 +7842,7 @@ class HeldJobRecord(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="maxRetries",
-            description="How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.",
+            description="How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other.",
         ),
     ]
 
@@ -8144,10 +8207,20 @@ class JobMetadata(WireModel, frozen=True, extra="forbid"):
     """
 
     id: Annotated[
-        JobId, Field(description="The job's id: `job-` followed by a version 4 UUID written as 32 lowercase hex digits, without dashes.")
+        JobId,
+        Field(
+            description="The job's id: `job-` followed by 32 lowercase hex digits. They are a version 4 UUID's, without dashes, where somebody asked for the job. Where a `rule` did, they are derived from what is asked for (definitions/tables/steward/id_cases.ml)."
+        ),
     ]
     type: JobType
-    user_id: Annotated[UserId, Field(alias="userId", description="The DID of the principal whose `job:create` created the job.")]
+    user_id: Annotated[
+        UserId,
+        Field(
+            alias="userId",
+            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.",
+        ),
+    ]
+    rule: Annotated[JobRule | None, Field(description="The rule that asked for the job. Absent where somebody asked for it.")] = None
     created: Annotated[str, Field(description="When the job was created, as an ISO 8601 timestamp.")]
     revision: Annotated[
         int,
@@ -8160,7 +8233,7 @@ class JobMetadata(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="maxRetries",
-            description="How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.",
+            description="How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other.",
         ),
     ]
     completed_units: Annotated[
@@ -8286,7 +8359,7 @@ type JobProgressMessage = Annotated[
     | JobProgressCreatingTagAnnotations
     | JobProgressCompleteCreated,
     Field(
-        description="What a running job is doing right now, as a code plus typed params — never a prose sentence. The producer reports what happened; each client renders it in the user's language (react-ui from its translations, the Go launcher from its English map). One named schema per code, discriminated on `code`, so generated clients get typed variants and copy-map completeness is statically checkable. The vocabulary is every report Xynolog's worker makes (contract/WORKER-SERVICE.md, D16 to D19 and Y8); extending it means adding a named variant here and copy in every client, gated by the locale-completeness check.",
+        description="What a running job is doing right now, as a code plus typed params — never a prose sentence. The producer reports what happened; each client renders it in the user's language (react-ui from its translations, the Go launcher from its English map). One named schema per code, discriminated on `code`, so generated clients get typed variants and copy-map completeness is statically checkable. The vocabulary is every report Xynolog's worker makes (contract/WORKER-SERVICE.md, D16 to D19, Y8 and W11); extending it means adding a named variant here and copy in every client, gated by the locale-completeness check.",
         discriminator="code",
     ),
 ]
@@ -8458,7 +8531,7 @@ class MarkJobDone(WireModel, frozen=True, extra="forbid"):
 
 class YieldJobDone(WireModel, frozen=True, extra="forbid"):
     """
-    What a `yield` job reports when it has made its resource. The worker creates the resource first (the create round trip returns its id), then emits job:complete carrying it, so resourceId is always present on the wire.
+    What a `yield` job that yields a resource reports when it has made it. The worker creates the resource first (the create round trip returns its id), then emits job:complete carrying it, so resourceId is always present on the wire.
     """
 
     resource_id: Annotated[
@@ -8500,7 +8573,7 @@ type JobDeclinedReason = Annotated[
 
 class JobDeclined(WireModel, frozen=True, extra="forbid"):
     """
-    Result of a job that completed without doing its work because the resource could not be read. Distinct from a failure: nothing went wrong, there was simply no text to work with — an encrypted or damaged PDF, a scan whose text could not be recognized, or a document that yielded nothing. The reasons are the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS `no-extractor`: a media type that can never yield text (a zip, an image) is a bad request rather than a decline, so a worker asked to detect over one throws and the job reports `job:fail`. Everything here is a resource-specific outcome — the same media type would have succeeded on a different document.
+    Result of a job that completed without doing its work because the resource could not be read. Distinct from a failure: nothing went wrong, there was simply no text to work with — an encrypted or damaged PDF, a scan whose text could not be recognized, or a document that yielded nothing. A job that was to add a resource's anchored text completes so when there is none to add, and the decline is added in its place. The reasons are the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS `no-extractor`: a media type that can never yield text (a zip, an image) is a bad request rather than a decline, so a worker asked to detect over one throws and the job reports `job:fail`. Everything here is a resource-specific outcome — the same media type would have succeeded on a different document.
     """
 
     declined: Annotated[
@@ -8508,12 +8581,19 @@ class JobDeclined(WireModel, frozen=True, extra="forbid"):
         Field(description="Always true. It is what tells a decline from the result of a job that did its work, which never carries it."),
     ]
     reason: JobDeclinedReason
+    content_checksum: Annotated[
+        str | None,
+        Field(
+            alias="contentChecksum",
+            description="The content this is about, on a job that was to add a resource's anchored text: the checksum of the bytes the job read, or, where it read none, of the display's by the record. Absent where the record has none to name, since the resource has no display or its file holds bytes the record does not say it has; and on any other job.",
+        ),
+    ] = None
 
 
 type JobResult = Annotated[
-    MarkJobDone | YieldJobDone | JobDeclined,
+    MarkJobDone | YieldJobDone | AnchoredTextJobDone | JobDeclined,
     Field(
-        description="What a job reports when it concludes without failing: a `mark` job's counts, the resource a `yield` job made, or a decline from either. A result has no discriminant of its own: the job description beside it says which job it answers, and the three share no member, so each is told from the others by what it alone carries."
+        description="What a job reports when it concludes without failing: a `mark` job's counts, the resource a `yield` job made or what became of the anchored text it was to add, or a decline from any. A result has no discriminant of its own: the job description beside it says which job it answers, and the four share no member, so each is told from the others by what it alone carries."
     ),
 ]
 
@@ -8607,9 +8687,87 @@ class JobAnnouncement(WireModel, frozen=True):
     ] = None
 
 
+class MarkJobCreateCommand(WireModel, frozen=True, extra="forbid"):
+    """
+    Create a `mark` job: annotate one resource for one motivation.
+    """
+
+    user_id: Annotated[
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
+    ] = None
+    roles: Annotated[
+        list[str] | None,
+        Field(alias="_roles", description="The emitter's roles, injected by the gateway when it has any. Clients do not set this."),
+    ] = None
+    job_type: Annotated[Literal["mark"], Field(alias="jobType")]
+    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource to annotate.")]
+    params: MarkJobParams
+
+
+class YieldJobCreateCommand(WireModel, frozen=True, extra="forbid"):
+    """
+    Create a `yield` job, which makes what its `params` say it `yields`. One that yields an anchored text names the resource whose text it is, in `resourceId`. One that yields a resource names none: it is about the resource its context focuses on, which the Dispatcher reads from `params.context.focus`.
+    """
+
+    user_id: Annotated[
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
+    ] = None
+    roles: Annotated[
+        list[str] | None,
+        Field(alias="_roles", description="The emitter's roles, injected by the gateway when it has any. Clients do not set this."),
+    ] = None
+    job_type: Annotated[Literal["yield"], Field(alias="jobType")]
+    resource_id: Annotated[
+        ResourceId | None,
+        Field(alias="resourceId", description="The resource whose anchored text is yielded. On a job that yields one, and on no other."),
+    ] = None
+    params: YieldJobParams
+
+
+type JobCreateCommand = Annotated[
+    MarkJobCreateCommand | YieldJobCreateCommand,
+    Field(
+        description="Create a job. A job description is its `jobType` and enough parameters to be well formed: a `mark` job names its resource and, in its parameters, its motivation; a `yield` job names its context.",
+        discriminator="job_type",
+    ),
+]
+
+
+class JobAskCommand(WireModel, frozen=True, extra="forbid"):
+    """
+    Have the queue hold a job that a rule asks for. Only a service may send it. The job is not the sender's: `requester` is whom it is for, and `rule` says that they did not ask for it. The sender gives the job its id, so an ask that is sent twice is one job: where the queue has a job of that id, however it stands, nothing is changed.
+    """
+
+    user_id: Annotated[
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
+    ] = None
+    roles: Annotated[
+        list[str] | None,
+        Field(alias="_roles", description="The emitter's roles, injected by the gateway when it has any. Clients do not set this."),
+    ] = None
+    job_id: Annotated[
+        JobId,
+        Field(
+            alias="jobId",
+            description="The id the job is to have, which its sender derives from what is asked for (definitions/tables/steward/id_cases.ml).",
+        ),
+    ]
+    requester: Annotated[
+        UserId,
+        Field(
+            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for."
+        ),
+    ]
+    rule: Annotated[JobRule, Field(description="The rule that asks for the job.")]
+    job: Annotated[
+        JobCreateCommand,
+        Field(description="What is asked for, as the `job:create` for it would say it. What it says of an emitter is not read."),
+    ]
+
+
 class JobAssignCommand(WireModel, frozen=True):
     """
-    Bus command the dispatcher emits, under its own service identity, immediately after it accepts a job:claim — the correlated job:claimed reply is unchanged. The Stower persists it as job:assigned. It is the one fact only the dispatcher can vouch for: which holder took which job, and who requested it. A later write citing `jobId` is checked against the holder and its `creator` derived from the requester by reading the resource's own log, with nothing outside the record.
+    Bus command the dispatcher emits, under its own service identity, immediately after it accepts a job:claim — the correlated job:claimed reply is unchanged. The Stower persists it as job:assigned. It is the one fact only the dispatcher can vouch for: which holder took which job, and whom it is for. A later write citing `jobId` is checked against the holder and its `creator` derived from the requester by reading the resource's own log, with nothing outside the record.
     """
 
     user_id: Annotated[
@@ -8618,6 +8776,7 @@ class JobAssignCommand(WireModel, frozen=True):
     ] = None
     job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[JobType, Field(alias="jobType")]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
     resource_id: Annotated[
         ResourceId,
         Field(
@@ -8634,18 +8793,20 @@ class JobAssignCommand(WireModel, frozen=True):
     requester: Annotated[
         UserId,
         Field(
-            description="DID of the emitter of the job:create that produced this job — the `_userId` the gateway stamped on that create, restated by the dispatcher."
+            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for."
         ),
     ]
+    rule: Annotated[JobRule | None, Field(description="The rule that asked for the job. Absent where somebody asked for it.")] = None
 
 
 class JobAssignedPayload(WireModel, frozen=True):
     """
-    Payload for job:assigned — the dispatcher's own record that it accepted a claim. Emitted by the dispatcher under its service identity after a successful job:claim (the correlated job:claimed reply is unchanged). This is the one fact only the dispatcher can vouch for: which holder took which job, and who requested it. The Stower persists it beside job:started so that a write citing `jobId` can be checked against the holder and its `creator` derived from the requester with no read outside the event log.
+    Payload for job:assigned — the dispatcher's own record that it accepted a claim. Emitted by the dispatcher under its service identity after a successful job:claim (the correlated job:claimed reply is unchanged). This is the one fact only the dispatcher can vouch for: which holder took which job, and whom it is for. The Stower persists it beside job:started so that a write citing `jobId` can be checked against the holder and its `creator` derived from the requester with no read outside the event log.
     """
 
     job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[JobType, Field(alias="jobType")]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
     resource_id: Annotated[
         ResourceId,
         Field(
@@ -8662,9 +8823,10 @@ class JobAssignedPayload(WireModel, frozen=True):
     requester: Annotated[
         UserId,
         Field(
-            description="DID of the emitter of the job:create that produced this job. The dispatcher restates the `_userId` the gateway stamped on that create."
+            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for."
         ),
     ]
+    rule: Annotated[JobRule | None, Field(description="The rule that asked for the job. Absent where somebody asked for it.")] = None
 
 
 class JobCancelCommand(WireModel, frozen=True):
@@ -8734,7 +8896,13 @@ class JobCancelledPayload(WireModel, frozen=True):
 
     job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[JobType, Field(alias="jobType")]
-    requester: Annotated[UserId, Field(description="The DID of the principal whose `job:create` created the job.")]
+    requester: Annotated[
+        UserId,
+        Field(
+            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for."
+        ),
+    ]
+    rule: Annotated[JobRule | None, Field(description="The rule that asked for the job. Absent where somebody asked for it.")] = None
     cancelled_by: Annotated[
         UserId | None,
         Field(
@@ -8859,9 +9027,9 @@ class MarkJobCompleteCommand(WireModel, frozen=True):
 
 
 type YieldJobResult = Annotated[
-    YieldJobDone | JobDeclined,
+    YieldJobDone | AnchoredTextJobDone | JobDeclined,
     Field(
-        description="What a `yield` job reports when it concludes without failing: the resource it made, or a decline. Neither names its kind: a decline is the one with `declined`."
+        description="What a `yield` job reports when it concludes without failing: the resource it made, what became of the anchored text it was to add, or a decline. None names its kind: each is told by what it alone carries, a decline by `declined`."
     ),
 ]
 
@@ -8945,55 +9113,13 @@ type JobConclusion = Annotated[
 ]
 
 
-class MarkJobCreateCommand(WireModel, frozen=True, extra="forbid"):
-    """
-    Create a `mark` job: annotate one resource for one motivation.
-    """
-
-    user_id: Annotated[
-        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
-    ] = None
-    roles: Annotated[
-        list[str] | None,
-        Field(alias="_roles", description="The emitter's roles, injected by the gateway when it has any. Clients do not set this."),
-    ] = None
-    job_type: Annotated[Literal["mark"], Field(alias="jobType")]
-    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource to annotate.")]
-    params: MarkJobParams
-
-
-class YieldJobCreateCommand(WireModel, frozen=True, extra="forbid"):
-    """
-    Create a `yield` job: make a resource from a gathered context. It names no resource of its own: the job is about the resource its context focuses on, which the Dispatcher reads from `params.context.focus`.
-    """
-
-    user_id: Annotated[
-        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
-    ] = None
-    roles: Annotated[
-        list[str] | None,
-        Field(alias="_roles", description="The emitter's roles, injected by the gateway when it has any. Clients do not set this."),
-    ] = None
-    job_type: Annotated[Literal["yield"], Field(alias="jobType")]
-    params: GenerationJobParams
-
-
-type JobCreateCommand = Annotated[
-    MarkJobCreateCommand | YieldJobCreateCommand,
-    Field(
-        description="Create a job. A job description is its `jobType` and enough parameters to be well formed: a `mark` job names its resource and, in its parameters, its motivation; a `yield` job names its context.",
-        discriminator="job_type",
-    ),
-]
-
-
 class JobCreatedResultResponse(WireModel, frozen=True):
     job_id: Annotated[JobId, Field(alias="jobId")]
 
 
 class JobCreatedResult(WireModel, frozen=True):
     """
-    Result of a job:create command
+    Result of a job:create, or of a job:ask: the queue has a job of this id.
     """
 
     response: JobCreatedResultResponse
@@ -9238,20 +9364,41 @@ class MarkJobQueuedEvent(WireModel, frozen=True):
     job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[Literal["mark"], Field(alias="jobType")]
     resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource the job is about.")]
-    user_id: Annotated[UserId, Field(alias="userId", description="The DID of the principal whose `job:create` created the job.")]
+    user_id: Annotated[
+        UserId,
+        Field(
+            alias="userId",
+            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.",
+        ),
+    ]
     params: MarkJobParams
+
+
+type YieldJobRequest = Annotated[
+    GenerationJobRequest | AnchoredTextJobParams,
+    Field(
+        description="What `job:queued` carries of a `yield` job's parameters, told apart by what it `yields`: all of them but the `context` a resource is made from.",
+        discriminator="yields",
+    ),
+]
 
 
 class YieldJobQueuedEvent(WireModel, frozen=True):
     """
-    What wakes workers for a pending `yield` job: what it is asked to make, without its `context`.
+    What wakes workers for a pending `yield` job: what it is asked to make, without the `context` it is made from.
     """
 
     job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[Literal["yield"], Field(alias="jobType")]
     resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource the job is about.")]
-    user_id: Annotated[UserId, Field(alias="userId", description="The DID of the principal whose `job:create` created the job.")]
-    params: GenerationJobRequest
+    user_id: Annotated[
+        UserId,
+        Field(
+            alias="userId",
+            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.",
+        ),
+    ]
+    params: YieldJobRequest
 
 
 type JobQueuedEvent = Annotated[
@@ -9346,6 +9493,7 @@ class JobStartCommand(WireModel, frozen=True):
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
     job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[JobType, Field(alias="jobType")]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
     annotation_id: Annotated[
         AnnotationId | None,
         Field(
@@ -9368,6 +9516,7 @@ class JobStartedPayload(WireModel, frozen=True):
 
     job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[JobType, Field(alias="jobType")]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
     annotation_id: Annotated[
         AnnotationId | None, Field(alias="annotationId", description="Annotation this job is attached to, when applicable")
     ] = None
@@ -9392,22 +9541,23 @@ class JobStatusResult(WireModel, frozen=True):
 
 class JobsBudgetsBudgetsItem(WireModel, frozen=True, extra="forbid"):
     job_type: Annotated[JobType, Field(alias="jobType")]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
     max_retries: Annotated[
         int,
         Field(
             alias="maxRetries",
-            description="How many times a failed attempt of a job of this type may be retried: its record's `metadata.maxRetries`.",
+            description="How many times a failed attempt of a job of this kind may be retried: its record's `metadata.maxRetries`.",
         ),
     ]
 
 
 class JobsBudgets(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/jobs/budgets.ml: the retry budget of each job type.
+    definitions/tables/jobs/budgets.ml: the retry budget of each kind of job.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
-    budgets: Annotated[list[JobsBudgetsBudgetsItem], Field(description="One row for each job type.")]
+    budgets: Annotated[list[JobsBudgetsBudgetsItem], Field(description="One row for each kind of job.")]
 
 
 @final
@@ -9446,6 +9596,13 @@ class JobsStorageConsumer(WireModel, frozen=True, extra="forbid"):
     """
 
     durable_name: Annotated[str, Field(alias="durableName")]
+    max_ack_pending: Annotated[
+        int,
+        Field(
+            alias="maxAckPending",
+            description="How many messages the broker delivers before one of them is acknowledged. `-1` is any number.",
+        ),
+    ]
 
 
 class JobsStorageBucket(WireModel, frozen=True, extra="forbid"):
@@ -9930,18 +10087,11 @@ class KnowledgeIndexSpecLibrarian(WireModel, frozen=True, extra="forbid"):
 
 class KnowledgeIndexSpecSmelter(WireModel, frozen=True, extra="forbid"):
     """
-    The Smelter: it writes the vectors and the anchored text.
+    The Smelter: it writes the vectors.
     """
 
     image: Image
     resources: Resources
-    pdfs_at_once: Annotated[
-        int,
-        Field(
-            alias="pdfsAtOnce",
-            description="How many PDFs it works on at once. A page of a scan held for OCR is large; one for each 2G of its memory is a reading of what fits.",
-        ),
-    ]
 
 
 class KnowledgeIndexSpecWeaver(WireModel, frozen=True, extra="forbid"):
@@ -9972,7 +10122,7 @@ class KnowledgeIndexSpec(WireModel, frozen=True, extra="forbid"):
 
 class KnowledgeIndex(WireModel, frozen=True, extra="forbid"):
     """
-    What a knowledge base's record is indexed into, and the services that keep and read the indexes: the Weaver's graph, the Smelter's vectors and anchored text, and the Librarian that answers from them. Each can be rebuilt from the record.
+    What a knowledge base's record is indexed into, and the services that keep and read the indexes: the Weaver's graph, the Smelter's vectors, and the Librarian that answers from them. Each can be rebuilt from the record.
     """
 
     api_version: Annotated[StackApiVersion, Field(alias="apiVersion")]
@@ -10063,7 +10213,7 @@ class LibrarianConfigGather(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="settleTimeoutMs",
-            description="How long a gather around a resource waits for the Smelter's decision on it before answering without similar passages, in milliseconds.",
+            description="How long one request waits for the Smelter, in milliseconds: for the text of a resource whose text is derived, and, in a gather around a resource, for its decision on the resource, before the request is answered without the text or the similar passages.",
         ),
     ]
 
@@ -11092,6 +11242,7 @@ type OperationName = Annotated[
         "gather:referenced-by-requested",
         "gather:limits-requested",
         "job:create",
+        "job:ask",
         "job:status-requested",
         "job:list-requested",
         "job:limits-requested",
@@ -11112,7 +11263,6 @@ type OperationName = Annotated[
         "match:resources-requested",
         "match:limits-requested",
         "weave:rebuild",
-        "smelt:rebuild-anchors",
         "yield:create",
         "yield:clone-persist",
         "yield:update",
@@ -11123,6 +11273,65 @@ type OperationName = Annotated[
     ],
     Field(
         description="A request/reply operation of the bus, by its request channel: each of definitions/tables/bus/registry.ml's operations, in its order. Which an operation is decides what its request, its result and its failure carry."
+    ),
+]
+
+
+class PageAnchoredTextExtractedLinesItem(WireModel, frozen=True, extra="forbid"):
+    """
+    Words that share a page, a baseline and a height.
+    """
+
+    p: Annotated[int, Field(description="The page, counted from 1.")]
+    y: Annotated[float, Field(description="The words' vertical position in PDF points, from the bottom of the page.")]
+    h: Annotated[float, Field(description="The words' height in PDF points.")]
+    words: Annotated[
+        list[list[float]],
+        Field(
+            description="Each word as `[x, width, start, end]`: its horizontal position and width in PDF points, and the offsets of its text in `text`, which are whole numbers of Unicode code points from the start of `text`."
+        ),
+    ]
+
+
+class PageAnchoredTextExtracted(WireModel, frozen=True, extra="forbid"):
+    """
+    A text, where each of its words is on the pages, and how the text was read.
+    """
+
+    text: Annotated[str, Field(description="Reading-order text of the whole resource.")]
+    lines: Annotated[
+        list[PageAnchoredTextExtractedLinesItem],
+        Field(
+            description="Where each word of `text` is, line by line. The words of a line are packed under what they share, and a line's place in the list says nothing of its place in the text."
+        ),
+    ]
+    method: Annotated[ExtractionMethod, Field(description="How the text was extracted.")]
+    pdf_class: Annotated[PdfClass | None, Field(alias="pdfClass", description="PDF classification, when the source was a PDF.")] = None
+    ocr_confidence: Annotated[
+        OcrConfidence | None,
+        Field(alias="ocrConfidence", description="How well the engine read the pixels, when any of this text came from OCR."),
+    ] = None
+    unread_pages: Annotated[
+        list[int] | None,
+        Field(
+            alias="unreadPages",
+            description="1-indexed pages this extraction could not read — present only for partially covered documents (class C).",
+        ),
+    ] = None
+
+
+class PageAnchoredTextDeclined(WireModel, frozen=True, extra="forbid"):
+    """
+    A decline: the content was read, and gave no text.
+    """
+
+    declined: Annotated[ExtractionDeclinedReason, Field(description="Why extraction yielded nothing, by class.")]
+
+
+type PageAnchoredText = Annotated[
+    PageAnchoredTextExtracted | PageAnchoredTextDeclined,
+    Field(
+        description="What the bytes of an anchored text are, as JSON, where its words have places on pages: the text with each word's place, the words packed in lines, or a decline naming why there is no text. definitions/tables/text/unpack_cases.ml states the ExtractionOutcome each unpacks to, and what is refused that no schema can state."
     ),
 ]
 
@@ -11351,6 +11560,27 @@ class ProtectedResourceMetadata(WireModel, frozen=True, extra="forbid"):
 
 @final
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PutAnchoredTextRequest:
+    """
+    What uploading a resource's anchored text is handed: its bytes, a PageAnchoredText, and what the upload states of them. The transport states the rest of AnchoredTextFields, which is the same for every one: its `format` and its `rel`. AnchoredTextUpload is the multipart body the content transport sends of it.
+    """
+
+    file: ByteSource
+    """The bytes, opened for each sending of the upload."""
+    instrument: list[Instrument] | None = None
+    """What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it."""
+    job_id: JobId | None = None
+    """The job a worker adds it for. Absent for a person's own."""
+    content_checksum: str
+    """The checksum of the bytes this text was read from: the display's, or those of a content it had before, as when it was given new content while the text was read. The upload is refused where the display never had them."""
+    replaces: str | None = None
+    """The checksum of the anchored text this one takes the place of, which is the one read from the same bytes. Absent where there is none. The upload is refused where those bytes have another by now."""
+    language: str | None = None
+    """IETF BCP 47 language tag (e.g., en, es-ES)."""
+
+
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PutRepresentationRequest:
     """
     What uploading one more file of a resource is handed: its bytes, and what the upload states of them. RepresentationUpload is the multipart body the content transport sends of it.
@@ -11531,6 +11761,13 @@ class RepresentationAddedPayload(WireModel, frozen=True):
     """
 
     representation: Representation
+    job_id: Annotated[
+        JobId | None,
+        Field(
+            alias="jobId",
+            description="The job an anchored text was added for, as its upload cited it. Absent where it cited none, and for any other file.",
+        ),
+    ] = None
 
 
 class RepresentationFields(WireModel, frozen=True):
@@ -13076,24 +13313,6 @@ class SignedIn(WireModel, frozen=True, extra="forbid"):
     ] = None
 
 
-class SmeltRebuildAnchorsCommand(WireModel, frozen=True):
-    """
-    Bus command to rebuild anchored-text artifacts by re-running extraction — every geometry-capable resource when resourceId is absent, one resource when present. Served by the Smelter, serialized (each unit can be a multi-second OCR pass), and never destructive: nothing is deleted first, stale entries are simply overwritten. Re-anchoring makes zero embedding calls — the vectors are already correct; only the derived map is re-made. Partial completion replies failed, with counts: a rebuild that quietly skipped resources would present exactly like a document with no text.
-    """
-
-    resource_id: Annotated[
-        ResourceId | None,
-        Field(
-            alias="resourceId",
-            description="When present, re-anchor only this resource; otherwise every geometry-capable resource in the catalog.",
-        ),
-    ] = None
-    user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
-    ] = None
-
-
 type SmeltSettledOutcome = Literal["indexed", "skipped"]
 
 type SmeltSettledReason = Annotated[
@@ -13153,20 +13372,11 @@ class SmelterConfig(WireModel, frozen=True, extra="forbid"):
     identity: Annotated[ServiceIdentity, Field(description="The issuer the Smelter's service account signs in at.")]
     archivist: Annotated[
         ServiceAddress,
-        Field(
-            description="Where the Archivist listens. The Smelter reads a resource's bytes from it, and keeps the anchored-text store there, as its service account."
-        ),
+        Field(description="Where the Archivist listens. The Smelter reads a resource's bytes from it, as its service account."),
     ]
     embedding: EmbeddingConfig
     vectors: VectorsConfig
     chunking: SmelterChunking
-    pdfs_at_once: Annotated[
-        int,
-        Field(
-            alias="pdfsAtOnce",
-            description="How many PDFs the Smelter works on at once. Each one under way holds its bytes, a page of a scan in pixels beside the OCR process reading it, and its text and vectors, so whoever starts a Smelter sizes this with the memory it gives it. Every other resource is indexed beside them.",
-        ),
-    ]
     cursors_path: Annotated[CursorsPath, Field(alias="cursorsPath")]
     port: Annotated[int, Field(description="The port the Smelter answers `/health` on.")]
     log_level: Annotated[LogLevel, Field(alias="logLevel")]
@@ -13196,9 +13406,6 @@ class SmelterReconcileSummary(WireModel, frozen=True, extra="forbid"):
     resources_restamped: Annotated[
         int, Field(alias="resourcesRestamped", description="How many resources it planned to rewrite the entity types of.")
     ]
-    resources_reanchored: Annotated[
-        int, Field(alias="resourcesReanchored", description="How many resources it planned to derive the anchored text of again.")
-    ]
     resource_vectors_deleted: Annotated[
         int, Field(alias="resourceVectorsDeleted", description="How many resources it planned to take out of the index.")
     ]
@@ -13209,7 +13416,9 @@ class SmelterReconcileSummary(WireModel, frozen=True, extra="forbid"):
     annotation_vectors_deleted: Annotated[
         int, Field(alias="annotationVectorsDeleted", description="How many annotations it planned to take out of the index.")
     ]
-    resources_eligible: Annotated[int, Field(alias="resourcesEligible", description="How many resources of the catalog have text.")]
+    resources_eligible: Annotated[
+        int, Field(alias="resourcesEligible", description="How many resources of the catalog are of a media type that has text.")
+    ]
     resources_indexed: Annotated[int, Field(alias="resourcesIndexed", description="How many resources have points when it ends.")]
 
 
@@ -13289,32 +13498,12 @@ class SmelterHealth(WireModel, frozen=True, extra="forbid"):
     index: SmelterHealthIndex
 
 
-class SmelterMessagesRefusalsItem(WireModel, frozen=True, extra="forbid"):
-    name: Annotated[str, Field(description="The situation's name.")]
-    operation: Annotated[
-        str,
-        Field(
-            description="The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the Smelter answers."
-        ),
-    ]
-    situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
-    message: Annotated[
-        str,
-        Field(
-            description="The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
-        ),
-    ]
-
-
 class SmelterMessages(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/smelter/messages.ml: the words of the Smelter's refusals, and of the messages it logs that a reader relies on.
+    definitions/tables/smelter/messages.ml: the words of the messages the Smelter logs that a reader relies on.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
-    refusals: Annotated[
-        list[SmelterMessagesRefusalsItem], Field(description="Each refusal of an operation, on the operation's failure channel.")
-    ]
     logged: Annotated[
         list[SmelterMessagesLoggedItem], Field(description="Each message the Smelter logs that a reader of its output relies on.")
     ]
@@ -13658,6 +13847,140 @@ class StatusSnapshotResult(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+class StewardFollowed(WireModel, frozen=True, extra="forbid"):
+    """
+    definitions/tables/steward/followed.ml: the events of the record that have the Steward look at a resource.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    events: list[str]
+
+
+type StewardRulesRulesItemWhereItemWord = Literal["resource", "archived", "content", "textual", "text"]
+
+
+class StewardRulesRulesItemWhereItem(WireModel, frozen=True, extra="forbid"):
+    not_: Annotated[Literal[True] | None, Field(alias="not", description="Stated where the word must not be so.")] = None
+    word: StewardRulesRulesItemWhereItemWord
+    of: Annotated[list[str], Field(description="Its variables, in order.")]
+
+
+type StewardRulesRulesItemHoldsWord = Literal["resource", "archived", "content", "textual", "text"]
+
+
+class StewardRulesRulesItemHolds(WireModel, frozen=True, extra="forbid"):
+    """
+    What must be so in each case.
+    """
+
+    word: StewardRulesRulesItemHoldsWord
+    of: Annotated[list[str], Field(description="Its variables, in order.")]
+
+
+class StewardRulesRulesItemMake(WireModel, frozen=True, extra="forbid"):
+    """
+    The job that makes it so, of the values the variables have.
+    """
+
+    job_type: Annotated[JobType, Field(alias="jobType")]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
+    of: Annotated[list[str], Field(description="Its variables, in order.")]
+
+
+type StewardRulesRulesItemForWord = Literal["creator"]
+
+
+class StewardRulesRulesItemFor(WireModel, frozen=True, extra="forbid"):
+    """
+    Whom the job is for.
+    """
+
+    word: StewardRulesRulesItemForWord
+    of: Annotated[list[str], Field(description="Its variables, in order.")]
+
+
+class StewardRulesRulesItemRetry(WireModel, frozen=True, extra="forbid"):
+    """
+    When the same thing is asked for again, after a job for it failed for a passing reason.
+    """
+
+    count: Annotated[int, Field(description="How many of its jobs may fail so. After the last, the thing is not asked for again.")]
+    every_ms: Annotated[int, Field(alias="everyMs", description="How long after each such failure.")]
+
+
+class StewardRulesRulesItem(WireModel, frozen=True, extra="forbid"):
+    """
+    One rule: for each way to give its variables values that makes all of `where` so, `holds` must be so. Where it is not, the Steward asks for `make`.
+    """
+
+    name: Annotated[str, Field(description="The rule's name, which each job it asks for carries as its `rule`.")]
+    where: Annotated[
+        list[StewardRulesRulesItemWhereItem], Field(description="Which cases it is about: all of these are so. Their order says nothing.")
+    ]
+    holds: StewardRulesRulesItemHolds
+    make: StewardRulesRulesItemMake
+    for_: Annotated[StewardRulesRulesItemFor, Field(alias="for")]
+    retry: StewardRulesRulesItemRetry
+
+
+class StewardRules(WireModel, frozen=True, extra="forbid"):
+    """
+    definitions/tables/steward/rules.ml: the rules by which the Steward asks for jobs.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    rules: list[StewardRulesRulesItem]
+    pause_after_count: Annotated[
+        int,
+        Field(
+            alias="pauseAfterCount",
+            description="After how many of a rule's jobs in a row have failed for a passing reason, of whatever things, the rule pauses.",
+        ),
+    ]
+
+
+type StewardWordsPredicatesItemWord = Literal["resource", "archived", "content", "textual", "text"]
+
+type StewardWordsPredicatesItemOfItem = Literal["resource", "content"]
+
+
+class StewardWordsPredicatesItemMadeBy(WireModel, frozen=True, extra="forbid"):
+    """
+    The kind of job that makes it so, of the same variables. Absent where no job does: a rule cannot ask for it.
+    """
+
+    job_type: Annotated[JobType, Field(alias="jobType")]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
+
+
+class StewardWordsPredicatesItem(WireModel, frozen=True, extra="forbid"):
+    word: StewardWordsPredicatesItemWord
+    of: Annotated[list[StewardWordsPredicatesItemOfItem], Field(description="What each of its variables stands for, in order.")]
+    means: Annotated[str, Field(description="What it says, of the variables `r`, a resource, and `c`, a content.")]
+    made_by: Annotated[StewardWordsPredicatesItemMadeBy | None, Field(alias="madeBy")] = None
+
+
+type StewardWordsPeopleItemWord = Literal["creator"]
+
+type StewardWordsPeopleItemOfItem = Literal["resource", "content"]
+
+
+class StewardWordsPeopleItem(WireModel, frozen=True, extra="forbid"):
+    word: StewardWordsPeopleItemWord
+    of: Annotated[list[StewardWordsPeopleItemOfItem], Field(description="What each of its variables stands for, in order.")]
+    means: Annotated[str, Field(description="What it says, of the variables `r`, a resource, and `c`, a content.")]
+
+
+class StewardWords(WireModel, frozen=True, extra="forbid"):
+    """
+    definitions/tables/steward/words.ml: the words a rule of the Steward's may use, and what each says.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    predicates: Annotated[list[StewardWordsPredicatesItem], Field(description="What may be said of a resource, and be so or not.")]
+    people: Annotated[list[StewardWordsPeopleItem], Field(description="Who may be named by what they are to a resource.")]
+
+
 class StorageUriEntry(WireModel, frozen=True, extra="forbid"):
     """
     One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
@@ -13969,6 +14292,7 @@ type UnscopedChannelName = Annotated[
         "job:status-requested",
         "job:list-requested",
         "job:create",
+        "job:ask",
         "job:claim",
         "job:status-result",
         "job:status-failed",
@@ -13976,6 +14300,8 @@ type UnscopedChannelName = Annotated[
         "job:list-failed",
         "job:created",
         "job:create-failed",
+        "job:ask-ok",
+        "job:ask-failed",
         "job:claimed",
         "job:claim-failed",
         "job:cancel-ok",
@@ -14001,9 +14327,6 @@ type UnscopedChannelName = Annotated[
         "weave:rebuild",
         "weave:rebuild-ok",
         "weave:rebuild-failed",
-        "smelt:rebuild-anchors",
-        "smelt:rebuild-anchors-ok",
-        "smelt:rebuild-anchors-failed",
         "settings:theme-changed",
         "settings:line-numbers-toggled",
         "settings:locale-changed",
@@ -14318,16 +14641,16 @@ class WorkerKnowledgeBaseConfigIdentity(WireModel, frozen=True, extra="forbid"):
     ]
 
 
-class WorkerEngineConfig(WireModel, frozen=True, extra="forbid"):
+class WorkerModelEngineConfig(WireModel, frozen=True, extra="forbid"):
     """
-    One engine a worker runs: which it is, the jobs the worker claims to do with it, and where its provider is reached.
+    An engine a worker runs that has a model: which it is, the jobs the worker claims to do with it, and where its provider is reached.
     """
 
     engine: Engine
     jobs: Annotated[
         list[JobFilter],
         Field(
-            description="The jobs the worker claims to do with this engine, as a claim names them (`job:claim`'s `accepts`): it claims with these filters and no other."
+            description="The jobs the worker claims to do with this engine, as a claim names them (`job:claim`'s `accepts`): it claims with these filters and no other. None is for an anchored text, which the worker refuses at boot (definitions/tables/worker/messages.ml's `text-by-a-model`)."
         ),
     ]
     base_url: Annotated[str, Field(alias="baseUrl", description="The address the provider's API is reached at.")]
@@ -14338,6 +14661,27 @@ class WorkerEngineConfig(WireModel, frozen=True, extra="forbid"):
             description="The environment variable holding the provider's API key, for a provider that takes one (definitions/tables/inference/provider_keys.ml): required for one that always does.",
         ),
     ] = None
+
+
+class WorkerReaderEngineConfig(WireModel, frozen=True, extra="forbid"):
+    """
+    An engine a worker runs that reads files for their text, with the programs its image carries. It has no model, and so no provider, address or key (`contract/WORKER-SERVICE.md` § Giving a resource its text).
+    """
+
+    reads: Annotated[
+        list[DerivedTextMediaType],
+        Field(
+            description="The types of file it reads. The worker claims, for each, the jobs that yield the anchored text of a file of that type, and with this engine no other job."
+        ),
+    ]
+
+
+type WorkerEngineConfig = Annotated[
+    WorkerModelEngineConfig | WorkerReaderEngineConfig,
+    Field(
+        description="One engine a worker runs: a model, or the programs that read files for their text. The two share no member: an entry that states `reads` is one that reads files, and any other has a model."
+    ),
+]
 
 
 class WorkerKnowledgeBaseConfig(WireModel, frozen=True, extra="forbid"):
@@ -14396,7 +14740,9 @@ class WorkerEngineHealth(WireModel, frozen=True, extra="forbid"):
     One engine at one knowledge base: which it is, the jobs it claims, and what its claims can say of themselves (WORKER-CONTRACT V1).
     """
 
-    engine: Engine
+    engine: Annotated[
+        Engine | None, Field(description="The provider and model. Absent for one that reads files for their text, which has none.")
+    ] = None
     jobs: Annotated[list[JobFilter], Field(description="The jobs it claims, as its claims state them.")]
     last_queued_event_at: Annotated[
         str | None, Field(alias="lastQueuedEventAt", description="When a `job:queued` last reached it, or null.")
@@ -14474,7 +14820,7 @@ class WorkerHealth(WireModel, frozen=True, extra="forbid"):
 
 class WorkerMessagesJob(WireModel, frozen=True, extra="forbid"):
     """
-    How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.
+    How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields.
     """
 
     mark: str

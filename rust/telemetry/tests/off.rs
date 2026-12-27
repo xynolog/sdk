@@ -8,8 +8,7 @@ use xynolog::telemetry::bus_recv;
 use xynolog::trace::{active_trace, continued, continuing};
 use xynolog::types::TraceCarrier;
 use xynolog_telemetry::{
-    bus_emit, content_get, content_get_anchored_text, content_get_annotations, content_get_graph,
-    content_put,
+    bus_emit, content_get, content_get_annotations, content_get_graph, content_put,
 };
 
 const SENDER: &str = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
@@ -34,7 +33,6 @@ async fn with_nothing_installed_the_work_is_done_and_only_a_trace_that_came_in_t
     assert_eq!(content_get("res-1", true, async { 7 }).await, 7);
     assert_eq!(content_get_graph("res-1", async { 7 }).await, 7);
     assert_eq!(content_get_annotations("res-1", async { 7 }).await, 7);
-    assert_eq!(content_get_anchored_text("res-1", async { 7 }).await, 7);
 
     // A frame's own trace is handed on as it came, and is not a span here.
     assert_eq!(

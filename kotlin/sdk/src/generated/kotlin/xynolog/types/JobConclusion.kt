@@ -20,7 +20,7 @@ internal object JobConclusionSerializer : SignatureUnionSerializer<JobConclusion
                 kind = Kind.OBJECT,
                 required = listOf("jobId", "jobType", "resourceId", "outcome", "requester"),
                 allowed = null,
-                fixed = listOf("jobType" to listOf(Literal.Text("mark"), Literal.Text("yield")), "outcome" to listOf(Literal.Text("cancelled"))),
+                fixed = listOf("jobType" to listOf(Literal.Text("mark"), Literal.Text("yield")), "outcome" to listOf(Literal.Text("cancelled")), "rule" to listOf(Literal.Text("resource-text"))),
                 values = null,
             ),
         ),

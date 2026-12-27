@@ -19,9 +19,6 @@ export const SPAN_CONTENT_GET = 'content.get';
 /** A read of a resource's description. */
 export const SPAN_CONTENT_GET_GRAPH = 'content.get_graph';
 
-/** A read of a resource's anchored text. */
-export const SPAN_CONTENT_GET_ANCHORED_TEXT = 'content.get_anchored_text';
-
 /** A read of a resource's annotations. */
 export const SPAN_CONTENT_GET_ANNOTATIONS = 'content.get_annotations';
 

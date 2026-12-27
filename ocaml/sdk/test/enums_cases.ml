@@ -121,6 +121,15 @@ let () =
   Alcotest.check Alcotest.bool "Conversation_run_state rejects unknown values"
     true
     (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Derived_text_media_type in
+  Alcotest.check Alcotest.string "Derived_text_media_type encode"
+    "application/pdf"
+    (Model.to_string Model.Application_pdf);
+  Alcotest.check Alcotest.bool "Derived_text_media_type decode" true
+    (Model.of_string "application/pdf" = Some Model.Application_pdf);
+  Alcotest.check Alcotest.bool "Derived_text_media_type rejects unknown values"
+    true
+    (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Extraction_declined_reason in
   Alcotest.check Alcotest.string "Extraction_declined_reason encode"
     "no-text-layer"
@@ -143,10 +152,6 @@ let () =
     "Extraction_declined_reason rejects unknown values" true
     (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Extraction_method in
-  Alcotest.check Alcotest.string "Extraction_method encode" "text-passthrough"
-    (Model.to_string Model.Text_passthrough);
-  Alcotest.check Alcotest.bool "Extraction_method decode" true
-    (Model.of_string "text-passthrough" = Some Model.Text_passthrough);
   Alcotest.check Alcotest.string "Extraction_method encode" "pdf-text-layer"
     (Model.to_string Model.Pdf_text_layer);
   Alcotest.check Alcotest.bool "Extraction_method decode" true
@@ -163,6 +168,10 @@ let () =
     (Model.to_string Model.Ocr);
   Alcotest.check Alcotest.bool "Extraction_method decode" true
     (Model.of_string "ocr" = Some Model.Ocr);
+  Alcotest.check Alcotest.string "Extraction_method encode" "transcribed"
+    (Model.to_string Model.Transcribed);
+  Alcotest.check Alcotest.bool "Extraction_method decode" true
+    (Model.of_string "transcribed" = Some Model.Transcribed);
   Alcotest.check Alcotest.bool "Extraction_method rejects unknown values" true
     (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Failure_class in
@@ -222,6 +231,13 @@ let () =
     (Model.of_string "vllm" = Some Model.Vllm);
   Alcotest.check Alcotest.bool "Inference_provider rejects unknown values" true
     (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Job_rule in
+  Alcotest.check Alcotest.string "Job_rule encode" "resource-text"
+    (Model.to_string Model.Resource_text);
+  Alcotest.check Alcotest.bool "Job_rule decode" true
+    (Model.of_string "resource-text" = Some Model.Resource_text);
+  Alcotest.check Alcotest.bool "Job_rule rejects unknown values" true
+    (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Job_type in
   Alcotest.check Alcotest.string "Job_type encode" "mark"
     (Model.to_string Model.Mark);
@@ -232,6 +248,17 @@ let () =
   Alcotest.check Alcotest.bool "Job_type decode" true
     (Model.of_string "yield" = Some Model.Yield);
   Alcotest.check Alcotest.bool "Job_type rejects unknown values" true
+    (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Job_yield in
+  Alcotest.check Alcotest.string "Job_yield encode" "resource"
+    (Model.to_string Model.Resource);
+  Alcotest.check Alcotest.bool "Job_yield decode" true
+    (Model.of_string "resource" = Some Model.Resource);
+  Alcotest.check Alcotest.string "Job_yield encode" "anchored-text"
+    (Model.to_string Model.Anchored_text);
+  Alcotest.check Alcotest.bool "Job_yield decode" true
+    (Model.of_string "anchored-text" = Some Model.Anchored_text);
+  Alcotest.check Alcotest.bool "Job_yield rejects unknown values" true
     (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Kb_placement in
   Alcotest.check Alcotest.string "Kb_placement encode" "local"
@@ -747,6 +774,12 @@ let () =
   Alcotest.check Alcotest.bool "Supported_media_type decode" true
     (Model.of_string "application/vnd.apple.drawing"
     = Some Model.Application_vnd_apple_drawing);
+  Alcotest.check Alcotest.string "Supported_media_type encode"
+    "application/vnd.xynolog.anchored-text+json"
+    (Model.to_string Model.Application_vnd_xynolog_anchored_text_plusjson);
+  Alcotest.check Alcotest.bool "Supported_media_type decode" true
+    (Model.of_string "application/vnd.xynolog.anchored-text+json"
+    = Some Model.Application_vnd_xynolog_anchored_text_plusjson);
   Alcotest.check Alcotest.string "Supported_media_type encode" "video/mp4"
     (Model.to_string Model.Video_mp4);
   Alcotest.check Alcotest.bool "Supported_media_type decode" true
@@ -1781,6 +1814,10 @@ let () =
     (Model.to_string Model.Job_create);
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "job:create" = Some Model.Job_create);
+  Alcotest.check Alcotest.string "Channel_name encode" "job:ask"
+    (Model.to_string Model.Job_ask);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "job:ask" = Some Model.Job_ask);
   Alcotest.check Alcotest.string "Channel_name encode" "job:claim"
     (Model.to_string Model.Job_claim);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1809,6 +1846,14 @@ let () =
     (Model.to_string Model.Job_create_failed);
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "job:create-failed" = Some Model.Job_create_failed);
+  Alcotest.check Alcotest.string "Channel_name encode" "job:ask-ok"
+    (Model.to_string Model.Job_ask_ok);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "job:ask-ok" = Some Model.Job_ask_ok);
+  Alcotest.check Alcotest.string "Channel_name encode" "job:ask-failed"
+    (Model.to_string Model.Job_ask_failed);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "job:ask-failed" = Some Model.Job_ask_failed);
   Alcotest.check Alcotest.string "Channel_name encode" "job:claimed"
     (Model.to_string Model.Job_claimed);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1935,22 +1980,6 @@ let () =
     (Model.to_string Model.Weave_rebuild_failed);
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "weave:rebuild-failed" = Some Model.Weave_rebuild_failed);
-  Alcotest.check Alcotest.string "Channel_name encode" "smelt:rebuild-anchors"
-    (Model.to_string Model.Smelt_rebuild_anchors);
-  Alcotest.check Alcotest.bool "Channel_name decode" true
-    (Model.of_string "smelt:rebuild-anchors" = Some Model.Smelt_rebuild_anchors);
-  Alcotest.check Alcotest.string "Channel_name encode"
-    "smelt:rebuild-anchors-ok"
-    (Model.to_string Model.Smelt_rebuild_anchors_ok);
-  Alcotest.check Alcotest.bool "Channel_name decode" true
-    (Model.of_string "smelt:rebuild-anchors-ok"
-    = Some Model.Smelt_rebuild_anchors_ok);
-  Alcotest.check Alcotest.string "Channel_name encode"
-    "smelt:rebuild-anchors-failed"
-    (Model.to_string Model.Smelt_rebuild_anchors_failed);
-  Alcotest.check Alcotest.bool "Channel_name decode" true
-    (Model.of_string "smelt:rebuild-anchors-failed"
-    = Some Model.Smelt_rebuild_anchors_failed);
   Alcotest.check Alcotest.string "Channel_name encode" "settings:theme-changed"
     (Model.to_string Model.Settings_theme_changed);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -2183,6 +2212,10 @@ let () =
     (Model.to_string Model.Job_create);
   Alcotest.check Alcotest.bool "Operation_name decode" true
     (Model.of_string "job:create" = Some Model.Job_create);
+  Alcotest.check Alcotest.string "Operation_name encode" "job:ask"
+    (Model.to_string Model.Job_ask);
+  Alcotest.check Alcotest.bool "Operation_name decode" true
+    (Model.of_string "job:ask" = Some Model.Job_ask);
   Alcotest.check Alcotest.string "Operation_name encode" "job:status-requested"
     (Model.to_string Model.Job_status_requested);
   Alcotest.check Alcotest.bool "Operation_name decode" true
@@ -2279,10 +2312,6 @@ let () =
     (Model.to_string Model.Weave_rebuild);
   Alcotest.check Alcotest.bool "Operation_name decode" true
     (Model.of_string "weave:rebuild" = Some Model.Weave_rebuild);
-  Alcotest.check Alcotest.string "Operation_name encode" "smelt:rebuild-anchors"
-    (Model.to_string Model.Smelt_rebuild_anchors);
-  Alcotest.check Alcotest.bool "Operation_name decode" true
-    (Model.of_string "smelt:rebuild-anchors" = Some Model.Smelt_rebuild_anchors);
   Alcotest.check Alcotest.string "Operation_name encode" "yield:create"
     (Model.to_string Model.Yield_create);
   Alcotest.check Alcotest.bool "Operation_name decode" true
@@ -3233,6 +3262,10 @@ let () =
     (Model.to_string Model.Job_create);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "job:create" = Some Model.Job_create);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode" "job:ask"
+    (Model.to_string Model.Job_ask);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "job:ask" = Some Model.Job_ask);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode" "job:claim"
     (Model.to_string Model.Job_claim);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
@@ -3266,6 +3299,14 @@ let () =
     (Model.to_string Model.Job_create_failed);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "job:create-failed" = Some Model.Job_create_failed);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode" "job:ask-ok"
+    (Model.to_string Model.Job_ask_ok);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "job:ask-ok" = Some Model.Job_ask_ok);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode" "job:ask-failed"
+    (Model.to_string Model.Job_ask_failed);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "job:ask-failed" = Some Model.Job_ask_failed);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode" "job:claimed"
     (Model.to_string Model.Job_claimed);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
@@ -3401,23 +3442,6 @@ let () =
     (Model.to_string Model.Weave_rebuild_failed);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "weave:rebuild-failed" = Some Model.Weave_rebuild_failed);
-  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
-    "smelt:rebuild-anchors"
-    (Model.to_string Model.Smelt_rebuild_anchors);
-  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
-    (Model.of_string "smelt:rebuild-anchors" = Some Model.Smelt_rebuild_anchors);
-  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
-    "smelt:rebuild-anchors-ok"
-    (Model.to_string Model.Smelt_rebuild_anchors_ok);
-  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
-    (Model.of_string "smelt:rebuild-anchors-ok"
-    = Some Model.Smelt_rebuild_anchors_ok);
-  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
-    "smelt:rebuild-anchors-failed"
-    (Model.to_string Model.Smelt_rebuild_anchors_failed);
-  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
-    (Model.of_string "smelt:rebuild-anchors-failed"
-    = Some Model.Smelt_rebuild_anchors_failed);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode"
     "settings:theme-changed"
     (Model.to_string Model.Settings_theme_changed);

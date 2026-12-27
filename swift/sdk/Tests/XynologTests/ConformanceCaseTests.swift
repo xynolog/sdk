@@ -103,7 +103,7 @@ private func traceId(_ trace: TraceCarrier) -> Substring {
   // WORKER-CONTRACT R3: the held job gives its params as the worker read them, without what the
   // dispatcher adds.
   let generation = try #require(job as? any HeldYieldJob)
-  #expect(generation.description == (try theirParams(GenerationJobParams.self, anchored, "job")))
+  #expect(generation.description == (try theirParams(YieldJobParams.self, anchored, "job")))
   try await job.start()
   for with in anchored.driven("progress") {
     try await job.progress(JobProgress(percentage: try number(required(with, "percentage"))))

@@ -233,32 +233,58 @@ let members (spec : Spec.t) file =
 let described s = List.filter (fun k -> k <> "description") (Schema.keywords s)
 let multipart = "multipart/form-data"
 
+(* The schemas a form is stated by: the one its body names, or, where the body
+   is told by a member to be one of several, each of those. *)
+let forms (stated : Schema.schema) =
+  let named = function
+    | Schema.Schema ({ ref_ = Some reference; _ } as s)
+      when Schema.keywords s = [ "$ref" ] ->
+        Some reference
+    | _ -> None
+  in
+  match (described stated, stated) with
+  | [ "$ref" ], { ref_ = Some reference; _ } -> Some [ reference ]
+  | [ "oneOf"; "discriminator" ], { one_of = Some members; _ } ->
+      let references = List.filter_map named members in
+      if List.length references = List.length members then Some references
+      else None
+  | _ -> None
+
+let upload_of spec reference =
+  let target, _ = Decode.resolve spec.Spec.ids reference in
+  let schema = Definitions.stem target in
+  match ((Typing.of_spec spec ~tables:[]).find schema).form with
+  | Typing.Record { members; _ } ->
+      let field (m : Typing.member) =
+        { field = m.wire; required = m.required }
+      in
+      Ok { schema; fields = List.map field members }
+  | _ -> Error [ refusal target "/" "is an upload's form, and no record" ]
+
 let upload spec (file, _, method_, (operation : Openapi.operation)) =
   let sent =
     Option.bind operation.request_body (fun (body : Openapi.request_body) ->
         List.assoc_opt multipart body.content)
   in
   match sent with
-  | None -> Ok None
-  | Some { schema = Schema.Schema ({ ref_ = Some reference; _ } as stated) }
-    when described stated = [ "$ref" ] -> (
-      let target, _ = Decode.resolve spec.Spec.ids reference in
-      let schema = Definitions.stem target in
-      match ((Typing.of_spec spec ~tables:[]).find schema).form with
-      | Typing.Record { members; _ } ->
-          let field (m : Typing.member) =
-            { field = m.wire; required = m.required }
-          in
-          Ok (Some { schema; fields = List.map field members })
-      | _ -> Error [ refusal target "/" "is an upload's form, and no record" ])
-  | Some _ ->
-      Error
-        [
-          refusal file
-            ("/" ^ String.lowercase_ascii method_ ^ "/requestBody")
-            "states its form in place, or states more of it than its schema's \
-             name, which is an upload's";
-        ]
+  | None -> Ok []
+  | Some { schema } -> (
+      let stated =
+        match schema with
+        | Schema.Schema stated -> forms stated
+        | Boolean_schema _ -> None
+      in
+      match stated with
+      | Some references -> each (upload_of spec) references
+      | None ->
+          Error
+            [
+              refusal file
+                ("/" ^ String.lowercase_ascii method_ ^ "/requestBody")
+                "states its form in place, or states more of it than its \
+                 schema's name, which is an upload's, or a choice of such \
+                 names";
+            ])
 
 let uploads spec operations =
   let* found = each (upload spec) operations in
@@ -267,8 +293,7 @@ let uploads spec operations =
        (fun uploads u ->
          if List.exists (fun v -> v.schema = u.schema) uploads then uploads
          else uploads @ [ u ])
-       []
-       (List.filter_map Fun.id found))
+       [] (List.concat found))
 
 let secret_form = "session/ClientSecretForm.json"
 

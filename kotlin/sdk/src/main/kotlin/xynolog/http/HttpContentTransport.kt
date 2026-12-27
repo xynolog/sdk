@@ -34,7 +34,9 @@ import xynolog.transport.ContentTransport
 import xynolog.transport.Events
 import xynolog.transport.Upload
 import xynolog.types.AddRepresentationResponse
-import xynolog.types.AnchoredTextAnswer
+import xynolog.types.AnchoredTextFieldsFormat
+import xynolog.types.AnchoredTextFieldsRel
+import xynolog.types.AnchoredTextUpload
 import xynolog.types.Binary
 import xynolog.types.ByteSource
 import xynolog.types.Conversation
@@ -46,6 +48,7 @@ import xynolog.types.GivenTextUpload
 import xynolog.types.Instrument
 import xynolog.types.MessageUpload
 import xynolog.types.Opening
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -150,6 +153,23 @@ private fun formOf(request: PutRepresentationRequest, unreleased: (Throwable) ->
         listOf(partOf(RepresentationUploadField.File.wire, request)),
         unreleased,
     )
+
+/** The form of [UPLOAD_REPRESENTATION] an anchored text is sent as: what is stated of it, and the text as the part [AnchoredTextUploadField.File]. Its caller names no file, so its filename is what it is of its resource. */
+private fun formOf(request: PutAnchoredTextRequest, unreleased: (Throwable) -> Unit): Form {
+    val form = AnchoredTextUpload(
+        contentChecksum = request.contentChecksum,
+        replaces = request.replaces,
+        jobId = request.jobId,
+        language = request.language?.takeIf { it.isNotEmpty() },
+        instrument = request.instrument?.let(::textOf),
+        file = Binary(ByteArray(0)),
+    )
+    return Form(
+        fieldsBeside(AnchoredTextUploadField.File.wire, AnchoredTextUpload.serializer(), form),
+        listOf(FilePart(AnchoredTextUploadField.File.wire, form.rel.value, form.format.value, request.file)),
+        unreleased,
+    )
+}
 
 /** The form of [UPLOAD_MESSAGE]: what is stated of the turn, and the message as the part [MessageUploadField.File], under its name. */
 private fun formOf(request: PutMessageRequest, unreleased: (Throwable) -> Unit): Form {
@@ -375,6 +395,20 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     ) { resourceId }
 
     @JvmExposeBoxed
+    override fun putAnchoredText(resourceId: ResourceId, request: PutAnchoredTextRequest): Upload<AddRepresentationResponse> {
+        val format = AnchoredTextFieldsFormat.ApplicationVndXynologAnchoredTextPlusJson.value
+        return upload(
+            UPLOAD_REPRESENTATION,
+            UPLOAD_REPRESENTATION.pathOf(resourceId),
+            UPLOAD_REPRESENTATION_SENDS,
+            AddRepresentationResponse.serializer(),
+            formOf(request, ::unreleased),
+            format,
+            mapOf("resourceId" to resourceId.value, "format" to format, "rel" to AnchoredTextFieldsRel.AnchoredText.value, "contentChecksum" to request.contentChecksum),
+        ) { resourceId }
+    }
+
+    @JvmExposeBoxed
     override fun putMessage(conversationId: ConversationId, turnId: TurnId, request: PutMessageRequest): Upload<CreateResourceResponse> = upload(
         UPLOAD_MESSAGE,
         UPLOAD_MESSAGE.pathOf(conversationId, turnId),
@@ -532,14 +566,6 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
 
     @JvmExposeBoxed
     override fun getAnnotationsFuture(resourceId: ResourceId): CompletableFuture<GetAnnotationsResponse> = scope.futureOf { getAnnotations(resourceId) }
-
-    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = Telemetry.gettingAnchoredText(resourceId) {
-        BusLog.line(ServiceTelemetryLogLinesBusOpsItem.GET, "content", asked(resourceId, null, "anchoredText"), null, null, Telemetry.active())
-        exchange.answer(AnchoredTextAnswer.serializer(), GET_RESOURCE_ANCHORED_TEXT.method, GET_RESOURCE_ANCHORED_TEXT.pathOf(resourceId))
-    }
-
-    @JvmExposeBoxed
-    override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = scope.futureOf { getAnchoredText(resourceId) }
 
     override suspend fun getConversation(conversationId: ConversationId): Conversation {
         BusLog.line(ServiceTelemetryLogLinesBusOpsItem.GET, "content", asked(conversationId, null), null, null, Telemetry.active())

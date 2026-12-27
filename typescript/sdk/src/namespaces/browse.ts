@@ -9,8 +9,14 @@ import type {
   BrowseResourcesRequest,
   EngineLimits,
 } from '@xynolog/core';
-import { decodeRepresentation } from '@xynolog/core';
-import type { AnchoredTextAnswer } from '@xynolog/core';
+import {
+  TransportError,
+  decodeRepresentation,
+  errorCodeOf,
+  getAnchoredTextChecksum,
+  unpackAnchoredText,
+} from '@xynolog/core';
+import type { AnchoredTextAnswer, TransportErrorCode } from '@xynolog/core';
 import type {
   Annotation,
   Bus,
@@ -69,6 +75,7 @@ import {
   type KeptKey,
   type WholeKey,
 } from '../cache-persister';
+import { checksumOf } from '../checksum';
 import { BROWSE_FILES_DIR_PATH, BROWSE_FILES_SORT } from '../option-defaults';
 import { signal } from './signal';
 import type { BrowseNamespace } from './surface';
@@ -297,13 +304,7 @@ export class Browse implements BrowseNamespace {
     const resource = createPersistableCache<
       ResourceId,
       CacheValues['resource']
-    >(async (id) => {
-      const { response: result } = await this.wire.request(
-        'browse:resource-requested',
-        { resourceId: id },
-      );
-      return result.resource as ResourceDescriptor;
-    });
+    >((id) => this.descriptionOf(id));
     this.resourceCache = resource.cache;
 
     this.resourceListCache = createCache<string, CacheValues['resources']>(
@@ -655,27 +656,67 @@ export class Browse implements BrowseNamespace {
   }
 
   /**
-   * A resource's coordinate map — its recovered text plus the runs that index
-   * it — a stored decline, or a named absence. Never `null`.
+   * A resource's anchored text: the text of a file whose bytes are not its
+   * text, such as a PDF, with the place of each word; a decline that says why
+   * there is none to read; or why there is none yet. Never `null`.
    *
-   * A derived, server-computed view and not the resource's bytes, yet as
-   * large as its document, so it is a read of content: the content
-   * transport's `getAnchoredText` (over HTTP, the gateway's
-   * `GET /resources/:id/anchored-text`). One-shot and uncached.
-   * Whole-resource, because a consumer analysing a document needs all of it,
-   * not whichever page is on screen.
+   * It is one of the resource's files. This asks for the resource's
+   * description, takes the text that says it was read from the display's
+   * present bytes (`getAnchoredTextChecksum`), reads it and unpacks it
+   * (`unpackAnchoredText`). Another may be put in its place between the two
+   * requests: a file that is gone, or that holds other bytes, is looked for
+   * once more from the description, and a second time is a failure.
    *
-   * An absence is not an error, and its `kind` says whether to come back:
-   * `not-yet` (the Smelter has not read this content yet; ask again),
-   * `no-map` (the media type has no derived text: there is none to wait
-   * for) or `unknown` (no such resource is held, or its content has no
-   * checksum). A quote is cut from this text when an annotation is made and
-   * never again, so a viewer annotates only once it holds the text.
+   * An absence is an answer and no failure: `not-yet` where nobody has added a
+   * text of these bytes, and `no-map` where the media type has none to add. It
+   * never waits for one: `yield.delegateAnchoredText` asks a worker for it,
+   * and its follower says when it is there. One-shot and uncached.
    */
   async resourceAnchoredText(
     resourceId: ResourceId,
   ): Promise<AnchoredTextAnswer> {
-    return this.content.getAnchoredText(resourceId);
+    const first = await this.describedText(resourceId);
+    if (!('replaced' in first)) return first;
+    const second = await this.describedText(resourceId);
+    if ('replaced' in second) throw second.replaced;
+    return second;
+  }
+
+  /** The anchored text a resource's description names, or how the read of it failed where it is no longer there. */
+  private async describedText(
+    resourceId: ResourceId,
+  ): Promise<AnchoredTextAnswer | { readonly replaced: unknown }> {
+    const checksum = getAnchoredTextChecksum(
+      await this.descriptionOf(resourceId),
+    );
+    if (typeof checksum !== 'string') return checksum;
+    let file: ResourceRepresentation;
+    try {
+      file = await this.content.getBinary(resourceId, { checksum });
+    } catch (error) {
+      if (errorCodeOf(error) !== ('not-found' satisfies TransportErrorCode))
+        throw error;
+      return { replaced: error };
+    }
+    if (checksumOf(file.data) !== checksum)
+      return {
+        replaced: new TransportError(
+          `The file read as ${resourceId}'s anchored text is not the one of checksum ${checksum}`,
+          'error' satisfies TransportErrorCode,
+        ),
+      };
+    return unpackAnchoredText(file.data);
+  }
+
+  /** A resource's description as the knowledge base has it now, kept nowhere. */
+  private async descriptionOf(
+    resourceId: ResourceId,
+  ): Promise<ResourceDescriptor> {
+    const { response: result } = await this.wire.request(
+      'browse:resource-requested',
+      { resourceId },
+    );
+    return result.resource as ResourceDescriptor;
   }
 
   /**

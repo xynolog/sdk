@@ -75,7 +75,7 @@ pub struct AddRepresentationResponse {
 schema!(AddRepresentationResponse);
 held!(AddRepresentationResponse);
 
-/// What a file added to a resource is for, as Representation's `rel` says it. Never `display`: a resource has one, the file it was created with. Never `anchored-text`: no upload adds one.
+/// What a file added to a resource is for, as Representation's `rel` says it. Never `display`: a resource has one, the file it was created with. Never `anchored-text`: AnchoredTextFields is what an upload states of one.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -308,16 +308,14 @@ held!(AnchoredText);
 
 /// There is no coordinate map to serve, and WHY — the distinction a bare null could not carry.
 ///
-/// One member covers all three absences because none carries a payload; `kind` alone is the fact. Retryability is legible from the name, deliberately: a caller must not need a lookup table to decide whether to come back.
+/// One member covers both absences because neither carries a payload; `kind` alone is the fact. Retryability is legible from the name, deliberately: a caller must not need a lookup table to decide whether to come back.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct AnchoredTextAbsent {
     /// Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.
     ///
-    /// `not-yet` — the resource's media type has text that is derived by reading its content, and the store holds no entry for this content: the Smelter has not read it yet, or the entry was lost (a loss the Smelter's reconcile pass re-derives). RETRY.
+    /// `not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.
     ///
-    /// `no-map` — the resource's media type has no derived text, so no entry exists and none will until the type is given a reader. Decided by the media type alone, and answered at once. TERMINAL.
-    ///
-    /// `unknown` — no content identity to look up: the resource is not in the view store, or its display carries no checksum. TERMINAL.
+    /// `no-map` — the resource's media type has no derived text, or the resource has no display. TERMINAL, while its display is of that type.
     pub kind: AnchoredTextAbsentKind,
 }
 
@@ -326,11 +324,9 @@ held!(AnchoredTextAbsent);
 
 /// Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.
 ///
-/// `not-yet` — the resource's media type has text that is derived by reading its content, and the store holds no entry for this content: the Smelter has not read it yet, or the entry was lost (a loss the Smelter's reconcile pass re-derives). RETRY.
+/// `not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.
 ///
-/// `no-map` — the resource's media type has no derived text, so no entry exists and none will until the type is given a reader. Decided by the media type alone, and answered at once. TERMINAL.
-///
-/// `unknown` — no content identity to look up: the resource is not in the view store, or its display carries no checksum. TERMINAL.
+/// `no-map` — the resource's media type has no derived text, or the resource has no display. TERMINAL, while its display is of that type.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -339,8 +335,6 @@ pub enum AnchoredTextAbsentKind {
     NotYet,
     #[serde(rename = "no-map")]
     NoMap,
-    #[serde(rename = "unknown")]
-    Unknown,
 }
 
 impl AnchoredTextAbsentKind {
@@ -349,14 +343,13 @@ impl AnchoredTextAbsentKind {
         match self {
             AnchoredTextAbsentKind::NotYet => "not-yet",
             AnchoredTextAbsentKind::NoMap => "no-map",
-            AnchoredTextAbsentKind::Unknown => "unknown",
         }
     }
 }
 
-/// What a reader gets when it asks for a resource's coordinate map: the map, a stored decline, or a named absence.
+/// What a reader gets when it asks for a resource's coordinate map: the map, a decline, or a named absence.
 ///
-/// Distinct from `ExtractionOutcome` on purpose. That type is what the STORE holds and what an extractor RETURNS — neither of which can ever be 'not yet'. This is the read answer, which can, so widening ExtractionOutcome itself would have put an impossible state into the store's own type.
+/// Distinct from `ExtractionOutcome` on purpose. That type is what an extractor RETURNS, which can never be 'not yet'. This is the read answer, which can, so widening ExtractionOutcome itself would have put an impossible state into an extraction's own type.
 ///
 /// Flat, one discriminant: every member carries `kind`, rather than nesting an outcome inside a status envelope and giving the wire two `kind` fields at different depths.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -379,11 +372,11 @@ impl AnchoredTextAnswer {
                 (
                     "method",
                     &[
-                        Literal::Text("text-passthrough"),
                         Literal::Text("pdf-text-layer"),
                         Literal::Text("table"),
                         Literal::Text("form"),
                         Literal::Text("ocr"),
+                        Literal::Text("transcribed"),
                     ],
                 ),
                 (
@@ -423,14 +416,7 @@ impl AnchoredTextAnswer {
             kind: Kind::Object,
             required: &["kind"],
             allowed: None,
-            fixed: &[(
-                "kind",
-                &[
-                    Literal::Text("not-yet"),
-                    Literal::Text("no-map"),
-                    Literal::Text("unknown"),
-                ],
-            )],
+            fixed: &[("kind", &[Literal::Text("not-yet"), Literal::Text("no-map")])],
             values: None,
         }],
     ];
@@ -448,232 +434,226 @@ member!(AnchoredTextAnswer::AnchoredTextAbsent(AnchoredTextAbsent));
 schema!(AnchoredTextAnswer);
 held!(AnchoredTextAnswer);
 
-/// The bytes were declined: no text is extracted from them.
+/// What an upload states of an anchored text it adds to a resource. It names no place: the Archivist chooses it. The text belongs to the content it was read from, which has at most one, so the one added takes the place of that content's. The resource shows the one of its display's present bytes.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextDeclinedEntry {
-    /// The entry format.
-    pub v: AnchoredTextDeclinedEntryV,
-    /// The stamp the entry was derived under: the PDF reader's and the OCR engine's. A reader takes the entry only when it equals the stamp the Smelter last stated.
-    pub stamp: String,
-    /// Why extraction yielded nothing, by class.
-    pub declined: ExtractionDeclinedReason,
-}
-
-impl AnchoredTextDeclinedEntry {
-    /// The `AnchoredTextDeclinedEntry` that states these and nothing else.
-    pub fn new(stamp: impl Into<String>, declined: ExtractionDeclinedReason) -> Self {
-        Self {
-            v: AnchoredTextDeclinedEntryV,
-            stamp: stamp.into(),
-            declined,
-        }
-    }
-}
-
-schema!(AnchoredTextDeclinedEntry);
-held!(AnchoredTextDeclinedEntry);
-
-/// The entry format.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct AnchoredTextDeclinedEntryV;
-
-constant!(AnchoredTextDeclinedEntryV, u64, 3);
-
-/// The keys of the entries the anchored-text store holds under the stamp last stated: one checksum for each set of bytes whose text is stored, in no order.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextEntries {
-    pub checksums: Vec<String>,
-}
-
-schema!(AnchoredTextEntries);
-held!(AnchoredTextEntries);
-
-/// One entry of the anchored-text store: the file `<ab>/<cd>/<key>.json` under the store's directory, where the key is the SHA-256 of the bytes the text was extracted from, in hex. The Smelter derives it and stores it over the Archivist's HTTP surface (`AnchoredTextWrite`); the Archivist writes it, as compact JSON with `v` and `stamp` first, to a sibling temporary file renamed onto the path. The stamp the Smelter states (`AnchoredTextStamp`) is kept, followed by a newline, in the file `STAMP` at the store's root.
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-#[serde(untagged)]
-pub enum AnchoredTextEntry {
-    AnchoredTextExtractedEntry(AnchoredTextExtractedEntry),
-    AnchoredTextDeclinedEntry(AnchoredTextDeclinedEntry),
-}
-
-impl AnchoredTextEntry {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &["v", "stamp", "text", "lines", "method"],
-            allowed: Some(&[
-                "v",
-                "stamp",
-                "text",
-                "lines",
-                "method",
-                "pdfClass",
-                "ocrConfidence",
-                "unreadPages",
-            ]),
-            fixed: &[
-                ("v", &[Literal::Integer(3)]),
-                (
-                    "method",
-                    &[
-                        Literal::Text("text-passthrough"),
-                        Literal::Text("pdf-text-layer"),
-                        Literal::Text("table"),
-                        Literal::Text("form"),
-                        Literal::Text("ocr"),
-                    ],
-                ),
-                (
-                    "pdfClass",
-                    &[
-                        Literal::Text("A"),
-                        Literal::Text("B"),
-                        Literal::Text("C"),
-                        Literal::Text("D"),
-                        Literal::Text("E"),
-                        Literal::Text("F"),
-                        Literal::Text("G"),
-                    ],
-                ),
-            ],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["v", "stamp", "declined"],
-            allowed: Some(&["v", "stamp", "declined"]),
-            fixed: &[
-                ("v", &[Literal::Integer(3)]),
-                (
-                    "declined",
-                    &[
-                        Literal::Text("no-text-layer"),
-                        Literal::Text("encrypted"),
-                        Literal::Text("corrupt"),
-                        Literal::Text("too-large"),
-                    ],
-                ),
-            ],
-            values: None,
-        }],
-    ];
-}
-
-union!(
-    AnchoredTextEntry,
-    AnchoredTextExtractedEntry,
-    AnchoredTextDeclinedEntry,
-);
-member!(AnchoredTextEntry::AnchoredTextExtractedEntry(
-    AnchoredTextExtractedEntry,
-));
-member!(AnchoredTextEntry::AnchoredTextDeclinedEntry(
-    AnchoredTextDeclinedEntry,
-));
-schema!(AnchoredTextEntry);
-held!(AnchoredTextEntry);
-
-/// The text extracted from the bytes, where each word is on the page, and how it was extracted.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextExtractedEntry {
-    /// The entry format.
-    pub v: AnchoredTextExtractedEntryV,
-    /// The stamp the entry was derived under: the PDF reader's and the OCR engine's. A reader takes the entry only when it equals the stamp the Smelter last stated.
-    pub stamp: String,
-    /// The extracted text.
-    pub text: String,
-    /// Where each word of `text` is, line by line, in reading order.
-    pub lines: Vec<AnchoredTextExtractedEntryLinesItem>,
-    /// How the text was extracted.
-    pub method: ExtractionMethod,
-    /// PDF classification, when the source was a PDF.
-    #[serde(rename = "pdfClass")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pdf_class: Option<PdfClass>,
-    /// How well the engine read the pixels, when any of this text came from OCR.
-    #[serde(rename = "ocrConfidence")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ocr_confidence: Option<OcrConfidence>,
-    /// 1-indexed pages this extraction could not read — present only for partially covered documents (class C).
-    #[serde(rename = "unreadPages")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unread_pages: Option<Vec<u64>>,
-}
-
-impl AnchoredTextExtractedEntry {
-    /// The `AnchoredTextExtractedEntry` that states these and nothing else.
-    pub fn new(
-        stamp: impl Into<String>,
-        text: impl Into<String>,
-        lines: Vec<AnchoredTextExtractedEntryLinesItem>,
-        method: ExtractionMethod,
-    ) -> Self {
-        Self {
-            v: AnchoredTextExtractedEntryV,
-            stamp: stamp.into(),
-            text: text.into(),
-            lines,
-            method,
-            pdf_class: None,
-            ocr_confidence: None,
-            unread_pages: None,
-        }
-    }
-}
-
-schema!(AnchoredTextExtractedEntry);
-held!(AnchoredTextExtractedEntry);
-
-/// One line of text: the words that share a page, a baseline and a height.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextExtractedEntryLinesItem {
-    /// The page, counted from 1.
-    pub p: u64,
-    /// The line's vertical position in PDF points, from the bottom of the page.
-    #[serde(serialize_with = "crate::json_number::write")]
-    pub y: f64,
-    /// The line's height in PDF points.
-    #[serde(serialize_with = "crate::json_number::write")]
-    pub h: f64,
-    /// Each word as `[x, width, start, end]`: its horizontal position and width in PDF points, and the offsets of its text in `text`, which are whole numbers of Unicode code points from the start of `text`.
-    #[serde(serialize_with = "crate::json_number::write")]
-    pub words: Vec<Vec<f64>>,
-}
-
-/// The entry format.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct AnchoredTextExtractedEntryV;
-
-constant!(AnchoredTextExtractedEntryV, u64, 3);
-
-/// The stamp an anchored-text store's entries are taken under: which PDF reader and which OCR engine derived them. Its writer states it before it writes or lists an entry; an entry stored under another stamp is answered to no reader.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextStamp {
-    /// The stamp: no white space, since it is held in a file of one line.
-    pub stamp: String,
-}
-
-schema!(AnchoredTextStamp);
-held!(AnchoredTextStamp);
-
-/// A write of an anchored-text entry for the bytes of one resource: what the Smelter derived from them, and their checksum. The Archivist files the entry under the checksum, so every resource whose bytes those are has it, and refuses the write when the resource's display has other bytes.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextWrite {
-    /// The SHA-256 of the bytes the text was derived from, as 64 lower-case hexadecimal digits: the key the entry is filed under.
+pub struct AnchoredTextFields {
+    /// The media type of an anchored text, which no upload gives a file of another `rel`. The bytes are a PageAnchoredText.
+    pub format: AnchoredTextFieldsFormat,
+    pub rel: AnchoredTextFieldsRel,
+    /// The checksum of the bytes this text was read from: the display's, or those of a content it had before, as when it was given new content while the text was read. The upload is refused where the display never had them.
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
-    pub entry: AnchoredTextEntry,
+    /// The checksum of the anchored text this one takes the place of, which is the one read from the same bytes. Absent where there is none. The upload is refused where those bytes have another by now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<String>,
+    /// The job this text is added for: one that yields it, or the one that made the resource. The knowledge base records it, holds the upload to that job, and refuses a worker-role upload that cites none. Absent for a person's own.
+    #[serde(rename = "jobId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<JobId>,
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    /// What this file was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that adds the file, as the uploader's own word, and the representation shows it. The display, and each other file, says its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<String>,
 }
 
-schema!(AnchoredTextWrite);
-held!(AnchoredTextWrite);
+impl AnchoredTextFields {
+    /// The `AnchoredTextFields` that states these and nothing else.
+    pub fn new(content_checksum: impl Into<String>) -> Self {
+        Self {
+            format: AnchoredTextFieldsFormat::ApplicationVndXynologAnchoredTextPlusJson,
+            rel: AnchoredTextFieldsRel::AnchoredText,
+            content_checksum: content_checksum.into(),
+            replaces: None,
+            job_id: None,
+            language: None,
+            instrument: None,
+        }
+    }
+}
+
+schema!(AnchoredTextFields);
+held!(AnchoredTextFields);
+
+/// The media type of an anchored text, which no upload gives a file of another `rel`. The bytes are a PageAnchoredText.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum AnchoredTextFieldsFormat {
+    #[serde(rename = "application/vnd.xynolog.anchored-text+json")]
+    ApplicationVndXynologAnchoredTextPlusJson,
+}
+
+impl AnchoredTextFieldsFormat {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            AnchoredTextFieldsFormat::ApplicationVndXynologAnchoredTextPlusJson => {
+                "application/vnd.xynolog.anchored-text+json"
+            }
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum AnchoredTextFieldsRel {
+    #[serde(rename = "anchored-text")]
+    AnchoredText,
+}
+
+impl AnchoredTextFieldsRel {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            AnchoredTextFieldsRel::AnchoredText => "anchored-text",
+        }
+    }
+}
+
+/// What a `yield` job that yields an anchored text reports, where it read a text or added nothing. Where the resource has no text to read, that is added as a decline, and the job reports JobDeclined.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnchoredTextJobDone {
+    /// What became of the text. `added`: the content has it. The rest say why nothing was added. `other-media-type`: the resource has no display, or one that is not of the job's `mediaType`. `already-there`: the content has an anchored text, and the job does not name it as the one to replace. `content-unrecorded`: the display's file holds bytes the record does not say it has, as when new content was saved there and is not recorded yet.
+    #[serde(rename = "anchoredText")]
+    pub anchored_text: AnchoredTextJobDoneAnchoredText,
+    /// The content this is about, on a job that was to add a resource's anchored text: the checksum of the bytes the job read, or, where it read none, of the display's by the record. Absent where the record has none to name, since the resource has no display or its file holds bytes the record does not say it has; and on any other job.
+    #[serde(rename = "contentChecksum")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_checksum: Option<String>,
+}
+
+impl AnchoredTextJobDone {
+    /// The `AnchoredTextJobDone` that states these and nothing else.
+    pub fn new(anchored_text: AnchoredTextJobDoneAnchoredText) -> Self {
+        Self {
+            anchored_text,
+            content_checksum: None,
+        }
+    }
+}
+
+schema!(AnchoredTextJobDone);
+held!(AnchoredTextJobDone);
+
+/// What became of the text. `added`: the content has it. The rest say why nothing was added. `other-media-type`: the resource has no display, or one that is not of the job's `mediaType`. `already-there`: the content has an anchored text, and the job does not name it as the one to replace. `content-unrecorded`: the display's file holds bytes the record does not say it has, as when new content was saved there and is not recorded yet.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum AnchoredTextJobDoneAnchoredText {
+    #[serde(rename = "added")]
+    Added,
+    #[serde(rename = "other-media-type")]
+    OtherMediaType,
+    #[serde(rename = "already-there")]
+    AlreadyThere,
+    #[serde(rename = "content-unrecorded")]
+    ContentUnrecorded,
+}
+
+impl AnchoredTextJobDoneAnchoredText {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            AnchoredTextJobDoneAnchoredText::Added => "added",
+            AnchoredTextJobDoneAnchoredText::OtherMediaType => "other-media-type",
+            AnchoredTextJobDoneAnchoredText::AlreadyThere => "already-there",
+            AnchoredTextJobDoneAnchoredText::ContentUnrecorded => "content-unrecorded",
+        }
+    }
+}
+
+/// The parameters of a `yield` job that yields a resource's anchored text. The resource is the `job:create`'s own `resourceId`. Whoever holds the job reads the bytes the resource's display has when it begins, and adds the text to the resource as theirs, or a decline that says why they have none.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnchoredTextJobParams {
+    pub yields: AnchoredTextJobParamsYields,
+    /// The media type of the resource's display, without its parameters and in lower case: of the file the text is read from, which a worker says it reads. Where the display is of another type, nothing is added.
+    #[serde(rename = "mediaType")]
+    pub media_type: DerivedTextMediaType,
+    /// The checksum of the anchored text this one is to take the place of. Where the bytes the display has by then have a text that is not named here, nothing is added. Where they have none, this says nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<String>,
+}
+
+impl AnchoredTextJobParams {
+    /// The `AnchoredTextJobParams` that states these and nothing else.
+    pub fn new(media_type: DerivedTextMediaType) -> Self {
+        Self {
+            yields: AnchoredTextJobParamsYields::AnchoredText,
+            media_type,
+            replaces: None,
+        }
+    }
+}
+
+schema!(AnchoredTextJobParams);
+held!(AnchoredTextJobParams);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum AnchoredTextJobParamsYields {
+    #[serde(rename = "anchored-text")]
+    AnchoredText,
+}
+
+impl AnchoredTextJobParamsYields {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            AnchoredTextJobParamsYields::AnchoredText => "anchored-text",
+        }
+    }
+}
+
+/// The multipart upload that adds an anchored text to a resource: the file, and its AnchoredTextFields. It is sent and forwarded as a RepresentationUpload is, and by the same routes.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct AnchoredTextUpload {
+    /// The media type of an anchored text, which no upload gives a file of another `rel`. The bytes are a PageAnchoredText.
+    pub format: AnchoredTextFieldsFormat,
+    pub rel: AnchoredTextFieldsRel,
+    /// The checksum of the bytes this text was read from: the display's, or those of a content it had before, as when it was given new content while the text was read. The upload is refused where the display never had them.
+    #[serde(rename = "contentChecksum")]
+    pub content_checksum: String,
+    /// The checksum of the anchored text this one takes the place of, which is the one read from the same bytes. Absent where there is none. The upload is refused where those bytes have another by now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<String>,
+    /// The job this text is added for: one that yields it, or the one that made the resource. The knowledge base records it, holds the upload to that job, and refuses a worker-role upload that cites none. Absent for a person's own.
+    #[serde(rename = "jobId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<JobId>,
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    /// What this file was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that adds the file, as the uploader's own word, and the representation shows it. The display, and each other file, says its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<String>,
+    /// The bytes, as the part carries them.
+    pub file: Binary,
+}
+
+impl AnchoredTextUpload {
+    /// The `AnchoredTextUpload` that states these and nothing else.
+    pub fn new(content_checksum: impl Into<String>, file: Binary) -> Self {
+        Self {
+            format: AnchoredTextFieldsFormat::ApplicationVndXynologAnchoredTextPlusJson,
+            rel: AnchoredTextFieldsRel::AnchoredText,
+            content_checksum: content_checksum.into(),
+            replaces: None,
+            job_id: None,
+            language: None,
+            instrument: None,
+            file,
+        }
+    }
+}
+
+schema!(AnchoredTextUpload);
+held!(AnchoredTextUpload);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct Annotation {
@@ -689,7 +669,7 @@ pub struct Annotation {
     /// W3C Web Annotation body. Optional per the W3C spec — annotations whose motivation alone is meaningful (highlighting) legitimately omit it. Present values are either a single body or a non-empty array of bodies; there is no empty array.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<AnnotationBodies>,
-    /// Web Annotation creator — who requested the annotation. DERIVED by the knowledge base at write time, never accepted from an emitter (a payload carrying it is refused): the verified emitter of the write, or, when the write cites a job, the verified emitter of the job:create that produced it. A Person for human-requested work; a Software peer for autonomous-agent work.
+    /// Web Annotation creator — whom the annotation was made for. DERIVED by the knowledge base at write time, never accepted from an emitter (a payload carrying it is refused): the verified emitter of the write, or, when the write cites a job, whoever that job was for. A Person for human-requested work; a Software peer for autonomous-agent work.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub creator: Option<Agent>,
     /// When the annotation was MADE — the authoring moment, carried from the event that created it. Not when a projection happened to write it: a store that rebuilds from the log must preserve this value, never restamp it.
@@ -1284,9 +1264,6 @@ pub struct ArchivistConfig {
     /// The state volume, this knowledge base's alone: the Archivist keeps the knowledge base's views and projections in it, at its top.
     #[serde(rename = "stateHome")]
     pub state_home: String,
-    /// The anchored-text store, which only the Archivist mounts: the Smelter stores each entry in it over HTTP, and the Archivist serves it.
-    #[serde(rename = "anchoredTextDir")]
-    pub anchored_text_dir: String,
     pub engines: ArchivistEngines,
     /// The port the Archivist's HTTP surface answers on, `/health` included.
     pub port: u16,
@@ -1334,7 +1311,7 @@ schema!(ArchivistDefaultEntityTypes);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistEngines {
-    /// The engine each job is done with when software does it, keyed as a job description is: by `jobType`, and for `mark` by motivation.
+    /// The engine each job is done with when software does it, keyed as a job description is: by `jobType`, for `mark` by motivation, and for `yield` by what is yielded.
     pub jobs: ArchivistEnginesJobs,
     /// The engine each Librarian actor that calls a model asks.
     pub actors: ArchivistEnginesActors,
@@ -1353,15 +1330,16 @@ pub struct ArchivistEnginesActors {
     pub matcher: Option<Engine>,
 }
 
-/// The engine each job is done with when software does it, keyed as a job description is: by `jobType`, and for `mark` by motivation.
+/// The engine each job is done with when software does it, keyed as a job description is: by `jobType`, for `mark` by motivation, and for `yield` by what is yielded.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistEnginesJobs {
     /// The engine for `mark` jobs of each motivation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mark: Option<ArchivistEnginesJobsMark>,
+    /// The engine for `yield` jobs of each thing a model yields.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub r#yield: Option<Engine>,
+    pub r#yield: Option<ArchivistEnginesJobsYield>,
 }
 
 /// The engine for `mark` jobs of each motivation.
@@ -1378,6 +1356,14 @@ pub struct ArchivistEnginesJobsMark {
     pub linking: Option<Engine>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tagging: Option<Engine>,
+}
+
+/// The engine for `yield` jobs of each thing a model yields.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistEnginesJobsYield {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<Engine>,
 }
 
 /// A page of one stream's events from one sequence number, inclusive, in log order, and the sequence number of the stream's last event: the Archivist's answer to `GET /events/` and a stream's name.
@@ -1478,37 +1464,9 @@ pub struct ArchivistLayout {
     /// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations.
     #[serde(rename = "storageUriIndex")]
     pub storage_uri_index: ArchivistLayoutStorageUriIndex,
-    /// An entry of the anchored-text store, keyed by the checksum of the content it was extracted from.
-    #[serde(rename = "anchoredTextEntry")]
-    pub anchored_text_entry: ArchivistLayoutAnchoredTextEntry,
-    /// The file holding the stamp the anchored-text store's entries are taken under: the stamp, followed by a newline.
-    #[serde(rename = "anchoredTextStamp")]
-    pub anchored_text_stamp: ArchivistLayoutAnchoredTextStamp,
 }
 
 schema!(ArchivistLayout);
-
-/// An entry of the anchored-text store, keyed by the checksum of the content it was extracted from.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutAnchoredTextEntry {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-    /// The schema an entry is.
-    pub schema: serde_json::Value,
-}
-
-/// The file holding the stamp the anchored-text store's entries are taken under: the stamp, followed by a newline.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutAnchoredTextStamp {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-}
 
 /// Where the file of a resource is, when the Archivist chooses its place and no sender names one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1519,13 +1477,26 @@ pub struct ArchivistLayoutChosenFiles {
     /// A text given to a model: its instructions, or its tool definitions.
     #[serde(rename = "givenText")]
     pub given_text: ArchivistLayoutChosenFilesGivenText,
+    /// The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum.
+    #[serde(rename = "anchoredText")]
+    pub anchored_text: ArchivistLayoutChosenFilesAnchoredText,
+}
+
+/// The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutChosenFilesAnchoredText {
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
+    pub tree: ArchivistLayoutStreamsResourceTree,
+    /// Its path in its tree, `/`-separated.
+    pub path: String,
 }
 
 /// A text given to a model: its instructions, or its tool definitions.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutChosenFilesGivenText {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -1535,7 +1506,7 @@ pub struct ArchivistLayoutChosenFilesGivenText {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutChosenFilesMessage {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -1560,7 +1531,7 @@ pub struct ArchivistLayoutEventFile {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutProjections {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// The directory that holds them, in its tree, `/`-separated.
     pub path: String,
@@ -1581,7 +1552,7 @@ pub struct ArchivistLayoutProjectionsFilesItem {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutStorageUriIndex {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -1609,7 +1580,7 @@ pub struct ArchivistLayoutStreams {
 pub struct ArchivistLayoutStreamsConversation {
     /// The stream's name, as a resource's is.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -1621,7 +1592,7 @@ pub struct ArchivistLayoutStreamsConversation {
 pub struct ArchivistLayoutStreamsPrincipal {
     /// The stream's name, as a resource's is.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -1633,13 +1604,13 @@ pub struct ArchivistLayoutStreamsPrincipal {
 pub struct ArchivistLayoutStreamsResource {
     /// The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
 }
 
-/// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+/// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -1648,8 +1619,6 @@ pub enum ArchivistLayoutStreamsResourceTree {
     Root,
     #[serde(rename = "stateHome")]
     StateHome,
-    #[serde(rename = "anchoredTextDir")]
-    AnchoredTextDir,
 }
 
 impl ArchivistLayoutStreamsResourceTree {
@@ -1658,7 +1627,6 @@ impl ArchivistLayoutStreamsResourceTree {
         match self {
             ArchivistLayoutStreamsResourceTree::Root => "root",
             ArchivistLayoutStreamsResourceTree::StateHome => "stateHome",
-            ArchivistLayoutStreamsResourceTree::AnchoredTextDir => "anchoredTextDir",
         }
     }
 }
@@ -1669,7 +1637,7 @@ impl ArchivistLayoutStreamsResourceTree {
 pub struct ArchivistLayoutStreamsVocabulary {
     /// The stream's name, as a resource's is.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -1679,7 +1647,7 @@ pub struct ArchivistLayoutStreamsVocabulary {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutView {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -3673,8 +3641,11 @@ pub struct CancelledJobConclusion {
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     pub outcome: CancelledJobConclusionOutcome,
-    /// The DID of the principal whose `job:create` created the job.
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
     pub requester: UserId,
+    /// The rule that asked for the job. Absent where somebody asked for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<JobRule>,
     /// The cancelled record's `cancelledBy`: the DID of the principal who asked for the cancellation. Absent when the record has none.
     #[serde(rename = "cancelledBy")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3696,6 +3667,7 @@ impl CancelledJobConclusion {
             resource_id,
             outcome: CancelledJobConclusionOutcome::Cancelled,
             requester,
+            rule: None,
             cancelled_by: None,
         }
     }
@@ -4082,6 +4054,8 @@ pub enum ChannelName {
     JobListRequested,
     #[serde(rename = "job:create")]
     JobCreate,
+    #[serde(rename = "job:ask")]
+    JobAsk,
     #[serde(rename = "job:claim")]
     JobClaim,
     #[serde(rename = "job:status-result")]
@@ -4096,6 +4070,10 @@ pub enum ChannelName {
     JobCreated,
     #[serde(rename = "job:create-failed")]
     JobCreateFailed,
+    #[serde(rename = "job:ask-ok")]
+    JobAskOk,
+    #[serde(rename = "job:ask-failed")]
+    JobAskFailed,
     #[serde(rename = "job:claimed")]
     JobClaimed,
     #[serde(rename = "job:claim-failed")]
@@ -4146,12 +4124,6 @@ pub enum ChannelName {
     WeaveRebuildOk,
     #[serde(rename = "weave:rebuild-failed")]
     WeaveRebuildFailed,
-    #[serde(rename = "smelt:rebuild-anchors")]
-    SmeltRebuildAnchors,
-    #[serde(rename = "smelt:rebuild-anchors-ok")]
-    SmeltRebuildAnchorsOk,
-    #[serde(rename = "smelt:rebuild-anchors-failed")]
-    SmeltRebuildAnchorsFailed,
     #[serde(rename = "settings:theme-changed")]
     SettingsThemeChanged,
     #[serde(rename = "settings:line-numbers-toggled")]
@@ -4350,6 +4322,7 @@ impl ChannelName {
             ChannelName::JobStatusRequested => "job:status-requested",
             ChannelName::JobListRequested => "job:list-requested",
             ChannelName::JobCreate => "job:create",
+            ChannelName::JobAsk => "job:ask",
             ChannelName::JobClaim => "job:claim",
             ChannelName::JobStatusResult => "job:status-result",
             ChannelName::JobStatusFailed => "job:status-failed",
@@ -4357,6 +4330,8 @@ impl ChannelName {
             ChannelName::JobListFailed => "job:list-failed",
             ChannelName::JobCreated => "job:created",
             ChannelName::JobCreateFailed => "job:create-failed",
+            ChannelName::JobAskOk => "job:ask-ok",
+            ChannelName::JobAskFailed => "job:ask-failed",
             ChannelName::JobClaimed => "job:claimed",
             ChannelName::JobClaimFailed => "job:claim-failed",
             ChannelName::JobCancelOk => "job:cancel-ok",
@@ -4382,9 +4357,6 @@ impl ChannelName {
             ChannelName::WeaveRebuild => "weave:rebuild",
             ChannelName::WeaveRebuildOk => "weave:rebuild-ok",
             ChannelName::WeaveRebuildFailed => "weave:rebuild-failed",
-            ChannelName::SmeltRebuildAnchors => "smelt:rebuild-anchors",
-            ChannelName::SmeltRebuildAnchorsOk => "smelt:rebuild-anchors-ok",
-            ChannelName::SmeltRebuildAnchorsFailed => "smelt:rebuild-anchors-failed",
             ChannelName::SettingsThemeChanged => "settings:theme-changed",
             ChannelName::SettingsLineNumbersToggled => "settings:line-numbers-toggled",
             ChannelName::SettingsLocaleChanged => "settings:locale-changed",
@@ -6491,22 +6463,22 @@ pub struct ConformanceHeldJob {
     pub unit_cursors: std::collections::BTreeMap<String, UnitCursor>,
     #[serde(rename = "retryCount")]
     pub retry_count: u64,
-    /// How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.
+    /// How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other.
     #[serde(rename = "maxRetries")]
     pub max_retries: u64,
-    /// The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
+    /// The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's YieldJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
     pub description: ConformanceHeldJobDescription,
 }
 
 schema!(ConformanceHeldJob);
 held!(ConformanceHeldJob);
 
-/// The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
+/// The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's YieldJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum ConformanceHeldJobDescription {
     MarkJobParams(MarkJobParams),
-    GenerationJobParams(GenerationJobParams),
+    YieldJobParams(YieldJobParams),
 }
 
 impl ConformanceHeldJobDescription {
@@ -6597,99 +6569,111 @@ impl ConformanceHeldJobDescription {
                 values: None,
             },
         ],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["title", "storageUri", "context"],
-            allowed: None,
-            fixed: &[(
-                "outputMediaType",
-                &[
-                    Literal::Text("text/plain"),
-                    Literal::Text("text/markdown"),
-                    Literal::Text("text/html"),
-                    Literal::Text("text/css"),
-                    Literal::Text("text/csv"),
-                    Literal::Text("text/xml"),
-                    Literal::Text("application/json"),
-                    Literal::Text("application/xml"),
-                    Literal::Text("application/yaml"),
-                    Literal::Text("application/x-yaml"),
-                    Literal::Text("application/pdf"),
-                    Literal::Text("application/msword"),
-                    Literal::Text(
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        &[
+            Signature {
+                kind: Kind::Object,
+                required: &["yields", "title", "storageUri", "context"],
+                allowed: None,
+                fixed: &[
+                    ("yields", &[Literal::Text("resource")]),
+                    (
+                        "outputMediaType",
+                        &[
+                            Literal::Text("text/plain"),
+                            Literal::Text("text/markdown"),
+                            Literal::Text("text/html"),
+                            Literal::Text("text/css"),
+                            Literal::Text("text/csv"),
+                            Literal::Text("text/xml"),
+                            Literal::Text("application/json"),
+                            Literal::Text("application/xml"),
+                            Literal::Text("application/yaml"),
+                            Literal::Text("application/x-yaml"),
+                            Literal::Text("application/pdf"),
+                            Literal::Text("application/msword"),
+                            Literal::Text(
+                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                            ),
+                            Literal::Text("application/vnd.ms-excel"),
+                            Literal::Text(
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            ),
+                            Literal::Text("application/vnd.ms-powerpoint"),
+                            Literal::Text(
+                                "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                            ),
+                            Literal::Text("application/zip"),
+                            Literal::Text("application/gzip"),
+                            Literal::Text("application/x-tar"),
+                            Literal::Text("application/x-7z-compressed"),
+                            Literal::Text("application/octet-stream"),
+                            Literal::Text("application/wasm"),
+                            Literal::Text("image/png"),
+                            Literal::Text("image/jpeg"),
+                            Literal::Text("image/gif"),
+                            Literal::Text("image/webp"),
+                            Literal::Text("image/svg+xml"),
+                            Literal::Text("image/bmp"),
+                            Literal::Text("image/tiff"),
+                            Literal::Text("image/x-icon"),
+                            Literal::Text("application/vnd.apple.drawing"),
+                            Literal::Text("application/vnd.xynolog.anchored-text+json"),
+                            Literal::Text("video/mp4"),
+                            Literal::Text("video/mpeg"),
+                            Literal::Text("video/webm"),
+                            Literal::Text("video/ogg"),
+                            Literal::Text("video/quicktime"),
+                            Literal::Text("video/x-msvideo"),
+                            Literal::Text("audio/mpeg"),
+                            Literal::Text("audio/wav"),
+                            Literal::Text("audio/ogg"),
+                            Literal::Text("audio/webm"),
+                            Literal::Text("audio/aac"),
+                            Literal::Text("audio/flac"),
+                            Literal::Text("audio/mp4"),
+                            Literal::Text("text/javascript"),
+                            Literal::Text("application/javascript"),
+                            Literal::Text("text/x-typescript"),
+                            Literal::Text("application/typescript"),
+                            Literal::Text("text/x-python"),
+                            Literal::Text("text/x-java"),
+                            Literal::Text("text/x-c"),
+                            Literal::Text("text/x-c++"),
+                            Literal::Text("text/x-csharp"),
+                            Literal::Text("text/x-go"),
+                            Literal::Text("text/x-rust"),
+                            Literal::Text("text/x-ruby"),
+                            Literal::Text("text/x-php"),
+                            Literal::Text("text/x-swift"),
+                            Literal::Text("text/x-kotlin"),
+                            Literal::Text("text/x-shell"),
+                            Literal::Text("font/woff"),
+                            Literal::Text("font/woff2"),
+                            Literal::Text("font/ttf"),
+                            Literal::Text("font/otf"),
+                        ],
                     ),
-                    Literal::Text("application/vnd.ms-excel"),
-                    Literal::Text(
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    ),
-                    Literal::Text("application/vnd.ms-powerpoint"),
-                    Literal::Text(
-                        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                    ),
-                    Literal::Text("application/zip"),
-                    Literal::Text("application/gzip"),
-                    Literal::Text("application/x-tar"),
-                    Literal::Text("application/x-7z-compressed"),
-                    Literal::Text("application/octet-stream"),
-                    Literal::Text("application/wasm"),
-                    Literal::Text("image/png"),
-                    Literal::Text("image/jpeg"),
-                    Literal::Text("image/gif"),
-                    Literal::Text("image/webp"),
-                    Literal::Text("image/svg+xml"),
-                    Literal::Text("image/bmp"),
-                    Literal::Text("image/tiff"),
-                    Literal::Text("image/x-icon"),
-                    Literal::Text("application/vnd.apple.drawing"),
-                    Literal::Text("video/mp4"),
-                    Literal::Text("video/mpeg"),
-                    Literal::Text("video/webm"),
-                    Literal::Text("video/ogg"),
-                    Literal::Text("video/quicktime"),
-                    Literal::Text("video/x-msvideo"),
-                    Literal::Text("audio/mpeg"),
-                    Literal::Text("audio/wav"),
-                    Literal::Text("audio/ogg"),
-                    Literal::Text("audio/webm"),
-                    Literal::Text("audio/aac"),
-                    Literal::Text("audio/flac"),
-                    Literal::Text("audio/mp4"),
-                    Literal::Text("text/javascript"),
-                    Literal::Text("application/javascript"),
-                    Literal::Text("text/x-typescript"),
-                    Literal::Text("application/typescript"),
-                    Literal::Text("text/x-python"),
-                    Literal::Text("text/x-java"),
-                    Literal::Text("text/x-c"),
-                    Literal::Text("text/x-c++"),
-                    Literal::Text("text/x-csharp"),
-                    Literal::Text("text/x-go"),
-                    Literal::Text("text/x-rust"),
-                    Literal::Text("text/x-ruby"),
-                    Literal::Text("text/x-php"),
-                    Literal::Text("text/x-swift"),
-                    Literal::Text("text/x-kotlin"),
-                    Literal::Text("text/x-shell"),
-                    Literal::Text("font/woff"),
-                    Literal::Text("font/woff2"),
-                    Literal::Text("font/ttf"),
-                    Literal::Text("font/otf"),
                 ],
-            )],
-            values: None,
-        }],
+                values: None,
+            },
+            Signature {
+                kind: Kind::Object,
+                required: &["yields", "mediaType"],
+                allowed: Some(&["yields", "mediaType", "replaces"]),
+                fixed: &[
+                    ("yields", &[Literal::Text("anchored-text")]),
+                    ("mediaType", &[Literal::Text("application/pdf")]),
+                ],
+                values: None,
+            },
+        ],
     ];
 }
 
-union!(
-    ConformanceHeldJobDescription,
-    MarkJobParams,
-    GenerationJobParams,
-);
+union!(ConformanceHeldJobDescription, MarkJobParams, YieldJobParams);
 member!(ConformanceHeldJobDescription::MarkJobParams(MarkJobParams));
-member!(ConformanceHeldJobDescription::GenerationJobParams(
-    GenerationJobParams,
+member!(ConformanceHeldJobDescription::YieldJobParams(
+    YieldJobParams,
 ));
 
 /// A read over HTTP a live case expects the client to make: an operation of the gateway's API by its method and path, with the values its path and its query carry. The stand-in Archivist answers it from what the case seeded.
@@ -6700,6 +6684,9 @@ pub struct ConformanceHttpFetch {
     pub fetch: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub params: Option<serde_json::Value>,
+    /// The status it was answered: 200 where the case does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<u16>,
 }
 
 impl ConformanceHttpFetch {
@@ -6708,6 +6695,7 @@ impl ConformanceHttpFetch {
         Self {
             fetch: fetch.into(),
             params: None,
+            status: None,
         }
     }
 }
@@ -6951,7 +6939,7 @@ impl ConformanceStep {
                     Literal::Text("content"),
                     Literal::Text("description"),
                     Literal::Text("annotations"),
-                    Literal::Text("anchored-text"),
+                    Literal::Text("representation"),
                     Literal::Text("conversation"),
                     Literal::Text("conversation-run"),
                     Literal::Text("uploaded"),
@@ -7024,7 +7012,7 @@ impl ConformanceStep {
         &[Signature {
             kind: Kind::Object,
             required: &["fetch"],
-            allowed: Some(&["fetch", "params"]),
+            allowed: Some(&["fetch", "params", "status"]),
             fixed: &[],
             values: None,
         }],
@@ -7160,8 +7148,8 @@ pub enum ConformanceStepBackendBackend {
     Description,
     #[serde(rename = "annotations")]
     Annotations,
-    #[serde(rename = "anchored-text")]
-    AnchoredText,
+    #[serde(rename = "representation")]
+    Representation,
     #[serde(rename = "conversation")]
     Conversation,
     #[serde(rename = "conversation-run")]
@@ -7206,7 +7194,7 @@ impl ConformanceStepBackendBackend {
             ConformanceStepBackendBackend::Content => "content",
             ConformanceStepBackendBackend::Description => "description",
             ConformanceStepBackendBackend::Annotations => "annotations",
-            ConformanceStepBackendBackend::AnchoredText => "anchored-text",
+            ConformanceStepBackendBackend::Representation => "representation",
             ConformanceStepBackendBackend::Conversation => "conversation",
             ConformanceStepBackendBackend::ConversationRun => "conversation-run",
             ConformanceStepBackendBackend::Uploaded => "uploaded",
@@ -7381,7 +7369,7 @@ impl ConformanceStepFetchesFetchesItem {
         &[Signature {
             kind: Kind::Object,
             required: &["fetch"],
-            allowed: Some(&["fetch", "params"]),
+            allowed: Some(&["fetch", "params", "status"]),
             fixed: &[],
             values: None,
         }],
@@ -8729,6 +8717,27 @@ impl<P> crate::required::Held for Delivered<P> {
     }
 }
 
+/// A media type whose text is derived: not its bytes decoded, but read from them and added to the resource as an anchored text. Each type whose `textSource` in definitions/tables/media_types/registry.ml is `derived`, and no other.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum DerivedTextMediaType {
+    #[serde(rename = "application/pdf")]
+    ApplicationPdf,
+}
+
+impl DerivedTextMediaType {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            DerivedTextMediaType::ApplicationPdf => "application/pdf",
+        }
+    }
+}
+
+schema!(DerivedTextMediaType);
+held!(DerivedTextMediaType);
+
 /// What a device-authorization grant (RFC 8628) shows the person signing in: the code they enter, and where.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -8959,7 +8968,7 @@ impl DispatcherConfigQueue {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DispatcherConfigTiming {
-    /// How often the queue wakes workers again for its pending jobs and sweeps for dead workers. Waking them again is insurance against a lost wake-up, not dispatch.
+    /// How often the queue wakes workers again for its pending jobs and sweeps for dead workers, and how soon the Steward asks again for what it could not read or ask for. Waking workers again is insurance against a lost wake-up, not dispatch.
     #[serde(rename = "tickMs")]
     pub tick_ms: u64,
     /// How long a running job may go without progress, a checkpoint or a claim before its worker is presumed dead.
@@ -8971,7 +8980,7 @@ pub struct DispatcherConfigTiming {
     /// How long the queue keeps a job once it has ended, and a job record that does not decode after its last write. Past it no list and no status gives the job.
     #[serde(rename = "retentionMs")]
     pub retention_ms: u64,
-    /// How often the jobs and records past `retentionMs` are announced as let go of, and deleted.
+    /// How often the jobs and records past `retentionMs` are announced as let go of, and deleted, and how often the Steward looks at every resource.
     #[serde(rename = "retentionSweepMs")]
     pub retention_sweep_ms: u64,
     /// The least time between two progress writes for one job. A report that comes sooner waits, in place of any that waits already, and is written when this has passed.
@@ -9708,7 +9717,7 @@ impl Expected {
 schema!(Expected);
 held!(Expected);
 
-/// A successful extraction: the anchored text plus its provenance. The 'extracted' member of ExtractionOutcome, the record the anchored-text store holds.
+/// A successful extraction: the anchored text plus its provenance. The 'extracted' member of ExtractionOutcome.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct ExtractedText {
     /// Reading-order text of the whole resource.
@@ -9839,13 +9848,11 @@ impl ExtractionDeclinedReason {
 schema!(ExtractionDeclinedReason);
 held!(ExtractionDeclinedReason);
 
-/// How a text was extracted: a plain text taken as it is, a PDF's text layer read, a grid written as rows, a filled form's values read, or pixels read by OCR.
+/// How a text was read: a PDF's text layer (`pdf-text-layer`), a grid written as rows (`table`), a filled form's values (`form`), pixels by OCR (`ocr`), or by somebody who wrote it out or corrected it, a person or a model (`transcribed`).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
 pub enum ExtractionMethod {
-    #[serde(rename = "text-passthrough")]
-    TextPassthrough,
     #[serde(rename = "pdf-text-layer")]
     PdfTextLayer,
     #[serde(rename = "table")]
@@ -9854,17 +9861,19 @@ pub enum ExtractionMethod {
     Form,
     #[serde(rename = "ocr")]
     Ocr,
+    #[serde(rename = "transcribed")]
+    Transcribed,
 }
 
 impl ExtractionMethod {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            ExtractionMethod::TextPassthrough => "text-passthrough",
             ExtractionMethod::PdfTextLayer => "pdf-text-layer",
             ExtractionMethod::Table => "table",
             ExtractionMethod::Form => "form",
             ExtractionMethod::Ocr => "ocr",
+            ExtractionMethod::Transcribed => "transcribed",
         }
     }
 }
@@ -9872,7 +9881,7 @@ impl ExtractionMethod {
 schema!(ExtractionMethod);
 held!(ExtractionMethod);
 
-/// The full outcome of text extraction for one representation — the record the anchored-text store holds and the wire serves. Discriminated on `kind`: 'extracted' — the anchored text with its provenance; 'declined' — a named decline. ocrConfidence is extraction quality for operators, deliberately not anchor confidence.
+/// The full outcome of text extraction for one representation. Discriminated on `kind`: 'extracted' — the anchored text with its provenance; 'declined' — a named decline. ocrConfidence is extraction quality for operators, deliberately not anchor confidence.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum ExtractionOutcome {
@@ -9892,11 +9901,11 @@ impl ExtractionOutcome {
                 (
                     "method",
                     &[
-                        Literal::Text("text-passthrough"),
                         Literal::Text("pdf-text-layer"),
                         Literal::Text("table"),
                         Literal::Text("form"),
                         Literal::Text("ocr"),
+                        Literal::Text("transcribed"),
                     ],
                 ),
                 (
@@ -9956,7 +9965,7 @@ pub struct FailedJobConclusion {
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     pub outcome: FailedJobConclusionOutcome,
-    /// The DID of the principal whose `job:create` created the job.
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
     pub requester: UserId,
     /// Which attempt the sweep concluded, 1-based: the job's `retryCount` before it, and one.
     pub attempt: u64,
@@ -11314,9 +11323,11 @@ impl GatheredContextSemanticContext {
     }
 }
 
-/// The parameters of a `yield` job: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name.
+/// The parameters of a `yield` job that yields a resource: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GenerationJobParams {
+    /// What the job yields: a resource. A job that yields a resource's anchored text takes other parameters.
+    pub yields: GenerationJobRequestYields,
     /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
     pub title: String,
     /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made.
@@ -11369,6 +11380,7 @@ impl GenerationJobParams {
         context: GatheredContext,
     ) -> Self {
         Self {
+            yields: GenerationJobRequestYields::Resource,
             title: title.into(),
             storage_uri: storage_uri.into(),
             prompt: None,
@@ -11389,9 +11401,11 @@ impl GenerationJobParams {
 schema!(GenerationJobParams);
 held!(GenerationJobParams);
 
-/// What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what `job:queued` carries of the job's parameters.
+/// What a `yield` job that yields a resource is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what `job:queued` carries of the job's parameters.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GenerationJobRequest {
+    /// What the job yields: a resource. A job that yields a resource's anchored text takes other parameters.
+    pub yields: GenerationJobRequestYields,
     /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
     pub title: String,
     /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made.
@@ -11438,6 +11452,7 @@ impl GenerationJobRequest {
     /// The `GenerationJobRequest` that states these and nothing else.
     pub fn new(title: impl Into<String>, storage_uri: impl Into<String>) -> Self {
         Self {
+            yields: GenerationJobRequestYields::Resource,
             title: title.into(),
             storage_uri: storage_uri.into(),
             prompt: None,
@@ -11456,6 +11471,24 @@ impl GenerationJobRequest {
 
 schema!(GenerationJobRequest);
 held!(GenerationJobRequest);
+
+/// What the job yields: a resource. A job that yields a resource's anchored text takes other parameters.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum GenerationJobRequestYields {
+    #[serde(rename = "resource")]
+    Resource,
+}
+
+impl GenerationJobRequestYields {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            GenerationJobRequestYields::Resource => "resource",
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetAnnotationHistoryResponse {
@@ -11931,7 +11964,7 @@ pub struct HeldJobRecord {
     pub unit_cursors: std::collections::BTreeMap<String, UnitCursor>,
     #[serde(rename = "retryCount")]
     pub retry_count: u64,
-    /// How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.
+    /// How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other.
     #[serde(rename = "maxRetries")]
     pub max_retries: u64,
 }
@@ -12880,7 +12913,46 @@ impl JobAnnouncement {
 schema!(JobAnnouncement);
 held!(JobAnnouncement);
 
-/// Bus command the dispatcher emits, under its own service identity, immediately after it accepts a job:claim — the correlated job:claimed reply is unchanged. The Stower persists it as job:assigned. It is the one fact only the dispatcher can vouch for: which holder took which job, and who requested it. A later write citing `jobId` is checked against the holder and its `creator` derived from the requester by reading the resource's own log, with nothing outside the record.
+/// Have the queue hold a job that a rule asks for. Only a service may send it. The job is not the sender's: `requester` is whom it is for, and `rule` says that they did not ask for it. The sender gives the job its id, so an ask that is sent twice is one job: where the queue has a job of that id, however it stands, nothing is changed.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobAskCommand {
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// The emitter's roles, injected by the gateway when it has any. Clients do not set this.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _roles: Option<Vec<String>>,
+    /// The id the job is to have, which its sender derives from what is asked for (definitions/tables/steward/id_cases.ml).
+    #[serde(rename = "jobId")]
+    pub job_id: JobId,
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
+    pub requester: UserId,
+    /// The rule that asks for the job.
+    pub rule: JobRule,
+    /// What is asked for, as the `job:create` for it would say it. What it says of an emitter is not read.
+    pub job: JobCreateCommand,
+}
+
+impl JobAskCommand {
+    /// The `JobAskCommand` that states these and nothing else.
+    pub fn new(job_id: JobId, requester: UserId, rule: JobRule, job: JobCreateCommand) -> Self {
+        Self {
+            _user_id: None,
+            _roles: None,
+            job_id,
+            requester,
+            rule,
+            job,
+        }
+    }
+}
+
+schema!(JobAskCommand);
+held!(JobAskCommand);
+
+/// Bus command the dispatcher emits, under its own service identity, immediately after it accepts a job:claim — the correlated job:claimed reply is unchanged. The Stower persists it as job:assigned. It is the one fact only the dispatcher can vouch for: which holder took which job, and whom it is for. A later write citing `jobId` is checked against the holder and its `creator` derived from the requester by reading the resource's own log, with nothing outside the record.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobAssignCommand {
     /// The dispatcher's service DID, injected by the /bus/emit gateway. Clients do not set this.
@@ -12891,13 +12963,19 @@ pub struct JobAssignCommand {
     pub job_id: JobId,
     #[serde(rename = "jobType")]
     pub job_type: JobType,
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
     /// The job's resource — for a generation, the source it generates from. The assignment is persisted on this resource's log.
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     /// DID of the claimant whose claim was accepted — the `_userId` the gateway stamped on the job:claim, restated by the dispatcher.
     pub holder: UserId,
-    /// DID of the emitter of the job:create that produced this job — the `_userId` the gateway stamped on that create, restated by the dispatcher.
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
     pub requester: UserId,
+    /// The rule that asked for the job. Absent where somebody asked for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<JobRule>,
 }
 
 impl JobAssignCommand {
@@ -12913,9 +12991,11 @@ impl JobAssignCommand {
             _user_id: None,
             job_id,
             job_type,
+            yields: None,
             resource_id,
             holder,
             requester,
+            rule: None,
         }
     }
 }
@@ -12923,20 +13003,47 @@ impl JobAssignCommand {
 schema!(JobAssignCommand);
 held!(JobAssignCommand);
 
-/// Payload for job:assigned — the dispatcher's own record that it accepted a claim. Emitted by the dispatcher under its service identity after a successful job:claim (the correlated job:claimed reply is unchanged). This is the one fact only the dispatcher can vouch for: which holder took which job, and who requested it. The Stower persists it beside job:started so that a write citing `jobId` can be checked against the holder and its `creator` derived from the requester with no read outside the event log.
+/// Payload for job:assigned — the dispatcher's own record that it accepted a claim. Emitted by the dispatcher under its service identity after a successful job:claim (the correlated job:claimed reply is unchanged). This is the one fact only the dispatcher can vouch for: which holder took which job, and whom it is for. The Stower persists it beside job:started so that a write citing `jobId` can be checked against the holder and its `creator` derived from the requester with no read outside the event log.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobAssignedPayload {
     #[serde(rename = "jobId")]
     pub job_id: JobId,
     #[serde(rename = "jobType")]
     pub job_type: JobType,
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
     /// The job's resource — for a generation, the source it generates from. Job events are scoped here.
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     /// DID of the emitter whose claim the dispatcher accepted. The bus stamped it on the job:claim as `_userId`; the dispatcher restates it here under its own identity.
     pub holder: UserId,
-    /// DID of the emitter of the job:create that produced this job. The dispatcher restates the `_userId` the gateway stamped on that create.
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
     pub requester: UserId,
+    /// The rule that asked for the job. Absent where somebody asked for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<JobRule>,
+}
+
+impl JobAssignedPayload {
+    /// The `JobAssignedPayload` that states these and nothing else.
+    pub fn new(
+        job_id: JobId,
+        job_type: JobType,
+        resource_id: ResourceId,
+        holder: UserId,
+        requester: UserId,
+    ) -> Self {
+        Self {
+            job_id,
+            job_type,
+            yields: None,
+            resource_id,
+            holder,
+            requester,
+            rule: None,
+        }
+    }
 }
 
 schema!(JobAssignedPayload);
@@ -13065,8 +13172,11 @@ pub struct JobCancelledPayload {
     pub job_id: JobId,
     #[serde(rename = "jobType")]
     pub job_type: JobType,
-    /// The DID of the principal whose `job:create` created the job.
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
     pub requester: UserId,
+    /// The rule that asked for the job. Absent where somebody asked for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<JobRule>,
     /// The DID of the principal who asked for the cancellation. Absent when the `job:conclude` names nobody.
     #[serde(rename = "cancelledBy")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -13080,6 +13190,7 @@ impl JobCancelledPayload {
             job_id,
             job_type,
             requester,
+            rule: None,
             cancelled_by: None,
         }
     }
@@ -13372,6 +13483,7 @@ impl JobConclusion {
             fixed: &[
                 ("jobType", &[Literal::Text("mark"), Literal::Text("yield")]),
                 ("outcome", &[Literal::Text("cancelled")]),
+                ("rule", &[Literal::Text("resource-text")]),
             ],
             values: None,
         }],
@@ -13435,7 +13547,7 @@ impl JobCreateCommand {
         &[Signature {
             kind: Kind::Object,
             required: &["jobType", "params"],
-            allowed: Some(&["_userId", "_roles", "jobType", "params"]),
+            allowed: Some(&["_userId", "_roles", "jobType", "resourceId", "params"]),
             fixed: &[("jobType", &[Literal::Text("yield")])],
             values: None,
         }],
@@ -13454,7 +13566,7 @@ member!(JobCreateCommand::YieldJobCreateCommand(
 schema!(JobCreateCommand);
 held!(JobCreateCommand);
 
-/// Result of a job:create command
+/// Result of a job:create, or of a job:ask: the queue has a job of this id.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobCreatedResult {
     pub response: JobCreatedResultResponse,
@@ -13472,7 +13584,7 @@ pub struct JobCreatedResultResponse {
 schema!(JobCreatedResultResponse);
 held!(JobCreatedResultResponse);
 
-/// Result of a job that completed without doing its work because the resource could not be read. Distinct from a failure: nothing went wrong, there was simply no text to work with — an encrypted or damaged PDF, a scan whose text could not be recognized, or a document that yielded nothing. The reasons are the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS `no-extractor`: a media type that can never yield text (a zip, an image) is a bad request rather than a decline, so a worker asked to detect over one throws and the job reports `job:fail`. Everything here is a resource-specific outcome — the same media type would have succeeded on a different document.
+/// Result of a job that completed without doing its work because the resource could not be read. Distinct from a failure: nothing went wrong, there was simply no text to work with — an encrypted or damaged PDF, a scan whose text could not be recognized, or a document that yielded nothing. A job that was to add a resource's anchored text completes so when there is none to add, and the decline is added in its place. The reasons are the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS `no-extractor`: a media type that can never yield text (a zip, an image) is a bad request rather than a decline, so a worker asked to detect over one throws and the job reports `job:fail`. Everything here is a resource-specific outcome — the same media type would have succeeded on a different document.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobDeclined {
@@ -13480,6 +13592,10 @@ pub struct JobDeclined {
     pub declined: JobDeclinedDeclined,
     /// Why the resource could not be read. A CODE, not a sentence: the client owns the wording, so a browser renders it in the user's language and the CLI renders English terminal copy from the same value. A prose `message` composed server-side would be English everywhere.
     pub reason: JobDeclinedReason,
+    /// The content this is about, on a job that was to add a resource's anchored text: the checksum of the bytes the job read, or, where it read none, of the display's by the record. Absent where the record has none to name, since the resource has no display or its file holds bytes the record does not say it has; and on any other job.
+    #[serde(rename = "contentChecksum")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_checksum: Option<String>,
 }
 
 impl JobDeclined {
@@ -13488,6 +13604,7 @@ impl JobDeclined {
         Self {
             declined: JobDeclinedDeclined,
             reason,
+            content_checksum: None,
         }
     }
 }
@@ -13821,8 +13938,8 @@ impl JobFilter {
         }],
         &[Signature {
             kind: Kind::Object,
-            required: &["jobType"],
-            allowed: Some(&["jobType"]),
+            required: &["jobType", "params"],
+            allowed: Some(&["jobType", "params"]),
             fixed: &[("jobType", &[Literal::Text("yield")])],
             values: None,
         }],
@@ -13994,19 +14111,22 @@ held!(JobListResult);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobMetadata {
-    /// The job's id: `job-` followed by a version 4 UUID written as 32 lowercase hex digits, without dashes.
+    /// The job's id: `job-` followed by 32 lowercase hex digits. They are a version 4 UUID's, without dashes, where somebody asked for the job. Where a `rule` did, they are derived from what is asked for (definitions/tables/steward/id_cases.ml).
     pub id: JobId,
     pub r#type: JobType,
-    /// The DID of the principal whose `job:create` created the job.
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
     #[serde(rename = "userId")]
     pub user_id: UserId,
+    /// The rule that asked for the job. Absent where somebody asked for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<JobRule>,
     /// When the job was created, as an ISO 8601 timestamp.
     pub created: String,
     /// How many times the job has been written: 1 when it is created, and one more at every write after. Of two copies of a job, the one with the higher revision is the later, whichever arrived last.
     pub revision: u64,
     #[serde(rename = "retryCount")]
     pub retry_count: u64,
-    /// How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.
+    /// How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other.
     #[serde(rename = "maxRetries")]
     pub max_retries: u64,
     /// The units a worker has finished, merged across checkpoints and failures as a set.
@@ -14034,6 +14154,7 @@ impl JobMetadata {
             id,
             r#type,
             user_id,
+            rule: None,
             created: created.into(),
             revision,
             retry_count,
@@ -14047,12 +14168,12 @@ impl JobMetadata {
 schema!(JobMetadata);
 held!(JobMetadata);
 
-/// A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: a `mark` job's own, and for a `yield` job the one its context focuses on. For a `yield` job whose context focuses on an annotation it adds `annotationId`, that annotation's id. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed.
+/// A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: the one the `job:create` names, or, for a job that yields a resource, the one its context focuses on. For a `yield` job whose context focuses on an annotation it adds `annotationId`, that annotation's id. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobParams {
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
-    /// The annotation a `yield` job's context focuses on: the reference the resource is generated for. Absent when the context focuses on a resource, and from every `mark` job.
+    /// The annotation a `yield` job's context focuses on: the reference the resource is generated for. Absent when the context focuses on a resource, and from every job that has no context.
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation_id: Option<AnnotationId>,
@@ -14669,7 +14790,7 @@ impl JobProgressLoadingCode {
     }
 }
 
-/// What a running job is doing right now, as a code plus typed params — never a prose sentence. The producer reports what happened; each client renders it in the user's language (react-ui from its translations, the Go launcher from its English map). One named schema per code, discriminated on `code`, so generated clients get typed variants and copy-map completeness is statically checkable. The vocabulary is every report Xynolog's worker makes (contract/WORKER-SERVICE.md, D16 to D19 and Y8); extending it means adding a named variant here and copy in every client, gated by the locale-completeness check.
+/// What a running job is doing right now, as a code plus typed params — never a prose sentence. The producer reports what happened; each client renders it in the user's language (react-ui from its translations, the Go launcher from its English map). One named schema per code, discriminated on `code`, so generated clients get typed variants and copy-map completeness is statically checkable. The vocabulary is every report Xynolog's worker makes (contract/WORKER-SERVICE.md, D16 to D19, Y8 and W11); extending it means adding a named variant here and copy in every client, gated by the locale-completeness check.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum JobProgressMessage {
@@ -14961,12 +15082,13 @@ impl JobReportProgressCommand {
 schema!(JobReportProgressCommand);
 held!(JobReportProgressCommand);
 
-/// What a job reports when it concludes without failing: a `mark` job's counts, the resource a `yield` job made, or a decline from either. A result has no discriminant of its own: the job description beside it says which job it answers, and the three share no member, so each is told from the others by what it alone carries.
+/// What a job reports when it concludes without failing: a `mark` job's counts, the resource a `yield` job made or what became of the anchored text it was to add, or a decline from any. A result has no discriminant of its own: the job description beside it says which job it answers, and the four share no member, so each is told from the others by what it alone carries.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum JobResult {
     MarkJobDone(MarkJobDone),
     YieldJobDone(YieldJobDone),
+    AnchoredTextJobDone(AnchoredTextJobDone),
     JobDeclined(JobDeclined),
 }
 
@@ -15008,8 +15130,23 @@ impl JobResult {
         }],
         &[Signature {
             kind: Kind::Object,
+            required: &["anchoredText"],
+            allowed: Some(&["anchoredText", "contentChecksum"]),
+            fixed: &[(
+                "anchoredText",
+                &[
+                    Literal::Text("added"),
+                    Literal::Text("other-media-type"),
+                    Literal::Text("already-there"),
+                    Literal::Text("content-unrecorded"),
+                ],
+            )],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
             required: &["declined", "reason"],
-            allowed: Some(&["declined", "reason"]),
+            allowed: Some(&["declined", "reason", "contentChecksum"]),
             fixed: &[
                 ("declined", &[Literal::Boolean(true)]),
                 (
@@ -15028,12 +15165,40 @@ impl JobResult {
     ];
 }
 
-union!(JobResult, MarkJobDone, YieldJobDone, JobDeclined);
+union!(
+    JobResult,
+    MarkJobDone,
+    YieldJobDone,
+    AnchoredTextJobDone,
+    JobDeclined,
+);
 member!(JobResult::MarkJobDone(MarkJobDone));
 member!(JobResult::YieldJobDone(YieldJobDone));
+member!(JobResult::AnchoredTextJobDone(AnchoredTextJobDone));
 member!(JobResult::JobDeclined(JobDeclined));
 schema!(JobResult);
 held!(JobResult);
+
+/// A rule by which the Steward asks for jobs, by its name in definitions/tables/steward/rules.ml. `resource-text`: every resource that is not archived has its text.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum JobRule {
+    #[serde(rename = "resource-text")]
+    ResourceText,
+}
+
+impl JobRule {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            JobRule::ResourceText => "resource-text",
+        }
+    }
+}
+
+schema!(JobRule);
+held!(JobRule);
 
 /// A job a worker has claimed and not yet concluded.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -15107,6 +15272,9 @@ pub struct JobStartCommand {
     pub job_id: JobId,
     #[serde(rename = "jobType")]
     pub job_type: JobType,
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
     /// Annotation this job is attached to, when applicable. Set for annotation-scoped jobs like generation (from a specific reference). Unset for resource-scoped jobs like bulk reference/tag/highlight detection.
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -15125,6 +15293,7 @@ impl JobStartCommand {
             resource_id,
             job_id,
             job_type,
+            yields: None,
             annotation_id: None,
             attempt: None,
         }
@@ -15141,6 +15310,9 @@ pub struct JobStartedPayload {
     pub job_id: JobId,
     #[serde(rename = "jobType")]
     pub job_type: JobType,
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
     /// Annotation this job is attached to, when applicable
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -15156,6 +15328,7 @@ impl JobStartedPayload {
         Self {
             job_id,
             job_type,
+            yields: None,
             annotation_id: None,
             total_steps: None,
         }
@@ -15264,8 +15437,23 @@ impl JobStoredResult {
             },
             Signature {
                 kind: Kind::Object,
+                required: &["anchoredText"],
+                allowed: Some(&["anchoredText", "contentChecksum"]),
+                fixed: &[(
+                    "anchoredText",
+                    &[
+                        Literal::Text("added"),
+                        Literal::Text("other-media-type"),
+                        Literal::Text("already-there"),
+                        Literal::Text("content-unrecorded"),
+                    ],
+                )],
+                values: None,
+            },
+            Signature {
+                kind: Kind::Object,
                 required: &["declined", "reason"],
-                allowed: Some(&["declined", "reason"]),
+                allowed: Some(&["declined", "reason", "contentChecksum"]),
                 fixed: &[
                     ("declined", &[Literal::Boolean(true)]),
                     (
@@ -15297,7 +15485,7 @@ member!(JobStoredResult::JobResult(JobResult));
 schema!(JobStoredResult);
 held!(JobStoredResult);
 
-/// What a job does, as the verb that asks for it: `mark` annotates a resource, `yield` makes one. A job description is its `jobType` and the parameters that verb takes; a `mark` job's parameters state its motivation.
+/// What a job does, as the verb that asks for it: `mark` annotates a resource, `yield` makes one, or makes the anchored text of one. A job description is its `jobType` and the parameters that verb takes; a `mark` job's parameters state its motivation, and a `yield` job's what it yields.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -15321,14 +15509,38 @@ impl JobType {
 schema!(JobType);
 held!(JobType);
 
-/// definitions/tables/jobs/budgets.ml: the retry budget of each job type.
+/// What a `yield` job yields. `resource`: a new resource, made from a gathered context. `anchored-text`: the text of a resource that is there, with the place of each word, which is added to it.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum JobYield {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "anchored-text")]
+    AnchoredText,
+}
+
+impl JobYield {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            JobYield::Resource => "resource",
+            JobYield::AnchoredText => "anchored-text",
+        }
+    }
+}
+
+schema!(JobYield);
+held!(JobYield);
+
+/// definitions/tables/jobs/budgets.ml: the retry budget of each kind of job.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobsBudgets {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
-    /// One row for each job type.
+    /// One row for each kind of job.
     pub budgets: Vec<JobsBudgetsBudgetsItem>,
 }
 
@@ -15339,9 +15551,23 @@ schema!(JobsBudgets);
 pub struct JobsBudgetsBudgetsItem {
     #[serde(rename = "jobType")]
     pub job_type: JobType,
-    /// How many times a failed attempt of a job of this type may be retried: its record's `metadata.maxRetries`.
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
+    /// How many times a failed attempt of a job of this kind may be retried: its record's `metadata.maxRetries`.
     #[serde(rename = "maxRetries")]
     pub max_retries: u64,
+}
+
+impl JobsBudgetsBudgetsItem {
+    /// The `JobsBudgetsBudgetsItem` that states these and nothing else.
+    pub fn new(job_type: JobType, max_retries: u64) -> Self {
+        Self {
+            job_type,
+            yields: None,
+            max_retries,
+        }
+    }
 }
 
 /// The jobs of a knowledge base, or of one of its resources, as a client that follows them all knows them: every job the queue has, the open ones and each that ended, for as long as the queue keeps it.
@@ -15398,6 +15624,9 @@ pub struct JobsStorageBucket {
 pub struct JobsStorageConsumer {
     #[serde(rename = "durableName")]
     pub durable_name: String,
+    /// How many messages the broker delivers before one of them is acknowledged. `-1` is any number.
+    #[serde(rename = "maxAckPending")]
+    pub max_ack_pending: i64,
 }
 
 /// The work-queue stream every job is published into.
@@ -16119,7 +16348,7 @@ pub struct KnowledgeGraphViews {
 schema!(KnowledgeGraphViews);
 held!(KnowledgeGraphViews);
 
-/// What a knowledge base's record is indexed into, and the services that keep and read the indexes: the Weaver's graph, the Smelter's vectors and anchored text, and the Librarian that answers from them. Each can be rebuilt from the record.
+/// What a knowledge base's record is indexed into, and the services that keep and read the indexes: the Weaver's graph, the Smelter's vectors, and the Librarian that answers from them. Each can be rebuilt from the record.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KnowledgeIndex {
@@ -16180,7 +16409,7 @@ pub struct KnowledgeIndexSpec {
     pub embedding: KnowledgeIndexSpecEmbedding,
     /// The Librarian: it answers gathers and searches from the indexes.
     pub librarian: KnowledgeIndexSpecLibrarian,
-    /// The Smelter: it writes the vectors and the anchored text.
+    /// The Smelter: it writes the vectors.
     pub smelter: KnowledgeIndexSpecSmelter,
     /// The Weaver: it writes the graph.
     pub weaver: KnowledgeIndexSpecWeaver,
@@ -16301,15 +16530,12 @@ pub struct KnowledgeIndexSpecLibrarianSearch {
     pub semantic_floor: f64,
 }
 
-/// The Smelter: it writes the vectors and the anchored text.
+/// The Smelter: it writes the vectors.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KnowledgeIndexSpecSmelter {
     pub image: Image,
     pub resources: Resources,
-    /// How many PDFs it works on at once. A page of a scan held for OCR is large; one for each 2G of its memory is a reading of what fits.
-    #[serde(rename = "pdfsAtOnce")]
-    pub pdfs_at_once: u64,
 }
 
 /// The vector store the Smelter writes and the Librarian reads: the one the launcher runs for the knowledge bases on a machine, at `shared`; one of the knowledge base's own the launcher runs, from `image` with `resources`; or somebody else's, at `external`. Exactly one of the three.
@@ -16440,7 +16666,7 @@ held!(LibrarianConfig);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianConfigGather {
-    /// How long a gather around a resource waits for the Smelter's decision on it before answering without similar passages, in milliseconds.
+    /// How long one request waits for the Smelter, in milliseconds: for the text of a resource whose text is derived, and, in a gather around a resource, for its decision on the resource, before the request is answered without the text or the similar passages.
     #[serde(rename = "settleTimeoutMs")]
     pub settle_timeout_ms: u64,
 }
@@ -17735,7 +17961,7 @@ pub struct MarkJobQueuedEvent {
     /// The resource the job is about.
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
-    /// The DID of the principal whose `job:create` created the job.
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
     #[serde(rename = "userId")]
     pub user_id: UserId,
     pub params: MarkJobParams,
@@ -17807,7 +18033,7 @@ impl MarkJobResult {
         &[Signature {
             kind: Kind::Object,
             required: &["declined", "reason"],
-            allowed: Some(&["declined", "reason"]),
+            allowed: Some(&["declined", "reason", "contentChecksum"]),
             fixed: &[
                 ("declined", &[Literal::Boolean(true)]),
                 (
@@ -19254,6 +19480,8 @@ pub enum OperationName {
     GatherLimitsRequested,
     #[serde(rename = "job:create")]
     JobCreate,
+    #[serde(rename = "job:ask")]
+    JobAsk,
     #[serde(rename = "job:status-requested")]
     JobStatusRequested,
     #[serde(rename = "job:list-requested")]
@@ -19294,8 +19522,6 @@ pub enum OperationName {
     MatchLimitsRequested,
     #[serde(rename = "weave:rebuild")]
     WeaveRebuild,
-    #[serde(rename = "smelt:rebuild-anchors")]
-    SmeltRebuildAnchors,
     #[serde(rename = "yield:create")]
     YieldCreate,
     #[serde(rename = "yield:clone-persist")]
@@ -19339,6 +19565,7 @@ impl OperationName {
             OperationName::GatherReferencedByRequested => "gather:referenced-by-requested",
             OperationName::GatherLimitsRequested => "gather:limits-requested",
             OperationName::JobCreate => "job:create",
+            OperationName::JobAsk => "job:ask",
             OperationName::JobStatusRequested => "job:status-requested",
             OperationName::JobListRequested => "job:list-requested",
             OperationName::JobLimitsRequested => "job:limits-requested",
@@ -19359,7 +19586,6 @@ impl OperationName {
             OperationName::MatchResourcesRequested => "match:resources-requested",
             OperationName::MatchLimitsRequested => "match:limits-requested",
             OperationName::WeaveRebuild => "weave:rebuild",
-            OperationName::SmeltRebuildAnchors => "smelt:rebuild-anchors",
             OperationName::YieldCreate => "yield:create",
             OperationName::YieldClonePersist => "yield:clone-persist",
             OperationName::YieldUpdate => "yield:update",
@@ -19425,7 +19651,160 @@ impl OutputStream {
 schema!(OutputStream);
 held!(OutputStream);
 
-/// The class a PDF is sorted into, which decides how its text is read. definitions/tables/smelter/extraction_cases.ml states what each class is.
+/// What the bytes of an anchored text are, as JSON, where its words have places on pages: the text with each word's place, the words packed in lines, or a decline naming why there is no text. definitions/tables/text/unpack_cases.ml states the ExtractionOutcome each unpacks to, and what is refused that no schema can state.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum PageAnchoredText {
+    PageAnchoredTextExtracted(PageAnchoredTextExtracted),
+    PageAnchoredTextDeclined(PageAnchoredTextDeclined),
+}
+
+impl PageAnchoredText {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["text", "lines", "method"],
+            allowed: Some(&[
+                "text",
+                "lines",
+                "method",
+                "pdfClass",
+                "ocrConfidence",
+                "unreadPages",
+            ]),
+            fixed: &[
+                (
+                    "method",
+                    &[
+                        Literal::Text("pdf-text-layer"),
+                        Literal::Text("table"),
+                        Literal::Text("form"),
+                        Literal::Text("ocr"),
+                        Literal::Text("transcribed"),
+                    ],
+                ),
+                (
+                    "pdfClass",
+                    &[
+                        Literal::Text("A"),
+                        Literal::Text("B"),
+                        Literal::Text("C"),
+                        Literal::Text("D"),
+                        Literal::Text("E"),
+                        Literal::Text("F"),
+                        Literal::Text("G"),
+                    ],
+                ),
+            ],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["declined"],
+            allowed: Some(&["declined"]),
+            fixed: &[(
+                "declined",
+                &[
+                    Literal::Text("no-text-layer"),
+                    Literal::Text("encrypted"),
+                    Literal::Text("corrupt"),
+                    Literal::Text("too-large"),
+                ],
+            )],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    PageAnchoredText,
+    PageAnchoredTextExtracted,
+    PageAnchoredTextDeclined,
+);
+member!(PageAnchoredText::PageAnchoredTextExtracted(
+    PageAnchoredTextExtracted,
+));
+member!(PageAnchoredText::PageAnchoredTextDeclined(
+    PageAnchoredTextDeclined,
+));
+schema!(PageAnchoredText);
+held!(PageAnchoredText);
+
+/// A decline: the content was read, and gave no text.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PageAnchoredTextDeclined {
+    /// Why extraction yielded nothing, by class.
+    pub declined: ExtractionDeclinedReason,
+}
+
+schema!(PageAnchoredTextDeclined);
+held!(PageAnchoredTextDeclined);
+
+/// A text, where each of its words is on the pages, and how the text was read.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PageAnchoredTextExtracted {
+    /// Reading-order text of the whole resource.
+    pub text: String,
+    /// Where each word of `text` is, line by line. The words of a line are packed under what they share, and a line's place in the list says nothing of its place in the text.
+    pub lines: Vec<PageAnchoredTextExtractedLinesItem>,
+    /// How the text was extracted.
+    pub method: ExtractionMethod,
+    /// PDF classification, when the source was a PDF.
+    #[serde(rename = "pdfClass")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pdf_class: Option<PdfClass>,
+    /// How well the engine read the pixels, when any of this text came from OCR.
+    #[serde(rename = "ocrConfidence")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ocr_confidence: Option<OcrConfidence>,
+    /// 1-indexed pages this extraction could not read — present only for partially covered documents (class C).
+    #[serde(rename = "unreadPages")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unread_pages: Option<Vec<u64>>,
+}
+
+impl PageAnchoredTextExtracted {
+    /// The `PageAnchoredTextExtracted` that states these and nothing else.
+    pub fn new(
+        text: impl Into<String>,
+        lines: Vec<PageAnchoredTextExtractedLinesItem>,
+        method: ExtractionMethod,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            lines,
+            method,
+            pdf_class: None,
+            ocr_confidence: None,
+            unread_pages: None,
+        }
+    }
+}
+
+schema!(PageAnchoredTextExtracted);
+held!(PageAnchoredTextExtracted);
+
+/// Words that share a page, a baseline and a height.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PageAnchoredTextExtractedLinesItem {
+    /// The page, counted from 1.
+    pub p: u64,
+    /// The words' vertical position in PDF points, from the bottom of the page.
+    #[serde(serialize_with = "crate::json_number::write")]
+    pub y: f64,
+    /// The words' height in PDF points.
+    #[serde(serialize_with = "crate::json_number::write")]
+    pub h: f64,
+    /// Each word as `[x, width, start, end]`: its horizontal position and width in PDF points, and the offsets of its text in `text`, which are whole numbers of Unicode code points from the start of `text`.
+    #[serde(serialize_with = "crate::json_number::write")]
+    pub words: Vec<Vec<f64>>,
+}
+
+/// The class a PDF is sorted into, which decides how its text is read. definitions/tables/worker/extraction_cases.ml states what each class is.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -19986,6 +20365,37 @@ pub struct Provider {
 
 schema!(Provider);
 held!(Provider);
+
+/// What uploading a resource's anchored text is handed: its bytes, a PageAnchoredText, and what the upload states of them. The transport states the rest of AnchoredTextFields, which is the same for every one: its `format` and its `rel`. AnchoredTextUpload is the multipart body the content transport sends of it.
+#[derive(Debug, Clone)]
+pub struct PutAnchoredTextRequest {
+    /// The bytes, opened for each sending of the upload.
+    pub file: ByteSource,
+    /// What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it.
+    pub instrument: Option<Vec<Instrument>>,
+    /// The job a worker adds it for. Absent for a person's own.
+    pub job_id: Option<JobId>,
+    /// The checksum of the bytes this text was read from: the display's, or those of a content it had before, as when it was given new content while the text was read. The upload is refused where the display never had them.
+    pub content_checksum: String,
+    /// The checksum of the anchored text this one takes the place of, which is the one read from the same bytes. Absent where there is none. The upload is refused where those bytes have another by now.
+    pub replaces: Option<String>,
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
+    pub language: Option<String>,
+}
+
+impl PutAnchoredTextRequest {
+    /// The `PutAnchoredTextRequest` that states these and nothing else.
+    pub fn new(file: ByteSource, content_checksum: impl Into<String>) -> Self {
+        Self {
+            file,
+            instrument: None,
+            job_id: None,
+            content_checksum: content_checksum.into(),
+            replaces: None,
+            language: None,
+        }
+    }
+}
 
 /// What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it.
 #[derive(Debug, Clone)]
@@ -20562,6 +20972,13 @@ pub struct Representation {
     /// What this rendition is for. `display`: what a reader shows and annotations attach to, the resource's content; a resource has one. `source`: what the display was made from, in the form it is edited in (a drawing beside its picture, Markdown beside its PDF). `thumbnail`, `preview`, `optimized`: the display made smaller or quicker to show. `anchored-text`: the content's words and where each is. `other`: none of these. Where a rendition came from is not said here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rel: Option<RepresentationRel>,
+    /// The checksum of the content an anchored text was read from, as its upload states. A resource shows the text of its display's present bytes alone. An event that adds one may be of a text read from content the resource had before: where this is not the display's `checksum`, the text is not what the display says. No other rendition has it.
+    #[serde(rename = "contentChecksum")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_checksum: Option<String>,
+    /// Who added this rendition to the resource: the verified sender of the upload, a person or software alike. Never accepted from an uploader. The display has none: the resource's `generator` made it. A rendition read from the graph, as a search's may be, does not carry it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub generator: Option<Agent>,
     /// What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
@@ -20591,6 +21008,8 @@ impl Representation {
             conforms_to: None,
             tags: None,
             rel: None,
+            content_checksum: None,
+            generator: None,
             instrument: None,
             rest: serde_json::Map::new(),
         }
@@ -20604,6 +21023,20 @@ held!(Representation);
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct RepresentationAddedPayload {
     pub representation: Representation,
+    /// The job an anchored text was added for, as its upload cited it. Absent where it cited none, and for any other file.
+    #[serde(rename = "jobId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<JobId>,
+}
+
+impl RepresentationAddedPayload {
+    /// The `RepresentationAddedPayload` that states these and nothing else.
+    pub fn new(representation: Representation) -> Self {
+        Self {
+            representation,
+            job_id: None,
+        }
+    }
 }
 
 schema!(RepresentationAddedPayload);
@@ -24734,22 +25167,6 @@ impl SignedIn {
 schema!(SignedIn);
 held!(SignedIn);
 
-/// Bus command to rebuild anchored-text artifacts by re-running extraction — every geometry-capable resource when resourceId is absent, one resource when present. Served by the Smelter, serialized (each unit can be a multi-second OCR pass), and never destructive: nothing is deleted first, stale entries are simply overwritten. Re-anchoring makes zero embedding calls — the vectors are already correct; only the derived map is re-made. Partial completion replies failed, with counts: a rebuild that quietly skipped resources would present exactly like a document with no text.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
-pub struct SmeltRebuildAnchorsCommand {
-    /// When present, re-anchor only this resource; otherwise every geometry-capable resource in the catalog.
-    #[serde(rename = "resourceId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub resource_id: Option<ResourceId>,
-    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
-    #[serde(rename = "_userId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _user_id: Option<UserId>,
-}
-
-schema!(SmeltRebuildAnchorsCommand);
-held!(SmeltRebuildAnchorsCommand);
-
 /// The payload of `smelt:settled`: the Smelter's decision for one resource's content, keyed by the checksum of the bytes it inspected. `indexed`: the content is in the vector index. `skipped`: it declined, and `reason` says why.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct SmeltSettled {
@@ -24903,14 +25320,11 @@ pub struct SmelterConfig {
     pub gateway_url: String,
     /// The issuer the Smelter's service account signs in at.
     pub identity: ServiceIdentity,
-    /// Where the Archivist listens. The Smelter reads a resource's bytes from it, and keeps the anchored-text store there, as its service account.
+    /// Where the Archivist listens. The Smelter reads a resource's bytes from it, as its service account.
     pub archivist: ServiceAddress,
     pub embedding: EmbeddingConfig,
     pub vectors: VectorsConfig,
     pub chunking: SmelterChunking,
-    /// How many PDFs the Smelter works on at once. Each one under way holds its bytes, a page of a scan in pixels beside the OCR process reading it, and its text and vectors, so whoever starts a Smelter sizes this with the memory it gives it. Every other resource is indexed beside them.
-    #[serde(rename = "pdfsAtOnce")]
-    pub pdfs_at_once: u64,
     #[serde(rename = "cursorsPath")]
     pub cursors_path: CursorsPath,
     /// The port the Smelter answers `/health` on.
@@ -25064,15 +25478,13 @@ impl SmelterHealthStatus {
     }
 }
 
-/// definitions/tables/smelter/messages.ml: the words of the Smelter's refusals, and of the messages it logs that a reader relies on.
+/// definitions/tables/smelter/messages.ml: the words of the messages the Smelter logs that a reader relies on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SmelterMessages {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
-    /// Each refusal of an operation, on the operation's failure channel.
-    pub refusals: Vec<SmelterMessagesRefusalsItem>,
     /// Each message the Smelter logs that a reader of its output relies on.
     pub logged: Vec<SmelterMessagesLoggedItem>,
 }
@@ -25095,19 +25507,6 @@ pub struct SmelterMessagesLoggedItem {
     pub carries: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SmelterMessagesRefusalsItem {
-    /// The situation's name.
-    pub name: String,
-    /// The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the Smelter answers.
-    pub operation: String,
-    /// When it is written, and what fills each `{name}` of its text.
-    pub situation: String,
-    /// The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
-    pub message: String,
-}
-
 /// What a Smelter's reconcile came to (SMELTER.md § Reconcile), as its health reports a pass that is done (SmelterHealth's `reconcile.summary`). The first four add up to how many resources it set out to index, less any whose indexing was no longer wanted when its turn came.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -25127,9 +25526,6 @@ pub struct SmelterReconcileSummary {
     /// How many resources it planned to rewrite the entity types of.
     #[serde(rename = "resourcesRestamped")]
     pub resources_restamped: u64,
-    /// How many resources it planned to derive the anchored text of again.
-    #[serde(rename = "resourcesReanchored")]
-    pub resources_reanchored: u64,
     /// How many resources it planned to take out of the index.
     #[serde(rename = "resourceVectorsDeleted")]
     pub resource_vectors_deleted: u64,
@@ -25142,7 +25538,7 @@ pub struct SmelterReconcileSummary {
     /// How many annotations it planned to take out of the index.
     #[serde(rename = "annotationVectorsDeleted")]
     pub annotation_vectors_deleted: u64,
-    /// How many resources of the catalog have text.
+    /// How many resources of the catalog are of a media type that has text.
     #[serde(rename = "resourcesEligible")]
     pub resources_eligible: u64,
     /// How many resources have points when it ends.
@@ -25720,6 +26116,390 @@ pub struct StatusSnapshotResult {
 schema!(StatusSnapshotResult);
 held!(StatusSnapshotResult);
 
+/// definitions/tables/steward/followed.ml: the events of the record that have the Steward look at a resource.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardFollowed {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub events: Vec<String>,
+}
+
+schema!(StewardFollowed);
+
+/// definitions/tables/steward/rules.ml: the rules by which the Steward asks for jobs.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRules {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub rules: Vec<StewardRulesRulesItem>,
+    /// After how many of a rule's jobs in a row have failed for a passing reason, of whatever things, the rule pauses.
+    #[serde(rename = "pauseAfterCount")]
+    pub pause_after_count: u64,
+}
+
+schema!(StewardRules);
+
+/// One rule: for each way to give its variables values that makes all of `where` so, `holds` must be so. Where it is not, the Steward asks for `make`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItem {
+    /// The rule's name, which each job it asks for carries as its `rule`.
+    pub name: String,
+    /// Which cases it is about: all of these are so. Their order says nothing.
+    pub r#where: Vec<StewardRulesRulesItemWhereItem>,
+    /// What must be so in each case.
+    pub holds: StewardRulesRulesItemHolds,
+    /// The job that makes it so, of the values the variables have.
+    pub make: StewardRulesRulesItemMake,
+    /// Whom the job is for.
+    pub r#for: StewardRulesRulesItemFor,
+    /// When the same thing is asked for again, after a job for it failed for a passing reason.
+    pub retry: StewardRulesRulesItemRetry,
+}
+
+/// Whom the job is for.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItemFor {
+    pub word: StewardRulesRulesItemForWord,
+    /// Its variables, in order.
+    pub of: Vec<String>,
+}
+
+impl StewardRulesRulesItemFor {
+    /// The `StewardRulesRulesItemFor` that states these and nothing else.
+    pub fn new(of: Vec<String>) -> Self {
+        Self {
+            word: StewardRulesRulesItemForWord::Creator,
+            of,
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardRulesRulesItemForWord {
+    #[serde(rename = "creator")]
+    Creator,
+}
+
+impl StewardRulesRulesItemForWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardRulesRulesItemForWord::Creator => "creator",
+        }
+    }
+}
+
+/// What must be so in each case.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItemHolds {
+    pub word: StewardRulesRulesItemHoldsWord,
+    /// Its variables, in order.
+    pub of: Vec<String>,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardRulesRulesItemHoldsWord {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "archived")]
+    Archived,
+    #[serde(rename = "content")]
+    Content,
+    #[serde(rename = "textual")]
+    Textual,
+    #[serde(rename = "text")]
+    Text,
+}
+
+impl StewardRulesRulesItemHoldsWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardRulesRulesItemHoldsWord::Resource => "resource",
+            StewardRulesRulesItemHoldsWord::Archived => "archived",
+            StewardRulesRulesItemHoldsWord::Content => "content",
+            StewardRulesRulesItemHoldsWord::Textual => "textual",
+            StewardRulesRulesItemHoldsWord::Text => "text",
+        }
+    }
+}
+
+/// The job that makes it so, of the values the variables have.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItemMake {
+    #[serde(rename = "jobType")]
+    pub job_type: JobType,
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
+    /// Its variables, in order.
+    pub of: Vec<String>,
+}
+
+impl StewardRulesRulesItemMake {
+    /// The `StewardRulesRulesItemMake` that states these and nothing else.
+    pub fn new(job_type: JobType, of: Vec<String>) -> Self {
+        Self {
+            job_type,
+            yields: None,
+            of,
+        }
+    }
+}
+
+/// When the same thing is asked for again, after a job for it failed for a passing reason.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItemRetry {
+    /// How many of its jobs may fail so. After the last, the thing is not asked for again.
+    pub count: u64,
+    /// How long after each such failure.
+    #[serde(rename = "everyMs")]
+    pub every_ms: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItemWhereItem {
+    /// Stated where the word must not be so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not: Option<StewardRulesRulesItemWhereItemNot>,
+    pub word: StewardRulesRulesItemWhereItemWord,
+    /// Its variables, in order.
+    pub of: Vec<String>,
+}
+
+impl StewardRulesRulesItemWhereItem {
+    /// The `StewardRulesRulesItemWhereItem` that states these and nothing else.
+    pub fn new(word: StewardRulesRulesItemWhereItemWord, of: Vec<String>) -> Self {
+        Self {
+            not: None,
+            word,
+            of,
+        }
+    }
+}
+
+/// Stated where the word must not be so.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StewardRulesRulesItemWhereItemNot;
+
+constant!(StewardRulesRulesItemWhereItemNot, bool, true);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardRulesRulesItemWhereItemWord {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "archived")]
+    Archived,
+    #[serde(rename = "content")]
+    Content,
+    #[serde(rename = "textual")]
+    Textual,
+    #[serde(rename = "text")]
+    Text,
+}
+
+impl StewardRulesRulesItemWhereItemWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardRulesRulesItemWhereItemWord::Resource => "resource",
+            StewardRulesRulesItemWhereItemWord::Archived => "archived",
+            StewardRulesRulesItemWhereItemWord::Content => "content",
+            StewardRulesRulesItemWhereItemWord::Textual => "textual",
+            StewardRulesRulesItemWhereItemWord::Text => "text",
+        }
+    }
+}
+
+/// definitions/tables/steward/words.ml: the words a rule of the Steward's may use, and what each says.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardWords {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// What may be said of a resource, and be so or not.
+    pub predicates: Vec<StewardWordsPredicatesItem>,
+    /// Who may be named by what they are to a resource.
+    pub people: Vec<StewardWordsPeopleItem>,
+}
+
+schema!(StewardWords);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardWordsPeopleItem {
+    pub word: StewardWordsPeopleItemWord,
+    /// What each of its variables stands for, in order.
+    pub of: Vec<StewardWordsPeopleItemOfItem>,
+    /// What it says, of the variables `r`, a resource, and `c`, a content.
+    pub means: String,
+}
+
+impl StewardWordsPeopleItem {
+    /// The `StewardWordsPeopleItem` that states these and nothing else.
+    pub fn new(of: Vec<StewardWordsPeopleItemOfItem>, means: impl Into<String>) -> Self {
+        Self {
+            word: StewardWordsPeopleItemWord::Creator,
+            of,
+            means: means.into(),
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardWordsPeopleItemOfItem {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "content")]
+    Content,
+}
+
+impl StewardWordsPeopleItemOfItem {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardWordsPeopleItemOfItem::Resource => "resource",
+            StewardWordsPeopleItemOfItem::Content => "content",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardWordsPeopleItemWord {
+    #[serde(rename = "creator")]
+    Creator,
+}
+
+impl StewardWordsPeopleItemWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardWordsPeopleItemWord::Creator => "creator",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardWordsPredicatesItem {
+    pub word: StewardWordsPredicatesItemWord,
+    /// What each of its variables stands for, in order.
+    pub of: Vec<StewardWordsPredicatesItemOfItem>,
+    /// What it says, of the variables `r`, a resource, and `c`, a content.
+    pub means: String,
+    /// The kind of job that makes it so, of the same variables. Absent where no job does: a rule cannot ask for it.
+    #[serde(rename = "madeBy")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_by: Option<StewardWordsPredicatesItemMadeBy>,
+}
+
+impl StewardWordsPredicatesItem {
+    /// The `StewardWordsPredicatesItem` that states these and nothing else.
+    pub fn new(
+        word: StewardWordsPredicatesItemWord,
+        of: Vec<StewardWordsPredicatesItemOfItem>,
+        means: impl Into<String>,
+    ) -> Self {
+        Self {
+            word,
+            of,
+            means: means.into(),
+            made_by: None,
+        }
+    }
+}
+
+/// The kind of job that makes it so, of the same variables. Absent where no job does: a rule cannot ask for it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardWordsPredicatesItemMadeBy {
+    #[serde(rename = "jobType")]
+    pub job_type: JobType,
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
+}
+
+impl StewardWordsPredicatesItemMadeBy {
+    /// The `StewardWordsPredicatesItemMadeBy` that states these and nothing else.
+    pub fn new(job_type: JobType) -> Self {
+        Self {
+            job_type,
+            yields: None,
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardWordsPredicatesItemOfItem {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "content")]
+    Content,
+}
+
+impl StewardWordsPredicatesItemOfItem {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardWordsPredicatesItemOfItem::Resource => "resource",
+            StewardWordsPredicatesItemOfItem::Content => "content",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardWordsPredicatesItemWord {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "archived")]
+    Archived,
+    #[serde(rename = "content")]
+    Content,
+    #[serde(rename = "textual")]
+    Textual,
+    #[serde(rename = "text")]
+    Text,
+}
+
+impl StewardWordsPredicatesItemWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardWordsPredicatesItemWord::Resource => "resource",
+            StewardWordsPredicatesItemWord::Archived => "archived",
+            StewardWordsPredicatesItemWord::Content => "content",
+            StewardWordsPredicatesItemWord::Textual => "textual",
+            StewardWordsPredicatesItemWord::Text => "text",
+        }
+    }
+}
+
 /// One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -25901,6 +26681,8 @@ pub enum SupportedMediaType {
     ImageXIcon,
     #[serde(rename = "application/vnd.apple.drawing")]
     ApplicationVndAppleDrawing,
+    #[serde(rename = "application/vnd.xynolog.anchored-text+json")]
+    ApplicationVndXynologAnchoredTextPlusJson,
     #[serde(rename = "video/mp4")]
     VideoMp4,
     #[serde(rename = "video/mpeg")]
@@ -26005,6 +26787,7 @@ impl SupportedMediaType {
             SupportedMediaType::ImageTiff => "image/tiff",
             SupportedMediaType::ImageXIcon => "image/x-icon",
             SupportedMediaType::ApplicationVndAppleDrawing => "application/vnd.apple.drawing",
+            SupportedMediaType::ApplicationVndXynologAnchoredTextPlusJson => "application/vnd.xynolog.anchored-text+json",
             SupportedMediaType::VideoMp4 => "video/mp4",
             SupportedMediaType::VideoMpeg => "video/mpeg",
             SupportedMediaType::VideoWebm => "video/webm",
@@ -27300,6 +28083,8 @@ pub enum UnscopedChannelName {
     JobListRequested,
     #[serde(rename = "job:create")]
     JobCreate,
+    #[serde(rename = "job:ask")]
+    JobAsk,
     #[serde(rename = "job:claim")]
     JobClaim,
     #[serde(rename = "job:status-result")]
@@ -27314,6 +28099,10 @@ pub enum UnscopedChannelName {
     JobCreated,
     #[serde(rename = "job:create-failed")]
     JobCreateFailed,
+    #[serde(rename = "job:ask-ok")]
+    JobAskOk,
+    #[serde(rename = "job:ask-failed")]
+    JobAskFailed,
     #[serde(rename = "job:claimed")]
     JobClaimed,
     #[serde(rename = "job:claim-failed")]
@@ -27364,12 +28153,6 @@ pub enum UnscopedChannelName {
     WeaveRebuildOk,
     #[serde(rename = "weave:rebuild-failed")]
     WeaveRebuildFailed,
-    #[serde(rename = "smelt:rebuild-anchors")]
-    SmeltRebuildAnchors,
-    #[serde(rename = "smelt:rebuild-anchors-ok")]
-    SmeltRebuildAnchorsOk,
-    #[serde(rename = "smelt:rebuild-anchors-failed")]
-    SmeltRebuildAnchorsFailed,
     #[serde(rename = "settings:theme-changed")]
     SettingsThemeChanged,
     #[serde(rename = "settings:line-numbers-toggled")]
@@ -27560,6 +28343,7 @@ impl UnscopedChannelName {
             UnscopedChannelName::JobStatusRequested => "job:status-requested",
             UnscopedChannelName::JobListRequested => "job:list-requested",
             UnscopedChannelName::JobCreate => "job:create",
+            UnscopedChannelName::JobAsk => "job:ask",
             UnscopedChannelName::JobClaim => "job:claim",
             UnscopedChannelName::JobStatusResult => "job:status-result",
             UnscopedChannelName::JobStatusFailed => "job:status-failed",
@@ -27567,6 +28351,8 @@ impl UnscopedChannelName {
             UnscopedChannelName::JobListFailed => "job:list-failed",
             UnscopedChannelName::JobCreated => "job:created",
             UnscopedChannelName::JobCreateFailed => "job:create-failed",
+            UnscopedChannelName::JobAskOk => "job:ask-ok",
+            UnscopedChannelName::JobAskFailed => "job:ask-failed",
             UnscopedChannelName::JobClaimed => "job:claimed",
             UnscopedChannelName::JobClaimFailed => "job:claim-failed",
             UnscopedChannelName::JobCancelOk => "job:cancel-ok",
@@ -27592,9 +28378,6 @@ impl UnscopedChannelName {
             UnscopedChannelName::WeaveRebuild => "weave:rebuild",
             UnscopedChannelName::WeaveRebuildOk => "weave:rebuild-ok",
             UnscopedChannelName::WeaveRebuildFailed => "weave:rebuild-failed",
-            UnscopedChannelName::SmeltRebuildAnchors => "smelt:rebuild-anchors",
-            UnscopedChannelName::SmeltRebuildAnchorsOk => "smelt:rebuild-anchors-ok",
-            UnscopedChannelName::SmeltRebuildAnchorsFailed => "smelt:rebuild-anchors-failed",
             UnscopedChannelName::SettingsThemeChanged => "settings:theme-changed",
             UnscopedChannelName::SettingsLineNumbersToggled => "settings:line-numbers-toggled",
             UnscopedChannelName::SettingsLocaleChanged => "settings:locale-changed",
@@ -28358,34 +29141,45 @@ pub struct WorkerConfig {
 schema!(WorkerConfig);
 held!(WorkerConfig);
 
-/// One engine a worker runs: which it is, the jobs the worker claims to do with it, and where its provider is reached.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct WorkerEngineConfig {
-    pub engine: Engine,
-    /// The jobs the worker claims to do with this engine, as a claim names them (`job:claim`'s `accepts`): it claims with these filters and no other.
-    pub jobs: Vec<JobFilter>,
-    /// The address the provider's API is reached at.
-    #[serde(rename = "baseUrl")]
-    pub base_url: String,
-    /// The environment variable holding the provider's API key, for a provider that takes one (definitions/tables/inference/provider_keys.ml): required for one that always does.
-    #[serde(rename = "apiKeyEnv")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub api_key_env: Option<String>,
+/// One engine a worker runs: a model, or the programs that read files for their text. The two share no member: an entry that states `reads` is one that reads files, and any other has a model.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum WorkerEngineConfig {
+    WorkerModelEngineConfig(WorkerModelEngineConfig),
+    WorkerReaderEngineConfig(WorkerReaderEngineConfig),
 }
 
 impl WorkerEngineConfig {
-    /// The `WorkerEngineConfig` that states these and nothing else.
-    pub fn new(engine: Engine, jobs: Vec<JobFilter>, base_url: impl Into<String>) -> Self {
-        Self {
-            engine,
-            jobs,
-            base_url: base_url.into(),
-            api_key_env: None,
-        }
-    }
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["engine", "jobs", "baseUrl"],
+            allowed: Some(&["engine", "jobs", "baseUrl", "apiKeyEnv"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["reads"],
+            allowed: Some(&["reads"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
 }
 
+union!(
+    WorkerEngineConfig,
+    WorkerModelEngineConfig,
+    WorkerReaderEngineConfig,
+);
+member!(WorkerEngineConfig::WorkerModelEngineConfig(
+    WorkerModelEngineConfig,
+));
+member!(WorkerEngineConfig::WorkerReaderEngineConfig(
+    WorkerReaderEngineConfig,
+));
 schema!(WorkerEngineConfig);
 held!(WorkerEngineConfig);
 
@@ -28393,7 +29187,9 @@ held!(WorkerEngineConfig);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerEngineHealth {
-    pub engine: Engine,
+    /// The provider and model. Absent for one that reads files for their text, which has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine: Option<Engine>,
     /// The jobs it claims, as its claims state them.
     pub jobs: Vec<JobFilter>,
     /// When a `job:queued` last reached it, or null.
@@ -28413,6 +29209,30 @@ pub struct WorkerEngineHealth {
     /// How many jobs it has completed since the service started.
     #[serde(rename = "jobsCompleted")]
     pub jobs_completed: u64,
+}
+
+impl WorkerEngineHealth {
+    /// The `WorkerEngineHealth` that states these and nothing else.
+    pub fn new(
+        jobs: Vec<JobFilter>,
+        last_queued_event_at: Option<String>,
+        last_claim_at: Option<String>,
+        last_finished_at: Option<String>,
+        last_activity_at: Option<String>,
+        active_job: Option<WorkerActiveJob>,
+        jobs_completed: u64,
+    ) -> Self {
+        Self {
+            engine: None,
+            jobs,
+            last_queued_event_at,
+            last_claim_at,
+            last_finished_at,
+            last_activity_at,
+            active_job,
+            jobs_completed,
+        }
+    }
 }
 
 schema!(WorkerEngineHealth);
@@ -28591,7 +29411,7 @@ pub struct WorkerMessages {
     pub _comment: String,
     /// Each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`.
     pub boot: Vec<WorkerMessagesBootItem>,
-    /// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.
+    /// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields.
     pub job: WorkerMessagesJob,
     /// Each error a job is failed with that is the worker's own: the `error` of its `job:fail`.
     pub errors: Vec<WorkerMessagesErrorsItem>,
@@ -28697,7 +29517,7 @@ pub struct WorkerMessagesFactoryItem {
     pub refused: String,
 }
 
-/// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.
+/// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerMessagesJob {
@@ -28737,6 +29557,37 @@ pub struct WorkerMessagesWaitsItem {
     /// The wait, as the refusal stated it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
     pub said: String,
 }
+
+/// An engine a worker runs that has a model: which it is, the jobs the worker claims to do with it, and where its provider is reached.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerModelEngineConfig {
+    pub engine: Engine,
+    /// The jobs the worker claims to do with this engine, as a claim names them (`job:claim`'s `accepts`): it claims with these filters and no other. None is for an anchored text, which the worker refuses at boot (definitions/tables/worker/messages.ml's `text-by-a-model`).
+    pub jobs: Vec<JobFilter>,
+    /// The address the provider's API is reached at.
+    #[serde(rename = "baseUrl")]
+    pub base_url: String,
+    /// The environment variable holding the provider's API key, for a provider that takes one (definitions/tables/inference/provider_keys.ml): required for one that always does.
+    #[serde(rename = "apiKeyEnv")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key_env: Option<String>,
+}
+
+impl WorkerModelEngineConfig {
+    /// The `WorkerModelEngineConfig` that states these and nothing else.
+    pub fn new(engine: Engine, jobs: Vec<JobFilter>, base_url: impl Into<String>) -> Self {
+        Self {
+            engine,
+            jobs,
+            base_url: base_url.into(),
+            api_key_env: None,
+        }
+    }
+}
+
+schema!(WorkerModelEngineConfig);
+held!(WorkerModelEngineConfig);
 
 /// The shared worker that does knowledge bases' jobs: its image, its memory and its log level. They are shared, not any knowledge base's, so its document is kept in the launcher's state home, in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge base's jobs are done when its Inference document gives a job an engine. A worker needs only the Gateway, and an issuer's token with the worker's role.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -28799,6 +29650,17 @@ pub struct WorkerPoolSpecWorker {
     pub image: Image,
     pub resources: Resources,
 }
+
+/// An engine a worker runs that reads files for their text, with the programs its image carries. It has no model, and so no provider, address or key (`contract/WORKER-SERVICE.md` § Giving a resource its text).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerReaderEngineConfig {
+    /// The types of file it reads. The worker claims, for each, the jobs that yield the anchored text of a file of that type, and with this engine no other job.
+    pub reads: Vec<DerivedTextMediaType>,
+}
+
+schema!(WorkerReaderEngineConfig);
+held!(WorkerReaderEngineConfig);
 
 /// What a worker can say of itself at any moment (contract/WORKER-CONTRACT.md V1): what a worker's claims hand it as `vitals`, and what the worker service answers of each engine beside the engine and its jobs (definitions/schemas/worker/worker_engine_health.ml).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -29239,7 +30101,7 @@ impl YieldJobCompleteCommandJobType {
     }
 }
 
-/// Create a `yield` job: make a resource from a gathered context. It names no resource of its own: the job is about the resource its context focuses on, which the Dispatcher reads from `params.context.focus`.
+/// Create a `yield` job, which makes what its `params` say it `yields`. One that yields an anchored text names the resource whose text it is, in `resourceId`. One that yields a resource names none: it is about the resource its context focuses on, which the Dispatcher reads from `params.context.focus`.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct YieldJobCreateCommand {
@@ -29252,16 +30114,21 @@ pub struct YieldJobCreateCommand {
     pub _roles: Option<Vec<String>>,
     #[serde(rename = "jobType")]
     pub job_type: YieldJobCreateCommandJobType,
-    pub params: GenerationJobParams,
+    /// The resource whose anchored text is yielded. On a job that yields one, and on no other.
+    #[serde(rename = "resourceId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource_id: Option<ResourceId>,
+    pub params: YieldJobParams,
 }
 
 impl YieldJobCreateCommand {
     /// The `YieldJobCreateCommand` that states these and nothing else.
-    pub fn new(params: GenerationJobParams) -> Self {
+    pub fn new(params: YieldJobParams) -> Self {
         Self {
             _user_id: None,
             _roles: None,
             job_type: YieldJobCreateCommandJobType::Yield,
+            resource_id: None,
             params,
         }
     }
@@ -29287,7 +30154,7 @@ impl YieldJobCreateCommandJobType {
     }
 }
 
-/// What a `yield` job reports when it has made its resource. The worker creates the resource first (the create round trip returns its id), then emits job:complete carrying it, so resourceId is always present on the wire.
+/// What a `yield` job that yields a resource reports when it has made it. The worker creates the resource first (the create round trip returns its id), then emits job:complete carrying it, so resourceId is always present on the wire.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct YieldJobDone {
@@ -29309,25 +30176,21 @@ pub struct YieldJobDone {
 schema!(YieldJobDone);
 held!(YieldJobDone);
 
-/// `yield` jobs.
+/// `yield` jobs that yield one thing: a resource, or the anchored text of a file of one media type.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct YieldJobFilter {
     #[serde(rename = "jobType")]
     pub job_type: YieldJobFilterJobType,
-}
-
-impl Default for YieldJobFilter {
-    fn default() -> Self {
-        Self::new()
-    }
+    pub params: YieldJobFilterParams,
 }
 
 impl YieldJobFilter {
-    /// The `YieldJobFilter` that states what it must and nothing else.
-    pub fn new() -> Self {
+    /// The `YieldJobFilter` that states these and nothing else.
+    pub fn new(params: YieldJobFilterParams) -> Self {
         Self {
             job_type: YieldJobFilterJobType::Yield,
+            params,
         }
     }
 }
@@ -29352,7 +30215,143 @@ impl YieldJobFilterJobType {
     }
 }
 
-/// What wakes workers for a pending `yield` job: what it is asked to make, without its `context`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct YieldJobFilterParams {
+    pub yields: JobYield,
+    /// The type of file whose text is yielded. Stated where that is what is yielded, and nowhere else.
+    #[serde(rename = "mediaType")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<DerivedTextMediaType>,
+}
+
+impl YieldJobFilterParams {
+    /// The `YieldJobFilterParams` that states these and nothing else.
+    pub fn new(yields: JobYield) -> Self {
+        Self {
+            yields,
+            media_type: None,
+        }
+    }
+}
+
+/// The parameters of a `yield` job, told apart by what it `yields`.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum YieldJobParams {
+    GenerationJobParams(GenerationJobParams),
+    AnchoredTextJobParams(AnchoredTextJobParams),
+}
+
+impl YieldJobParams {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["yields", "title", "storageUri", "context"],
+            allowed: None,
+            fixed: &[
+                ("yields", &[Literal::Text("resource")]),
+                (
+                    "outputMediaType",
+                    &[
+                        Literal::Text("text/plain"),
+                        Literal::Text("text/markdown"),
+                        Literal::Text("text/html"),
+                        Literal::Text("text/css"),
+                        Literal::Text("text/csv"),
+                        Literal::Text("text/xml"),
+                        Literal::Text("application/json"),
+                        Literal::Text("application/xml"),
+                        Literal::Text("application/yaml"),
+                        Literal::Text("application/x-yaml"),
+                        Literal::Text("application/pdf"),
+                        Literal::Text("application/msword"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        ),
+                        Literal::Text("application/vnd.ms-excel"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        ),
+                        Literal::Text("application/vnd.ms-powerpoint"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                        ),
+                        Literal::Text("application/zip"),
+                        Literal::Text("application/gzip"),
+                        Literal::Text("application/x-tar"),
+                        Literal::Text("application/x-7z-compressed"),
+                        Literal::Text("application/octet-stream"),
+                        Literal::Text("application/wasm"),
+                        Literal::Text("image/png"),
+                        Literal::Text("image/jpeg"),
+                        Literal::Text("image/gif"),
+                        Literal::Text("image/webp"),
+                        Literal::Text("image/svg+xml"),
+                        Literal::Text("image/bmp"),
+                        Literal::Text("image/tiff"),
+                        Literal::Text("image/x-icon"),
+                        Literal::Text("application/vnd.apple.drawing"),
+                        Literal::Text("application/vnd.xynolog.anchored-text+json"),
+                        Literal::Text("video/mp4"),
+                        Literal::Text("video/mpeg"),
+                        Literal::Text("video/webm"),
+                        Literal::Text("video/ogg"),
+                        Literal::Text("video/quicktime"),
+                        Literal::Text("video/x-msvideo"),
+                        Literal::Text("audio/mpeg"),
+                        Literal::Text("audio/wav"),
+                        Literal::Text("audio/ogg"),
+                        Literal::Text("audio/webm"),
+                        Literal::Text("audio/aac"),
+                        Literal::Text("audio/flac"),
+                        Literal::Text("audio/mp4"),
+                        Literal::Text("text/javascript"),
+                        Literal::Text("application/javascript"),
+                        Literal::Text("text/x-typescript"),
+                        Literal::Text("application/typescript"),
+                        Literal::Text("text/x-python"),
+                        Literal::Text("text/x-java"),
+                        Literal::Text("text/x-c"),
+                        Literal::Text("text/x-c++"),
+                        Literal::Text("text/x-csharp"),
+                        Literal::Text("text/x-go"),
+                        Literal::Text("text/x-rust"),
+                        Literal::Text("text/x-ruby"),
+                        Literal::Text("text/x-php"),
+                        Literal::Text("text/x-swift"),
+                        Literal::Text("text/x-kotlin"),
+                        Literal::Text("text/x-shell"),
+                        Literal::Text("font/woff"),
+                        Literal::Text("font/woff2"),
+                        Literal::Text("font/ttf"),
+                        Literal::Text("font/otf"),
+                    ],
+                ),
+            ],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["yields", "mediaType"],
+            allowed: Some(&["yields", "mediaType", "replaces"]),
+            fixed: &[
+                ("yields", &[Literal::Text("anchored-text")]),
+                ("mediaType", &[Literal::Text("application/pdf")]),
+            ],
+            values: None,
+        }],
+    ];
+}
+
+union!(YieldJobParams, GenerationJobParams, AnchoredTextJobParams);
+member!(YieldJobParams::GenerationJobParams(GenerationJobParams));
+member!(YieldJobParams::AnchoredTextJobParams(AnchoredTextJobParams));
+schema!(YieldJobParams);
+held!(YieldJobParams);
+
+/// What wakes workers for a pending `yield` job: what it is asked to make, without the `context` it is made from.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct YieldJobQueuedEvent {
     #[serde(rename = "jobId")]
@@ -29362,10 +30361,10 @@ pub struct YieldJobQueuedEvent {
     /// The resource the job is about.
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
-    /// The DID of the principal whose `job:create` created the job.
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
     #[serde(rename = "userId")]
     pub user_id: UserId,
-    pub params: GenerationJobRequest,
+    pub params: YieldJobRequest,
 }
 
 impl YieldJobQueuedEvent {
@@ -29374,7 +30373,7 @@ impl YieldJobQueuedEvent {
         job_id: JobId,
         resource_id: ResourceId,
         user_id: UserId,
-        params: GenerationJobRequest,
+        params: YieldJobRequest,
     ) -> Self {
         Self {
             job_id,
@@ -29406,11 +30405,130 @@ impl YieldJobQueuedEventJobType {
     }
 }
 
-/// What a `yield` job reports when it concludes without failing: the resource it made, or a decline. Neither names its kind: a decline is the one with `declined`.
+/// What `job:queued` carries of a `yield` job's parameters, told apart by what it `yields`: all of them but the `context` a resource is made from.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum YieldJobRequest {
+    GenerationJobRequest(GenerationJobRequest),
+    AnchoredTextJobParams(AnchoredTextJobParams),
+}
+
+impl YieldJobRequest {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["yields", "title", "storageUri"],
+            allowed: None,
+            fixed: &[
+                ("yields", &[Literal::Text("resource")]),
+                (
+                    "outputMediaType",
+                    &[
+                        Literal::Text("text/plain"),
+                        Literal::Text("text/markdown"),
+                        Literal::Text("text/html"),
+                        Literal::Text("text/css"),
+                        Literal::Text("text/csv"),
+                        Literal::Text("text/xml"),
+                        Literal::Text("application/json"),
+                        Literal::Text("application/xml"),
+                        Literal::Text("application/yaml"),
+                        Literal::Text("application/x-yaml"),
+                        Literal::Text("application/pdf"),
+                        Literal::Text("application/msword"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        ),
+                        Literal::Text("application/vnd.ms-excel"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        ),
+                        Literal::Text("application/vnd.ms-powerpoint"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                        ),
+                        Literal::Text("application/zip"),
+                        Literal::Text("application/gzip"),
+                        Literal::Text("application/x-tar"),
+                        Literal::Text("application/x-7z-compressed"),
+                        Literal::Text("application/octet-stream"),
+                        Literal::Text("application/wasm"),
+                        Literal::Text("image/png"),
+                        Literal::Text("image/jpeg"),
+                        Literal::Text("image/gif"),
+                        Literal::Text("image/webp"),
+                        Literal::Text("image/svg+xml"),
+                        Literal::Text("image/bmp"),
+                        Literal::Text("image/tiff"),
+                        Literal::Text("image/x-icon"),
+                        Literal::Text("application/vnd.apple.drawing"),
+                        Literal::Text("application/vnd.xynolog.anchored-text+json"),
+                        Literal::Text("video/mp4"),
+                        Literal::Text("video/mpeg"),
+                        Literal::Text("video/webm"),
+                        Literal::Text("video/ogg"),
+                        Literal::Text("video/quicktime"),
+                        Literal::Text("video/x-msvideo"),
+                        Literal::Text("audio/mpeg"),
+                        Literal::Text("audio/wav"),
+                        Literal::Text("audio/ogg"),
+                        Literal::Text("audio/webm"),
+                        Literal::Text("audio/aac"),
+                        Literal::Text("audio/flac"),
+                        Literal::Text("audio/mp4"),
+                        Literal::Text("text/javascript"),
+                        Literal::Text("application/javascript"),
+                        Literal::Text("text/x-typescript"),
+                        Literal::Text("application/typescript"),
+                        Literal::Text("text/x-python"),
+                        Literal::Text("text/x-java"),
+                        Literal::Text("text/x-c"),
+                        Literal::Text("text/x-c++"),
+                        Literal::Text("text/x-csharp"),
+                        Literal::Text("text/x-go"),
+                        Literal::Text("text/x-rust"),
+                        Literal::Text("text/x-ruby"),
+                        Literal::Text("text/x-php"),
+                        Literal::Text("text/x-swift"),
+                        Literal::Text("text/x-kotlin"),
+                        Literal::Text("text/x-shell"),
+                        Literal::Text("font/woff"),
+                        Literal::Text("font/woff2"),
+                        Literal::Text("font/ttf"),
+                        Literal::Text("font/otf"),
+                    ],
+                ),
+            ],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["yields", "mediaType"],
+            allowed: Some(&["yields", "mediaType", "replaces"]),
+            fixed: &[
+                ("yields", &[Literal::Text("anchored-text")]),
+                ("mediaType", &[Literal::Text("application/pdf")]),
+            ],
+            values: None,
+        }],
+    ];
+}
+
+union!(YieldJobRequest, GenerationJobRequest, AnchoredTextJobParams);
+member!(YieldJobRequest::GenerationJobRequest(GenerationJobRequest));
+member!(YieldJobRequest::AnchoredTextJobParams(
+    AnchoredTextJobParams,
+));
+schema!(YieldJobRequest);
+held!(YieldJobRequest);
+
+/// What a `yield` job reports when it concludes without failing: the resource it made, what became of the anchored text it was to add, or a decline. None names its kind: each is told by what it alone carries, a decline by `declined`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum YieldJobResult {
     YieldJobDone(YieldJobDone),
+    AnchoredTextJobDone(AnchoredTextJobDone),
     JobDeclined(JobDeclined),
 }
 
@@ -29438,8 +30556,23 @@ impl YieldJobResult {
         }],
         &[Signature {
             kind: Kind::Object,
+            required: &["anchoredText"],
+            allowed: Some(&["anchoredText", "contentChecksum"]),
+            fixed: &[(
+                "anchoredText",
+                &[
+                    Literal::Text("added"),
+                    Literal::Text("other-media-type"),
+                    Literal::Text("already-there"),
+                    Literal::Text("content-unrecorded"),
+                ],
+            )],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
             required: &["declined", "reason"],
-            allowed: Some(&["declined", "reason"]),
+            allowed: Some(&["declined", "reason", "contentChecksum"]),
             fixed: &[
                 ("declined", &[Literal::Boolean(true)]),
                 (
@@ -29458,8 +30591,14 @@ impl YieldJobResult {
     ];
 }
 
-union!(YieldJobResult, YieldJobDone, JobDeclined);
+union!(
+    YieldJobResult,
+    YieldJobDone,
+    AnchoredTextJobDone,
+    JobDeclined,
+);
 member!(YieldJobResult::YieldJobDone(YieldJobDone));
+member!(YieldJobResult::AnchoredTextJobDone(AnchoredTextJobDone));
 member!(YieldJobResult::JobDeclined(JobDeclined));
 schema!(YieldJobResult);
 held!(YieldJobResult);

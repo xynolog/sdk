@@ -161,6 +161,16 @@
  (libraries protocol_data unread_gateway protocol_root xynolog served_body eio.mock yojson alcotest))
 
 (test
+ (name text_under_behavior)
+ (modules text_under_behavior)
+ (libraries protocol_data protocol_root xynolog yojson alcotest))
+
+(test
+ (name anchored_text_behavior)
+ (modules anchored_text_behavior)
+ (libraries protocol_data unread_gateway protocol_root xynolog served_body eio.mock yojson digestif alcotest))
+
+(test
  (name helper_behavior)
  (modules helper_behavior annotation_id)
  (libraries protocol_data protocol_root xynolog served_body eio.mock yojson alcotest base64 digestif zarith))

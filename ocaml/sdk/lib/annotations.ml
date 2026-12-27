@@ -146,6 +146,19 @@ let collapse text =
     (points text);
   Buffer.contents buffer
 
+let trim text =
+  let points = points text in
+  let white index = Uucp.White.is_white_space points.(index) in
+  let rec first index =
+    if index < Array.length points && white index then first (index + 1)
+    else index
+  in
+  let start = first 0 in
+  let rec last index =
+    if index > start && white (index - 1) then last (index - 1) else index
+  in
+  between points start (last (Array.length points))
+
 let contains haystack needle =
   let limit = String.length haystack - String.length needle in
   let rec find at =
@@ -249,6 +262,47 @@ let fragment (rectangle : Records.Pdf_coordinate.t) =
        (List.map decimal
           [ rectangle.x; rectangle.y; rectangle.width; rectangle.height ]))
 
+let is_stretch source start end_ =
+  start >= 0 && end_ >= start && end_ <= Array.length source
+
+let refuse_strays source =
+  List.iter (fun (item : Records.Pdf_text_item.t) ->
+      if not (is_stretch source item.start item.end_) then
+        refuse Error_codes.Span_refusal.Item_out_of_range)
+
+(* A rectangle drawn by hand runs over the edges of the lines beside the ones
+   it is meant for, and clips a word it is not meant for: an item is under it
+   when it has at least half of the item's area. An item of no area never is. *)
+let is_under (rectangle : Records.Pdf_coordinate.t)
+    (item : Records.Pdf_text_item.t) =
+  let shared at size at' size' =
+    min (at +. size) (at' +. size') -. max at at'
+  in
+  let width = shared item.x item.width rectangle.x rectangle.width in
+  let height = shared item.y item.height rectangle.y rectangle.height in
+  item.page = rectangle.page && width > 0. && height > 0.
+  && width *. height >= 0.5 *. item.width *. item.height
+
+let text_under (anchored : Records.Anchored_text.t) rectangle =
+  let source = points anchored.text in
+  refuse_strays source anchored.items;
+  let quoted = Buffer.create 64 in
+  List.filter (is_under rectangle) anchored.items
+  |> List.stable_sort (fun (a : Records.Pdf_text_item.t) b ->
+      compare a.start b.Records.Pdf_text_item.start)
+  |> List.fold_left
+       (fun quoted_to (item : Records.Pdf_text_item.t) ->
+         Option.iter
+           (fun end_ ->
+             let gap = between source end_ item.start in
+             Buffer.add_string quoted (if collapse gap = "" then gap else " "))
+           quoted_to;
+         Buffer.add_string quoted (between source item.start item.end_);
+         Some item.end_)
+       None
+  |> ignore;
+  trim (Buffer.contents quoted)
+
 let annotation_of_span ~created ~resource ~motivation ?body content
     (span : Records.Text_span.t) =
   let source, items =
@@ -260,14 +314,9 @@ let annotation_of_span ~created ~resource ~motivation ?body content
   in
   let source = points source in
   let length = Array.length source in
-  let valid start end_ = start >= 0 && end_ >= start && end_ <= length in
-  Option.iter
-    (List.iter (fun (item : Records.Pdf_text_item.t) ->
-         if not (valid item.start item.end_) then
-           refuse Error_codes.Span_refusal.Item_out_of_range))
-    items;
+  Option.iter (refuse_strays source) items;
   let { Records.Text_span.start; end_; exact; prefix; suffix } = span in
-  if not (valid start end_) then
+  if not (is_stretch source start end_) then
     refuse Error_codes.Span_refusal.Span_out_of_range;
   let places =
     match items with

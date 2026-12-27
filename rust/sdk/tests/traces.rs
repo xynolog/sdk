@@ -98,6 +98,7 @@ async fn a_report_nobody_awaits_is_sent_in_its_caller_s_trace() {
 async fn a_stalled_job_is_cancelled_in_the_trace_of_who_followed_it() {
     let rig = client();
     let params: GenerationJobParams = serde_json::from_value(json!({
+        "yields": "resource",
         "title": "A title",
         "storageUri": "file:///new.md",
         "context": {

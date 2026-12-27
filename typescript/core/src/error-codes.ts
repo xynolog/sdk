@@ -131,7 +131,7 @@ export type IdentityUnverifiableReason =
   /** The knowledge base answered that it cannot say what it is. */
   | 'not-reported';
 
-/** Why no annotation was built of a span: the span is not the text's, or, for a PDF, is nowhere on its pages, or the PDF's anchored text does not hold together. definitions/tables/annotations/builder_cases.ml holds when each is given. */
+/** Why no annotation was built of a span: the span is not the text's, or, for a PDF, is nowhere on its pages, or the PDF's anchored text does not hold together. The last is also why no text was found under a rectangle. definitions/tables/annotations/builder_cases.ml holds when each is given, and definitions/tables/annotations/text_under_cases.ml when that one is given of a rectangle. */
 export type SpanRefusal =
   /** The span's offsets are not two whole numbers from 0, the second no less than the first, within the text. */
   | 'span-out-of-range'
@@ -145,7 +145,7 @@ export type SpanRefusal =
   | 'nothing-located'
   /** The items of the PDF's anchored text that hold the span do not have its words. */
   | 'exact-not-covered'
-  /** An item of the PDF's anchored text is no stretch of that text: its offsets are not two whole numbers from 0, the second no less than the first, within the text. This one is said of the anchored text and not of the span: the items are what say where the text is on a page, and no span is built on an anchored text one of whose items cannot be. */
+  /** An item of the PDF's anchored text is no stretch of that text: its offsets are not two whole numbers from 0, the second no less than the first, within the text. This one is said of the anchored text and not of the span: the items are what say where the text is on a page, and on an anchored text one of whose items cannot be, no span is built and no text is found under a rectangle. */
   | 'item-out-of-range';
 
 /** Why a request of the launcher's control API (`xynolog control`, contract/LAUNCHER-CONTROL.md) failed. The launcher sends one in each error's data, and Desktop reads it. A knowledge base never sends one. */

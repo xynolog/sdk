@@ -21,7 +21,6 @@ import { BehaviorSubject } from 'rxjs';
 import type {
   AccessToken,
   AddRepresentationResponse,
-  AnchoredTextAnswer,
   ByteSource,
   ClientTiming,
   Conversation,
@@ -32,6 +31,7 @@ import type {
   IGatewayOperations,
   IContentTransport,
   PutBinaryOptions,
+  PutAnchoredTextRequest,
   PutBinaryRequest,
   PutGivenTextRequest,
   PutMessageRequest,
@@ -51,13 +51,17 @@ import {
   Binary,
   TransportError,
   archivistMessagesHttpRepresentationPlaceTaken,
+  archivistMessagesHttpRepresentationTextNotDerived,
+  archivistMessagesHttpRepresentationTextOfOtherContent,
+  archivistMessagesHttpRepresentationTextReplaced,
   archivistMessagesHttpUploadPlaceTaken,
+  derivesTextOf,
   givenTextFormats,
   heldOf,
   lengthOf,
   resourceId as makeResourceId,
-  sha256,
   sourcesOf,
+  unpackAnchoredText,
 } from '@xynolog/core';
 import {
   FaultyTransport,
@@ -70,6 +74,7 @@ import type {
   ResourceRepresentation,
   ResourceRepresentationStream,
 } from '@xynolog/core';
+import { checksumOf } from './checksum';
 import { doneWith } from './instrument';
 import { TESTING_CREATE_TEST_SESSION_KB } from './option-defaults';
 import { keptIn } from './session/storage';
@@ -92,6 +97,10 @@ const notHeld = (missing: string): TransportError =>
   new TransportError(`inMemoryContent: ${missing}`, 'not-found', {
     status: 404,
   });
+
+/** What it refuses an upload with, as a real transport fails a 400. */
+const badRequest = (message: string): TransportError =>
+  new TransportError(message, 'bad-request', { status: 400 });
 
 /** One of a resource's files, as `inMemoryContent` holds it. */
 interface HeldFile {
@@ -122,12 +131,6 @@ async function received(
   );
   return files;
 }
-
-/** The checksum of `data`, as a representation states one. */
-const checksumOf = (data: Binary): string =>
-  Array.from(sha256(data), (byte) => byte.toString(16).padStart(2, '0')).join(
-    '',
-  );
 
 /**
  * What a resource says of `data`, a file it holds as `rel` that an upload
@@ -189,10 +192,73 @@ function heldAs(
 }
 
 /**
+ * The representation of `data` as the anchored text of a resource that holds
+ * `files`, in the place of the one it had. One it is not to have fails as a
+ * knowledge base refuses it, in the Archivist's order and words, and changes
+ * nothing: a file that is no anchored text, one of a resource whose text is
+ * its bytes or that has none, one read from other bytes than the display's,
+ * and one that does not name the anchored text whose place it takes. The text
+ * the resource has already, in the same language and made with the same
+ * things, is no other, whatever the upload names.
+ */
+function heldAsText(
+  files: HeldFile[],
+  data: Binary,
+  { contentChecksum, replaces, language, instrument }: PutAnchoredTextRequest,
+): Representation {
+  try {
+    unpackAnchoredText(data);
+  } catch (error) {
+    throw error instanceof TransportError ? badRequest(error.message) : error;
+  }
+  const display = files.find(
+    ({ representation }) => representation.rel === 'display',
+  )?.representation;
+  if (display === undefined || !derivesTextOf(display.mediaType))
+    throw badRequest(
+      archivistMessagesHttpRepresentationTextNotDerived({
+        type: display?.mediaType ?? 'no display',
+      }),
+    );
+  if (display.checksum !== contentChecksum)
+    throw badRequest(archivistMessagesHttpRepresentationTextOfOtherContent());
+  const representation: Representation = {
+    mediaType: 'application/vnd.xynolog.anchored-text+json',
+    rel: 'anchored-text',
+    contentChecksum,
+    ...(language === undefined ? {} : { language }),
+    ...doneWith(instrument),
+    checksum: checksumOf(data),
+    byteSize: data.length,
+  };
+  const at = files.findIndex(
+    ({ representation }) => representation.rel === 'anchored-text',
+  );
+  const had = files[at]?.representation;
+  if (JSON.stringify(had) === JSON.stringify(representation))
+    return representation;
+  if (replaces !== had?.checksum)
+    throw new TransportError(
+      archivistMessagesHttpRepresentationTextReplaced({
+        checksum: had?.checksum ?? 'none',
+      }),
+      'conflict',
+      { status: 409 },
+    );
+  files.splice(had === undefined ? files.length : at, 1, {
+    representation,
+    data,
+  });
+  return representation;
+}
+
+/**
  * `inMemoryContent`'s content: every operation of a real one, and what a test
  * seeds for the reads nothing it uploads makes an answer to.
  */
 export interface InMemoryContent extends IContentTransport {
+  /** What a resource holds, its display first: what a test answers a request for its description with. A resource nobody stored holds nothing. */
+  representations(resourceId: ResourceId): Representation[];
   /** Hold `conversation` as what a read of it gives. */
   seedConversation(conversation: Conversation): void;
   /** Hold `run` as what a read of it gives. */
@@ -221,10 +287,13 @@ export interface InMemoryContent extends IContentTransport {
  * asked for. Where there is none it fails as a real transport fails a 404,
  * with a `TransportError` coded `not-found`, and so does `putRepresentation`
  * of an unknown id, so a test that forgets to seed content fails loudly
- * instead of returning fabricated bytes. `getAnchoredText` and
- * `getAnnotations` fail so for every id: nothing here derives text or records
- * annotations, and an answer is a test's to give. A test that needs one
- * passes its own `content`. What an upload says of a conversation is kept
+ * instead of returning fabricated bytes. An anchored text is one of its
+ * resource's files, and takes the place of the one the resource had: it is
+ * read by its checksum, as `browse.resourceAnchoredText` reads one, and
+ * `representations` gives a test what to answer the request for the resource's
+ * description with. `getAnnotations` fails for every id: nothing here records
+ * annotations, and an answer is a test's to give. A test that needs one passes
+ * its own `content`. What an upload says of a conversation is kept
  * nowhere: a conversation and a run are read as a test seeded them, and one
  * not seeded fails so too.
  */
@@ -309,6 +378,15 @@ export function inMemoryContent(): InMemoryContent {
         ),
       };
     },
+    async putAnchoredText(
+      rId: ResourceId,
+      request: PutAnchoredTextRequest,
+      options?: PutBinaryOptions,
+    ): Promise<AddRepresentationResponse> {
+      const files = filesOf(rId);
+      const [data] = await received([request.file], options);
+      return { representation: heldAsText(files, data!, request) };
+    },
     async putMessage(
       conversationId: ConversationId,
       turnId: TurnId,
@@ -382,9 +460,6 @@ export function inMemoryContent(): InMemoryContent {
     async getAnnotations(rId: ResourceId): Promise<GetAnnotationsResponse> {
       throw notHeld(`no annotations for ${String(rId)}`);
     },
-    async getAnchoredText(rId: ResourceId): Promise<AnchoredTextAnswer> {
-      throw notHeld(`no anchored text for ${String(rId)}`);
-    },
     async getConversation(
       conversationId: ConversationId,
     ): Promise<Conversation> {
@@ -400,6 +475,11 @@ export function inMemoryContent(): InMemoryContent {
       const held = runs.get(key);
       if (!held) throw notHeld(`no run stored for ${key}`);
       return held;
+    },
+    representations(rId: ResourceId): Representation[] {
+      return (store.get(rId as string) ?? []).map(
+        ({ representation }) => representation,
+      );
     },
     seedConversation(conversation: Conversation): void {
       conversations.set(conversation.conversationId, conversation);

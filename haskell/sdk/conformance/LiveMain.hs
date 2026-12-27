@@ -243,6 +243,7 @@ perform driver operation args = case operation of
     params <- need args "params"
     deadline <- need args "stallDeadlineMs"
     Yield.delegate (Client.yield client) params (Just deadline) >>= follow driver name
+  "anchoredText" -> Just $ do client <- opened driver; resource <- need args "resource"; found <- Browse.resourceAnchoredText (Client.browse client) resource; pure (object ["value" .= found])
   "delete" -> Just $ do client <- opened driver; resource <- need args "resource"; mark <- need args "annotation"; void (Mark.delete (Client.mark client) resource mark Nothing); pure Null
   "addEntityType" -> Just $ do client <- opened driver; tag <- need args "type"; added <- Frame.addEntityType (Client.frame client) tag Nothing; pure (object ["value" .= added])
   "addEntityTypes" -> Just $ do client <- opened driver; tags <- need args "types"; added <- Frame.addEntityTypes (Client.frame client) tags Nothing; pure (object ["value" .= added])
@@ -267,7 +268,7 @@ serve driver = do
           operation <- need args "op"
           case perform driver operation args of
             Nothing -> say driver (unsupportedLine identifier)
-            Just action | operation `elem` ["fresh", "delete", "addEntityType", "addEntityTypes", "addTagSchema"] -> void (launch driver (answer driver identifier action))
+            Just action | operation `elem` ["fresh", "anchoredText", "delete", "addEntityType", "addEntityTypes", "addTagSchema"] -> void (launch driver (answer driver identifier action))
             Just action -> answer driver identifier action
           loop
   loop

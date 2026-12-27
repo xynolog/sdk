@@ -1,26 +1,20 @@
 /**
- * Type-level guard — the anchored-text record is the extraction outcome, as
- * the wire carries it.
+ * Type-level guard — what an anchored text holds is the extraction outcome.
  *
- * The stored anchored-text RECORD is the full extraction outcome — success
- * (`AnchoredText` + `method`/`pdfClass`/`ocrConfidence`/`unreadPages`) or a
- * named decline — not the bare `AnchoredText`. A reader reaches the store
- * only by the content read, so the one wire surface is the body of
- * `GET /resources/{id}/anchored-text`: an `AnchoredTextAnswer`, which
- * widens this union with named absences and is never null. `AnchoredText`
- * itself is the base vocabulary shape; what this guard forbids is
- * the record carrying it bare (a body without `method` or `declined` must not
- * typecheck).
+ * The file of an anchored text unpacks (`unpackAnchoredText`) to the full
+ * extraction outcome — success (`AnchoredText` +
+ * `method`/`pdfClass`/`ocrConfidence`/`unreadPages`) or a named decline — not
+ * the bare `AnchoredText`. A reader is given an `AnchoredTextAnswer`
+ * (`browse.resourceAnchoredText`), which widens this union with named absences
+ * and is never null. `AnchoredText` itself is the base vocabulary shape; what
+ * this guard forbids is an outcome carrying it bare (one without `method` or
+ * `declined` must not typecheck).
  *
- * `ocrConfidence` is carried in the record deliberately (stored ≠ wire for
- * any *other* consumer surface — whether a viewer should tell a reader how
- * well a scan was read stays an open question). Enforced by `tsc --noEmit`.
+ * Whether a viewer should tell a reader how well a scan was read
+ * (`ocrConfidence`) stays an open question. Enforced by `tsc --noEmit`.
  */
 import { describe, it, expect } from 'vitest';
 import type { ExtractionOutcome, AnchoredTextAnswer } from '../types';
-
-// A reader reaches the store only by the content read, so the wire shape
-// this pins is the schema the ROUTE answers with.
 
 /**
  * Axioms A2 and A3 of job-result-types.test.ts, for THIS union. Both members
@@ -29,7 +23,7 @@ import type { ExtractionOutcome, AnchoredTextAnswer } from '../types';
  * assertion, and an unhandled member is a compile error. Without `kind`,
  * success carries `method` and the decline carries `declined` with NO shared
  * property — a union with nothing in band to switch on, which forces
- * `Exclude`/`Extract` probes on the store.
+ * `Exclude`/`Extract` probes on whoever reads one.
  */
 function describeOutcome(o: ExtractionOutcome): string {
   switch (o.kind) {
@@ -60,7 +54,7 @@ describe('ExtractionOutcome — the union discriminates', () => {
   });
 });
 
-describe('anchored-text record — extraction outcome guard', () => {
+describe('what an anchored text holds — extraction outcome guard', () => {
   it('a success outcome carries geometry plus provenance', () => {
     const success: ExtractionOutcome = {
       kind: 'extracted',
@@ -74,7 +68,7 @@ describe('anchored-text record — extraction outcome guard', () => {
     expect(success).toBeDefined();
   });
 
-  it('a named decline is a first-class, cacheable outcome', () => {
+  it('a named decline is a first-class outcome', () => {
     const decline: ExtractionOutcome = {
       kind: 'declined',
       declined: 'no-text-layer',
@@ -94,25 +88,22 @@ describe('anchored-text record — extraction outcome guard', () => {
   });
 
   it('the answer is NEVER null — absence is named', () => {
-    // One `null` would cover four facts — barrier expired, settled-skipped,
-    // no content identity, fold disposed — two of which a caller should
-    // retry and two of which are terminal, and a reader that blocks on this
-    // read cannot classify its own failure without knowing which.
-    // `AnchoredTextAnswer` names them instead.
+    // One `null` would cover two facts: a text that nobody has added yet, and
+    // a media type that has none to add. A reader shows them differently, and
+    // `AnchoredTextAnswer` names them.
     // @ts-expect-error null is not an inhabitant of the answer type
     const answerNull: AnchoredTextAnswer = null;
     expect(answerNull).toBeNull();
   });
 
   it('the answer widens ExtractionOutcome rather than replacing it', () => {
-    // The stored record is unchanged: an outcome is still a valid answer, and
-    // the store's own type never gains the absence members — it can hold an
-    // extraction or a decline, never a "not yet".
-    const stored: ExtractionOutcome = {
+    // An outcome is a valid answer as it is, and never gains the absence
+    // members: a file holds an extraction or a decline, never a "not yet".
+    const held: ExtractionOutcome = {
       kind: 'declined',
       declined: 'encrypted',
     };
-    const asAnswer: AnchoredTextAnswer = stored;
+    const asAnswer: AnchoredTextAnswer = held;
     const absent: AnchoredTextAnswer = { kind: 'not-yet' };
     expect({ asAnswer, absent }).toBeDefined();
   });

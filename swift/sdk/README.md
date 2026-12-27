@@ -271,15 +271,17 @@ nothing. Cancellation, leaving a loop, or `dispose()` stops its owned work.
 Closing the client ends an unfinished operation with `bus.closed`.
 
 `mark.delegate` and `yield.delegate` return a `Delegation` of that verb's typed
-completion. Iteration reports creation first, then progress, retry setbacks and
-refused frames, and finally completion. Awaiting `completed()` returns just the
-completion. The follower is told how its job goes, by the frames its worker
-sends and by the queue's own announcements of it. A frame of either it cannot
-read is `JobEvent.refused`, which names its channel and its fault; it names no
-job and is no word of one, so the follower goes on. Where no worker says how a
-job ended, the dispatcher concludes it: a cancellation ends the follower with
-`job.cancelled`, and the conclusion of a job whose worker went silent is
-followed as the failure it stands for. Retry setbacks keep the follower alive.
+completion, and so does `yield.delegateAnchoredText`, which asks a worker to
+read a file for its [text](#a-pdfs-text). Iteration reports creation first, then
+progress, retry setbacks and refused frames, and finally completion. Awaiting
+`completed()` returns just the completion. The follower is told how its job
+goes, by the frames its worker sends and by the queue's own announcements of it.
+A frame of either it cannot read is `JobEvent.refused`, which names its channel
+and its fault; it names no job and is no word of one, so the follower goes on.
+Where no worker says how a job ended, the dispatcher concludes it: a
+cancellation ends the follower with `job.cancelled`, and the conclusion of a job
+whose worker went silent is followed as the failure it stands for. Retry
+setbacks keep the follower alive.
 
 The follower asks for the job's status only when it may have missed something:
 the stream opened again after a drop, a frame was refused, or the queue let go
@@ -290,8 +292,9 @@ job running.
 
 A generation's stall deadline grows with its requested length unless supplied
 explicitly, and counts only while its job runs: a job that waits for a worker is
-not given up on. Stalling asks for job cancellation; cancelling the follower
-itself stops observing and leaves the job running.
+not given up on. A job that reads a file for its text has none. Stalling asks
+for job cancellation; cancelling the follower itself stops observing and leaves
+the job running.
 
 `job.queued`, `progress`, `complete`, `fail`, `conclude` and `announce` are
 independent typed listeners that start when asked for. `job.status` gives the
@@ -300,29 +303,32 @@ of the jobs the queue has, the ended among them, oldest first: a page begins
 `after` the `next` of the one before, and the last has none.
 
 Workers configure their HTTP transport with `jobClaimChannels` and add
-`jobCommitChannels` when they write annotations. Iterate `client.job.claim`
-to take matching jobs one at a time. An announcement its transport refused
+`jobCommitChannels` when they write annotations. Iterate `client.job.claim` to
+take matching jobs one at a time. What it accepts is a list of `JobFilter`, each
+the `mark` jobs of one motivation, or the `yield` jobs that yield a resource, or
+the text of a file of one media type. An announcement its transport refused
 wakes an idle worker as a matching one does. A claimed job whose params are not
-its job type's (`MarkJobParams` for `mark`, `GenerationJobParams` for `yield`)
-is failed at once as deterministic, naming the first fault, and never handed
-out; the worker goes on claiming. A held `yield` job is anchored to the
-annotation its context is focused on. A held job exposes cancellation, progress,
-checkpoints, and settlement. Cast it to `HeldMarkJob` or `HeldYieldJob` to
-read its params as the worker read them, its `description` (`MarkJobParams` or
-`GenerationJobParams`), and to complete it with that verb's result. Its `start`,
-`commit`, `complete` and `fail` take an `instrument`, last and optional: what the
-worker did that with, such as `[Instrument(name: model, provider: provider)]`. A
-worker states it on `start`, on each `commit`, on the upload of what a `yield`
-job made and on `complete`, and on `fail` when its own work failed: each message
-carries what its call was given, and none is kept for the next. The worker signs
-nothing else about itself: the knowledge base names it. A failure the SDK says
-of itself carries no instrument. Await `claims.stop()` before disposing
-the worker client so it can settle a job it still holds. `claims.refused()`
-says each claim refused for a reason other than nothing pending, and
-`claims.stalled()` each held job that showed no activity for longer than
-`heldJobStallMs`, once for each job. Of what each says before anyone reads it,
-the latest `errorsKeptForFirstReaderCount` are kept for its first reader. Both
-end when the claims end.
+its job type's (`MarkJobParams` for `mark`, `YieldJobParams` for `yield`) is
+failed at once as deterministic, naming the first fault, and never handed out;
+the worker goes on claiming. A held `yield` job that generates is anchored to
+the annotation its context is focused on. A held job exposes cancellation,
+progress, checkpoints, and settlement. Cast it to `HeldMarkJob` or
+`HeldYieldJob` to read its params as the worker read them, its `description`
+(`MarkJobParams` or `YieldJobParams`, a generation's or a text's), and to
+complete it with that verb's result. Its `start`, `commit`, `complete` and
+`fail` take an `instrument`, last and optional: what the worker did that with,
+such as `[Instrument(name: model, provider: provider)]`. A worker states it on
+`start`, on each `commit`, on the upload of what a `yield` job made and on
+`complete`, and on `fail` when its own work failed: each message carries what
+its call was given, and none is kept for the next. The worker signs nothing else
+about itself: the knowledge base names it. A failure the SDK says of itself
+carries no instrument. Await `claims.stop()` before disposing the worker client
+so it can settle a job it still holds. `claims.refused()` says each claim
+refused for a reason other than nothing pending, and `claims.stalled()` each
+held job that showed no activity for longer than `heldJobStallMs`, once for each
+job. Of what each says before anyone reads it, the latest
+`errorsKeptForFirstReaderCount` are kept for its first reader. Both end when the
+claims end.
 
 A held job's `commit` sends its batch as `mark:commit`, citing the job, and
 returns once the record says it has it. When no answer comes, or one that cannot
@@ -386,6 +392,27 @@ derive the same deterministic annotation ID as the other SDKs. Refused spans
 throw `SpanRefusedError` with a generated error code. The knowledge base sets who
 made an annotation and what with, and refuses one sent with a `creator`, a
 `generator`, a `wasAttributedTo` or an `instrument` of its own.
+
+## A PDF's text
+
+A PDF is annotated through its anchored text, its text with the place of each word, which is kept as
+one of the PDF's files. `browse.resourceAnchoredText(_:)` finds that file, reads it and unpacks it.
+The words are found in its `text`, and `textUnder(_:_:)` gives the ones under a rectangle a person
+drew.
+
+An anchored text may not be there yet, and reading it never waits for one. The `AnchoredTextAnswer`
+is `.extractedText`, `.extractionDeclined`, which says why there is no text to read, or
+`.anchoredTextAbsent` when nobody has added one. `yield.delegateAnchoredText(resourceId:params:)`
+asks a worker to read the file, and its follower says when the text is there. A program that has
+read a file itself adds its text with `yield.anchoredText(resourceId:data:)`, an upload too: a
+`PutAnchoredTextRequest` says which bytes it was read from, its `contentChecksum`, and, where those
+have a text already, which one it `replaces`. A resource whose bytes are its text, such as a Markdown
+file, has no anchored text and needs none.
+
+A program that holds a description or a file already takes the two steps of that read itself.
+`anchoredTextChecksum(_:)` says which of a `ResourceDescriptor`'s files is the text of what it now
+shows, or, as its failure, why there is none, and `unpackAnchoredText(_:)` gives what such a file
+holds.
 
 Media-type helpers read generated registry rows, including clone formats,
 storage filenames, extension aliases, and whether a format's text is decoded

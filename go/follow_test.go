@@ -88,7 +88,7 @@ func highlighting(t *testing.T, c *xynolog.Client) *xynolog.Delegation[api.MarkJ
 func generation(t *testing.T, c *xynolog.Client, stallMs *int, maxTokens *int) *xynolog.Delegation[api.YieldJobCompleteCommand] {
 	t.Helper()
 	var params api.GenerationJobParams
-	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+followContext+`}`), &params); err != nil {
+	if err := json.Unmarshal([]byte(`{"yields":"resource","title":"A summary","storageUri":"file://a-summary.md","context":`+followContext+`}`), &params); err != nil {
 		t.Fatal(err)
 	}
 	params.MaxTokens = maxTokens
@@ -799,7 +799,7 @@ func TestAnOptionOfAJobGivenAsNothingIsNotSent(t *testing.T) {
 	// What the context holds deeper is sent as it came: a null that came is a null that goes.
 	came := `{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"res-1","name":"A resource","description":null,"representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{}}`
 	var asked api.GenerationJobParams
-	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+came+`}`), &asked); err != nil {
+	if err := json.Unmarshal([]byte(`{"yields":"resource","title":"A summary","storageUri":"file://a-summary.md","context":`+came+`}`), &asked); err != nil {
 		t.Fatal(err)
 	}
 	generating := waiting(c.Yield.Delegate(asked, nil))
@@ -814,7 +814,7 @@ func TestAnOptionOfAJobGivenAsNothingIsNotSent(t *testing.T) {
 	}
 	want := []any{
 		map[string]any{"jobType": "mark", "resourceId": "res-1", "params": map[string]any{"motivation": "commenting", "density": 1.5}},
-		map[string]any{"jobType": "yield", "params": map[string]any{"title": "A summary", "storageUri": "file://a-summary.md", "context": cameAs}},
+		map[string]any{"jobType": "yield", "params": map[string]any{"yields": "resource", "title": "A summary", "storageUri": "file://a-summary.md", "context": cameAs}},
 	}
 	if !reflect.DeepEqual(sent, want) {
 		t.Fatalf("job:create sent\n %v\nwant\n %v", sent, want)
@@ -852,7 +852,7 @@ func TestAJobWhoseParametersDoNotEncodeIsItsFollowersFailureAndNothingIsSent(t *
 	t.Parallel()
 	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
 	var params api.GenerationJobParams
-	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+followContext+`}`), &params); err != nil {
+	if err := json.Unmarshal([]byte(`{"yields":"resource","title":"A summary","storageUri":"file://a-summary.md","context":`+followContext+`}`), &params); err != nil {
 		t.Fatal(err)
 	}
 	unencodable := math.NaN()
@@ -1169,6 +1169,38 @@ func TestAGenerationWaitsAsLongAsItsLengthAllowsWhenNoDeadlineIsStated(t *testin
 		var ended *xynolog.JobError
 		if !errors.As(got.err, &ended) || ended.Code != api.JobErrorCodeStalled || ended.Message != "The job stalled: nothing was heard of it within 300000ms" {
 			t.Fatalf("the follower ended with %v", got.err)
+		}
+	})
+}
+
+// ── A job for a text, which may be silent for as long as it runs ────────
+
+// A page that is read says nothing, and a scan's may take minutes: no silence
+// is a stall, and the job is cancelled by nobody.
+func TestAJobForATextThatRunsAndSaysNothingIsWaitedFor(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
+		waited := waiting(c.Yield.DelegateAnchoredText(resourceOf(t, "res-1"), api.AnchoredTextJobParams{
+			Yields: api.AnchoredTextJobParamsYieldsAnchoredText, MediaType: "application/pdf",
+		}))
+		sent := created(t, fake, 1)
+		if want := map[string]any{"jobType": "yield", "resourceId": "res-1", "params": map[string]any{"yields": "anchored-text", "mediaType": "application/pdf"}}; !reflect.DeepEqual(normal(t, sent.Payload), want) {
+			t.Fatalf("job:create sent %v, want %v", normal(t, sent.Payload), want)
+		}
+		announce(t, c, jobAs(t, "yield", "running", 2, nil))
+		time.Sleep(3 * time.Hour)
+		select {
+		case got := <-waited:
+			t.Fatalf("the text was given up on: %v", got.err)
+		default:
+		}
+		if asked := requestsOn(fake, jobCancel); len(asked) != 0 {
+			t.Fatal("its cancellation was asked for")
+		}
+		say(t, c, jobComplete, "job-1", "yield", map[string]any{"result": map[string]any{"anchoredText": "added", "contentChecksum": strings.Repeat("9f", 32)}})
+		if got := waitedWithin(t, waited, time.Second); got.err != nil {
+			t.Fatal(got.err)
 		}
 	})
 }

@@ -157,8 +157,8 @@ a position to something that indexes one converts with `textOffsets(text)`:
 
 Text paired with the geometry that indexes it, and the inverse pair that reads
 it in either direction. Pure arithmetic over plain data — this is what *reasons
-over* a coordinate map; producing one (text layer, OCR, tables, forms) is the
-[Smelter](https://github.com/xynolog/protocol/blob/main/contract/SMELTER.md)'s.
+over* a coordinate map; producing one (text layer, OCR) is the job of a
+[worker](https://github.com/xynolog/protocol/blob/main/contract/WORKER-SERVICE.md).
 
 ```typescript
 import { locate, textUnder, type AnchoredText } from '@xynolog/core';
@@ -176,6 +176,23 @@ canvas pixels happens in the browser. `textUnder` counts a word as covered at
 `RUN_COVERAGE_THRESHOLD` (50%) of its area rather than on any intersection —
 with ~2pt of headroom between lines, a hand-drawn box that overshoots by less
 than the height of a comma would otherwise pull in its neighbours.
+
+The anchored text of a file such as a PDF is another of its resource's files.
+`getAnchoredTextChecksum` finds it in the resource's description, and
+`unpackAnchoredText` reads its bytes:
+
+```typescript
+import { getAnchoredTextChecksum, unpackAnchoredText } from '@xynolog/core';
+
+// Its checksum, or why there is none: `not-yet` where nobody has added the text
+// of what the resource now shows, `no-map` where its media type has no such text.
+const checksum = getAnchoredTextChecksum(resource);
+
+// The text with its items, or the decline of whoever read the file and found none.
+const answer = unpackAnchoredText(bytes);
+```
+
+`browse.resourceAnchoredText`, of `@xynolog/sdk`, does both and the read between.
 
 See **[ANCHORING.md](https://github.com/xynolog/docs/blob/main/architecture/ANCHORING.md)** for how a map is derived,
 stored, served, and turned into a selector.

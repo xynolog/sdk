@@ -147,15 +147,6 @@ pub const GET_RESOURCE_ANNOTATIONS: Route = Route {
     answers: Some("application/json"),
 };
 
-/// `getResourceAnchoredText`.
-pub const GET_RESOURCE_ANCHORED_TEXT: Route = Route {
-    method: Method::Get,
-    path: "/resources/{id}/anchored-text",
-    keyed: false,
-    sends: None,
-    answers: Some("application/json"),
-};
-
 /// `getResourceRepresentationWithMediaToken`.
 pub const GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN: Route = Route {
     method: Method::Get,
@@ -350,6 +341,61 @@ impl RepresentationUploadField {
             RepresentationUploadField::Language => false,
             RepresentationUploadField::Instrument => false,
             RepresentationUploadField::File => true,
+        }
+    }
+}
+
+/// A member of a `AnchoredTextUpload`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AnchoredTextUploadField {
+    Format,
+    Rel,
+    ContentChecksum,
+    Replaces,
+    JobId,
+    Language,
+    Instrument,
+    File,
+}
+
+impl AnchoredTextUploadField {
+    /// Every member, in the schema's order.
+    pub const ALL: [AnchoredTextUploadField; 8] = [
+        AnchoredTextUploadField::Format,
+        AnchoredTextUploadField::Rel,
+        AnchoredTextUploadField::ContentChecksum,
+        AnchoredTextUploadField::Replaces,
+        AnchoredTextUploadField::JobId,
+        AnchoredTextUploadField::Language,
+        AnchoredTextUploadField::Instrument,
+        AnchoredTextUploadField::File,
+    ];
+
+    /// The name the member is sent under.
+    pub const fn name(self) -> &'static str {
+        match self {
+            AnchoredTextUploadField::Format => "format",
+            AnchoredTextUploadField::Rel => "rel",
+            AnchoredTextUploadField::ContentChecksum => "contentChecksum",
+            AnchoredTextUploadField::Replaces => "replaces",
+            AnchoredTextUploadField::JobId => "jobId",
+            AnchoredTextUploadField::Language => "language",
+            AnchoredTextUploadField::Instrument => "instrument",
+            AnchoredTextUploadField::File => "file",
+        }
+    }
+
+    /// Whether every upload sends it.
+    pub const fn required(self) -> bool {
+        match self {
+            AnchoredTextUploadField::Format => true,
+            AnchoredTextUploadField::Rel => true,
+            AnchoredTextUploadField::ContentChecksum => true,
+            AnchoredTextUploadField::Replaces => false,
+            AnchoredTextUploadField::JobId => false,
+            AnchoredTextUploadField::Language => false,
+            AnchoredTextUploadField::Instrument => false,
+            AnchoredTextUploadField::File => true,
         }
     }
 }
