@@ -45,7 +45,7 @@ jobs:
       # A wrapper jar runs whatever it holds on every Gradle build; this holds
       # each one to a checksum Gradle publishes for a release of its own.
       - name: Every Gradle wrapper jar is one Gradle released
-        uses: gradle/actions/wrapper-validation@v6.4.1
+        uses: gradle/actions/wrapper-validation@v6.5.0
 
       - name: The conformance run's implementations file names every SDK language
         run: python3 scripts/conformance-census.py
