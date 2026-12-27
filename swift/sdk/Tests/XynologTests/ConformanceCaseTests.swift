@@ -147,10 +147,10 @@ func aJobOfEachKindIsDescribedAndDoneAsItsCaseStates(name: String) async throws 
 // sends, the SDK's own failure for params that are not its job type's among them, is in that one
 // trace, which is no other job's and not the trace of what the worker's code was doing.
 @Test func aJobHandedOverInNoTraceSendsEachMessageInAFreshTraceOfItsOwn() async throws {
-  let ambient = OpenTelemetry.instance.tracerProvider.get(instrumentationName: "worker")
-    .spanBuilder(spanName: "the worker's code").startSpan()
-  defer { ambient.end() }
   try await onOneThread { thread in
+    let ambient = OpenTelemetry.instance.tracerProvider.get(instrumentationName: "worker")
+      .spanBuilder(spanName: "the worker's code").startSpan()
+    defer { ambient.end() }
     let world = try await WorkerWorld(on: thread)
     // The worker's code claims, reads the job it is handed and does it, inside a span of its own.
     let jobs = try await OpenTelemetry.instance.contextProvider.withActiveSpan(ambient) {

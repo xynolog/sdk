@@ -1121,10 +1121,10 @@ private func play(
           }
         }
       } catch {
-        try await subject.close()
+        try await withinTestDeadline { try await subject.close() }
         throw error
       }
-      try await subject.close()
+      try await withinTestDeadline { try await subject.close() }
     }
   }
   guard clock.strays == 0 else {

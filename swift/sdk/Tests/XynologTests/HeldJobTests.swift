@@ -511,7 +511,6 @@ private func traceId(_ carrier: TraceCarrier) -> Substring {
 
 /// What a held job sends up to its completion with its code in `sentFrom`'s span, or in none.
 private func sentByAHeldJob(from sentFrom: TraceCarrier?) async throws -> [SentTrace] {
-  var sent: [SentTrace] = []
   try await onOneThread { thread in
     let world = try await WorkerWorld(on: thread)
     world.probe.answerIn(jobsTrace)
@@ -530,10 +529,9 @@ private func sentByAHeldJob(from sentFrom: TraceCarrier?) async throws -> [SentT
     #expect(world.traces(of: "job:claim") == [nil, nil], "a claim is made in no trace")
     #expect(world.traces(of: "job:register-workers") == [nil])
     let ofTheJob = ["mark:commit", "job:settle"]
-    sent =
-      world.probe.traces + world.probe.requestTraces.filter { ofTheJob.contains($0.channel) }
+    return world.probe.traces
+      + world.probe.requestTraces.filter { ofTheJob.contains($0.channel) }
   }
-  return sent
 }
 
 private let heldJobsMessages = [

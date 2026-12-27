@@ -275,6 +275,7 @@ extension ProbeTransport: ContentTransport {
       ]
       if let replaces = request.replaces { payload["replaces"] = .string(replaces) }
       if let job = request.jobId { payload["jobId"] = .string(job.value) }
+      if let attempt = request.attempt { payload["attempt"] = .number(Double(attempt.value)) }
       if let language = request.language { payload["language"] = .string(language) }
       if let instrument = request.instrument { payload["instrument"] = try encoded(instrument) }
       recordContent("putAnchoredText", payload)
