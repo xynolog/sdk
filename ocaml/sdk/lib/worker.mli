@@ -7,7 +7,7 @@ type held
     WORKER-CONTRACT R3). *)
 type description =
   | Mark of Records.Mark_job_params.t
-  | Yield of Records.Generation_job_params.t
+  | Yield of Records.Yield_job_params.t
 
 type claim =
   | Held of held
@@ -126,9 +126,9 @@ val is_settled : held -> bool
 val attempt : held -> int
 
 val annotation_id : held -> Identifiers.Annotation_id.t option
-(** The annotation a yield job's context is focused on; none for a yield job
-    focused on a resource, and none for a mark job. Each message the job sends
-    but its checkpoint names it. *)
+(** The annotation a generation's context is focused on; none for one focused on
+    a resource, for a job for a text, and for a mark job. Each message the job
+    sends but its checkpoint names it. *)
 
 val cancelled : held -> bool
 val notify_cancelled : held -> unit

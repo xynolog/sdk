@@ -549,7 +549,7 @@ let haskell (t : T.t) (encodings : Encodings.Table.t) =
                 };
               H.value "mediaTypes"
                 (map text
-                   (T_tuple [ text; T_name "TextSource"; T_name "Bool" ]))
+                   (T_tuple [ text; T_name "TextSource"; text; T_name "Bool" ]))
                 (from_list
                    (List.map
                       (fun (r : T.media_types_item) ->
@@ -560,6 +560,7 @@ let haskell (t : T.t) (encodings : Encodings.Table.t) =
                               [
                                 Str r.extension;
                                 source r.text_source;
+                                Str r.anchoring;
                                 Name (if r.authorable then "True" else "False");
                               ];
                           ])
@@ -579,7 +580,8 @@ let haskell (t : T.t) (encodings : Encodings.Table.t) =
   }
 
 (* Each type as the OCaml SDK reads it (ocaml/sdk/lib/media_facts.ml): its
-   extension, whether a person authors one, and how its text is had. *)
+   extension, whether a person authors one, how its text is had, and how an
+   annotation is anchored in one. *)
 let ocaml (t : T.t) =
   let module O = Ocaml_syntax in
   O.implementation ~path:"ocaml/sdk/lib/media_facts.ml"
@@ -597,6 +599,7 @@ let ocaml (t : T.t) =
                         O.string m.extension;
                         O.bool m.authorable;
                         O.string m.text_source;
+                        O.string m.anchoring;
                       ];
                   ])
               t.media_types));

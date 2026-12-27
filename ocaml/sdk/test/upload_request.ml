@@ -1,6 +1,6 @@
 (* The uploads a JSON object asks for: PutBinaryRequest,
-   PutRepresentationRequest, PutMessageRequest and PutGivenTextRequest have no
-   JSON of their own, their files being sources. A member that is not what it
+   PutRepresentationRequest, PutAnchoredTextRequest, PutMessageRequest and
+   PutGivenTextRequest have no JSON of their own, their files being sources. A member that is not what it
    should be raises Yojson's Type_error, naming it. *)
 
 module J = Yojson.Safe.Util
@@ -59,6 +59,20 @@ let representation_of_json input ~file :
     language = J.to_option J.to_string (J.member "language" input);
     instrument =
       J.to_option (instrument "instrument") (J.member "instrument" input);
+  }
+
+(* An anchored text, with [file] its bytes. *)
+let anchored_text_of_json input ~file :
+    Xynolog.Records.Put_anchored_text_request.t =
+  let optional read name = J.to_option (read name) (J.member name input) in
+  let text name = J.to_option J.to_string (J.member name input) in
+  {
+    file;
+    content_checksum = J.to_string (J.member "contentChecksum" input);
+    replaces = text "replaces";
+    job_id = optional (identifier I.Job_id.of_string) "jobId";
+    language = text "language";
+    instrument = optional instrument "instrument";
   }
 
 (* A resource, with [file] its bytes, and [further] the bytes of each of its

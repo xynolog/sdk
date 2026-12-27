@@ -1,4 +1,4 @@
-type text_source = Decode | Pdf_text_layer | No_text
+type text_source = Decode | Derived | No_text
 
 let base value =
   String.split_on_char ';' value
@@ -8,18 +8,20 @@ let row value = List.assoc_opt (base value) Media_facts.types
 
 let clone_format source =
   match Option.map (fun value -> (base value, row value)) source with
-  | Some (format, Some (_, true, _)) -> format
+  | Some (format, Some (_, true, _, _)) -> format
   | _ -> "text/plain"
 
 let text_source value =
   match row value with
-  | Some (_, _, "decode") -> Decode
-  | Some (_, _, "pdf-text-layer") -> Pdf_text_layer
+  | Some (_, _, "decode", _) -> Decode
+  | Some (_, _, "derived", _) -> Derived
   | None when String.starts_with ~prefix:"text/" (base value) -> Decode
   | _ -> No_text
 
-let yields_geometry value = text_source value = Pdf_text_layer
-let derives_text value = text_source value = Pdf_text_layer
+let yields_geometry value =
+  match row value with Some (_, _, "derived", "spatial") -> true | _ -> false
+
+let derives_text value = text_source value = Derived
 
 let slug name =
   let slug = Buffer.create (String.length name) in
@@ -43,4 +45,4 @@ let slug name =
   Buffer.contents slug
 
 let storage_file_name ~name ~format =
-  Option.map (fun (extension, _, _) -> slug name ^ extension) (row format)
+  Option.map (fun (extension, _, _, _) -> slug name ^ extension) (row format)

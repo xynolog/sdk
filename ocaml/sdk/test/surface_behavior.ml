@@ -87,6 +87,8 @@ let seen : Surface.item_via -> seen = function
 let file_part operation sends =
   match operation with
   | "putMessage" -> (string "name" sends, string "format" sends)
+  | "putAnchoredText" ->
+      ("anchored-text", "application/vnd.xynolog.anchored-text+json")
   | "putGivenText" -> (string "madeAs" sends, "text/plain")
   | _ -> ("upload", "application/octet-stream")
 
@@ -465,6 +467,11 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         uploaded
           (C.Yield.representation client (resource ())
              (Upload_request.representation_of_json data ~file:(file data)))
+    | "yield.anchoredText" ->
+        let data = field "data" args in
+        uploaded
+          (C.Yield.anchored_text client (resource ())
+             (Upload_request.anchored_text_of_json data ~file:(file data)))
     | "yield.message" ->
         let data = field "data" args in
         uploaded
@@ -487,6 +494,14 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
             ?stall_deadline_ms:(given "stallDeadlineMs" J.to_int)
             (read Models.generation_job_params
                Records.Generation_job_params.of_model (field "params" args))
+            ~on_report:ignore ~on_failure:ignore ~on_close:ignore ()
+        in
+        ()
+    | "yield.delegateAnchoredText" ->
+        let _release =
+          C.Yield.delegate_anchored_text client (resource ())
+            (read Models.anchored_text_job_params
+               Records.Anchored_text_job_params.of_model (field "params" args))
             ~on_report:ignore ~on_failure:ignore ~on_close:ignore ()
         in
         ()
@@ -623,10 +638,9 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
           match operation with
           | "getAnnotations" -> ("GET", "/resources/" ^ id ^ "/annotations")
           | "getResourceGraph" -> ("GET", "/resources/" ^ id ^ "/jsonld")
-          | "getAnchoredText" -> ("GET", "/resources/" ^ id ^ "/anchored-text")
           | "getBinary" | "getBinaryStream" -> ("GET", "/resources/" ^ id)
           | "putBinary" -> ("POST", "/resources")
-          | "putRepresentation" ->
+          | "putRepresentation" | "putAnchoredText" ->
               ("POST", "/resources/" ^ id ^ "/representations")
           | "putMessage" ->
               ("PUT", conversation () ^ "/turns/" ^ string "turnId" sends)
@@ -655,8 +669,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
             match operation with
             | "getMediaUrl" ->
                 check "HTTP payload" sends (Yojson.Safe.from_string body)
-            | "putBinary" | "putRepresentation" | "putMessage" | "putGivenText"
-              ->
+            | "putBinary" | "putRepresentation" | "putAnchoredText"
+            | "putMessage" | "putGivenText" ->
                 check_form operation body sends
             | _ -> ())
         | _ -> failwith "expected an HTTP request")
