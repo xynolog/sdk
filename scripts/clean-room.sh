@@ -101,14 +101,23 @@ case "$LANGUAGE" in
     # proxy, every package of it built, and a program built on it. The
     # packages are listed in the module itself: github.com/xynolog/sdk/go/...
     # would name those of the modules nested in it, too.
+    # Tidying the program also resolves what the SDK's tests import: the
+    # module protocoldata, from the public proxy, at the commit the SDK's
+    # go.mod names. When it fails, those tests import a package that commit
+    # lacks, or that commit imports a package the SDK no longer has, and
+    # go/go.mod has to name a later commit.
     image="$(ci_image copy clean-room-go)"
     in_clean_room 4g "$image" '
       export GOTOOLCHAIN=local GOFLAGS=-mod=mod GOPROXY=file:///bundle/go-proxy,https://proxy.golang.org GONOSUMDB=github.com/xynolog/sdk/go
       mkdir app && cd app && go mod init consumer && cp /consumer/main.go .
       go get "github.com/xynolog/sdk/go@v$VERSION"
-      go build ./... && go vet ./...
+      go build ./...
+      go vet ./...
       sdk="$(go list -m -f "{{.Dir}}" github.com/xynolog/sdk/go)"
-      go build $(cd "$sdk" && GOFLAGS=-mod=readonly go list -find ./...)'
+      packages="$(cd "$sdk" && GOFLAGS=-mod=readonly go list -find ./...)"
+      go build $packages
+      go mod tidy
+      go build ./...'
     ;;
   csharp)
     # A console application of each framework the package targets, on the
