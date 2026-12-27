@@ -143,6 +143,7 @@ withBusLogs live work = do
       -- else: a GET the resource, the checksum it is read by and which read it
       -- is, or the conversation, and the run of it; a PUT the upload's name, or
       -- the resource it adds a file to and what for, its format and storage URI,
+      -- or, of its anchored text, what that was read from,
       -- or a message's turn, name and format, or which given text it is and its
       -- format; and, when each of its files states one, its size.
       let payloadOf line = case eitherDecodeStrict' (Bytes.drop 1 (snd (Bytes.breakSubstring " {" line))) of
@@ -151,8 +152,8 @@ withBusLogs live work = do
           contentPayloads op = [payloadOf line | line <- linesSeen, Bytes.isPrefixOf (encodeUtf8 (busLineHead op "content")) line]
           named = Set.fromList . map Key.fromText
           asked fields = and [value == (if key == "checksum" then String askedChecksum else Bool True) | (key, value) <- KM.toList fields, key `notElem` ["resourceId", "conversationId", "runId"]]
-          readKinds = [named ["resourceId"], named ["resourceId", "checksum"], named ["resourceId", "stream"], named ["resourceId", "checksum", "stream"], named ["resourceId", "graph"], named ["resourceId", "annotations"], named ["resourceId", "anchoredText"], named ["conversationId"], named ["conversationId", "runId"]]
-          uploads = concat [[named members, named ("sizeBytes" : members)] | members <- [["name", "format", "storageUri"], ["resourceId", "rel", "format", "storageUri"], ["conversationId", "turnId", "name", "format"], ["madeAs", "format"]]]
+          readKinds = [named ["resourceId"], named ["resourceId", "checksum"], named ["resourceId", "stream"], named ["resourceId", "checksum", "stream"], named ["resourceId", "graph"], named ["resourceId", "annotations"], named ["conversationId"], named ["conversationId", "runId"]]
+          uploads = concat [[named members, named ("sizeBytes" : members)] | members <- [["name", "format", "storageUri"], ["resourceId", "rel", "format", "storageUri"], ["resourceId", "format", "rel", "contentChecksum"], ["conversationId", "turnId", "name", "format"], ["madeAs", "format"]]]
           gets = contentPayloads ServiceTelemetryLogLinesBusOpsItemGET
           puts = contentPayloads ServiceTelemetryLogLinesBusOpsItemPUT
       require
@@ -610,7 +611,6 @@ httpCases root protocol samples = do
               System.status statusNamespace >>= require "typed status changed" . (== fromFixture "StatusResponse")
           Content.getResourceGraph contents resource >>= require "typed resource graph changed" . (== fromFixture "GetResourceResponse")
           Content.getAnnotations contents resource >>= require "typed annotation response changed" . (== fromFixture "GetAnnotationsResponse")
-          Content.getAnchoredText contents resource >>= require "anchored text sum changed" . (== fromFixture "AnchoredTextAnswer")
           contextKey <- Context.newKey "HTTP consumer context"
           beforeContext <- getContext
           bracket (attachContext (Context.insert contextKey ("consumer" :: Text) beforeContext)) detachContext $ \_ ->
@@ -1110,12 +1110,59 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
     (map sentMembers unspoken == [statedMembers captionForm {representationUploadFormat = "application/vnd.apple.drawing", representationUploadRel = AddedRepresentationRoleSource, representationUploadStorageUri = "file://uploads/sketch.drawing", representationUploadLanguage = Nothing, representationUploadInstrument = Just "[{\"name\":\"Apple Pencil\"}]", representationUploadFile = Binary sketchBytes}])
   void (Content.putRepresentation contents identity sketch {putRepresentationRequestFile = Produced Nothing (openingOf sketchBytes)} (const (pure ())))
 
+  reach peer "a resource's anchored text"
+  let packed = "{\"declined\":\"no-text-layer\"}"
+      readFrom = Text.replicate 8 "9f86d081"
+      another = Text.replicate 8 "60303ae2"
+      least =
+        PutAnchoredTextRequest
+          { putAnchoredTextRequestFile = Content.byteSourceOf packed,
+            putAnchoredTextRequestInstrument = Nothing,
+            putAnchoredTextRequestJobId = Nothing,
+            putAnchoredTextRequestContentChecksum = readFrom,
+            putAnchoredTextRequestReplaces = Nothing,
+            putAnchoredTextRequestLanguage = Just ""
+          }
+      leastForm =
+        AnchoredTextUpload
+          { anchoredTextUploadFormat = AnchoredTextFieldsFormatApplicationVndXynologAnchoredTextPlusJson,
+            anchoredTextUploadRel = AnchoredTextFieldsRelAnchoredText,
+            anchoredTextUploadContentChecksum = readFrom,
+            anchoredTextUploadReplaces = Nothing,
+            anchoredTextUploadJobId = Nothing,
+            anchoredTextUploadLanguage = Nothing,
+            anchoredTextUploadInstrument = Nothing,
+            anchoredTextUploadFile = Binary packed
+          }
+      whole' =
+        least
+          { putAnchoredTextRequestFile = Produced Nothing (openingOf packed),
+            putAnchoredTextRequestInstrument = Just [Instrument {instrumentName = "tesseract", instrumentProvider = Nothing, instrumentVersion = Just "5.5", instrumentSettings = Nothing}],
+            putAnchoredTextRequestJobId = Just (identified (mkJobId "job-1")),
+            putAnchoredTextRequestReplaces = Just another,
+            putAnchoredTextRequestLanguage = Just "es"
+          }
+      wholeForm =
+        leastForm
+          { anchoredTextUploadInstrument = Just "[{\"name\":\"tesseract\",\"version\":\"5.5\"}]",
+            anchoredTextUploadJobId = Just (identified (mkJobId "job-1")),
+            anchoredTextUploadReplaces = Just another,
+            anchoredTextUploadLanguage = Just "es"
+          }
+  (texts, sentTexts) <- withUploads peer (forM [least, whole'] (\asked -> reporting (Content.putAnchoredText contents identity asked)))
+  require "an anchored text's upload did not give the gateway's whole answer" (map fst texts == replicate 2 (fromFixture "AddRepresentationResponse"))
+  require ("an anchored text's upload did not report its count and its resource: " ++ show (map snd texts)) (and (zipWith (\total (_, notices) -> reportsAll total (toInteger (Bytes.length packed)) identity notices) [Just (toInteger (Bytes.length packed)), Nothing] texts))
+  require "an anchored text was not sent to its resource's representations" (map (field "path") sentTexts == replicate 2 (Just (String "/resources/added_to-1/representations")))
+  require ("an anchored text's form does not state its type, its role and what it was given: " ++ show (map sentMembers sentTexts)) (map sentMembers sentTexts == map statedMembers [leastForm, wholeForm])
+  require ("an anchored text was not sent named by its role, as its type: " ++ show (map filesOf sentTexts)) (map filesOf sentTexts == replicate 2 [("file", ("anchored-text", "application/vnd.xynolog.anchored-text+json"))])
+
   reach peer "an instrument that has no JSON text"
   let immense = Just [Instrument {instrumentName = "gemma3:27b", instrumentProvider = Nothing, instrumentVersion = Nothing, instrumentSettings = Just (KM.singleton "temperature" (InstrumentSettingsValueNumber 1e400))}]
   forM_
     [ ("an upload's", void (Content.putBinary contents (bringing Nothing) {putBinaryRequestInstrument = immense} (const (pure ())))),
       ("a further file's", void (Content.putBinary contents (bringing (Just [sketch {putRepresentationRequestInstrument = immense}])) (const (pure ())))),
-      ("an added file's", void (Content.putRepresentation contents identity sketch {putRepresentationRequestInstrument = immense} (const (pure ()))))
+      ("an added file's", void (Content.putRepresentation contents identity sketch {putRepresentationRequestInstrument = immense} (const (pure ())))),
+      ("an anchored text's", void (Content.putAnchoredText contents identity least {putAnchoredTextRequestInstrument = immense} (const (pure ()))))
     ]
     $ \(whose, uploading) -> do
       (outcome, reached) <- withUploads peer (try uploading)

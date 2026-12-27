@@ -296,11 +296,11 @@ inProcessClient time answer = do
         Content.ContentTransport
           (\_ _ -> unexpected)
           (\_ _ _ -> unexpected)
+          (\_ _ _ -> unexpected)
           (\_ _ _ _ -> unexpected)
           (\_ _ -> unexpected)
           (\_ _ -> unexpected)
           (\_ _ _ -> unexpected)
-          (\_ -> unexpected)
           (\_ -> unexpected)
           (\_ -> unexpected)
           (\_ -> unexpected)

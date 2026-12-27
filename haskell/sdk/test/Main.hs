@@ -3,6 +3,7 @@
 module Main (main) where
 
 import ActorCases (actorCases)
+import AnchoredTextCases (anchoredTextCases)
 import AnnotationCases (annotationCases)
 import AnswerCases (answerCases)
 import BinaryCases (binaryCases)
@@ -362,7 +363,7 @@ corpusCases protocol = do
 -- as stated.
 numbersWrittenBack :: FilePath -> IO ()
 numbersWrittenBack protocol = do
-  sdk <- ProtocolData.sdkSuite protocol
+  unpackCases <- ProtocolData.textUnpackCasesTableCases <$> ProtocolData.textUnpackCases protocol
   worker <- ProtocolData.workerSuite protocol
   let stated suite caseName name = do
         value <- maybe (ioError (userError ("the corpus has no case " ++ T.unpack caseName))) (pure . ProtocolData.corpusCaseJson) (find ((== caseName) . ProtocolData.corpusCaseName) suite)
@@ -372,8 +373,9 @@ numbersWrittenBack protocol = do
       steps value = case at "steps" value of
         Array items -> toList items
         _ -> []
-  anchored <- stated sdk "content-read" "anchored"
-  expectRoundTrip "ExtractedText" anchored
+  let confidentlyRead = [text | ProtocolData.TextUnpackCasesCasesItemUnpacked row <- unpackCases, let text = ProtocolData.textUnpackCasesUnpackedUnpacked row, Object fields <- [text], KM.member "ocrConfidence" fields]
+  require "no text of the table states its confidence" (not (null confidentlyRead))
+  mapM_ (expectRoundTrip "ExtractedText") confidentlyRead
   job <- stated worker "claim-on-start" "job"
   -- The job's params less JobParams' resourceId, which the verb's params do not hold.
   expectRoundTrip "HighlightingJobParams" (Object (KM.delete "resourceId" (object (at "params" job))))
@@ -626,6 +628,7 @@ runCases root = do
   requiredWalkerCases
   putStrLn "PASS Required-table samples, null presence, open members, exact numbers and enums"
   resourceCases protocol
+  anchoredTextCases protocol
   frameCases protocol
   shapeCases protocol
   textCases protocol

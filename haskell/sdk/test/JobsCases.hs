@@ -64,11 +64,11 @@ newRig timing = do
         Content.ContentTransport
           (\_ _ -> unexpected)
           (\_ _ _ -> unexpected)
+          (\_ _ _ -> unexpected)
           (\_ _ _ _ -> unexpected)
           (\_ _ -> unexpected)
           (\_ _ -> unexpected)
           (\_ _ _ -> unexpected)
-          (\_ -> unexpected)
           (\_ -> unexpected)
           (\_ -> unexpected)
           (\_ -> unexpected)
@@ -102,7 +102,7 @@ pending = do
   pure
     ( JobPending
         { jobPendingStatus = JobPendingStatusPending,
-          jobPendingMetadata = JobMetadata {jobMetadataId = identity, jobMetadataType = JobTypeMark, jobMetadataUserId = user, jobMetadataCreated = "2026-10-01T00:00:00.000Z", jobMetadataRevision = 1, jobMetadataRetryCount = 0, jobMetadataMaxRetries = 1, jobMetadataCompletedUnits = Nothing, jobMetadataUnitCursors = Nothing},
+          jobPendingMetadata = JobMetadata {jobMetadataId = identity, jobMetadataType = JobTypeMark, jobMetadataUserId = user, jobMetadataCreated = "2026-10-01T00:00:00.000Z", jobMetadataRevision = 1, jobMetadataRetryCount = 0, jobMetadataMaxRetries = 1, jobMetadataCompletedUnits = Nothing, jobMetadataUnitCursors = Nothing, jobMetadataRule = Nothing},
           jobPendingParams = JobParams {jobParamsResourceId = resource, jobParamsAnnotationId = Nothing, jobParamsSchema = Nothing, jobParamsAdditionalProperties = mempty}
         }
     )

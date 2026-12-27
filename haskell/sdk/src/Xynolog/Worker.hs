@@ -88,7 +88,7 @@ data SomeHeldJob = HeldMark (HeldJob MarkJobResult) | HeldYield (HeldJob YieldJo
 -- adds: its verb's, as the result it completes with says (WORKER-CONTRACT R3).
 data Description result where
   MarkDescription :: MarkJobParams -> Description MarkJobResult
-  YieldDescription :: GenerationJobParams -> Description YieldJobResult
+  YieldDescription :: YieldJobParams -> Description YieldJobResult
 
 data HeldJob result = HeldJob
   { heldClaims :: Claims,
@@ -171,15 +171,23 @@ attemptOf = (+ 1) . jobMetadataRetryCount
 description :: HeldJob result -> Description result
 description = heldDescription
 
--- | The annotation the job is anchored to, the one a yield job's context is
--- focused on. A yield job focused on a resource is anchored to none, and so is
--- a mark job.
+-- | The annotation the job is anchored to, the one a generation's context is
+-- focused on. A generation focused on a resource is anchored to none, and so
+-- are a job that reads a file for its text and a mark job.
 annotationId :: HeldJob result -> Maybe AnnotationId
 annotationId job = case heldDescription job of
   MarkDescription _ -> Nothing
-  YieldDescription generation -> case gatheredContextFocus (generationJobParamsContext generation) of
+  YieldDescription (YieldJobParamsAnchoredTextJobParams _) -> Nothing
+  YieldDescription (YieldJobParamsGenerationJobParams generation) -> case gatheredContextFocus (generationJobParamsContext generation) of
     GatheredContextFocusAnnotation focus -> Just (Types.annotationId (gatheredContextFocusAnnotationAnnotation focus))
     GatheredContextFocusResource _ -> Nothing
+
+-- | What a yield job yields, which its start says and no message after it does.
+yieldsOf :: HeldJob result -> Maybe JobYield
+yieldsOf job = case heldDescription job of
+  MarkDescription _ -> Nothing
+  YieldDescription (YieldJobParamsGenerationJobParams _) -> Just JobYieldResource
+  YieldDescription (YieldJobParamsAnchoredTextJobParams _) -> Just JobYieldAnchoredText
 
 -- | A claimed job's params read as its job type's schema, with what the
 -- dispatcher adds left out (WORKER-CONTRACT R3), or what its job:fail says of
@@ -525,7 +533,7 @@ start job instrument = withMVar (heldGate job) $ \() -> do
     before <- readTVar (heldState job)
     unless (before == Claimed) (throwSTM StartAlreadySaid)
     writeTVar (heldState job) Begun
-  emit job JobStart (JobStartCommand {jobStartCommandUserId = Nothing, jobStartCommandInstrument = instrument, jobStartCommandAnnotationId = (annotationId job), jobStartCommandAttempt = (Just (attempt job)), jobStartCommandJobId = (jobId job), jobStartCommandJobType = (jobType job), jobStartCommandResourceId = (resourceId job)})
+  emit job JobStart (JobStartCommand {jobStartCommandUserId = Nothing, jobStartCommandInstrument = instrument, jobStartCommandAnnotationId = (annotationId job), jobStartCommandAttempt = (Just (attempt job)), jobStartCommandJobId = (jobId job), jobStartCommandJobType = (jobType job), jobStartCommandResourceId = (resourceId job), jobStartCommandYields = yieldsOf job})
 
 progress :: HeldJob result -> JobProgress -> IO ()
 progress job value = withMVar (heldGate job) $ \() -> do

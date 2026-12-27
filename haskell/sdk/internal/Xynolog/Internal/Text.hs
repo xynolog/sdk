@@ -94,7 +94,7 @@ decodeRepresentation :: Bytes.ByteString -> Text -> IO Text
 decodeRepresentation bytes contentType = do
   let base = Media.baseMediaType contentType
   case Media.textSourceOf contentType of
-    Media.PdfTextLayer -> refuse ("The resource is " <> base <> ", whose text is derived from its bytes: read its anchored text instead")
+    Media.Derived -> refuse ("The resource is " <> base <> ", whose text is derived from its bytes: read its anchored text instead")
     Media.None -> refuse ("The resource is " <> base <> ", which has no text: read its bytes instead")
     Media.Decode -> pure ()
   encoding <- case charset contentType of

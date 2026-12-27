@@ -92,7 +92,7 @@ heldJobOf job =
       conformanceHeldJobMaxRetries = heldJobRecordMaxRetries record,
       conformanceHeldJobDescription = case Worker.description job of
         Worker.MarkDescription params -> ConformanceHeldJobDescriptionMarkJobParams params
-        Worker.YieldDescription params -> ConformanceHeldJobDescriptionGenerationJobParams params
+        Worker.YieldDescription params -> ConformanceHeldJobDescriptionYieldJobParams params
     }
   where
     record = Worker.heldJobRecord job
@@ -333,6 +333,18 @@ perform driver identifier operation args = case operation of
     resource <- need args "resource"
     added <- furtherFile args
     toJSON <$> Content.putRepresentation contents resource added (const (pure ()))
+  "put-anchored-text" -> Just $ do
+    contents <- Http.content <$> opened driver
+    resource <- need args "resource"
+    asked <-
+      PutAnchoredTextRequest
+        <$> (Content.byteSourceOf <$> bytesArgument args)
+        <*> optional args "instrument"
+        <*> optional args "jobId"
+        <*> need args "contentChecksum"
+        <*> optional args "replaces"
+        <*> optional args "language"
+    toJSON <$> Content.putAnchoredText contents resource asked (const (pure ()))
   "put-message" -> Just $ do
     contents <- Http.content <$> opened driver
     within <- need args "conversation"
@@ -362,7 +374,6 @@ perform driver identifier operation args = case operation of
     Content.getBinaryStream contents resource checksum $ \(ResourceRepresentationStream chunks media) -> bytesAnswer media . Bytes.concat <$> Stream.toList_ chunks
   "graph" -> Just $ contentRead Content.getResourceGraph
   "annotations" -> Just $ contentRead Content.getAnnotations
-  "anchored-text" -> Just $ contentRead Content.getAnchoredText
   "conversation" -> Just $ do
     contents <- Http.content <$> opened driver
     within <- need args "conversation"
