@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [go, csharp, python, typescript, kotlin, rust, ocaml]
+        language: [swift]
     env:
       LANGUAGE: ${{ matrix.language }}
     steps:
