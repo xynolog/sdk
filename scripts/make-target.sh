@@ -281,7 +281,8 @@ case "${1:-}" in
       cd /tmp/sdk/csharp/sdk
       test "$(dotnet --version)" = "$(sh ../scripts/dotnet-version.sh)"
       dotnet build -p:RestoreLockedMode=true
-      dotnet test --no-build --settings test.runsettings --results-directory /tmp/test-results
+      dotnet test --no-build --settings test.runsettings --results-directory /tmp/test-results \
+        --blame-hang-timeout 5m --blame-hang-dump-type none
       # The collector writes its report into a directory of its own.
       set -- /tmp/test-results/*/coverage.info
       test "$#" -eq 1
