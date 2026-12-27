@@ -103,19 +103,26 @@ type FrameSink interface {
 }
 
 // FrameHub is the frames of every channel anybody listens to, a broadcast per
-// channel, and the buses every frame is bridged into. What a transport
-// delivers goes through one; so does what a test double of a transport
-// delivers.
+// channel, the buses every frame is bridged into, and the requests that await
+// a reply. What a transport delivers goes through one; so does what a test
+// double of a transport delivers.
+//
+// A reply is given to the buses and the listeners first, and then to the
+// request that awaits it. So what a request's caller says on its client's bus,
+// once it is answered, is heard after the reply it was answered with.
 type FrameHub struct {
+	router *ReplyRouter
+
 	mu       sync.Mutex
 	channels map[bus.Channel]*kept.Broadcast[arrival]
 	bridged  []FrameSink
 	closed   bool
 }
 
-// NewFrameHub is a hub with no listener.
-func NewFrameHub() *FrameHub {
-	return &FrameHub{channels: map[bus.Channel]*kept.Broadcast[arrival]{}}
+// NewFrameHub is a hub with no listener, which hands router the replies its
+// requests await.
+func NewFrameHub(router *ReplyRouter) *FrameHub {
+	return &FrameHub{router: router, channels: map[bus.Channel]*kept.Broadcast[arrival]{}}
 }
 
 // Frames is the frames delivered on any of channels from now on, in the order
@@ -160,8 +167,8 @@ func (h *FrameHub) Bridge(sink FrameSink) {
 	}
 }
 
-// Deliver hands frame to every bus bridged into, and to its channel's
-// listeners.
+// Deliver hands frame to every bus bridged into, to its channel's listeners,
+// and then to the request that awaits it, if one does.
 func (h *FrameHub) Deliver(frame Frame) {
 	bridged, listening := h.listeners(frame.Channel)
 	everyone := frame
@@ -172,10 +179,12 @@ func (h *FrameHub) Deliver(frame Frame) {
 	if listening != nil {
 		listening.Give(arrival{frame: frame})
 	}
+	h.router.route(frame)
 }
 
 // DeliverRefusal hands the refusal of a frame, in its place, to every bus
-// bridged into, and to its channel's listeners.
+// bridged into, to its channel's listeners, and then to the request that
+// awaits the frame, if one does.
 func (h *FrameHub) DeliverRefusal(refusal *api.FrameRefusal) {
 	bridged, listening := h.listeners(bus.Channel(refusal.Channel))
 	everyone := *refusal
@@ -186,6 +195,7 @@ func (h *FrameHub) DeliverRefusal(refusal *api.FrameRefusal) {
 	if listening != nil {
 		listening.Give(arrival{refusal: refusal})
 	}
+	h.router.routeRefusal(refusal)
 }
 
 // listeners is the buses bridged into, and channel's listeners: nil when

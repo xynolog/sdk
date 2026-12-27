@@ -479,7 +479,7 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 			s.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("the stream carried what is not a frame: %s", fault), api.TransportErrorCodeError))
 			return
 		}
-		s.refuse(refusal)
+		s.shared.hub.DeliverRefusal(refusal)
 		return
 	}
 	// A number no double holds is a fault of the member that holds it, found
@@ -487,7 +487,7 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 	// given as it came.
 	if member, past := required.PastDouble(frame.Payload, busFramePayload); past {
 		frame.Payload = nil
-		s.refuse(frameRefusal(frame, api.Fault{Member: member, Reason: api.FrameRefusalReasonMalformed}))
+		s.shared.hub.DeliverRefusal(frameRefusal(frame, api.Fault{Member: member, Reason: api.FrameRefusalReasonMalformed}))
 		return
 	}
 	payload, sentUnder := withoutTrace(frame.Payload)
@@ -498,7 +498,6 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 		// What closing a retired connection at once would have lost.
 		busLingered(string(frame.Channel))
 	}
-	s.shared.router.Route(frame)
 	// A scope's position is the last recorded event delivered on it: only an
 	// id LastEventIds holds in its scope is one.
 	if hasID && frame.Scope != nil && isPlace(*frame.Scope, id) {
@@ -508,13 +507,6 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 		frame.place = eventPlace{scope: *frame.Scope, id: id}
 	}
 	s.shared.hub.Deliver(frame)
-}
-
-// refuse tells refusal to the readers it names, and to the request awaiting
-// its correlation id.
-func (s *stream) refuse(refusal *api.FrameRefusal) {
-	s.shared.router.RouteRefusal(refusal)
-	s.shared.hub.DeliverRefusal(refusal)
 }
 
 func (s *stream) refused(conn uint64, err *TransportError) {

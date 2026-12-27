@@ -9,7 +9,10 @@ package state_test
 // each unit's own test holds.
 //
 // Each case runs in a testing/synctest bubble of its own: a settle is
-// synctest.Wait, and a pass moves the bubble's clock.
+// synctest.Wait, and a pass moves the bubble's clock. The bubble's goroutines
+// run beside the one that performs the steps, so a request is answered only
+// as a step settles: a check that lets nothing run first is then of what the
+// step before it left.
 
 import (
 	"context"
@@ -224,6 +227,57 @@ func transportOf(fixtures map[string]any, stated protocoldata.ClientStateUnitsTr
 	return transport, nil
 }
 
+// unanswered is the requests that reached the gateway and wait for a step that
+// settles to have their answer.
+type unanswered struct {
+	mu      sync.Mutex
+	waiting []chan struct{}
+	// passing is whether the clock is moving, and each request is answered as
+	// it comes.
+	passing bool
+}
+
+// wait is what the transport asks before it answers a request, whatever its
+// answer is: it comes back once the request may be answered, and refuses none.
+func (u *unanswered) wait(bus.Channel, json.RawMessage) json.RawMessage {
+	u.mu.Lock()
+	if u.passing {
+		u.mu.Unlock()
+		return nil
+	}
+	answered := make(chan struct{})
+	u.waiting = append(u.waiting, answered)
+	u.mu.Unlock()
+	<-answered
+	return nil
+}
+
+// next lets the request that has waited longest be answered; false when none
+// waits.
+func (u *unanswered) next() bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if len(u.waiting) == 0 {
+		return false
+	}
+	close(u.waiting[0])
+	u.waiting = u.waiting[1:]
+	return true
+}
+
+func (u *unanswered) pass(passing bool) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.passing = passing
+}
+
+// settle lets what is ready run, and what that makes ready, until nothing
+// more is: every request has had its answer.
+func (u *unanswered) settle() {
+	for synctest.Wait(); u.next(); synctest.Wait() {
+	}
+}
+
 // jsonOf is a stated value, its fixtures resolved, as JSON.
 func jsonOf(fixtures map[string]any, stated json.RawMessage) (json.RawMessage, error) {
 	value, err := resolvedOf(fixtures, stated)
@@ -300,6 +354,7 @@ type run struct {
 	fixtures  map[string]any
 	client    *xynolog.Client
 	transport *xynologtest.FaultyTransport
+	requests  *unanswered
 	searches  *searches
 	kind      string
 	units     map[string]xynolog.StateUnit
@@ -734,8 +789,10 @@ func play(c protocoldata.ClientStateUnitsCasesItem, fixtures map[string]any) (fa
 	if err != nil {
 		return err
 	}
+	requests := &unanswered{}
+	transport.RefuseWhen(requests.wait)
 	made := xynologtest.NewTestClient(xynologtest.TestClientConfig{Transport: transport, Timing: xynolog.DefaultClientTiming()})
-	r := &run{fixtures: fixtures, client: made.Client, transport: transport, searches: &searches{}, kind: c.Unit, units: map[string]xynolog.StateUnit{}}
+	r := &run{fixtures: fixtures, client: made.Client, transport: transport, requests: requests, searches: &searches{}, kind: c.Unit, units: map[string]xynolog.StateUnit{}}
 	listening, stopListening := context.WithCancel(context.Background())
 	defer func() {
 		for _, unit := range r.units {
@@ -744,7 +801,7 @@ func play(c protocoldata.ClientStateUnitsCasesItem, fixtures map[string]any) (fa
 		stopListening()
 		made.Client.Close()
 		transport.Close()
-		synctest.Wait()
+		requests.settle()
 	}()
 	maker, ok := makers[c.Unit]
 	if !ok {
@@ -830,7 +887,7 @@ func (r *run) frame(channel string, payload json.RawMessage, correlationID *stri
 func (r *run) perform(step protocoldata.ClientStateUnitsStepsItem) error {
 	switch {
 	case step.String != nil:
-		synctest.Wait()
+		r.requests.settle()
 	case step.Say != nil:
 		frame, err := r.frame(step.Say.Say, step.Say.Payload, step.Say.CorrelationId)
 		if err != nil {
@@ -861,9 +918,11 @@ func (r *run) perform(step protocoldata.ClientStateUnitsStepsItem) error {
 			return err
 		}
 		// What is ready runs at the time it became ready, before the clock moves; what falls due runs to its end.
-		synctest.Wait()
+		r.requests.settle()
+		r.requests.pass(true)
 		time.Sleep(passing)
 		synctest.Wait()
+		r.requests.pass(false)
 	case step.Dispose != nil:
 		unit, err := r.unit(step.Dispose.Dispose)
 		if err != nil {
@@ -903,6 +962,7 @@ func (r *run) perform(step protocoldata.ClientStateUnitsStepsItem) error {
 	case step.Ended != nil:
 		return r.ended(step.Ended.Ended)
 	case step.BusDestroyed != nil:
+		r.requests.settle()
 		if ended := busEnded(r.client.Bus); ended != step.BusDestroyed.BusDestroyed {
 			return fmt.Errorf("the client's bus has ended: %v", ended)
 		}
@@ -995,7 +1055,7 @@ func (r *run) sentPayloads(channel string, payloads []json.RawMessage) error {
 }
 
 func (r *run) heardSince(wanted []protocoldata.ClientStateUnitsHeardItem) error {
-	synctest.Wait()
+	r.requests.settle()
 	r.mu.Lock()
 	frames := slices.Clone(r.heard[r.told:])
 	r.told = len(r.heard)
@@ -1043,6 +1103,7 @@ func (r *run) heardSince(wanted []protocoldata.ClientStateUnitsHeardItem) error 
 }
 
 func (r *run) ended(units map[string][]string) error {
+	r.requests.settle()
 	for _, name := range slices.Sorted(maps.Keys(units)) {
 		unit, err := r.unit(name)
 		if err != nil {

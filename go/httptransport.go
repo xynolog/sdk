@@ -105,6 +105,7 @@ func NewHTTPTransport(config HTTPTransportConfig) *HTTPTransport {
 	if err := config.Timing.Refused(); err != nil {
 		panic(err)
 	}
+	router := NewReplyRouter()
 	shared := &transportShared{
 		baseURL:   strings.TrimRight(config.BaseURL, "/"),
 		http:      config.HTTP,
@@ -114,8 +115,8 @@ func NewHTTPTransport(config HTTPTransportConfig) *HTTPTransport {
 		global:    slices.Clone(config.Channels),
 		timing:    config.Timing,
 		random:    config.Random,
-		hub:       NewFrameHub(),
-		router:    NewReplyRouter(),
+		hub:       NewFrameHub(router),
+		router:    router,
 		failures:  kept.NewTelling[*TransportError](timing.ErrorsKeptForFirstReaderCount),
 	}
 	state := NewVariable(api.ConnectionStateInitial)

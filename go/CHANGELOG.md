@@ -162,6 +162,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a `FrameHub` hands each reply to the request that awaits it:
+  `NewFrameHub` takes the `ReplyRouter`, whose `Route` and `RouteRefusal` are
+  gone. A transport of a program's own, or a test double of one, gives what it
+  receives to its hub alone.
 - **Breaking:** the package `protocoldata` is gone from the module: only tests
   read Protocol's printed tree. The tests of Xynolog's own repositories read it
   through a module of its own, `github.com/xynolog/sdk/go/protocoldata`, which
@@ -428,6 +432,13 @@ the coming release's, and gathers its changes as they land.
   stack document's types, `api.Browser` and `api.BrowserSpec`. A launcher
   released before this still names the role in its status, so a program that
   reads one moves with its launcher.
+
+### Fixed
+
+- A client's own bus is given a reply before the request that awaits it has it.
+  What a program published as soon as its request was answered could be heard
+  before the reply: a `state.MatchStateUnit`'s `match:search-failed`, before
+  the gateway's that it was told by.
 
 ## 0.8.4
 
