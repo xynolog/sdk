@@ -295,9 +295,14 @@ def test_a_channel_whose_schema_is_one_of_several_carries_each_of_them() -> None
         schema = component(stated.schema_)
         assert isinstance(schema, dict), f"{stated.schema_} is no object"
         members = schema.get("oneOf", schema.get("anyOf"))
-        if members is not None:
-            named = [text(member["$ref"], "a member").removesuffix(".json").rpartition("/")[2] for member in objects(members, "members")]
-            several[stated.channel] = named
+        if members is None:
+            continue
+        stated_members = objects(members, "members")
+        # A schema may also say of its own members which go together: those are no shapes of their own.
+        if any("$ref" in member for member in stated_members):
+            several[stated.channel] = [
+                text(member["$ref"], "a member").removesuffix(".json").rpartition("/")[2] for member in stated_members
+            ]
     assert several, "no channel carries one of several shapes: this reads nothing"
     for name, named in several.items():
         assert [member.__name__ for member in BY_NAME[name].members] == named
@@ -365,21 +370,27 @@ def test_a_frame_on_a_channel_of_several_shapes_decodes_to_the_one_it_names() ->
         user_id=UserId("did:web:example.org:users:alice"),
         params=TaggingJobParams(motivation="tagging", schema_id="s1", categories=["claim"]),
     )
-    making = channels.JOB_QUEUED.decode({**QUEUED, "jobType": "yield", "params": {"title": "A summary", "storageUri": "file://a.md"}})
+    making = channels.JOB_QUEUED.decode(
+        {**QUEUED, "jobType": "yield", "params": {"yields": "resource", "title": "A summary", "storageUri": "file://a.md"}}
+    )
     assert type(making) is YieldJobQueuedEvent
-    assert making.params == GenerationJobRequest(title="A summary", storage_uri="file://a.md")
+    assert making.params == GenerationJobRequest(yields="resource", title="A summary", storage_uri="file://a.md")
     # By name too, for code that is given a name and not a constant.
     assert type(BY_NAME["job:queued"].decode({**QUEUED, "jobType": "mark", "params": tagging})) is MarkJobQueuedEvent
 
 
 def test_a_channel_of_several_shapes_refuses_a_frame_that_names_none_of_them_or_is_not_the_one_it_names() -> None:
     with pytest.raises(ValidationError):
-        channels.JOB_QUEUED.decode({**QUEUED, "jobType": "transcribe", "params": {"title": "A summary", "storageUri": "file://a.md"}})
+        channels.JOB_QUEUED.decode(
+            {**QUEUED, "jobType": "transcribe", "params": {"yields": "resource", "title": "A summary", "storageUri": "file://a.md"}}
+        )
     with pytest.raises(ValidationError):
         channels.JOB_QUEUED.decode({**QUEUED, "params": {"motivation": "highlighting"}})
     # A `mark` job is announced with a `mark` job's parameters.
     with pytest.raises(ValidationError):
-        channels.JOB_QUEUED.decode({**QUEUED, "jobType": "mark", "params": {"title": "A summary", "storageUri": "file://a.md"}})
+        channels.JOB_QUEUED.decode(
+            {**QUEUED, "jobType": "mark", "params": {"yields": "resource", "title": "A summary", "storageUri": "file://a.md"}}
+        )
     # And a parameter its motivation does not take is refused.
     with pytest.raises(ValidationError):
         channels.JOB_CREATE.decode({"jobType": "mark", "resourceId": "res-1", "params": {"motivation": "highlighting", "tone": "kind"}})
@@ -391,11 +402,13 @@ def test_a_channel_of_several_shapes_writes_each_of_them() -> None:
     )
     assert channels.JOB_CREATE.encode(marking) == {"jobType": "mark", "resourceId": "res-1", "params": {"motivation": "highlighting"}}
     assert channels.JOB_CREATE.decode(channels.JOB_CREATE.encode(marking)) == marking
-    params = GenerationJobParams(title="A summary", storage_uri="file://a.md", context=GatheredContext.model_validate(CONTEXT))
+    params = GenerationJobParams(
+        yields="resource", title="A summary", storage_uri="file://a.md", context=GatheredContext.model_validate(CONTEXT)
+    )
     making = YieldJobCreateCommand(job_type="yield", params=params)
     assert channels.JOB_CREATE.encode(making) == {
         "jobType": "yield",
-        "params": {"title": "A summary", "storageUri": "file://a.md", "context": CONTEXT},
+        "params": {"yields": "resource", "title": "A summary", "storageUri": "file://a.md", "context": CONTEXT},
     }
     assert channels.JOB_CREATE.decode(channels.JOB_CREATE.encode(making)) == making
 

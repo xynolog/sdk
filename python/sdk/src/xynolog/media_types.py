@@ -68,9 +68,9 @@ def storage_file_name(name: str, format: MediaType) -> str:
 def text_source_of(format: str) -> TextSource:
     """Where the text of a resource of `format` comes from. The format's parameters and its case are not read.
 
-    `decode`: its bytes are its text, in some charset. `pdf-text-layer`: its
-    text is read out of it by the Smelter, which also says where each run of
-    the text is on a page. `none`: it has no text.
+    `decode`: its bytes are its text, in some charset. `derived`: its text is
+    read out of its bytes, and is its anchored text, one of the resource's
+    files. `none`: it has no text.
 
     A type the registry has answers as its row says. One it lacks is decoded
     when it is a `text/` type, which is text by what the type says of itself,
@@ -83,38 +83,31 @@ def text_source_of(format: str) -> TextSource:
 
 
 def yields_geometry_of(format: str) -> bool:
-    """Whether the text of a resource of `format` comes with where each run of it is on a page.
+    """Whether the text of a resource of `format` comes with where each word of it is on a page.
 
-    It follows from where the text comes from: a text read out of a PDF does,
-    and one decoded from its bytes does not. Every text source is answered
-    here, and one the registry comes to name does not type-check until it is.
+    The type's row says so: its text is derived, and what is drawn on it is
+    anchored by a place on a page. A type the registry lacks has no such text.
     """
-    source = text_source_of(format)
-    match source:
-        case "pdf-text-layer":
-            return True
-        case "decode" | "none":
-            return False
-        case _:
-            assert_never(source)
+    row = capabilities_of(format)
+    return row is not None and row.text_source == "derived" and row.anchoring == "spatial"
 
 
 def derives_text_of(format: str) -> bool:
-    """Whether the text of a resource of `format` is derived from its bytes, by the Smelter, and not decoded from them.
+    """Whether the text of a resource of `format` is derived from its bytes, and not decoded from them.
 
     A reader of a resource's text asks this to know where to read it: a
-    derived text is the anchored text's, and a decoded one is
+    derived text is the resource's anchored text
+    (`client.browse.resource_anchored_text`), and a decoded one is
     `xynolog.resources.decode_representation`'s, which refuses every other
-    type. It is another question than `yields_geometry_of`, though no text
-    source yet answers the two differently: a text transcribed from a
-    recording would be derived, and on no page.
+    type. It is another question than `yields_geometry_of`: a text transcribed
+    from a recording is derived, and is on no page.
 
     Every text source is answered here, and one the registry comes to name
     does not type-check until it is.
     """
     source = text_source_of(format)
     match source:
-        case "pdf-text-layer":
+        case "derived":
             return True
         case "decode" | "none":
             return False

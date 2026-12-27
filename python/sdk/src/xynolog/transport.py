@@ -28,7 +28,6 @@ from xynolog.events import Broadcast, Events
 from xynolog.identifiers import ConversationId, ResourceId, RunId, TurnId
 from xynolog.types import (
     AddRepresentationResponse,
-    AnchoredTextAnswer,
     ConnectionState,
     Conversation,
     ConversationRunDetail,
@@ -40,6 +39,7 @@ from xynolog.types import (
     MediaUrl,
     ProducedBytes,
     ProtectedResourceMetadata,
+    PutAnchoredTextRequest,
     PutBinaryRequest,
     PutGivenTextRequest,
     PutMessageRequest,
@@ -435,8 +435,8 @@ class Upload[T]:
 class ContentTransport(Protocol):
     """Bytes, which never ride the bus, and what is read beside them.
 
-    That is a resource's description as linked data, its annotations and its
-    anchored text, and a conversation and its runs.
+    That is a resource's description as linked data and its annotations, and a
+    conversation and its runs.
     """
 
     def put_binary(self, request: PutBinaryRequest) -> Upload[CreateResourceResponse]:
@@ -445,6 +445,10 @@ class ContentTransport(Protocol):
 
     def put_representation(self, resource_id: ResourceId, request: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
         """Upload `request`'s bytes as one more file of a resource."""
+        ...
+
+    def put_anchored_text(self, resource_id: ResourceId, request: PutAnchoredTextRequest) -> Upload[AddRepresentationResponse]:
+        """Upload `request`'s bytes as a resource's anchored text, in place of the one it `replaces`."""
         ...
 
     def put_message(self, conversation_id: ConversationId, turn_id: TurnId, request: PutMessageRequest) -> Upload[CreateResourceResponse]:
@@ -469,10 +473,6 @@ class ContentTransport(Protocol):
 
     async def get_annotations(self, resource_id: ResourceId) -> GetAnnotationsResponse:
         """A resource's annotations, with the principals they mention named, and how many there are."""
-        ...
-
-    async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
-        """A resource's anchored text: the text of its content with where each run is on a page, a stored decline, or why there is none."""
         ...
 
     async def get_conversation(self, conversation_id: ConversationId) -> Conversation:

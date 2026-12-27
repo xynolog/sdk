@@ -37,7 +37,7 @@ from xynolog.errors import TransportError, XynologError
 from xynolog.events import Events
 from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId
-from xynolog.model import WireModel
+from xynolog.model import WireModel, written
 from xynolog.namespaces.follow import Delegation
 from xynolog.refresh import CACHE_QUERIES, CacheQuery
 from xynolog.storage import MemoryStorage
@@ -285,6 +285,9 @@ class Live:
         value = await _query(self._opened(), object_of(args, "query")).fresh()
         return {"value": _as_the_wire_had_it(value)}
 
+    async def anchored_text(self, _: int, args: Arguments) -> JsonValue:
+        return {"value": written(await self._opened().browse.resource_anchored_text(identifier(args, "resource", ResourceId)))}
+
     async def invalidate(self, _: int, args: Arguments) -> JsonValue:
         _query(self._opened(), object_of(args, "query")).invalidate()
         return None
@@ -369,6 +372,7 @@ class Live:
             "observe": Operation(self.observe, in_turn=True),
             "unobserve": Operation(self.unobserve, in_turn=True),
             "fresh": Operation(self.fresh),
+            "anchoredText": Operation(self.anchored_text),
             "invalidate": Operation(self.invalidate, in_turn=True),
             "markDelegate": Operation(self.mark_delegate, in_turn=True),
             "yieldDelegate": Operation(self.yield_delegate, in_turn=True),

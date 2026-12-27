@@ -52,7 +52,7 @@ client comes to be signed in.
 from xynolog.client import XynologClient
 from xynolog.identifiers import ResourceId
 from xynolog.transport import Transport, byte_source_of
-from xynolog.types import GenerationJobParams, JobDeclined, LinkingJobParams, PutBinaryRequest
+from xynolog.types import GenerationJobParams, LinkingJobParams, PutBinaryRequest, YieldJobDone
 
 
 async def summarize(client: XynologClient[Transport], paper: bytes) -> ResourceId | None:
@@ -76,15 +76,16 @@ async def summarize(client: XynologClient[Transport], paper: bytes) -> ResourceI
     # Generate: a new resource, grounded in that context and linked to its source.
     done = await client.yield_.delegate(
         GenerationJobParams(
+            yields="resource",
             title="Attention Is All You Need: a summary",
             storage_uri="file://generated/attention-summary.md",
             context=context,
             task="summary",
         )
     )
-    # What a `yield` job reports is the resource it made. One that could not read what it was given declines, and makes nothing.
+    # A job that generates reports the resource it made. One that could not read what it was given declines, and makes nothing.
     made = done.result
-    return None if made is None or isinstance(made, JobDeclined) else made.resource_id
+    return made.resource_id if isinstance(made, YieldJobDone) else None
 ```
 
 Both resources, and every annotation the model made, are in the knowledge base
@@ -847,10 +848,18 @@ def describe(annotation: Annotation) -> str:
   `item-out-of-range`. The last is said of the PDF's anchored text and not of
   the span: one of its items is no stretch of its text, so no span of it is
   built. A span `reconcile` found in a text is not refused for that text.
-- **A PDF is annotated through its anchored text**, which
-  `client.browse.resource_anchored_text` answers. The words are found in its
-  `text`, and the annotation selects them by a rectangle for each line they
-  touch, and by their quote.
+- **A PDF is annotated through its anchored text**, its text with the place of
+  each word, which is kept as one of the PDF's files.
+  `client.browse.resource_anchored_text` finds that file, reads it and unpacks
+  it. The words are found in its `text`, and the annotation selects them by a
+  rectangle for each line they touch, and by their quote.
+- **An anchored text may not be there yet**, and reading it never waits for
+  one: the answer is the text, a decline that says why there is none to read,
+  or that nobody has added one. `client.yield_.delegate_anchored_text` asks a
+  worker to read the file, and its follower says when the text is there. A
+  program that has read a file itself adds its text with
+  `client.yield_.anchored_text`. A resource whose bytes are its text, such as a
+  Markdown file, has no anchored text and needs none.
 - **An annotation's id is worked out from what it is**: its resource, its
   motivation, its span and its body. Building the same annotation again gives
   the same id, and committing it again changes nothing, so a job that is run
@@ -1214,6 +1223,11 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
   puts a turn of a conversation, and `put_given_text` keeps a model's
   instructions or the definitions of its tools. `client.yield_.message` and
   `client.yield_.given_text` are these two.
+- **A file's anchored text is an upload too**: `put_anchored_text` adds the
+  text of a file whose bytes are not its text, such as a PDF, to the resource
+  that shows it. A `PutAnchoredTextRequest` says which bytes it was read from,
+  its `content_checksum`, and, where those have a text already, which one it
+  `replaces`. `client.yield_.anchored_text` is this one.
 - **An upload says what its files were made with**: the `instrument` of a
   `PutBinaryRequest` is its display's, and that of each
   `PutRepresentationRequest` is that file's alone. The `instrument` of
@@ -1236,13 +1250,10 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
   and its `stream`, a `ByteStream`, the bytes as they arrive, read once. Its
   holder closes it, as `async with aclosing(streamed.stream)` does however the
   read ends, and a read left early takes nothing more from the gateway.
-- **A resource's description and its anchored text are read here too**, by
-  `get_resource_graph` and `get_anchored_text`, which are what
-  `client.browse.resource_graph` and `client.browse.resource_anchored_text`
-  call. An anchored text is answered as the text with where each run of it is
-  on a page, as a stored decline, or as why there is none: an absence is an
-  answer, and no failure. A conversation and a run over one are read here as
-  well, by `get_conversation` and `get_conversation_run`, which are what
+- **A resource's description is read here too**, by `get_resource_graph`,
+  which is what `client.browse.resource_graph` calls. A conversation and a run
+  over one are read here as well, by `get_conversation` and
+  `get_conversation_run`, which are what
   `client.browse.conversation` and `client.browse.conversation_run` ask.
 - **A read is asked a second time** when the gateway says it will recover, or
   says nothing. A request that may already have had its effect is not. An

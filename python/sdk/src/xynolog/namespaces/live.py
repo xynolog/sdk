@@ -205,7 +205,7 @@ class Live:
         """The resource each annotation that was asked for is of: an annotation
         is kept by its own id, and a request for it names its resource too."""
 
-        self.resource: Final = Cache[ResourceId, ResourceValue](self._resource, tasks=links)
+        self.resource: Final = Cache[ResourceId, ResourceValue](self.description_of, tasks=links)
         self.lists: Final = Cache[BrowseResourcesRequest, ResourcesValue](self._list, tasks=links)
         self.annotations: Final = Cache[ResourceId, AnnotationsValue](self._annotations, tasks=links)
         self.annotation: Final = Cache[AnnotationId, AnnotationValue](self._annotation, tasks=links)
@@ -268,7 +268,7 @@ class Live:
 
     # ── What each cache asks ────────────────────────────────────────────
 
-    async def _resource(self, resource_id: ResourceId) -> ResourceValue:
+    async def description_of(self, resource_id: ResourceId) -> ResourceValue:
         return (await self._links.request(BROWSE_RESOURCE_REQUESTED, BrowseResourceRequest(resource_id=resource_id))).response.resource
 
     async def _list(self, request: BrowseResourcesRequest) -> ResourcesValue:

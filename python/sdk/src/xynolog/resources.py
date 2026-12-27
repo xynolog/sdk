@@ -16,6 +16,7 @@ import string
 from typing import Final
 
 from xynolog._encodings import ENCODING_OF_LABEL, REFUSED, SINGLE_BYTE
+from xynolog._representations import representations_of
 from xynolog.errors import TransportError
 from xynolog.media_types import base_media_type, derives_text_of, text_source_of
 from xynolog.types import Representation, ResourceDescriptor
@@ -25,9 +26,7 @@ __all__ = ["decode_representation", "primary_media_type", "primary_representatio
 
 def primary_representation(resource: ResourceDescriptor) -> Representation | None:
     """A resource's primary representation: its display, wherever it is among them. Nothing for a resource with no display."""
-    stated = resource.representations
-    held = [stated] if isinstance(stated, Representation) else stated
-    return next((representation for representation in held if representation.rel == "display"), None)
+    return next((representation for representation in representations_of(resource) if representation.rel == "display"), None)
 
 
 def primary_media_type(resource: ResourceDescriptor) -> str | None:

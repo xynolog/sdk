@@ -20,11 +20,13 @@ from xynolog.timing import GENERATION_STALL_ASSUMED_TOKENS_COUNT, GENERATION_STA
 from xynolog.transport import ContentTransport, Upload, byte_source_of
 from xynolog.types import (
     AddRepresentationResponse,
+    AnchoredTextJobParams,
     CloneResourceWithTokenResponse,
     CreateFromTokenOptions,
     CreateResourceResponse,
     GenerationJobParams,
     Instrument,
+    PutAnchoredTextRequest,
     PutBinaryRequest,
     PutGivenTextRequest,
     PutMessageRequest,
@@ -66,6 +68,17 @@ class YieldNamespace:
     def representation(self, resource_id: ResourceId, data: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
         """Upload one more file of a resource: the upload's progress, and the representation as the resource holds it."""
         return self._content.put_representation(resource_id, data)
+
+    def anchored_text(self, resource_id: ResourceId, data: PutAnchoredTextRequest) -> Upload[AddRepresentationResponse]:
+        """Upload a resource's anchored text: the upload's progress, and the representation as the resource holds it.
+
+        It names the bytes it was read from, the display's, which have one
+        text at most: one in place of another names the one it `replaces`, and
+        is refused as `conflict` where that is not the one they have. A text
+        for a content the display has no longer is recorded beside that
+        content.
+        """
+        return self._content.put_anchored_text(resource_id, data)
 
     def message(self, conversation_id: ConversationId, turn_id: TurnId, data: PutMessageRequest) -> Upload[CreateResourceResponse]:
         """Upload a message and add it to a conversation as the turn `turn_id`: the upload's progress, and the resource the message is.
@@ -119,6 +132,17 @@ class YieldNamespace:
         within = generation_stall_deadline_ms(params.max_tokens) if stall_deadline_ms is None else stall_deadline_ms
         create = YieldJobCreateCommand(job_type="yield", params=stated(params))
         return follow(self._links, create, YieldJobCompleteCommand, stall_ms=within)
+
+    def delegate_anchored_text(self, resource_id: ResourceId, params: AnchoredTextJobParams) -> Delegation[YieldJobCompleteCommand]:
+        """Delegate the reading of a resource's anchored text from its bytes, as a `yield` job: its progress and its completion.
+
+        The job names its resource, for it has no context that would. An
+        option of `params` given as `None` is an option not given. It has no
+        stall deadline: a worker reads a long scan in silence, and gives up by
+        itself.
+        """
+        create = YieldJobCreateCommand(job_type="yield", resource_id=resource_id, params=stated(params))
+        return follow(self._links, create, YieldJobCompleteCommand, stall_ms=None)
 
     async def clone_token(self, resource_id: ResourceId) -> CloneResourceWithTokenResponse:
         """A token another resource can be created from: a clone of this one."""

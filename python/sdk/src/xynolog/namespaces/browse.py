@@ -10,11 +10,13 @@ import asyncio
 from collections.abc import AsyncIterator, Callable, Hashable, Sequence
 from typing import Final, Self, final, override
 
+from xynolog._digest import hex_sha256
 from xynolog._option_defaults import BROWSE_FILES_DIR_PATH, BROWSE_FILES_SORT
+from xynolog.anchored_text import anchored_text_checksum, unpack_anchored_text
 from xynolog.cache import Cache
 from xynolog.cached import Cached, Keyed, Source, itself, shown
 from xynolog.channels import BROWSE_CLICK, BROWSE_RESOURCE_OPEN, BROWSE_RESOURCE_VIEWED
-from xynolog.errors import XynologError
+from xynolog.errors import TransportError, XynologError
 from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId
 from xynolog.model import stated
 from xynolog.namespaces.links import Links
@@ -24,6 +26,7 @@ from xynolog.resources import decode_representation
 from xynolog.stored import WHOLE_KEY
 from xynolog.transport import ContentTransport, ResourceHold
 from xynolog.types import (
+    AnchoredTextAbsent,
     AnchoredTextAnswer,
     AnchorRect,
     Annotation,
@@ -289,8 +292,43 @@ class BrowseNamespace:
         return await self._content.get_resource_graph(resource_id)
 
     async def resource_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
-        """A resource's anchored text: the text of its content with where each run is on a page, a stored decline, or why there is none."""
-        return await self._content.get_anchored_text(resource_id)
+        """A resource's anchored text: the one read from its display's present bytes.
+
+        That is the text with the place of each word, or a decline that says
+        why it has none. Where nobody has added one yet, or the resource can
+        have none, the answer says that.
+
+        The resource's description names it, and its bytes are read by their
+        checksum and are that checksum's. A newer text of the same content is
+        written over the older one before the record says so: where the file is
+        gone, or holds other bytes, the read begins again from the
+        description, once, and a second time raises.
+
+        It never waits for a text. Whoever wants to know when one is there
+        reads again as the resource's `yield:representation-added` and
+        `yield:updated` arrive.
+        """
+        answer = await self._described_text(resource_id)
+        if isinstance(answer, TransportError):
+            answer = await self._described_text(resource_id)
+        if isinstance(answer, TransportError):
+            raise answer
+        return answer
+
+    async def _described_text(self, resource_id: ResourceId) -> AnchoredTextAnswer | TransportError:
+        """The anchored text `resource_id`'s description names now; or, where its file is gone or holds other bytes, that failure."""
+        checksum = anchored_text_checksum(await self._live.description_of(resource_id))
+        if isinstance(checksum, AnchoredTextAbsent):
+            return checksum
+        try:
+            file = await self._content.get_binary(resource_id, checksum)
+        except TransportError as failed:
+            if failed.code == "not-found":
+                return failed
+            raise
+        if hex_sha256(file.data) != checksum:
+            return TransportError("error", f"The file read as {resource_id}'s anchored text is not the one of checksum {checksum}")
+        return unpack_anchored_text(file.data)
 
     async def resource_representation(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentation:
         """A resource's bytes, unchanged, with their media type: its display's, or those of its representation that has `checksum`."""
