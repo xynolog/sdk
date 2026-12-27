@@ -5,10 +5,9 @@
  * A transport reads a frame's text with `JSON.parse`, which reads a number as
  * the double nearest it, and writes a payload with `JSON.stringify` and
  * `refuseNonFinite`, which writes a double as ECMA-262's Number::toString
- * does: the rule itself. Each case is read here as the `percentage` of a
- * `job:report-progress` payload, and of the progress it carries, as a client
- * reads what its transport delivers (`asDeclared`), and the payload is
- * written back. Each is read again as a setting of a `yield:create` payload's
+ * does: the rule itself. Each case is read here as the `percentage` of the
+ * progress a `job:report-progress` payload carries, as a client reads what
+ * its transport delivers (`asDeclared`), and the payload is written back. Each is read again as a setting of a `yield:create` payload's
  * instrument, under a name the writer chose, and that payload is written back,
  * the setting held to the case's text.
  *
@@ -20,17 +19,17 @@
 import { describe, it, expect, inject } from 'vitest';
 import { asDeclared, Refused } from '../bus';
 import type { EventMap } from '../bus-protocol';
-import { ContentFormat } from '../held-kinds';
-import { jobId, resourceId } from '../identifiers';
+import { ContentFormat, JobAttempt } from '../held-kinds';
+import { jobId } from '../identifiers';
 import { refuseNonFinite } from '../refuse-non-finite';
 import { said } from '../fault-said';
 import * as protocolData from '@xynolog/protocol-data';
 
 const table = protocolData.jsonNumberCases(inject('protocol'));
 
-/** A `job:report-progress` payload's text, with `number` its percentage and its progress's. */
+/** A `job:report-progress` payload's text, with `number` its progress's percentage. */
 const payloadText = (number: string): string =>
-  `{"resourceId":"r1","jobId":"j1","jobType":"mark","percentage":${number},"progress":{"percentage":${number}}}`;
+  `{"jobId":"j1","attempt":1,"progress":{"percentage":${number}}}`;
 
 describe('a number member is written as Number::toString writes it', () => {
   it('has cases', () => {
@@ -86,10 +85,8 @@ describe('a number with no finite value is refused where it is written', () => {
 
   it.each(NON_FINITE)("a payload's named number, %s, is refused", (held) => {
     const payload: EventMap['job:report-progress'] = {
-      resourceId: resourceId('r1'),
       jobId: jobId('j1'),
-      jobType: 'mark',
-      percentage: 50,
+      attempt: JobAttempt(1),
       progress: { percentage: held },
     };
     expect(() => JSON.stringify(payload, refuseNonFinite)).toThrow(

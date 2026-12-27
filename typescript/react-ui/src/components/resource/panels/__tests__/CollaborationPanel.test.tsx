@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import type { EngineWithLimits } from '@xynolog/core';
+import {
+  userId,
+  type EngineWithLimits,
+  type JobWorkersOfAccount,
+} from '@xynolog/core';
 import { CollaborationPanel } from '../CollaborationPanel';
 
 // Mock TranslationContext
@@ -68,7 +72,6 @@ describe('CollaborationPanel Component', () => {
       over: Partial<EngineWithLimits> = {},
     ): EngineWithLimits => ({
       engine: { provider: 'anthropic', model: 'claude-sonnet-5' },
-      jobs: [{ jobType: 'yield', params: { yields: 'resource' } }],
       limits: { contextTokens: 200_000, maxOutputTokens: 64_000 },
       ...over,
     });
@@ -82,9 +85,41 @@ describe('CollaborationPanel Component', () => {
       const row = screen.getByTestId('xynolog-engine-row');
       expect(row.textContent).toContain('anthropic');
       expect(row.textContent).toContain('claude-sonnet-5');
-      expect(row.textContent).toContain('yield');
       // Distinct in/out ceilings render as a pair.
       expect(row.textContent).toContain('200K in / 64K out');
+    });
+
+    it('says of an engine what it is used for: the jobs that the workers with it take', () => {
+      const workers: JobWorkersOfAccount[] = [
+        {
+          account: userId('did:web:example.org:agents:worker'),
+          registeredAt: '2026-10-01T00:00:00.000Z',
+          workers: [
+            {
+              accepts: [
+                { jobType: 'yield', params: { yields: 'resource' } },
+                { jobType: 'mark', params: { motivation: 'linking' } },
+              ],
+              engine: { provider: 'anthropic', model: 'claude-sonnet-5' },
+            },
+            {
+              accepts: [{ jobType: 'mark', params: { motivation: 'tagging' } }],
+              engine: { provider: 'ollama', model: 'llama3' },
+            },
+          ],
+        },
+      ];
+      render(
+        <CollaborationPanel
+          {...defaultProps}
+          engines={[engineEntry()]}
+          workers={workers}
+        />,
+      );
+
+      const row = screen.getByTestId('xynolog-engine-row');
+      expect(row.textContent).toContain('yield, linking');
+      expect(row.textContent).not.toContain('tagging');
     });
 
     it('renders a single window figure when the provider shares one (Ollama shape)', () => {
@@ -127,7 +162,6 @@ describe('CollaborationPanel Component', () => {
       const llama = engineEntry({
         engine: { provider: 'ollama', model: 'llama3' },
       });
-      delete llama.jobs;
       delete llama.limits;
       render(
         <CollaborationPanel

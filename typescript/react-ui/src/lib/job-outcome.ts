@@ -17,12 +17,12 @@ const isDeclineReason = (reason: string): reason is JobDeclinedReason =>
 /**
  * A detection job can *decline* cleanly rather than succeed or fail: a PDF
  * that is encrypted, damaged, or a scan whose text could not be recognized.
- * The worker reports it on `job:complete` as a `{ declined, reason }`
- * result — `JobDeclined`, a member of the typed `JobResult` union.
+ * Its holder says so in the complete job's `result`, a `{ declined, reason }`
+ * — `JobDeclined`, a member of the typed `JobResult` union.
  * Narrowed structurally anyway: this runs against whatever the wire
  * delivered, and a runtime check is the honest guard at that boundary.
- * Returns the reason code, or null for an ordinary result or a reason this
- * client has no copy for.
+ * Returns the reason code, or null for an ordinary result, for none, or for a
+ * reason this client has no copy for.
  *
  * A decline is neither a success nor an error: the caller should surface it as
  * info — not a "complete" success toast (misleading — nothing was detected) and

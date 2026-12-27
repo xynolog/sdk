@@ -223,7 +223,7 @@ describe('createActorStateUnit', () => {
   it('emit bounds the /bus/emit POST with a timeout signal', async () => {
     // An unresponsive gateway must not hang the caller's loop forever. Pin
     // that the POST carries an AbortSignal (the emit deadline); without it, a
-    // wedged gateway hangs every job:report-progress / job:complete indefinitely.
+    // wedged gateway hangs every job:report-progress / job:checkpoint indefinitely.
     mockFetch.mockResolvedValueOnce({ ok: true });
     const stateUnit = createActorStateUnit({
       baseUrl: 'http://localhost:4000',
@@ -1257,11 +1257,11 @@ describe('createActorStateUnit', () => {
     expect(stateUnit.isSubscribed('job:claimed')).toBe(true);
     expect(stateUnit.isSubscribed('browse:events-result')).toBe(false);
 
-    stateUnit.addChannels(['job:queued']);
-    expect(stateUnit.isSubscribed('job:queued')).toBe(true);
+    stateUnit.addChannels(['job:announce']);
+    expect(stateUnit.isSubscribed('job:announce')).toBe(true);
 
-    stateUnit.removeChannels(['job:queued']);
-    expect(stateUnit.isSubscribed('job:queued')).toBe(false);
+    stateUnit.removeChannels(['job:announce']);
+    expect(stateUnit.isSubscribed('job:announce')).toBe(false);
 
     // Scoped entries are NOT global subscriptions — replies never ride scopes.
     stateUnit.addChannels(['mark:added'], resourceId('res-1'));
@@ -1950,7 +1950,7 @@ describe('createActorStateUnit', () => {
     mockConn();
     stateUnit.addChannels(['mark:added'], resourceId('res-1'));
     stateUnit.addChannels(['mark:removed'], resourceId('res-1'));
-    stateUnit.addChannels(['job:complete'], resourceId('res-1'));
+    stateUnit.addChannels(['mark:archived'], resourceId('res-1'));
 
     await new Promise((r) => setTimeout(r, 250));
     expect(mockFetch).toHaveBeenCalledTimes(2); // initial + exactly one swap

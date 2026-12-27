@@ -10,12 +10,13 @@ import {
 } from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
 import type {
+  DelegationFailure,
   MarkStateUnit,
   PendingAnnotation,
   XynologSession,
 } from '@xynolog/sdk';
 import { useSessionEventSubscriptions } from '../../../hooks/useSessionEventSubscriptions';
-import type { Annotation, JobId, ResourceId, JobProgress } from '@xynolog/core';
+import type { Annotation, Job, ResourceId } from '@xynolog/core';
 import { getTextPositionSelector, getTargetSelector } from '@xynolog/core';
 import { HighlightEntry } from './HighlightEntry';
 import { DelegateSection } from './DelegateSection';
@@ -31,19 +32,14 @@ interface HighlightPanelProps {
   resourceId: ResourceId;
   annotations: Annotation[];
   pendingAnnotation: PendingAnnotation | null;
-  isDelegating?: boolean;
-  progress?: JobProgress | null;
   /**
-   * The id of the delegated job (`mark.jobId$`): what the cancel control
-   * names. Null until the queue has answered the job's creation and once the
-   * job is over, and then there is no control.
+   * The delegated job, as the queue has it and then as it ended (`mark.job$`):
+   * its display takes the form's place. Null before the queue has the job, and
+   * once it is dismissed.
    */
-  jobId: JobId | null;
-  /**
-   * The delegated job ended cancelled (`mark.failure$` holds a
-   * `JobCancelledError`): its display stays, in its cancelled form.
-   */
-  cancelled: boolean;
+  job: Job | null;
+  /** Why the job is followed no further (`mark.failure$`): it failed, it was cancelled, or a request about it did not go through. */
+  failure: DelegationFailure | null;
   annotateMode?: boolean;
   scrollToAnnotationId?: string | null;
   onScrollCompleted?: () => void;
@@ -64,10 +60,8 @@ export function HighlightPanel({
   resourceId,
   annotations,
   pendingAnnotation,
-  isDelegating = false,
-  progress,
-  jobId,
-  cancelled,
+  job,
+  failure,
   annotateMode = true,
   scrollToAnnotationId,
   onScrollCompleted,
@@ -190,10 +184,8 @@ export function HighlightPanel({
             session={session}
             mark={mark}
             annotationType="highlight"
-            isDelegating={isDelegating}
-            progress={progress}
-            jobId={jobId}
-            cancelled={cancelled}
+            job={job}
+            failure={failure}
             sourceLanguage={sourceLanguage}
           />
         )}

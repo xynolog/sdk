@@ -109,15 +109,17 @@ describe('faultOf', () => {
       lacks('annotationId'),
     );
     expect(
-      faultOf('BrowseProfilesResult', {
-        response: { profiles: { 'did:web:example.org:users:a': {} } },
+      faultOf('JobCheckpoint', {
+        completedUnits: [],
+        unitCursors: { Place: {} },
       }),
-    ).toEqual(lacks('response.profiles.name'));
+    ).toEqual(lacks('unitCursors.next'));
     expect(
-      faultOf('BrowseProfilesResult', {
-        response: { profiles: { 'did:web:example.org:users:a': null } },
+      faultOf('JobCheckpoint', {
+        completedUnits: [],
+        unitCursors: { Place: null },
       }),
-    ).toEqual(malformed('response.profiles'));
+    ).toEqual(malformed('unitCursors'));
   });
 });
 

@@ -85,24 +85,19 @@ describe('Bus.frames: a channel of no scope', () => {
   it('leaves out of a payload a stamp its channel does not declare, and keeps one it does', () => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
     const { seen } = collect(
-      new Bus(transport, DEFAULT_CLIENT_TIMING).frames('job:fail'),
+      new Bus(transport, DEFAULT_CLIENT_TIMING).frames('job:announce'),
     );
 
-    const failed = {
-      resourceId: RID,
-      jobId: jobId('job-1'),
-      jobType: 'mark',
-      error: 'the model did not answer',
-    } as const;
-    const stamped: EventMap['job:fail'] & { _roles: string[] } = {
-      ...failed,
+    const announced = { jobId: jobId('job-1') };
+    const stamped: EventMap['job:announce'] & { _roles: string[] } = {
+      ...announced,
       _userId: ALICE,
       _roles: ['xynolog-service'],
     };
-    void transport.emit('job:fail', stamped);
+    void transport.emit('job:announce', stamped);
 
     expect(seen.map(delivered).map((frame) => frame.payload)).toEqual([
-      { ...failed, _userId: ALICE },
+      { ...announced, _userId: ALICE },
     ]);
   });
 
@@ -152,16 +147,11 @@ describe('Bus.frames: a channel of no scope', () => {
  * the bus it feeds, in place of the payload.
  */
 describe("Bus.frames: a payload that is not its channel's", () => {
-  const failed: EventMap['job:fail'] = {
-    resourceId: RID,
-    jobId: jobId('job-1'),
-    jobType: 'mark',
-    error: 'the model did not answer',
-  };
+  const announced: EventMap['job:announce'] = { jobId: jobId('job-1') };
 
-  /** `failed` as a peer might send it, with no job id: what its type says it cannot be. */
-  function withNoJobId(): EventMap['job:fail'] {
-    const lacking = { ...failed };
+  /** `announced` as a peer might send it, with no job id: what its type says it cannot be. */
+  function withNoJobId(): EventMap['job:announce'] {
+    const lacking = { ...announced };
     Reflect.deleteProperty(lacking, 'jobId');
     return lacking;
   }
@@ -171,24 +161,24 @@ describe("Bus.frames: a payload that is not its channel's", () => {
     try {
       const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
       const { seen } = collect(
-        new Bus(transport, DEFAULT_CLIENT_TIMING).frames('job:fail'),
+        new Bus(transport, DEFAULT_CLIENT_TIMING).frames('job:announce'),
       );
       const lacking = withNoJobId();
-      void transport.emit('job:fail', lacking);
-      void transport.emit('job:fail', failed);
+      void transport.emit('job:announce', lacking);
+      void transport.emit('job:announce', announced);
 
       const [refused, next] = seen;
       expect(seen).toHaveLength(2);
       expect(refused).toBeInstanceOf(Refused);
       expect(refused).toStrictEqual(
         new Refused({
-          channel: 'job:fail',
+          channel: 'job:announce',
           member: 'payload.jobId',
           reason: 'lacks',
           payload: lacking,
         }),
       );
-      expect(next !== undefined && delivered(next).payload).toEqual(failed);
+      expect(next !== undefined && delivered(next).payload).toEqual(announced);
       // The reader is told, and nothing is said in its place.
       expect(warned).not.toHaveBeenCalled();
     } finally {
@@ -202,19 +192,19 @@ describe("Bus.frames: a payload that is not its channel's", () => {
       const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
       const bridged = new EventBus();
       transport.bridgeInto(bridged);
-      const { seen } = collect(bridged.on('job:fail'));
+      const { seen } = collect(bridged.on('job:announce'));
       const lacking = withNoJobId();
-      void transport.emit('job:fail', lacking);
-      void transport.emit('job:fail', failed);
+      void transport.emit('job:announce', lacking);
+      void transport.emit('job:announce', announced);
 
       expect(seen).toStrictEqual([
         new Refused({
-          channel: 'job:fail',
+          channel: 'job:announce',
           member: 'payload.jobId',
           reason: 'lacks',
           payload: lacking,
         }),
-        failed,
+        announced,
       ]);
       expect(warned).not.toHaveBeenCalled();
       bridged.destroy();
@@ -226,25 +216,25 @@ describe("Bus.frames: a payload that is not its channel's", () => {
   it('is told the reader by the way to a member of a kind its schema does not allow, and by the first of two faults', () => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
     const { seen } = collect(
-      new Bus(transport, DEFAULT_CLIENT_TIMING).frames('job:fail'),
+      new Bus(transport, DEFAULT_CLIENT_TIMING).frames('job:announce'),
     );
     // What a peer might send: what the payload's type says it cannot be.
-    const numbered = { ...failed };
-    Reflect.set(numbered, 'error', 1998);
+    const numbered = { ...announced };
+    Reflect.set(numbered, 'job', 1998);
     const twice = withNoJobId();
-    Reflect.set(twice, 'error', 1998);
-    void transport.emit('job:fail', numbered);
-    void transport.emit('job:fail', twice);
+    Reflect.set(twice, 'job', 1998);
+    void transport.emit('job:announce', numbered);
+    void transport.emit('job:announce', twice);
 
     expect(seen).toStrictEqual([
       new Refused({
-        channel: 'job:fail',
-        member: 'payload.error',
+        channel: 'job:announce',
+        member: 'payload.job',
         reason: 'malformed',
         payload: numbered,
       }),
       new Refused({
-        channel: 'job:fail',
+        channel: 'job:announce',
         member: 'payload.jobId',
         reason: 'lacks',
         payload: twice,
@@ -278,18 +268,18 @@ describe("heard: one thing a transport carried, read as its channel's", () => {
 
   it("throws for a refusal that names another channel: it is never read as this one's", () => {
     const refusal = new Refused({
-      channel: 'job:fail',
+      channel: 'job:announce',
       member: 'payload',
       reason: 'malformed',
       payload: null,
     });
     expect(() => heard('beckon:focus', { payload: refusal })).toThrow(
       new TransportError(
-        'a frame on job:fail read as one on beckon:focus',
+        'a frame on job:announce read as one on beckon:focus',
         'error',
       ),
     );
-    expect(heard('job:fail', { payload: refusal })).toBe(refusal);
+    expect(heard('job:announce', { payload: refusal })).toBe(refusal);
   });
 });
 

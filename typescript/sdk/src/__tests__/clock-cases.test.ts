@@ -29,7 +29,6 @@ import {
   Bus,
   BusRequestError,
   gatewayRoutes,
-  jobId,
   resourceId,
   ServiceToken,
   userId,
@@ -43,7 +42,7 @@ import {
 } from '@xynolog/core';
 import { agentToken, APIError, HttpTransport } from '@xynolog/http-transport';
 import { createCache, type CachePersister } from '../cache';
-import type { HeldJob } from '../claims';
+import { Worker, type HeldJob } from '../claims';
 import { JOB_CLAIM_CHANNELS } from '../worker-channels';
 import { XynologClient } from '../client';
 import { startAgentSession, type AgentSession } from '../session/agent-session';
@@ -59,6 +58,7 @@ import {
   refuseUnscriptedOperation,
 } from '../testing';
 import { mockAnnotation } from './fixtures/annotation';
+import { queuedJob } from './fixtures/queued-job';
 import type { UserResponse } from '@xynolog/core';
 import * as protocolData from '@xynolog/protocol-data';
 
@@ -878,19 +878,7 @@ const MARK_JOBS: JobFilter[] = [
 ];
 
 const CLAIMED: EventMap['job:claimed']['response'] = {
-  status: 'running',
-  metadata: {
-    id: jobId('job-1'),
-    type: 'mark',
-    userId: userId('did:web:example.org:users:alice'),
-    created: '2026-10-01T00:00:00.000Z',
-    revision: 2,
-    retryCount: 0,
-    maxRetries: 1,
-  },
-  params: { resourceId: RESOURCE, motivation: 'highlighting' },
-  startedAt: '2026-10-01T00:00:01.000Z',
-  progress: {},
+  job: queuedJob('job-1').running(2),
 };
 
 /** What a subject's transport answers: each operation `answers` names, and none other, which is told. */
@@ -920,13 +908,16 @@ async function heldJobStall(
   // A worker's transport names what its claims read, and no more.
   const transport = new FaultyTransport({
     channels: JOB_CLAIM_CHANNELS,
-    makeResponse: answering(held, { 'job:claim': () => CLAIMED }),
+    makeResponse: answering(held, {
+      'job:register-workers': () => ({ held: [] }),
+      'job:claim': () => CLAIMED,
+    }),
   });
   const client = new XynologClient(transport, inMemoryContent(), undefined, {
     timing: DEFAULT_CLIENT_TIMING,
   });
   held.later(() => client.dispose());
-  const claims = client.job.claim({ accepts: MARK_JOBS });
+  const claims = client.job.claim(new Worker(MARK_JOBS));
   let job: HeldJob | undefined;
   let stalls = 0;
   const stalled = claims.stalled$.subscribe(() => {
@@ -1128,6 +1119,7 @@ describe('the time a client keeps, against its clock cases', () => {
         'setInterval',
         'clearInterval',
         'Date',
+        'performance',
       ],
     });
     vi.spyOn(Math, 'random').mockReturnValue(0);

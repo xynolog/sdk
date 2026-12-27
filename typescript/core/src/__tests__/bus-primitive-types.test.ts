@@ -4,8 +4,8 @@
  * A loose signature — `on$<T = Record<string, unknown>>(channel: string)` —
  * lets every caller name its own payload type, checked against nothing, and
  * its default makes "nobody typed this" indistinguishable from "this is
- * typed": a consumer hand-writing `job:queued`'s payload can drop `userId`
- * and compile.
+ * typed": a consumer hand-writing `smelt:settled`'s payload can drop its
+ * `contentChecksum` and compile.
  *
  * **The compiler is the test.** The probes below are never invoked: a
  * `@ts-expect-error` on a real call still *runs* the call under vitest, and
@@ -38,8 +38,8 @@ function inferenceProbe(bus: BusPrimitive) {
 
   // Guards against a signature that types every channel the same way:
   // `Observable<StoredEvent>` would satisfy the assertion above on its own.
-  const _queued = bus.stream('job:queued');
-  const differs: Equals<typeof _added, typeof _queued> = false;
+  const _announced = bus.stream('job:announce');
+  const differs: Equals<typeof _added, typeof _announced> = false;
 
   return [exact, differs];
 }
@@ -60,12 +60,13 @@ describe('BusPrimitive.stream is typed by its channel', () => {
   });
 
   it('carries the spec payload whole — the field a hand-written copy drops', () => {
-    // A hand-written { jobId, jobType, resourceId } for `job:queued` omits
-    // `userId`, the DID the audit trail needs. Derived, it cannot.
-    const hasUserId: 'userId' extends keyof EventMap['job:queued']
+    // A hand-written { resourceId, outcome } for `smelt:settled` omits
+    // `contentChecksum`, which says of which bytes it was said. Derived, it
+    // cannot.
+    const hasChecksum: 'contentChecksum' extends keyof EventMap['smelt:settled']
       ? true
       : false = true;
-    expect(hasUserId).toBe(true);
+    expect(hasChecksum).toBe(true);
   });
 });
 

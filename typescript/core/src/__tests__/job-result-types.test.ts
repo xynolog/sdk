@@ -1,88 +1,104 @@
 /**
- * Type-level guards for what a job is asked with and what it reports, held by
- * `tsc --noEmit`.
+ * Type-level guards for what a job is asked with and what is said of it once
+ * it is done, held by `tsc --noEmit`.
  *
- * A1: `YieldJobDone.resourceId` is REQUIRED. The worker awaits the
- * create round-trip (`yield.resource(...)`) and holds the id before it ever
- * emits `job:complete` — the id is always on the wire. A schema claiming the
- * opposite (optional) propagates: an SDK consumer designs around "the id may
- * be missing," and the launcher grows a `!= nil` pointer dance.
+ * A1: what a job made is on the job (`made`), by the record: the resource, how
+ * many annotations, or the anchored text. A result is its holder's word, and
+ * says none of them.
  *
  * A2: a result has no discriminant of its own. Which job it answers is said by
- * the job description beside it, and the three results are told apart by what
- * each alone carries: `declined`; the resource a `yield` job made; the counts
- * of a `mark` job. No member is shared, so the narrowing below needs no cast
- * and leaves nothing unhandled.
+ * the job beside it, and the four results are told apart by what each alone
+ * carries: `declined`; how a generation went; what became of an anchored text;
+ * the counts of a `mark` job. No member is shared, so the narrowing below
+ * needs no cast and leaves nothing unhandled.
  *
- * A3: a `mark` job reports one shape whatever its motivation: `found` and
- * `persisted`, never a count named for the motivation.
+ * A3: a `mark` job reports one shape whatever its motivation: `found`, never a
+ * count named for the motivation.
  *
  * A4: `jobType` is the verb, and a job description is its `jobType` and enough
  * parameters to be well formed: a `mark` job names its resource and its
- * motivation and takes only what that motivation takes; a `yield` job names no
- * resource, because its context's focus does.
+ * motivation and takes only what that motivation takes; a `yield` job that
+ * makes a resource names none, because its context's focus does.
  *
- * A5: a claim's entries are partial job descriptions, and a `mark` entry
- * always states its motivation.
+ * A5: what a worker accepts is said in partial job descriptions, and a `mark`
+ * one always states its motivation.
  */
 import { describe, it, expect } from 'vitest';
 import type {
   YieldJobDone,
+  JobComplete,
+  JobMade,
   JobResult,
   JobType,
-  JobCreateCommand,
+  JobDescription,
+  JobWorker,
   GenerationJobParams,
-  JobClaimCommand,
 } from '../types';
-import { resourceId } from '../identifiers';
+import { JobAttempt } from '../held-kinds';
+import { jobId, resourceId, userId } from '../identifiers';
 
-describe('YieldJobDone — the id is always there (A1)', () => {
-  it('a result with every field is the wire shape', () => {
-    const full: YieldJobDone = {
-      resourceId: resourceId('res-1'),
-      resourceName: 'Ouranos',
-      truncated: false,
-      citations: 0,
-      citationsDropped: 0,
+function describeMade(made: JobMade): string {
+  if ('resourceId' in made) return `${made.resourceName} → ${made.resourceId}`;
+  if ('annotations' in made) return `${made.annotations} annotations`;
+  return made.anchoredText;
+}
+
+describe('what a job made is on the job, by the record (A1)', () => {
+  it('a job that is complete says what it made beside what its holder said of it', () => {
+    const complete: JobComplete = {
+      status: 'complete',
+      metadata: {
+        id: jobId('job-1'),
+        type: 'yield',
+        userId: userId('did:web:kb.example:users:ada'),
+        created: '2026-01-01T00:00:00.000Z',
+        revision: 3,
+        retryCount: 0,
+        maxRetries: 1,
+      },
+      params: { resourceId: resourceId('res-0') },
+      attempt: JobAttempt(1),
+      holder: userId('did:web:kb.example:users:bob'),
+      startedAt: '2026-01-01T00:00:01.000Z',
+      progress: {},
+      completedAt: '2026-01-01T00:00:02.000Z',
+      made: { resourceId: resourceId('res-1'), resourceName: 'Ouranos' },
+      result: { truncated: false, citations: 0, citationsDropped: 0 },
     };
-    expect(full.resourceId).toBe('res-1');
+    expect(complete.made && describeMade(complete.made)).toBe(
+      'Ouranos → res-1',
+    );
+    expect(describeMade({ annotations: 3 })).toBe('3 annotations');
+    expect(describeMade({ anchoredText: 'sha256-0' })).toBe('sha256-0');
   });
 
-  it('a result missing resourceId does not typecheck', () => {
-    // @ts-expect-error — resourceId is required: the worker always sends it
-    const missing: YieldJobDone = {
-      resourceName: 'Ouranos',
+  it('a result that names the resource made does not typecheck', () => {
+    const naming: YieldJobDone = {
+      // @ts-expect-error — the job says what it made, and its holder does not
+      resourceId: resourceId('res-1'),
       truncated: false,
       citations: 0,
       citationsDropped: 0,
     };
-    expect(missing).toBeDefined();
+    expect(naming).toBeDefined();
   });
 });
 
 function describeResult(r: JobResult): string {
   if ('declined' in r) return r.reason;
-  if ('resourceId' in r) return `${r.resourceName} → ${r.resourceId}`;
+  if ('truncated' in r) return r.truncated ? 'cut off' : 'whole';
   if ('anchoredText' in r) return r.anchoredText;
-  return `${r.persisted}/${r.found}`;
+  return String(r.found);
 }
 
 describe('JobResult — told apart by its own members, with no `kind` (A2, A3)', () => {
   it('narrows every member, castless', () => {
     expect(
-      describeResult({
-        resourceId: resourceId('res-1'),
-        resourceName: 'Ouranos',
-        truncated: false,
-        citations: 0,
-        citationsDropped: 0,
-      }),
-    ).toBe('Ouranos → res-1');
+      describeResult({ truncated: false, citations: 0, citationsDropped: 0 }),
+    ).toBe('whole');
     expect(describeResult({ anchoredText: 'added' })).toBe('added');
-    expect(describeResult({ found: 4, persisted: 3, errors: 1 })).toBe('3/4');
-    expect(
-      describeResult({ found: 3, persisted: 3, byCategory: { Issue: 3 } }),
-    ).toBe('3/3');
+    expect(describeResult({ found: 4, errors: 1 })).toBe('4');
+    expect(describeResult({ found: 3, byCategory: { Issue: 3 } })).toBe('3');
     expect(describeResult({ declined: true, reason: 'encrypted' })).toBe(
       'encrypted',
     );
@@ -90,17 +106,16 @@ describe('JobResult — told apart by its own members, with no `kind` (A2, A3)',
 
   it('a result that states a `kind` does not typecheck', () => {
     const tagged: JobResult = {
-      // @ts-expect-error — the job description beside a result says which job it answers
+      // @ts-expect-error — the job beside a result says which job it answers
       kind: 'highlight-annotation',
       found: 2,
-      persisted: 2,
     };
     expect(tagged).toBeDefined();
   });
 
   it('a count named for a motivation does not typecheck', () => {
-    // @ts-expect-error — one shape for every motivation: `found`, `persisted`
-    const prefixed: JobResult = { highlightsFound: 2, highlightsCreated: 2 };
+    // @ts-expect-error — one shape for every motivation: `found`
+    const prefixed: JobResult = { highlightsFound: 2 };
     expect(prefixed).toBeDefined();
   });
 });
@@ -129,18 +144,18 @@ describe('a job description is its jobType and enough parameters (A4)', () => {
   it('jobType is the verb', () => {
     const verbs: JobType[] = ['mark', 'yield'];
     expect(verbs).toHaveLength(2);
-    // @ts-expect-error — the six names made from a motivation are gone
-    const old: JobType = 'highlight-annotation';
-    expect(old).toBeDefined();
+    // @ts-expect-error — a job type names no motivation
+    const motivated: JobType = 'highlight-annotation';
+    expect(motivated).toBeDefined();
   });
 
   it('a mark job names its resource and its motivation', () => {
-    const highlight: JobCreateCommand = {
+    const highlight: JobDescription = {
       jobType: 'mark',
       resourceId: R,
       params: { motivation: 'highlighting', density: 3 },
     };
-    const tag: JobCreateCommand = {
+    const tag: JobDescription = {
       jobType: 'mark',
       resourceId: R,
       params: {
@@ -152,11 +167,11 @@ describe('a job description is its jobType and enough parameters (A4)', () => {
     expect([highlight.jobType, tag.jobType]).toEqual(['mark', 'mark']);
 
     // @ts-expect-error — a mark job is about a resource
-    const nowhere: JobCreateCommand = {
+    const nowhere: JobDescription = {
       jobType: 'mark',
       params: { motivation: 'highlighting' },
     };
-    const aimless: JobCreateCommand = {
+    const aimless: JobDescription = {
       jobType: 'mark',
       resourceId: R,
       // @ts-expect-error — a mark job has a motivation
@@ -166,13 +181,13 @@ describe('a job description is its jobType and enough parameters (A4)', () => {
   });
 
   it('a job takes only what its motivation takes', () => {
-    const toned: JobCreateCommand = {
+    const toned: JobDescription = {
       jobType: 'mark',
       resourceId: R,
       // @ts-expect-error — a highlight has no tone
       params: { motivation: 'highlighting', tone: 'scholarly' },
     };
-    const instructed: JobCreateCommand = {
+    const instructed: JobDescription = {
       jobType: 'mark',
       resourceId: R,
       params: {
@@ -182,7 +197,7 @@ describe('a job description is its jobType and enough parameters (A4)', () => {
         instructions: 'find relationships',
       },
     };
-    const schemaless: JobCreateCommand = {
+    const schemaless: JobDescription = {
       jobType: 'mark',
       resourceId: R,
       // @ts-expect-error — a tag job names its schema and its categories
@@ -192,14 +207,14 @@ describe('a job description is its jobType and enough parameters (A4)', () => {
   });
 
   it('a yield job says what it yields, in its params', () => {
-    const made: JobCreateCommand = { jobType: 'yield', params: generation };
-    const read: JobCreateCommand = {
+    const made: JobDescription = { jobType: 'yield', params: generation };
+    const read: JobDescription = {
       jobType: 'yield',
       resourceId: R,
       params: { yields: 'anchored-text', mediaType: 'application/pdf' },
     };
     const { yields: _, ...unsaid } = generation;
-    const silent: JobCreateCommand = {
+    const silent: JobDescription = {
       jobType: 'yield',
       // @ts-expect-error — nothing says whether it yields a resource or a text
       params: unsaid,
@@ -208,20 +223,20 @@ describe('a job description is its jobType and enough parameters (A4)', () => {
   });
 });
 
-describe('a claim names fields of the job description (A5)', () => {
+describe('a worker says what it accepts in fields of the job description (A5)', () => {
   it('each entry is a partial description', () => {
-    const claim: JobClaimCommand = {
+    const worker: JobWorker = {
       accepts: [
         { jobType: 'mark', params: { motivation: 'tagging' } },
         { jobType: 'yield', params: { yields: 'resource' } },
       ],
     };
-    expect(claim.accepts).toHaveLength(2);
+    expect(worker.accepts).toHaveLength(2);
   });
 
   it('a mark entry without its motivation does not typecheck', () => {
-    // @ts-expect-error — a mark claim always has its motivation
-    const unmotivated: JobClaimCommand = { accepts: [{ jobType: 'mark' }] };
+    // @ts-expect-error — a mark entry always has its motivation
+    const unmotivated: JobWorker = { accepts: [{ jobType: 'mark' }] };
     expect(unmotivated).toBeDefined();
   });
 });

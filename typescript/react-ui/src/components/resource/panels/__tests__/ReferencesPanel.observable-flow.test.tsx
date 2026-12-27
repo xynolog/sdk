@@ -91,10 +91,8 @@ function ObservableHarness({
       mark={undefined}
       resourceId={resourceId('res-1')}
       annotations={[]}
-      isDelegating={false}
-      progress={null}
-      jobId={null}
-      cancelled={false}
+      job={null}
+      failure={null}
       annotateMode={true}
       Link={MockLink}
       routes={mockRoutes}

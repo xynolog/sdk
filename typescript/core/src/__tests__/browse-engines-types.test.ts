@@ -5,8 +5,9 @@
  * channel must be a registered `BusOperationKey` (whose replies are each a
  * `BridgedChannel`), and `BusResult` must infer the reply-shape-standard
  * payload `{ engines: EngineEntry[] }` from the result channel. An entry is an
- * engine — a provider and a model — with the jobs it is used for, or without
- * them when only Librarian actors ask it. It carries no identity.
+ * engine: a provider and a model. It carries no identity, and says nothing of
+ * the jobs it is used for, which whoever takes them says
+ * (`job:workers-requested`).
  *
  * Enforced by `tsc --noEmit` (core `typecheck`), not vitest runtime.
  */
@@ -29,13 +30,9 @@ describe('browse:engines — operation + reply-shape guard', () => {
     expect(entries).toEqual([]);
   });
 
-  it('an entry is an engine, a provider and a model, with the jobs it is used for', () => {
+  it('an entry is an engine, a provider and a model', () => {
     const entry: EngineEntry = {
       engine: { provider: 'anthropic', model: 'claude-haiku-4-5' },
-      jobs: [
-        { jobType: 'mark', params: { motivation: 'highlighting' } },
-        { jobType: 'yield', params: { yields: 'resource' } },
-      ],
     };
     expect(entry.engine.provider).toBe('anthropic');
   });
@@ -56,12 +53,5 @@ describe('browse:engines — operation + reply-shape guard', () => {
     };
     expect(software['@type']).toBe('Software');
     expect(person['@type']).toBe('Person');
-  });
-
-  it('an engine only Librarian actors ask is used for no job', () => {
-    const entry: EngineEntry = {
-      engine: { provider: 'ollama', model: 'llama3' },
-    };
-    expect(entry.jobs).toBeUndefined();
   });
 });

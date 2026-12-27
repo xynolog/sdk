@@ -13,7 +13,9 @@ import {
   getEventDisplayContent,
   getEventEntityTypes,
   getResourceCreationDetails,
+  jobPrincipal,
 } from '../event-formatting';
+import { ASKER, HOLDER } from '../../../__tests__/queued-job';
 
 /** A stored event as the history reads it off the wire: its type, and its payload as sent. */
 const stored = (
@@ -112,12 +114,24 @@ describe('event-formatting', () => {
       );
     });
 
-    it('returns jobEvent for job types', () => {
-      expect(formatEventType('job:completed', t)).toBe('jobEvent');
-      expect(formatEventType('job:started', t)).toBe('jobEvent');
-      expect(formatEventType('job:assigned', t)).toBe('jobEvent');
-      expect(formatEventType('job:failed', t)).toBe('jobEvent');
-      expect(formatEventType('job:cancelled', t)).toBe('jobEvent');
+    it('says what became of a job, each event in its own words', () => {
+      expect(formatEventType('job:assigned', t)).toBe('jobAssigned');
+      expect(formatEventType('job:released', t)).toBe('jobReleased');
+      expect(formatEventType('job:cancel-accepted', t)).toBe(
+        'jobCancelAccepted',
+      );
+      expect(formatEventType('job:completed', t)).toBe('jobCompleted');
+      expect(formatEventType('job:failed', t)).toBe('jobFailed');
+      expect(formatEventType('job:cancelled', t)).toBe('jobCancelled');
+    });
+
+    it('tells a failed attempt after which the job waits again from a failed job', () => {
+      expect(formatEventType('job:failed', t, { willRetry: true })).toBe(
+        'jobAttemptFailed',
+      );
+      expect(formatEventType('job:failed', t, { willRetry: false })).toBe(
+        'jobFailed',
+      );
     });
 
     it('returns translation keys for resource content and location events', () => {
@@ -202,14 +216,48 @@ describe('event-formatting', () => {
 
     it('returns appropriate emoji for job events', () => {
       expect(getEventEmoji('job:completed')).toBe('🔗');
-      expect(getEventEmoji('job:started')).toBe('⚙️');
       expect(getEventEmoji('job:assigned')).toBe('⚙️');
+      expect(getEventEmoji('job:released')).toBe('↩️');
+      expect(getEventEmoji('job:cancel-accepted')).toBe('✋');
       expect(getEventEmoji('job:failed')).toBe('❌');
       expect(getEventEmoji('job:cancelled')).toBe('🚫');
     });
 
     it('returns default emoji for unknown', () => {
       expect(getEventEmoji('unknown')).toBe('📝');
+    });
+  });
+
+  describe('jobPrincipal', () => {
+    const HELD = {
+      jobId: 'job-1',
+      attempt: 1,
+      holder: HOLDER,
+      requester: ASKER,
+    };
+
+    it('names whoever held the job, not the one whose word the event is', () => {
+      for (const type of [
+        'job:assigned',
+        'job:released',
+        'job:completed',
+        'job:failed',
+      ])
+        expect(jobPrincipal(stored(type, HELD))).toBe(HOLDER);
+    });
+
+    it('names whoever asked for a job to be stopped', () => {
+      for (const type of ['job:cancel-accepted', 'job:cancelled'])
+        expect(
+          jobPrincipal(stored(type, { ...HELD, cancelRequestedBy: ASKER })),
+        ).toBe(ASKER);
+    });
+
+    it('names nobody where the payload does not, nor for an event of another kind', () => {
+      expect(jobPrincipal(stored('job:failed', { jobId: 'job-1' }))).toBeNull();
+      expect(jobPrincipal(stored('job:failed', { holder: 7 }))).toBeNull();
+      expect(jobPrincipal(stored('job:started', HELD))).toBeNull();
+      expect(jobPrincipal(stored('mark:added', HELD))).toBeNull();
     });
   });
 
@@ -283,10 +331,13 @@ describe('event-formatting', () => {
       expect(result).toEqual({ exact: 'Person', isQuoted: false, isTag: true });
     });
 
-    it('returns null for job:started', () => {
-      expect(
-        getEventDisplayContent(stored('job:started', {}), [], []),
-      ).toBeNull();
+    it('returns null for the events of a job', () => {
+      for (const type of [
+        'job:assigned',
+        'job:released',
+        'job:cancel-accepted',
+      ])
+        expect(getEventDisplayContent(stored(type, {}), [], [])).toBeNull();
     });
 
     it('returns null for yield:representation events', () => {

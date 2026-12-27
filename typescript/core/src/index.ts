@@ -407,6 +407,7 @@ export {
   faultOf,
   isPlace,
   isSchemaName,
+  longestOf,
   membersOf,
   readOfShape,
 } from './required';

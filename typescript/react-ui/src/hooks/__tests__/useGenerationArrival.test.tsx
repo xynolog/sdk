@@ -5,25 +5,29 @@
  *
  * A finished from-resource generation mints a provenance reference on the
  * source (motivation `linking`, resource-level target, body pointing at the
- * new resource). When the OUTCOME arrives while the page is mounted, the hook
- * finds that edge and calls `onReveal` with its id — exactly once per run. An
- * outcome already held at mount (the user navigated away and back; `outcome$`
- * is a BehaviorSubject) must NOT fire: the arrival was not witnessed, so
- * nothing is announced.
+ * new resource). When the job completes while the page is mounted, the hook
+ * finds that edge and calls `onReveal` with its id — exactly once per job. A
+ * job already complete at mount (the user navigated away and back; the unit
+ * holds its job after the end) must NOT fire: the arrival was not witnessed,
+ * so nothing is announced.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import type { Annotation, AnnotationId, YieldJobDone } from '@xynolog/core';
+import type { Annotation, AnnotationId, Job } from '@xynolog/core';
 import { resourceId as makeResourceId } from '@xynolog/core';
+import { A_SUMMARY, queuedJob } from '../../__tests__/queued-job';
 import { useGenerationArrival } from '../useGenerationArrival';
 
-const outcomeFor = (target: string): YieldJobDone => ({
-  resourceId: makeResourceId(target),
-  resourceName: 'Generated Doc',
-  truncated: false,
-  citations: 0,
-  citationsDropped: 0,
-});
+const summary = queuedJob('job-1', A_SUMMARY);
+
+/** The job `id` done, having made `target`. */
+const madeBy = (id: string, target: string): Job =>
+  queuedJob(id, A_SUMMARY).complete({
+    made: {
+      resourceId: makeResourceId(target),
+      resourceName: 'Generated Doc',
+    },
+  });
 
 /** The provenance edge the worker mints: linking, resource-level, resolved from birth. */
 const provenanceRef = (id: string, newResourceId: string): Annotation => ({
@@ -41,90 +45,100 @@ const provenanceRef = (id: string, newResourceId: string): Annotation => ({
   },
 });
 
-type HookProps = { outcome: YieldJobDone | null; annotations: Annotation[] };
+type HookProps = { job: Job | null; annotations: Annotation[] };
 
 const renderArrival = (initial: HookProps) => {
   const onReveal = vi.fn<(annotationId: string) => void>();
   const utils = renderHook(
-    ({ outcome, annotations }: HookProps) =>
-      useGenerationArrival(outcome, annotations, onReveal),
+    ({ job, annotations }: HookProps) =>
+      useGenerationArrival(job, annotations, onReveal),
     { initialProps: initial },
   );
   return { ...utils, onReveal };
 };
 
 describe('useGenerationArrival', () => {
-  it('a fresh outcome with its provenance edge present reveals once', () => {
+  it('a job that completes with its provenance edge present reveals once', () => {
     const { rerender, onReveal } = renderArrival({
-      outcome: null,
+      job: null,
       annotations: [],
     });
     rerender({
-      outcome: outcomeFor('res-new'),
+      job: madeBy('job-1', 'res-new'),
       annotations: [provenanceRef('ann-prov', 'res-new')],
     });
     expect(onReveal).toHaveBeenCalledTimes(1);
     expect(onReveal).toHaveBeenCalledWith('ann-prov');
   });
 
-  it('re-renders with the same outcome do not re-reveal', () => {
-    const o = outcomeFor('res-new');
+  it('a job complete already does not reveal again when it is said again', () => {
     const anns = [provenanceRef('ann-prov', 'res-new')];
     const { rerender, onReveal } = renderArrival({
-      outcome: null,
+      job: summary.running(),
       annotations: [],
     });
-    rerender({ outcome: o, annotations: anns });
-    rerender({ outcome: o, annotations: anns });
-    rerender({ outcome: o, annotations: [...anns] });
+    rerender({ job: madeBy('job-1', 'res-new'), annotations: anns });
+    // Each copy of a job is its own object: it is the job that is one.
+    rerender({ job: madeBy('job-1', 'res-new'), annotations: anns });
+    rerender({ job: madeBy('job-1', 'res-new'), annotations: [...anns] });
     expect(onReveal).toHaveBeenCalledTimes(1);
   });
 
-  it('an outcome already held at mount never reveals (the remount case)', () => {
-    // outcome$ is a BehaviorSubject: a remounted page receives the SAME held
-    // object on every render. Identity is the arrival contract — the unit
-    // emits one object per completion — so the held object re-delivered is
-    // not an arrival.
-    const held = outcomeFor('res-new');
+  it('a job already complete at mount never reveals (the remount case)', () => {
     const anns = [provenanceRef('ann-prov', 'res-new')];
     const { rerender, onReveal } = renderArrival({
-      outcome: held,
+      job: madeBy('job-1', 'res-new'),
       annotations: anns,
     });
-    rerender({ outcome: held, annotations: anns });
-    rerender({ outcome: held, annotations: [...anns] });
+    rerender({ job: madeBy('job-1', 'res-new'), annotations: anns });
+    rerender({ job: madeBy('job-1', 'res-new'), annotations: [...anns] });
     expect(onReveal).not.toHaveBeenCalled();
   });
 
-  it('an outcome arriving before its edge waits, then reveals when it lands', () => {
-    // The commit of the provenance ref is awaited before job:complete, so
-    // in practice the edge is already projected — this pin covers the
-    // ordering anyway.
+  it('a job that goes on, or ended without a resource, reveals nothing', () => {
+    const anns = [provenanceRef('ann-prov', 'res-new')];
     const { rerender, onReveal } = renderArrival({
-      outcome: null,
+      job: summary.pending(),
+      annotations: anns,
+    });
+    for (const job of [
+      summary.running(),
+      summary.complete(),
+      summary.failed(),
+      summary.cancelled(),
+    ])
+      rerender({ job, annotations: anns });
+    expect(onReveal).not.toHaveBeenCalled();
+  });
+
+  it('a job complete before its edge is here waits, then reveals when it lands', () => {
+    // Whoever does the job writes the edge before they say it is done, so in
+    // practice the edge is here already — this pin covers the ordering anyway.
+    const { rerender, onReveal } = renderArrival({
+      job: null,
       annotations: [],
     });
-    rerender({ outcome: outcomeFor('res-new'), annotations: [] });
+    rerender({ job: madeBy('job-1', 'res-new'), annotations: [] });
     expect(onReveal).not.toHaveBeenCalled();
     rerender({
-      outcome: outcomeFor('res-new'),
+      job: madeBy('job-1', 'res-new'),
       annotations: [provenanceRef('ann-prov', 'res-new')],
     });
     expect(onReveal).toHaveBeenCalledTimes(1);
     expect(onReveal).toHaveBeenCalledWith('ann-prov');
   });
 
-  it("a second run's outcome reveals its own edge", () => {
+  it('a second job reveals its own edge', () => {
     const { rerender, onReveal } = renderArrival({
-      outcome: null,
+      job: null,
       annotations: [],
     });
     rerender({
-      outcome: outcomeFor('res-new-1'),
+      job: madeBy('job-1', 'res-new-1'),
       annotations: [provenanceRef('ann-1', 'res-new-1')],
     });
     rerender({
-      outcome: outcomeFor('res-new-2'),
+      job: madeBy('job-2', 'res-new-2'),
       annotations: [
         provenanceRef('ann-1', 'res-new-1'),
         provenanceRef('ann-2', 'res-new-2'),
@@ -136,11 +150,11 @@ describe('useGenerationArrival', () => {
 
   it('an unrelated linking annotation is not the edge — no reveal without a match', () => {
     const { rerender, onReveal } = renderArrival({
-      outcome: null,
+      job: null,
       annotations: [],
     });
     rerender({
-      outcome: outcomeFor('res-new'),
+      job: madeBy('job-1', 'res-new'),
       annotations: [provenanceRef('ann-other', 'res-elsewhere')],
     });
     expect(onReveal).not.toHaveBeenCalled();

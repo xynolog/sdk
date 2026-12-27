@@ -10,12 +10,13 @@ import {
 } from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
 import type {
+  DelegationFailure,
   MarkStateUnit,
   PendingAnnotation,
   XynologSession,
 } from '@xynolog/sdk';
 import { useSessionEventSubscriptions } from '../../../hooks/useSessionEventSubscriptions';
-import type { JobId, ResourceId, Selector, JobProgress } from '@xynolog/core';
+import type { Job, ResourceId, Selector } from '@xynolog/core';
 import { getTextPositionSelector, getTargetSelector } from '@xynolog/core';
 import { CommentEntry } from './CommentEntry';
 import { DelegateSection } from './DelegateSection';
@@ -53,19 +54,14 @@ interface CommentsPanelProps {
   annotations: Annotation[];
   pendingAnnotation: PendingAnnotation | null;
   annotateMode?: boolean;
-  isDelegating?: boolean;
-  progress?: JobProgress | null;
   /**
-   * The id of the delegated job (`mark.jobId$`): what the cancel control
-   * names. Null until the queue has answered the job's creation and once the
-   * job is over, and then there is no control.
+   * The delegated job, as the queue has it and then as it ended (`mark.job$`):
+   * its display takes the form's place. Null before the queue has the job, and
+   * once it is dismissed.
    */
-  jobId: JobId | null;
-  /**
-   * The delegated job ended cancelled (`mark.failure$` holds a
-   * `JobCancelledError`): its display stays, in its cancelled form.
-   */
-  cancelled: boolean;
+  job: Job | null;
+  /** Why the job is followed no further (`mark.failure$`): it failed, it was cancelled, or a request about it did not go through. */
+  failure: DelegationFailure | null;
   locale?: string;
   /** BCP-47 tag of the resource being analyzed — forwarded to the delegated job. */
   sourceLanguage?: string;
@@ -87,10 +83,8 @@ export function CommentsPanel({
   annotations,
   pendingAnnotation,
   annotateMode = true,
-  isDelegating = false,
-  progress,
-  jobId,
-  cancelled,
+  job,
+  failure,
   locale,
   sourceLanguage,
   scrollToAnnotationId,
@@ -293,12 +287,10 @@ export function CommentsPanel({
             session={session}
             mark={mark}
             annotationType="comment"
-            isDelegating={isDelegating}
             locale={locale}
             sourceLanguage={sourceLanguage}
-            progress={progress}
-            jobId={jobId}
-            cancelled={cancelled}
+            job={job}
+            failure={failure}
           />
         )}
 

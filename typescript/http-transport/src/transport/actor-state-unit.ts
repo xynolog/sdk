@@ -1006,7 +1006,7 @@ export function createActorStateUnit(
   ): Observable<Frame<EventMap[K] | Refused>> => {
     // A channel this connection does not carry can never fire, and a
     // stream that never fires is indistinguishable from a quiet system:
-    // a worker sits idle on `stream('job:queued')` while the frame flows
+    // a worker sits idle on `stream('job:announce')` while the frame flows
     // on the broker, and the only tell is a null timestamp on /health.
     // Refuse AT THE CALL, naming the channel.
     //

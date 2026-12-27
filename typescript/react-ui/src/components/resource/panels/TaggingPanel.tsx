@@ -13,6 +13,7 @@ import { isReady } from '@xynolog/sdk';
 import { useTranslations } from '../../../contexts/TranslationContext';
 import { useObservable } from '../../../hooks/useObservable';
 import type {
+  DelegationFailure,
   MarkStateUnit,
   PendingAnnotation,
   XynologSession,
@@ -20,7 +21,7 @@ import type {
 import { markJobControls } from '../../../lib/delegated-job-controls';
 import { DelegateShell } from './DelegateShell';
 import { useSessionEventSubscriptions } from '../../../hooks/useSessionEventSubscriptions';
-import type { JobId, ResourceId, Selector, JobProgress } from '@xynolog/core';
+import type { Job, ResourceId, Selector } from '@xynolog/core';
 import { getTextPositionSelector, getTargetSelector } from '@xynolog/core';
 import { TagEntry } from './TagEntry';
 import { PanelHeader } from './PanelHeader';
@@ -56,19 +57,16 @@ interface TaggingPanelProps {
   resourceId: ResourceId;
   annotations: Annotation[];
   annotateMode?: boolean;
+  /** A tagging job was asked for and is not over, which may be before the queue has it: the form asks for no second meanwhile. */
   isDelegating?: boolean;
-  progress?: JobProgress | null;
   /**
-   * The id of the delegated job (`mark.jobId$`): what the cancel control
-   * names. Null until the queue has answered the job's creation and once the
-   * job is over, and then there is no control.
+   * The delegated job, as the queue has it and then as it ended (`mark.job$`):
+   * its display takes the form's place. Null before the queue has the job, and
+   * once it is dismissed.
    */
-  jobId: JobId | null;
-  /**
-   * The delegated job ended cancelled (`mark.failure$` holds a
-   * `JobCancelledError`): its display stays, in its cancelled form.
-   */
-  cancelled: boolean;
+  job: Job | null;
+  /** Why the job is followed no further (`mark.failure$`): it failed, it was cancelled, or a request about it did not go through. */
+  failure: DelegationFailure | null;
   pendingAnnotation: PendingAnnotation | null;
   scrollToAnnotationId?: string | null;
   onScrollCompleted?: () => void;
@@ -92,9 +90,8 @@ export function TaggingPanel({
   annotations,
   annotateMode = true,
   isDelegating = false,
-  progress,
-  jobId,
-  cancelled,
+  job,
+  failure,
   pendingAnnotation,
   scrollToAnnotationId,
   onScrollCompleted,
@@ -394,10 +391,10 @@ export function TaggingPanel({
           <DelegateShell
             delegateType="tag"
             title={t('annotateTags')}
-            isDelegating={isDelegating}
-            progress={progress}
-            cancelled={cancelled}
-            controls={markJobControls(session, mark, jobId)}
+            session={session}
+            job={job}
+            failure={failure}
+            controls={markJobControls(session, mark, job)}
             progressProps={{
               translations: delegateProgressTranslations(ta),
             }}

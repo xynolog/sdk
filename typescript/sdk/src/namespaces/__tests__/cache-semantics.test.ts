@@ -164,35 +164,20 @@ function reopen(state$: BehaviorSubject<ConnectionState>): void {
 }
 
 /**
- * The Archivist's reply to `browse:engines-requested`, verbatim shape:
- * `{ engines: EngineEntry[] }` where an entry is `{ engine, jobs? }`. The
- * engines carry no limits: the services holding the inference credentials
- * report those (MOCK_LIMITS below) and the sdk joins them onto the entries.
- * One engine used for jobs, one only actors ask — both pass through as-is.
+ * What `browse:engines-requested` is answered with. The engines carry no
+ * limits: the services holding the inference credentials report those
+ * (MOCK_LIMITS below) and the sdk joins them onto the entries.
  */
 const MOCK_ENGINES = [
-  {
-    engine: { provider: 'anthropic', model: 'claude-haiku-4-5' },
-    jobs: [
-      { jobType: 'mark', params: { motivation: 'linking' } },
-      { jobType: 'yield', params: { yields: 'resource' } },
-    ],
-  },
-  {
-    engine: { provider: 'anthropic', model: 'claude-sonnet-4-5' },
-    // actors-only (gatherer/matcher): no jobs — must stay absent.
-  },
+  { engine: { provider: 'anthropic', model: 'claude-haiku-4-5' } },
+  { engine: { provider: 'anthropic', model: 'claude-sonnet-4-5' } },
 ];
 
-/**
- * What each key holder reports: the worker for the engine its jobs use, the
- * librarian's matcher for the actor-only engine, and a gatherer that reports
- * nothing.
- */
+/** What each key holder reports: the gatherer for one engine, the matcher for the other. */
 const HAIKU_LIMITS = { contextTokens: 200_000, maxOutputTokens: 64_000 };
 const SONNET_LIMITS = { contextTokens: 200_000, maxOutputTokens: 32_000 };
 const MOCK_LIMITS: Record<string, unknown[]> = {
-  'job:limits-requested': [
+  'gather:limits-requested': [
     {
       engine: { provider: 'anthropic', model: 'claude-haiku-4-5' },
       limits: HAIKU_LIMITS,
@@ -204,7 +189,6 @@ const MOCK_LIMITS: Record<string, unknown[]> = {
       limits: SONNET_LIMITS,
     },
   ],
-  'gather:limits-requested': [],
 };
 
 /**
@@ -298,7 +282,6 @@ function createWire(opts: HarnessOptions) {
             response = { engines: MOCK_ENGINES };
             break;
           }
-          case 'job:limits-requested':
           case 'gather:limits-requested':
           case 'match:limits-requested': {
             resultChannel = channel.replace('-requested', '-result');
@@ -1471,11 +1454,9 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against Browse', (
 
   // The engines.
   // `engines()` is the third KB-wide singleton (tagSchemas pattern): unscoped,
-  // sentinel-keyed, entries passed through UNRESHAPED (`jobs` is the field
-  // the `EngineEntry` wrapper exists for — a flattening implementation must
-  // fail here).
+  // sentinel-keyed, entries passed through as they came.
   describe('browse.engines()', () => {
-    it('returns EngineEntry[] unreshaped — jobs intact, absent stays absent — and caches (one fetch)', async () => {
+    it('returns each engine as its entry came, and caches (one fetch)', async () => {
       const { browse, emitSpy } = createHarness();
 
       const entries = await firstDefined(browse.engines());
@@ -1540,16 +1521,11 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against Browse', (
         ['claude-haiku-4-5', HAIKU_LIMITS],
         ['claude-sonnet-4-5', SONNET_LIMITS],
       ]);
-      // The entry is otherwise the Archivist's, unreshaped.
-      expect(entries[0]!.jobs).toEqual([
-        { jobType: 'mark', params: { motivation: 'linking' } },
-        { jobType: 'yield', params: { yields: 'resource' } },
-      ]);
     });
 
     it('a silent key holder does not hold the engines, and leaves only its engines without limits', async () => {
       const { browse } = createHarness({
-        silentChannels: ['job:limits-requested'],
+        silentChannels: ['gather:limits-requested'],
         timing: { busRequestTimeoutMs: 60_000 },
       });
 
@@ -1578,11 +1554,7 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against Browse', (
       reopen(state$);
       await flush();
 
-      for (const op of [
-        'job:limits-requested',
-        'gather:limits-requested',
-        'match:limits-requested',
-      ]) {
+      for (const op of ['gather:limits-requested', 'match:limits-requested']) {
         expect(emitSpy.mock.calls.filter(([ch]) => ch === op).length, op).toBe(
           2,
         );

@@ -1,4 +1,11 @@
-import type { Motivation, components, JobProgressMessage } from '@xynolog/core';
+import type {
+  Job,
+  JobProgressMessage,
+  MarkJobParams,
+  Motivation,
+  components,
+} from '@xynolog/core';
+import { jobDescription } from '@xynolog/sdk';
 import type { DelegateProgressTranslations } from '../components/DelegateProgress';
 import type en from '../../translations/en.json';
 
@@ -8,10 +15,9 @@ type Translate = (key: string, params?: Record<string, unknown>) => string;
 /**
  * The one code→copy switch.
  *
- * The wire carries nine codes with typed params; the client owns the sentence.
- * This lives in one place rather than as nine threaded strings, because five
- * call sites would otherwise each hold a copy of the same mapping — which is
- * how the flag sprawl this arc removes got started.
+ * The wire carries codes with typed params; the client owns the sentence.
+ * This lives in one place rather than as a threaded string per code, because
+ * each call site would otherwise hold a copy of the same mapping.
  *
  * **The `switch` is deliberately exhaustive with no `default`.** Adding a code
  * to `JobProgressMessage` makes this a compile error at the `never` assignment,
@@ -40,9 +46,9 @@ export function delegateProgressCopy(
       case 'creating-resource':
         return t('codeCreatingResource');
       case 'complete-generated':
-        // Generation's terminal success. Generic by design: the client holds
-        // the title it typed, and the outcome (name + link) arrives on
-        // job:complete. A run cut off at the maxTokens ceiling still
+        // Generation's terminal success. Generic by design: what the resource
+        // is called, and which it is, the complete job says, and its display
+        // links it by that name. A run cut off at the maxTokens ceiling still
         // completes — but never silently: the producer derives the bit, this
         // is where it becomes a sentence.
         return m.truncated
@@ -95,9 +101,8 @@ type Current = components['schemas']['JobProgress']['current'];
  *
  * The wire sends `{ kind, value }`. `kind` is a CODE and gets a localized name;
  * `value` is KB data — an entity type, a tag category — and is shown verbatim.
- * That is the same split as `requestParams`, and it is why the line can read
- * "Entity type: Person (2 of 3)" in any locale without the producer ever
- * composing a sentence.
+ * That is why the line can read "Entity type: Person (2 of 3)" in any locale
+ * without the producer ever composing a sentence.
  */
 export function delegateSubjectCopy(
   t: Translate,
@@ -136,44 +141,73 @@ function delegateSubjectKind(
   };
 }
 
-/**
- * Localized NAME for an echoed request parameter. The value beside it is the
- * user's own input and stays verbatim — translating someone's instructions
- * back at them would be absurd.
- *
- * Exhaustive with a `never` default: a parameter the spec adds is a compile
- * error here. A code the wire sends outside the spec shows as itself, an ugly
- * name rather than an empty label.
- */
-export function delegateParamLabel(
-  t: Translate,
-): DelegateProgressTranslations['paramLabel'] {
-  return (code) => {
-    switch (code) {
-      case 'entity-types':
-        return t('paramEntityTypes');
-      case 'instructions':
-        return t('paramInstructions');
-      case 'tone':
-        return t('paramTone');
-      case 'density':
-        return t('paramDensity');
-      default: {
-        const unreachable: never = code;
-        return unreachable;
-      }
-    }
-  };
+/** The keys of each member of the union `T`. */
+type KeyOfEach<T> = T extends T ? keyof T : never;
+
+/** What a mark job may be asked to go by that its display names, each by its name in the job's params. */
+type RequestParamName = Extract<
+  KeyOfEach<MarkJobParams>,
+  'entityTypes' | 'instructions' | 'tone' | 'density'
+>;
+
+/** One thing a job was asked to go by, with the asker's own words or number for it. */
+export interface RequestParam {
+  name: RequestParamName;
+  value: string;
 }
+
+/**
+ * What `job` was asked to go by, for its display to say beside how it goes. A
+ * tag job's schema and categories are not among them, and neither is anything
+ * of a generation: what those are at, their progress says.
+ */
+export function requestParamsOf(job: Job): RequestParam[] {
+  const asked = jobDescription(job);
+  if (asked.jobType === 'yield') return [];
+  const { params } = asked;
+  switch (params.motivation) {
+    case 'linking':
+      // One entity type alone is what the subject line names all along.
+      return params.entityTypes.length === 1
+        ? []
+        : [{ name: 'entityTypes', value: params.entityTypes.join(', ') }];
+    case 'tagging':
+      return [];
+    case 'highlighting':
+      return [...stated('instructions', params), ...stated('density', params)];
+    case 'commenting':
+    case 'assessing':
+      return [
+        ...stated('instructions', params),
+        ...stated('tone', params),
+        ...stated('density', params),
+      ];
+  }
+}
+
+/** `name` as `params` state it, or nothing where they do not. */
+const stated = <N extends RequestParamName>(
+  name: N,
+  params: { readonly [K in N]?: string | number },
+): RequestParam[] => {
+  const value = params[name];
+  return value === undefined ? [] : [{ name, value: String(value) }];
+};
+
+/**
+ * The key of the name of what a job was asked to go by. The value beside it is
+ * the user's own input and stays verbatim — translating someone's instructions
+ * back at them would be absurd.
+ */
+const paramKey = (
+  name: RequestParamName,
+): keyof (typeof en)['DelegateProgress'] => `param${capitalize(name)}`;
 
 /**
  * The whole translations object, from one namespace, in one call.
  *
  * Every string `DelegateProgress` renders lives in the `DelegateProgress`
- * namespace. Before this, four call sites each re-supplied `cancel` and
- * `inProgress` out of their own namespaces — four chances for the widget to
- * read differently depending on which panel you opened, invisible until
- * someone used the app in a locale nobody on the team reads.
+ * namespace, so the widget reads the same whichever panel it is opened from.
  *
  * `found` and `tally` stay a caller's opt-in: only flows that count per-item
  * results pass `found`, and only the reference flow, whose wire prices a
@@ -190,9 +224,23 @@ export function delegateProgressTranslations(
     cancelled: t('cancelled'),
     close: t('close'),
     inProgress: t('inProgress'),
+    waiting: t('waiting'),
+    waitingAgain: t('waitingAgain'),
+    stopping: t('stopping'),
+    unfollowed: t('unfollowed'),
+    failed: t('failed'),
+    done: t('done'),
+    openToAnybody: t('openToAnybody'),
+    askedOf: (who) => t('askedOf', { who }),
+    since: (time) => t('since', { time }),
+    heldBy: (who) => t('heldBy', { who }),
+    heardAt: (time) => t('heardAt', { time }),
+    stopAskedBy: (who, time) => t('stopAskedBy', { who, time }),
+    attemptFailed: (attempt, error) => t('attemptFailed', { attempt, error }),
+    attemptGivenBack: (who) => t('attemptGivenBack', { who }),
     message: delegateProgressCopy(t),
     subject: delegateSubjectCopy(t),
-    paramLabel: delegateParamLabel(t),
+    paramLabel: (name) => t(paramKey(name)),
     ...(extra?.found ? { found: extra.found } : {}),
     ...(extra?.tally ? { tally: extra.tally } : {}),
   };

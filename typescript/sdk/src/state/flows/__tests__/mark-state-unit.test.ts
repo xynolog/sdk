@@ -70,15 +70,13 @@ describe('MarkStateUnit — StateUnit axioms', () => {
       surfaces: (u) => [
         u.pendingAnnotation$,
         u.delegatingMotivation$,
-        u.progress$,
-        u.progressMotivation$,
-        u.jobId$,
+        u.job$,
         u.failure$,
       ],
       invocations: (u) => [
         () => u.requestDelegate({ motivation: 'highlighting' }),
         () => u.cancelPending(),
-        () => u.dismissProgress(),
+        () => u.dismissJob(),
       ],
     });
   });

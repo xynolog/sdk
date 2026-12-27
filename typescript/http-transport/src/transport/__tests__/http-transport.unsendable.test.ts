@@ -25,6 +25,7 @@ import {
   BRIDGED_CHANNELS,
   AccessToken,
   ContentFormat,
+  JobAttempt,
   baseUrl,
   jobId,
   resourceId,
@@ -276,10 +277,9 @@ describe('an emit or an upload that holds a number with no finite value', () => 
     async (held) => {
       const transport = transportWith(AccessToken('a-token'));
       const payload: EventMap['job:report-progress'] = {
-        resourceId: RESOURCE,
         jobId: jobId('j1'),
-        jobType: 'mark',
-        percentage: held,
+        attempt: JobAttempt(1),
+        progress: { percentage: held },
       };
 
       await expect(

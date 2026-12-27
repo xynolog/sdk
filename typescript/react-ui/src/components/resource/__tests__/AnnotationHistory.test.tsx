@@ -94,6 +94,7 @@ describe('AnnotationHistory', () => {
   it('renders loading state', () => {
     renderWithProviders(
       <AnnotationHistory
+        session={null}
         events={[]}
         eventsLoading
         Link={MockLink}
@@ -113,6 +114,7 @@ describe('AnnotationHistory', () => {
     it('reports the failure instead of staying on the loading text', () => {
       renderWithProviders(
         <AnnotationHistory
+          session={null}
           events={[]}
           eventsLoading={false}
           eventsError={new Error('Resource not found')}
@@ -133,6 +135,7 @@ describe('AnnotationHistory', () => {
 
       renderWithProviders(
         <AnnotationHistory
+          session={null}
           events={[]}
           eventsError={new Error('boom')}
           onRetryEvents={onRetryEvents}
@@ -149,6 +152,7 @@ describe('AnnotationHistory', () => {
     it('the failure beats the loading state — a dead request is not still loading', () => {
       renderWithProviders(
         <AnnotationHistory
+          session={null}
           events={[]}
           eventsLoading
           eventsError={new Error('boom')}
@@ -164,7 +168,12 @@ describe('AnnotationHistory', () => {
 
   it('renders null when no events', () => {
     const { container } = renderWithProviders(
-      <AnnotationHistory events={[]} Link={MockLink} routes={mockRoutes} />,
+      <AnnotationHistory
+        session={null}
+        events={[]}
+        Link={MockLink}
+        routes={mockRoutes}
+      />,
       testTiming,
     );
 
@@ -179,7 +188,12 @@ describe('AnnotationHistory', () => {
     ];
 
     renderWithProviders(
-      <AnnotationHistory events={events} Link={MockLink} routes={mockRoutes} />,
+      <AnnotationHistory
+        session={null}
+        events={events}
+        Link={MockLink}
+        routes={mockRoutes}
+      />,
       testTiming,
     );
 
@@ -199,32 +213,27 @@ describe('AnnotationHistory', () => {
     );
   });
 
-  it('filters out job events', () => {
-    // e3 is `job:progress`, a retired event type. Stored logs can hold them,
-    // so the filter must exclude it.
+  it('leaves out that a job is done, whose results have lines of their own', () => {
     const events = [
       makeStoredEvent('e1', 'mark:added', 1),
-      makeStoredEvent('e2', 'job:started', 2),
-      makeStoredEvent('e3', 'job:progress', 3),
-      makeStoredEvent('e4', 'job:completed', 4),
-      makeStoredEvent('e5', 'mark:body-updated', 5),
+      makeStoredEvent('e2', 'job:assigned', 2),
+      makeStoredEvent('e3', 'job:completed', 3),
+      makeStoredEvent('e4', 'mark:body-updated', 4),
     ];
 
     renderWithProviders(
-      <AnnotationHistory events={events} Link={MockLink} routes={mockRoutes} />,
+      <AnnotationHistory
+        session={null}
+        events={events}
+        Link={MockLink}
+        routes={mockRoutes}
+      />,
       testTiming,
     );
 
-    const renderedEvents = screen.getAllByTestId(/^history-event-/);
-    expect(renderedEvents).toHaveLength(2);
-    expect(renderedEvents[0]).toHaveAttribute(
-      'data-testid',
-      'history-event-e1',
-    );
-    expect(renderedEvents[1]).toHaveAttribute(
-      'data-testid',
-      'history-event-e5',
-    );
+    expect(
+      screen.getAllByTestId(/^history-event-/).map((line) => line.textContent),
+    ).toEqual(['mark:added', 'job:assigned', 'mark:body-updated']);
   });
 
   it('passes isRelated when hovered annotation matches event', () => {
@@ -233,6 +242,7 @@ describe('AnnotationHistory', () => {
 
     renderWithProviders(
       <AnnotationHistory
+        session={null}
         events={events}
         hoveredAnnotationId="ann-1"
         Link={MockLink}
@@ -250,7 +260,12 @@ describe('AnnotationHistory', () => {
     const events = [makeStoredEvent('e1', 'mark:added', 1)];
 
     const { container } = renderWithProviders(
-      <AnnotationHistory events={events} Link={MockLink} routes={mockRoutes} />,
+      <AnnotationHistory
+        session={null}
+        events={events}
+        Link={MockLink}
+        routes={mockRoutes}
+      />,
       testTiming,
     );
 

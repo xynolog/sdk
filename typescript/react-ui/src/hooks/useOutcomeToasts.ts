@@ -1,4 +1,5 @@
-import type { AttributedEvent, JobFailCommand } from '@xynolog/core';
+import { useRef } from 'react';
+import type { JobComplete, JobFailed, JobId } from '@xynolog/core';
 import { useToast } from '../components/Toast';
 import { useEventSubscriptions } from '../contexts/useEventSubscription';
 import { declineCopyKey, declineReason } from '../lib/job-outcome';
@@ -9,27 +10,21 @@ import { useTranslations } from '../contexts/TranslationContext';
  * pure event→notification mappings the resource viewer chrome owns:
  *
  *   mark:create-error / mark:delete-error / bind:body-error          → error
- *   job:fail                                                         → error
- *   job:conclude of a silent worker's job                            → error,
- *     as the job:fail it stands for. A cancellation is no failure, and
- *     toasts nothing.
- *   mark:delegate-timeout                                            → info
- *     (the delegated job went SILENT, not wrong: no job:fail ever fires and the
- *     worker keeps going, so this is an advisory — the only notification
- *     the user gets that the client has stopped hearing. An error toast
- *     here would say the job had failed while its annotations are
- *     still on their way.)
- *   job:complete                                                     → success,
+ *   job:announce of a job that failed                                → error
+ *   job:announce of a job that is complete                           → success,
  *     except a clean decline (e.g. a scanned/image-only PDF with no text
- *     layer, #736/#738) → info: a decline is a valid no-op, neither a
- *     success (nothing was detected) nor a failure (nothing broke).
+ *     layer) → info: a decline is a valid no-op, neither a success (nothing
+ *     was detected) nor a failure (nothing broke).
+ *
+ * A job is announced each time it changes, and only its end is worth a toast.
+ * One that waits again after an attempt has not ended, whatever that attempt
+ * says of itself, and one that was cancelled ended as somebody asked. An
+ * announcement may come more than once, so the end of a job is toasted once.
  *
  * A job that yields the resource's anchored text toasts nothing, done or
  * failed. Nobody at a viewer need have asked for it, and where the text
  * stands is said where it is wanted: by the canvas that waits for it, and by
- * the Resource Info panel. Its completion says what it yielded. Its failure
- * does not, so that is read from the record (`events`), which says it of a job
- * as it is assigned and as it starts.
+ * the Resource Info panel.
  *
  * **Every string here is localized.** Decline copy is keyed on the wire's
  * `reason` CODE — the launcher renders the same codes as English terminal
@@ -52,52 +47,54 @@ import { useTranslations } from '../contexts/TranslationContext';
  * themselves instead.
  *
  * This is deliberately the whole seam: these channels need only the
- * resource id, its events and the toast surface — no SDK client, no navigation, no
+ * resource id and the toast surface — no SDK client, no navigation, no
  * page state — which is what separates them from the page's other
  * subscriptions (actions, sparkles, settings, navigation).
  */
-export function useOutcomeToasts(
-  resourceId: string,
-  events: readonly AttributedEvent[],
-): void {
+export function useOutcomeToasts(resourceId: string): void {
   const t = useTranslations('OutcomeToasts');
   const { showError, showSuccess, showInfo } = useToast();
+  /** The jobs whose end was toasted. */
+  const toasted = useRef(new Set<JobId>());
 
-  const yieldsText = (jobId: JobFailCommand['jobId']): boolean =>
-    events.some(
-      (event) =>
-        (event.type === 'job:assigned' || event.type === 'job:started') &&
-        event.payload['jobId'] === jobId &&
-        event.payload['yields'] === 'anchored-text',
-    );
+  const toastFailed = (job: JobFailed): void => {
+    const kept = job.metadata.completedUnits?.length ?? 0;
+    if (job.metadata.type === 'yield') {
+      showError(t('generationFailed', { detail: job.error }));
+    } else if (kept > 0) {
+      // The failure left durable finds standing (partial results STAND —
+      // they are never retracted). Say so, so the annotations on screen are
+      // not mistaken for a complete run's.
+      showError(t('annotationFailedPartial', { kept }));
+    } else {
+      showError(job.error);
+    }
+  };
 
-  const toastFailure = (
-    failure: Pick<
-      JobFailCommand,
-      | 'resourceId'
-      | 'jobId'
-      | 'jobType'
-      | 'error'
-      | 'completedUnits'
-      | 'willRetry'
-    >,
-  ): void => {
-    if (failure.resourceId !== resourceId || yieldsText(failure.jobId)) return;
-    // A failure the queue will retry is "a setback, not an ending": the run
-    // continues on a fresh attempt and the progress display stays live. An
-    // error toast here would report a recovering run as a failed one.
-    if (failure.willRetry === true) return;
-    if (failure.jobType === 'yield') {
-      showError(t('generationFailed', { detail: failure.error }));
-    } else if (failure.completedUnits && failure.completedUnits.length > 0) {
-      // The terminal failure left durable finds standing (partial results
-      // STAND — they are never retracted). Say so, so the annotations on
-      // screen are not mistaken for a complete run's.
-      showError(
-        t('annotationFailedPartial', { kept: failure.completedUnits.length }),
+  const toastComplete = ({ metadata, made, result }: JobComplete): void => {
+    const reason = declineReason(result);
+    if (reason) {
+      showInfo(t(declineCopyKey(reason)));
+    } else if (metadata.type === 'yield') {
+      // What a job made is by the record: a job that is said to be done and
+      // names no resource made none.
+      if (made && 'resourceId' in made)
+        showSuccess(t('resourceCreatedNamed', { name: made.resourceName }));
+      else showInfo(t('noResourceCreated'));
+    } else if (
+      result &&
+      'found' in result &&
+      result.underReportedPieces !== undefined
+    ) {
+      // A partial run, reported on the ephemeral surface: the run finished
+      // but the count-verifier accepted under-reported pieces. Info, not
+      // success — and only when the wire SAYS so: absence is the holder's
+      // claim of cleanliness, never re-derived here.
+      showInfo(
+        t('annotationCompletePartial', { pieces: result.underReportedPieces }),
       );
     } else {
-      showError(failure.error || t('annotationFailed'));
+      showSuccess(t('annotationComplete'));
     }
   };
 
@@ -122,51 +119,15 @@ export function useOutcomeToasts(
         }),
       );
     },
-    'mark:delegate-timeout': (event) => {
-      if (event.resourceId !== resourceId) return;
-      // NOT a failure: the job is still running and its annotations will
-      // still land. The client has merely stopped hearing from it, so this
-      // is an advisory, not an error.
-      showInfo(t('delegateQuiet'));
-    },
-    'job:complete': (event) => {
-      if (event.resourceId !== resourceId) return;
-      // A result is told apart by what it alone carries: the resource a yield
-      // job made, what became of the text it was to add, a decline's reason, or
-      // a mark job's counts. No cast.
-      if (event.result && 'anchoredText' in event.result) return;
-      if (event.result && 'resourceId' in event.result) {
-        showSuccess(
-          event.result.resourceName
-            ? t('resourceCreatedNamed', { name: event.result.resourceName })
-            : t('resourceCreated'),
-        );
+    'job:announce': ({ job }) => {
+      if (!job || (job.status !== 'complete' && job.status !== 'failed'))
         return;
-      }
-      const reason = declineReason(event.result);
-      if (reason) {
-        showInfo(t(declineCopyKey(reason)));
-      } else if (
-        event.result &&
-        'found' in event.result &&
-        event.result.underReportedPieces !== undefined
-      ) {
-        // A partial run, reported on the ephemeral surface: the run finished
-        // but the count-verifier accepted under-reported pieces. Info, not
-        // success — and only when the wire SAYS so: absence is the emitter's
-        // mutation-proven claim of cleanliness, never re-derived here.
-        showInfo(
-          t('annotationCompletePartial', {
-            pieces: event.result.underReportedPieces,
-          }),
-        );
-      } else {
-        showSuccess(t('annotationComplete'));
-      }
-    },
-    'job:fail': toastFailure,
-    'job:conclude': (event) => {
-      if (event.outcome === 'failed') toastFailure(event);
+      const { resourceId: about, yields } = job.params;
+      if (about !== resourceId || yields === 'anchored-text') return;
+      if (toasted.current.has(job.metadata.id)) return;
+      toasted.current.add(job.metadata.id);
+      if (job.status === 'failed') toastFailed(job);
+      else toastComplete(job);
     },
   });
 }

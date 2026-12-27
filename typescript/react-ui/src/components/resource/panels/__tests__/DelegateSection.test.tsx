@@ -18,6 +18,7 @@ import {
   renderWithProviders,
   createTestXynologWrapper,
 } from '../../../../test-utils';
+import { queuedJob } from '../../../../__tests__/queued-job';
 import { testTiming } from '../../../../__tests__/test-timing';
 import userEvent from '@testing-library/user-event';
 import { resourceId } from '@xynolog/core';
@@ -86,6 +87,17 @@ vi.mock('../../../../contexts/TranslationContext', () => ({
     children,
 }));
 
+/** A highlighting job, and one that was asked to go by something. */
+const job = queuedJob('job-1');
+const asked = queuedJob('job-1', {
+  jobType: 'mark',
+  params: {
+    motivation: 'highlighting',
+    instructions: 'Find important points',
+    density: 5,
+  },
+});
+
 describe('DelegateSection', () => {
   // Per-test session and mark unit — created in beforeEach (a module-scope
   // factory call would hand tests a client that test-utils disposes after
@@ -107,19 +119,15 @@ describe('DelegateSection', () => {
     mark.dispose();
   });
 
-  describe('Progress Display', () => {
-    it('should render the translated status line when progress prop provided', () => {
+  describe('The job', () => {
+    it('should render the translated status line of the job', () => {
       renderWithProviders(
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={true}
-          progress={{
-            percentage: 30,
-          }}
+          job={job.running({ progress: { percentage: 30 } })}
         />,
         testTiming,
       );
@@ -132,13 +140,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={true}
-          progress={{
-            percentage: 0,
-          }}
+          job={job.running({ progress: { percentage: 0 } })}
         />,
         testTiming,
       );
@@ -153,22 +157,14 @@ describe('DelegateSection', () => {
       ).toBeInTheDocument();
     });
 
-    it('should render request parameters when provided', () => {
+    it('should render what the job was asked to go by', () => {
       renderWithProviders(
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={true}
-          progress={{
-            percentage: 0,
-            requestParams: [
-              { label: 'instructions', value: 'Find important points' },
-              { label: 'density', value: '5' },
-            ],
-          }}
+          job={asked.running()}
         />,
         testTiming,
       );
@@ -185,18 +181,14 @@ describe('DelegateSection', () => {
       expect(screen.queryByText(/^instructions:/)).toBeNull();
     });
 
-    it('should hide form when progress is present', () => {
+    it('should hide form when there is a job', () => {
       renderWithProviders(
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={true}
-          progress={{
-            percentage: 0,
-          }}
+          job={job.running({ progress: { percentage: 0 } })}
         />,
         testTiming,
       );
@@ -210,16 +202,14 @@ describe('DelegateSection', () => {
       ).not.toBeInTheDocument();
     });
 
-    it('should show form when progress is null', () => {
+    it('should show form when there is no job', () => {
       renderWithProviders(
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -233,51 +223,19 @@ describe('DelegateSection', () => {
       ).toBeInTheDocument();
     });
 
-    it('should show form when progress is undefined', () => {
+    it('should keep the job visible after it is done', () => {
       renderWithProviders(
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={false}
-          progress={undefined}
+          job={job.complete({ made: { annotations: 3 } })}
         />,
         testTiming,
       );
 
-      // Form should be visible
-      expect(
-        screen.getByPlaceholderText('Enter custom instructions...'),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole('button', { name: /✨\s*Annotate/ }),
-      ).toBeInTheDocument();
-    });
-
-    it('should keep progress visible after detection completes (isDelegating=false but progress exists)', () => {
-      renderWithProviders(
-        <DelegateSection
-          session={session}
-          mark={mark}
-          jobId={null}
-          cancelled={false}
-          annotationType="highlight"
-          isDelegating={false}
-          progress={{
-            message: {
-              code: 'complete-created',
-              count: 3,
-              motivation: 'highlighting',
-            },
-            percentage: 100,
-          }}
-        />,
-        testTiming,
-      );
-
-      // Progress should still be visible, with the translated terminal copy
+      // The job should still be visible, with the translated terminal copy
       expect(screen.getByText('Created 3 highlights')).toBeInTheDocument();
       // Form should NOT be visible
       expect(
@@ -292,11 +250,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -309,11 +265,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="assessment"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -326,11 +280,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="comment"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -343,11 +295,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="comment"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -361,11 +311,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="assessment"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -379,11 +327,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -404,11 +350,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -433,11 +377,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="assessment"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -462,11 +404,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="comment"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -491,11 +431,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -524,11 +462,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -549,11 +485,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -576,11 +510,9 @@ describe('DelegateSection', () => {
         <DelegateSection
           session={session}
           mark={mark}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotationType="highlight"
-          isDelegating={false}
-          progress={null}
+          job={null}
         />,
         testTiming,
       );
@@ -598,49 +530,20 @@ describe('DelegateSection', () => {
     });
   });
 
-  describe('Edge Cases', () => {
-    it('should handle progress without a message', () => {
-      renderWithProviders(
-        <DelegateSection
-          session={session}
-          mark={mark}
-          jobId={null}
-          cancelled={false}
-          annotationType="highlight"
-          isDelegating={true}
-          progress={{
-            percentage: 0,
-          }}
-        />,
-        testTiming,
-      );
+  it('shows no line for what a job was asked to go by when it was asked for nothing', () => {
+    renderWithProviders(
+      <DelegateSection
+        session={session}
+        mark={mark}
+        job={job.running()}
+        failure={null}
+        annotationType="highlight"
+      />,
+      testTiming,
+    );
 
-      // Renders the progress section with the translated status line — the
-      // wire carries a code (or nothing), never a sentence to fall back on.
-      const progressDiv = document.querySelector('.xynolog-delegate-progress');
-      expect(progressDiv).toBeInTheDocument();
-    });
-
-    it('should handle progress with empty requestParams array', () => {
-      renderWithProviders(
-        <DelegateSection
-          session={session}
-          mark={mark}
-          jobId={null}
-          cancelled={false}
-          annotationType="highlight"
-          isDelegating={true}
-          progress={{
-            percentage: 0,
-            requestParams: [],
-          }}
-        />,
-        testTiming,
-      );
-
-      expect(
-        screen.queryByTestId('xynolog-delegate-params'),
-      ).not.toBeInTheDocument();
-    });
+    expect(
+      screen.queryByTestId('xynolog-delegate-params'),
+    ).not.toBeInTheDocument();
   });
 });

@@ -11,7 +11,7 @@
  *
  * As a worker's code does, it runs each job it is handed in a span of its
  * own, `job:{jobType}` carrying the job's id as `job.id`: opened where the
- * job is handed to it, and ended once it has settled the job. Everything it
+ * job is handed to it, and ended once its attempt is over. Everything it
  * does for the job it does in that span, but for an operation given
  * `continuing`, which it runs in another trace, as a worker's code serving
  * something else runs it.
@@ -19,15 +19,15 @@
 import { createInterface } from 'node:readline';
 import { BehaviorSubject } from 'rxjs';
 import {
-  DEFAULT_CLIENT_TIMING,
   errorCodeOf,
   AccessToken,
   baseUrl,
   faultOf,
   resourceId,
   ServiceEnvironmentVariable,
-  type JobFilter,
+  type ClaimOptions,
   type HttpStatus,
+  type JobReply,
   type components,
 } from '@xynolog/core';
 import type { TraceCarrier } from '@xynolog/core';
@@ -47,30 +47,24 @@ import {
   HttpTransport,
   JOB_CLAIM_CHANNELS,
   JOB_COMMIT_CHANNELS,
+  Worker,
   XynologClient,
   type ClaimsObservable,
   type HeldJob,
-  type HeldMarkJob,
-  type HeldYieldJob,
-  type JobCheckpoint,
-  type JobFailure,
 } from '@xynolog/sdk';
 import {
   Misuse,
   count,
   instrument,
+  listed,
   object,
+  optional,
+  reached,
   text,
   timingOf,
+  typed,
   type Arguments,
-  type ClaimTiming,
 } from './worker-arguments.ts';
-
-/** A class of a failure, as its own schema reads it. */
-const isFailureClass = (
-  value: unknown,
-): value is NonNullable<JobFailure['failureClass']> =>
-  faultOf('FailureClass', value) === undefined;
 
 const say = (line: components['schemas']['ConformanceDriverLine']): void => {
   process.stdout.write(`${JSON.stringify(line)}\n`);
@@ -94,15 +88,20 @@ function failure(error: unknown): components['schemas']['ConformanceFailure'] {
   };
 }
 
-let transport: HttpTransport | undefined;
 let client: XynologClient | undefined;
-/** The claims' timing the case stated at `open`. */
-let claimTiming: ClaimTiming = {};
+/** The waits a worker's claiming is told, as `open` stated them. */
+let claimOptions: ClaimOptions = {};
+/** The worker, from the first `claim` on: a later client is given it too. */
+let worker: Worker | undefined;
 let claims: ClaimsObservable | undefined;
-/** The job the worker last came to hold, as its claims handed it out. */
-let held: HeldJob | undefined;
-/** The span the held job is run in: its trace, for what is done in it, and what ends it. */
-let span: { trace: TraceCarrier | undefined; end: () => void } | undefined;
+/** The job the worker holds, until an operation ends it, and the span it is run in: its trace, for what is done in it, and what ends it. */
+let held:
+  | {
+      readonly job: HeldJob;
+      readonly trace: TraceCarrier | undefined;
+      readonly end: () => void;
+    }
+  | undefined;
 
 function opened(): XynologClient {
   if (!client) throw new Misuse('no transport is open');
@@ -114,8 +113,13 @@ function claiming(): ClaimsObservable {
   return claims;
 }
 
-function holding(): HeldJob {
-  if (!held) throw new Misuse('the worker has held no job');
+function made(): Worker {
+  if (!worker) throw new Misuse('no worker was made');
+  return worker;
+}
+
+function holding(): NonNullable<typeof held> {
+  if (!held) throw new Misuse('the worker holds no job');
   return held;
 }
 
@@ -131,53 +135,32 @@ function continuing(args: Arguments): TraceCarrier | undefined {
 }
 
 /**
- * Do `work` for the held job: in the job's span, or for an operation given
+ * Do `work` for a held job: in the job's span, or for an operation given
  * `continuing`, in a span of its own, `elsewhere`, whose parent is that
  * trace, and which carries no `job.id`.
  */
 function working<T>(
+  { job, trace }: NonNullable<typeof held>,
   elsewhere: TraceCarrier | undefined,
   work: (job: HeldJob) => Promise<T>,
 ): Promise<T> {
-  const job = holding();
   return elsewhere === undefined
-    ? withTraceparent(span?.trace, () => work(job))
+    ? withTraceparent(trace, () => work(job))
     : withTraceparent(elsewhere, () => withSpan('elsewhere', () => work(job)));
 }
 
-/** Settle the held job, and end its span once that is done, however it went. */
+/** End the held job, and its span once that is done, however it went: what the queue answered. */
 async function settling(
   elsewhere: TraceCarrier | undefined,
-  settle: (job: HeldJob) => Promise<void>,
-): Promise<void> {
-  const ending = span;
+  settle: (job: HeldJob) => Promise<JobReply>,
+): Promise<JobReply> {
+  const ending = holding();
+  held = undefined;
   try {
-    await working(elsewhere, settle);
+    return await working(ending, elsewhere, settle);
   } finally {
-    ending?.end();
+    ending.end();
   }
-}
-
-/** The checkpoint an operation states, when it states one. */
-function checkpoint(args: Arguments): Partial<JobCheckpoint> {
-  const units = args['completedUnits'];
-  if (
-    units !== undefined &&
-    (!Array.isArray(units) ||
-      !units.every((u): u is string => typeof u === 'string'))
-  )
-    throw new Misuse('completedUnits must be a list of strings');
-  return {
-    ...(units === undefined ? {} : { completedUnits: units }),
-    // A case states a cursor as the wire carries one; the gateway holds it to the schema.
-    ...(args['unitCursors'] === undefined
-      ? {}
-      : {
-          unitCursors: object(args, 'unitCursors') as NonNullable<
-            JobCheckpoint['unitCursors']
-          >,
-        }),
-  };
 }
 
 const operations: Record<
@@ -185,18 +168,22 @@ const operations: Record<
   (args: Arguments) => Promise<unknown> | unknown
 > = {
   open(args) {
-    if (transport) throw new Misuse('a transport is already open');
+    // A client that was open is closed first, as the client of a worker whose
+    // token is gone: its claims go with it, and the worker, with the job it
+    // holds, does not.
+    claims = undefined;
+    client?.dispose();
     const timing = timingOf(
       args['timing'] === undefined ? {} : object(args, 'timing'),
     );
-    claimTiming = timing.claims;
+    claimOptions = timing.claims;
     const commits = args['commits'] ?? false;
     if (typeof commits !== 'boolean')
       throw new Misuse('commits must be a boolean');
     const token$ = new BehaviorSubject<AccessToken | null>(
       AccessToken(text(args, 'token')),
     );
-    transport = new HttpTransport({
+    const transport = new HttpTransport({
       baseUrl: baseUrl(text(args, 'baseUrl')),
       token$,
       // What a worker's stream names for its claims, and for its commits when
@@ -210,13 +197,13 @@ const operations: Record<
       transport,
       new HttpContentTransport(transport),
       transport,
-      { timing: DEFAULT_CLIENT_TIMING },
+      { timing: timing.client },
     );
     transport.state$.subscribe((state) => say({ state }));
     transport.errors$.subscribe((error) => say({ error: failure(error) }));
   },
 
-  // A worker that stops: a job it still holds is failed first.
+  // A worker that stops: what it still holds is let go of first.
   async close() {
     await claims?.stop();
     opened().dispose();
@@ -228,16 +215,15 @@ const operations: Record<
 
   claim(args) {
     if (claims) throw new Misuse('the worker is already claiming');
-    const accepts = args['accepts'];
-    if (!Array.isArray(accepts))
-      throw new Misuse('accepts must be a list of filters');
-    const worker = opened().job.claim({
-      // A case states its filters as the wire carries them; the gateway holds the claim to the schema.
-      accepts: accepts as JobFilter[],
-      ...claimTiming,
-    });
-    claims = worker;
-    worker.refused$.subscribe((refusal) =>
+    if (args['accepts'] !== undefined)
+      worker = new Worker(
+        listed('JobFilter', args, 'accepts'),
+        optional('Engine', args, 'engine'),
+        optional('InferenceLimits', args, 'limits'),
+      );
+    const claiming = opened().job.claim(made(), claimOptions);
+    claims = claiming;
+    claiming.refused$.subscribe((refusal) =>
       say({
         refused: {
           ...(refusal.code === null ? {} : { code: refusal.code }),
@@ -245,16 +231,15 @@ const operations: Record<
         },
       }),
     );
-    worker.stalled$.subscribe((stall) => say({ stalled: stall.jobId }));
-    worker.subscribe({
+    claiming.stalled$.subscribe((stall) => say({ stalled: stall.jobId }));
+    claiming.subscribe({
       next: (job) => {
-        held = job;
-        // Opened here, where the claims hand the job over, and held open until the job is settled.
+        // Opened here, where the claims hand the job over, and held open until its attempt is over.
         void withSpan(
           `job:${job.jobType}`,
           () =>
             new Promise<void>((end) => {
-              span = { trace: getActiveTraceparent(), end };
+              held = { job, trace: getActiveTraceparent(), end };
             }),
           { kind: SpanKind.CONSUMER, attrs: { 'job.id': job.jobId } },
         );
@@ -269,21 +254,14 @@ const operations: Record<
     });
   },
 
-  async start(args) {
-    const using = instrument(args);
-    await working(continuing(args), (job) => job.start(using));
+  limits(args) {
+    made().setLimits(typed('InferenceLimits', args['limits'], 'limits'));
   },
 
   async progress(args) {
     const percentage = count(args, 'percentage');
-    // A case states a progress message as the wire carries one.
-    const message =
-      args['message'] === undefined
-        ? undefined
-        : (object(args, 'message') as Parameters<
-            HeldJob['progress']
-          >[0]['message']);
-    await working(continuing(args), (job) =>
+    const message = optional('JobProgressMessage', args, 'message');
+    await working(holding(), continuing(args), (job) =>
       job.progress({
         percentage,
         ...(message === undefined ? {} : { message }),
@@ -292,10 +270,10 @@ const operations: Record<
   },
 
   async checkpoint(args) {
-    const { completedUnits, unitCursors } = checkpoint(args);
+    const { completedUnits, unitCursors } = reached(args);
     if (completedUnits === undefined)
       throw new Misuse('a checkpoint states the units finished');
-    await working(continuing(args), (job) =>
+    await working(holding(), continuing(args), (job) =>
       job.checkpoint({
         completedUnits,
         ...(unitCursors === undefined ? {} : { unitCursors }),
@@ -305,56 +283,40 @@ const operations: Record<
 
   // The held job commits for itself: it cites its own id.
   async commit(args) {
-    const annotations = args['annotations'];
-    if (!Array.isArray(annotations))
-      throw new Misuse('annotations must be a list of annotations');
-    // A case states an annotation as the wire carries one; the gateway holds the commit to the schema.
     const resource = resourceId(text(args, 'resourceId'));
+    const annotations = listed('Annotation', args, 'annotations');
     const using = instrument(args);
-    await working(continuing(args), (job) =>
-      job.commit(
-        resource,
-        annotations as Parameters<HeldJob['commit']>[1],
-        using,
-      ),
+    await working(holding(), continuing(args), (job) =>
+      job.commit(resource, annotations, using),
     );
   },
 
-  // A completion is its verb's, so the verb is narrowed before the result is
-  // given. A case states a result as the wire carries one, and the gateway
-  // refuses one that is the other verb's.
-  async complete(args) {
-    const result = object(args, 'result');
+  // A completion is its verb's, so the verb is narrowed before the result is given.
+  complete(args) {
+    const { result } = args;
     const using = instrument(args);
-    await settling(continuing(args), (job) =>
+    return settling(continuing(args), (job) =>
       job.jobType === 'mark'
-        ? job.complete(result as Parameters<HeldMarkJob['complete']>[0], using)
-        : job.complete(
-            result as Parameters<HeldYieldJob['complete']>[0],
-            using,
-          ),
+        ? job.complete(typed('MarkJobResult', result, 'result'), using)
+        : job.complete(typed('YieldJobResult', result, 'result'), using),
     );
   },
 
-  async fail(args) {
-    // A class is one the spec names, as its own schema reads it.
-    const failureClass = args['failureClass'];
-    if (failureClass !== undefined && !isFailureClass(failureClass))
-      throw new Misuse(
-        `failureClass is no class of a failure: ${JSON.stringify(failureClass)}`,
-      );
-    const said: JobFailure = {
-      ...checkpoint(args),
+  fail(args) {
+    const failureClass = optional('FailureClass', args, 'failureClass');
+    const error = text(args, 'error');
+    const said = {
+      ...reached(args),
       ...(failureClass === undefined ? {} : { failureClass }),
     };
-    const error = text(args, 'error');
     const using = instrument(args);
-    await settling(continuing(args), (job) => job.fail(error, said, using));
+    return settling(continuing(args), (job) => job.fail(error, said, using));
   },
 
-  async cancel(args) {
-    const reached = checkpoint(args);
-    await settling(continuing(args), (job) => job.cancel(reached));
+  release(args) {
+    const got = reached(args);
+    const using = instrument(args);
+    return settling(continuing(args), (job) => job.release(got, using));
   },
 
   vitals() {

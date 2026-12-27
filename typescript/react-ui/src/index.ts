@@ -48,6 +48,7 @@ export * from './hooks/useResourceContent';
 export * from './hooks/useResourceLoader';
 export * from './hooks/useMediaUrl';
 export * from './hooks/useEngines';
+export * from './hooks/useJobWorkers';
 export * from './hooks/useSessionEventSubscriptions';
 export * from './hooks/useToolbarPrefs';
 export * from './hooks/usePendingCreation';

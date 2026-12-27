@@ -4,7 +4,7 @@
  * `Bus.request` refuses an unsubscribed REPLY channel (`bus.unsubscribed`,
  * core `bus-request.ts`) rather than let the reply time out. A plain
  * `stream()` has the same guard: without it a worker's
- * `stream('job:queued')` returns a healthy-looking observable that can
+ * `stream('job:announce')` returns a healthy-looking observable that can
  * never fire, the worker sits idle, and the only tell is
  * `lastQueuedEventAt: null` on /health. Nothing throws; nothing logs.
  *
@@ -45,7 +45,7 @@ describe('stream() refuses a channel outside the subscription set', () => {
     // The frame is on the broker; this connection will never carry it.
     let thrown: unknown;
     try {
-      actor.stream('job:queued');
+      actor.stream('job:announce');
     } catch (err) {
       thrown = err;
     }
@@ -58,8 +58,8 @@ describe('stream() refuses a channel outside the subscription set', () => {
     expect(error.code).toBe('bus.unsubscribed');
     // Naming the channel is the whole point: a silent stream does not say
     // which channel is missing.
-    expect(error.message).toContain('job:queued');
-    expect(error.details).toMatchObject({ channel: 'job:queued' });
+    expect(error.message).toContain('job:announce');
+    expect(error.details).toMatchObject({ channel: 'job:announce' });
 
     actor.dispose();
   });
@@ -98,14 +98,14 @@ describe('stream() refuses a channel outside the subscription set', () => {
     });
     actor.start();
 
-    expect(() => actor.stream('job:queued')).toThrow();
-    actor.addChannels(['job:queued']);
+    expect(() => actor.stream('job:announce')).toThrow();
+    actor.addChannels(['job:announce']);
     // The refusal reads the CURRENT set. Asserting this pins the check
     // against the live set rather than a constructor-time copy — each
     // client declares its whole channel set at construction, and a
     // frozen-at-build check would pass that arrangement while breaking
     // anything that widens afterwards.
-    expect(() => actor.stream('job:queued')).not.toThrow();
+    expect(() => actor.stream('job:announce')).not.toThrow();
 
     actor.dispose();
   });

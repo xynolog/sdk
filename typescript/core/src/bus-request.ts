@@ -22,7 +22,7 @@ export type BusResult<Op extends BusOperationKey> =
  * generated from protocol/specs/src/errors/codes.json, where each member is documented.
  *
  * Two kinds of member, and the split is the point. `bus.not-found`,
- * `bus.peer-unavailable`, `bus.unauthorized` and `bus.none-pending` are facts
+ * `bus.peer-unavailable`, `bus.not-registered` and `bus.none-pending` are facts
  * the PEER stated, promoted from `CommandError.code` by the table's `wire`
  * entries. The rest are facts only this side knows — a timeout, a closed
  * connection, a local misconfiguration — which is why the two vocabularies stay
@@ -31,9 +31,7 @@ export type BusResult<Op extends BusOperationKey> =
  * There is no `bus.bad-payload` or `bus.forbidden`: nothing produces either,
  * and the HTTP-shaped facts they would name live in `TransportErrorCode` with
  * a real producer (`transportErrorCodeForStatus`). A member nothing can emit
- * promises a distinction the system cannot make. `bus.unauthorized` is a
- * member because it has a producer: the dispatcher refusing a `job:claim`
- * from a caller without the worker role.
+ * promises a distinction the system cannot make.
  *
  * The mapping has one site, the table. Left unmapped, a consumer would reach
  * into `details.payload.code` and there would be two ways to ask the same

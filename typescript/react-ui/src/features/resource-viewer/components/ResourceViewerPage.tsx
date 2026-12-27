@@ -35,10 +35,10 @@ import type {
   ToolbarPanelsProps,
 } from '@xynolog/react-ui';
 import { useObservable } from '@xynolog/react-ui';
-import { JobCancelledError } from '@xynolog/sdk';
 import { useResourceContent } from '../../../hooks/useResourceContent';
 import { useMediaUrl } from '../../../hooks/useMediaUrl';
 import { useEngines } from '../../../hooks/useEngines';
+import { useJobWorkers } from '../../../hooks/useJobWorkers';
 import { useToast } from '../../../components/Toast';
 import { useOutcomeToasts } from '../../../hooks/useOutcomeToasts';
 import { useGenerationArrival } from '../../../hooks/useGenerationArrival';
@@ -52,6 +52,7 @@ import {
 import { useObservableExternalNavigation } from '../../../hooks/useObservableBrowse';
 import { useToolbarPrefs } from '../../../hooks/useToolbarPrefs';
 import { getSelectorType } from '../../../lib/media-shapes';
+import { generationEngineOf } from '../../../lib/job-workers';
 import { renderModeOf } from '../../../lib/render-mode';
 import { useResourceAnnotations } from '../../../contexts/ResourceAnnotationsContext';
 import { useXynolog } from '../../../session/XynologProvider';
@@ -165,8 +166,7 @@ export interface ResourceViewerPageProps {
  * @subscribes browse:entity-type-clicked - Navigate filtered by entity type
  *
  * Outcome-notification channels (mark:create-error, mark:delete-error,
- * bind:body-error, job:complete, job:fail, mark:delegate-timeout) are
- * subscribed by useOutcomeToasts.
+ * bind:body-error, job:announce) are subscribed by useOutcomeToasts.
  */
 export function ResourceViewerPage({
   resource,
@@ -192,21 +192,16 @@ export function ResourceViewerPage({
   const xynolog = session?.client;
   const navigateExternal = useObservableExternalNavigation();
 
-  // The KB's engines, for the Collaboration panel's engine rows and the
-  // generation ceiling. Subscribed unconditionally at the top level (hooks
-  // ordering) even though only some views read it; the underlying cache is a
-  // KB-wide singleton, so this costs one shared subscription, not one per panel open.
+  // The KB's engines, for the Collaboration panel's engine rows. Subscribed
+  // unconditionally at the top level (hooks ordering) even though only some
+  // views read it; the underlying cache is a KB-wide singleton, so this costs
+  // one shared subscription, not one per panel open.
   const { engines } = useEngines(xynolog ?? null);
 
-  // At most one engine is used for the jobs that yield a resource — the
-  // Inference document names one engine under `engines.jobs.yield` — so `find`
-  // is exact, not a first-wins guess.
-  const generationEngine = engines.find((entry) =>
-    entry.jobs?.some(
-      (filter) =>
-        filter.jobType === 'yield' && filter.params.yields === 'resource',
-    ),
-  );
+  // Who takes jobs here: what each engine is used for, and how long a resource
+  // may be asked for.
+  const workers = useJobWorkers(xynolog ?? null);
+  const generationEngine = generationEngineOf(workers);
 
   // ResourceViewer is bring-your-own-session: feed it the active session plus
   // host-owned navigation (reference follow) and panel control (app-scoped bus).
@@ -328,10 +323,7 @@ export function ResourceViewerPage({
     useObservable(stateUnit?.mark.pendingAnnotation$) ?? null;
   const delegatingMotivation =
     useObservable(stateUnit?.mark.delegatingMotivation$) ?? null;
-  const progress = useObservable(stateUnit?.mark.progress$) ?? null;
-  const progressMotivation =
-    useObservable(stateUnit?.mark.progressMotivation$) ?? null;
-  const delegatedJobId = useObservable(stateUnit?.mark.jobId$) ?? null;
+  const delegatedJob = useObservable(stateUnit?.mark.job$) ?? null;
   const delegationFailure = useObservable(stateUnit?.mark.failure$) ?? null;
   const activePanel = useObservable(stateUnit?.browse.activePanel$) ?? null;
   const scrollToAnnotationId =
@@ -339,22 +331,21 @@ export function ResourceViewerPage({
   const panelInitialTab =
     useObservable(stateUnit?.browse.panelInitialTab$) ?? null;
   const onScrollCompleted = stateUnit?.browse.onScrollCompleted;
-  const generationProgress = useObservable(stateUnit?.yield.progress$) ?? null;
   const isGenerating = useObservable(stateUnit?.yield.isGenerating$) ?? false;
-  const generationJobId = useObservable(stateUnit?.yield.jobId$) ?? null;
-  const generationOutcome = useObservable(stateUnit?.yield.outcome$) ?? null;
+  const generationJob = useObservable(stateUnit?.yield.job$) ?? null;
   const generationFailure = useObservable(stateUnit?.yield.failure$) ?? null;
-  // The reference whose generation is running. Only while it runs: a
-  // cancelled run's progress is kept, and its reference is still unresolved.
+  // The reference a generation is under way for. Only until it is over: the
+  // job is held after its end, and one that ended without a resource leaves
+  // its reference unresolved.
   const generatingReferenceId = isGenerating
-    ? (generationProgress?.annotationId ?? null)
+    ? (generationJob?.params.annotationId ?? null)
     : null;
 
   // A completion witnessed on this page reveals the derivation edge the worker
   // minted — the annotations panel opens on References, scrolls to the
   // provenance reference, and its sparkle is re-armed (the mark:added glow
-  // burned its window unseen). Never navigates; a held outcome on remount
-  // stays quiet (inside the hook).
+  // burned its window unseen). Never navigates; a job already complete on
+  // remount stays quiet (inside the hook).
   const handleGenerationArrival = useCallback(
     (annId: AnnotationId) => {
       browser.emit('panel:open', {
@@ -366,7 +357,7 @@ export function ResourceViewerPage({
     },
     [browser, triggerSparkleAnimation],
   );
-  useGenerationArrival(generationOutcome, annotations, handleGenerationArrival);
+  useGenerationArrival(generationJob, annotations, handleGenerationArrival);
 
   const gatherContext = useObservable(stateUnit?.gather.context$) ?? null;
   const gatherLoading = useObservable(stateUnit?.gather.loading$) ?? false;
@@ -404,8 +395,8 @@ export function ResourceViewerPage({
     [stateUnit, clearSparkle, resource],
   );
 
-  // Resource-generate flow, from the Generate button: drive the SAME yield
-  // progress$ the annotation path uses so the full `DelegateProgress` widget
+  // Resource-generate flow, from the Generate button: the SAME yield unit the
+  // annotation path uses, whose job the full `DelegateProgress` widget
   // shows — NOT a toast. Both paths are one `generate(params)`: the focus of
   // the params' context (resource here, annotation above) decides the shape.
   const handleResourceGenerateSubmit = useCallback(
@@ -618,11 +609,11 @@ export function ResourceViewerPage({
     [routes, browser],
   );
 
-  // Outcome notifications (annotation CRUD failures, job success/decline/fail,
-  // a delegated job gone quiet) live in useOutcomeToasts — they need only the resource id,
-  // its events and the toast surface. The registration below keeps the handlers that need
-  // page-local dependencies (SDK actions, sparkles, settings, navigation).
-  useOutcomeToasts(rUri, events);
+  // Outcome notifications (annotation CRUD failures, job success/decline/fail)
+  // live in useOutcomeToasts — they need only the resource id and the toast
+  // surface. The registration below keeps the handlers that need page-local
+  // dependencies (SDK actions, sparkles, settings, navigation).
+  useOutcomeToasts(rUri);
 
   // Single useEventSubscriptions call per file (enforced by
   // typescript/scripts/compliance/audit-hooks-ordering.mts); hooks like useOutcomeToasts
@@ -807,11 +798,8 @@ export function ResourceViewerPage({
                 annotators={ANNOTATORS}
                 annotateMode={annotateMode}
                 delegatingMotivation={delegatingMotivation}
-                progress={progress}
-                progressMotivation={progressMotivation}
-                jobId={delegatedJobId}
-                // A cancelled job's commits stand: its display stays, to say so.
-                cancelled={delegationFailure instanceof JobCancelledError}
+                job={delegatedJob}
+                failure={delegationFailure}
                 pendingAnnotation={pendingAnnotation}
                 allEntityTypes={allEntityTypes}
                 annotationsError={annotationsError}
@@ -839,6 +827,7 @@ export function ResourceViewerPage({
             {/* History Panel */}
             {activePanel === 'history' && (
               <AnnotationHistory
+                session={session ?? null}
                 events={events}
                 eventsLoading={eventsLoading}
                 eventsError={eventsError}
@@ -869,21 +858,14 @@ export function ResourceViewerPage({
                 wasDerivedFrom={resource.wasDerivedFrom}
                 instrument={resource.instrument}
                 onGenerate={() => setGenerateOpen(true)}
-                // The panel is generation's progress surface; no annotationId
-                // ⇒ a resource-gen job — the annotation path's frame renders
-                // in the reference wizard.
-                isGenerating={isGenerating}
-                generationProgress={
-                  generationProgress && !generationProgress.annotationId
-                    ? generationProgress
-                    : null
+                // The panel is where a resource is generated from this one, and
+                // shows that job. One that is about an annotation shows on its
+                // reference.
+                generationJob={
+                  generationJob?.params.annotationId ? null : generationJob
                 }
-                generationJobId={generationJobId}
-                generationOutcome={generationOutcome}
-                generationCancelled={
-                  generationFailure instanceof JobCancelledError
-                }
-                onDismissProgress={() => stateUnit?.yield.dismissProgress()}
+                generationFailure={generationFailure}
+                onDismissJob={() => stateUnit?.yield.dismissJob()}
               />
             )}
 
@@ -894,6 +876,7 @@ export function ResourceViewerPage({
                 eventCount={0}
                 knowledgeBaseName={knowledgeBaseName}
                 engines={engines}
+                workers={workers}
               />
             )}
 
