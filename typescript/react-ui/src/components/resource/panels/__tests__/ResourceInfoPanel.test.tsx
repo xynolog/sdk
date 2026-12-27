@@ -19,6 +19,7 @@ import type {
 import { ResourceInfoPanel } from '../ResourceInfoPanel';
 import { createTestXynologWrapper } from '../../../../test-utils';
 import { testTiming } from '../../../../__tests__/test-timing';
+import { describedWith } from '../../../../__tests__/described';
 
 // Mock TranslationContext
 vi.mock('../../../../contexts/TranslationContext', () => ({
@@ -717,9 +718,9 @@ describe('ResourceInfoPanel Component', () => {
         new BehaviorSubject<CacheState<ResourceDescriptor>>({
           status: 'ready',
           value: {
-            '@id': 'res-abc123',
+            ...describedWith(makeResourceId('res-abc123'), 'source'),
             name: 'Source Doc',
-          } as ResourceDescriptor,
+          },
         }) as unknown as CacheObservable<ResourceDescriptor>,
       );
       const openSpy = vi.spyOn(client.browse, 'openResource');

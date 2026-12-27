@@ -43,6 +43,7 @@ internal static class JobCompletion
                 {
                     null => null,
                     JobResult.YieldJobDone(var done) => new YieldJobResult.YieldJobDone(done),
+                    JobResult.AnchoredTextJobDone(var done) => new YieldJobResult.AnchoredTextJobDone(done),
                     JobResult.JobDeclined(var declined) => new YieldJobResult.JobDeclined(declined),
                     _ => throw WrongVerb(),
                 },

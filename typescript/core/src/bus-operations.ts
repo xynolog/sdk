@@ -115,6 +115,7 @@ export const BUS_OPERATIONS = {
 
   // ── JOB ─────────────────────────────────────────────────────────
   'job:create': { result: 'job:created', failure: 'job:create-failed' },
+  'job:ask': { result: 'job:ask-ok', failure: 'job:ask-failed' },
   'job:status-requested': {
     result: 'job:status-result',
     failure: 'job:status-failed',
@@ -195,13 +196,6 @@ export const BUS_OPERATIONS = {
     failure: 'weave:rebuild-failed',
   },
 
-  // ── SMELT ───────────────────────────────────────────────────────
-  // Anchored-text rebuild, served by the Smelter
-  'smelt:rebuild-anchors': {
-    result: 'smelt:rebuild-anchors-ok',
-    failure: 'smelt:rebuild-anchors-failed',
-  },
-
   // ── YIELD ───────────────────────────────────────────────────────
   // clients refresh on the persisted `yield:created`, never on the -ok reply
   'yield:create': { result: 'yield:create-ok', failure: 'yield:create-failed' },
@@ -267,6 +261,7 @@ export const REPLY_NAMES = {
   'gather:referenced-by-requested': [],
   'gather:limits-requested': [],
   'job:create': [],
+  'job:ask': [],
   'job:status-requested': [],
   'job:list-requested': [],
   'job:limits-requested': [],
@@ -287,7 +282,6 @@ export const REPLY_NAMES = {
   'match:resources-requested': [],
   'match:limits-requested': [],
   'weave:rebuild': [],
-  'smelt:rebuild-anchors': [],
   'yield:create': [],
   'yield:clone-persist': [],
   'yield:update': [],
@@ -336,6 +330,7 @@ export const FAILURE_NAMES = {
   'gather:referenced-by-requested': [],
   'gather:limits-requested': [],
   'job:create': [],
+  'job:ask': [],
   'job:status-requested': [],
   'job:list-requested': [],
   'job:limits-requested': [],
@@ -356,7 +351,6 @@ export const FAILURE_NAMES = {
   'match:resources-requested': [],
   'match:limits-requested': [],
   'weave:rebuild': [],
-  'smelt:rebuild-anchors': [],
   'yield:create': [],
   'yield:clone-persist': [],
   'yield:update': [],

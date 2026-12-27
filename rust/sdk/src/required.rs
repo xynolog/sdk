@@ -29,6 +29,10 @@ pub(crate) enum Kind {
 /// A value a shape lists: the value is one of them.
 pub(crate) enum Listed {
     Text(&'static str),
+    #[expect(
+        dead_code,
+        reason = "no schema lists a number now, and the generator writes one where a schema does"
+    )]
     Number(f64),
     Boolean(bool),
 }

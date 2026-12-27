@@ -15,7 +15,6 @@ import {
 import { Browse } from '../browse';
 import { isReady } from '../../cache';
 import type {
-  AnchoredTextAnswer,
   ConnectionState,
   ITransport,
   IContentTransport,
@@ -178,6 +177,7 @@ function makeContent(): IContentTransport {
   return {
     putBinary: vi.fn(),
     putRepresentation: vi.fn(),
+    putAnchoredText: vi.fn(),
     putMessage: vi.fn(),
     putGivenText: vi.fn(),
     getBinary: vi.fn().mockResolvedValue({
@@ -192,7 +192,6 @@ function makeContent(): IContentTransport {
     getAnnotations: vi
       .fn()
       .mockResolvedValue({ annotations: [mockAnnotation('ann-1')], total: 1 }),
-    getAnchoredText: vi.fn(),
     getConversation: vi.fn(),
     getConversationRun: vi.fn(),
     dispose: vi.fn(),
@@ -412,38 +411,6 @@ describe('Browse', () => {
   });
 
   // ── Entity types ──────────────────────────────────────────────────────
-
-  // ── Anchored text through the content transport ───────────────────────
-  // An anchored text is as large as its document, and bytes do not ride the
-  // bus: the read is the content transport's, and the answer is what it gave.
-
-  it('resourceAnchoredText asks the content transport, and puts nothing on the bus', async () => {
-    const ANSWER: AnchoredTextAnswer = {
-      kind: 'extracted',
-      text: 'hello',
-      method: 'pdf-text-layer',
-      items: [],
-    };
-    const mock = createMockTransport(defaultResponses());
-    const getAnchoredText = vi
-      .fn<IContentTransport['getAnchoredText']>()
-      .mockResolvedValue(ANSWER);
-    const b = new Browse(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      new EventBus(),
-      {
-        ...makeContent(),
-        getAnchoredText,
-      },
-      { timing: DEFAULT_CLIENT_TIMING },
-    );
-
-    await expect(b.resourceAnchoredText(RID)).resolves.toBe(ANSWER);
-
-    expect(getAnchoredText).toHaveBeenCalledWith(RID);
-    expect(mock.emitSpy).not.toHaveBeenCalled();
-  });
 
   for (const checksum of [undefined, 'c0ffee']) {
     it(`resourceRepresentation and its stream ask the content transport for ${checksum === undefined ? 'the display' : 'the representation of a checksum'}`, async () => {

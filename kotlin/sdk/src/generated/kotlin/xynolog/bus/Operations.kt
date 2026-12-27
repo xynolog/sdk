@@ -56,6 +56,7 @@ import xynolog.types.GatherSummaryRequest
 import xynolog.types.GetResourceByTokenResponse
 import xynolog.types.InferenceLimitsRequest
 import xynolog.types.InferenceLimitsResult
+import xynolog.types.JobAskCommand
 import xynolog.types.JobCancelRequest
 import xynolog.types.JobCancelResult
 import xynolog.types.JobClaimCommand
@@ -81,7 +82,6 @@ import xynolog.types.MatchResourcesResult
 import xynolog.types.MatchSearchFailed
 import xynolog.types.MatchSearchRequest
 import xynolog.types.MatchSearchResult
-import xynolog.types.SmeltRebuildAnchorsCommand
 import xynolog.types.WeaveRebuildCommand
 import xynolog.types.YieldAddTurnCommand
 import xynolog.types.YieldCloneCreateCommand
@@ -183,6 +183,10 @@ public object Operations {
         Operation(Channels.JOB_CREATE, Channels.JOB_CREATED, Channels.JOB_CREATE_FAILED, emptyList(), emptyList())
 
     @JvmField
+    public val JOB_ASK: Operation<JobAskCommand, JobCreatedResult, CommandError> =
+        Operation(Channels.JOB_ASK, Channels.JOB_ASK_OK, Channels.JOB_ASK_FAILED, emptyList(), emptyList())
+
+    @JvmField
     public val JOB_STATUS_REQUESTED: Operation<JobStatusRequest, JobStatusResult, CommandError> =
         Operation(Channels.JOB_STATUS_REQUESTED, Channels.JOB_STATUS_RESULT, Channels.JOB_STATUS_FAILED, emptyList(), emptyList())
 
@@ -263,10 +267,6 @@ public object Operations {
         Operation(Channels.WEAVE_REBUILD, Channels.WEAVE_REBUILD_OK, Channels.WEAVE_REBUILD_FAILED, emptyList(), emptyList())
 
     @JvmField
-    public val SMELT_REBUILD_ANCHORS: Operation<SmeltRebuildAnchorsCommand, EmptyObject, CommandError> =
-        Operation(Channels.SMELT_REBUILD_ANCHORS, Channels.SMELT_REBUILD_ANCHORS_OK, Channels.SMELT_REBUILD_ANCHORS_FAILED, emptyList(), emptyList())
-
-    @JvmField
     public val YIELD_CREATE: Operation<YieldCreateCommand, YieldCreateOk, CommandError> =
         Operation(Channels.YIELD_CREATE, Channels.YIELD_CREATE_OK, Channels.YIELD_CREATE_FAILED, emptyList(), emptyList())
 
@@ -319,6 +319,7 @@ public val OPERATIONS: Map<String, Operation<*, *, *>> = mapOf(
     "gather:referenced-by-requested" to Operations.GATHER_REFERENCED_BY_REQUESTED,
     "gather:limits-requested" to Operations.GATHER_LIMITS_REQUESTED,
     "job:create" to Operations.JOB_CREATE,
+    "job:ask" to Operations.JOB_ASK,
     "job:status-requested" to Operations.JOB_STATUS_REQUESTED,
     "job:list-requested" to Operations.JOB_LIST_REQUESTED,
     "job:limits-requested" to Operations.JOB_LIMITS_REQUESTED,
@@ -339,7 +340,6 @@ public val OPERATIONS: Map<String, Operation<*, *, *>> = mapOf(
     "match:resources-requested" to Operations.MATCH_RESOURCES_REQUESTED,
     "match:limits-requested" to Operations.MATCH_LIMITS_REQUESTED,
     "weave:rebuild" to Operations.WEAVE_REBUILD,
-    "smelt:rebuild-anchors" to Operations.SMELT_REBUILD_ANCHORS,
     "yield:create" to Operations.YIELD_CREATE,
     "yield:clone-persist" to Operations.YIELD_CLONE_PERSIST,
     "yield:update" to Operations.YIELD_UPDATE,

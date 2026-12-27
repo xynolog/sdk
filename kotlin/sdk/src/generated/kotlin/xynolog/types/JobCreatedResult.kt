@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** Result of a job:create command */
+/** Result of a job:create, or of a job:ask: the queue has a job of this id. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys

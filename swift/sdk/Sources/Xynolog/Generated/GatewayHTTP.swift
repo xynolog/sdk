@@ -45,9 +45,6 @@ public struct GatewayRoute: Sendable {
   /// `getResourceAnnotations`.
   public static let getResourceAnnotations = GatewayRoute(
     method: "GET", path: "/resources/{id}/annotations", keyed: false)
-  /// `getResourceAnchoredText`.
-  public static let getResourceAnchoredText = GatewayRoute(
-    method: "GET", path: "/resources/{id}/anchored-text", keyed: false)
   /// `getResourceRepresentationWithMediaToken`.
   public static let getResourceRepresentationWithMediaToken = GatewayRoute(
     method: "GET", path: "/api/resources/{id}", keyed: false)
@@ -99,12 +96,6 @@ public struct ArchivistRoute: Sendable {
   /// `getResourceAnnotations`.
   public static let getResourceAnnotations = ArchivistRoute(
     method: "GET", path: "/resources/{id}/annotations")
-  /// `getResourceAnchoredText`.
-  public static let getResourceAnchoredText = ArchivistRoute(
-    method: "GET", path: "/resources/{id}/anchored-text")
-  /// `putResourceAnchoredText`.
-  public static let putResourceAnchoredText = ArchivistRoute(
-    method: "PUT", path: "/resources/{id}/anchored-text")
   /// `getConversation`.
   public static let getConversation = ArchivistRoute(
     method: "GET", path: "/conversations/{conversationId}")
@@ -116,15 +107,6 @@ public struct ArchivistRoute: Sendable {
     method: "GET", path: "/conversations/{conversationId}/runs/{runId}")
   /// `storeGivenText`.
   public static let storeGivenText = ArchivistRoute(method: "POST", path: "/given-texts")
-  /// `listAnchoredTextEntries`.
-  public static let listAnchoredTextEntries = ArchivistRoute(
-    method: "GET", path: "/anchored-text/entries")
-  /// `getStoredResourceAnchoredText`.
-  public static let getStoredResourceAnchoredText = ArchivistRoute(
-    method: "GET", path: "/resources/{id}/anchored-text/stored")
-  /// `putAnchoredTextStamp`.
-  public static let putAnchoredTextStamp = ArchivistRoute(
-    method: "PUT", path: "/anchored-text/stamp")
   /// `connectSeconds`: How long the Archivist is given to take a connection.
   public static let connectSeconds = 5
   /// `readSeconds`: How long the Archivist is given for each part of an answer: for the answer to
@@ -154,7 +136,6 @@ public enum GatewayMedia {
   public static let uploadRepresentationAnswers = "application/json"
   public static let getResourceJsonLdAnswers = "application/ld+json"
   public static let getResourceAnnotationsAnswers = "application/json"
-  public static let getResourceAnchoredTextAnswers = "application/json"
   public static let getResourceRepresentationWithMediaTokenAnswers = "*/*"
   public static let getConversationAnswers = "application/json"
   public static let uploadMessageSends = "multipart/form-data"
@@ -216,6 +197,18 @@ public enum RepresentationUploadField: String, Sendable, CaseIterable {
   case format
   case rel
   case storageUri
+  case language
+  case instrument
+  case file
+}
+
+/// A member of a `AnchoredTextUpload`, by the name it is sent under.
+public enum AnchoredTextUploadField: String, Sendable, CaseIterable {
+  case format
+  case rel
+  case contentChecksum
+  case replaces
+  case jobId
   case language
   case instrument
   case file

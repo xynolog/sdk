@@ -320,7 +320,6 @@ extension AnchoredTextAbsent: Held {
 public enum AnchoredTextAbsentKind: String, Codable, Sendable, CaseIterable {
   case notYet = "not-yet"
   case noMap = "no-map"
-  case unknown = "unknown"
 }
 
 public indirect enum AnchoredTextAnswer: Codable, Sendable, Hashable {
@@ -336,8 +335,8 @@ public indirect enum AnchoredTextAnswer: Codable, Sendable, Hashable {
           .init(
             property: "method",
             values: [
-              .text("text-passthrough"), .text("pdf-text-layer"), .text("table"), .text("form"),
-              .text("ocr"),
+              .text("pdf-text-layer"), .text("table"), .text("form"), .text("ocr"),
+              .text("transcribed"),
             ]),
           .init(
             property: "pdfClass",
@@ -361,9 +360,7 @@ public indirect enum AnchoredTextAnswer: Codable, Sendable, Hashable {
     [
       UnionSignature(
         kind: .object, required: ["kind"], allowed: nil,
-        fixed: [
-          .init(property: "kind", values: [.text("not-yet"), .text("no-map"), .text("unknown")])
-        ], values: nil)
+        fixed: [.init(property: "kind", values: [.text("not-yet"), .text("no-map")])], values: nil)
     ],
   ]
   public init(from decoder: any Decoder) throws {
@@ -394,275 +391,178 @@ extension AnchoredTextAnswer: Held {
   public static var heldShape: Shape { Shape(ref: "AnchoredTextAnswer") }
 }
 
-public struct AnchoredTextDeclinedEntry: Codable, Sendable, Hashable {
-  public let v: AnchoredTextDeclinedEntryV
-  public var stamp: String
-  public var declined: ExtractionDeclinedReason
-  public init(stamp: String, declined: ExtractionDeclinedReason) {
-    self.v = .value
-    self.stamp = stamp
-    self.declined = declined
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["v", "stamp", "declined"], in: "AnchoredTextDeclinedEntry")
-    self.v = try c.value("v")
-    self.stamp = try c.value("stamp")
-    self.declined = try c.value("declined")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.v, as: "v")
-    try c.encode(self.stamp, as: "stamp")
-    try c.encode(self.declined, as: "declined")
-  }
-}
-
-extension AnchoredTextDeclinedEntry: Held {
-  public static var heldShape: Shape { Shape(ref: "AnchoredTextDeclinedEntry") }
-}
-
-public enum AnchoredTextDeclinedEntryV: Codable, Sendable, Hashable {
-  case value
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.singleValueContainer()
-    guard try c.decode(Int.self) == 3 else {
-      throw DecodingError.dataCorruptedError(in: c, debugDescription: "AnchoredTextDeclinedEntryV")
-    }
-    self = .value
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.singleValueContainer()
-    try c.encode(3)
-  }
-}
-
-public struct AnchoredTextEntries: Codable, Sendable, Hashable {
-  public var checksums: [String]
-  public init(checksums: [String]) {
-    self.checksums = checksums
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["checksums"], in: "AnchoredTextEntries")
-    self.checksums = try c.value("checksums")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.checksums, as: "checksums")
-  }
-}
-
-extension AnchoredTextEntries: Held {
-  public static var heldShape: Shape { Shape(ref: "AnchoredTextEntries") }
-}
-
-public indirect enum AnchoredTextEntry: Codable, Sendable, Hashable {
-  case anchoredTextExtractedEntry(AnchoredTextExtractedEntry)
-  case anchoredTextDeclinedEntry(AnchoredTextDeclinedEntry)
-  static let members: [[UnionSignature]] = [
-    [
-      UnionSignature(
-        kind: .object, required: ["v", "stamp", "text", "lines", "method"],
-        allowed: [
-          "v", "stamp", "text", "lines", "method", "pdfClass", "ocrConfidence", "unreadPages",
-        ],
-        fixed: [
-          .init(property: "v", values: [.integer(3)]),
-          .init(
-            property: "method",
-            values: [
-              .text("text-passthrough"), .text("pdf-text-layer"), .text("table"), .text("form"),
-              .text("ocr"),
-            ]),
-          .init(
-            property: "pdfClass",
-            values: [
-              .text("A"), .text("B"), .text("C"), .text("D"), .text("E"), .text("F"), .text("G"),
-            ]),
-        ], values: nil)
-    ],
-    [
-      UnionSignature(
-        kind: .object, required: ["v", "stamp", "declined"], allowed: ["v", "stamp", "declined"],
-        fixed: [
-          .init(property: "v", values: [.integer(3)]),
-          .init(
-            property: "declined",
-            values: [
-              .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
-            ]),
-        ], values: nil)
-    ],
-  ]
-  public init(from decoder: any Decoder) throws {
-    self = try UnionSignature.decode(
-      from: decoder, union: "AnchoredTextEntry", members: Self.members,
-      variants: [
-        (
-          "anchoredTextExtractedEntry",
-          { decoder in
-            try Self.anchoredTextExtractedEntry(AnchoredTextExtractedEntry(from: decoder))
-          }
-        ),
-        (
-          "anchoredTextDeclinedEntry",
-          { decoder in try Self.anchoredTextDeclinedEntry(AnchoredTextDeclinedEntry(from: decoder))
-          }
-        ),
-      ])
-  }
-  public func encode(to encoder: any Encoder) throws {
-    switch self {
-    case .anchoredTextExtractedEntry(let value): try value.encode(to: encoder)
-    case .anchoredTextDeclinedEntry(let value): try value.encode(to: encoder)
-    }
-  }
-}
-
-extension AnchoredTextEntry: Held {
-  public static var heldShape: Shape { Shape(ref: "AnchoredTextEntry") }
-}
-
-public struct AnchoredTextExtractedEntry: Codable, Sendable, Hashable {
-  public let v: AnchoredTextExtractedEntryV
-  public var stamp: String
-  public var text: String
-  public var lines: [AnchoredTextExtractedEntryLinesItem]
-  public var method: ExtractionMethod
-  public var pdfClass: PdfClass?
-  public var ocrConfidence: OcrConfidence?
-  public var unreadPages: [Int]?
-  public init(
-    stamp: String, text: String, lines: [AnchoredTextExtractedEntryLinesItem],
-    method: ExtractionMethod, pdfClass: PdfClass? = nil, ocrConfidence: OcrConfidence? = nil,
-    unreadPages: [Int]? = nil
-  ) {
-    self.v = .value
-    self.stamp = stamp
-    self.text = text
-    self.lines = lines
-    self.method = method
-    self.pdfClass = pdfClass
-    self.ocrConfidence = ocrConfidence
-    self.unreadPages = unreadPages
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(
-      ["v", "stamp", "text", "lines", "method", "pdfClass", "ocrConfidence", "unreadPages"],
-      in: "AnchoredTextExtractedEntry")
-    self.v = try c.value("v")
-    self.stamp = try c.value("stamp")
-    self.text = try c.value("text")
-    self.lines = try c.value("lines")
-    self.method = try c.value("method")
-    self.pdfClass = try c.ifPresent("pdfClass")
-    self.ocrConfidence = try c.ifPresent("ocrConfidence")
-    self.unreadPages = try c.ifPresent("unreadPages")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.v, as: "v")
-    try c.encode(self.stamp, as: "stamp")
-    try c.encode(self.text, as: "text")
-    try c.encode(self.lines, as: "lines")
-    try c.encode(self.method, as: "method")
-    try c.encodeIfPresent(self.pdfClass, as: "pdfClass")
-    try c.encodeIfPresent(self.ocrConfidence, as: "ocrConfidence")
-    try c.encodeIfPresent(self.unreadPages, as: "unreadPages")
-  }
-}
-
-extension AnchoredTextExtractedEntry: Held {
-  public static var heldShape: Shape { Shape(ref: "AnchoredTextExtractedEntry") }
-}
-
-public struct AnchoredTextExtractedEntryLinesItem: Codable, Sendable, Hashable {
-  public var p: Int
-  public var y: Double
-  public var h: Double
-  public var words: [[Double]]
-  public init(p: Int, y: Double, h: Double, words: [[Double]]) {
-    self.p = p
-    self.y = y
-    self.h = h
-    self.words = words
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["p", "y", "h", "words"], in: "AnchoredTextExtractedEntryLinesItem")
-    self.p = try c.value("p")
-    self.y = try c.value("y")
-    self.h = try c.value("h")
-    self.words = try c.value("words")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.p, as: "p")
-    try c.encode(self.y, as: "y")
-    try c.encode(self.h, as: "h")
-    try c.encode(self.words, as: "words")
-  }
-}
-
-public enum AnchoredTextExtractedEntryV: Codable, Sendable, Hashable {
-  case value
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.singleValueContainer()
-    guard try c.decode(Int.self) == 3 else {
-      throw DecodingError.dataCorruptedError(in: c, debugDescription: "AnchoredTextExtractedEntryV")
-    }
-    self = .value
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.singleValueContainer()
-    try c.encode(3)
-  }
-}
-
-public struct AnchoredTextStamp: Codable, Sendable, Hashable {
-  public var stamp: String
-  public init(stamp: String) {
-    self.stamp = stamp
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["stamp"], in: "AnchoredTextStamp")
-    self.stamp = try c.value("stamp")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.stamp, as: "stamp")
-  }
-}
-
-extension AnchoredTextStamp: Held {
-  public static var heldShape: Shape { Shape(ref: "AnchoredTextStamp") }
-}
-
-public struct AnchoredTextWrite: Codable, Sendable, Hashable {
+public struct AnchoredTextFields: Codable, Sendable, Hashable {
+  public let format: AnchoredTextFieldsFormat
+  public let rel: AnchoredTextFieldsRel
   public var contentChecksum: String
-  public var entry: AnchoredTextEntry
-  public init(contentChecksum: String, entry: AnchoredTextEntry) {
+  public var replaces: String?
+  public var jobId: JobId?
+  public var language: String?
+  public var instrument: String?
+  public init(
+    contentChecksum: String, replaces: String? = nil, jobId: JobId? = nil, language: String? = nil,
+    instrument: String? = nil
+  ) {
+    self.format = .applicationVndXynologAnchoredTextPlusJson
+    self.rel = .anchoredText
     self.contentChecksum = contentChecksum
-    self.entry = entry
+    self.replaces = replaces
+    self.jobId = jobId
+    self.language = language
+    self.instrument = instrument
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["contentChecksum", "entry"], in: "AnchoredTextWrite")
+    self.format = try c.value("format")
+    self.rel = try c.value("rel")
     self.contentChecksum = try c.value("contentChecksum")
-    self.entry = try c.value("entry")
+    self.replaces = try c.ifPresent("replaces")
+    self.jobId = try c.ifPresent("jobId")
+    self.language = try c.ifPresent("language")
+    self.instrument = try c.ifPresent("instrument")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.format, as: "format")
+    try c.encode(self.rel, as: "rel")
     try c.encode(self.contentChecksum, as: "contentChecksum")
-    try c.encode(self.entry, as: "entry")
+    try c.encodeIfPresent(self.replaces, as: "replaces")
+    try c.encodeIfPresent(self.jobId, as: "jobId")
+    try c.encodeIfPresent(self.language, as: "language")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
   }
 }
 
-extension AnchoredTextWrite: Held {
-  public static var heldShape: Shape { Shape(ref: "AnchoredTextWrite") }
+extension AnchoredTextFields: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextFields") }
+}
+
+public enum AnchoredTextFieldsFormat: String, Codable, Sendable, CaseIterable {
+  case applicationVndXynologAnchoredTextPlusJson = "application/vnd.xynolog.anchored-text+json"
+}
+
+public enum AnchoredTextFieldsRel: String, Codable, Sendable, CaseIterable {
+  case anchoredText = "anchored-text"
+}
+
+public struct AnchoredTextJobDone: Codable, Sendable, Hashable {
+  public var anchoredText: AnchoredTextJobDoneAnchoredText
+  public var contentChecksum: String?
+  public init(anchoredText: AnchoredTextJobDoneAnchoredText, contentChecksum: String? = nil) {
+    self.anchoredText = anchoredText
+    self.contentChecksum = contentChecksum
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["anchoredText", "contentChecksum"], in: "AnchoredTextJobDone")
+    self.anchoredText = try c.value("anchoredText")
+    self.contentChecksum = try c.ifPresent("contentChecksum")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.anchoredText, as: "anchoredText")
+    try c.encodeIfPresent(self.contentChecksum, as: "contentChecksum")
+  }
+}
+
+extension AnchoredTextJobDone: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextJobDone") }
+}
+
+public enum AnchoredTextJobDoneAnchoredText: String, Codable, Sendable, CaseIterable {
+  case added = "added"
+  case otherMediaType = "other-media-type"
+  case alreadyThere = "already-there"
+  case contentUnrecorded = "content-unrecorded"
+}
+
+public struct AnchoredTextJobParams: Codable, Sendable, Hashable {
+  public let yields: AnchoredTextJobParamsYields
+  public var mediaType: DerivedTextMediaType
+  public var replaces: String?
+  public init(mediaType: DerivedTextMediaType, replaces: String? = nil) {
+    self.yields = .anchoredText
+    self.mediaType = mediaType
+    self.replaces = replaces
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["yields", "mediaType", "replaces"], in: "AnchoredTextJobParams")
+    self.yields = try c.value("yields")
+    self.mediaType = try c.value("mediaType")
+    self.replaces = try c.ifPresent("replaces")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.yields, as: "yields")
+    try c.encode(self.mediaType, as: "mediaType")
+    try c.encodeIfPresent(self.replaces, as: "replaces")
+  }
+}
+
+extension AnchoredTextJobParams: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextJobParams") }
+}
+
+public enum AnchoredTextJobParamsYields: String, Codable, Sendable, CaseIterable {
+  case anchoredText = "anchored-text"
+}
+
+public struct AnchoredTextUpload: Codable, Sendable, Hashable {
+  public let format: AnchoredTextFieldsFormat
+  public let rel: AnchoredTextFieldsRel
+  public var contentChecksum: String
+  public var replaces: String?
+  public var jobId: JobId?
+  public var language: String?
+  public var instrument: String?
+  public var file: Binary
+  public init(
+    contentChecksum: String, replaces: String? = nil, jobId: JobId? = nil, language: String? = nil,
+    instrument: String? = nil, file: Binary
+  ) {
+    self.format = .applicationVndXynologAnchoredTextPlusJson
+    self.rel = .anchoredText
+    self.contentChecksum = contentChecksum
+    self.replaces = replaces
+    self.jobId = jobId
+    self.language = language
+    self.instrument = instrument
+    self.file = file
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.format = try c.value("format")
+    self.rel = try c.value("rel")
+    self.contentChecksum = try c.value("contentChecksum")
+    self.replaces = try c.ifPresent("replaces")
+    self.jobId = try c.ifPresent("jobId")
+    self.language = try c.ifPresent("language")
+    self.instrument = try c.ifPresent("instrument")
+    self.file = try c.value("file")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.format, as: "format")
+    try c.encode(self.rel, as: "rel")
+    try c.encode(self.contentChecksum, as: "contentChecksum")
+    try c.encodeIfPresent(self.replaces, as: "replaces")
+    try c.encodeIfPresent(self.jobId, as: "jobId")
+    try c.encodeIfPresent(self.language, as: "language")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
+    try c.encode(self.file, as: "file")
+  }
+}
+
+extension AnchoredTextUpload: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextUpload") }
+}
+
+public enum AnchoringModel: String, Codable, Sendable, CaseIterable {
+  case textSelector = "text-selector"
+  case spatial = "spatial"
+  case mediaFragment = "media-fragment"
+  case none = "none"
 }
 
 public struct Annotation: Codable, Sendable, Hashable {
@@ -1140,7 +1040,6 @@ public struct ArchivistConfig: Codable, Sendable, Hashable {
   public var identity: ServiceIdentity
   public var root: String
   public var stateHome: String
-  public var anchoredTextDir: String
   public var engines: ArchivistEngines
   public var port: Int
   public var skipRebuild: Bool
@@ -1149,14 +1048,13 @@ public struct ArchivistConfig: Codable, Sendable, Hashable {
   public var logFormat: LogFormat
   public init(
     gatewayUrl: String, identity: ServiceIdentity, root: String, stateHome: String,
-    anchoredTextDir: String, engines: ArchivistEngines, port: Int, skipRebuild: Bool,
-    staging: ArchivistConfigStaging, logLevel: LogLevel, logFormat: LogFormat
+    engines: ArchivistEngines, port: Int, skipRebuild: Bool, staging: ArchivistConfigStaging,
+    logLevel: LogLevel, logFormat: LogFormat
   ) {
     self.gatewayUrl = gatewayUrl
     self.identity = identity
     self.root = root
     self.stateHome = stateHome
-    self.anchoredTextDir = anchoredTextDir
     self.engines = engines
     self.port = port
     self.skipRebuild = skipRebuild
@@ -1168,14 +1066,13 @@ public struct ArchivistConfig: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "gatewayUrl", "identity", "root", "stateHome", "anchoredTextDir", "engines", "port",
-        "skipRebuild", "staging", "logLevel", "logFormat",
+        "gatewayUrl", "identity", "root", "stateHome", "engines", "port", "skipRebuild", "staging",
+        "logLevel", "logFormat",
       ], in: "ArchivistConfig")
     self.gatewayUrl = try c.value("gatewayUrl")
     self.identity = try c.value("identity")
     self.root = try c.value("root")
     self.stateHome = try c.value("stateHome")
-    self.anchoredTextDir = try c.value("anchoredTextDir")
     self.engines = try c.value("engines")
     self.port = try c.value("port")
     self.skipRebuild = try c.value("skipRebuild")
@@ -1189,7 +1086,6 @@ public struct ArchivistConfig: Codable, Sendable, Hashable {
     try c.encode(self.identity, as: "identity")
     try c.encode(self.root, as: "root")
     try c.encode(self.stateHome, as: "stateHome")
-    try c.encode(self.anchoredTextDir, as: "anchoredTextDir")
     try c.encode(self.engines, as: "engines")
     try c.encode(self.port, as: "port")
     try c.encode(self.skipRebuild, as: "skipRebuild")
@@ -1289,8 +1185,8 @@ public struct ArchivistEnginesActors: Codable, Sendable, Hashable {
 
 public struct ArchivistEnginesJobs: Codable, Sendable, Hashable {
   public var mark: ArchivistEnginesJobsMark?
-  public var yield: Engine?
-  public init(mark: ArchivistEnginesJobsMark? = nil, yield: Engine? = nil) {
+  public var yield: ArchivistEnginesJobsYield?
+  public init(mark: ArchivistEnginesJobsMark? = nil, yield: ArchivistEnginesJobsYield? = nil) {
     self.mark = mark
     self.yield = yield
   }
@@ -1341,6 +1237,22 @@ public struct ArchivistEnginesJobsMark: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.assessing, as: "assessing")
     try c.encodeIfPresent(self.linking, as: "linking")
     try c.encodeIfPresent(self.tagging, as: "tagging")
+  }
+}
+
+public struct ArchivistEnginesJobsYield: Codable, Sendable, Hashable {
+  public var resource: Engine?
+  public init(resource: Engine? = nil) {
+    self.resource = resource
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["resource"], in: "ArchivistEnginesJobsYield")
+    self.resource = try c.ifPresent("resource")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self.resource, as: "resource")
   }
 }
 
@@ -1409,14 +1321,10 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
   public var view: ArchivistLayoutView
   public var projections: ArchivistLayoutProjections
   public var storageUriIndex: ArchivistLayoutStorageUriIndex
-  public var anchoredTextEntry: ArchivistLayoutAnchoredTextEntry
-  public var anchoredTextStamp: ArchivistLayoutAnchoredTextStamp
   public init(
     comment: String, streams: ArchivistLayoutStreams, chosenFiles: ArchivistLayoutChosenFiles,
     eventFile: ArchivistLayoutEventFile, storedEvent: JSONValue, view: ArchivistLayoutView,
-    projections: ArchivistLayoutProjections, storageUriIndex: ArchivistLayoutStorageUriIndex,
-    anchoredTextEntry: ArchivistLayoutAnchoredTextEntry,
-    anchoredTextStamp: ArchivistLayoutAnchoredTextStamp
+    projections: ArchivistLayoutProjections, storageUriIndex: ArchivistLayoutStorageUriIndex
   ) {
     self.comment = comment
     self.streams = streams
@@ -1426,15 +1334,13 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
     self.view = view
     self.projections = projections
     self.storageUriIndex = storageUriIndex
-    self.anchoredTextEntry = anchoredTextEntry
-    self.anchoredTextStamp = anchoredTextStamp
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
         "$comment", "streams", "chosenFiles", "eventFile", "storedEvent", "view", "projections",
-        "storageUriIndex", "anchoredTextEntry", "anchoredTextStamp",
+        "storageUriIndex",
       ], in: "ArchivistLayout")
     self.comment = try c.value("$comment")
     self.streams = try c.value("streams")
@@ -1444,8 +1350,6 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
     self.view = try c.value("view")
     self.projections = try c.value("projections")
     self.storageUriIndex = try c.value("storageUriIndex")
-    self.anchoredTextEntry = try c.value("anchoredTextEntry")
-    self.anchoredTextStamp = try c.value("anchoredTextStamp")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -1457,36 +1361,37 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
     try c.encode(self.view, as: "view")
     try c.encode(self.projections, as: "projections")
     try c.encode(self.storageUriIndex, as: "storageUriIndex")
-    try c.encode(self.anchoredTextEntry, as: "anchoredTextEntry")
-    try c.encode(self.anchoredTextStamp, as: "anchoredTextStamp")
   }
 }
 
-public struct ArchivistLayoutAnchoredTextEntry: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutStreamsResourceTree
-  public var path: String
-  public var schema: JSONValue
-  public init(tree: ArchivistLayoutStreamsResourceTree, path: String, schema: JSONValue) {
-    self.tree = tree
-    self.path = path
-    self.schema = schema
+public struct ArchivistLayoutChosenFiles: Codable, Sendable, Hashable {
+  public var message: ArchivistLayoutChosenFilesMessage
+  public var givenText: ArchivistLayoutChosenFilesGivenText
+  public var anchoredText: ArchivistLayoutChosenFilesAnchoredText
+  public init(
+    message: ArchivistLayoutChosenFilesMessage, givenText: ArchivistLayoutChosenFilesGivenText,
+    anchoredText: ArchivistLayoutChosenFilesAnchoredText
+  ) {
+    self.message = message
+    self.givenText = givenText
+    self.anchoredText = anchoredText
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["tree", "path", "schema"], in: "ArchivistLayoutAnchoredTextEntry")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
-    self.schema = try c.value("schema")
+    try c.refuseUnknown(["message", "givenText", "anchoredText"], in: "ArchivistLayoutChosenFiles")
+    self.message = try c.value("message")
+    self.givenText = try c.value("givenText")
+    self.anchoredText = try c.value("anchoredText")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
-    try c.encode(self.schema, as: "schema")
+    try c.encode(self.message, as: "message")
+    try c.encode(self.givenText, as: "givenText")
+    try c.encode(self.anchoredText, as: "anchoredText")
   }
 }
 
-public struct ArchivistLayoutAnchoredTextStamp: Codable, Sendable, Hashable {
+public struct ArchivistLayoutChosenFilesAnchoredText: Codable, Sendable, Hashable {
   public var tree: ArchivistLayoutStreamsResourceTree
   public var path: String
   public init(tree: ArchivistLayoutStreamsResourceTree, path: String) {
@@ -1495,7 +1400,7 @@ public struct ArchivistLayoutAnchoredTextStamp: Codable, Sendable, Hashable {
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["tree", "path"], in: "ArchivistLayoutAnchoredTextStamp")
+    try c.refuseUnknown(["tree", "path"], in: "ArchivistLayoutChosenFilesAnchoredText")
     self.tree = try c.value("tree")
     self.path = try c.value("path")
   }
@@ -1503,28 +1408,6 @@ public struct ArchivistLayoutAnchoredTextStamp: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.tree, as: "tree")
     try c.encode(self.path, as: "path")
-  }
-}
-
-public struct ArchivistLayoutChosenFiles: Codable, Sendable, Hashable {
-  public var message: ArchivistLayoutChosenFilesMessage
-  public var givenText: ArchivistLayoutChosenFilesGivenText
-  public init(
-    message: ArchivistLayoutChosenFilesMessage, givenText: ArchivistLayoutChosenFilesGivenText
-  ) {
-    self.message = message
-    self.givenText = givenText
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["message", "givenText"], in: "ArchivistLayoutChosenFiles")
-    self.message = try c.value("message")
-    self.givenText = try c.value("givenText")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.message, as: "message")
-    try c.encode(self.givenText, as: "givenText")
   }
 }
 
@@ -1774,7 +1657,6 @@ public struct ArchivistLayoutStreamsResource: Codable, Sendable, Hashable {
 public enum ArchivistLayoutStreamsResourceTree: String, Codable, Sendable, CaseIterable {
   case root = "root"
   case stateHome = "stateHome"
-  case anchoredTextDir = "anchoredTextDir"
 }
 
 public struct ArchivistLayoutStreamsVocabulary: Codable, Sendable, Hashable {
@@ -4103,10 +3985,11 @@ public struct CancelledJobConclusion: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public let outcome: CancelledJobConclusionOutcome
   public var requester: UserId
+  public var rule: JobRule?
   public var cancelledBy: UserId?
   public init(
     _userId: UserId? = nil, jobId: JobId, jobType: JobType, resourceId: ResourceId,
-    requester: UserId, cancelledBy: UserId? = nil
+    requester: UserId, rule: JobRule? = nil, cancelledBy: UserId? = nil
   ) {
     self._userId = _userId
     self.jobId = jobId
@@ -4114,6 +3997,7 @@ public struct CancelledJobConclusion: Codable, Sendable, Hashable {
     self.resourceId = resourceId
     self.outcome = .cancelled
     self.requester = requester
+    self.rule = rule
     self.cancelledBy = cancelledBy
   }
   public init(from decoder: any Decoder) throws {
@@ -4124,6 +4008,7 @@ public struct CancelledJobConclusion: Codable, Sendable, Hashable {
     self.resourceId = try c.value("resourceId")
     self.outcome = try c.value("outcome")
     self.requester = try c.value("requester")
+    self.rule = try c.ifPresent("rule")
     self.cancelledBy = try c.ifPresent("cancelledBy")
   }
   public func encode(to encoder: any Encoder) throws {
@@ -4134,6 +4019,7 @@ public struct CancelledJobConclusion: Codable, Sendable, Hashable {
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.outcome, as: "outcome")
     try c.encode(self.requester, as: "requester")
+    try c.encodeIfPresent(self.rule, as: "rule")
     try c.encodeIfPresent(self.cancelledBy, as: "cancelledBy")
   }
 }
@@ -4325,6 +4211,7 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case jobStatusRequested = "job:status-requested"
   case jobListRequested = "job:list-requested"
   case jobCreate = "job:create"
+  case jobAsk = "job:ask"
   case jobClaim = "job:claim"
   case jobStatusResult = "job:status-result"
   case jobStatusFailed = "job:status-failed"
@@ -4332,6 +4219,8 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case jobListFailed = "job:list-failed"
   case jobCreated = "job:created"
   case jobCreateFailed = "job:create-failed"
+  case jobAskOk = "job:ask-ok"
+  case jobAskFailed = "job:ask-failed"
   case jobClaimed = "job:claimed"
   case jobClaimFailed = "job:claim-failed"
   case jobCancelOk = "job:cancel-ok"
@@ -4357,9 +4246,6 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case weaveRebuild = "weave:rebuild"
   case weaveRebuildOk = "weave:rebuild-ok"
   case weaveRebuildFailed = "weave:rebuild-failed"
-  case smeltRebuildAnchors = "smelt:rebuild-anchors"
-  case smeltRebuildAnchorsOk = "smelt:rebuild-anchors-ok"
-  case smeltRebuildAnchorsFailed = "smelt:rebuild-anchors-failed"
   case settingsThemeChanged = "settings:theme-changed"
   case settingsLineNumbersToggled = "settings:line-numbers-toggled"
   case settingsLocaleChanged = "settings:locale-changed"
@@ -6765,7 +6651,7 @@ extension ConformanceHeldJob: Held {
 
 public indirect enum ConformanceHeldJobDescription: Codable, Sendable, Hashable {
   case markJobParams(MarkJobParams)
-  case generationJobParams(GenerationJobParams)
+  case yieldJobParams(YieldJobParams)
   static let members: [[UnionSignature]] = [
     [
       UnionSignature(
@@ -6806,8 +6692,9 @@ public indirect enum ConformanceHeldJobDescription: Codable, Sendable, Hashable 
     ],
     [
       UnionSignature(
-        kind: .object, required: ["title", "storageUri", "context"], allowed: nil,
+        kind: .object, required: ["yields", "title", "storageUri", "context"], allowed: nil,
         fixed: [
+          .init(property: "yields", values: [.text("resource")]),
           .init(
             property: "outputMediaType",
             values: [
@@ -6825,7 +6712,8 @@ public indirect enum ConformanceHeldJobDescription: Codable, Sendable, Hashable 
               .text("application/wasm"), .text("image/png"), .text("image/jpeg"),
               .text("image/gif"), .text("image/webp"), .text("image/svg+xml"), .text("image/bmp"),
               .text("image/tiff"), .text("image/x-icon"), .text("application/vnd.apple.drawing"),
-              .text("video/mp4"), .text("video/mpeg"), .text("video/webm"), .text("video/ogg"),
+              .text("application/vnd.xynolog.anchored-text+json"), .text("video/mp4"),
+              .text("video/mpeg"), .text("video/webm"), .text("video/ogg"),
               .text("video/quicktime"), .text("video/x-msvideo"), .text("audio/mpeg"),
               .text("audio/wav"), .text("audio/ogg"), .text("audio/webm"), .text("audio/aac"),
               .text("audio/flac"), .text("audio/mp4"), .text("text/javascript"),
@@ -6835,8 +6723,15 @@ public indirect enum ConformanceHeldJobDescription: Codable, Sendable, Hashable 
               .text("text/x-rust"), .text("text/x-ruby"), .text("text/x-php"),
               .text("text/x-swift"), .text("text/x-kotlin"), .text("text/x-shell"),
               .text("font/woff"), .text("font/woff2"), .text("font/ttf"), .text("font/otf"),
-            ])
-        ], values: nil)
+            ]),
+        ], values: nil),
+      UnionSignature(
+        kind: .object, required: ["yields", "mediaType"],
+        allowed: ["yields", "mediaType", "replaces"],
+        fixed: [
+          .init(property: "yields", values: [.text("anchored-text")]),
+          .init(property: "mediaType", values: [.text("application/pdf")]),
+        ], values: nil),
     ],
   ]
   public init(from decoder: any Decoder) throws {
@@ -6844,16 +6739,13 @@ public indirect enum ConformanceHeldJobDescription: Codable, Sendable, Hashable 
       from: decoder, union: "ConformanceHeldJobDescription", members: Self.members,
       variants: [
         ("markJobParams", { decoder in try Self.markJobParams(MarkJobParams(from: decoder)) }),
-        (
-          "generationJobParams",
-          { decoder in try Self.generationJobParams(GenerationJobParams(from: decoder)) }
-        ),
+        ("yieldJobParams", { decoder in try Self.yieldJobParams(YieldJobParams(from: decoder)) }),
       ])
   }
   public func encode(to encoder: any Encoder) throws {
     switch self {
     case .markJobParams(let value): try value.encode(to: encoder)
-    case .generationJobParams(let value): try value.encode(to: encoder)
+    case .yieldJobParams(let value): try value.encode(to: encoder)
     }
   }
 }
@@ -6861,20 +6753,24 @@ public indirect enum ConformanceHeldJobDescription: Codable, Sendable, Hashable 
 public struct ConformanceHttpFetch: Codable, Sendable, Hashable {
   public var fetch: String
   public var params: JSONValue?
-  public init(fetch: String, params: JSONValue? = nil) {
+  public var status: Int?
+  public init(fetch: String, params: JSONValue? = nil, status: Int? = nil) {
     self.fetch = fetch
     self.params = params
+    self.status = status
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["fetch", "params"], in: "ConformanceHttpFetch")
+    try c.refuseUnknown(["fetch", "params", "status"], in: "ConformanceHttpFetch")
     self.fetch = try c.value("fetch")
     self.params = try c.ifPresent("params")
+    self.status = try c.ifPresent("status")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.fetch, as: "fetch")
     try c.encodeIfPresent(self.params, as: "params")
+    try c.encodeIfPresent(self.status, as: "status")
   }
 }
 
@@ -7085,7 +6981,7 @@ public indirect enum ConformanceStep: Codable, Sendable, Hashable {
             property: "backend",
             values: [
               .text("listen"), .text("emit"), .text("record"), .text("content"),
-              .text("description"), .text("annotations"), .text("anchored-text"),
+              .text("description"), .text("annotations"), .text("representation"),
               .text("conversation"), .text("conversation-run"), .text("uploaded"), .text("added"),
               .text("address-opened"), .text("refuse"), .text("unanswered"), .text("answer-lost"),
               .text("hold"), .text("release"), .text("rechunk"), .text("carry"), .text("cut"),
@@ -7125,7 +7021,8 @@ public indirect enum ConformanceStep: Codable, Sendable, Hashable {
     ],
     [
       UnionSignature(
-        kind: .object, required: ["fetch"], allowed: ["fetch", "params"], fixed: [], values: nil)
+        kind: .object, required: ["fetch"], allowed: ["fetch", "params", "status"], fixed: [],
+        values: nil)
     ],
     [
       UnionSignature(
@@ -7280,7 +7177,7 @@ public enum ConformanceStepBackendBackend: String, Codable, Sendable, CaseIterab
   case content = "content"
   case description = "description"
   case annotations = "annotations"
-  case anchoredText = "anchored-text"
+  case representation = "representation"
   case conversation = "conversation"
   case conversationRun = "conversation-run"
   case uploaded = "uploaded"
@@ -7499,7 +7396,8 @@ public indirect enum ConformanceStepFetchesFetchesItem: Codable, Sendable, Hasha
     ],
     [
       UnionSignature(
-        kind: .object, required: ["fetch"], allowed: ["fetch", "params"], fixed: [], values: nil)
+        kind: .object, required: ["fetch"], allowed: ["fetch", "params", "status"], fixed: [],
+        values: nil)
     ],
   ]
   public init(from decoder: any Decoder) throws {
@@ -9113,6 +9011,14 @@ extension Delivered: Held {
   public static var heldShape: Shape { Shape(ref: "Delivered") }
 }
 
+public enum DerivedTextMediaType: String, Codable, Sendable, CaseIterable {
+  case applicationPdf = "application/pdf"
+}
+
+extension DerivedTextMediaType: Held {
+  public static var heldShape: Shape { Shape(ref: "DerivedTextMediaType") }
+}
+
 public struct DeviceCode: Codable, Sendable, Hashable {
   public var userCode: String
   public var verificationUri: String
@@ -10485,11 +10391,11 @@ extension ExtractionDeclinedReason: Held {
 }
 
 public enum ExtractionMethod: String, Codable, Sendable, CaseIterable {
-  case textPassthrough = "text-passthrough"
   case pdfTextLayer = "pdf-text-layer"
   case table = "table"
   case form = "form"
   case ocr = "ocr"
+  case transcribed = "transcribed"
 }
 
 extension ExtractionMethod: Held {
@@ -10508,8 +10414,8 @@ public indirect enum ExtractionOutcome: Codable, Sendable, Hashable {
           .init(
             property: "method",
             values: [
-              .text("text-passthrough"), .text("pdf-text-layer"), .text("table"), .text("form"),
-              .text("ocr"),
+              .text("pdf-text-layer"), .text("table"), .text("form"), .text("ocr"),
+              .text("transcribed"),
             ]),
           .init(
             property: "pdfClass",
@@ -12100,6 +12006,7 @@ public struct GatheredContextSemanticContext: Codable, Sendable, Hashable {
 }
 
 public struct GenerationJobParams: Codable, Sendable, Hashable {
+  public let yields: GenerationJobRequestYields
   public var title: String
   public var storageUri: String
   public var prompt: String?
@@ -12119,6 +12026,7 @@ public struct GenerationJobParams: Codable, Sendable, Hashable {
     maxTokens: Int? = nil, outputMediaType: SupportedMediaType? = nil, task: String? = nil,
     structure: String? = nil, cite: Bool? = nil, context: GatheredContext
   ) {
+    self.yields = .resource
     self.title = title
     self.storageUri = storageUri
     self.prompt = prompt
@@ -12135,6 +12043,7 @@ public struct GenerationJobParams: Codable, Sendable, Hashable {
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
+    self.yields = try c.value("yields")
     self.title = try c.value("title")
     self.storageUri = try c.value("storageUri")
     self.prompt = try c.ifPresent("prompt")
@@ -12151,6 +12060,7 @@ public struct GenerationJobParams: Codable, Sendable, Hashable {
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.yields, as: "yields")
     try c.encode(self.title, as: "title")
     try c.encode(self.storageUri, as: "storageUri")
     try c.encodeIfPresent(self.prompt, as: "prompt")
@@ -12172,6 +12082,7 @@ extension GenerationJobParams: Held {
 }
 
 public struct GenerationJobRequest: Codable, Sendable, Hashable {
+  public let yields: GenerationJobRequestYields
   public var title: String
   public var storageUri: String
   public var prompt: String?
@@ -12190,6 +12101,7 @@ public struct GenerationJobRequest: Codable, Sendable, Hashable {
     maxTokens: Int? = nil, outputMediaType: SupportedMediaType? = nil, task: String? = nil,
     structure: String? = nil, cite: Bool? = nil
   ) {
+    self.yields = .resource
     self.title = title
     self.storageUri = storageUri
     self.prompt = prompt
@@ -12205,6 +12117,7 @@ public struct GenerationJobRequest: Codable, Sendable, Hashable {
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
+    self.yields = try c.value("yields")
     self.title = try c.value("title")
     self.storageUri = try c.value("storageUri")
     self.prompt = try c.ifPresent("prompt")
@@ -12220,6 +12133,7 @@ public struct GenerationJobRequest: Codable, Sendable, Hashable {
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.yields, as: "yields")
     try c.encode(self.title, as: "title")
     try c.encode(self.storageUri, as: "storageUri")
     try c.encodeIfPresent(self.prompt, as: "prompt")
@@ -12237,6 +12151,10 @@ public struct GenerationJobRequest: Codable, Sendable, Hashable {
 
 extension GenerationJobRequest: Held {
   public static var heldShape: Shape { Shape(ref: "GenerationJobRequest") }
+}
+
+public enum GenerationJobRequestYields: String, Codable, Sendable, CaseIterable {
+  case resource = "resource"
 }
 
 public struct GetAnnotationHistoryResponse: Codable, Sendable, Hashable {
@@ -14002,41 +13920,93 @@ extension JobAnnouncement: Held {
   public static var heldShape: Shape { Shape(ref: "JobAnnouncement") }
 }
 
+public struct JobAskCommand: Codable, Sendable, Hashable {
+  public var _userId: UserId?
+  public var _roles: [String]?
+  public var jobId: JobId
+  public var requester: UserId
+  public var rule: JobRule
+  public var job: JobCreateCommand
+  public init(
+    _userId: UserId? = nil, _roles: [String]? = nil, jobId: JobId, requester: UserId, rule: JobRule,
+    job: JobCreateCommand
+  ) {
+    self._userId = _userId
+    self._roles = _roles
+    self.jobId = jobId
+    self.requester = requester
+    self.rule = rule
+    self.job = job
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["_userId", "_roles", "jobId", "requester", "rule", "job"], in: "JobAskCommand")
+    self._userId = try c.ifPresent("_userId")
+    self._roles = try c.ifPresent("_roles")
+    self.jobId = try c.value("jobId")
+    self.requester = try c.value("requester")
+    self.rule = try c.value("rule")
+    self.job = try c.value("job")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self._roles, as: "_roles")
+    try c.encode(self.jobId, as: "jobId")
+    try c.encode(self.requester, as: "requester")
+    try c.encode(self.rule, as: "rule")
+    try c.encode(self.job, as: "job")
+  }
+}
+
+extension JobAskCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "JobAskCommand") }
+}
+
 public struct JobAssignCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var jobId: JobId
   public var jobType: JobType
+  public var yields: JobYield?
   public var resourceId: ResourceId
   public var holder: UserId
   public var requester: UserId
+  public var rule: JobRule?
   public init(
-    _userId: UserId? = nil, jobId: JobId, jobType: JobType, resourceId: ResourceId, holder: UserId,
-    requester: UserId
+    _userId: UserId? = nil, jobId: JobId, jobType: JobType, yields: JobYield? = nil,
+    resourceId: ResourceId, holder: UserId, requester: UserId, rule: JobRule? = nil
   ) {
     self._userId = _userId
     self.jobId = jobId
     self.jobType = jobType
+    self.yields = yields
     self.resourceId = resourceId
     self.holder = holder
     self.requester = requester
+    self.rule = rule
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
     self.jobId = try c.value("jobId")
     self.jobType = try c.value("jobType")
+    self.yields = try c.ifPresent("yields")
     self.resourceId = try c.value("resourceId")
     self.holder = try c.value("holder")
     self.requester = try c.value("requester")
+    self.rule = try c.ifPresent("rule")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
     try c.encode(self.jobId, as: "jobId")
     try c.encode(self.jobType, as: "jobType")
+    try c.encodeIfPresent(self.yields, as: "yields")
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.holder, as: "holder")
     try c.encode(self.requester, as: "requester")
+    try c.encodeIfPresent(self.rule, as: "rule")
   }
 }
 
@@ -14047,33 +14017,42 @@ extension JobAssignCommand: Held {
 public struct JobAssignedPayload: Codable, Sendable, Hashable {
   public var jobId: JobId
   public var jobType: JobType
+  public var yields: JobYield?
   public var resourceId: ResourceId
   public var holder: UserId
   public var requester: UserId
+  public var rule: JobRule?
   public init(
-    jobId: JobId, jobType: JobType, resourceId: ResourceId, holder: UserId, requester: UserId
+    jobId: JobId, jobType: JobType, yields: JobYield? = nil, resourceId: ResourceId, holder: UserId,
+    requester: UserId, rule: JobRule? = nil
   ) {
     self.jobId = jobId
     self.jobType = jobType
+    self.yields = yields
     self.resourceId = resourceId
     self.holder = holder
     self.requester = requester
+    self.rule = rule
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.jobId = try c.value("jobId")
     self.jobType = try c.value("jobType")
+    self.yields = try c.ifPresent("yields")
     self.resourceId = try c.value("resourceId")
     self.holder = try c.value("holder")
     self.requester = try c.value("requester")
+    self.rule = try c.ifPresent("rule")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.jobId, as: "jobId")
     try c.encode(self.jobType, as: "jobType")
+    try c.encodeIfPresent(self.yields, as: "yields")
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.holder, as: "holder")
     try c.encode(self.requester, as: "requester")
+    try c.encodeIfPresent(self.rule, as: "rule")
   }
 }
 
@@ -14219,11 +14198,16 @@ public struct JobCancelledPayload: Codable, Sendable, Hashable {
   public var jobId: JobId
   public var jobType: JobType
   public var requester: UserId
+  public var rule: JobRule?
   public var cancelledBy: UserId?
-  public init(jobId: JobId, jobType: JobType, requester: UserId, cancelledBy: UserId? = nil) {
+  public init(
+    jobId: JobId, jobType: JobType, requester: UserId, rule: JobRule? = nil,
+    cancelledBy: UserId? = nil
+  ) {
     self.jobId = jobId
     self.jobType = jobType
     self.requester = requester
+    self.rule = rule
     self.cancelledBy = cancelledBy
   }
   public init(from decoder: any Decoder) throws {
@@ -14231,6 +14215,7 @@ public struct JobCancelledPayload: Codable, Sendable, Hashable {
     self.jobId = try c.value("jobId")
     self.jobType = try c.value("jobType")
     self.requester = try c.value("requester")
+    self.rule = try c.ifPresent("rule")
     self.cancelledBy = try c.ifPresent("cancelledBy")
   }
   public func encode(to encoder: any Encoder) throws {
@@ -14238,6 +14223,7 @@ public struct JobCancelledPayload: Codable, Sendable, Hashable {
     try c.encode(self.jobId, as: "jobId")
     try c.encode(self.jobType, as: "jobType")
     try c.encode(self.requester, as: "requester")
+    try c.encodeIfPresent(self.rule, as: "rule")
     try c.encodeIfPresent(self.cancelledBy, as: "cancelledBy")
   }
 }
@@ -14510,6 +14496,7 @@ public indirect enum JobConclusion: Codable, Sendable, Hashable {
         fixed: [
           .init(property: "jobType", values: [.text("mark"), .text("yield")]),
           .init(property: "outcome", values: [.text("cancelled")]),
+          .init(property: "rule", values: [.text("resource-text")]),
         ], values: nil)
     ],
     [
@@ -14567,7 +14554,7 @@ public indirect enum JobCreateCommand: Codable, Sendable, Hashable {
     [
       UnionSignature(
         kind: .object, required: ["jobType", "params"],
-        allowed: ["_userId", "_roles", "jobType", "params"],
+        allowed: ["_userId", "_roles", "jobType", "resourceId", "params"],
         fixed: [.init(property: "jobType", values: [.text("yield")])], values: nil)
     ],
   ]
@@ -14638,20 +14625,24 @@ extension JobCreatedResultResponse: Held {
 public struct JobDeclined: Codable, Sendable, Hashable {
   public let declined: JobDeclinedDeclined
   public var reason: JobDeclinedReason
-  public init(reason: JobDeclinedReason) {
+  public var contentChecksum: String?
+  public init(reason: JobDeclinedReason, contentChecksum: String? = nil) {
     self.declined = .value
     self.reason = reason
+    self.contentChecksum = contentChecksum
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["declined", "reason"], in: "JobDeclined")
+    try c.refuseUnknown(["declined", "reason", "contentChecksum"], in: "JobDeclined")
     self.declined = try c.value("declined")
     self.reason = try c.value("reason")
+    self.contentChecksum = try c.ifPresent("contentChecksum")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.declined, as: "declined")
     try c.encode(self.reason, as: "reason")
+    try c.encodeIfPresent(self.contentChecksum, as: "contentChecksum")
   }
 }
 
@@ -15036,7 +15027,7 @@ public indirect enum JobFilter: Codable, Sendable, Hashable {
     ],
     [
       UnionSignature(
-        kind: .object, required: ["jobType"], allowed: ["jobType"],
+        kind: .object, required: ["jobType", "params"], allowed: ["jobType", "params"],
         fixed: [.init(property: "jobType", values: [.text("yield")])], values: nil)
     ],
   ]
@@ -15174,6 +15165,7 @@ public struct JobMetadata: Codable, Sendable, Hashable {
   public var id: JobId
   public var type: JobType
   public var userId: UserId
+  public var rule: JobRule?
   public var created: String
   public var revision: Int
   public var retryCount: Int
@@ -15181,12 +15173,14 @@ public struct JobMetadata: Codable, Sendable, Hashable {
   public var completedUnits: [String]?
   public var unitCursors: [String: UnitCursor]?
   public init(
-    id: JobId, type: JobType, userId: UserId, created: String, revision: Int, retryCount: Int,
-    maxRetries: Int, completedUnits: [String]? = nil, unitCursors: [String: UnitCursor]? = nil
+    id: JobId, type: JobType, userId: UserId, rule: JobRule? = nil, created: String, revision: Int,
+    retryCount: Int, maxRetries: Int, completedUnits: [String]? = nil,
+    unitCursors: [String: UnitCursor]? = nil
   ) {
     self.id = id
     self.type = type
     self.userId = userId
+    self.rule = rule
     self.created = created
     self.revision = revision
     self.retryCount = retryCount
@@ -15198,12 +15192,13 @@ public struct JobMetadata: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "id", "type", "userId", "created", "revision", "retryCount", "maxRetries", "completedUnits",
-        "unitCursors",
+        "id", "type", "userId", "rule", "created", "revision", "retryCount", "maxRetries",
+        "completedUnits", "unitCursors",
       ], in: "JobMetadata")
     self.id = try c.value("id")
     self.type = try c.value("type")
     self.userId = try c.value("userId")
+    self.rule = try c.ifPresent("rule")
     self.created = try c.value("created")
     self.revision = try c.value("revision")
     self.retryCount = try c.value("retryCount")
@@ -15216,6 +15211,7 @@ public struct JobMetadata: Codable, Sendable, Hashable {
     try c.encode(self.id, as: "id")
     try c.encode(self.type, as: "type")
     try c.encode(self.userId, as: "userId")
+    try c.encodeIfPresent(self.rule, as: "rule")
     try c.encode(self.created, as: "created")
     try c.encode(self.revision, as: "revision")
     try c.encode(self.retryCount, as: "retryCount")
@@ -16036,6 +16032,7 @@ extension JobReportProgressCommand: Held {
 public indirect enum JobResult: Codable, Sendable, Hashable {
   case markJobDone(MarkJobDone)
   case yieldJobDone(YieldJobDone)
+  case anchoredTextJobDone(AnchoredTextJobDone)
   case jobDeclined(JobDeclined)
   static let members: [[UnionSignature]] = [
     [
@@ -16054,7 +16051,20 @@ public indirect enum JobResult: Codable, Sendable, Hashable {
     ],
     [
       UnionSignature(
-        kind: .object, required: ["declined", "reason"], allowed: ["declined", "reason"],
+        kind: .object, required: ["anchoredText"], allowed: ["anchoredText", "contentChecksum"],
+        fixed: [
+          .init(
+            property: "anchoredText",
+            values: [
+              .text("added"), .text("other-media-type"), .text("already-there"),
+              .text("content-unrecorded"),
+            ])
+        ], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["declined", "reason"],
+        allowed: ["declined", "reason", "contentChecksum"],
         fixed: [
           .init(property: "declined", values: [.boolean(true)]),
           .init(
@@ -16072,6 +16082,10 @@ public indirect enum JobResult: Codable, Sendable, Hashable {
       variants: [
         ("markJobDone", { decoder in try Self.markJobDone(MarkJobDone(from: decoder)) }),
         ("yieldJobDone", { decoder in try Self.yieldJobDone(YieldJobDone(from: decoder)) }),
+        (
+          "anchoredTextJobDone",
+          { decoder in try Self.anchoredTextJobDone(AnchoredTextJobDone(from: decoder)) }
+        ),
         ("jobDeclined", { decoder in try Self.jobDeclined(JobDeclined(from: decoder)) }),
       ])
   }
@@ -16079,6 +16093,7 @@ public indirect enum JobResult: Codable, Sendable, Hashable {
     switch self {
     case .markJobDone(let value): try value.encode(to: encoder)
     case .yieldJobDone(let value): try value.encode(to: encoder)
+    case .anchoredTextJobDone(let value): try value.encode(to: encoder)
     case .jobDeclined(let value): try value.encode(to: encoder)
     }
   }
@@ -16086,6 +16101,14 @@ public indirect enum JobResult: Codable, Sendable, Hashable {
 
 extension JobResult: Held {
   public static var heldShape: Shape { Shape(ref: "JobResult") }
+}
+
+public enum JobRule: String, Codable, Sendable, CaseIterable {
+  case resourceText = "resource-text"
+}
+
+extension JobRule: Held {
+  public static var heldShape: Shape { Shape(ref: "JobRule") }
 }
 
 public struct JobRunning: Codable, Sendable, Hashable {
@@ -16143,17 +16166,20 @@ public struct JobStartCommand: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public var jobId: JobId
   public var jobType: JobType
+  public var yields: JobYield?
   public var annotationId: AnnotationId?
   public var attempt: Int?
   public init(
     _userId: UserId? = nil, instrument: [Instrument]? = nil, resourceId: ResourceId, jobId: JobId,
-    jobType: JobType, annotationId: AnnotationId? = nil, attempt: Int? = nil
+    jobType: JobType, yields: JobYield? = nil, annotationId: AnnotationId? = nil,
+    attempt: Int? = nil
   ) {
     self._userId = _userId
     self.instrument = instrument
     self.resourceId = resourceId
     self.jobId = jobId
     self.jobType = jobType
+    self.yields = yields
     self.annotationId = annotationId
     self.attempt = attempt
   }
@@ -16164,6 +16190,7 @@ public struct JobStartCommand: Codable, Sendable, Hashable {
     self.resourceId = try c.value("resourceId")
     self.jobId = try c.value("jobId")
     self.jobType = try c.value("jobType")
+    self.yields = try c.ifPresent("yields")
     self.annotationId = try c.ifPresent("annotationId")
     self.attempt = try c.ifPresent("attempt")
   }
@@ -16174,6 +16201,7 @@ public struct JobStartCommand: Codable, Sendable, Hashable {
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.jobId, as: "jobId")
     try c.encode(self.jobType, as: "jobType")
+    try c.encodeIfPresent(self.yields, as: "yields")
     try c.encodeIfPresent(self.annotationId, as: "annotationId")
     try c.encodeIfPresent(self.attempt, as: "attempt")
   }
@@ -16186,13 +16214,16 @@ extension JobStartCommand: Held {
 public struct JobStartedPayload: Codable, Sendable, Hashable {
   public var jobId: JobId
   public var jobType: JobType
+  public var yields: JobYield?
   public var annotationId: AnnotationId?
   public var totalSteps: Int?
   public init(
-    jobId: JobId, jobType: JobType, annotationId: AnnotationId? = nil, totalSteps: Int? = nil
+    jobId: JobId, jobType: JobType, yields: JobYield? = nil, annotationId: AnnotationId? = nil,
+    totalSteps: Int? = nil
   ) {
     self.jobId = jobId
     self.jobType = jobType
+    self.yields = yields
     self.annotationId = annotationId
     self.totalSteps = totalSteps
   }
@@ -16200,6 +16231,7 @@ public struct JobStartedPayload: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.jobId = try c.value("jobId")
     self.jobType = try c.value("jobType")
+    self.yields = try c.ifPresent("yields")
     self.annotationId = try c.ifPresent("annotationId")
     self.totalSteps = try c.ifPresent("totalSteps")
   }
@@ -16207,6 +16239,7 @@ public struct JobStartedPayload: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.jobId, as: "jobId")
     try c.encode(self.jobType, as: "jobType")
+    try c.encodeIfPresent(self.yields, as: "yields")
     try c.encodeIfPresent(self.annotationId, as: "annotationId")
     try c.encodeIfPresent(self.totalSteps, as: "totalSteps")
   }
@@ -16313,7 +16346,18 @@ public indirect enum JobStoredResult: Codable, Sendable, Hashable {
         allowed: ["resourceId", "resourceName", "truncated", "citations", "citationsDropped"],
         fixed: [], values: nil),
       UnionSignature(
-        kind: .object, required: ["declined", "reason"], allowed: ["declined", "reason"],
+        kind: .object, required: ["anchoredText"], allowed: ["anchoredText", "contentChecksum"],
+        fixed: [
+          .init(
+            property: "anchoredText",
+            values: [
+              .text("added"), .text("other-media-type"), .text("already-there"),
+              .text("content-unrecorded"),
+            ])
+        ], values: nil),
+      UnionSignature(
+        kind: .object, required: ["declined", "reason"],
+        allowed: ["declined", "reason", "contentChecksum"],
         fixed: [
           .init(property: "declined", values: [.boolean(true)]),
           .init(
@@ -16369,6 +16413,15 @@ extension JobType: Held {
   public static var heldShape: Shape { Shape(ref: "JobType") }
 }
 
+public enum JobYield: String, Codable, Sendable, CaseIterable {
+  case resource = "resource"
+  case anchoredText = "anchored-text"
+}
+
+extension JobYield: Held {
+  public static var heldShape: Shape { Shape(ref: "JobYield") }
+}
+
 public struct JobsBudgets: Codable, Sendable, Hashable {
   public var comment: String
   public var budgets: [JobsBudgetsBudgetsItem]
@@ -16391,20 +16444,24 @@ public struct JobsBudgets: Codable, Sendable, Hashable {
 
 public struct JobsBudgetsBudgetsItem: Codable, Sendable, Hashable {
   public var jobType: JobType
+  public var yields: JobYield?
   public var maxRetries: Int
-  public init(jobType: JobType, maxRetries: Int) {
+  public init(jobType: JobType, yields: JobYield? = nil, maxRetries: Int) {
     self.jobType = jobType
+    self.yields = yields
     self.maxRetries = maxRetries
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["jobType", "maxRetries"], in: "JobsBudgetsBudgetsItem")
+    try c.refuseUnknown(["jobType", "yields", "maxRetries"], in: "JobsBudgetsBudgetsItem")
     self.jobType = try c.value("jobType")
+    self.yields = try c.ifPresent("yields")
     self.maxRetries = try c.value("maxRetries")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.jobType, as: "jobType")
+    try c.encodeIfPresent(self.yields, as: "yields")
     try c.encode(self.maxRetries, as: "maxRetries")
   }
 }
@@ -16473,17 +16530,21 @@ public struct JobsStorageBucket: Codable, Sendable, Hashable {
 
 public struct JobsStorageConsumer: Codable, Sendable, Hashable {
   public var durableName: String
-  public init(durableName: String) {
+  public var maxAckPending: Int
+  public init(durableName: String, maxAckPending: Int) {
     self.durableName = durableName
+    self.maxAckPending = maxAckPending
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["durableName"], in: "JobsStorageConsumer")
+    try c.refuseUnknown(["durableName", "maxAckPending"], in: "JobsStorageConsumer")
     self.durableName = try c.value("durableName")
+    self.maxAckPending = try c.value("maxAckPending")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.durableName, as: "durableName")
+    try c.encode(self.maxAckPending, as: "maxAckPending")
   }
 }
 
@@ -17325,24 +17386,20 @@ public struct KnowledgeIndexSpecLibrarianSearch: Codable, Sendable, Hashable {
 public struct KnowledgeIndexSpecSmelter: Codable, Sendable, Hashable {
   public var image: Image
   public var resources: Resources
-  public var pdfsAtOnce: Int
-  public init(image: Image, resources: Resources, pdfsAtOnce: Int) {
+  public init(image: Image, resources: Resources) {
     self.image = image
     self.resources = resources
-    self.pdfsAtOnce = pdfsAtOnce
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["image", "resources", "pdfsAtOnce"], in: "KnowledgeIndexSpecSmelter")
+    try c.refuseUnknown(["image", "resources"], in: "KnowledgeIndexSpecSmelter")
     self.image = try c.value("image")
     self.resources = try c.value("resources")
-    self.pdfsAtOnce = try c.value("pdfsAtOnce")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.image, as: "image")
     try c.encode(self.resources, as: "resources")
-    try c.encode(self.pdfsAtOnce, as: "pdfsAtOnce")
   }
 }
 
@@ -18899,7 +18956,8 @@ public indirect enum MarkJobResult: Codable, Sendable, Hashable {
     ],
     [
       UnionSignature(
-        kind: .object, required: ["declined", "reason"], allowed: ["declined", "reason"],
+        kind: .object, required: ["declined", "reason"],
+        allowed: ["declined", "reason", "contentChecksum"],
         fixed: [
           .init(property: "declined", values: [.boolean(true)]),
           .init(
@@ -20610,6 +20668,7 @@ public enum OperationName: String, Codable, Sendable, CaseIterable {
   case gatherReferencedByRequested = "gather:referenced-by-requested"
   case gatherLimitsRequested = "gather:limits-requested"
   case jobCreate = "job:create"
+  case jobAsk = "job:ask"
   case jobStatusRequested = "job:status-requested"
   case jobListRequested = "job:list-requested"
   case jobLimitsRequested = "job:limits-requested"
@@ -20630,7 +20689,6 @@ public enum OperationName: String, Codable, Sendable, CaseIterable {
   case matchResourcesRequested = "match:resources-requested"
   case matchLimitsRequested = "match:limits-requested"
   case weaveRebuild = "weave:rebuild"
-  case smeltRebuildAnchors = "smelt:rebuild-anchors"
   case yieldCreate = "yield:create"
   case yieldClonePersist = "yield:clone-persist"
   case yieldUpdate = "yield:update"
@@ -20661,6 +20719,160 @@ public enum OutputStream: String, Codable, Sendable, CaseIterable {
 
 extension OutputStream: Held {
   public static var heldShape: Shape { Shape(ref: "OutputStream") }
+}
+
+public indirect enum PageAnchoredText: Codable, Sendable, Hashable {
+  case pageAnchoredTextExtracted(PageAnchoredTextExtracted)
+  case pageAnchoredTextDeclined(PageAnchoredTextDeclined)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["text", "lines", "method"],
+        allowed: ["text", "lines", "method", "pdfClass", "ocrConfidence", "unreadPages"],
+        fixed: [
+          .init(
+            property: "method",
+            values: [
+              .text("pdf-text-layer"), .text("table"), .text("form"), .text("ocr"),
+              .text("transcribed"),
+            ]),
+          .init(
+            property: "pdfClass",
+            values: [
+              .text("A"), .text("B"), .text("C"), .text("D"), .text("E"), .text("F"), .text("G"),
+            ]),
+        ], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["declined"], allowed: ["declined"],
+        fixed: [
+          .init(
+            property: "declined",
+            values: [
+              .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
+            ])
+        ], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "PageAnchoredText", members: Self.members,
+      variants: [
+        (
+          "pageAnchoredTextExtracted",
+          { decoder in try Self.pageAnchoredTextExtracted(PageAnchoredTextExtracted(from: decoder))
+          }
+        ),
+        (
+          "pageAnchoredTextDeclined",
+          { decoder in try Self.pageAnchoredTextDeclined(PageAnchoredTextDeclined(from: decoder)) }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .pageAnchoredTextExtracted(let value): try value.encode(to: encoder)
+    case .pageAnchoredTextDeclined(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+extension PageAnchoredText: Held {
+  public static var heldShape: Shape { Shape(ref: "PageAnchoredText") }
+}
+
+public struct PageAnchoredTextDeclined: Codable, Sendable, Hashable {
+  public var declined: ExtractionDeclinedReason
+  public init(declined: ExtractionDeclinedReason) {
+    self.declined = declined
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["declined"], in: "PageAnchoredTextDeclined")
+    self.declined = try c.value("declined")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.declined, as: "declined")
+  }
+}
+
+extension PageAnchoredTextDeclined: Held {
+  public static var heldShape: Shape { Shape(ref: "PageAnchoredTextDeclined") }
+}
+
+public struct PageAnchoredTextExtracted: Codable, Sendable, Hashable {
+  public var text: String
+  public var lines: [PageAnchoredTextExtractedLinesItem]
+  public var method: ExtractionMethod
+  public var pdfClass: PdfClass?
+  public var ocrConfidence: OcrConfidence?
+  public var unreadPages: [Int]?
+  public init(
+    text: String, lines: [PageAnchoredTextExtractedLinesItem], method: ExtractionMethod,
+    pdfClass: PdfClass? = nil, ocrConfidence: OcrConfidence? = nil, unreadPages: [Int]? = nil
+  ) {
+    self.text = text
+    self.lines = lines
+    self.method = method
+    self.pdfClass = pdfClass
+    self.ocrConfidence = ocrConfidence
+    self.unreadPages = unreadPages
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["text", "lines", "method", "pdfClass", "ocrConfidence", "unreadPages"],
+      in: "PageAnchoredTextExtracted")
+    self.text = try c.value("text")
+    self.lines = try c.value("lines")
+    self.method = try c.value("method")
+    self.pdfClass = try c.ifPresent("pdfClass")
+    self.ocrConfidence = try c.ifPresent("ocrConfidence")
+    self.unreadPages = try c.ifPresent("unreadPages")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.text, as: "text")
+    try c.encode(self.lines, as: "lines")
+    try c.encode(self.method, as: "method")
+    try c.encodeIfPresent(self.pdfClass, as: "pdfClass")
+    try c.encodeIfPresent(self.ocrConfidence, as: "ocrConfidence")
+    try c.encodeIfPresent(self.unreadPages, as: "unreadPages")
+  }
+}
+
+extension PageAnchoredTextExtracted: Held {
+  public static var heldShape: Shape { Shape(ref: "PageAnchoredTextExtracted") }
+}
+
+public struct PageAnchoredTextExtractedLinesItem: Codable, Sendable, Hashable {
+  public var p: Int
+  public var y: Double
+  public var h: Double
+  public var words: [[Double]]
+  public init(p: Int, y: Double, h: Double, words: [[Double]]) {
+    self.p = p
+    self.y = y
+    self.h = h
+    self.words = words
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["p", "y", "h", "words"], in: "PageAnchoredTextExtractedLinesItem")
+    self.p = try c.value("p")
+    self.y = try c.value("y")
+    self.h = try c.value("h")
+    self.words = try c.value("words")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.p, as: "p")
+    try c.encode(self.y, as: "y")
+    try c.encode(self.h, as: "h")
+    try c.encode(self.words, as: "words")
+  }
 }
 
 public enum PdfClass: String, Codable, Sendable, CaseIterable {
@@ -21277,6 +21489,26 @@ extension Provider: Held {
   public static var heldShape: Shape { Shape(ref: "Provider") }
 }
 
+public struct PutAnchoredTextRequest: Sendable {
+  public var file: ByteSource
+  public var instrument: [Instrument]?
+  public var jobId: JobId?
+  public var contentChecksum: String
+  public var replaces: String?
+  public var language: String?
+  public init(
+    file: ByteSource, instrument: [Instrument]? = nil, jobId: JobId? = nil, contentChecksum: String,
+    replaces: String? = nil, language: String? = nil
+  ) {
+    self.file = file
+    self.instrument = instrument
+    self.jobId = jobId
+    self.contentChecksum = contentChecksum
+    self.replaces = replaces
+    self.language = language
+  }
+}
+
 public struct PutBinaryRequest: Sendable {
   public var name: String
   public var file: ByteSource
@@ -21781,6 +22013,8 @@ public struct Representation: Codable, Sendable, Hashable {
   public var conformsTo: OneOrMoreUris?
   public var tags: [String]?
   public var rel: RepresentationRel?
+  public var contentChecksum: String?
+  public var generator: Agent?
   public var instrument: [Instrument]?
   public var rest: [String: JSONValue]
   public init(
@@ -21788,8 +22022,8 @@ public struct Representation: Codable, Sendable, Hashable {
     filename: String? = nil, byteSize: Int? = nil, checksum: String? = nil, encoding: String? = nil,
     language: String? = nil, width: Int? = nil, height: Int? = nil, duration: Double? = nil,
     created: String? = nil, modified: String? = nil, conformsTo: OneOrMoreUris? = nil,
-    tags: [String]? = nil, rel: RepresentationRel? = nil, instrument: [Instrument]? = nil,
-    rest: [String: JSONValue] = [:]
+    tags: [String]? = nil, rel: RepresentationRel? = nil, contentChecksum: String? = nil,
+    generator: Agent? = nil, instrument: [Instrument]? = nil, rest: [String: JSONValue] = [:]
   ) {
     self.id = id
     self.type = type
@@ -21808,6 +22042,8 @@ public struct Representation: Codable, Sendable, Hashable {
     self.conformsTo = conformsTo
     self.tags = tags
     self.rel = rel
+    self.contentChecksum = contentChecksum
+    self.generator = generator
     self.instrument = instrument
     self.rest = rest
   }
@@ -21830,11 +22066,13 @@ public struct Representation: Codable, Sendable, Hashable {
     self.conformsTo = try c.ifPresent("conformsTo")
     self.tags = try c.ifPresent("tags")
     self.rel = try c.ifPresent("rel")
+    self.contentChecksum = try c.ifPresent("contentChecksum")
+    self.generator = try c.ifPresent("generator")
     self.instrument = try c.ifPresent("instrument")
     rest = try c.rest(excluding: [
       "@id", "@type", "mediaType", "storageUri", "filename", "byteSize", "checksum", "encoding",
       "language", "width", "height", "duration", "created", "modified", "conformsTo", "tags", "rel",
-      "instrument",
+      "contentChecksum", "generator", "instrument",
     ])
   }
   public func encode(to encoder: any Encoder) throws {
@@ -21844,7 +22082,7 @@ public struct Representation: Codable, Sendable, Hashable {
       excluding: [
         "@id", "@type", "mediaType", "storageUri", "filename", "byteSize", "checksum", "encoding",
         "language", "width", "height", "duration", "created", "modified", "conformsTo", "tags",
-        "rel", "instrument",
+        "rel", "contentChecksum", "generator", "instrument",
       ], of: "Representation")
     try c.encodeIfPresent(self.id, as: "@id")
     try c.encodeIfPresent(self.type, as: "@type")
@@ -21863,6 +22101,8 @@ public struct Representation: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.conformsTo, as: "conformsTo")
     try c.encodeIfPresent(self.tags, as: "tags")
     try c.encodeIfPresent(self.rel, as: "rel")
+    try c.encodeIfPresent(self.contentChecksum, as: "contentChecksum")
+    try c.encodeIfPresent(self.generator, as: "generator")
     try c.encodeIfPresent(self.instrument, as: "instrument")
   }
 }
@@ -21873,16 +22113,20 @@ extension Representation: Held {
 
 public struct RepresentationAddedPayload: Codable, Sendable, Hashable {
   public var representation: Representation
-  public init(representation: Representation) {
+  public var jobId: JobId?
+  public init(representation: Representation, jobId: JobId? = nil) {
     self.representation = representation
+    self.jobId = jobId
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.representation = try c.value("representation")
+    self.jobId = try c.ifPresent("jobId")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.representation, as: "representation")
+    try c.encodeIfPresent(self.jobId, as: "jobId")
   }
 }
 
@@ -26324,29 +26568,6 @@ extension SignedIn: Held {
   public static var heldShape: Shape { Shape(ref: "SignedIn") }
 }
 
-public struct SmeltRebuildAnchorsCommand: Codable, Sendable, Hashable {
-  public var resourceId: ResourceId?
-  public var _userId: UserId?
-  public init(resourceId: ResourceId? = nil, _userId: UserId? = nil) {
-    self.resourceId = resourceId
-    self._userId = _userId
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    self.resourceId = try c.ifPresent("resourceId")
-    self._userId = try c.ifPresent("_userId")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encodeIfPresent(self.resourceId, as: "resourceId")
-    try c.encodeIfPresent(self._userId, as: "_userId")
-  }
-}
-
-extension SmeltRebuildAnchorsCommand: Held {
-  public static var heldShape: Shape { Shape(ref: "SmeltRebuildAnchorsCommand") }
-}
-
 public struct SmeltSettled: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public var contentChecksum: String
@@ -26458,14 +26679,13 @@ public struct SmelterConfig: Codable, Sendable, Hashable {
   public var embedding: EmbeddingConfig
   public var vectors: VectorsConfig
   public var chunking: SmelterChunking
-  public var pdfsAtOnce: Int
   public var cursorsPath: CursorsPath
   public var port: Int
   public var logLevel: LogLevel
   public var logFormat: LogFormat
   public init(
     kb: KbIdentity, gatewayUrl: String, identity: ServiceIdentity, archivist: ServiceAddress,
-    embedding: EmbeddingConfig, vectors: VectorsConfig, chunking: SmelterChunking, pdfsAtOnce: Int,
+    embedding: EmbeddingConfig, vectors: VectorsConfig, chunking: SmelterChunking,
     cursorsPath: CursorsPath, port: Int, logLevel: LogLevel, logFormat: LogFormat
   ) {
     self.kb = kb
@@ -26475,7 +26695,6 @@ public struct SmelterConfig: Codable, Sendable, Hashable {
     self.embedding = embedding
     self.vectors = vectors
     self.chunking = chunking
-    self.pdfsAtOnce = pdfsAtOnce
     self.cursorsPath = cursorsPath
     self.port = port
     self.logLevel = logLevel
@@ -26486,7 +26705,7 @@ public struct SmelterConfig: Codable, Sendable, Hashable {
     try c.refuseUnknown(
       [
         "kb", "gatewayUrl", "identity", "archivist", "embedding", "vectors", "chunking",
-        "pdfsAtOnce", "cursorsPath", "port", "logLevel", "logFormat",
+        "cursorsPath", "port", "logLevel", "logFormat",
       ], in: "SmelterConfig")
     self.kb = try c.value("kb")
     self.gatewayUrl = try c.value("gatewayUrl")
@@ -26495,7 +26714,6 @@ public struct SmelterConfig: Codable, Sendable, Hashable {
     self.embedding = try c.value("embedding")
     self.vectors = try c.value("vectors")
     self.chunking = try c.value("chunking")
-    self.pdfsAtOnce = try c.value("pdfsAtOnce")
     self.cursorsPath = try c.value("cursorsPath")
     self.port = try c.value("port")
     self.logLevel = try c.value("logLevel")
@@ -26510,7 +26728,6 @@ public struct SmelterConfig: Codable, Sendable, Hashable {
     try c.encode(self.embedding, as: "embedding")
     try c.encode(self.vectors, as: "vectors")
     try c.encode(self.chunking, as: "chunking")
-    try c.encode(self.pdfsAtOnce, as: "pdfsAtOnce")
     try c.encode(self.cursorsPath, as: "cursorsPath")
     try c.encode(self.port, as: "port")
     try c.encode(self.logLevel, as: "logLevel")
@@ -26671,26 +26888,20 @@ public enum SmelterHealthStatus: String, Codable, Sendable, CaseIterable {
 
 public struct SmelterMessages: Codable, Sendable, Hashable {
   public var comment: String
-  public var refusals: [SmelterMessagesRefusalsItem]
   public var logged: [SmelterMessagesLoggedItem]
-  public init(
-    comment: String, refusals: [SmelterMessagesRefusalsItem], logged: [SmelterMessagesLoggedItem]
-  ) {
+  public init(comment: String, logged: [SmelterMessagesLoggedItem]) {
     self.comment = comment
-    self.refusals = refusals
     self.logged = logged
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["$comment", "refusals", "logged"], in: "SmelterMessages")
+    try c.refuseUnknown(["$comment", "logged"], in: "SmelterMessages")
     self.comment = try c.value("$comment")
-    self.refusals = try c.value("refusals")
     self.logged = try c.value("logged")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
-    try c.encode(self.refusals, as: "refusals")
     try c.encode(self.logged, as: "logged")
   }
 }
@@ -26736,42 +26947,12 @@ public struct SmelterMessagesLoggedItem: Codable, Sendable, Hashable {
   }
 }
 
-public struct SmelterMessagesRefusalsItem: Codable, Sendable, Hashable {
-  public var name: String
-  public var operation: String
-  public var situation: String
-  public var message: String
-  public init(name: String, operation: String, situation: String, message: String) {
-    self.name = name
-    self.operation = operation
-    self.situation = situation
-    self.message = message
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(
-      ["name", "operation", "situation", "message"], in: "SmelterMessagesRefusalsItem")
-    self.name = try c.value("name")
-    self.operation = try c.value("operation")
-    self.situation = try c.value("situation")
-    self.message = try c.value("message")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.name, as: "name")
-    try c.encode(self.operation, as: "operation")
-    try c.encode(self.situation, as: "situation")
-    try c.encode(self.message, as: "message")
-  }
-}
-
 public struct SmelterReconcileSummary: Codable, Sendable, Hashable {
   public var resourcesEmbedded: Int
   public var resourcesSkipped: [String: Int]
   public var resourcesUnavailable: Int
   public var resourcesFailed: Int
   public var resourcesRestamped: Int
-  public var resourcesReanchored: Int
   public var resourceVectorsDeleted: Int
   public var annotationsEmbedded: Int
   public var annotationsRestamped: Int
@@ -26780,16 +26961,15 @@ public struct SmelterReconcileSummary: Codable, Sendable, Hashable {
   public var resourcesIndexed: Int
   public init(
     resourcesEmbedded: Int, resourcesSkipped: [String: Int], resourcesUnavailable: Int,
-    resourcesFailed: Int, resourcesRestamped: Int, resourcesReanchored: Int,
-    resourceVectorsDeleted: Int, annotationsEmbedded: Int, annotationsRestamped: Int,
-    annotationVectorsDeleted: Int, resourcesEligible: Int, resourcesIndexed: Int
+    resourcesFailed: Int, resourcesRestamped: Int, resourceVectorsDeleted: Int,
+    annotationsEmbedded: Int, annotationsRestamped: Int, annotationVectorsDeleted: Int,
+    resourcesEligible: Int, resourcesIndexed: Int
   ) {
     self.resourcesEmbedded = resourcesEmbedded
     self.resourcesSkipped = resourcesSkipped
     self.resourcesUnavailable = resourcesUnavailable
     self.resourcesFailed = resourcesFailed
     self.resourcesRestamped = resourcesRestamped
-    self.resourcesReanchored = resourcesReanchored
     self.resourceVectorsDeleted = resourceVectorsDeleted
     self.annotationsEmbedded = annotationsEmbedded
     self.annotationsRestamped = annotationsRestamped
@@ -26802,16 +26982,14 @@ public struct SmelterReconcileSummary: Codable, Sendable, Hashable {
     try c.refuseUnknown(
       [
         "resourcesEmbedded", "resourcesSkipped", "resourcesUnavailable", "resourcesFailed",
-        "resourcesRestamped", "resourcesReanchored", "resourceVectorsDeleted",
-        "annotationsEmbedded", "annotationsRestamped", "annotationVectorsDeleted",
-        "resourcesEligible", "resourcesIndexed",
+        "resourcesRestamped", "resourceVectorsDeleted", "annotationsEmbedded",
+        "annotationsRestamped", "annotationVectorsDeleted", "resourcesEligible", "resourcesIndexed",
       ], in: "SmelterReconcileSummary")
     self.resourcesEmbedded = try c.value("resourcesEmbedded")
     self.resourcesSkipped = try c.value("resourcesSkipped")
     self.resourcesUnavailable = try c.value("resourcesUnavailable")
     self.resourcesFailed = try c.value("resourcesFailed")
     self.resourcesRestamped = try c.value("resourcesRestamped")
-    self.resourcesReanchored = try c.value("resourcesReanchored")
     self.resourceVectorsDeleted = try c.value("resourceVectorsDeleted")
     self.annotationsEmbedded = try c.value("annotationsEmbedded")
     self.annotationsRestamped = try c.value("annotationsRestamped")
@@ -26826,7 +27004,6 @@ public struct SmelterReconcileSummary: Codable, Sendable, Hashable {
     try c.encode(self.resourcesUnavailable, as: "resourcesUnavailable")
     try c.encode(self.resourcesFailed, as: "resourcesFailed")
     try c.encode(self.resourcesRestamped, as: "resourcesRestamped")
-    try c.encode(self.resourcesReanchored, as: "resourcesReanchored")
     try c.encode(self.resourceVectorsDeleted, as: "resourceVectorsDeleted")
     try c.encode(self.annotationsEmbedded, as: "annotationsEmbedded")
     try c.encode(self.annotationsRestamped, as: "annotationsRestamped")
@@ -26959,7 +27136,7 @@ public struct SpecLocalesItem: Codable, Sendable, Hashable {
 }
 
 public struct SpecMediaTypesItem: Codable, Sendable, Hashable {
-  public var anchoring: String
+  public var anchoring: AnchoringModel
   public var authorable: Bool
   public var `extension`: String
   public var generatable: Bool
@@ -26969,8 +27146,8 @@ public struct SpecMediaTypesItem: Codable, Sendable, Hashable {
   public var textSource: TextSource
   public var uploadable: Bool
   public init(
-    anchoring: String, authorable: Bool, `extension`: String, generatable: Bool, label: String,
-    mediaType: String, render: String, textSource: TextSource, uploadable: Bool
+    anchoring: AnchoringModel, authorable: Bool, `extension`: String, generatable: Bool,
+    label: String, mediaType: String, render: String, textSource: TextSource, uploadable: Bool
   ) {
     self.anchoring = anchoring
     self.authorable = authorable
@@ -27763,6 +27940,361 @@ extension StatusSnapshotResult: Held {
   public static var heldShape: Shape { Shape(ref: "StatusSnapshotResult") }
 }
 
+public struct StewardFollowed: Codable, Sendable, Hashable {
+  public var comment: String
+  public var events: [String]
+  public init(comment: String, events: [String]) {
+    self.comment = comment
+    self.events = events
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "events"], in: "StewardFollowed")
+    self.comment = try c.value("$comment")
+    self.events = try c.value("events")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.events, as: "events")
+  }
+}
+
+public struct StewardRules: Codable, Sendable, Hashable {
+  public var comment: String
+  public var rules: [StewardRulesRulesItem]
+  public var pauseAfterCount: Int
+  public init(comment: String, rules: [StewardRulesRulesItem], pauseAfterCount: Int) {
+    self.comment = comment
+    self.rules = rules
+    self.pauseAfterCount = pauseAfterCount
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "rules", "pauseAfterCount"], in: "StewardRules")
+    self.comment = try c.value("$comment")
+    self.rules = try c.value("rules")
+    self.pauseAfterCount = try c.value("pauseAfterCount")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.rules, as: "rules")
+    try c.encode(self.pauseAfterCount, as: "pauseAfterCount")
+  }
+}
+
+public struct StewardRulesRulesItem: Codable, Sendable, Hashable {
+  public var name: String
+  public var `where`: [StewardRulesRulesItemWhereItem]
+  public var holds: StewardRulesRulesItemHolds
+  public var make: StewardRulesRulesItemMake
+  public var `for`: StewardRulesRulesItemFor
+  public var retry: StewardRulesRulesItemRetry
+  public init(
+    name: String, `where`: [StewardRulesRulesItemWhereItem], holds: StewardRulesRulesItemHolds,
+    make: StewardRulesRulesItemMake, `for`: StewardRulesRulesItemFor,
+    retry: StewardRulesRulesItemRetry
+  ) {
+    self.name = name
+    self.`where` = `where`
+    self.holds = holds
+    self.make = make
+    self.`for` = `for`
+    self.retry = retry
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["name", "where", "holds", "make", "for", "retry"], in: "StewardRulesRulesItem")
+    self.name = try c.value("name")
+    self.`where` = try c.value("where")
+    self.holds = try c.value("holds")
+    self.make = try c.value("make")
+    self.`for` = try c.value("for")
+    self.retry = try c.value("retry")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.`where`, as: "where")
+    try c.encode(self.holds, as: "holds")
+    try c.encode(self.make, as: "make")
+    try c.encode(self.`for`, as: "for")
+    try c.encode(self.retry, as: "retry")
+  }
+}
+
+public struct StewardRulesRulesItemFor: Codable, Sendable, Hashable {
+  public let word: StewardRulesRulesItemForWord
+  public var of: [String]
+  public init(of: [String]) {
+    self.word = .creator
+    self.of = of
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["word", "of"], in: "StewardRulesRulesItemFor")
+    self.word = try c.value("word")
+    self.of = try c.value("of")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.word, as: "word")
+    try c.encode(self.of, as: "of")
+  }
+}
+
+public enum StewardRulesRulesItemForWord: String, Codable, Sendable, CaseIterable {
+  case creator = "creator"
+}
+
+public struct StewardRulesRulesItemHolds: Codable, Sendable, Hashable {
+  public var word: StewardRulesRulesItemHoldsWord
+  public var of: [String]
+  public init(word: StewardRulesRulesItemHoldsWord, of: [String]) {
+    self.word = word
+    self.of = of
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["word", "of"], in: "StewardRulesRulesItemHolds")
+    self.word = try c.value("word")
+    self.of = try c.value("of")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.word, as: "word")
+    try c.encode(self.of, as: "of")
+  }
+}
+
+public enum StewardRulesRulesItemHoldsWord: String, Codable, Sendable, CaseIterable {
+  case resource = "resource"
+  case archived = "archived"
+  case content = "content"
+  case textual = "textual"
+  case text = "text"
+}
+
+public struct StewardRulesRulesItemMake: Codable, Sendable, Hashable {
+  public var jobType: JobType
+  public var yields: JobYield?
+  public var of: [String]
+  public init(jobType: JobType, yields: JobYield? = nil, of: [String]) {
+    self.jobType = jobType
+    self.yields = yields
+    self.of = of
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["jobType", "yields", "of"], in: "StewardRulesRulesItemMake")
+    self.jobType = try c.value("jobType")
+    self.yields = try c.ifPresent("yields")
+    self.of = try c.value("of")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.jobType, as: "jobType")
+    try c.encodeIfPresent(self.yields, as: "yields")
+    try c.encode(self.of, as: "of")
+  }
+}
+
+public struct StewardRulesRulesItemRetry: Codable, Sendable, Hashable {
+  public var count: Int
+  public var everyMs: Int
+  public init(count: Int, everyMs: Int) {
+    self.count = count
+    self.everyMs = everyMs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["count", "everyMs"], in: "StewardRulesRulesItemRetry")
+    self.count = try c.value("count")
+    self.everyMs = try c.value("everyMs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.count, as: "count")
+    try c.encode(self.everyMs, as: "everyMs")
+  }
+}
+
+public struct StewardRulesRulesItemWhereItem: Codable, Sendable, Hashable {
+  public var not: StewardRulesRulesItemWhereItemNot?
+  public var word: StewardRulesRulesItemWhereItemWord
+  public var of: [String]
+  public init(
+    not: StewardRulesRulesItemWhereItemNot? = nil, word: StewardRulesRulesItemWhereItemWord,
+    of: [String]
+  ) {
+    self.not = not
+    self.word = word
+    self.of = of
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["not", "word", "of"], in: "StewardRulesRulesItemWhereItem")
+    self.not = try c.ifPresent("not")
+    self.word = try c.value("word")
+    self.of = try c.value("of")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self.not, as: "not")
+    try c.encode(self.word, as: "word")
+    try c.encode(self.of, as: "of")
+  }
+}
+
+public enum StewardRulesRulesItemWhereItemNot: Codable, Sendable, Hashable {
+  case value
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    guard try c.decode(Bool.self) == true else {
+      throw DecodingError.dataCorruptedError(
+        in: c, debugDescription: "StewardRulesRulesItemWhereItemNot")
+    }
+    self = .value
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(true)
+  }
+}
+
+public enum StewardRulesRulesItemWhereItemWord: String, Codable, Sendable, CaseIterable {
+  case resource = "resource"
+  case archived = "archived"
+  case content = "content"
+  case textual = "textual"
+  case text = "text"
+}
+
+public struct StewardWords: Codable, Sendable, Hashable {
+  public var comment: String
+  public var predicates: [StewardWordsPredicatesItem]
+  public var people: [StewardWordsPeopleItem]
+  public init(
+    comment: String, predicates: [StewardWordsPredicatesItem], people: [StewardWordsPeopleItem]
+  ) {
+    self.comment = comment
+    self.predicates = predicates
+    self.people = people
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "predicates", "people"], in: "StewardWords")
+    self.comment = try c.value("$comment")
+    self.predicates = try c.value("predicates")
+    self.people = try c.value("people")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.predicates, as: "predicates")
+    try c.encode(self.people, as: "people")
+  }
+}
+
+public struct StewardWordsPeopleItem: Codable, Sendable, Hashable {
+  public let word: StewardWordsPeopleItemWord
+  public var of: [StewardWordsPeopleItemOfItem]
+  public var means: String
+  public init(of: [StewardWordsPeopleItemOfItem], means: String) {
+    self.word = .creator
+    self.of = of
+    self.means = means
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["word", "of", "means"], in: "StewardWordsPeopleItem")
+    self.word = try c.value("word")
+    self.of = try c.value("of")
+    self.means = try c.value("means")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.word, as: "word")
+    try c.encode(self.of, as: "of")
+    try c.encode(self.means, as: "means")
+  }
+}
+
+public enum StewardWordsPeopleItemOfItem: String, Codable, Sendable, CaseIterable {
+  case resource = "resource"
+  case content = "content"
+}
+
+public enum StewardWordsPeopleItemWord: String, Codable, Sendable, CaseIterable {
+  case creator = "creator"
+}
+
+public struct StewardWordsPredicatesItem: Codable, Sendable, Hashable {
+  public var word: StewardWordsPredicatesItemWord
+  public var of: [StewardWordsPredicatesItemOfItem]
+  public var means: String
+  public var madeBy: StewardWordsPredicatesItemMadeBy?
+  public init(
+    word: StewardWordsPredicatesItemWord, of: [StewardWordsPredicatesItemOfItem], means: String,
+    madeBy: StewardWordsPredicatesItemMadeBy? = nil
+  ) {
+    self.word = word
+    self.of = of
+    self.means = means
+    self.madeBy = madeBy
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["word", "of", "means", "madeBy"], in: "StewardWordsPredicatesItem")
+    self.word = try c.value("word")
+    self.of = try c.value("of")
+    self.means = try c.value("means")
+    self.madeBy = try c.ifPresent("madeBy")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.word, as: "word")
+    try c.encode(self.of, as: "of")
+    try c.encode(self.means, as: "means")
+    try c.encodeIfPresent(self.madeBy, as: "madeBy")
+  }
+}
+
+public struct StewardWordsPredicatesItemMadeBy: Codable, Sendable, Hashable {
+  public var jobType: JobType
+  public var yields: JobYield?
+  public init(jobType: JobType, yields: JobYield? = nil) {
+    self.jobType = jobType
+    self.yields = yields
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["jobType", "yields"], in: "StewardWordsPredicatesItemMadeBy")
+    self.jobType = try c.value("jobType")
+    self.yields = try c.ifPresent("yields")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.jobType, as: "jobType")
+    try c.encodeIfPresent(self.yields, as: "yields")
+  }
+}
+
+public enum StewardWordsPredicatesItemOfItem: String, Codable, Sendable, CaseIterable {
+  case resource = "resource"
+  case content = "content"
+}
+
+public enum StewardWordsPredicatesItemWord: String, Codable, Sendable, CaseIterable {
+  case resource = "resource"
+  case archived = "archived"
+  case content = "content"
+  case textual = "textual"
+  case text = "text"
+}
+
 public struct StorageUriEntry: Codable, Sendable, Hashable {
   public var uri: String
   public var resourceId: ResourceId
@@ -27920,6 +28452,7 @@ public enum SupportedMediaType: String, Codable, Sendable, CaseIterable {
   case imageTiff = "image/tiff"
   case imageXIcon = "image/x-icon"
   case applicationVndAppleDrawing = "application/vnd.apple.drawing"
+  case applicationVndXynologAnchoredTextPlusJson = "application/vnd.xynolog.anchored-text+json"
   case videoMp4 = "video/mp4"
   case videoMpeg = "video/mpeg"
   case videoWebm = "video/webm"
@@ -28346,7 +28879,7 @@ public enum TextQuoteSelectorType: String, Codable, Sendable, CaseIterable {
 
 public enum TextSource: String, Codable, Sendable, CaseIterable {
   case decode = "decode"
-  case pdfTextLayer = "pdf-text-layer"
+  case derived = "derived"
   case none = "none"
 }
 
@@ -28973,6 +29506,7 @@ public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
   case jobStatusRequested = "job:status-requested"
   case jobListRequested = "job:list-requested"
   case jobCreate = "job:create"
+  case jobAsk = "job:ask"
   case jobClaim = "job:claim"
   case jobStatusResult = "job:status-result"
   case jobStatusFailed = "job:status-failed"
@@ -28980,6 +29514,8 @@ public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
   case jobListFailed = "job:list-failed"
   case jobCreated = "job:created"
   case jobCreateFailed = "job:create-failed"
+  case jobAskOk = "job:ask-ok"
+  case jobAskFailed = "job:ask-failed"
   case jobClaimed = "job:claimed"
   case jobClaimFailed = "job:claim-failed"
   case jobCancelOk = "job:cancel-ok"
@@ -29005,9 +29541,6 @@ public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
   case weaveRebuild = "weave:rebuild"
   case weaveRebuildOk = "weave:rebuild-ok"
   case weaveRebuildFailed = "weave:rebuild-failed"
-  case smeltRebuildAnchors = "smelt:rebuild-anchors"
-  case smeltRebuildAnchorsOk = "smelt:rebuild-anchors-ok"
-  case smeltRebuildAnchorsFailed = "smelt:rebuild-anchors-failed"
   case settingsThemeChanged = "settings:theme-changed"
   case settingsLineNumbersToggled = "settings:line-numbers-toggled"
   case settingsLocaleChanged = "settings:locale-changed"
@@ -29800,31 +30333,38 @@ extension WorkerConfig: Held {
   public static var heldShape: Shape { Shape(ref: "WorkerConfig") }
 }
 
-public struct WorkerEngineConfig: Codable, Sendable, Hashable {
-  public var engine: Engine
-  public var jobs: [JobFilter]
-  public var baseUrl: String
-  public var apiKeyEnv: String?
-  public init(engine: Engine, jobs: [JobFilter], baseUrl: String, apiKeyEnv: String? = nil) {
-    self.engine = engine
-    self.jobs = jobs
-    self.baseUrl = baseUrl
-    self.apiKeyEnv = apiKeyEnv
-  }
+public indirect enum WorkerEngineConfig: Codable, Sendable, Hashable {
+  case workerModelEngineConfig(WorkerModelEngineConfig)
+  case workerReaderEngineConfig(WorkerReaderEngineConfig)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["engine", "jobs", "baseUrl"],
+        allowed: ["engine", "jobs", "baseUrl", "apiKeyEnv"], fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(kind: .object, required: ["reads"], allowed: ["reads"], fixed: [], values: nil)
+    ],
+  ]
   public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["engine", "jobs", "baseUrl", "apiKeyEnv"], in: "WorkerEngineConfig")
-    self.engine = try c.value("engine")
-    self.jobs = try c.value("jobs")
-    self.baseUrl = try c.value("baseUrl")
-    self.apiKeyEnv = try c.ifPresent("apiKeyEnv")
+    self = try UnionSignature.decode(
+      from: decoder, union: "WorkerEngineConfig", members: Self.members,
+      variants: [
+        (
+          "workerModelEngineConfig",
+          { decoder in try Self.workerModelEngineConfig(WorkerModelEngineConfig(from: decoder)) }
+        ),
+        (
+          "workerReaderEngineConfig",
+          { decoder in try Self.workerReaderEngineConfig(WorkerReaderEngineConfig(from: decoder)) }
+        ),
+      ])
   }
   public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.engine, as: "engine")
-    try c.encode(self.jobs, as: "jobs")
-    try c.encode(self.baseUrl, as: "baseUrl")
-    try c.encodeIfPresent(self.apiKeyEnv, as: "apiKeyEnv")
+    switch self {
+    case .workerModelEngineConfig(let value): try value.encode(to: encoder)
+    case .workerReaderEngineConfig(let value): try value.encode(to: encoder)
+    }
   }
 }
 
@@ -29833,7 +30373,7 @@ extension WorkerEngineConfig: Held {
 }
 
 public struct WorkerEngineHealth: Codable, Sendable, Hashable {
-  public var engine: Engine
+  public var engine: Engine?
   public var jobs: [JobFilter]
   public var lastQueuedEventAt: String?
   public var lastClaimAt: String?
@@ -29842,7 +30382,7 @@ public struct WorkerEngineHealth: Codable, Sendable, Hashable {
   public var activeJob: WorkerActiveJob?
   public var jobsCompleted: Int
   public init(
-    engine: Engine, jobs: [JobFilter], lastQueuedEventAt: String?, lastClaimAt: String?,
+    engine: Engine? = nil, jobs: [JobFilter], lastQueuedEventAt: String?, lastClaimAt: String?,
     lastFinishedAt: String?, lastActivityAt: String?, activeJob: WorkerActiveJob?,
     jobsCompleted: Int
   ) {
@@ -29862,7 +30402,7 @@ public struct WorkerEngineHealth: Codable, Sendable, Hashable {
         "engine", "jobs", "lastQueuedEventAt", "lastClaimAt", "lastFinishedAt", "lastActivityAt",
         "activeJob", "jobsCompleted",
       ], in: "WorkerEngineHealth")
-    self.engine = try c.value("engine")
+    self.engine = try c.ifPresent("engine")
     self.jobs = try c.value("jobs")
     self.lastQueuedEventAt = try c.value("lastQueuedEventAt")
     self.lastClaimAt = try c.value("lastClaimAt")
@@ -29873,7 +30413,7 @@ public struct WorkerEngineHealth: Codable, Sendable, Hashable {
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.engine, as: "engine")
+    try c.encodeIfPresent(self.engine, as: "engine")
     try c.encode(self.jobs, as: "jobs")
     try c.encode(self.lastQueuedEventAt, as: "lastQueuedEventAt")
     try c.encode(self.lastClaimAt, as: "lastClaimAt")
@@ -30409,6 +30949,38 @@ public struct WorkerMessagesWaitsItem: Codable, Sendable, Hashable {
   }
 }
 
+public struct WorkerModelEngineConfig: Codable, Sendable, Hashable {
+  public var engine: Engine
+  public var jobs: [JobFilter]
+  public var baseUrl: String
+  public var apiKeyEnv: String?
+  public init(engine: Engine, jobs: [JobFilter], baseUrl: String, apiKeyEnv: String? = nil) {
+    self.engine = engine
+    self.jobs = jobs
+    self.baseUrl = baseUrl
+    self.apiKeyEnv = apiKeyEnv
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["engine", "jobs", "baseUrl", "apiKeyEnv"], in: "WorkerModelEngineConfig")
+    self.engine = try c.value("engine")
+    self.jobs = try c.value("jobs")
+    self.baseUrl = try c.value("baseUrl")
+    self.apiKeyEnv = try c.ifPresent("apiKeyEnv")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.engine, as: "engine")
+    try c.encode(self.jobs, as: "jobs")
+    try c.encode(self.baseUrl, as: "baseUrl")
+    try c.encodeIfPresent(self.apiKeyEnv, as: "apiKeyEnv")
+  }
+}
+
+extension WorkerModelEngineConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerModelEngineConfig") }
+}
+
 public struct WorkerPool: Codable, Sendable, Hashable {
   public var apiVersion: StackApiVersion
   public let kind: WorkerPoolKind
@@ -30483,6 +31055,26 @@ public struct WorkerPoolSpecWorker: Codable, Sendable, Hashable {
     try c.encode(self.image, as: "image")
     try c.encode(self.resources, as: "resources")
   }
+}
+
+public struct WorkerReaderEngineConfig: Codable, Sendable, Hashable {
+  public var reads: [DerivedTextMediaType]
+  public init(reads: [DerivedTextMediaType]) {
+    self.reads = reads
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["reads"], in: "WorkerReaderEngineConfig")
+    self.reads = try c.value("reads")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.reads, as: "reads")
+  }
+}
+
+extension WorkerReaderEngineConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerReaderEngineConfig") }
 }
 
 public struct WorkerVitals: Codable, Sendable, Hashable {
@@ -31018,19 +31610,26 @@ public struct YieldJobCreateCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var _roles: [String]?
   public let jobType: YieldJobCreateCommandJobType
-  public var params: GenerationJobParams
-  public init(_userId: UserId? = nil, _roles: [String]? = nil, params: GenerationJobParams) {
+  public var resourceId: ResourceId?
+  public var params: YieldJobParams
+  public init(
+    _userId: UserId? = nil, _roles: [String]? = nil, resourceId: ResourceId? = nil,
+    params: YieldJobParams
+  ) {
     self._userId = _userId
     self._roles = _roles
     self.jobType = .yield
+    self.resourceId = resourceId
     self.params = params
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["_userId", "_roles", "jobType", "params"], in: "YieldJobCreateCommand")
+    try c.refuseUnknown(
+      ["_userId", "_roles", "jobType", "resourceId", "params"], in: "YieldJobCreateCommand")
     self._userId = try c.ifPresent("_userId")
     self._roles = try c.ifPresent("_roles")
     self.jobType = try c.value("jobType")
+    self.resourceId = try c.ifPresent("resourceId")
     self.params = try c.value("params")
   }
   public func encode(to encoder: any Encoder) throws {
@@ -31038,6 +31637,7 @@ public struct YieldJobCreateCommand: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self._userId, as: "_userId")
     try c.encodeIfPresent(self._roles, as: "_roles")
     try c.encode(self.jobType, as: "jobType")
+    try c.encodeIfPresent(self.resourceId, as: "resourceId")
     try c.encode(self.params, as: "params")
   }
 }
@@ -31093,17 +31693,21 @@ extension YieldJobDone: Held {
 
 public struct YieldJobFilter: Codable, Sendable, Hashable {
   public let jobType: YieldJobFilterJobType
-  public init() {
+  public var params: YieldJobFilterParams
+  public init(params: YieldJobFilterParams) {
     self.jobType = .yield
+    self.params = params
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["jobType"], in: "YieldJobFilter")
+    try c.refuseUnknown(["jobType", "params"], in: "YieldJobFilter")
     self.jobType = try c.value("jobType")
+    self.params = try c.value("params")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.jobType, as: "jobType")
+    try c.encode(self.params, as: "params")
   }
 }
 
@@ -31115,13 +31719,109 @@ public enum YieldJobFilterJobType: String, Codable, Sendable, CaseIterable {
   case yield = "yield"
 }
 
+public struct YieldJobFilterParams: Codable, Sendable, Hashable {
+  public var yields: JobYield
+  public var mediaType: DerivedTextMediaType?
+  public init(yields: JobYield, mediaType: DerivedTextMediaType? = nil) {
+    self.yields = yields
+    self.mediaType = mediaType
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["yields", "mediaType"], in: "YieldJobFilterParams")
+    self.yields = try c.value("yields")
+    self.mediaType = try c.ifPresent("mediaType")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.yields, as: "yields")
+    try c.encodeIfPresent(self.mediaType, as: "mediaType")
+  }
+}
+
+public indirect enum YieldJobParams: Codable, Sendable, Hashable {
+  case generationJobParams(GenerationJobParams)
+  case anchoredTextJobParams(AnchoredTextJobParams)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["yields", "title", "storageUri", "context"], allowed: nil,
+        fixed: [
+          .init(property: "yields", values: [.text("resource")]),
+          .init(
+            property: "outputMediaType",
+            values: [
+              .text("text/plain"), .text("text/markdown"), .text("text/html"), .text("text/css"),
+              .text("text/csv"), .text("text/xml"), .text("application/json"),
+              .text("application/xml"), .text("application/yaml"), .text("application/x-yaml"),
+              .text("application/pdf"), .text("application/msword"),
+              .text("application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+              .text("application/vnd.ms-excel"),
+              .text("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+              .text("application/vnd.ms-powerpoint"),
+              .text("application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+              .text("application/zip"), .text("application/gzip"), .text("application/x-tar"),
+              .text("application/x-7z-compressed"), .text("application/octet-stream"),
+              .text("application/wasm"), .text("image/png"), .text("image/jpeg"),
+              .text("image/gif"), .text("image/webp"), .text("image/svg+xml"), .text("image/bmp"),
+              .text("image/tiff"), .text("image/x-icon"), .text("application/vnd.apple.drawing"),
+              .text("application/vnd.xynolog.anchored-text+json"), .text("video/mp4"),
+              .text("video/mpeg"), .text("video/webm"), .text("video/ogg"),
+              .text("video/quicktime"), .text("video/x-msvideo"), .text("audio/mpeg"),
+              .text("audio/wav"), .text("audio/ogg"), .text("audio/webm"), .text("audio/aac"),
+              .text("audio/flac"), .text("audio/mp4"), .text("text/javascript"),
+              .text("application/javascript"), .text("text/x-typescript"),
+              .text("application/typescript"), .text("text/x-python"), .text("text/x-java"),
+              .text("text/x-c"), .text("text/x-c++"), .text("text/x-csharp"), .text("text/x-go"),
+              .text("text/x-rust"), .text("text/x-ruby"), .text("text/x-php"),
+              .text("text/x-swift"), .text("text/x-kotlin"), .text("text/x-shell"),
+              .text("font/woff"), .text("font/woff2"), .text("font/ttf"), .text("font/otf"),
+            ]),
+        ], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["yields", "mediaType"],
+        allowed: ["yields", "mediaType", "replaces"],
+        fixed: [
+          .init(property: "yields", values: [.text("anchored-text")]),
+          .init(property: "mediaType", values: [.text("application/pdf")]),
+        ], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "YieldJobParams", members: Self.members,
+      variants: [
+        (
+          "generationJobParams",
+          { decoder in try Self.generationJobParams(GenerationJobParams(from: decoder)) }
+        ),
+        (
+          "anchoredTextJobParams",
+          { decoder in try Self.anchoredTextJobParams(AnchoredTextJobParams(from: decoder)) }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .generationJobParams(let value): try value.encode(to: encoder)
+    case .anchoredTextJobParams(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+extension YieldJobParams: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldJobParams") }
+}
+
 public struct YieldJobQueuedEvent: Codable, Sendable, Hashable {
   public var jobId: JobId
   public let jobType: YieldJobQueuedEventJobType
   public var resourceId: ResourceId
   public var userId: UserId
-  public var params: GenerationJobRequest
-  public init(jobId: JobId, resourceId: ResourceId, userId: UserId, params: GenerationJobRequest) {
+  public var params: YieldJobRequest
+  public init(jobId: JobId, resourceId: ResourceId, userId: UserId, params: YieldJobRequest) {
     self.jobId = jobId
     self.jobType = .yield
     self.resourceId = resourceId
@@ -31154,8 +31854,85 @@ public enum YieldJobQueuedEventJobType: String, Codable, Sendable, CaseIterable 
   case yield = "yield"
 }
 
+public indirect enum YieldJobRequest: Codable, Sendable, Hashable {
+  case generationJobRequest(GenerationJobRequest)
+  case anchoredTextJobParams(AnchoredTextJobParams)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["yields", "title", "storageUri"], allowed: nil,
+        fixed: [
+          .init(property: "yields", values: [.text("resource")]),
+          .init(
+            property: "outputMediaType",
+            values: [
+              .text("text/plain"), .text("text/markdown"), .text("text/html"), .text("text/css"),
+              .text("text/csv"), .text("text/xml"), .text("application/json"),
+              .text("application/xml"), .text("application/yaml"), .text("application/x-yaml"),
+              .text("application/pdf"), .text("application/msword"),
+              .text("application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+              .text("application/vnd.ms-excel"),
+              .text("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+              .text("application/vnd.ms-powerpoint"),
+              .text("application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+              .text("application/zip"), .text("application/gzip"), .text("application/x-tar"),
+              .text("application/x-7z-compressed"), .text("application/octet-stream"),
+              .text("application/wasm"), .text("image/png"), .text("image/jpeg"),
+              .text("image/gif"), .text("image/webp"), .text("image/svg+xml"), .text("image/bmp"),
+              .text("image/tiff"), .text("image/x-icon"), .text("application/vnd.apple.drawing"),
+              .text("application/vnd.xynolog.anchored-text+json"), .text("video/mp4"),
+              .text("video/mpeg"), .text("video/webm"), .text("video/ogg"),
+              .text("video/quicktime"), .text("video/x-msvideo"), .text("audio/mpeg"),
+              .text("audio/wav"), .text("audio/ogg"), .text("audio/webm"), .text("audio/aac"),
+              .text("audio/flac"), .text("audio/mp4"), .text("text/javascript"),
+              .text("application/javascript"), .text("text/x-typescript"),
+              .text("application/typescript"), .text("text/x-python"), .text("text/x-java"),
+              .text("text/x-c"), .text("text/x-c++"), .text("text/x-csharp"), .text("text/x-go"),
+              .text("text/x-rust"), .text("text/x-ruby"), .text("text/x-php"),
+              .text("text/x-swift"), .text("text/x-kotlin"), .text("text/x-shell"),
+              .text("font/woff"), .text("font/woff2"), .text("font/ttf"), .text("font/otf"),
+            ]),
+        ], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["yields", "mediaType"],
+        allowed: ["yields", "mediaType", "replaces"],
+        fixed: [
+          .init(property: "yields", values: [.text("anchored-text")]),
+          .init(property: "mediaType", values: [.text("application/pdf")]),
+        ], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "YieldJobRequest", members: Self.members,
+      variants: [
+        (
+          "generationJobRequest",
+          { decoder in try Self.generationJobRequest(GenerationJobRequest(from: decoder)) }
+        ),
+        (
+          "anchoredTextJobParams",
+          { decoder in try Self.anchoredTextJobParams(AnchoredTextJobParams(from: decoder)) }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .generationJobRequest(let value): try value.encode(to: encoder)
+    case .anchoredTextJobParams(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+extension YieldJobRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldJobRequest") }
+}
+
 public indirect enum YieldJobResult: Codable, Sendable, Hashable {
   case yieldJobDone(YieldJobDone)
+  case anchoredTextJobDone(AnchoredTextJobDone)
   case jobDeclined(JobDeclined)
   static let members: [[UnionSignature]] = [
     [
@@ -31167,7 +31944,20 @@ public indirect enum YieldJobResult: Codable, Sendable, Hashable {
     ],
     [
       UnionSignature(
-        kind: .object, required: ["declined", "reason"], allowed: ["declined", "reason"],
+        kind: .object, required: ["anchoredText"], allowed: ["anchoredText", "contentChecksum"],
+        fixed: [
+          .init(
+            property: "anchoredText",
+            values: [
+              .text("added"), .text("other-media-type"), .text("already-there"),
+              .text("content-unrecorded"),
+            ])
+        ], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["declined", "reason"],
+        allowed: ["declined", "reason", "contentChecksum"],
         fixed: [
           .init(property: "declined", values: [.boolean(true)]),
           .init(
@@ -31184,12 +31974,17 @@ public indirect enum YieldJobResult: Codable, Sendable, Hashable {
       from: decoder, union: "YieldJobResult", members: Self.members,
       variants: [
         ("yieldJobDone", { decoder in try Self.yieldJobDone(YieldJobDone(from: decoder)) }),
+        (
+          "anchoredTextJobDone",
+          { decoder in try Self.anchoredTextJobDone(AnchoredTextJobDone(from: decoder)) }
+        ),
         ("jobDeclined", { decoder in try Self.jobDeclined(JobDeclined(from: decoder)) }),
       ])
   }
   public func encode(to encoder: any Encoder) throws {
     switch self {
     case .yieldJobDone(let value): try value.encode(to: encoder)
+    case .anchoredTextJobDone(let value): try value.encode(to: encoder)
     case .jobDeclined(let value): try value.encode(to: encoder)
     }
   }
@@ -31310,16 +32105,16 @@ public enum Timings {
   public static let heldJobStallCheckMs: Int = 60000
   public static let markCommitTimeoutMs: Int = 60000
   public static let markCommitAgainMs: Int = 5000
-  public static let generatedTextAsksCount: Int = 8
   public static let pdfCompileTimeoutMs: Int = 30000
+  public static let readerTimeoutMs: Int = 180000
   public static let inferenceTimeoutMs: Int = 600000
   public static let inferenceHeartbeatMs: Int = 15000
-  public static let anchoredTextReaskMs: Int = 5000
   public static let hoverDelayMs: Int = 150
   public static let searchDebounceMs: Int = 250
   public static let checksAtOnceCount: Int = 4
   public static let inferenceLimitsTimeoutMs: Int = 1500
   public static let inferenceSchemaTimeoutMs: Int = 1500
+  public static let maxGeneratedBytesCount: Int = 209_715_200
 }
 /// What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another.
 public struct ClientTiming: Sendable {
@@ -31341,7 +32136,7 @@ public struct ClientTiming: Sendable {
 public struct TransportTiming: Sendable {
   /// The retry budget of ONE emit. Per request, never per boot pass: re-running a whole catch-up pass to recover from one refusal re-sends hundreds of emits that already succeeded. Small on purpose: an emit a caller awaits must fail while the caller still cares, and the patience for a gateway that is down belongs to the pass above it.
   public var emitRetry: RetryBudget
-  /// The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description or of its anchored text, and a request to the issuer (its discovery, a grant, a revocation). Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. A read of anchored text may be held by the Archivist while the Smelter reads the content, and the gateway waits for the Archivist as the Archivist's document states (definitions/archivist/openapi.ml): this deadline is longer than its `connectSeconds` and `readSeconds` together, and the hold is shorter than `readSeconds`, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold.
+  /// The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description, and a request to the issuer (its discovery, a grant, a revocation). Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. The gateway waits for the Archivist as the Archivist's document states (definitions/archivist/openapi.ml): this deadline is longer than its `connectSeconds` and `readSeconds` together, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold.
   public var httpRequestTimeoutMs: Int
   /// How long a client waits for the gateway to answer the request that opens its stream (POST /bus/subscribe): for the answer's status and headers. Unanswered here, the open has failed, and the stream is opened again on the backoff (`reconnectMs`), as after any open that failed. Without it, a gateway that accepts the connection and says nothing is waited on for as long as the process lives, and the stream is never opened again. The gateway answers an open as promptly as one of its own operations, so this is as long as `httpRequestTimeoutMs`. Only the answer is bounded here. An answer that refuses the open has its body read within `httpRequestTimeoutMs`, as any refusal's is: one not read by then is the refusal with none of the gateway's words. An open stream that carries nothing for a while has not failed, since a knowledge base where nothing happens has nothing to send.
   public var streamOpenTimeoutMs: Int
@@ -31403,7 +32198,6 @@ public enum TransportSpan: String, Codable, Sendable, CaseIterable {
   case contentPut = "content.put"
   case contentGet = "content.get"
   case contentGetGraph = "content.get_graph"
-  case contentGetAnchoredText = "content.get_anchored_text"
   case contentGetAnnotations = "content.get_annotations"
 }
 public enum TransportMetric: String, Codable, Sendable, CaseIterable {
@@ -31724,14 +32518,6 @@ public let telemetrySpans: [SpecTelemetrySpansItem] = [
       SpecTelemetrySpansItemAttributesItem(
         key: "thread.id",
         only: "when the host OpenTelemetry API supplies its runtime thread identity"),
-    ], kind: "client", meaning: "A read of a resource's anchored text.",
-    name: "content.get_anchored_text", transport: "content"),
-  SpecTelemetrySpansItem(
-    attributes: [
-      SpecTelemetrySpansItemAttributesItem(key: "resource.id"),
-      SpecTelemetrySpansItemAttributesItem(
-        key: "thread.id",
-        only: "when the host OpenTelemetry API supplies its runtime thread identity"),
     ], kind: "client", meaning: "A read of a resource's annotations.",
     name: "content.get_annotations", transport: "content"),
 ]
@@ -31768,247 +32554,247 @@ public let ownerOnlyFile: SpecOwnerOnlyFile = SpecOwnerOnlyFile(
   value: "0600")
 public let mediaTypes: [SpecMediaTypesItem] = [
   SpecMediaTypesItem(
-    anchoring: "text-selector", authorable: true, extension: ".md", generatable: true,
+    anchoring: .textSelector, authorable: true, extension: ".md", generatable: true,
     label: "Markdown", mediaType: "text/markdown", render: "text", textSource: .decode,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "text-selector", authorable: true, extension: ".txt", generatable: true,
+    anchoring: .textSelector, authorable: true, extension: ".txt", generatable: true,
     label: "Plain Text", mediaType: "text/plain", render: "text", textSource: .decode,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "text-selector", authorable: true, extension: ".html", generatable: false,
+    anchoring: .textSelector, authorable: true, extension: ".html", generatable: false,
     label: "HTML", mediaType: "text/html", render: "text", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "text-selector", authorable: false, extension: ".json", generatable: false,
+    anchoring: .textSelector, authorable: false, extension: ".json", generatable: false,
     label: "JSON", mediaType: "application/json", render: "text", textSource: .decode,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "spatial", authorable: false, extension: ".png", generatable: false,
+    anchoring: .spatial, authorable: false, extension: ".png", generatable: false,
     label: "PNG image", mediaType: "image/png", render: "image", textSource: .none, uploadable: true
   ),
   SpecMediaTypesItem(
-    anchoring: "spatial", authorable: false, extension: ".jpg", generatable: false,
+    anchoring: .spatial, authorable: false, extension: ".jpg", generatable: false,
     label: "JPEG image", mediaType: "image/jpeg", render: "image", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "spatial", authorable: false, extension: ".pdf", generatable: true, label: "PDF",
-    mediaType: "application/pdf", render: "pdf", textSource: .pdfTextLayer, uploadable: true),
+    anchoring: .spatial, authorable: false, extension: ".pdf", generatable: true, label: "PDF",
+    mediaType: "application/pdf", render: "pdf", textSource: .derived, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".css", generatable: false, label: "CSS",
+    anchoring: .none, authorable: false, extension: ".css", generatable: false, label: "CSS",
     mediaType: "text/css", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".csv", generatable: false, label: "CSV",
+    anchoring: .none, authorable: false, extension: ".csv", generatable: false, label: "CSV",
     mediaType: "text/csv", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".xml", generatable: false, label: "XML",
+    anchoring: .none, authorable: false, extension: ".xml", generatable: false, label: "XML",
     mediaType: "text/xml", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".xml", generatable: false, label: "XML",
+    anchoring: .none, authorable: false, extension: ".xml", generatable: false, label: "XML",
     mediaType: "application/xml", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".yaml", generatable: false, label: "YAML",
+    anchoring: .none, authorable: false, extension: ".yaml", generatable: false, label: "YAML",
     mediaType: "application/yaml", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".yaml", generatable: false, label: "YAML",
+    anchoring: .none, authorable: false, extension: ".yaml", generatable: false, label: "YAML",
     mediaType: "application/x-yaml", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".js", generatable: false, label: "JavaScript",
+    anchoring: .none, authorable: false, extension: ".js", generatable: false, label: "JavaScript",
     mediaType: "text/javascript", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".js", generatable: false, label: "JavaScript",
+    anchoring: .none, authorable: false, extension: ".js", generatable: false, label: "JavaScript",
     mediaType: "application/javascript", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".ts", generatable: false, label: "TypeScript",
+    anchoring: .none, authorable: false, extension: ".ts", generatable: false, label: "TypeScript",
     mediaType: "text/x-typescript", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".ts", generatable: false, label: "TypeScript",
+    anchoring: .none, authorable: false, extension: ".ts", generatable: false, label: "TypeScript",
     mediaType: "application/typescript", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".py", generatable: false,
+    anchoring: .none, authorable: false, extension: ".py", generatable: false,
     label: "Python source", mediaType: "text/x-python", render: "none", textSource: .decode,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".java", generatable: false,
+    anchoring: .none, authorable: false, extension: ".java", generatable: false,
     label: "Java source", mediaType: "text/x-java", render: "none", textSource: .decode,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".c", generatable: false, label: "C source",
+    anchoring: .none, authorable: false, extension: ".c", generatable: false, label: "C source",
     mediaType: "text/x-c", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".cpp", generatable: false,
-    label: "C++ source", mediaType: "text/x-c++", render: "none", textSource: .decode,
-    uploadable: true),
+    anchoring: .none, authorable: false, extension: ".cpp", generatable: false, label: "C++ source",
+    mediaType: "text/x-c++", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".cs", generatable: false, label: "C# source",
+    anchoring: .none, authorable: false, extension: ".cs", generatable: false, label: "C# source",
     mediaType: "text/x-csharp", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".go", generatable: false, label: "Go source",
+    anchoring: .none, authorable: false, extension: ".go", generatable: false, label: "Go source",
     mediaType: "text/x-go", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".rs", generatable: false,
-    label: "Rust source", mediaType: "text/x-rust", render: "none", textSource: .decode,
-    uploadable: true),
+    anchoring: .none, authorable: false, extension: ".rs", generatable: false, label: "Rust source",
+    mediaType: "text/x-rust", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".rb", generatable: false,
-    label: "Ruby source", mediaType: "text/x-ruby", render: "none", textSource: .decode,
-    uploadable: true),
+    anchoring: .none, authorable: false, extension: ".rb", generatable: false, label: "Ruby source",
+    mediaType: "text/x-ruby", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".php", generatable: false,
-    label: "PHP source", mediaType: "text/x-php", render: "none", textSource: .decode,
-    uploadable: true),
+    anchoring: .none, authorable: false, extension: ".php", generatable: false, label: "PHP source",
+    mediaType: "text/x-php", render: "none", textSource: .decode, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".swift", generatable: false,
+    anchoring: .none, authorable: false, extension: ".swift", generatable: false,
     label: "Swift source", mediaType: "text/x-swift", render: "none", textSource: .decode,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".kt", generatable: false,
+    anchoring: .none, authorable: false, extension: ".kt", generatable: false,
     label: "Kotlin source", mediaType: "text/x-kotlin", render: "none", textSource: .decode,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".sh", generatable: false,
+    anchoring: .none, authorable: false, extension: ".sh", generatable: false,
     label: "Shell script", mediaType: "text/x-shell", render: "none", textSource: .decode,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".doc", generatable: false,
+    anchoring: .none, authorable: false, extension: ".doc", generatable: false,
     label: "Word document (legacy)", mediaType: "application/msword", render: "none",
     textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".docx", generatable: false,
+    anchoring: .none, authorable: false, extension: ".docx", generatable: false,
     label: "Word document",
     mediaType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     render: "none", textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".xls", generatable: false,
+    anchoring: .none, authorable: false, extension: ".xls", generatable: false,
     label: "Excel spreadsheet (legacy)", mediaType: "application/vnd.ms-excel", render: "none",
     textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".xlsx", generatable: false,
+    anchoring: .none, authorable: false, extension: ".xlsx", generatable: false,
     label: "Excel spreadsheet",
     mediaType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", render: "none",
     textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".ppt", generatable: false,
+    anchoring: .none, authorable: false, extension: ".ppt", generatable: false,
     label: "PowerPoint presentation (legacy)", mediaType: "application/vnd.ms-powerpoint",
     render: "none", textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".pptx", generatable: false,
+    anchoring: .none, authorable: false, extension: ".pptx", generatable: false,
     label: "PowerPoint presentation",
     mediaType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     render: "none", textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".zip", generatable: false,
+    anchoring: .none, authorable: false, extension: ".zip", generatable: false,
     label: "ZIP archive", mediaType: "application/zip", render: "none", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".gz", generatable: false,
+    anchoring: .none, authorable: false, extension: ".gz", generatable: false,
     label: "Gzip archive", mediaType: "application/gzip", render: "none", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".tar", generatable: false,
+    anchoring: .none, authorable: false, extension: ".tar", generatable: false,
     label: "TAR archive", mediaType: "application/x-tar", render: "none", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".7z", generatable: false, label: "7z archive",
+    anchoring: .none, authorable: false, extension: ".7z", generatable: false, label: "7z archive",
     mediaType: "application/x-7z-compressed", render: "none", textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".bin", generatable: false, label: "Binary",
+    anchoring: .none, authorable: false, extension: ".bin", generatable: false, label: "Binary",
     mediaType: "application/octet-stream", render: "none", textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".wasm", generatable: false,
+    anchoring: .none, authorable: false, extension: ".wasm", generatable: false,
     label: "WebAssembly module", mediaType: "application/wasm", render: "none", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "spatial", authorable: false, extension: ".gif", generatable: false,
+    anchoring: .spatial, authorable: false, extension: ".gif", generatable: false,
     label: "GIF image", mediaType: "image/gif", render: "image", textSource: .none, uploadable: true
   ),
   SpecMediaTypesItem(
-    anchoring: "spatial", authorable: false, extension: ".webp", generatable: false,
+    anchoring: .spatial, authorable: false, extension: ".webp", generatable: false,
     label: "WebP image", mediaType: "image/webp", render: "image", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "spatial", authorable: false, extension: ".svg", generatable: false,
+    anchoring: .spatial, authorable: false, extension: ".svg", generatable: false,
     label: "SVG image", mediaType: "image/svg+xml", render: "image", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "spatial", authorable: false, extension: ".bmp", generatable: false,
+    anchoring: .spatial, authorable: false, extension: ".bmp", generatable: false,
     label: "BMP image", mediaType: "image/bmp", render: "image", textSource: .none, uploadable: true
   ),
   SpecMediaTypesItem(
-    anchoring: "spatial", authorable: false, extension: ".tiff", generatable: false,
+    anchoring: .spatial, authorable: false, extension: ".tiff", generatable: false,
     label: "TIFF image", mediaType: "image/tiff", render: "image", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "spatial", authorable: false, extension: ".ico", generatable: false, label: "Icon",
+    anchoring: .spatial, authorable: false, extension: ".ico", generatable: false, label: "Icon",
     mediaType: "image/x-icon", render: "image", textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".drawing", generatable: false,
+    anchoring: .none, authorable: false, extension: ".drawing", generatable: false,
     label: "Apple Pencil drawing", mediaType: "application/vnd.apple.drawing", render: "none",
     textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".mp4", generatable: false,
+    anchoring: .none, authorable: false, extension: ".json", generatable: false,
+    label: "Anchored text", mediaType: "application/vnd.xynolog.anchored-text+json", render: "none",
+    textSource: .none, uploadable: true),
+  SpecMediaTypesItem(
+    anchoring: .mediaFragment, authorable: false, extension: ".mp4", generatable: false,
     label: "MP4 video", mediaType: "video/mp4", render: "video", textSource: .none, uploadable: true
   ),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".mpeg", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".mpeg", generatable: false,
     label: "MPEG video", mediaType: "video/mpeg", render: "video", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".webm", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".webm", generatable: false,
     label: "WebM video", mediaType: "video/webm", render: "video", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".ogv", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".ogv", generatable: false,
     label: "Ogg video", mediaType: "video/ogg", render: "video", textSource: .none, uploadable: true
   ),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".mov", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".mov", generatable: false,
     label: "QuickTime video", mediaType: "video/quicktime", render: "video", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".avi", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".avi", generatable: false,
     label: "AVI video", mediaType: "video/x-msvideo", render: "video", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".mp3", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".mp3", generatable: false,
     label: "MP3 audio", mediaType: "audio/mpeg", render: "audio", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".wav", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".wav", generatable: false,
     label: "WAV audio", mediaType: "audio/wav", render: "audio", textSource: .none, uploadable: true
   ),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".ogg", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".ogg", generatable: false,
     label: "Ogg audio", mediaType: "audio/ogg", render: "audio", textSource: .none, uploadable: true
   ),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".webm", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".webm", generatable: false,
     label: "WebM audio", mediaType: "audio/webm", render: "audio", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".aac", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".aac", generatable: false,
     label: "AAC audio", mediaType: "audio/aac", render: "audio", textSource: .none, uploadable: true
   ),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".flac", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".flac", generatable: false,
     label: "FLAC audio", mediaType: "audio/flac", render: "audio", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "media-fragment", authorable: false, extension: ".m4a", generatable: false,
+    anchoring: .mediaFragment, authorable: false, extension: ".m4a", generatable: false,
     label: "M4A audio", mediaType: "audio/mp4", render: "audio", textSource: .none, uploadable: true
   ),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".woff", generatable: false,
-    label: "WOFF font", mediaType: "font/woff", render: "none", textSource: .none, uploadable: true),
+    anchoring: .none, authorable: false, extension: ".woff", generatable: false, label: "WOFF font",
+    mediaType: "font/woff", render: "none", textSource: .none, uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".woff2", generatable: false,
+    anchoring: .none, authorable: false, extension: ".woff2", generatable: false,
     label: "WOFF2 font", mediaType: "font/woff2", render: "none", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".ttf", generatable: false,
+    anchoring: .none, authorable: false, extension: ".ttf", generatable: false,
     label: "TrueType font", mediaType: "font/ttf", render: "none", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".otf", generatable: false,
+    anchoring: .none, authorable: false, extension: ".otf", generatable: false,
     label: "OpenType font", mediaType: "font/otf", render: "none", textSource: .none,
     uploadable: true),
 ]
@@ -32772,6 +33558,7 @@ public enum Channels {
     name: "job:status-requested")
   public static let jobListRequested: Channel<JobListRequest> = .init(name: "job:list-requested")
   public static let jobCreate: Channel<JobCreateCommand> = .init(name: "job:create")
+  public static let jobAsk: Channel<JobAskCommand> = .init(name: "job:ask")
   public static let jobClaim: Channel<JobClaimCommand> = .init(name: "job:claim")
   public static let jobStatusResult: Channel<JobStatusResult> = .init(name: "job:status-result")
   public static let jobStatusFailed: Channel<CommandError> = .init(name: "job:status-failed")
@@ -32779,6 +33566,8 @@ public enum Channels {
   public static let jobListFailed: Channel<CommandError> = .init(name: "job:list-failed")
   public static let jobCreated: Channel<JobCreatedResult> = .init(name: "job:created")
   public static let jobCreateFailed: Channel<CommandError> = .init(name: "job:create-failed")
+  public static let jobAskOk: Channel<JobCreatedResult> = .init(name: "job:ask-ok")
+  public static let jobAskFailed: Channel<CommandError> = .init(name: "job:ask-failed")
   public static let jobClaimed: Channel<JobClaimedResult> = .init(name: "job:claimed")
   public static let jobClaimFailed: Channel<CommandError> = .init(name: "job:claim-failed")
   public static let jobCancelOk: Channel<ResponseEnvelope<JobCancelResult>> = .init(
@@ -32826,12 +33615,6 @@ public enum Channels {
   public static let weaveRebuild: Channel<WeaveRebuildCommand> = .init(name: "weave:rebuild")
   public static let weaveRebuildOk: Channel<BusEmptyPayload> = .init(name: "weave:rebuild-ok")
   public static let weaveRebuildFailed: Channel<CommandError> = .init(name: "weave:rebuild-failed")
-  public static let smeltRebuildAnchors: Channel<SmeltRebuildAnchorsCommand> = .init(
-    name: "smelt:rebuild-anchors")
-  public static let smeltRebuildAnchorsOk: Channel<BusEmptyPayload> = .init(
-    name: "smelt:rebuild-anchors-ok")
-  public static let smeltRebuildAnchorsFailed: Channel<CommandError> = .init(
-    name: "smelt:rebuild-anchors-failed")
   public static let settingsThemeChanged: Channel<SettingsThemeChangedEvent> = .init(
     name: "settings:theme-changed")
   public static let settingsLineNumbersToggled: Channel<BusEmptyPayload> = .init(
@@ -32935,6 +33718,9 @@ public enum Operations {
   public static let jobCreate: Operation<JobCreateCommand, JobCreatedResult, CommandError> = .init(
     request: Channels.jobCreate, result: Channels.jobCreated, failure: Channels.jobCreateFailed,
     replyNames: [], failureNames: [])
+  public static let jobAsk: Operation<JobAskCommand, JobCreatedResult, CommandError> = .init(
+    request: Channels.jobAsk, result: Channels.jobAskOk, failure: Channels.jobAskFailed,
+    replyNames: [], failureNames: [])
   public static let jobStatusRequested: Operation<JobStatusRequest, JobStatusResult, CommandError> =
     .init(
       request: Channels.jobStatusRequested, result: Channels.jobStatusResult,
@@ -33013,10 +33799,6 @@ public enum Operations {
     .init(
       request: Channels.weaveRebuild, result: Channels.weaveRebuildOk,
       failure: Channels.weaveRebuildFailed, replyNames: [], failureNames: [])
-  public static let smeltRebuildAnchors:
-    Operation<SmeltRebuildAnchorsCommand, BusEmptyPayload, CommandError> = .init(
-      request: Channels.smeltRebuildAnchors, result: Channels.smeltRebuildAnchorsOk,
-      failure: Channels.smeltRebuildAnchorsFailed, replyNames: [], failureNames: [])
   public static let yieldCreate: Operation<YieldCreateCommand, YieldCreateOk, CommandError> = .init(
     request: Channels.yieldCreate, result: Channels.yieldCreateOk,
     failure: Channels.yieldCreateFailed, replyNames: [], failureNames: [])
@@ -33161,6 +33943,10 @@ internal let wireOperations: [String: WireOperation] = [
     result: "job:created", failure: "job:create-failed",
     request: { try projectWire(JobCreateCommand.self, $0, on: "job:create") },
     response: { try projectWire(JobCreatedResult.self, $0, on: "job:created") }),
+  "job:ask": WireOperation(
+    result: "job:ask-ok", failure: "job:ask-failed",
+    request: { try projectWire(JobAskCommand.self, $0, on: "job:ask") },
+    response: { try projectWire(JobCreatedResult.self, $0, on: "job:ask-ok") }),
   "job:status-requested": WireOperation(
     result: "job:status-result", failure: "job:status-failed",
     request: { try projectWire(JobStatusRequest.self, $0, on: "job:status-requested") },
@@ -33246,10 +34032,6 @@ internal let wireOperations: [String: WireOperation] = [
     result: "weave:rebuild-ok", failure: "weave:rebuild-failed",
     request: { try projectWire(WeaveRebuildCommand.self, $0, on: "weave:rebuild") },
     response: { try projectWire(BusEmptyPayload.self, $0, on: "weave:rebuild-ok") }),
-  "smelt:rebuild-anchors": WireOperation(
-    result: "smelt:rebuild-anchors-ok", failure: "smelt:rebuild-anchors-failed",
-    request: { try projectWire(SmeltRebuildAnchorsCommand.self, $0, on: "smelt:rebuild-anchors") },
-    response: { try projectWire(BusEmptyPayload.self, $0, on: "smelt:rebuild-anchors-ok") }),
   "yield:create": WireOperation(
     result: "yield:create-ok", failure: "yield:create-failed",
     request: { try projectWire(YieldCreateCommand.self, $0, on: "yield:create") },
@@ -33320,12 +34102,12 @@ public let bridgedChannels = [
   "beckon:focus", "beckon:sparkle", "job:report-progress", "job:complete", "job:fail",
   "job:conclude", "job:announce", "job:limits-result", "job:limits-failed", "job:status-result",
   "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed",
-  "job:claimed", "job:claim-failed", "job:cancel-ok", "job:cancel-failed",
-  "conversation:run-started", "conversation:run-ended", "conversation:start-run-ok",
-  "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed",
-  "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok",
-  "conversation:end-run-failed", "smelt:settled", "weave:rebuild-ok", "weave:rebuild-failed",
-  "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed", "bus:resume-gap", "session:joined",
+  "job:ask-ok", "job:ask-failed", "job:claimed", "job:claim-failed", "job:cancel-ok",
+  "job:cancel-failed", "conversation:run-started", "conversation:run-ended",
+  "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools-ok",
+  "conversation:call-tools-failed", "conversation:return-tool-ok",
+  "conversation:return-tool-failed", "conversation:end-run-ok", "conversation:end-run-failed",
+  "smelt:settled", "weave:rebuild-ok", "weave:rebuild-failed", "bus:resume-gap", "session:joined",
   "session:left",
 ]
 /// The channels delivered to a transport for each resource whose scope it holds.
@@ -34092,6 +34874,10 @@ public let channelFacts: [String: ChannelFacts] = {
     shape: .schema(component: "JobCreateCommand"), validate: "JobCreateCommand", kind: nil,
     audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: false,
     delivery: .passing, stamps: ["_roles", "_userId"])
+  table["job:ask"] = ChannelFacts(
+    shape: .schema(component: "JobAskCommand"), validate: "JobAskCommand", kind: nil, audience: nil,
+    effect: .writes, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .passing, stamps: ["_roles", "_userId"])
   table["job:claim"] = ChannelFacts(
     shape: .schema(component: "JobClaimCommand"), validate: "JobClaimCommand", kind: nil,
     audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: false,
@@ -34117,6 +34903,14 @@ public let channelFacts: [String: ChannelFacts] = {
     audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
     instrument: false, delivery: .correlated, stamps: [])
   table["job:create-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["job:ask-ok"] = ChannelFacts(
+    shape: .schema(component: "JobCreatedResult"), validate: "JobCreatedResult", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["job:ask-failed"] = ChannelFacts(
     shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
     inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
     stamps: [])
@@ -34223,17 +35017,6 @@ public let channelFacts: [String: ChannelFacts] = {
     shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
     inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
     stamps: [])
-  table["smelt:rebuild-anchors"] = ChannelFacts(
-    shape: .schema(component: "SmeltRebuildAnchorsCommand"), validate: "SmeltRebuildAnchorsCommand",
-    kind: nil, audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone,
-    instrument: false, delivery: .passing, stamps: ["_userId"])
-  table["smelt:rebuild-anchors-ok"] = ChannelFacts(
-    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
-    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
-  table["smelt:rebuild-anchors-failed"] = ChannelFacts(
-    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
-    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
-    stamps: [])
   table["settings:theme-changed"] = ChannelFacts(
     shape: .schema(component: "SettingsThemeChangedEvent"), validate: "SettingsThemeChangedEvent",
     kind: nil, audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false,
@@ -34328,8 +35111,7 @@ internal let requiredSchemas: [String: Shape] = {
   table["AnchoredTextAbsent"] = Shape(
     kinds: [.object], required: ["kind"],
     members: [
-      "kind": Shape(
-        kinds: [.string], enumeration: [.string("not-yet"), .string("no-map"), .string("unknown")])
+      "kind": Shape(kinds: [.string], enumeration: [.string("not-yet"), .string("no-map")])
     ])
   table["AnchoredTextAnswer"] = Shape(
     kinds: [.object],
@@ -34338,72 +35120,46 @@ internal let requiredSchemas: [String: Shape] = {
       Shape(ref: "AnchoredTextAbsent"),
     ],
     discriminator: Discriminator(
-      property: "kind",
-      mapping: ["declined": 1, "extracted": 0, "no-map": 2, "not-yet": 2, "unknown": 2]))
-  table["AnchoredTextDeclinedEntry"] = Shape(
-    kinds: [.object], required: ["v", "stamp", "declined"],
-    members: [
-      "declined": Shape(ref: "ExtractionDeclinedReason"),
-      "stamp": Shape(kinds: [.string], minLength: 1),
-      "v": Shape(
-        kinds: [.integer], enumeration: [.number(3.0)], minimum: 1.0, maximum: 9007199254740991.0),
-    ], closed: ["declined", "stamp", "v"])
-  table["AnchoredTextEntries"] = Shape(
-    kinds: [.object], required: ["checksums"],
-    members: [
-      "checksums": Shape(
-        kinds: [.array],
-        items: Shape(
-          kinds: [.string], pattern: [.step(Step(of: [48...57, 97...102], min: 64, max: 64))]))
-    ], closed: ["checksums"])
-  table["AnchoredTextEntry"] = Shape(
-    kinds: [.object],
-    oneOf: [Shape(ref: "AnchoredTextExtractedEntry"), Shape(ref: "AnchoredTextDeclinedEntry")])
-  table["AnchoredTextExtractedEntry"] = Shape(
-    kinds: [.object], required: ["v", "stamp", "text", "lines", "method"],
-    members: [
-      "lines": Shape(
-        kinds: [.array],
-        items: Shape(
-          kinds: [.object], required: ["p", "y", "h", "words"],
-          members: [
-            "h": Shape(kinds: [.number]),
-            "p": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
-            "words": Shape(
-              kinds: [.array],
-              items: Shape(
-                kinds: [.array], minItems: 4, maxItems: 4, items: Shape(kinds: [.number]))),
-            "y": Shape(kinds: [.number]),
-          ], closed: ["h", "p", "words", "y"])), "method": Shape(ref: "ExtractionMethod"),
-      "ocrConfidence": Shape(ref: "OcrConfidence"), "pdfClass": Shape(ref: "PdfClass"),
-      "stamp": Shape(kinds: [.string], minLength: 1), "text": Shape(kinds: [.string]),
-      "unreadPages": Shape(
-        kinds: [.array], items: Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0)),
-      "v": Shape(
-        kinds: [.integer], enumeration: [.number(3.0)], minimum: 1.0, maximum: 9007199254740991.0),
-    ],
-    closed: ["lines", "method", "ocrConfidence", "pdfClass", "stamp", "text", "unreadPages", "v"])
-  table["AnchoredTextStamp"] = Shape(
-    kinds: [.object], required: ["stamp"],
-    members: [
-      "stamp": Shape(
-        kinds: [.string],
-        pattern: [
-          .step(
-            Step(
-              of: [
-                0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
-                8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
-              ], min: 1, max: nil))
-        ], minLength: 1)
-    ], closed: ["stamp"])
-  table["AnchoredTextWrite"] = Shape(
-    kinds: [.object], required: ["contentChecksum", "entry"],
+      property: "kind", mapping: ["declined": 1, "extracted": 0, "no-map": 2, "not-yet": 2]))
+  table["AnchoredTextFields"] = Shape(
+    kinds: [.object], required: ["format", "rel", "contentChecksum"],
     members: [
       "contentChecksum": Shape(
         kinds: [.string], pattern: [.step(Step(of: [48...57, 97...102], min: 64, max: 64))]),
-      "entry": Shape(ref: "AnchoredTextEntry"),
-    ], closed: ["contentChecksum", "entry"])
+      "format": Shape(
+        kinds: [.string], enumeration: [.string("application/vnd.xynolog.anchored-text+json")]),
+      "instrument": Shape(kinds: [.string]), "jobId": Shape(ref: "JobId"),
+      "language": Shape(kinds: [.string]),
+      "rel": Shape(kinds: [.string], enumeration: [.string("anchored-text")]),
+      "replaces": Shape(
+        kinds: [.string], pattern: [.step(Step(of: [48...57, 97...102], min: 64, max: 64))]),
+    ], notAll: [["storageUri"]])
+  table["AnchoredTextJobDone"] = Shape(
+    kinds: [.object], required: ["anchoredText"],
+    members: [
+      "anchoredText": Shape(
+        kinds: [.string],
+        enumeration: [
+          .string("added"), .string("other-media-type"), .string("already-there"),
+          .string("content-unrecorded"),
+        ]),
+      "contentChecksum": Shape(
+        kinds: [.string], pattern: [.step(Step(of: [48...57, 97...102], min: 64, max: 64))]),
+    ], closed: ["anchoredText", "contentChecksum"])
+  table["AnchoredTextJobParams"] = Shape(
+    kinds: [.object], required: ["yields", "mediaType"],
+    members: [
+      "mediaType": Shape(ref: "DerivedTextMediaType"),
+      "replaces": Shape(
+        kinds: [.string], pattern: [.step(Step(of: [48...57, 97...102], min: 64, max: 64))]),
+      "yields": Shape(kinds: [.string], enumeration: [.string("anchored-text")]),
+    ], closed: ["mediaType", "replaces", "yields"])
+  table["AnchoredTextUpload"] = Shape(
+    kinds: [.object],
+    allOf: [
+      Shape(ref: "AnchoredTextFields"),
+      Shape(kinds: [.object], required: ["file"], members: ["file": Shape(ref: "Binary")]),
+    ])
   table["Annotation"] = Shape(
     kinds: [.object], required: ["@context", "type", "id", "motivation", "target", "created"],
     members: [
@@ -34473,11 +35229,10 @@ internal let requiredSchemas: [String: Shape] = {
   table["ArchivistConfig"] = Shape(
     kinds: [.object],
     required: [
-      "gatewayUrl", "identity", "root", "stateHome", "anchoredTextDir", "engines", "port",
-      "skipRebuild", "staging", "logLevel", "logFormat",
+      "gatewayUrl", "identity", "root", "stateHome", "engines", "port", "skipRebuild", "staging",
+      "logLevel", "logFormat",
     ],
     members: [
-      "anchoredTextDir": Shape(kinds: [.string], minLength: 1),
       "engines": Shape(ref: "ArchivistEngines"),
       "gatewayUrl": Shape(kinds: [.string], minLength: 1),
       "identity": Shape(ref: "ServiceIdentity"), "logFormat": Shape(ref: "LogFormat"),
@@ -34492,8 +35247,8 @@ internal let requiredSchemas: [String: Shape] = {
         ], closed: ["flushMs", "maxWaitMs"]), "stateHome": Shape(kinds: [.string], minLength: 1),
     ],
     closed: [
-      "anchoredTextDir", "engines", "gatewayUrl", "identity", "logFormat", "logLevel", "port",
-      "root", "skipRebuild", "staging", "stateHome",
+      "engines", "gatewayUrl", "identity", "logFormat", "logLevel", "port", "root", "skipRebuild",
+      "staging", "stateHome",
     ])
   table["ArchivistEngines"] = Shape(
     kinds: [.object], required: ["jobs", "actors"],
@@ -34512,7 +35267,8 @@ internal let requiredSchemas: [String: Shape] = {
               "highlighting": Shape(ref: "Engine"), "linking": Shape(ref: "Engine"),
               "tagging": Shape(ref: "Engine"),
             ], closed: ["assessing", "commenting", "highlighting", "linking", "tagging"]),
-          "yield": Shape(ref: "Engine"),
+          "yield": Shape(
+            kinds: [.object], members: ["resource": Shape(ref: "Engine")], closed: ["resource"]),
         ], closed: ["mark", "yield"]),
     ], closed: ["actors", "jobs"])
   table["ArchivistEventsResponse"] = Shape(
@@ -35420,6 +36176,7 @@ internal let requiredSchemas: [String: Shape] = {
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "outcome": Shape(kinds: [.string], enumeration: [.string("cancelled")]),
       "requester": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId"),
+      "rule": Shape(ref: "JobRule"),
     ])
   table["ChannelName"] = Shape(
     kinds: [.string],
@@ -35497,9 +36254,10 @@ internal let requiredSchemas: [String: Shape] = {
       .string("job:queued"), .string("job:cancel-requested"), .string("job:cancel"),
       .string("job:conclude"), .string("job:announce"), .string("job:limits-requested"),
       .string("job:limits-result"), .string("job:limits-failed"), .string("job:status-requested"),
-      .string("job:list-requested"), .string("job:create"), .string("job:claim"),
-      .string("job:status-result"), .string("job:status-failed"), .string("job:list-result"),
-      .string("job:list-failed"), .string("job:created"), .string("job:create-failed"),
+      .string("job:list-requested"), .string("job:create"), .string("job:ask"),
+      .string("job:claim"), .string("job:status-result"), .string("job:status-failed"),
+      .string("job:list-result"), .string("job:list-failed"), .string("job:created"),
+      .string("job:create-failed"), .string("job:ask-ok"), .string("job:ask-failed"),
       .string("job:claimed"), .string("job:claim-failed"), .string("job:cancel-ok"),
       .string("job:cancel-failed"), .string("conversation:run-started"),
       .string("conversation:tools-called"), .string("conversation:tool-returned"),
@@ -35511,11 +36269,9 @@ internal let requiredSchemas: [String: Shape] = {
       .string("conversation:end-run"), .string("conversation:end-run-ok"),
       .string("conversation:end-run-failed"), .string("weave:applied"), .string("smelt:settled"),
       .string("weave:rebuild"), .string("weave:rebuild-ok"), .string("weave:rebuild-failed"),
-      .string("smelt:rebuild-anchors"), .string("smelt:rebuild-anchors-ok"),
-      .string("smelt:rebuild-anchors-failed"), .string("settings:theme-changed"),
-      .string("settings:line-numbers-toggled"), .string("settings:locale-changed"),
-      .string("settings:hover-delay-changed"), .string("bus:resume-gap"), .string("session:joined"),
-      .string("session:left"),
+      .string("settings:theme-changed"), .string("settings:line-numbers-toggled"),
+      .string("settings:locale-changed"), .string("settings:hover-delay-changed"),
+      .string("bus:resume-gap"), .string("session:joined"), .string("session:left"),
     ])
   table["ClaimOptions"] = Shape(
     kinds: [.object], required: ["accepts"],
@@ -36481,7 +37237,7 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "description": Shape(
-        kinds: [.object], oneOf: [Shape(ref: "MarkJobParams"), Shape(ref: "GenerationJobParams")]),
+        kinds: [.object], oneOf: [Shape(ref: "MarkJobParams"), Shape(ref: "YieldJobParams")]),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "maxRetries": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "params": Shape(ref: "JobParams"), "resourceId": Shape(ref: "ResourceId"),
@@ -36502,8 +37258,8 @@ internal let requiredSchemas: [String: Shape] = {
           .step(Step(of: [84...84], min: 1, max: 1)), .step(Step(of: [32...32], min: 1, max: 1)),
           .step(Step(of: [47...47], min: 1, max: 1)),
           .step(Step(of: [0...1_114_111], min: 0, max: nil)),
-        ])
-    ], closed: ["fetch", "params"])
+        ]), "status": Shape(kinds: [.integer], minimum: 100.0, maximum: 599.0),
+    ], closed: ["fetch", "params", "status"])
   table["ConformanceImplementations"] = Shape(
     kinds: [.object], required: ["launcher", "target", "sdks"],
     members: [
@@ -36689,7 +37445,7 @@ internal let requiredSchemas: [String: Shape] = {
             kinds: [.string],
             enumeration: [
               .string("listen"), .string("emit"), .string("record"), .string("content"),
-              .string("description"), .string("annotations"), .string("anchored-text"),
+              .string("description"), .string("annotations"), .string("representation"),
               .string("conversation"), .string("conversation-run"), .string("uploaded"),
               .string("added"), .string("address-opened"), .string("refuse"), .string("unanswered"),
               .string("answer-lost"), .string("hold"), .string("release"), .string("rechunk"),
@@ -37327,6 +38083,7 @@ internal let requiredSchemas: [String: Shape] = {
       "correlationId": Shape(kinds: [.string], minLength: 1), "scope": Shape(ref: "ResourceId"),
       "trace": Shape(ref: "TraceCarrier"), "userId": Shape(ref: "UserId"),
     ], closed: ["correlationId", "payload", "scope", "trace", "userId"])
+  table["DerivedTextMediaType"] = Shape(kinds: [.string], enumeration: [.string("application/pdf")])
   table["DeviceCode"] = Shape(
     kinds: [.object], required: ["userCode", "verificationUri", "expiresIn"],
     members: [
@@ -38006,8 +38763,8 @@ internal let requiredSchemas: [String: Shape] = {
   table["ExtractionMethod"] = Shape(
     kinds: [.string],
     enumeration: [
-      .string("text-passthrough"), .string("pdf-text-layer"), .string("table"), .string("form"),
-      .string("ocr"),
+      .string("pdf-text-layer"), .string("table"), .string("form"), .string("ocr"),
+      .string("transcribed"),
     ])
   table["ExtractionOutcome"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "ExtractedText"), Shape(ref: "ExtractionDeclined")],
@@ -38310,7 +39067,7 @@ internal let requiredSchemas: [String: Shape] = {
       ),
     ])
   table["GenerationJobRequest"] = Shape(
-    kinds: [.object], required: ["title", "storageUri"],
+    kinds: [.object], required: ["yields", "title", "storageUri"],
     members: [
       "cite": Shape(kinds: [.boolean]),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
@@ -38321,6 +39078,7 @@ internal let requiredSchemas: [String: Shape] = {
       "storageUri": Shape(kinds: [.string], minLength: 1), "structure": Shape(kinds: [.string]),
       "task": Shape(kinds: [.string]), "temperature": Shape(kinds: [.number]),
       "title": Shape(kinds: [.string], minLength: 1),
+      "yields": Shape(kinds: [.string], enumeration: [.string("resource")]),
     ])
   table["GetAnnotationHistoryResponse"] = Shape(
     kinds: [.object], required: ["events", "total", "annotationId", "resourceId"],
@@ -38738,19 +39496,47 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"), "job": Shape(ref: "Job"), "jobId": Shape(ref: "JobId"),
     ])
+  table["JobAskCommand"] = Shape(
+    kinds: [.object], required: ["jobId", "requester", "rule", "job"],
+    members: [
+      "_roles": Shape(kinds: [.array], items: Shape(kinds: [.string])),
+      "_userId": Shape(ref: "UserId"), "job": Shape(ref: "JobCreateCommand"),
+      "jobId": Shape(ref: "JobId"), "requester": Shape(ref: "UserId"),
+      "rule": Shape(ref: "JobRule"),
+    ], closed: ["_roles", "_userId", "job", "jobId", "requester", "rule"])
   table["JobAssignCommand"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "resourceId", "holder", "requester"],
     members: [
       "_userId": Shape(ref: "UserId"), "holder": Shape(ref: "UserId"), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(ref: "JobType"), "requester": Shape(ref: "UserId"),
-      "resourceId": Shape(ref: "ResourceId"),
+      "resourceId": Shape(ref: "ResourceId"), "rule": Shape(ref: "JobRule"),
+      "yields": Shape(ref: "JobYield"),
+    ],
+    oneOf: [
+      Shape(
+        kinds: [.object],
+        members: ["jobType": Shape(kinds: [.string], enumeration: [.string("mark")])],
+        notAll: [["yields"]]),
+      Shape(
+        kinds: [.object], required: ["yields"],
+        members: ["jobType": Shape(kinds: [.string], enumeration: [.string("yield")])]),
     ])
   table["JobAssignedPayload"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "resourceId", "holder", "requester"],
     members: [
       "holder": Shape(ref: "UserId"), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(ref: "JobType"), "requester": Shape(ref: "UserId"),
-      "resourceId": Shape(ref: "ResourceId"),
+      "resourceId": Shape(ref: "ResourceId"), "rule": Shape(ref: "JobRule"),
+      "yields": Shape(ref: "JobYield"),
+    ],
+    oneOf: [
+      Shape(
+        kinds: [.object],
+        members: ["jobType": Shape(kinds: [.string], enumeration: [.string("mark")])],
+        notAll: [["yields"]]),
+      Shape(
+        kinds: [.object], required: ["yields"],
+        members: ["jobType": Shape(kinds: [.string], enumeration: [.string("yield")])]),
     ])
   table["JobCancelCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "jobId", "jobType"],
@@ -38779,6 +39565,7 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "cancelledBy": Shape(ref: "UserId"), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(ref: "JobType"), "requester": Shape(ref: "UserId"),
+      "rule": Shape(ref: "JobRule"),
     ])
   table["JobCheckpoint"] = Shape(
     kinds: [.object], required: ["completedUnits"],
@@ -38843,6 +39630,8 @@ internal let requiredSchemas: [String: Shape] = {
   table["JobDeclined"] = Shape(
     kinds: [.object], required: ["declined", "reason"],
     members: [
+      "contentChecksum": Shape(
+        kinds: [.string], pattern: [.step(Step(of: [48...57, 97...102], min: 64, max: 64))]),
       "declined": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
       "reason": Shape(
         kinds: [.string],
@@ -38850,7 +39639,7 @@ internal let requiredSchemas: [String: Shape] = {
           .string("no-text-layer"), .string("encrypted"), .string("corrupt"), .string("too-large"),
           .string("empty"),
         ]),
-    ], closed: ["declined", "reason"])
+    ], closed: ["contentChecksum", "declined", "reason"])
   table["JobEvent"] = Shape(
     kinds: [.object],
     oneOf: [
@@ -38987,12 +39776,12 @@ internal let requiredSchemas: [String: Shape] = {
       "maxRetries": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "retryCount": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "revision": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
-      "type": Shape(ref: "JobType"),
+      "rule": Shape(ref: "JobRule"), "type": Shape(ref: "JobType"),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
       "userId": Shape(ref: "UserId"),
     ],
     closed: [
-      "completedUnits", "created", "id", "maxRetries", "retryCount", "revision", "type",
+      "completedUnits", "created", "id", "maxRetries", "retryCount", "revision", "rule", "type",
       "unitCursors", "userId",
     ])
   table["JobParams"] = Shape(
@@ -39140,7 +39929,11 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   table["JobResult"] = Shape(
     kinds: [.object],
-    oneOf: [Shape(ref: "MarkJobDone"), Shape(ref: "YieldJobDone"), Shape(ref: "JobDeclined")])
+    oneOf: [
+      Shape(ref: "MarkJobDone"), Shape(ref: "YieldJobDone"), Shape(ref: "AnchoredTextJobDone"),
+      Shape(ref: "JobDeclined"),
+    ])
+  table["JobRule"] = Shape(kinds: [.string], enumeration: [.string("resource-text")])
   table["JobRunning"] = Shape(
     kinds: [.object], required: ["status", "metadata", "params", "startedAt", "progress"],
     members: [
@@ -39156,7 +39949,16 @@ internal let requiredSchemas: [String: Shape] = {
       "attempt": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
-      "resourceId": Shape(ref: "ResourceId"),
+      "resourceId": Shape(ref: "ResourceId"), "yields": Shape(ref: "JobYield"),
+    ],
+    oneOf: [
+      Shape(
+        kinds: [.object],
+        members: ["jobType": Shape(kinds: [.string], enumeration: [.string("mark")])],
+        notAll: [["yields"]]),
+      Shape(
+        kinds: [.object], required: ["yields"],
+        members: ["jobType": Shape(kinds: [.string], enumeration: [.string("yield")])]),
     ])
   table["JobStartedPayload"] = Shape(
     kinds: [.object], required: ["jobId", "jobType"],
@@ -39164,6 +39966,16 @@ internal let requiredSchemas: [String: Shape] = {
       "annotationId": Shape(ref: "AnnotationId"), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(ref: "JobType"),
       "totalSteps": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "yields": Shape(ref: "JobYield"),
+    ],
+    oneOf: [
+      Shape(
+        kinds: [.object],
+        members: ["jobType": Shape(kinds: [.string], enumeration: [.string("mark")])],
+        notAll: [["yields"]]),
+      Shape(
+        kinds: [.object], required: ["yields"],
+        members: ["jobType": Shape(kinds: [.string], enumeration: [.string("yield")])]),
     ])
   table["JobStatusRequest"] = Shape(
     kinds: [.object], required: ["jobId"], members: ["jobId": Shape(ref: "JobId")])
@@ -39174,6 +39986,8 @@ internal let requiredSchemas: [String: Shape] = {
   table["JobStoredResult"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "JobResult"), Shape(kinds: [.object], closed: [])])
   table["JobType"] = Shape(kinds: [.string], enumeration: [.string("mark"), .string("yield")])
+  table["JobYield"] = Shape(
+    kinds: [.string], enumeration: [.string("resource"), .string("anchored-text")])
   table["KbDescription"] = Shape(
     kinds: [.object], required: ["name", "domain"],
     members: [
@@ -39664,12 +40478,9 @@ internal let requiredSchemas: [String: Shape] = {
             ], closed: ["gather", "image", "resources", "search"]),
           "logLevel": Shape(ref: "LogLevel"),
           "smelter": Shape(
-            kinds: [.object], required: ["image", "resources", "pdfsAtOnce"],
-            members: [
-              "image": Shape(ref: "Image"),
-              "pdfsAtOnce": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
-              "resources": Shape(ref: "Resources"),
-            ], closed: ["image", "pdfsAtOnce", "resources"]),
+            kinds: [.object], required: ["image", "resources"],
+            members: ["image": Shape(ref: "Image"), "resources": Shape(ref: "Resources")],
+            closed: ["image", "resources"]),
           "vectors": Shape(
             kinds: [.object], required: ["type"],
             members: [
@@ -40641,15 +41452,15 @@ internal let requiredSchemas: [String: Shape] = {
       .string("frame:add-tag-schema"), .string("gather:requested"),
       .string("gather:resource-requested"), .string("gather:summary-requested"),
       .string("gather:referenced-by-requested"), .string("gather:limits-requested"),
-      .string("job:create"), .string("job:status-requested"), .string("job:list-requested"),
-      .string("job:limits-requested"), .string("job:cancel-requested"), .string("job:claim"),
-      .string("conversation:start-run"), .string("conversation:call-tools"),
-      .string("conversation:return-tool"), .string("conversation:end-run"),
-      .string("mark:create-request"), .string("mark:commit"), .string("mark:delete"),
-      .string("mark:archive"), .string("mark:unarchive"), .string("mark:update-entity-types"),
-      .string("mark:name-conversation"), .string("match:search-requested"),
-      .string("match:resources-requested"), .string("match:limits-requested"),
-      .string("weave:rebuild"), .string("smelt:rebuild-anchors"), .string("yield:create"),
+      .string("job:create"), .string("job:ask"), .string("job:status-requested"),
+      .string("job:list-requested"), .string("job:limits-requested"),
+      .string("job:cancel-requested"), .string("job:claim"), .string("conversation:start-run"),
+      .string("conversation:call-tools"), .string("conversation:return-tool"),
+      .string("conversation:end-run"), .string("mark:create-request"), .string("mark:commit"),
+      .string("mark:delete"), .string("mark:archive"), .string("mark:unarchive"),
+      .string("mark:update-entity-types"), .string("mark:name-conversation"),
+      .string("match:search-requested"), .string("match:resources-requested"),
+      .string("match:limits-requested"), .string("weave:rebuild"), .string("yield:create"),
       .string("yield:clone-persist"), .string("yield:update"), .string("yield:clone-create"),
       .string("yield:clone-resource-requested"), .string("yield:clone-token-requested"),
       .string("yield:add-turn"),
@@ -40658,6 +41469,33 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.string], enumeration: [.string("given"), .string("read"), .string("stated")])
   table["OutputStream"] = Shape(
     kinds: [.string], enumeration: [.string("stdout"), .string("stderr")])
+  table["PageAnchoredText"] = Shape(
+    kinds: [.object],
+    oneOf: [Shape(ref: "PageAnchoredTextExtracted"), Shape(ref: "PageAnchoredTextDeclined")])
+  table["PageAnchoredTextDeclined"] = Shape(
+    kinds: [.object], required: ["declined"],
+    members: ["declined": Shape(ref: "ExtractionDeclinedReason")], closed: ["declined"])
+  table["PageAnchoredTextExtracted"] = Shape(
+    kinds: [.object], required: ["text", "lines", "method"],
+    members: [
+      "lines": Shape(
+        kinds: [.array],
+        items: Shape(
+          kinds: [.object], required: ["p", "y", "h", "words"],
+          members: [
+            "h": Shape(kinds: [.number]),
+            "p": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+            "words": Shape(
+              kinds: [.array],
+              items: Shape(
+                kinds: [.array], minItems: 4, maxItems: 4, items: Shape(kinds: [.number]))),
+            "y": Shape(kinds: [.number]),
+          ], closed: ["h", "p", "words", "y"])), "method": Shape(ref: "ExtractionMethod"),
+      "ocrConfidence": Shape(ref: "OcrConfidence"), "pdfClass": Shape(ref: "PdfClass"),
+      "text": Shape(kinds: [.string]),
+      "unreadPages": Shape(
+        kinds: [.array], items: Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0)),
+    ], closed: ["lines", "method", "ocrConfidence", "pdfClass", "text", "unreadPages"])
   table["PdfClass"] = Shape(
     kinds: [.string],
     enumeration: [
@@ -41305,8 +42143,9 @@ internal let requiredSchemas: [String: Shape] = {
       "@id": Shape(kinds: [.string]), "@type": Shape(ref: "OneOrMoreStrings"),
       "byteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "checksum": Shape(kinds: [.string]), "conformsTo": Shape(ref: "OneOrMoreUris"),
-      "created": Shape(kinds: [.string]), "duration": Shape(kinds: [.number], minimum: 0.0),
-      "encoding": Shape(kinds: [.string]), "filename": Shape(kinds: [.string]),
+      "contentChecksum": Shape(kinds: [.string]), "created": Shape(kinds: [.string]),
+      "duration": Shape(kinds: [.number], minimum: 0.0), "encoding": Shape(kinds: [.string]),
+      "filename": Shape(kinds: [.string]), "generator": Shape(ref: "Agent"),
       "height": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "language": Shape(kinds: [.string]), "mediaType": Shape(kinds: [.string]),
@@ -41322,7 +42161,7 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   table["RepresentationAddedPayload"] = Shape(
     kinds: [.object], required: ["representation"],
-    members: ["representation": Shape(ref: "Representation")])
+    members: ["jobId": Shape(ref: "JobId"), "representation": Shape(ref: "Representation")])
   table["RepresentationFields"] = Shape(
     kinds: [.object], required: ["format", "rel", "storageUri"],
     members: [
@@ -42476,9 +43315,6 @@ internal let requiredSchemas: [String: Shape] = {
       "expectedDid": Shape(ref: "KbDid"), "expectedName": Shape(kinds: [.string]),
       "kbId": Shape(kinds: [.string]), "session": Shape(ref: "StoredSession"),
     ], closed: ["description", "endpoint", "expectedDid", "expectedName", "kbId", "session"])
-  table["SmeltRebuildAnchorsCommand"] = Shape(
-    kinds: [.object],
-    members: ["_userId": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId")])
   table["SmeltSettled"] = Shape(
     kinds: [.object], required: ["resourceId", "contentChecksum", "outcome"],
     members: [
@@ -42500,7 +43336,7 @@ internal let requiredSchemas: [String: Shape] = {
   table["SmelterConfig"] = Shape(
     kinds: [.object],
     required: [
-      "kb", "gatewayUrl", "identity", "archivist", "embedding", "vectors", "chunking", "pdfsAtOnce",
+      "kb", "gatewayUrl", "identity", "archivist", "embedding", "vectors", "chunking",
       "cursorsPath", "port", "logLevel", "logFormat",
     ],
     members: [
@@ -42509,13 +43345,12 @@ internal let requiredSchemas: [String: Shape] = {
       "gatewayUrl": Shape(kinds: [.string], minLength: 1),
       "identity": Shape(ref: "ServiceIdentity"), "kb": Shape(ref: "KbIdentity"),
       "logFormat": Shape(ref: "LogFormat"), "logLevel": Shape(ref: "LogLevel"),
-      "pdfsAtOnce": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
       "vectors": Shape(ref: "VectorsConfig"),
     ],
     closed: [
       "archivist", "chunking", "cursorsPath", "embedding", "gatewayUrl", "identity", "kb",
-      "logFormat", "logLevel", "pdfsAtOnce", "port", "vectors",
+      "logFormat", "logLevel", "port", "vectors",
     ])
   table["SmelterHealth"] = Shape(
     kinds: [.object],
@@ -42556,8 +43391,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object],
     required: [
       "resourcesEmbedded", "resourcesSkipped", "resourcesUnavailable", "resourcesFailed",
-      "resourcesRestamped", "resourcesReanchored", "resourceVectorsDeleted", "annotationsEmbedded",
-      "annotationsRestamped", "annotationVectorsDeleted", "resourcesEligible", "resourcesIndexed",
+      "resourcesRestamped", "resourceVectorsDeleted", "annotationsEmbedded", "annotationsRestamped",
+      "annotationVectorsDeleted", "resourcesEligible", "resourcesIndexed",
     ],
     members: [
       "annotationVectorsDeleted": Shape(
@@ -42569,7 +43404,6 @@ internal let requiredSchemas: [String: Shape] = {
       "resourcesEmbedded": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "resourcesFailed": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "resourcesIndexed": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-      "resourcesReanchored": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "resourcesRestamped": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "resourcesSkipped": Shape(
         kinds: [.object],
@@ -42579,8 +43413,7 @@ internal let requiredSchemas: [String: Shape] = {
     closed: [
       "annotationVectorsDeleted", "annotationsEmbedded", "annotationsRestamped",
       "resourceVectorsDeleted", "resourcesEligible", "resourcesEmbedded", "resourcesFailed",
-      "resourcesIndexed", "resourcesReanchored", "resourcesRestamped", "resourcesSkipped",
-      "resourcesUnavailable",
+      "resourcesIndexed", "resourcesRestamped", "resourcesSkipped", "resourcesUnavailable",
     ])
   table["SpecificResource"] = Shape(
     kinds: [.object], required: ["type", "source"],
@@ -42761,7 +43594,8 @@ internal let requiredSchemas: [String: Shape] = {
       .string("application/wasm"), .string("image/png"), .string("image/jpeg"),
       .string("image/gif"), .string("image/webp"), .string("image/svg+xml"), .string("image/bmp"),
       .string("image/tiff"), .string("image/x-icon"), .string("application/vnd.apple.drawing"),
-      .string("video/mp4"), .string("video/mpeg"), .string("video/webm"), .string("video/ogg"),
+      .string("application/vnd.xynolog.anchored-text+json"), .string("video/mp4"),
+      .string("video/mpeg"), .string("video/webm"), .string("video/ogg"),
       .string("video/quicktime"), .string("video/x-msvideo"), .string("audio/mpeg"),
       .string("audio/wav"), .string("audio/ogg"), .string("audio/webm"), .string("audio/aac"),
       .string("audio/flac"), .string("audio/mp4"), .string("text/javascript"),
@@ -43051,9 +43885,10 @@ internal let requiredSchemas: [String: Shape] = {
       .string("job:cancel"), .string("job:conclude"), .string("job:announce"),
       .string("job:limits-requested"), .string("job:limits-result"), .string("job:limits-failed"),
       .string("job:status-requested"), .string("job:list-requested"), .string("job:create"),
-      .string("job:claim"), .string("job:status-result"), .string("job:status-failed"),
-      .string("job:list-result"), .string("job:list-failed"), .string("job:created"),
-      .string("job:create-failed"), .string("job:claimed"), .string("job:claim-failed"),
+      .string("job:ask"), .string("job:claim"), .string("job:status-result"),
+      .string("job:status-failed"), .string("job:list-result"), .string("job:list-failed"),
+      .string("job:created"), .string("job:create-failed"), .string("job:ask-ok"),
+      .string("job:ask-failed"), .string("job:claimed"), .string("job:claim-failed"),
       .string("job:cancel-ok"), .string("job:cancel-failed"), .string("conversation:run-started"),
       .string("conversation:tools-called"), .string("conversation:tool-returned"),
       .string("conversation:run-ended"), .string("conversation:start-run"),
@@ -43064,11 +43899,9 @@ internal let requiredSchemas: [String: Shape] = {
       .string("conversation:end-run"), .string("conversation:end-run-ok"),
       .string("conversation:end-run-failed"), .string("weave:applied"), .string("smelt:settled"),
       .string("weave:rebuild"), .string("weave:rebuild-ok"), .string("weave:rebuild-failed"),
-      .string("smelt:rebuild-anchors"), .string("smelt:rebuild-anchors-ok"),
-      .string("smelt:rebuild-anchors-failed"), .string("settings:theme-changed"),
-      .string("settings:line-numbers-toggled"), .string("settings:locale-changed"),
-      .string("settings:hover-delay-changed"), .string("bus:resume-gap"), .string("session:joined"),
-      .string("session:left"),
+      .string("settings:theme-changed"), .string("settings:line-numbers-toggled"),
+      .string("settings:locale-changed"), .string("settings:hover-delay-changed"),
+      .string("bus:resume-gap"), .string("session:joined"), .string("session:left"),
     ])
   table["UpdateAnnotationBodyRequest"] = Shape(
     kinds: [.object], required: ["resourceId", "operations"],
@@ -43235,17 +44068,13 @@ internal let requiredSchemas: [String: Shape] = {
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
     ], closed: ["knowledgeBases", "logFormat", "logLevel", "modelCatalogue", "port"])
   table["WorkerEngineConfig"] = Shape(
-    kinds: [.object], required: ["engine", "jobs", "baseUrl"],
-    members: [
-      "apiKeyEnv": Shape(kinds: [.string], minLength: 1),
-      "baseUrl": Shape(kinds: [.string], minLength: 1), "engine": Shape(ref: "Engine"),
-      "jobs": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "JobFilter")),
-    ], closed: ["apiKeyEnv", "baseUrl", "engine", "jobs"])
+    kinds: [.object],
+    oneOf: [Shape(ref: "WorkerModelEngineConfig"), Shape(ref: "WorkerReaderEngineConfig")])
   table["WorkerEngineHealth"] = Shape(
     kinds: [.object],
     required: [
-      "engine", "jobs", "lastQueuedEventAt", "lastClaimAt", "lastFinishedAt", "lastActivityAt",
-      "activeJob", "jobsCompleted",
+      "jobs", "lastQueuedEventAt", "lastClaimAt", "lastFinishedAt", "lastActivityAt", "activeJob",
+      "jobsCompleted",
     ],
     members: [
       "activeJob": Shape(
@@ -43291,6 +44120,13 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.string],
         enumeration: [.string("starting"), .string("working"), .string("refused")]),
     ], closed: ["did", "domain", "engines", "state"])
+  table["WorkerModelEngineConfig"] = Shape(
+    kinds: [.object], required: ["engine", "jobs", "baseUrl"],
+    members: [
+      "apiKeyEnv": Shape(kinds: [.string], minLength: 1),
+      "baseUrl": Shape(kinds: [.string], minLength: 1), "engine": Shape(ref: "Engine"),
+      "jobs": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "JobFilter")),
+    ], closed: ["apiKeyEnv", "baseUrl", "engine", "jobs"])
   table["WorkerPool"] = Shape(
     kinds: [.object], required: ["apiVersion", "kind", "metadata", "spec"],
     members: [
@@ -43307,6 +44143,11 @@ internal let requiredSchemas: [String: Shape] = {
             closed: ["image", "resources"]),
         ], closed: ["logLevel", "worker"]),
     ], closed: ["apiVersion", "kind", "metadata", "spec"])
+  table["WorkerReaderEngineConfig"] = Shape(
+    kinds: [.object], required: ["reads"],
+    members: [
+      "reads": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "DerivedTextMediaType"))
+    ], closed: ["reads"])
   table["WorkerVitals"] = Shape(
     kinds: [.object],
     required: [
@@ -43421,8 +44262,24 @@ internal let requiredSchemas: [String: Shape] = {
       "_roles": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "_userId": Shape(ref: "UserId"),
       "jobType": Shape(kinds: [.string], enumeration: [.string("yield")]),
-      "params": Shape(ref: "GenerationJobParams"),
-    ], closed: ["_roles", "_userId", "jobType", "params"])
+      "params": Shape(ref: "YieldJobParams"), "resourceId": Shape(ref: "ResourceId"),
+    ], closed: ["_roles", "_userId", "jobType", "params", "resourceId"],
+    oneOf: [
+      Shape(
+        kinds: [.object],
+        members: [
+          "params": Shape(
+            kinds: [.object],
+            members: ["yields": Shape(kinds: [.string], enumeration: [.string("resource")])])
+        ], notAll: [["resourceId"]]),
+      Shape(
+        kinds: [.object], required: ["resourceId"],
+        members: [
+          "params": Shape(
+            kinds: [.object],
+            members: ["yields": Shape(kinds: [.string], enumeration: [.string("anchored-text")])])
+        ]),
+    ])
   table["YieldJobDone"] = Shape(
     kinds: [.object],
     required: ["resourceId", "resourceName", "truncated", "citations", "citationsDropped"],
@@ -43433,19 +44290,45 @@ internal let requiredSchemas: [String: Shape] = {
       "truncated": Shape(kinds: [.boolean]),
     ], closed: ["citations", "citationsDropped", "resourceId", "resourceName", "truncated"])
   table["YieldJobFilter"] = Shape(
-    kinds: [.object], required: ["jobType"],
-    members: ["jobType": Shape(kinds: [.string], enumeration: [.string("yield")])],
-    closed: ["jobType"])
+    kinds: [.object], required: ["jobType", "params"],
+    members: [
+      "jobType": Shape(kinds: [.string], enumeration: [.string("yield")]),
+      "params": Shape(
+        kinds: [.object], required: ["yields"],
+        members: [
+          "mediaType": Shape(ref: "DerivedTextMediaType"), "yields": Shape(ref: "JobYield"),
+        ], closed: ["mediaType", "yields"],
+        oneOf: [
+          Shape(
+            kinds: [.object],
+            members: ["yields": Shape(kinds: [.string], enumeration: [.string("resource")])],
+            notAll: [["mediaType"]]),
+          Shape(
+            kinds: [.object], required: ["mediaType"],
+            members: ["yields": Shape(kinds: [.string], enumeration: [.string("anchored-text")])]),
+        ]),
+    ], closed: ["jobType", "params"])
+  table["YieldJobParams"] = Shape(
+    kinds: [.object],
+    oneOf: [Shape(ref: "GenerationJobParams"), Shape(ref: "AnchoredTextJobParams")],
+    discriminator: Discriminator(property: "yields", mapping: ["anchored-text": 1, "resource": 0]))
   table["YieldJobQueuedEvent"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "resourceId", "userId", "params"],
     members: [
       "jobId": Shape(ref: "JobId"),
       "jobType": Shape(kinds: [.string], enumeration: [.string("yield")]),
-      "params": Shape(ref: "GenerationJobRequest"), "resourceId": Shape(ref: "ResourceId"),
+      "params": Shape(ref: "YieldJobRequest"), "resourceId": Shape(ref: "ResourceId"),
       "userId": Shape(ref: "UserId"),
     ])
+  table["YieldJobRequest"] = Shape(
+    kinds: [.object],
+    oneOf: [Shape(ref: "GenerationJobRequest"), Shape(ref: "AnchoredTextJobParams")],
+    discriminator: Discriminator(property: "yields", mapping: ["anchored-text": 1, "resource": 0]))
   table["YieldJobResult"] = Shape(
-    kinds: [.object], oneOf: [Shape(ref: "YieldJobDone"), Shape(ref: "JobDeclined")])
+    kinds: [.object],
+    oneOf: [
+      Shape(ref: "YieldJobDone"), Shape(ref: "AnchoredTextJobDone"), Shape(ref: "JobDeclined"),
+    ])
   table["YieldUpdateCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "storageUri", "contentChecksum", "byteSize"],
     members: [
@@ -43554,6 +44437,9 @@ internal let requiredPayloadShapes: [String: Shape] = {
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "ContextualSummaryResponse")])
   table["job:announce"] = Shape(ref: "JobAnnouncement")
+  table["job:ask"] = Shape(ref: "JobAskCommand")
+  table["job:ask-failed"] = Shape(ref: "CommandError")
+  table["job:ask-ok"] = Shape(ref: "JobCreatedResult")
   table["job:assign"] = Shape(ref: "JobAssignCommand")
   table["job:assigned"] = Shape(ref: "StoredEventResponse")
   table["job:cancel"] = Shape(ref: "JobCancelCommand")
@@ -43647,9 +44533,6 @@ internal let requiredPayloadShapes: [String: Shape] = {
   table["settings:locale-changed"] = Shape(ref: "SettingsLocaleChangedEvent")
   table["settings:theme-changed"] = Shape(ref: "SettingsThemeChangedEvent")
   table["shell:sidebar-toggle"] = Shape(kinds: [.object])
-  table["smelt:rebuild-anchors"] = Shape(ref: "SmeltRebuildAnchorsCommand")
-  table["smelt:rebuild-anchors-failed"] = Shape(ref: "CommandError")
-  table["smelt:rebuild-anchors-ok"] = Shape(kinds: [.object])
   table["smelt:settled"] = Shape(ref: "SmeltSettled")
   table["tabs:close"] = Shape(ref: "BrowseResourceCloseEvent")
   table["tabs:reorder"] = Shape(ref: "BrowseResourceReorderEvent")

@@ -17,16 +17,17 @@ public sealed partial class TransportTests
     private static readonly TimeSpan AskAgain = TimeSpan.FromMilliseconds(new ClientTiming().JobAskAgainMs);
 
     [Theory]
-    [InlineData("mark")]
-    [InlineData("yield")]
-    public async Task DelegationSurfaceNamesTheJobBeforeEarlyFrames(string space)
+    [InlineData("mark", "delegate")]
+    [InlineData("yield", "delegate")]
+    [InlineData("yield", "delegateAnchoredText")]
+    public async Task DelegationSurfaceNamesTheJobBeforeEarlyFrames(string space, string method)
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
-        var row = SurfaceStated(space, "delegate");
+        var row = SurfaceStated(space, method);
 
         async Task VerifyAsync<T>(Delegation<T> delegation, JobCompleteCommand complete, JobType type, ClientSurfaceCasesItem example)
         {
@@ -76,6 +77,17 @@ public sealed partial class TransportTests
                         JobId = DelegatedJob,
                         ResourceId = resource,
                     }), JobType.Mark, example);
+            }
+            else if (method == "delegateAnchoredText")
+            {
+                var resource = args.GetProperty("resourceId").Deserialize<ResourceId>();
+                await VerifyAsync(client.Yield.DelegateAnchoredText(resource, Required<AnchoredTextJobParams>(args.GetProperty("params"))),
+                    new JobCompleteCommand.YieldJobCompleteCommand(new YieldJobCompleteCommand
+                    {
+                        JobId = DelegatedJob,
+                        ResourceId = resource,
+                        Result = new YieldJobResult.AnchoredTextJobDone(TextAdded),
+                    }), JobType.Yield, example);
             }
             else
             {
@@ -156,6 +168,61 @@ public sealed partial class TransportTests
         Assert.Equal(DelegationFailureCode.OfBusRequest(BusRequestErrorCode.Rejected), error.DelegationFailureCode);
         clock.Advance(AskAgain);
         Assert.False(server.Emits.Reader.TryPeek(out _));
+    }
+
+    /// <summary>A page that is read says nothing, and a scan's may take minutes: no silence is a stall, and nobody cancels
+    /// the job. Three hours pass in it, and a deadline that had run out by then would end it before the follower asks for its
+    /// status, as it does when the stream is opened again. The status is the job's end.</summary>
+    [Fact]
+    public async Task AJobForATextThatRunsAndSaysNothingIsWaitedFor()
+    {
+        var clock = new TestClock();
+        var over = new Job.JobComplete(new JobComplete
+        {
+            Metadata = MetadataOf(DelegatedJob, JobType.Yield) with { Revision = RunningMarkJob().Metadata.Revision + 1 },
+            Params = new JobParams { ResourceId = DelegatedResource },
+            StartedAt = RunningMarkJob().StartedAt,
+            CompletedAt = JobEndedAt,
+            Result = new JobStoredResult.JobResult(new JobResult.AnchoredTextJobDone(TextAdded)),
+        });
+        using var gateway = new FaultyTransport(respond: (operation, _) => operation == BusOperations.JobStatusRequested.Request.Name
+            ? JsonSerializer.SerializeToElement<Job>(over)
+            : throw new InvalidOperationException("Nobody asks for " + operation), timeProvider: clock);
+        gateway.QueueReplies(BusOperations.JobCreate.Request.Name, JsonSerializer.SerializeToElement(new JobCreatedResultResponse { JobId = DelegatedJob }));
+        using var http = new HttpClient(gateway, disposeHandler: false);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(client.Transport);
+        var delegation = client.Yield.DelegateAnchoredText(DelegatedResource, new AnchoredTextJobParams { MediaType = DerivedTextMediaType.ApplicationPdf });
+        await using var events = delegation.GetAsyncEnumerator(deadline.Token);
+        Assert.True(await events.MoveNextAsync());
+        gateway.Deliver(new BusFrame
+        {
+            Channel = BusChannels.JobAnnounce.Name,
+            Payload = JsonSerializer.SerializeToElement(new JobAnnouncement
+            {
+                JobId = DelegatedJob,
+                Job = new Job.JobRunning(RunningJob(DelegatedJob.Value, JobType.Yield, 0, Members(new AnchoredTextJobParams { MediaType = DerivedTextMediaType.ApplicationPdf }))),
+            }),
+        });
+        // The follower has read what came before the report it gives.
+        gateway.Deliver(ProgressFrame(JobType.Yield));
+        Assert.True(await events.MoveNextAsync());
+        Assert.IsType<JobEvent<YieldJobCompleteCommand>.Progress>(events.Current);
+
+        var ended = events.MoveNextAsync().AsTask();
+        clock.Advance(TimeSpan.FromHours(3));
+        gateway.DropStream();
+        await UntilAsync(() =>
+        {
+            // The wait before the stream is opened again passes. Once it is open, no time passes in the ask.
+            if (client.Transport.State != ConnectionState.Open) clock.Advance(TimeSpan.FromSeconds(1));
+            return ended.IsCompleted;
+        }, deadline.Token);
+        Assert.True(await ended);
+        var completed = Assert.IsType<JobEvent<YieldJobCompleteCommand>.Complete>(events.Current).Data;
+        Assert.Equal(TextAdded, Assert.IsType<YieldJobResult.AnchoredTextJobDone>(completed.Result).Value);
+        Assert.DoesNotContain(BusOperations.JobCancelRequested.Request.Name, gateway.RequestLog.Select(entry => entry.Channel));
     }
 
     [Fact]
@@ -629,6 +696,8 @@ public sealed partial class TransportTests
 
     private static MarkJobParams Highlighting() =>
         JsonSerializer.Deserialize<MarkJobParams>("""{"motivation":"highlighting"}""") ?? throw new InvalidOperationException("Missing mark params");
+
+    private static readonly AnchoredTextJobDone TextAdded = new() { AnchoredText = AnchoredTextJobDoneAnchoredText.Added, ContentChecksum = SumOf("a PDF") };
 
     private static GenerationJobParams GenerationParameters() => new()
     {

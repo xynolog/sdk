@@ -82,7 +82,7 @@ let generate t ?stall_ms params =
           | Complete { data } -> (
               match data.result with
               | Some (YieldJobDone generated) -> set t.outcome (Some generated)
-              | Some (JobDeclined _) | None -> ())
+              | Some (AnchoredTextJobDone _ | JobDeclined _) | None -> ())
           | Failed _ | Refused _ -> ())
         ~on_failure:(fun failure ->
           if current () then (

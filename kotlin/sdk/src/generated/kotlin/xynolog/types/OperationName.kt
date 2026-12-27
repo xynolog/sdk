@@ -77,6 +77,9 @@ public enum class OperationName(
     @SerialName("job:create")
     JobCreate("job:create"),
 
+    @SerialName("job:ask")
+    JobAsk("job:ask"),
+
     @SerialName("job:status-requested")
     JobStatusRequested("job:status-requested"),
 
@@ -136,9 +139,6 @@ public enum class OperationName(
 
     @SerialName("weave:rebuild")
     WeaveRebuild("weave:rebuild"),
-
-    @SerialName("smelt:rebuild-anchors")
-    SmeltRebuildAnchors("smelt:rebuild-anchors"),
 
     @SerialName("yield:create")
     YieldCreate("yield:create"),

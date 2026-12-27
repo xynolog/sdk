@@ -107,6 +107,16 @@ module Conversation_run_state = struct
     | _ -> None
 end
 
+module Derived_text_media_type = struct
+  type t = Application_pdf
+
+  let to_string = function Application_pdf -> "application/pdf"
+
+  let of_string = function
+    | "application/pdf" -> Some Application_pdf
+    | _ -> None
+end
+
 module Extraction_declined_reason = struct
   type t = No_text_layer | Encrypted | Corrupt | Too_large
 
@@ -125,21 +135,21 @@ module Extraction_declined_reason = struct
 end
 
 module Extraction_method = struct
-  type t = Text_passthrough | Pdf_text_layer | Table | Form | Ocr
+  type t = Pdf_text_layer | Table | Form | Ocr | Transcribed
 
   let to_string = function
-    | Text_passthrough -> "text-passthrough"
     | Pdf_text_layer -> "pdf-text-layer"
     | Table -> "table"
     | Form -> "form"
     | Ocr -> "ocr"
+    | Transcribed -> "transcribed"
 
   let of_string = function
-    | "text-passthrough" -> Some Text_passthrough
     | "pdf-text-layer" -> Some Pdf_text_layer
     | "table" -> Some Table
     | "form" -> Some Form
     | "ocr" -> Some Ocr
+    | "transcribed" -> Some Transcribed
     | _ -> None
 end
 
@@ -194,6 +204,13 @@ module Inference_provider = struct
     | _ -> None
 end
 
+module Job_rule = struct
+  type t = Resource_text
+
+  let to_string = function Resource_text -> "resource-text"
+  let of_string = function "resource-text" -> Some Resource_text | _ -> None
+end
+
 module Job_type = struct
   type t = Mark | Yield
 
@@ -202,6 +219,19 @@ module Job_type = struct
   let of_string = function
     | "mark" -> Some Mark
     | "yield" -> Some Yield
+    | _ -> None
+end
+
+module Job_yield = struct
+  type t = Resource | Anchored_text
+
+  let to_string = function
+    | Resource -> "resource"
+    | Anchored_text -> "anchored-text"
+
+  let of_string = function
+    | "resource" -> Some Resource
+    | "anchored-text" -> Some Anchored_text
     | _ -> None
 end
 
@@ -551,6 +581,7 @@ module Supported_media_type = struct
     | Image_tiff
     | Image_x_icon
     | Application_vnd_apple_drawing
+    | Application_vnd_xynolog_anchored_text_plusjson
     | Video_mp4
     | Video_mpeg
     | Video_webm
@@ -622,6 +653,8 @@ module Supported_media_type = struct
     | Image_tiff -> "image/tiff"
     | Image_x_icon -> "image/x-icon"
     | Application_vnd_apple_drawing -> "application/vnd.apple.drawing"
+    | Application_vnd_xynolog_anchored_text_plusjson ->
+        "application/vnd.xynolog.anchored-text+json"
     | Video_mp4 -> "video/mp4"
     | Video_mpeg -> "video/mpeg"
     | Video_webm -> "video/webm"
@@ -696,6 +729,8 @@ module Supported_media_type = struct
     | "image/tiff" -> Some Image_tiff
     | "image/x-icon" -> Some Image_x_icon
     | "application/vnd.apple.drawing" -> Some Application_vnd_apple_drawing
+    | "application/vnd.xynolog.anchored-text+json" ->
+        Some Application_vnd_xynolog_anchored_text_plusjson
     | "video/mp4" -> Some Video_mp4
     | "video/mpeg" -> Some Video_mpeg
     | "video/webm" -> Some Video_webm
@@ -974,6 +1009,7 @@ module Channel_name = struct
     | Job_status_requested
     | Job_list_requested
     | Job_create
+    | Job_ask
     | Job_claim
     | Job_status_result
     | Job_status_failed
@@ -981,6 +1017,8 @@ module Channel_name = struct
     | Job_list_failed
     | Job_created
     | Job_create_failed
+    | Job_ask_ok
+    | Job_ask_failed
     | Job_claimed
     | Job_claim_failed
     | Job_cancel_ok
@@ -1006,9 +1044,6 @@ module Channel_name = struct
     | Weave_rebuild
     | Weave_rebuild_ok
     | Weave_rebuild_failed
-    | Smelt_rebuild_anchors
-    | Smelt_rebuild_anchors_ok
-    | Smelt_rebuild_anchors_failed
     | Settings_theme_changed
     | Settings_line_numbers_toggled
     | Settings_locale_changed
@@ -1197,6 +1232,7 @@ module Channel_name = struct
     | Job_status_requested -> "job:status-requested"
     | Job_list_requested -> "job:list-requested"
     | Job_create -> "job:create"
+    | Job_ask -> "job:ask"
     | Job_claim -> "job:claim"
     | Job_status_result -> "job:status-result"
     | Job_status_failed -> "job:status-failed"
@@ -1204,6 +1240,8 @@ module Channel_name = struct
     | Job_list_failed -> "job:list-failed"
     | Job_created -> "job:created"
     | Job_create_failed -> "job:create-failed"
+    | Job_ask_ok -> "job:ask-ok"
+    | Job_ask_failed -> "job:ask-failed"
     | Job_claimed -> "job:claimed"
     | Job_claim_failed -> "job:claim-failed"
     | Job_cancel_ok -> "job:cancel-ok"
@@ -1229,9 +1267,6 @@ module Channel_name = struct
     | Weave_rebuild -> "weave:rebuild"
     | Weave_rebuild_ok -> "weave:rebuild-ok"
     | Weave_rebuild_failed -> "weave:rebuild-failed"
-    | Smelt_rebuild_anchors -> "smelt:rebuild-anchors"
-    | Smelt_rebuild_anchors_ok -> "smelt:rebuild-anchors-ok"
-    | Smelt_rebuild_anchors_failed -> "smelt:rebuild-anchors-failed"
     | Settings_theme_changed -> "settings:theme-changed"
     | Settings_line_numbers_toggled -> "settings:line-numbers-toggled"
     | Settings_locale_changed -> "settings:locale-changed"
@@ -1422,6 +1457,7 @@ module Channel_name = struct
     | "job:status-requested" -> Some Job_status_requested
     | "job:list-requested" -> Some Job_list_requested
     | "job:create" -> Some Job_create
+    | "job:ask" -> Some Job_ask
     | "job:claim" -> Some Job_claim
     | "job:status-result" -> Some Job_status_result
     | "job:status-failed" -> Some Job_status_failed
@@ -1429,6 +1465,8 @@ module Channel_name = struct
     | "job:list-failed" -> Some Job_list_failed
     | "job:created" -> Some Job_created
     | "job:create-failed" -> Some Job_create_failed
+    | "job:ask-ok" -> Some Job_ask_ok
+    | "job:ask-failed" -> Some Job_ask_failed
     | "job:claimed" -> Some Job_claimed
     | "job:claim-failed" -> Some Job_claim_failed
     | "job:cancel-ok" -> Some Job_cancel_ok
@@ -1454,9 +1492,6 @@ module Channel_name = struct
     | "weave:rebuild" -> Some Weave_rebuild
     | "weave:rebuild-ok" -> Some Weave_rebuild_ok
     | "weave:rebuild-failed" -> Some Weave_rebuild_failed
-    | "smelt:rebuild-anchors" -> Some Smelt_rebuild_anchors
-    | "smelt:rebuild-anchors-ok" -> Some Smelt_rebuild_anchors_ok
-    | "smelt:rebuild-anchors-failed" -> Some Smelt_rebuild_anchors_failed
     | "settings:theme-changed" -> Some Settings_theme_changed
     | "settings:line-numbers-toggled" -> Some Settings_line_numbers_toggled
     | "settings:locale-changed" -> Some Settings_locale_changed
@@ -1565,6 +1600,7 @@ module Operation_name = struct
     | Gather_referenced_by_requested
     | Gather_limits_requested
     | Job_create
+    | Job_ask
     | Job_status_requested
     | Job_list_requested
     | Job_limits_requested
@@ -1585,7 +1621,6 @@ module Operation_name = struct
     | Match_resources_requested
     | Match_limits_requested
     | Weave_rebuild
-    | Smelt_rebuild_anchors
     | Yield_create
     | Yield_clone_persist
     | Yield_update
@@ -1617,6 +1652,7 @@ module Operation_name = struct
     | Gather_referenced_by_requested -> "gather:referenced-by-requested"
     | Gather_limits_requested -> "gather:limits-requested"
     | Job_create -> "job:create"
+    | Job_ask -> "job:ask"
     | Job_status_requested -> "job:status-requested"
     | Job_list_requested -> "job:list-requested"
     | Job_limits_requested -> "job:limits-requested"
@@ -1637,7 +1673,6 @@ module Operation_name = struct
     | Match_resources_requested -> "match:resources-requested"
     | Match_limits_requested -> "match:limits-requested"
     | Weave_rebuild -> "weave:rebuild"
-    | Smelt_rebuild_anchors -> "smelt:rebuild-anchors"
     | Yield_create -> "yield:create"
     | Yield_clone_persist -> "yield:clone-persist"
     | Yield_update -> "yield:update"
@@ -1669,6 +1704,7 @@ module Operation_name = struct
     | "gather:referenced-by-requested" -> Some Gather_referenced_by_requested
     | "gather:limits-requested" -> Some Gather_limits_requested
     | "job:create" -> Some Job_create
+    | "job:ask" -> Some Job_ask
     | "job:status-requested" -> Some Job_status_requested
     | "job:list-requested" -> Some Job_list_requested
     | "job:limits-requested" -> Some Job_limits_requested
@@ -1689,7 +1725,6 @@ module Operation_name = struct
     | "match:resources-requested" -> Some Match_resources_requested
     | "match:limits-requested" -> Some Match_limits_requested
     | "weave:rebuild" -> Some Weave_rebuild
-    | "smelt:rebuild-anchors" -> Some Smelt_rebuild_anchors
     | "yield:create" -> Some Yield_create
     | "yield:clone-persist" -> Some Yield_clone_persist
     | "yield:update" -> Some Yield_update
@@ -1917,6 +1952,7 @@ module Unscoped_channel_name = struct
     | Job_status_requested
     | Job_list_requested
     | Job_create
+    | Job_ask
     | Job_claim
     | Job_status_result
     | Job_status_failed
@@ -1924,6 +1960,8 @@ module Unscoped_channel_name = struct
     | Job_list_failed
     | Job_created
     | Job_create_failed
+    | Job_ask_ok
+    | Job_ask_failed
     | Job_claimed
     | Job_claim_failed
     | Job_cancel_ok
@@ -1949,9 +1987,6 @@ module Unscoped_channel_name = struct
     | Weave_rebuild
     | Weave_rebuild_ok
     | Weave_rebuild_failed
-    | Smelt_rebuild_anchors
-    | Smelt_rebuild_anchors_ok
-    | Smelt_rebuild_anchors_failed
     | Settings_theme_changed
     | Settings_line_numbers_toggled
     | Settings_locale_changed
@@ -2126,6 +2161,7 @@ module Unscoped_channel_name = struct
     | Job_status_requested -> "job:status-requested"
     | Job_list_requested -> "job:list-requested"
     | Job_create -> "job:create"
+    | Job_ask -> "job:ask"
     | Job_claim -> "job:claim"
     | Job_status_result -> "job:status-result"
     | Job_status_failed -> "job:status-failed"
@@ -2133,6 +2169,8 @@ module Unscoped_channel_name = struct
     | Job_list_failed -> "job:list-failed"
     | Job_created -> "job:created"
     | Job_create_failed -> "job:create-failed"
+    | Job_ask_ok -> "job:ask-ok"
+    | Job_ask_failed -> "job:ask-failed"
     | Job_claimed -> "job:claimed"
     | Job_claim_failed -> "job:claim-failed"
     | Job_cancel_ok -> "job:cancel-ok"
@@ -2158,9 +2196,6 @@ module Unscoped_channel_name = struct
     | Weave_rebuild -> "weave:rebuild"
     | Weave_rebuild_ok -> "weave:rebuild-ok"
     | Weave_rebuild_failed -> "weave:rebuild-failed"
-    | Smelt_rebuild_anchors -> "smelt:rebuild-anchors"
-    | Smelt_rebuild_anchors_ok -> "smelt:rebuild-anchors-ok"
-    | Smelt_rebuild_anchors_failed -> "smelt:rebuild-anchors-failed"
     | Settings_theme_changed -> "settings:theme-changed"
     | Settings_line_numbers_toggled -> "settings:line-numbers-toggled"
     | Settings_locale_changed -> "settings:locale-changed"
@@ -2337,6 +2372,7 @@ module Unscoped_channel_name = struct
     | "job:status-requested" -> Some Job_status_requested
     | "job:list-requested" -> Some Job_list_requested
     | "job:create" -> Some Job_create
+    | "job:ask" -> Some Job_ask
     | "job:claim" -> Some Job_claim
     | "job:status-result" -> Some Job_status_result
     | "job:status-failed" -> Some Job_status_failed
@@ -2344,6 +2380,8 @@ module Unscoped_channel_name = struct
     | "job:list-failed" -> Some Job_list_failed
     | "job:created" -> Some Job_created
     | "job:create-failed" -> Some Job_create_failed
+    | "job:ask-ok" -> Some Job_ask_ok
+    | "job:ask-failed" -> Some Job_ask_failed
     | "job:claimed" -> Some Job_claimed
     | "job:claim-failed" -> Some Job_claim_failed
     | "job:cancel-ok" -> Some Job_cancel_ok
@@ -2369,9 +2407,6 @@ module Unscoped_channel_name = struct
     | "weave:rebuild" -> Some Weave_rebuild
     | "weave:rebuild-ok" -> Some Weave_rebuild_ok
     | "weave:rebuild-failed" -> Some Weave_rebuild_failed
-    | "smelt:rebuild-anchors" -> Some Smelt_rebuild_anchors
-    | "smelt:rebuild-anchors-ok" -> Some Smelt_rebuild_anchors_ok
-    | "smelt:rebuild-anchors-failed" -> Some Smelt_rebuild_anchors_failed
     | "settings:theme-changed" -> Some Settings_theme_changed
     | "settings:line-numbers-toggled" -> Some Settings_line_numbers_toggled
     | "settings:locale-changed" -> Some Settings_locale_changed

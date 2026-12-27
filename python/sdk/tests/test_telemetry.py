@@ -108,7 +108,6 @@ async def traffic() -> tuple[Frame, str | None]:
             "annotations": [],
         }
         gateway.annotations[RESOURCE] = {"annotations": [], "total": 0}
-        gateway.anchored_texts[RESOURCE] = {"kind": "not-yet"}
         await soon(reached(transport.state, lambda state: state == "open"))
         frames = transport.frames("beckon:focus")
         gateway.send(
@@ -135,7 +134,6 @@ async def traffic() -> tuple[Frame, str | None]:
             _ = [piece async for piece in pieces]
         await transport.content.get_resource_graph(RESOURCE)
         await transport.content.get_annotations(RESOURCE)
-        await transport.content.get_anchored_text(RESOURCE)
         return frame, gateway.of("POST", "/bus/emit")[0].headers.get("traceparent")
 
 

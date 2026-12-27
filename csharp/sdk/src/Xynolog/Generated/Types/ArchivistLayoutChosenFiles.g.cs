@@ -9,4 +9,5 @@ public sealed record ArchivistLayoutChosenFiles
 {
     [global::Xynolog.Serialization.Wire("message")] public required global::Xynolog.Types.ArchivistLayoutChosenFilesMessage Message { get; init; }
     [global::Xynolog.Serialization.Wire("givenText")] public required global::Xynolog.Types.ArchivistLayoutChosenFilesGivenText GivenText { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredText")] public required global::Xynolog.Types.ArchivistLayoutChosenFilesAnchoredText AnchoredText { get; init; }
 }

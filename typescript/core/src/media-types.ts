@@ -144,10 +144,10 @@ export function mediaTypeForExtension(
  * else is 'none'.
  *
  * The three answers are different operations, not degrees of one: `decode` is a
- * pure charset-aware `Buffer → string` anyone holding bytes may run;
- * `pdf-text-layer` parses and, failing that, OCRs — expensive, not deterministic
- * across engine versions, and runnable only by the process that persists its
- * output. Calling both "extraction" conflates them.
+ * pure charset-aware `Buffer → string` anyone holding bytes may run; `derived`
+ * parses and, failing that, OCRs — expensive, not deterministic across engine
+ * versions, and so done once, by whoever adds what it read to the resource as
+ * its anchored text. Calling both "extraction" conflates them.
  */
 export function textSourceOf(format: string): TextSource {
   const caps = capabilitiesOf(format);
@@ -156,67 +156,40 @@ export function textSourceOf(format: string): TextSource {
 }
 
 /**
- * Whether a text source yields positioned runs (`items`) — the geometry an
- * anchored-text artifact is made of. Only deriving does.
+ * Whether the text of a format comes with where each word of it is on a page.
  *
- * Exhaustive over `TextSource` on purpose: a new strategy fails to compile
- * here until someone decides which side it is on, so the next media type cannot
- * default into the wrong answer. Private — `yieldsGeometryOf` is the surface.
- */
-const GEOMETRY_BY_STRATEGY: Record<TextSource, boolean> = {
-  decode: false,
-  'pdf-text-layer': true,
-  none: false,
-};
-
-/**
- * WHETHER a type's extracted text carries geometry — page-positioned runs
- * rather than a bare string. Answers "should an anchored-text artifact exist
- * for this resource?" (reconcile's check for a lost artifact) and "does this
- * type anchor spatially or by character offset?".
- *
- * Derived from `textSource`, not stored: geometry is a property of the
- * STRATEGY. A boolean declared on each extractor implementation would be a
- * second fact that must agree with the strategy vocabulary, gated by nothing,
- * and a consumer asking about a media type would have to resolve an
- * implementation to get an answer.
- *
- * Lenient like `textSourceOf`. An unregistered `text/*` type decodes, and
- * decoding yields no geometry — so `false` here is a real answer rather than
- * a refusal.
+ * The type's row says so: its text is derived, and what is drawn on it is
+ * anchored by a place on a page. A type the registry lacks has no such text.
  */
 export function yieldsGeometryOf(format: string): boolean {
-  return GEOMETRY_BY_STRATEGY[textSourceOf(format)];
+  const caps = capabilitiesOf(format);
+  return caps?.textSource === 'derived' && caps.anchoring === 'spatial';
 }
 
 /**
- * Whether a text source's output is DERIVED — produced by the Smelter and
- * persisted as an anchored-text artifact — rather than read by decoding the
- * bytes. Decoding is not deriving.
+ * Whether a text source's output is DERIVED — read out of the bytes, and kept
+ * as the resource's anchored text — rather than had by decoding them.
  *
- * Exhaustive over `TextSource` on purpose, like its geometry sibling: a new
- * strategy fails to compile here until someone declares its category.
- * Private — `derivesTextOf` is the surface.
+ * Exhaustive over `TextSource` on purpose: a new source fails to compile here
+ * until someone declares its side. Private — `derivesTextOf` is the surface.
  */
-const DERIVED_TEXT_BY_STRATEGY: Record<TextSource, boolean> = {
+const DERIVED_TEXT_BY_SOURCE: Record<TextSource, boolean> = {
   decode: false,
-  'pdf-text-layer': true,
+  derived: true,
   none: false,
 };
 
 /**
- * WHETHER a type's text is the Smelter's derived artifact instead of its own
- * decoded bytes — the read-side dispatch a text READER needs: derived text is
- * answered by the anchored-text read; decoded text by `decodeRepresentation`,
- * which refuses everything else.
+ * WHETHER a format's text is derived from its bytes instead of decoded from
+ * them — the read-side dispatch a text READER needs: a derived text is the
+ * resource's anchored text (`browse.resourceAnchoredText`), and a decoded one
+ * is `decodeRepresentation`'s, which refuses everything else.
  *
- * Deliberately a DISTINCT question from `yieldsGeometryOf`, though the
- * answers coincide for every strategy defined: a transcription strategy would
- * derive text with no geometry. The mechanism literal (`pdf-text-layer`) stays
- * confined to the extraction side, which genuinely dispatches per mechanism.
+ * Another question than `yieldsGeometryOf`: a text transcribed from a
+ * recording is derived, and is on no page.
  */
 export function derivesTextOf(format: string): boolean {
-  return DERIVED_TEXT_BY_STRATEGY[textSourceOf(format)];
+  return DERIVED_TEXT_BY_SOURCE[textSourceOf(format)];
 }
 
 const REGISTRY_KEYS = Object.keys(MEDIA_TYPES) as SupportedMediaType[];

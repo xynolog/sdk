@@ -15,17 +15,12 @@ __all__ = [
     "GET_CONVERSATION_RUN",
     "GET_HEALTH",
     "GET_PRINCIPAL_EVENTS",
-    "GET_RESOURCE_ANCHORED_TEXT",
     "GET_RESOURCE_ANNOTATIONS",
     "GET_RESOURCE_CONTENT",
     "GET_RESOURCE_EVENTS",
     "GET_RESOURCE_JSON_LD",
-    "GET_STORED_RESOURCE_ANCHORED_TEXT",
     "GET_VOCABULARY_EVENTS",
-    "LIST_ANCHORED_TEXT_ENTRIES",
     "LIST_STREAMS",
-    "PUT_ANCHORED_TEXT_STAMP",
-    "PUT_RESOURCE_ANCHORED_TEXT",
     "READ_SECONDS",
     "STORE_GIVEN_TEXT",
     "STORE_MESSAGE",
@@ -76,12 +71,6 @@ GET_RESOURCE_JSON_LD: Final = ArchivistRoute(method="GET", path="/resources/{id}
 # `getResourceAnnotations`.
 GET_RESOURCE_ANNOTATIONS: Final = ArchivistRoute(method="GET", path="/resources/{id}/annotations")
 
-# `getResourceAnchoredText`.
-GET_RESOURCE_ANCHORED_TEXT: Final = ArchivistRoute(method="GET", path="/resources/{id}/anchored-text")
-
-# `putResourceAnchoredText`.
-PUT_RESOURCE_ANCHORED_TEXT: Final = ArchivistRoute(method="PUT", path="/resources/{id}/anchored-text")
-
 # `getConversation`.
 GET_CONVERSATION: Final = ArchivistRoute(method="GET", path="/conversations/{conversationId}")
 
@@ -93,15 +82,6 @@ GET_CONVERSATION_RUN: Final = ArchivistRoute(method="GET", path="/conversations/
 
 # `storeGivenText`.
 STORE_GIVEN_TEXT: Final = ArchivistRoute(method="POST", path="/given-texts")
-
-# `listAnchoredTextEntries`.
-LIST_ANCHORED_TEXT_ENTRIES: Final = ArchivistRoute(method="GET", path="/anchored-text/entries")
-
-# `getStoredResourceAnchoredText`.
-GET_STORED_RESOURCE_ANCHORED_TEXT: Final = ArchivistRoute(method="GET", path="/resources/{id}/anchored-text/stored")
-
-# `putAnchoredTextStamp`.
-PUT_ANCHORED_TEXT_STAMP: Final = ArchivistRoute(method="PUT", path="/anchored-text/stamp")
 
 # `connectSeconds`: How long the Archivist is given to take a connection.
 CONNECT_SECONDS: Final = 5

@@ -166,6 +166,10 @@ public final class xynolog/annotations/AnnotationsKt {
 	public static final fun toTextSpan (Lxynolog/types/ReconciledSpan;)Lxynolog/types/TextSpan;
 }
 
+public final class xynolog/annotations/TextUnderKt {
+	public static final fun textUnder (Lxynolog/types/AnchoredText;Lxynolog/types/PdfCoordinate;)Ljava/lang/String;
+}
+
 public final class xynolog/bus/Bus {
 	public fun <init> (Lxynolog/transport/Transport;Lxynolog/ClientTiming;)V
 	public fun <init> (Lxynolog/transport/Transport;Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;)V
@@ -529,9 +533,6 @@ public final class xynolog/http/EndpointKt {
 public final class xynolog/http/HttpContentTransport : xynolog/transport/ContentTransport {
 	public fun <init> (Lxynolog/http/HttpTransport;)V
 	public fun close ()V
-	public fun getAnchoredText-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getAnchoredTextFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun getAnchoredTextFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun getAnnotations-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getAnnotationsFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getAnnotationsFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
@@ -550,6 +551,8 @@ public final class xynolog/http/HttpContentTransport : xynolog/transport/Content
 	public fun getResourceGraph-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getResourceGraphFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getResourceGraphFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun putAnchoredText (Lxynolog/identifiers/ResourceId;Lxynolog/types/PutAnchoredTextRequest;)Lxynolog/transport/Upload;
+	public fun putAnchoredText-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutAnchoredTextRequest;)Lxynolog/transport/Upload;
 	public fun putBinary (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
 	public fun putGivenText (Lxynolog/types/PutGivenTextRequest;)Lxynolog/transport/Upload;
 	public fun putMessage (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/TurnId;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;
@@ -713,7 +716,7 @@ public final class xynolog/jobs/Claims {
 }
 
 public abstract class xynolog/jobs/HeldJob : xynolog/jobs/HeldJobRecordMembers, java/lang/AutoCloseable {
-	public synthetic fun <init> (Lxynolog/jobs/Holder;Lxynolog/types/JobRunning;Lxynolog/transport/Variable;Lxynolog/types/TraceCarrier;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lxynolog/jobs/Holder;Lxynolog/types/JobRunning;Lxynolog/transport/Variable;Lxynolog/types/TraceCarrier;Ljava/lang/String;Lxynolog/types/JobYield;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun cancel (Lxynolog/types/JobReached;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun cancel$default (Lxynolog/jobs/HeldJob;Lxynolog/types/JobReached;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun cancelFuture (Lxynolog/types/JobReached;)Ljava/util/concurrent/CompletableFuture;
@@ -770,7 +773,7 @@ public final class xynolog/jobs/HeldYieldJob : xynolog/jobs/HeldJob {
 	public static synthetic fun complete$default (Lxynolog/jobs/HeldYieldJob;Lxynolog/types/YieldJobResult;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun completeFuture (Lxynolog/types/YieldJobResult;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
 	public static synthetic fun completeFuture$default (Lxynolog/jobs/HeldYieldJob;Lxynolog/types/YieldJobResult;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
-	public final fun getDescription ()Lxynolog/types/GenerationJobParams;
+	public final fun getDescription ()Lxynolog/types/YieldJobParams;
 }
 
 public final class xynolog/jobs/JobFilterKt {
@@ -1233,6 +1236,7 @@ public final class xynolog/namespaces/SystemNamespaceImpl : xynolog/namespaces/S
 }
 
 public abstract interface class xynolog/namespaces/YieldNamespace {
+	public abstract fun anchoredText-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutAnchoredTextRequest;)Lxynolog/transport/Upload;
 	public abstract fun clone ()V
 	public abstract fun cloneToken-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun cloneTokenFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
@@ -1240,6 +1244,7 @@ public abstract interface class xynolog/namespaces/YieldNamespace {
 	public abstract fun createFromTokenFuture (Lxynolog/types/CreateFromTokenOptions;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun delegate (Lxynolog/types/GenerationJobParams;Ljava/lang/Long;)Lxynolog/Delegation;
 	public static synthetic fun delegate$default (Lxynolog/namespaces/YieldNamespace;Lxynolog/types/GenerationJobParams;Ljava/lang/Long;ILjava/lang/Object;)Lxynolog/Delegation;
+	public abstract fun delegateAnchoredText-Tz_IDJk (Ljava/lang/String;Lxynolog/types/AnchoredTextJobParams;)Lxynolog/Delegation;
 	public abstract fun fromToken (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun fromTokenFuture (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun givenText (Lxynolog/types/PutGivenTextRequest;)Lxynolog/transport/Upload;
@@ -1259,6 +1264,8 @@ public final class xynolog/namespaces/YieldNamespace$DefaultImpls {
 }
 
 public final class xynolog/namespaces/YieldNamespaceImpl : xynolog/namespaces/YieldNamespace {
+	public fun anchoredText (Lxynolog/identifiers/ResourceId;Lxynolog/types/PutAnchoredTextRequest;)Lxynolog/transport/Upload;
+	public fun anchoredText-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutAnchoredTextRequest;)Lxynolog/transport/Upload;
 	public fun clone ()V
 	public fun cloneToken-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun cloneTokenFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
@@ -1266,6 +1273,8 @@ public final class xynolog/namespaces/YieldNamespaceImpl : xynolog/namespaces/Yi
 	public fun createFromToken (Lxynolog/types/CreateFromTokenOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun createFromTokenFuture (Lxynolog/types/CreateFromTokenOptions;)Ljava/util/concurrent/CompletableFuture;
 	public fun delegate (Lxynolog/types/GenerationJobParams;Ljava/lang/Long;)Lxynolog/Delegation;
+	public fun delegateAnchoredText (Lxynolog/identifiers/ResourceId;Lxynolog/types/AnchoredTextJobParams;)Lxynolog/Delegation;
+	public fun delegateAnchoredText-Tz_IDJk (Ljava/lang/String;Lxynolog/types/AnchoredTextJobParams;)Lxynolog/Delegation;
 	public fun fromToken (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun fromTokenFuture (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun givenText (Lxynolog/types/PutGivenTextRequest;)Lxynolog/transport/Upload;
@@ -1389,6 +1398,11 @@ public final class xynolog/registry/XynologBrowserConfig {
 	public final fun getStorage ()Lxynolog/storage/SessionStorage;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class xynolog/resources/AnchoredTexts {
+	public static final fun anchoredTextChecksum (Lxynolog/types/ResourceDescriptor;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun unpackAnchoredText ([B)Lxynolog/types/ExtractionOutcome;
 }
 
 public final class xynolog/resources/Resources {
@@ -1732,18 +1746,6 @@ public final class xynolog/testing/FaultyTransportKt {
 	public static final fun retryKeyOf (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Ljava/lang/String;
 }
 
-public final class xynolog/testing/GetAnchoredText : xynolog/testing/ContentCall {
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1-mMrHYc8 ()Ljava/lang/String;
-	public final fun copy-n-VWWI8 (Ljava/lang/String;)Lxynolog/testing/GetAnchoredText;
-	public static synthetic fun copy-n-VWWI8$default (Lxynolog/testing/GetAnchoredText;Ljava/lang/String;ILjava/lang/Object;)Lxynolog/testing/GetAnchoredText;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getResourceId ()Lxynolog/identifiers/ResourceId;
-	public final fun getResourceId-mMrHYc8 ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class xynolog/testing/GetAnnotations : xynolog/testing/ContentCall {
 	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-mMrHYc8 ()Ljava/lang/String;
@@ -1826,9 +1828,6 @@ public final class xynolog/testing/GetResourceGraph : xynolog/testing/ContentCal
 public final class xynolog/testing/InMemoryContent : xynolog/transport/ContentTransport {
 	public fun <init> ()V
 	public fun close ()V
-	public fun getAnchoredText-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getAnchoredTextFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun getAnchoredTextFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun getAnnotations-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getAnnotationsFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getAnnotationsFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
@@ -1848,16 +1847,18 @@ public final class xynolog/testing/InMemoryContent : xynolog/transport/ContentTr
 	public fun getResourceGraph-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getResourceGraphFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getResourceGraphFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun putAnchoredText (Lxynolog/identifiers/ResourceId;Lxynolog/types/PutAnchoredTextRequest;)Lxynolog/transport/Upload;
+	public fun putAnchoredText-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutAnchoredTextRequest;)Lxynolog/transport/Upload;
 	public fun putBinary (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
 	public fun putGivenText (Lxynolog/types/PutGivenTextRequest;)Lxynolog/transport/Upload;
 	public fun putMessage (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/TurnId;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;
 	public fun putMessage-VzeOZQ0 (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;
 	public fun putRepresentation (Lxynolog/identifiers/ResourceId;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 	public fun putRepresentation-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
+	public final fun representations (Lxynolog/identifiers/ResourceId;)Ljava/util/List;
+	public final fun representations-n-VWWI8 (Ljava/lang/String;)Ljava/util/List;
 	public final fun seed (Lxynolog/identifiers/ResourceId;Lxynolog/types/ResourceRepresentation;)V
 	public final fun seed-Tz_IDJk (Ljava/lang/String;Lxynolog/types/ResourceRepresentation;)V
-	public final fun seedAnchoredText (Lxynolog/identifiers/ResourceId;Lxynolog/types/AnchoredTextAnswer;)V
-	public final fun seedAnchoredText-Tz_IDJk (Ljava/lang/String;Lxynolog/types/AnchoredTextAnswer;)V
 	public final fun seedAnnotations (Lxynolog/identifiers/ResourceId;Lxynolog/types/GetAnnotationsResponse;)V
 	public final fun seedAnnotations-Tz_IDJk (Ljava/lang/String;Lxynolog/types/GetAnnotationsResponse;)V
 	public final fun seedConversation (Lxynolog/types/Conversation;)V
@@ -1872,6 +1873,20 @@ public final class xynolog/testing/LivenessKt {
 	public static final fun deliveryOps (IILjava/util/Random;)Ljava/util/List;
 	public static final fun faultActions (Ljava/util/Random;)Lxynolog/testing/FaultAction;
 	public static final fun faultSchedules (ILjava/util/Random;)Ljava/util/List;
+}
+
+public final class xynolog/testing/PutAnchoredText : xynolog/testing/ContentCall {
+	public synthetic fun <init> (Ljava/lang/String;Lxynolog/types/PutAnchoredTextRequest;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-mMrHYc8 ()Ljava/lang/String;
+	public final fun component2 ()Lxynolog/types/PutAnchoredTextRequest;
+	public final fun copy-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutAnchoredTextRequest;)Lxynolog/testing/PutAnchoredText;
+	public static synthetic fun copy-Tz_IDJk$default (Lxynolog/testing/PutAnchoredText;Ljava/lang/String;Lxynolog/types/PutAnchoredTextRequest;ILjava/lang/Object;)Lxynolog/testing/PutAnchoredText;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRequest ()Lxynolog/types/PutAnchoredTextRequest;
+	public final fun getResourceId ()Lxynolog/identifiers/ResourceId;
+	public final fun getResourceId-mMrHYc8 ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class xynolog/testing/PutBinary : xynolog/testing/ContentCall {
@@ -2047,8 +2062,6 @@ public abstract interface class xynolog/transport/Carried {
 }
 
 public abstract interface class xynolog/transport/ContentTransport : java/lang/AutoCloseable {
-	public abstract fun getAnchoredText-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getAnchoredTextFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun getAnnotations-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getAnnotationsFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun getBinary-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -2065,6 +2078,7 @@ public abstract interface class xynolog/transport/ContentTransport : java/lang/A
 	public abstract fun getConversationRunFuture-jZvGvnw (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun getResourceGraph-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getResourceGraphFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun putAnchoredText-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutAnchoredTextRequest;)Lxynolog/transport/Upload;
 	public abstract fun putBinary (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
 	public abstract fun putGivenText (Lxynolog/types/PutGivenTextRequest;)Lxynolog/transport/Upload;
 	public abstract fun putMessage-VzeOZQ0 (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;

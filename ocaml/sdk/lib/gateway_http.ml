@@ -18,7 +18,6 @@ let get_resource_representation = ("GET", "/resources/{id}")
 let upload_representation = ("POST", "/resources/{id}/representations")
 let get_resource_json_ld = ("GET", "/resources/{id}/jsonld")
 let get_resource_annotations = ("GET", "/resources/{id}/annotations")
-let get_resource_anchored_text = ("GET", "/resources/{id}/anchored-text")
 let get_resource_representation_with_media_token = ("GET", "/api/resources/{id}")
 let get_conversation = ("GET", "/conversations/{conversationId}")
 let upload_message = ("PUT", "/conversations/{conversationId}/turns/{turnId}")
@@ -49,7 +48,6 @@ module Media = struct
   let upload_representation_answers = "application/json"
   let get_resource_json_ld_answers = "application/ld+json"
   let get_resource_annotations_answers = "application/json"
-  let get_resource_anchored_text_answers = "application/json"
   let get_resource_representation_with_media_token_answers = "*/*"
   let get_conversation_answers = "application/json"
   let upload_message_sends = "multipart/form-data"
@@ -131,6 +129,29 @@ module Representation_upload_field = struct
   let instrument = "instrument"
   let file = "file"
   let all = [ format; rel; storage_uri; language; instrument; file ]
+end
+
+module Anchored_text_upload_field = struct
+  let format = "format"
+  let rel = "rel"
+  let content_checksum = "contentChecksum"
+  let replaces = "replaces"
+  let job_id = "jobId"
+  let language = "language"
+  let instrument = "instrument"
+  let file = "file"
+
+  let all =
+    [
+      format;
+      rel;
+      content_checksum;
+      replaces;
+      job_id;
+      language;
+      instrument;
+      file;
+    ]
 end
 
 module Message_upload_field = struct

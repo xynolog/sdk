@@ -17,6 +17,7 @@ use crate::transport::Upload;
 use crate::types::AddRepresentationResponse;
 use crate::types::AnchorRect;
 use crate::types::AnchoredTextAnswer;
+use crate::types::AnchoredTextJobParams;
 use crate::types::Annotation;
 use crate::types::AnnotationId;
 use crate::types::AnnotationSelector;
@@ -65,6 +66,7 @@ use crate::types::MatchSearchResult;
 use crate::types::MediaUrl;
 use crate::types::Motivation;
 use crate::types::ProtectedResourceMetadata;
+use crate::types::PutAnchoredTextRequest;
 use crate::types::PutBinaryRequest;
 use crate::types::PutGivenTextRequest;
 use crate::types::PutMessageRequest;
@@ -288,6 +290,11 @@ pub trait YieldNamespace {
         resource_id: &ResourceId,
         data: PutRepresentationRequest,
     ) -> Upload<AddRepresentationResponse>;
+    fn anchored_text(
+        &self,
+        resource_id: &ResourceId,
+        data: PutAnchoredTextRequest,
+    ) -> Upload<AddRepresentationResponse>;
     fn message(
         &self,
         conversation_id: &ConversationId,
@@ -308,6 +315,11 @@ pub trait YieldNamespace {
         &self,
         params: GenerationJobParams,
         stall_deadline_ms: Option<u64>,
+    ) -> Delegation<YieldJobCompleteCommand>;
+    fn delegate_anchored_text(
+        &self,
+        resource_id: &ResourceId,
+        params: AnchoredTextJobParams,
     ) -> Delegation<YieldJobCompleteCommand>;
     fn clone_token(
         &self,

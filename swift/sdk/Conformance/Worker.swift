@@ -74,7 +74,7 @@ actor WorkerDriver {
     let description: ConformanceHeldJobDescription
     switch job {
     case let mark as any HeldMarkJob: description = .markJobParams(mark.description)
-    case let yielding as any HeldYieldJob: description = .generationJobParams(yielding.description)
+    case let yielding as any HeldYieldJob: description = .yieldJobParams(yielding.description)
     default: preconditionFailure("a held job of no verb: \(type(of: job))")
     }
     let record = job.record

@@ -68,7 +68,7 @@ describe('CollaborationPanel Component', () => {
       over: Partial<EngineWithLimits> = {},
     ): EngineWithLimits => ({
       engine: { provider: 'anthropic', model: 'claude-sonnet-5' },
-      jobs: [{ jobType: 'yield' }],
+      jobs: [{ jobType: 'yield', params: { yields: 'resource' } }],
       limits: { contextTokens: 200_000, maxOutputTokens: 64_000 },
       ...over,
     });

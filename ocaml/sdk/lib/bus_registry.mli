@@ -476,6 +476,7 @@ module Channels : sig
   val job_status_requested : [ `JobStatusRequest ] component channel
   val job_list_requested : [ `JobListRequest ] component channel
   val job_create : [ `JobCreateCommand ] component channel
+  val job_ask : [ `JobAskCommand ] component channel
   val job_claim : [ `JobClaimCommand ] component channel
   val job_status_result : [ `JobStatusResult ] component channel
   val job_status_failed : [ `CommandError ] component channel
@@ -483,6 +484,8 @@ module Channels : sig
   val job_list_failed : [ `CommandError ] component channel
   val job_created : [ `JobCreatedResult ] component channel
   val job_create_failed : [ `CommandError ] component channel
+  val job_ask_ok : [ `JobCreatedResult ] component channel
+  val job_ask_failed : [ `CommandError ] component channel
   val job_claimed : [ `JobClaimedResult ] component channel
   val job_claim_failed : [ `CommandError ] component channel
   val job_cancel_ok : [ `JobCancelResult ] envelope channel
@@ -534,9 +537,6 @@ module Channels : sig
   val weave_rebuild : [ `WeaveRebuildCommand ] component channel
   val weave_rebuild_ok : empty channel
   val weave_rebuild_failed : [ `CommandError ] component channel
-  val smelt_rebuild_anchors : [ `SmeltRebuildAnchorsCommand ] component channel
-  val smelt_rebuild_anchors_ok : empty channel
-  val smelt_rebuild_anchors_failed : [ `CommandError ] component channel
   val settings_theme_changed : [ `SettingsThemeChangedEvent ] component channel
   val settings_line_numbers_toggled : void channel
 
@@ -685,6 +685,12 @@ module Operations : sig
       [ `CommandError ] component )
     operation
 
+  val job_ask :
+    ( [ `JobAskCommand ] component,
+      [ `JobCreatedResult ] component,
+      [ `CommandError ] component )
+    operation
+
   val job_status_requested :
     ( [ `JobStatusRequest ] component,
       [ `JobStatusResult ] component,
@@ -801,12 +807,6 @@ module Operations : sig
 
   val weave_rebuild :
     ( [ `WeaveRebuildCommand ] component,
-      empty,
-      [ `CommandError ] component )
-    operation
-
-  val smelt_rebuild_anchors :
-    ( [ `SmeltRebuildAnchorsCommand ] component,
       empty,
       [ `CommandError ] component )
     operation

@@ -20,8 +20,6 @@ public data class SmelterReconcileSummary(
     public val resourcesFailed: Long,
     /** How many resources it planned to rewrite the entity types of. */
     public val resourcesRestamped: Long,
-    /** How many resources it planned to derive the anchored text of again. */
-    public val resourcesReanchored: Long,
     /** How many resources it planned to take out of the index. */
     public val resourceVectorsDeleted: Long,
     /** How many annotations it planned to index. */
@@ -30,7 +28,7 @@ public data class SmelterReconcileSummary(
     public val annotationsRestamped: Long,
     /** How many annotations it planned to take out of the index. */
     public val annotationVectorsDeleted: Long,
-    /** How many resources of the catalog have text. */
+    /** How many resources of the catalog are of a media type that has text. */
     public val resourcesEligible: Long,
     /** How many resources have points when it ends. */
     public val resourcesIndexed: Long,
@@ -42,7 +40,6 @@ public data class SmelterReconcileSummary(
         private val resourcesUnavailable: Long,
         private val resourcesFailed: Long,
         private val resourcesRestamped: Long,
-        private val resourcesReanchored: Long,
         private val resourceVectorsDeleted: Long,
         private val annotationsEmbedded: Long,
         private val annotationsRestamped: Long,
@@ -50,12 +47,12 @@ public data class SmelterReconcileSummary(
         private val resourcesEligible: Long,
         private val resourcesIndexed: Long,
     ) {
-        public fun build(): SmelterReconcileSummary = SmelterReconcileSummary(resourcesEmbedded = resourcesEmbedded, resourcesSkipped = resourcesSkipped, resourcesUnavailable = resourcesUnavailable, resourcesFailed = resourcesFailed, resourcesRestamped = resourcesRestamped, resourcesReanchored = resourcesReanchored, resourceVectorsDeleted = resourceVectorsDeleted, annotationsEmbedded = annotationsEmbedded, annotationsRestamped = annotationsRestamped, annotationVectorsDeleted = annotationVectorsDeleted, resourcesEligible = resourcesEligible, resourcesIndexed = resourcesIndexed)
+        public fun build(): SmelterReconcileSummary = SmelterReconcileSummary(resourcesEmbedded = resourcesEmbedded, resourcesSkipped = resourcesSkipped, resourcesUnavailable = resourcesUnavailable, resourcesFailed = resourcesFailed, resourcesRestamped = resourcesRestamped, resourceVectorsDeleted = resourceVectorsDeleted, annotationsEmbedded = annotationsEmbedded, annotationsRestamped = annotationsRestamped, annotationVectorsDeleted = annotationVectorsDeleted, resourcesEligible = resourcesEligible, resourcesIndexed = resourcesIndexed)
     }
 
     public companion object {
         /** A builder of a `SmelterReconcileSummary` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(resourcesEmbedded: Long, resourcesSkipped: kotlin.collections.Map<String, Long>, resourcesUnavailable: Long, resourcesFailed: Long, resourcesRestamped: Long, resourcesReanchored: Long, resourceVectorsDeleted: Long, annotationsEmbedded: Long, annotationsRestamped: Long, annotationVectorsDeleted: Long, resourcesEligible: Long, resourcesIndexed: Long): Builder = Builder(resourcesEmbedded, resourcesSkipped, resourcesUnavailable, resourcesFailed, resourcesRestamped, resourcesReanchored, resourceVectorsDeleted, annotationsEmbedded, annotationsRestamped, annotationVectorsDeleted, resourcesEligible, resourcesIndexed)
+        public fun builder(resourcesEmbedded: Long, resourcesSkipped: kotlin.collections.Map<String, Long>, resourcesUnavailable: Long, resourcesFailed: Long, resourcesRestamped: Long, resourceVectorsDeleted: Long, annotationsEmbedded: Long, annotationsRestamped: Long, annotationVectorsDeleted: Long, resourcesEligible: Long, resourcesIndexed: Long): Builder = Builder(resourcesEmbedded, resourcesSkipped, resourcesUnavailable, resourcesFailed, resourcesRestamped, resourceVectorsDeleted, annotationsEmbedded, annotationsRestamped, annotationVectorsDeleted, resourcesEligible, resourcesIndexed)
     }
 }

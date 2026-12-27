@@ -1,4 +1,3 @@
-import Crypto
 import Foundation
 import Synchronization
 import Testing
@@ -54,6 +53,7 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
     var failure: BusRequestError?
     var disposals = 0
     var annotations: [Annotation] = []
+    var reads: [Result<Data, TransportError>] = []
     var strays = 0
   }
   private let storage = Mutex(State())
@@ -183,8 +183,14 @@ extension ProbeTransport: ContentTransport {
   }
   func getBinary(_ resource: ResourceId, checksum: String?) async throws -> ResourceRepresentation {
     recordContent("getBinary", resource: resource, checksum: checksum)
+    let scripted = storage.withLock { $0.reads.isEmpty ? nil : $0.reads.removeFirst() }
     return ResourceRepresentation(
-      data: Binary(Data([0, 255])), contentType: "text/plain; charset=windows-1252")
+      data: Binary(try scripted?.get() ?? Data([0, 255])),
+      contentType: "text/plain; charset=windows-1252")
+  }
+  /// The next reads of a file's bytes answer `reads`, in turn.
+  func answerReads(_ reads: [Result<Data, TransportError>]) {
+    storage.withLock { $0.reads = reads }
   }
   func getBinaryStream(_ resource: ResourceId, checksum: String?) async throws
     -> ResourceRepresentationStream
@@ -210,10 +216,6 @@ extension ProbeTransport: ContentTransport {
       throw ShapeFailure.shape("resource focus")
     }
     return GetResourceResponse(resource: focus.resource, annotations: [])
-  }
-  func getAnchoredText(_ resource: ResourceId) async throws -> AnchoredTextAnswer {
-    recordContent("getAnchoredText", resource: resource)
-    return .anchoredTextAbsent(AnchoredTextAbsent(kind: .notYet))
   }
   /// An upload that reports nothing and answers what `answer` gives.
   private func upload<Answer: Sendable>(
@@ -256,9 +258,31 @@ extension ProbeTransport: ContentTransport {
       return AddRepresentationResponse(
         representation: Representation(
           mediaType: request.format, storageUri: request.storageUri, byteSize: bytes.count,
-          checksum: SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined(),
+          checksum: checksum(of: bytes),
           language: request.language,
           rel: try decoded(RepresentationRel.self, encoded(request.rel))))
+    }
+  }
+  func putAnchoredText(resource: ResourceId, request: PutAnchoredTextRequest) -> Upload<
+    AddRepresentationResponse
+  > {
+    upload { [self] in
+      let bytes = try await everyByte(of: request.file)
+      var payload: [String: JSONValue] = [
+        "resourceId": .string(resource.value),
+        "content": .string(String(decoding: bytes, as: UTF8.self)),
+        "contentChecksum": .string(request.contentChecksum),
+      ]
+      if let replaces = request.replaces { payload["replaces"] = .string(replaces) }
+      if let job = request.jobId { payload["jobId"] = .string(job.value) }
+      if let language = request.language { payload["language"] = .string(language) }
+      if let instrument = request.instrument { payload["instrument"] = try encoded(instrument) }
+      recordContent("putAnchoredText", payload)
+      return AddRepresentationResponse(
+        representation: Representation(
+          mediaType: AnchoredTextFieldsFormat.applicationVndXynologAnchoredTextPlusJson.rawValue,
+          byteSize: bytes.count, checksum: checksum(of: bytes), language: request.language,
+          rel: .anchoredText, contentChecksum: request.contentChecksum))
     }
   }
   func putMessage(conversation: ConversationId, turn: TurnId, request: PutMessageRequest)
@@ -409,8 +433,15 @@ private let callsByName:
         client.browse.resourceGraph(decoded(ResourceId.self, required(args, "resourceId"))))
     },
     "browse.resourceAnchoredText": { client, args in
-      try await encoded(
-        client.browse.resourceAnchoredText(decoded(ResourceId.self, required(args, "resourceId"))))
+      do {
+        return try await encoded(
+          client.browse.resourceAnchoredText(
+            decoded(ResourceId.self, required(args, "resourceId"))))
+      } catch let refusal as TransportError where refusal.reason == .forbidden {
+        // The case states which file is read, and not what it holds: the probe's refusal ends the
+        // read there.
+        return nil
+      }
     },
     "browse.resourceRepresentation": { client, args in
       let reply = try await client.browse.resourceRepresentation(
@@ -447,6 +478,21 @@ private let callsByName:
       let added = try await upload.completed().representation
       #expect(try added.mediaType == required(data, "format").text)
       #expect(try added.byteSize == required(data, "file").text.utf8.count)
+      return try encoded(added)
+    },
+    "yield.anchoredText": { client, args in
+      let data = try required(args, "data").object
+      let bytes = try Data(required(data, "file").text.utf8)
+      let upload = try client.yield.anchoredText(
+        resourceId: decoded(ResourceId.self, required(args, "resourceId")),
+        data: PutAnchoredTextRequest(
+          file: byteSourceOf(bytes), instrument: instrument(in: data),
+          jobId: data["jobId"].map { try decoded(JobId.self, $0) },
+          contentChecksum: required(data, "contentChecksum").text,
+          replaces: data["replaces"]?.text, language: data["language"]?.text))
+      let added = try await upload.completed().representation
+      #expect(added.checksum == checksum(of: bytes))
+      #expect(try added.contentChecksum == required(data, "contentChecksum").text)
       return try encoded(added)
     },
     "yield.message": { client, args in
@@ -634,6 +680,13 @@ private let callsByName:
           stallDeadlineMs: deadline
         ).completed())
     },
+    "yield.delegateAnchoredText": { client, args in
+      try await encoded(
+        client.yield.delegateAnchoredText(
+          resourceId: decoded(ResourceId.self, required(args, "resourceId")),
+          params: decoded(AnchoredTextJobParams.self, required(args, "params"))
+        ).completed())
+    },
     "yield.cloneToken": { client, args in
       try await encoded(
         client.yield.cloneToken(decoded(ResourceId.self, required(args, "resourceId"))))
@@ -770,7 +823,11 @@ private func surfaceCall(_ via: ProtocolData.ClientSurfaceItemVia) -> (via: Stri
         let item = try decoded(
           ProtocolData.ClientSurfaceCasesItem.self, expanded(encoded(value), fixtures: fixtures))
         let probe = ProbeTransport(channels: bridgedChannels + jobClaimChannels)
-        surfaceReplies(probe, cloneAnswer: key == "yield.createFromToken" ? item.answers : nil)
+        let answered = ["yield.createFromToken", "browse.resourceAnchoredText"].contains(key)
+        surfaceReplies(probe, answers: answered ? item.answers : nil)
+        if key == "browse.resourceAnchoredText" {
+          probe.answerReads([.failure(TransportError(.forbidden, "Not this file"))])
+        }
         let client = try await XynologClient(
           transport: probe, gateway: probe, timing: ClientTiming())
         defer { client.dispose() }
@@ -852,7 +909,7 @@ private func surfaceCall(_ via: ProtocolData.ClientSurfaceItemVia) -> (via: Stri
         guard args["instrument"] != nil else { continue }
         args["instrument"] = .array([])
         let probe = ProbeTransport(channels: bridgedChannels)
-        surfaceReplies(probe, cloneAnswer: nil)
+        surfaceReplies(probe, answers: nil)
         let client = try await XynologClient(transport: probe, timing: ClientTiming())
         defer { client.dispose() }
         let invoke = try #require(callsByName[key])

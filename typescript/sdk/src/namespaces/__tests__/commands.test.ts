@@ -140,13 +140,13 @@ function makeMockContent(): IContentTransport {
   return {
     putBinary: vi.fn().mockResolvedValue({ resourceId: 'res-new' }),
     putRepresentation: vi.fn(),
+    putAnchoredText: vi.fn(),
     putMessage: vi.fn(),
     putGivenText: vi.fn(),
     getBinary: vi.fn(),
     getBinaryStream: vi.fn(),
     getResourceGraph: vi.fn(),
     getAnnotations: vi.fn(),
-    getAnchoredText: vi.fn(),
     getConversation: vi.fn(),
     getConversationRun: vi.fn(),
     dispose: vi.fn(),
@@ -1498,7 +1498,12 @@ describe('Yield', () => {
 
   it('delegate(annotation focus) sends NO ids — the context is the wire truth', () => {
     yld
-      .delegate({ title: 'T', storageUri: 'file://x', context: CTX_ANN })
+      .delegate({
+        yields: 'resource',
+        title: 'T',
+        storageUri: 'file://x',
+        context: CTX_ANN,
+      })
       .subscribe(() => {});
     return new Promise<void>((resolve) =>
       setTimeout(() => {
@@ -1524,6 +1529,7 @@ describe('Yield', () => {
     // type history was severed (wire JSON, storage, a hand-built object).
     expect(() =>
       yld.delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         context: {} as GatheredContext,
@@ -1533,7 +1539,12 @@ describe('Yield', () => {
 
   it('delegate(resource focus) sends NO ids; the context rides in params', () => {
     yld
-      .delegate({ title: 'T', storageUri: 'file://x', context: CTX_RES })
+      .delegate({
+        yields: 'resource',
+        title: 'T',
+        storageUri: 'file://x',
+        context: CTX_RES,
+      })
       .subscribe(() => {});
     return new Promise<void>((resolve) =>
       setTimeout(() => {
@@ -1554,6 +1565,7 @@ describe('Yield', () => {
   it('delegate({ outputMediaType }) [resource focus] carries outputMediaType into job:create params', () => {
     yld
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         outputMediaType: 'text/plain',
@@ -1577,6 +1589,7 @@ describe('Yield', () => {
   it('delegate({ outputMediaType }) [annotation focus] carries outputMediaType into job:create params', () => {
     yld
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         outputMediaType: 'text/plain',
@@ -1602,6 +1615,7 @@ describe('Yield', () => {
     // forces the shape. The worker's template branches on both.
     yld
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         task: 'answer',
@@ -1631,6 +1645,7 @@ describe('Yield', () => {
     // (string & {}) escape hatch — the SDK must pass it through verbatim.
     yld
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         task: 'translate to French',
@@ -1660,7 +1675,12 @@ describe('Yield', () => {
     // only holds if the SDK leaves the fields untouched (undefined keys
     // vanish at JSON serialization on the wire).
     yld
-      .delegate({ title: 'T', storageUri: 'file://x', context: CTX_RES })
+      .delegate({
+        yields: 'resource',
+        title: 'T',
+        storageUri: 'file://x',
+        context: CTX_RES,
+      })
       .subscribe(() => {});
     return new Promise<void>((resolve) =>
       setTimeout(() => {
@@ -1678,6 +1698,7 @@ describe('Yield', () => {
   it('delegate({ cite: true }) [resource focus] carries cite into job:create params', () => {
     yld
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         cite: true,
@@ -1701,6 +1722,7 @@ describe('Yield', () => {
   it('delegate({ cite: true }) [annotation focus] carries cite into job:create params', () => {
     yld
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         cite: true,
@@ -1726,7 +1748,12 @@ describe('Yield', () => {
     // bracketed text is legitimate content otherwise. An SDK-invented
     // default would corrupt non-citing generations.
     yld
-      .delegate({ title: 'T', storageUri: 'file://x', context: CTX_RES })
+      .delegate({
+        yields: 'resource',
+        title: 'T',
+        storageUri: 'file://x',
+        context: CTX_RES,
+      })
       .subscribe(() => {});
     return new Promise<void>((resolve) =>
       setTimeout(() => {
@@ -1746,6 +1773,7 @@ describe('Yield', () => {
     // schema-layer queries.
     yld
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         entityTypes: ['Character', 'Hero'],
@@ -1773,7 +1801,12 @@ describe('Yield', () => {
     const progress: JobEvent<JobCompleteCommand>[] = [];
     const completed = new Promise<void>((resolve) => {
       yld
-        .delegate({ title: 'T', storageUri: 'file://x', context: CTX_ANN })
+        .delegate({
+          yields: 'resource',
+          title: 'T',
+          storageUri: 'file://x',
+          context: CTX_ANN,
+        })
         .subscribe({
           next: (p) => progress.push(p),
           complete: () => resolve(),
@@ -1831,6 +1864,7 @@ describe('Yield', () => {
     );
     const done = y
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         context: annotationContextFor('res-1', 'ann-1'),
@@ -2016,6 +2050,7 @@ describe('late-rejection guards', () => {
     const errors: Error[] = [];
     const sub = yld
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         context: annotationContextFor('res-1', 'ann-1'),

@@ -4,15 +4,19 @@
 
 package xynolog.types
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what `job:queued` carries of the job's parameters. */
+/** What a `yield` job that yields a resource is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what `job:queued` carries of the job's parameters. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GenerationJobRequest(
+    /** What the job yields: a resource. A job that yields a resource's anchored text takes other parameters. */
+    @EncodeDefault
+    public val yields: GenerationJobRequestYields = GenerationJobRequestYields.Resource,
     /** Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is. */
     public val title: String,
     /** Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made. */
@@ -37,7 +41,7 @@ public data class GenerationJobRequest(
     public val structure: String? = null,
     /** Ask the model to cite its sources, by the ids the gathered context labels its passages with. The model wraps the words a source supports as `[[<id>: <claim>]]`, the ids of several sources separated by commas; a bare `[[<id>]]` is replaced by the source's name. The worker checks every id against the gathered context (an id it did not show is dropped, with a warning), takes every token out of the stored content, and mints a W3C linking annotation on the new resource over exactly the words each token cites. */
     public val cite: Boolean? = null,
-) {
+) : YieldJobRequest {
     /** How Java makes a `GenerationJobRequest`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val title: String,

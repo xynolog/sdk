@@ -33,9 +33,6 @@ var spanContentGet = telemetrySpan{name: "content.get", kind: trace.SpanKindClie
 // A read of a resource's description.
 var spanContentGetGraph = telemetrySpan{name: "content.get_graph", kind: trace.SpanKindClient}
 
-// A read of a resource's anchored text.
-var spanContentGetAnchoredText = telemetrySpan{name: "content.get_anchored_text", kind: trace.SpanKindClient}
-
 // A read of a resource's annotations.
 var spanContentGetAnnotations = telemetrySpan{name: "content.get_annotations", kind: trace.SpanKindClient}
 

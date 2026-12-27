@@ -63,6 +63,7 @@ from xynolog.types import (
     FrameRefusal,
     GivenTextKind,
     ProducedBytes,
+    PutAnchoredTextRequest,
     PutBinaryRequest,
     PutGivenTextRequest,
     PutMessageRequest,
@@ -336,6 +337,17 @@ class Wire:
     async def put_representation(self, _: int, args: Arguments) -> JsonValue:
         return _answered(await self._opened().content.put_representation(identifier(args, "resource", ResourceId), _representation(args)))
 
+    async def put_anchored_text(self, _: int, args: Arguments) -> JsonValue:
+        anchored = PutAnchoredTextRequest(
+            file=byte_source_of(_bytes(args)),
+            content_checksum=text(args, "contentChecksum"),
+            replaces=optional_text(args, "replaces"),
+            job_id=None if args.get("jobId") is None else identifier(args, "jobId", JobId),
+            language=optional_text(args, "language"),
+            instrument=instrument_of(args),
+        )
+        return _answered(await self._opened().content.put_anchored_text(identifier(args, "resource", ResourceId), anchored))
+
     async def put_message(self, _: int, args: Arguments) -> JsonValue:
         message = PutMessageRequest(
             name=text(args, "name"),
@@ -369,9 +381,6 @@ class Wire:
 
     async def annotations(self, _: int, args: Arguments) -> JsonValue:
         return _answered(await self._opened().content.get_annotations(identifier(args, "resource", ResourceId)))
-
-    async def anchored_text(self, _: int, args: Arguments) -> JsonValue:
-        return _answered(await self._opened().content.get_anchored_text(identifier(args, "resource", ResourceId)))
 
     async def conversation(self, _: int, args: Arguments) -> JsonValue:
         return _answered(await self._opened().content.get_conversation(identifier(args, "conversation", ConversationId)))
@@ -422,13 +431,13 @@ class Wire:
             "upload-held": Operation(self.upload_held, abandonable=True),
             "resize-held": Operation(self.resize_held, in_turn=True),
             "put-representation": Operation(self.put_representation),
+            "put-anchored-text": Operation(self.put_anchored_text),
             "put-message": Operation(self.put_message),
             "put-given-text": Operation(self.put_given_text),
             "get": Operation(self.get),
             "get-stream": Operation(self.get_stream),
             "graph": Operation(self.graph),
             "annotations": Operation(self.annotations),
-            "anchored-text": Operation(self.anchored_text),
             "conversation": Operation(self.conversation),
             "conversation-run": Operation(self.conversation_run),
             "health": Operation(self.health),

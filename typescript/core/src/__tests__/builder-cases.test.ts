@@ -6,12 +6,9 @@
 
 import { describe, it, expect, inject } from 'vitest';
 import * as builders from '../annotation-builders';
-import {
-  annotationOfResource,
-  annotationOfSpan,
-  SpanRefusedError,
-} from '../annotation-builders';
+import { annotationOfResource, annotationOfSpan } from '../annotation-builders';
 import { resourceId } from '../identifiers';
+import { SpanRefusedError } from '../span-refusal';
 import type { Annotation, AnchoredText, TextSpan } from '../types';
 import * as protocolData from '@xynolog/protocol-data';
 
@@ -53,10 +50,8 @@ function thrownBy(build: () => unknown): unknown {
 }
 
 describe('the annotation builders', () => {
-  it('are the ones the table names, and the module has nothing else but the error a refused span is', () => {
-    expect(Object.keys(builders).sort()).toEqual(
-      [...table.builders, 'SpanRefusedError'].sort(),
-    );
+  it('are the ones the table names, and the module has nothing else', () => {
+    expect(Object.keys(builders).sort()).toEqual([...table.builders].sort());
   });
 
   it('has cases of each kind', () => {

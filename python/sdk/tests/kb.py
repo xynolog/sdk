@@ -26,13 +26,13 @@ from xynolog.testing import (
 from xynolog.transport import ContentTransport, Frame, Upload
 from xynolog.types import (
     AddRepresentationResponse,
-    AnchoredTextAnswer,
     Conversation,
     ConversationRunDetail,
     CreateResourceResponse,
     GetAnnotationsResponse,
     GetResourceResponse,
     JobType,
+    PutAnchoredTextRequest,
     PutBinaryRequest,
     PutGivenTextRequest,
     PutMessageRequest,
@@ -187,12 +187,57 @@ def knowing_content() -> InMemoryContent:
     return content
 
 
-@final
-class SilentContent(ContentTransport):
-    """A content transport that hears each read a live query makes and answers none: the read waits until it is cancelled.
+class RefusingContent(ContentTransport):
+    """A content transport that refuses every call: a stand-in made from it answers those its test is about."""
 
-    Any other call of the content transport is refused.
-    """
+    @override
+    def put_binary(self, request: PutBinaryRequest) -> Upload[CreateResourceResponse]:
+        raise AssertionError("no upload of a resource is answered here")
+
+    @override
+    def put_representation(self, resource_id: ResourceId, request: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
+        raise AssertionError("no upload of a file is answered here")
+
+    @override
+    def put_anchored_text(self, resource_id: ResourceId, request: PutAnchoredTextRequest) -> Upload[AddRepresentationResponse]:
+        raise AssertionError("no upload of an anchored text is answered here")
+
+    @override
+    def put_message(self, conversation_id: ConversationId, turn_id: TurnId, request: PutMessageRequest) -> Upload[CreateResourceResponse]:
+        raise AssertionError("no upload of a message is answered here")
+
+    @override
+    def put_given_text(self, request: PutGivenTextRequest) -> Upload[CreateResourceResponse]:
+        raise AssertionError("no upload of a text is answered here")
+
+    @override
+    async def get_binary(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentation:
+        raise AssertionError("no read of bytes is answered here")
+
+    @override
+    async def get_binary_stream(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentationStream:
+        raise AssertionError("no read of bytes is answered here")
+
+    @override
+    async def get_resource_graph(self, resource_id: ResourceId) -> GetResourceResponse:
+        raise AssertionError("no read of a description as linked data is answered here")
+
+    @override
+    async def get_annotations(self, resource_id: ResourceId) -> GetAnnotationsResponse:
+        raise AssertionError("no read of annotations is answered here")
+
+    @override
+    async def get_conversation(self, conversation_id: ConversationId) -> Conversation:
+        raise AssertionError("no read of a conversation is answered here")
+
+    @override
+    async def get_conversation_run(self, conversation_id: ConversationId, run_id: RunId) -> ConversationRunDetail:
+        raise AssertionError("no read of a run is answered here")
+
+
+@final
+class SilentContent(RefusingContent):
+    """A content transport that hears each read a live query makes and answers none: the read waits until it is cancelled."""
 
     def __init__(self) -> None:
         self._calls: Final[list[ContentCall]] = []
@@ -208,40 +253,8 @@ class SilentContent(ContentTransport):
         return await unanswered
 
     @override
-    def put_binary(self, request: PutBinaryRequest) -> Upload[CreateResourceResponse]:
-        raise AssertionError("a live query uploads nothing")
-
-    @override
-    def put_representation(self, resource_id: ResourceId, request: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
-        raise AssertionError("a live query uploads nothing")
-
-    @override
-    def put_message(self, conversation_id: ConversationId, turn_id: TurnId, request: PutMessageRequest) -> Upload[CreateResourceResponse]:
-        raise AssertionError("a live query uploads nothing")
-
-    @override
-    def put_given_text(self, request: PutGivenTextRequest) -> Upload[CreateResourceResponse]:
-        raise AssertionError("a live query uploads nothing")
-
-    @override
-    async def get_binary(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentation:
-        raise AssertionError("a live query reads no bytes")
-
-    @override
-    async def get_binary_stream(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentationStream:
-        raise AssertionError("a live query reads no bytes")
-
-    @override
-    async def get_resource_graph(self, resource_id: ResourceId) -> GetResourceResponse:
-        raise AssertionError("a live query reads no description as linked data")
-
-    @override
     async def get_annotations(self, resource_id: ResourceId) -> GetAnnotationsResponse:
         return await self._unanswered(GetAnnotations(resource_id), GetAnnotationsResponse)
-
-    @override
-    async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
-        raise AssertionError("a live query reads no anchored text")
 
     @override
     async def get_conversation(self, conversation_id: ConversationId) -> Conversation:

@@ -30,9 +30,11 @@ public data class CancelledJobConclusion(
     public val resourceId: ResourceId,
     @EncodeDefault
     public val outcome: CancelledJobConclusionOutcome = CancelledJobConclusionOutcome.Cancelled,
-    /** The DID of the principal whose `job:create` created the job. */
+    /** The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for. */
     @get:JvmExposeBoxed
     public val requester: UserId,
+    /** The rule that asked for the job. Absent where somebody asked for it. */
+    public val rule: JobRule? = null,
     /** The cancelled record's `cancelledBy`: the DID of the principal who asked for the cancellation. Absent when the record has none. */
     @get:JvmExposeBoxed
     public val cancelledBy: UserId? = null,
@@ -45,15 +47,18 @@ public data class CancelledJobConclusion(
         private val requester: UserId,
     ) {
         private var userId: UserId? = null
+        private var rule: JobRule? = null
         private var cancelledBy: UserId? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
+        public fun rule(rule: JobRule?): Builder = apply { this.rule = rule }
+
         @JvmExposeBoxed
         public fun cancelledBy(cancelledBy: UserId?): Builder = apply { this.cancelledBy = cancelledBy }
 
-        public fun build(): CancelledJobConclusion = CancelledJobConclusion(userId = userId, jobId = jobId, jobType = jobType, resourceId = resourceId, requester = requester, cancelledBy = cancelledBy)
+        public fun build(): CancelledJobConclusion = CancelledJobConclusion(userId = userId, jobId = jobId, jobType = jobType, resourceId = resourceId, requester = requester, rule = rule, cancelledBy = cancelledBy)
     }
 
     public companion object {

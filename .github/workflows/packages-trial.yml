@@ -1,0 +1,39 @@
+name: The packages of a change that is not in the queue yet
+
+on:
+  push:
+    branches: [2026-12-27-haskell_quiet_trial]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  artifacts:
+    name: ${{ matrix.language }} package and clean room
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [haskell]
+    env:
+      LANGUAGE: ${{ matrix.language }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/sign-in-to-ghcr
+      - uses: ./.github/actions/restore-protocol-tree
+        id: protocol-tree
+      - if: steps.protocol-tree.outputs.cache-hit != 'true'
+        uses: ./.github/actions/restore-ocaml-dune-cache
+        with:
+          workspace: codegen
+      - run: bash scripts/print-protocol.sh
+      - name: Build and verify the language's bundle
+        run: |
+          make "$LANGUAGE"
+          SDK_ARTIFACTS="$(python3 scripts/create-artifact-bundle.py --path "$LANGUAGE")" make verify-artifacts
+      - name: The language's packages install in a clean room
+        run: bash scripts/clean-room.sh "$LANGUAGE" "$(python3 scripts/create-artifact-bundle.py --path "$LANGUAGE")"

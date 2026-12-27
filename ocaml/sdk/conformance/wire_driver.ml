@@ -140,8 +140,7 @@ let held_job_of job : Xynolog.Records.Conformance_held_job.t =
       | W.Mark params ->
           Xynolog.Records.Conformance_held_job_description.MarkJobParams params
       | W.Yield params ->
-          Xynolog.Records.Conformance_held_job_description.GenerationJobParams
-            params);
+          Xynolog.Records.Conformance_held_job_description.YieldJobParams params);
   }
 
 let resource_of_name value =
@@ -954,6 +953,14 @@ let run mode env =
         with
         | Ok _ -> done_
         | Error failure -> failed (request_failed failure))
+    | "anchoredText" when mode = Live ->
+        added
+          (fun answer ->
+            Yojson.Safe.from_string
+              (Yojson.Raw.to_string
+                 (Xynolog.Records.Anchored_text_answer.to_json answer)))
+          (Xynolog.Client.Browse.resource_anchored_text (facade ())
+             (resource_of_name (string "resource" input)))
     | "addEntityType" when mode = Live ->
         added
           (fun changed -> `Bool changed)
@@ -1111,11 +1118,6 @@ let run mode env =
           (received
              (H.annotations (get_client ()).http
                 (resource_of_name (string "resource" input))))
-    | "anchored-text" ->
-        ok
-          (received
-             (H.anchored_text (get_client ()).http
-                (resource_of_name (string "resource" input))))
     | "conversation" ->
         ok
           (received
@@ -1169,6 +1171,15 @@ let run mode env =
              (H.put_representation (get_client ()).http
                 (resource_of_name (string "resource" input))
                 (Upload_request.representation_of_json input
+                   ~file:
+                     (Xynolog.Byte_source.byte_source_of (given_bytes input)))
+                ~on_progress:ignore))
+    | "put-anchored-text" ->
+        ok
+          (received
+             (H.put_anchored_text (get_client ()).http
+                (resource_of_name (string "resource" input))
+                (Upload_request.anchored_text_of_json input
                    ~file:
                      (Xynolog.Byte_source.byte_source_of (given_bytes input)))
                 ~on_progress:ignore))

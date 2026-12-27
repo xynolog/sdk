@@ -101,14 +101,17 @@ def test_an_option_given_as_nothing_is_not_sent_and_what_a_shape_holds_deeper_is
 
 def test_a_shape_its_caller_made_says_only_what_it_holds_and_holds_what_it_held() -> None:
     context = GatheredContext.model_validate(CONTEXT)
-    given = GenerationJobParams(title="A summary", storage_uri="file://a-summary.md", context=context, prompt=None, max_tokens=200)
+    given = GenerationJobParams(
+        yields="resource", title="A summary", storage_uri="file://a-summary.md", context=context, prompt=None, max_tokens=200
+    )
     said = stated(given)
     assert type(said) is GenerationJobParams
-    assert said.model_fields_set == {"title", "storage_uri", "context", "max_tokens"}
+    assert said.model_fields_set == {"yields", "title", "storage_uri", "context", "max_tokens"}
     assert (said.title, said.prompt, said.max_tokens) == ("A summary", None, 200)
     # What it holds is not read again, and is written as it came.
     assert said.context is context
     assert said.model_dump(mode="json", exclude_unset=True) == {
+        "yields": "resource",
         "title": "A summary",
         "storageUri": "file://a-summary.md",
         "context": CONTEXT,

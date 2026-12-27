@@ -24,7 +24,7 @@ from pydantic import JsonValue
 
 from xynolog._annotation_id import annotation_id_for
 from xynolog._instant import instant
-from xynolog._pdf_locate import fragment_of, locate
+from xynolog._pdf_locate import fragment_of, is_a_span_of, locate, refuse_strays
 from xynolog._spans import reconcile
 from xynolog.error_codes import SpanRefusal
 from xynolog.errors import SpanRefusedError
@@ -223,15 +223,6 @@ _PDF_FRAGMENTS: Final = "http://tools.ietf.org/rfc/rfc3778"
 """What a PDF's fragment conforms to."""
 
 
-def _is_a_span_of(length: int, start: object, end: object) -> bool:
-    """Whether two offsets are a span of a text of `length` code points: whole numbers, in order, inside the text.
-
-    A type checker holds a caller to whole numbers. Code that has none hands
-    on whatever it read, and that is refused here by name.
-    """
-    return isinstance(start, int) and isinstance(end, int) and 0 <= start <= end <= length
-
-
 def _fragments(anchored: AnchoredText, span: TextSpan | ReconciledSpan) -> list[Selector]:
     """A selector for each rectangle a span of a PDF's anchored text is located at, when the items it overlaps cover its words."""
     overlapping, rectangles = locate(anchored, span.start, span.end)
@@ -303,17 +294,9 @@ def annotation_of_span(
     """
     whole = text if isinstance(text, str) else text.text
     if not isinstance(text, str):
-        # A PDF's anchored text is held to itself before the span is held to it. Its items are what say where
-        # the text is on a page, and a rectangle is made from an item's own offsets, so one that is no stretch
-        # of the text refuses every span of it, whether this span touches that item or not.
-        for index, item in enumerate(text.items):
-            if not _is_a_span_of(len(whole), item.start, item.end):
-                raise SpanRefusedError(
-                    "item-out-of-range",
-                    f"item {index} of the anchored text is offsets {item.start} to {item.end}, "
-                    f"which is no stretch of a text of {len(whole)} code points",
-                )
-    if not _is_a_span_of(len(whole), span.start, span.end):
+        # A PDF's anchored text is held to itself before the span is held to it.
+        refuse_strays(text)
+    if not is_a_span_of(len(whole), span.start, span.end):
         raise SpanRefusedError(
             "span-out-of-range", f"offsets {span.start} to {span.end} are not a span of a text of {len(whole)} code points"
         )

@@ -35,37 +35,53 @@ import (
 // when they decode it. The refusal is a *TransportError whose code is
 // api.TransportErrorCodeError.
 func PrimaryRepresentation(resource api.ResourceDescriptor) (api.Representation, bool, error) {
+	held, err := representationsOf(resource)
+	if err != nil {
+		return api.Representation{}, false, err
+	}
+	for _, representation := range held {
+		if isRel(representation, api.RepresentationRelDisplay) {
+			return representation, true, nil
+		}
+	}
+	return api.Representation{}, false, nil
+}
+
+// isRel is whether representation states rel as its role.
+func isRel(representation api.Representation, rel api.RepresentationRel) bool {
+	return representation.Rel != nil && *representation.Rel == rel
+}
+
+// representationsOf is a resource's representations, in the order it states
+// them. One that is no ResourceDescriptor is refused, as PrimaryRepresentation
+// says.
+func representationsOf(resource api.ResourceDescriptor) ([]api.Representation, error) {
 	stated, err := resource.Representations.MarshalJSON()
 	if err != nil {
-		return api.Representation{}, false, noDescriptor(resource, "its representations do not read")
+		return nil, noDescriptor(resource, "its representations do not read")
 	}
 	var held api.ResourceDescriptorRepresentationsList
 	switch stated = bytes.TrimLeft(stated, " \t\r\n"); {
 	case bytes.HasPrefix(stated, []byte("[")):
 		var listed []json.RawMessage
 		if err := json.Unmarshal(stated, &listed); err != nil || slices.ContainsFunc(listed, func(one json.RawMessage) bool { return !isRepresentation(one) }) {
-			return api.Representation{}, false, noDescriptor(resource, "its representations are a list holding what is not a representation")
+			return nil, noDescriptor(resource, "its representations are a list holding what is not a representation")
 		}
 		if err := resource.Representations.As(&held); err != nil {
-			return api.Representation{}, false, noDescriptor(resource, "its representations do not read")
+			return nil, noDescriptor(resource, "its representations do not read")
 		}
 	case isRepresentation(stated):
 		var one api.Representation
 		if err := resource.Representations.As(&one); err != nil {
-			return api.Representation{}, false, noDescriptor(resource, "its representation does not read")
+			return nil, noDescriptor(resource, "its representation does not read")
 		}
 		held = append(held, one)
 	case bytes.Equal(stated, []byte("null")):
-		return api.Representation{}, false, noDescriptor(resource, "it states no representations")
+		return nil, noDescriptor(resource, "it states no representations")
 	default:
-		return api.Representation{}, false, noDescriptor(resource, "its representations are neither one representation nor a list of them")
+		return nil, noDescriptor(resource, "its representations are neither one representation nor a list of them")
 	}
-	for _, representation := range held {
-		if representation.Rel != nil && *representation.Rel == api.RepresentationRelDisplay {
-			return representation, true, nil
-		}
-	}
-	return api.Representation{}, false, nil
+	return held, nil
 }
 
 // isRepresentation is whether raw is a representation as its schema has one.

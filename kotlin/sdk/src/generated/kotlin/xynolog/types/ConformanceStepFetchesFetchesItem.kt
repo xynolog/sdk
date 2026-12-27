@@ -27,7 +27,7 @@ internal object ConformanceStepFetchesFetchesItemSerializer : SignatureUnionSeri
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("fetch"),
-                allowed = listOf("fetch", "params"),
+                allowed = listOf("fetch", "params", "status"),
                 fixed = emptyList(),
                 values = null,
             ),

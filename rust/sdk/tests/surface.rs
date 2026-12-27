@@ -26,9 +26,9 @@ use xynolog::testing::{
 };
 use xynolog::transport::Frame;
 use xynolog::types::{
-    CreateFromTokenOptions, Envelope, GatherAnnotationOptions, Instrument, PutBinaryRequest,
-    PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceId, TurnId,
-    byte_source_of,
+    CreateFromTokenOptions, Envelope, GatherAnnotationOptions, Instrument, PutAnchoredTextRequest,
+    PutBinaryRequest, PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceId,
+    TurnId, byte_source_of,
 };
 use xynolog_protocol_data::{
     ClientSurfaceContent, ClientSurfaceEmit, ClientSurfaceFixtures, ClientSurfaceGateway,
@@ -457,6 +457,23 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             );
             go!(upload.into_future())
         }
+        ("yield", "anchoredText") => {
+            let data = Args(object(&args.0["data"]));
+            let upload = client.yield_.anchored_text(
+                &as_id(&args.text("resourceId")),
+                PutAnchoredTextRequest {
+                    replaces: data.optional_text("replaces"),
+                    language: data.optional_text("language"),
+                    job_id: data.given("jobId"),
+                    instrument: data.given("instrument"),
+                    ..PutAnchoredTextRequest::new(
+                        byte_source_of(data.text("file")),
+                        data.text("contentChecksum"),
+                    )
+                },
+            );
+            go!(upload.into_future())
+        }
         ("yield", "message") => {
             let data = Args(object(&args.0["data"]));
             let upload = client.yield_.message(
@@ -501,6 +518,12 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             go!(client
                 .yield_
                 .delegate(args.typed("params"), args.given("stallDeadlineMs"))
+                .into_future())
+        }
+        ("yield", "delegateAnchoredText") => {
+            go!(client
+                .yield_
+                .delegate_anchored_text(&as_id(&args.text("resourceId")), args.typed("params"))
                 .into_future())
         }
         ("yield", "cloneToken") => {
@@ -726,7 +749,6 @@ fn content_call(call: &ContentCall) -> (&'static str, Value) {
         } => ("getBinaryStream", read_of(resource_id, checksum.as_deref())),
         ContentCall::GetResourceGraph(id) => ("getResourceGraph", json!({ "resourceId": id })),
         ContentCall::GetAnnotations(id) => ("getAnnotations", json!({ "resourceId": id })),
-        ContentCall::GetAnchoredText(id) => ("getAnchoredText", json!({ "resourceId": id })),
         ContentCall::GetConversation(id) => ("getConversation", json!({ "conversationId": id })),
         ContentCall::GetConversationRun(id, run) => (
             "getConversationRun",
@@ -769,6 +791,30 @@ fn content_call(call: &ContentCall) -> (&'static str, Value) {
             let mut given = sent_as(request, bytes);
             object_of(&mut given).insert("resourceId".to_owned(), json!(resource_id));
             ("putRepresentation", given)
+        }
+        ContentCall::PutAnchoredText {
+            resource_id,
+            request,
+            bytes,
+        } => {
+            let mut given = json!({
+                "resourceId": resource_id,
+                "content": String::from_utf8_lossy(bytes),
+                "contentChecksum": request.content_checksum,
+            });
+            for (name, stated) in [
+                ("replaces", &request.replaces),
+                ("language", &request.language),
+            ] {
+                if let Some(stated) = stated {
+                    object_of(&mut given).insert(name.to_owned(), json!(stated));
+                }
+            }
+            if let Some(job) = &request.job_id {
+                object_of(&mut given).insert("jobId".to_owned(), json!(job));
+            }
+            state_instrument(&mut given, &request.instrument);
+            ("putAnchoredText", given)
         }
         ContentCall::PutBinary {
             request,

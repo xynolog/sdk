@@ -34,7 +34,7 @@ describe('browse:engines — operation + reply-shape guard', () => {
       engine: { provider: 'anthropic', model: 'claude-haiku-4-5' },
       jobs: [
         { jobType: 'mark', params: { motivation: 'highlighting' } },
-        { jobType: 'yield' },
+        { jobType: 'yield', params: { yields: 'resource' } },
       ],
     };
     expect(entry.engine.provider).toBe('anthropic');

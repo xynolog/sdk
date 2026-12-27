@@ -1,6 +1,6 @@
 -- Generated from protocol/specs/src/client/surface.json; do not edit.
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
-module Xynolog.Internal.Generated.NamespaceMethods (frameAddEntityType, frameAddEntityTypes, frameAddTagSchema, browseResource, browseResources, browseAnnotations, browseAnnotation, browseConversations, browseConversation, browseConversationRun, browseEntityTypes, browseTagSchemas, browseEngines, browseEvents, browseResourceContent, browseResourceGraph, browseResourceAnchoredText, browseResourceRepresentation, browseResourceRepresentationStream, browseResourceEvents, browseAnnotationHistory, browseFiles, browseKb, browseClick, browseOpenResource, browseResourceViewed, markAnnotation, markDelete, markArchive, markUnarchive, markUpdateEntityTypes, markNameConversation, markDelegate, markRequest, markSubmit, markReportDeleteError, bindBody, bindInitiate, bindReportBodyError, gatherAnnotation, gatherResource, gatherReferencedBy, matchSearch, matchRequestSearch, matchResources, yieldResource, yieldRepresentation, yieldMessage, yieldTurn, yieldGivenText, yieldDelegate, yieldCloneToken, yieldFromToken, yieldCreateFromToken, yieldClone, beckonAttention, beckonClick, beckonOpenResource, beckonSparkleAll, beckonHover, beckonSparkle, jobQueued, jobProgress, jobComplete, jobFail, jobConclude, jobAnnounce, jobStatus, jobList, jobCancel, jobClaim, conversationStartRun, conversationCallTools, conversationReturnTool, conversationEndRun, authMe, authMediaUrl, authProtectedResourceMetadata, systemHealthCheck, systemStatus) where
+module Xynolog.Internal.Generated.NamespaceMethods (frameAddEntityType, frameAddEntityTypes, frameAddTagSchema, browseResource, browseResources, browseAnnotations, browseAnnotation, browseConversations, browseConversation, browseConversationRun, browseEntityTypes, browseTagSchemas, browseEngines, browseEvents, browseResourceContent, browseResourceGraph, browseResourceAnchoredText, browseResourceRepresentation, browseResourceRepresentationStream, browseResourceEvents, browseAnnotationHistory, browseFiles, browseKb, browseClick, browseOpenResource, browseResourceViewed, markAnnotation, markDelete, markArchive, markUnarchive, markUpdateEntityTypes, markNameConversation, markDelegate, markRequest, markSubmit, markReportDeleteError, bindBody, bindInitiate, bindReportBodyError, gatherAnnotation, gatherResource, gatherReferencedBy, matchSearch, matchRequestSearch, matchResources, yieldResource, yieldRepresentation, yieldAnchoredText, yieldMessage, yieldTurn, yieldGivenText, yieldDelegate, yieldDelegateAnchoredText, yieldCloneToken, yieldFromToken, yieldCreateFromToken, yieldClone, beckonAttention, beckonClick, beckonOpenResource, beckonSparkleAll, beckonHover, beckonSparkle, jobQueued, jobProgress, jobComplete, jobFail, jobConclude, jobAnnounce, jobStatus, jobList, jobCancel, jobClaim, conversationStartRun, conversationCallTools, conversationReturnTool, conversationEndRun, authMe, authMediaUrl, authProtectedResourceMetadata, systemHealthCheck, systemStatus) where
 
 import Xynolog.Auth qualified as Auth
 import Xynolog.Beckon qualified as Beckon
@@ -156,6 +156,9 @@ yieldResource = Yield.resource
 yieldRepresentation :: Yield.YieldNamespace -> Yield.YieldNamespaceRepresentation
 yieldRepresentation = Yield.representation
 
+yieldAnchoredText :: Yield.YieldNamespace -> Yield.YieldNamespaceAnchoredText
+yieldAnchoredText = Yield.anchoredText
+
 yieldMessage :: Yield.YieldNamespace -> Yield.YieldNamespaceMessage
 yieldMessage = Yield.message
 
@@ -167,6 +170,9 @@ yieldGivenText = Yield.givenText
 
 yieldDelegate :: Yield.YieldNamespace -> Yield.YieldNamespaceDelegate
 yieldDelegate = Yield.delegate
+
+yieldDelegateAnchoredText :: Yield.YieldNamespace -> Yield.YieldNamespaceDelegateAnchoredText
+yieldDelegateAnchoredText = Yield.delegateAnchoredText
 
 yieldCloneToken :: Yield.YieldNamespace -> Yield.YieldNamespaceCloneToken
 yieldCloneToken = Yield.cloneToken

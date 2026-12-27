@@ -29,7 +29,7 @@ from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, ConversationId, JobId, ResourceId, RunId
 from xynolog.model import json_value
 from xynolog.running import Running
-from xynolog.testing import FaultyTransport, GetAnchoredText, InMemoryContent, StubGateway, create_test_client
+from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway, create_test_client
 from xynolog.timing import TransportTiming
 from xynolog.transport import (
     ConnectionState,
@@ -41,7 +41,6 @@ from xynolog.transport import (
     byte_source_of,
 )
 from xynolog.types import (
-    AnchoredTextAbsent,
     AnnotationReference,
     ConversationReference,
     Delivered,
@@ -156,7 +155,7 @@ def test_a_client_is_its_namespaces_over_one_transport_and_a_bus_of_its_own() ->
                     "jobType": "yield",
                     "resourceId": "res-1",
                     "userId": "did:web:example.org:users:alice",
-                    "params": {"title": "A summary", "storageUri": "file://a-summary.md"},
+                    "params": {"yields": "resource", "title": "A summary", "storageUri": "file://a-summary.md"},
                 },
             )
         )
@@ -510,23 +509,5 @@ def test_a_file_added_to_a_resource_reports_its_progress_gives_its_representatio
             async with aclosing(streamed.stream) as pieces:
                 assert [piece async for piece in pieces] == [b"strokes"]
             assert (await client.browse.resource_representation(RESOURCE)).data == b"picture"
-
-    run(scenario())
-
-
-def test_a_resources_anchored_text_is_what_the_content_transport_answers_and_is_not_asked_for_on_the_bus() -> None:
-    # An absence is an answer, and is given as one.
-    not_yet = AnchoredTextAbsent(kind="not-yet")
-
-    async def scenario() -> None:
-        made = create_test_client(timing=ClientTiming())
-        made.content.seed_anchored_text(RESOURCE, not_yet)
-        client = made.client
-        try:
-            assert await client.browse.resource_anchored_text(RESOURCE) is not_yet
-            assert made.content.calls == [GetAnchoredText(RESOURCE)]
-            assert made.transport.emitted == []
-        finally:
-            await client.close()
 
     run(scenario())

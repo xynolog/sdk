@@ -191,6 +191,7 @@ roundTripChannel name value = case name of
   "job:status-requested" -> encodePayload JobStatusRequested <$> decodePayload JobStatusRequested value
   "job:list-requested" -> encodePayload JobListRequested <$> decodePayload JobListRequested value
   "job:create" -> encodePayload JobCreate <$> decodePayload JobCreate value
+  "job:ask" -> encodePayload JobAsk <$> decodePayload JobAsk value
   "job:claim" -> encodePayload JobClaim <$> decodePayload JobClaim value
   "job:status-result" -> encodePayload JobStatusResult <$> decodePayload JobStatusResult value
   "job:status-failed" -> encodePayload JobStatusFailed <$> decodePayload JobStatusFailed value
@@ -198,6 +199,8 @@ roundTripChannel name value = case name of
   "job:list-failed" -> encodePayload JobListFailed <$> decodePayload JobListFailed value
   "job:created" -> encodePayload JobCreated <$> decodePayload JobCreated value
   "job:create-failed" -> encodePayload JobCreateFailed <$> decodePayload JobCreateFailed value
+  "job:ask-ok" -> encodePayload JobAskOk <$> decodePayload JobAskOk value
+  "job:ask-failed" -> encodePayload JobAskFailed <$> decodePayload JobAskFailed value
   "job:claimed" -> encodePayload JobClaimed <$> decodePayload JobClaimed value
   "job:claim-failed" -> encodePayload JobClaimFailed <$> decodePayload JobClaimFailed value
   "job:cancel-ok" -> encodePayload JobCancelOk <$> decodePayload JobCancelOk value
@@ -223,9 +226,6 @@ roundTripChannel name value = case name of
   "weave:rebuild" -> encodePayload WeaveRebuild <$> decodePayload WeaveRebuild value
   "weave:rebuild-ok" -> encodePayload WeaveRebuildOk <$> decodePayload WeaveRebuildOk value
   "weave:rebuild-failed" -> encodePayload WeaveRebuildFailed <$> decodePayload WeaveRebuildFailed value
-  "smelt:rebuild-anchors" -> encodePayload SmeltRebuildAnchors <$> decodePayload SmeltRebuildAnchors value
-  "smelt:rebuild-anchors-ok" -> encodePayload SmeltRebuildAnchorsOk <$> decodePayload SmeltRebuildAnchorsOk value
-  "smelt:rebuild-anchors-failed" -> encodePayload SmeltRebuildAnchorsFailed <$> decodePayload SmeltRebuildAnchorsFailed value
   "settings:theme-changed" -> encodePayload SettingsThemeChanged <$> decodePayload SettingsThemeChanged value
   "settings:line-numbers-toggled" -> encodePayload SettingsLineNumbersToggled <$> decodePayload SettingsLineNumbersToggled value
   "settings:locale-changed" -> encodePayload SettingsLocaleChanged <$> decodePayload SettingsLocaleChanged value

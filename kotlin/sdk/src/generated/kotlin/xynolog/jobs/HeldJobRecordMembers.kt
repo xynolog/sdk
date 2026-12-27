@@ -34,6 +34,6 @@ public abstract class HeldJobRecordMembers internal constructor(
 
     public val retryCount: Long get() = record.retryCount
 
-    /** How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type. */
+    /** How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other. */
     public val maxRetries: Long get() = record.maxRetries
 }

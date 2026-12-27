@@ -253,7 +253,7 @@ func hear(one arrival) (heard, bool) {
 // accessors are bare decodings and cannot say.
 var resultMembers = map[api.JobType][]reflect.Type{
 	api.JobTypeMark:  {reflect.TypeFor[api.MarkJobDone](), reflect.TypeFor[api.JobDeclined]()},
-	api.JobTypeYield: {reflect.TypeFor[api.YieldJobDone](), reflect.TypeFor[api.JobDeclined]()},
+	api.JobTypeYield: {reflect.TypeFor[api.YieldJobDone](), reflect.TypeFor[api.AnchoredTextJobDone](), reflect.TypeFor[api.JobDeclined]()},
 }
 
 // isVerbsResult is whether result is exactly one member of verb's result

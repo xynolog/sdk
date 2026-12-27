@@ -102,6 +102,8 @@ pub const BRIDGED_CHANNELS: &[&str] = &[
     "job:list-failed",
     "job:created",
     "job:create-failed",
+    "job:ask-ok",
+    "job:ask-failed",
     "job:claimed",
     "job:claim-failed",
     "job:cancel-ok",
@@ -119,8 +121,6 @@ pub const BRIDGED_CHANNELS: &[&str] = &[
     "smelt:settled",
     "weave:rebuild-ok",
     "weave:rebuild-failed",
-    "smelt:rebuild-anchors-ok",
-    "smelt:rebuild-anchors-failed",
     "bus:resume-gap",
     "session:joined",
     "session:left",
@@ -3426,6 +3426,23 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
         },
     ),
     (
+        "job:ask",
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobAskCommand",
+            },
+            validate: Some("JobAskCommand"),
+            kind: None,
+            audience: None,
+            effect: Some(ChannelEffect::Writes),
+            in_process: false,
+            may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Passing),
+            stamps: &["_roles", "_userId"],
+        },
+    ),
+    (
         "job:claim",
         ChannelFacts {
             shape: ChannelShape::Schema {
@@ -3529,6 +3546,40 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
     ),
     (
         "job:create-failed",
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "CommandError",
+            },
+            validate: None,
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
+            may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
+        },
+    ),
+    (
+        "job:ask-ok",
+        ChannelFacts {
+            shape: ChannelShape::Schema {
+                component: "JobCreatedResult",
+            },
+            validate: Some("JobCreatedResult"),
+            kind: None,
+            audience: None,
+            effect: None,
+            in_process: false,
+            may_emit: MayEmit::Role("xynolog-service"),
+            instrument: false,
+            delivery: Some(ChannelDelivery::Correlated),
+            stamps: &[],
+        },
+    ),
+    (
+        "job:ask-failed",
         ChannelFacts {
             shape: ChannelShape::Schema {
                 component: "CommandError",
@@ -3964,55 +4015,6 @@ pub const CHANNEL_FACTS: &[(&str, ChannelFacts)] = &[
     ),
     (
         "weave:rebuild-failed",
-        ChannelFacts {
-            shape: ChannelShape::Schema {
-                component: "CommandError",
-            },
-            validate: None,
-            kind: None,
-            audience: None,
-            effect: None,
-            in_process: false,
-            may_emit: MayEmit::Role("xynolog-service"),
-            instrument: false,
-            delivery: Some(ChannelDelivery::Correlated),
-            stamps: &[],
-        },
-    ),
-    (
-        "smelt:rebuild-anchors",
-        ChannelFacts {
-            shape: ChannelShape::Schema {
-                component: "SmeltRebuildAnchorsCommand",
-            },
-            validate: Some("SmeltRebuildAnchorsCommand"),
-            kind: None,
-            audience: None,
-            effect: Some(ChannelEffect::Writes),
-            in_process: false,
-            may_emit: MayEmit::Anyone,
-            instrument: false,
-            delivery: Some(ChannelDelivery::Passing),
-            stamps: &["_userId"],
-        },
-    ),
-    (
-        "smelt:rebuild-anchors-ok",
-        ChannelFacts {
-            shape: ChannelShape::Empty,
-            validate: None,
-            kind: None,
-            audience: None,
-            effect: None,
-            in_process: false,
-            may_emit: MayEmit::Role("xynolog-service"),
-            instrument: false,
-            delivery: Some(ChannelDelivery::Correlated),
-            stamps: &[],
-        },
-    ),
-    (
-        "smelt:rebuild-anchors-failed",
         ChannelFacts {
             shape: ChannelShape::Schema {
                 component: "CommandError",
@@ -5534,6 +5536,13 @@ impl Channel for JobCreate {
     type Payload = crate::types::JobCreateCommand;
 }
 impl Unscoped for JobCreate {}
+/// `job:ask`
+pub struct JobAsk;
+impl Channel for JobAsk {
+    const NAME: &'static str = "job:ask";
+    type Payload = crate::types::JobAskCommand;
+}
+impl Unscoped for JobAsk {}
 /// `job:claim`
 pub struct JobClaim;
 impl Channel for JobClaim {
@@ -5583,6 +5592,20 @@ impl Channel for JobCreateFailed {
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for JobCreateFailed {}
+/// `job:ask-ok`
+pub struct JobAskOk;
+impl Channel for JobAskOk {
+    const NAME: &'static str = "job:ask-ok";
+    type Payload = crate::types::JobCreatedResult;
+}
+impl Unscoped for JobAskOk {}
+/// `job:ask-failed`
+pub struct JobAskFailed;
+impl Channel for JobAskFailed {
+    const NAME: &'static str = "job:ask-failed";
+    type Payload = crate::types::CommandError;
+}
+impl Unscoped for JobAskFailed {}
 /// `job:claimed`
 pub struct JobClaimed;
 impl Channel for JobClaimed {
@@ -5787,27 +5810,6 @@ impl Channel for WeaveRebuildFailed {
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for WeaveRebuildFailed {}
-/// `smelt:rebuild-anchors`
-pub struct SmeltRebuildAnchors;
-impl Channel for SmeltRebuildAnchors {
-    const NAME: &'static str = "smelt:rebuild-anchors";
-    type Payload = crate::types::SmeltRebuildAnchorsCommand;
-}
-impl Unscoped for SmeltRebuildAnchors {}
-/// `smelt:rebuild-anchors-ok`
-pub struct SmeltRebuildAnchorsOk;
-impl Channel for SmeltRebuildAnchorsOk {
-    const NAME: &'static str = "smelt:rebuild-anchors-ok";
-    type Payload = Empty;
-}
-impl Unscoped for SmeltRebuildAnchorsOk {}
-/// `smelt:rebuild-anchors-failed`
-pub struct SmeltRebuildAnchorsFailed;
-impl Channel for SmeltRebuildAnchorsFailed {
-    const NAME: &'static str = "smelt:rebuild-anchors-failed";
-    type Payload = crate::types::CommandError;
-}
-impl Unscoped for SmeltRebuildAnchorsFailed {}
 /// `settings:theme-changed`
 pub struct SettingsThemeChanged;
 impl Channel for SettingsThemeChanged {
@@ -5946,6 +5948,10 @@ impl Request for JobCreate {
     type Result = JobCreated;
     type Failure = JobCreateFailed;
 }
+impl Request for JobAsk {
+    type Result = JobAskOk;
+    type Failure = JobAskFailed;
+}
 impl Request for JobStatusRequested {
     type Result = JobStatusResult;
     type Failure = JobStatusFailed;
@@ -6025,10 +6031,6 @@ impl Request for MatchLimitsRequested {
 impl Request for WeaveRebuild {
     type Result = WeaveRebuildOk;
     type Failure = WeaveRebuildFailed;
-}
-impl Request for SmeltRebuildAnchors {
-    type Result = SmeltRebuildAnchorsOk;
-    type Failure = SmeltRebuildAnchorsFailed;
 }
 impl Request for YieldCreate {
     type Result = YieldCreateOk;
@@ -6799,6 +6801,10 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             reference: Some("JobCreateCommand"),
             ..NONE
         },
+        "job:ask" => &Shape {
+            reference: Some("JobAskCommand"),
+            ..NONE
+        },
         "job:claim" => &Shape {
             reference: Some("JobClaimCommand"),
             ..NONE
@@ -6824,6 +6830,14 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             ..NONE
         },
         "job:create-failed" => &Shape {
+            reference: Some("CommandError"),
+            ..NONE
+        },
+        "job:ask-ok" => &Shape {
+            reference: Some("JobCreatedResult"),
+            ..NONE
+        },
+        "job:ask-failed" => &Shape {
             reference: Some("CommandError"),
             ..NONE
         },
@@ -6932,18 +6946,6 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             ..NONE
         },
         "weave:rebuild-failed" => &Shape {
-            reference: Some("CommandError"),
-            ..NONE
-        },
-        "smelt:rebuild-anchors" => &Shape {
-            reference: Some("SmeltRebuildAnchorsCommand"),
-            ..NONE
-        },
-        "smelt:rebuild-anchors-ok" => &Shape {
-            kinds: Some(&[Kind::Object]),
-            ..NONE
-        },
-        "smelt:rebuild-anchors-failed" => &Shape {
             reference: Some("CommandError"),
             ..NONE
         },

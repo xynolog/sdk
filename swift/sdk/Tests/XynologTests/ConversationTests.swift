@@ -59,7 +59,7 @@ private func watched<Value>(_ query: Cached<Value>) async throws -> Cached<Value
 
 @Test func watchingAConversationOrTheListOfThemHoldsNoScope() async throws {
   let transport = ProbeTransport(channels: bridgedChannels)
-  surfaceReplies(transport, cloneAnswer: nil)
+  surfaceReplies(transport, answers: nil)
   let client = try await XynologClient(transport: transport, timing: ClientTiming())
   defer { client.dispose() }
   try await withinTestDeadline {

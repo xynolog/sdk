@@ -708,6 +708,7 @@ const READERS: &[(&str, Reader)] = &[
         "job:create",
         Reader::Frame(frame::<crate::channels::JobCreate>),
     ),
+    ("job:ask", Reader::Frame(frame::<crate::channels::JobAsk>)),
     (
         "job:claim",
         Reader::Frame(frame::<crate::channels::JobClaim>),
@@ -735,6 +736,14 @@ const READERS: &[(&str, Reader)] = &[
     (
         "job:create-failed",
         Reader::Frame(frame::<crate::channels::JobCreateFailed>),
+    ),
+    (
+        "job:ask-ok",
+        Reader::Frame(frame::<crate::channels::JobAskOk>),
+    ),
+    (
+        "job:ask-failed",
+        Reader::Frame(frame::<crate::channels::JobAskFailed>),
     ),
     (
         "job:claimed",
@@ -835,18 +844,6 @@ const READERS: &[(&str, Reader)] = &[
     (
         "weave:rebuild-failed",
         Reader::Frame(frame::<crate::channels::WeaveRebuildFailed>),
-    ),
-    (
-        "smelt:rebuild-anchors",
-        Reader::Frame(frame::<crate::channels::SmeltRebuildAnchors>),
-    ),
-    (
-        "smelt:rebuild-anchors-ok",
-        Reader::Frame(frame::<crate::channels::SmeltRebuildAnchorsOk>),
-    ),
-    (
-        "smelt:rebuild-anchors-failed",
-        Reader::Frame(frame::<crate::channels::SmeltRebuildAnchorsFailed>),
     ),
     (
         "settings:theme-changed",

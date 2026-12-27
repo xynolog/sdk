@@ -111,7 +111,7 @@ fn answers(
             "browse:tag-schemas-requested" => json!({ "tagSchemas": [] }),
             "browse:engines-requested" => json!({ "engines": [
                 { "engine": { "provider": "anthropic", "model": "reader-1" },
-                  "jobs": [{ "jobType": "mark", "params": { "motivation": "highlighting" } }, { "jobType": "yield" }] },
+                  "jobs": [{ "jobType": "mark", "params": { "motivation": "highlighting" } }, { "jobType": "yield", "params": { "yields": "resource" } }] },
                 { "engine": { "provider": "anthropic", "model": "writer-1" } },
             ] }),
             "job:limits-requested" => json!({ "limits": [
@@ -1407,7 +1407,7 @@ async fn each_engine_has_its_limits_as_its_key_holder_reports_them() {
     // An entry is given as the knowledge base states it.
     assert_eq!(
         serde_json::to_value(&engines.0[0]).expect("it serializes")["jobs"],
-        json!([{ "jobType": "mark", "params": { "motivation": "highlighting" } }, { "jobType": "yield" }])
+        json!([{ "jobType": "mark", "params": { "motivation": "highlighting" } }, { "jobType": "yield", "params": { "yields": "resource" } }])
     );
     assert_eq!(
         asked(

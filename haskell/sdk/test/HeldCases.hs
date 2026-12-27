@@ -133,7 +133,7 @@ generation :: Map.Map Text Value -> Value -> IO (KM.KeyMap Value)
 generation fixtures focus = do
   context <- fixture fixtures "GatheredContext"
   case context of
-    Object fields -> pure (KM.fromList [("title", String "A summary"), ("storageUri", String "file://summary.md"), ("context", Object (KM.insert "focus" focus fields))])
+    Object fields -> pure (KM.fromList [("yields", String "resource"), ("title", String "A summary"), ("storageUri", String "file://summary.md"), ("context", Object (KM.insert "focus" focus fields))])
     _ -> ioError (userError "gathered context fixture is no object")
 
 -- | A gathered context's focus on the fixture resource.
@@ -204,6 +204,7 @@ heldCases protocol bound failures fixtures = do
           >> heldJobTraces fixtures
           >> idleAndStalled fixtures
           >> yieldJob fixtures
+          >> textJob fixtures
           >> malformedParams fixtures
           >> freshTraces fixtures
           >> heldOverTheDouble fixtures
@@ -706,6 +707,43 @@ yieldJob fixtures = do
         void (statesInstrument rigValue (channelName Ch.JobComplete) (madeWith "completion"))
       _ -> ioError (userError "yield job was not handed over with its own result type")
 
+-- | A job that reads a file for its text is a yield job too: its description is that kind's params, no annotation
+-- anchors it, and its start says what it yields, as a generation's does and a mark job's does not. No message after the
+-- start says it.
+textJob :: Map.Map Text Value -> IO ()
+textJob fixtures = do
+  resource <- onResource fixtures
+  generating <- generation fixtures resource
+  let reading = KM.fromList [("yields", String "anchored-text"), ("mediaType", String "application/pdf"), ("replaces", String (T.replicate 64 "5"))]
+      read' = AnchoredTextJobDone {anchoredTextJobDoneAnchoredText = AnchoredTextJobDoneAnchoredTextAdded, anchoredTextJobDoneContentChecksum = Just (T.replicate 8 "9f86d081")}
+      members frame = busFramePayloadAdditionalProperties (busFramePayload frame)
+  forM_ [(JobTypeYield, reading, Just "anchored-text"), (JobTypeYield, generating, Just "resource"), (JobTypeMark, highlighting, Nothing)] $ \(kind, sent, yielded) -> rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
+    reader <- async (Worker.next worker)
+    running <- record fixtures
+    answerClaim rigValue Nothing running "job-1" kind 0 3 sent
+    some <- wait reader >>= maybe (ioError (userError "a job was not handed over")) pure
+    let saying :: Worker.HeldJob result -> IO ()
+        saying job = do
+          Worker.start job Nothing
+          started <- outgoing rigValue (channelName JobStart)
+          require ("a start does not say what its job yields: " ++ show started) (KM.lookup "yields" (members started) == (String <$> yielded))
+          fixture fixtures "JobProgress" >>= Worker.progress job
+          progressed <- outgoing rigValue (channelName JobReportProgress)
+          require "a message after the start says what the job yields" (not (KM.member "yields" (members progressed)))
+        settled frame = require "a job's end says what the job yields" (not (KM.member "yields" (members frame)))
+    case some of
+      Worker.HeldYield job | yielded == Just "anchored-text" -> do
+        described <- decode (Object reading)
+        require "a job for a text is described otherwise than by its params" (case Worker.description job of Worker.YieldDescription params -> params == YieldJobParamsAnchoredTextJobParams described)
+        require "a job for a text was anchored to an annotation" (Worker.annotationId job == Nothing)
+        saying job
+        Worker.complete job (YieldJobResultAnchoredTextJobDone read') Nothing
+        completed <- outgoing rigValue (channelName Ch.JobComplete)
+        settled completed
+        require "a job for a text did not complete with what became of it" (KM.lookup "result" (members completed) == Just (toJSON read'))
+      Worker.HeldYield job -> saying job >> Worker.fail job "done" Nothing Nothing >> outgoing rigValue (channelName JobFail) >>= settled
+      Worker.HeldMark job -> saying job >> Worker.fail job "done" Nothing Nothing >> outgoing rigValue (channelName JobFail) >>= settled
+
 -- | Whether a context's span is the one a carrier's traceparent names, read as W3C Trace Context states it.
 inSpanOf :: TraceCarrier -> Context.Context -> IO Bool
 inSpanOf carrier context = do
@@ -859,11 +897,11 @@ malformedParamsIn fixtures carrier inCarriedTrace = rig fixtures $ \rigValue@(Ri
         require "a malformed job's failure was not sent in the trace its claim's reply arrived in" (inCarried == traced)
   reader <- async (Worker.next worker)
   answerClaim rigValue (Just carrier) running "job-1" JobTypeYield 0 3 untitled
-  saysFailed True (failed "job-1" "yield" 1 "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`")
+  saysFailed True (failed "job-1" "yield" 1 "the params of a `yield` job are not `YieldJobParams`'s: it has no `title`")
   answerClaim rigValue Nothing running "job-2" JobTypeMark 1 3 (KM.fromList [("motivation", String "highlighting"), ("density", String "many")])
   saysFailed False (failed "job-2" "mark" 2 "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed")
   answerClaim rigValue Nothing running "job-3" JobTypeYield 0 3 noSemantics
-  saysFailed False (failed "job-3" "yield" 1 "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed")
+  saysFailed False (failed "job-3" "yield" 1 "the params of a `yield` job are not `YieldJobParams`'s: its `context.semanticContext` is malformed")
   answerClaim rigValue Nothing running "job-4" JobTypeMark 0 3 highlighting
   received <- wait reader
   job <- case received of Just (Worker.HeldMark value) -> pure value; _ -> ioError (userError "the well-formed job was not handed over")

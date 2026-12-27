@@ -1,9 +1,10 @@
 package xynolog
 
 // Each upload's form is written member by member, by hand: resourceUploadSent,
-// representationUploadSent, messageUploadSent and givenTextUploadSent. This
-// census holds each to the members the generator states of its schema,
-// ResourceUpload, RepresentationUpload, MessageUpload and GivenTextUpload, and
+// representationUploadSent, anchoredTextUploadSent, messageUploadSent and
+// givenTextUploadSent. This census holds each to the members the generator
+// states of its schema, ResourceUpload, RepresentationUpload,
+// AnchoredTextUpload, MessageUpload and GivenTextUpload, and
 // what is sent of a request that states everything, and of one that states
 // only what it must, to the same, so a member either side gains or loses
 // fails.
@@ -139,6 +140,22 @@ func TestARepresentationUploadSendsEveryMemberOfItsSchema(t *testing.T) {
 	least.Language, least.Instrument = nil, nil
 	form, err = formOf(least, routeUploadRepresentationSends, representationUploadFields, representationUploadSent)
 	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), partsOf(representationUploadFields, true))
+}
+
+func TestAnAnchoredTextUploadSendsEveryMemberOfItsSchema(t *testing.T) {
+	namesAre(t, "the members anchoredTextUploadSent writes", anchoredTextUploadSent, partsOf(anchoredTextUploadFields, false))
+
+	job, err := api.ParseJobId("job-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	least := api.PutAnchoredTextRequest{File: api.ByteSourceOf([]byte(`{"declined":"encrypted"}`)), ContentChecksum: "cccc"}
+	whole := least
+	whole.Replaces, whole.JobId, whole.Language, whole.Instrument = new("aaaa"), &job, new("en"), &[]api.Instrument{{Name: "gemma3:27b"}}
+	form, err := formOf(whole, routeUploadRepresentationSends, anchoredTextUploadFields, anchoredTextUploadSent)
+	namesAre(t, "the parts of an upload that states everything", formSent(t, form, err), partsOf(anchoredTextUploadFields, false))
+	form, err = formOf(least, routeUploadRepresentationSends, anchoredTextUploadFields, anchoredTextUploadSent)
+	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), partsOf(anchoredTextUploadFields, true))
 }
 
 func TestAMessageUploadSendsEveryMemberOfItsSchema(t *testing.T) {

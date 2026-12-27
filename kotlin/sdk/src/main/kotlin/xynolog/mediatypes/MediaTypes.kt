@@ -50,19 +50,13 @@ public fun storageFileName(name: String, format: String): String? = capabilities
 internal fun textSourceOf(format: String): TextSource =
     capabilitiesOf(format)?.textSource ?: if (baseMediaType(format).startsWith("text/")) TextSource.Decode else TextSource.None
 
-/** Whether the text of a resource of `format` comes with where each run of it is on a page: a text read out of a PDF does, and one decoded from its bytes does not. */
-internal fun yieldsGeometryOf(format: String): Boolean = when (textSourceOf(format)) {
-    TextSource.PdfTextLayer -> true
-    TextSource.Decode, TextSource.None -> false
-}
-
 /**
- * Whether the text of a resource of `format` is derived from its bytes, and
- * not decoded from them. Another question than `yieldsGeometryOf`, though no
- * text source yet answers the two differently: a text transcribed from a
- * recording would be derived, and on no page.
+ * Whether the text of a resource of `format` comes with where each run of it is
+ * on a page. It does where the text is derived and an annotation is anchored by
+ * a place: a text read out of a PDF does, one decoded from its bytes does not,
+ * and nor would one transcribed from a recording.
  */
-internal fun derivesTextOf(format: String): Boolean = when (textSourceOf(format)) {
-    TextSource.PdfTextLayer -> true
-    TextSource.Decode, TextSource.None -> false
-}
+internal fun yieldsGeometryOf(format: String): Boolean = derivesTextOf(format) && capabilitiesOf(format)?.anchoring == AnchoringModel.Spatial
+
+/** Whether the text of a resource of `format` is derived from its bytes, and is its anchored text, and not decoded from them. */
+internal fun derivesTextOf(format: String): Boolean = textSourceOf(format) == TextSource.Derived

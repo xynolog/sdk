@@ -92,12 +92,6 @@ export const gatewayRoutes = {
     keyed: false,
     answers: 'application/json',
   },
-  getResourceAnchoredText: {
-    method: 'GET',
-    path: '/resources/{id}/anchored-text',
-    keyed: false,
-    answers: 'application/json',
-  },
   getResourceRepresentationWithMediaToken: {
     method: 'GET',
     path: '/api/resources/{id}',

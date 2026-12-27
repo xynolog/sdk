@@ -69,22 +69,33 @@ private func params<Params: Held & Decodable>(
 /// (WORKER-CONTRACT R3): the held job's `description`.
 private enum ReadParams {
   case mark(MarkJobParams)
-  case yield(GenerationJobParams)
+  case yield(YieldJobParams)
 
   init(of record: JobRunning) throws(NotItsParams) {
     let sent = JSONValue.object(record.params.rest)
     switch record.metadata.type {
     case .mark: self = .mark(try params(MarkJobParams.self, sent, of: .mark))
-    case .yield: self = .yield(try params(GenerationJobParams.self, sent, of: .yield))
+    case .yield: self = .yield(try params(YieldJobParams.self, sent, of: .yield))
     }
   }
 }
 
-/// The annotation a `yield` job is anchored to: the one its context is focused on. One focused on
-/// a resource is anchored to none, and so is a `mark` job.
-private func anchor(of generation: GenerationJobParams) -> AnnotationId? {
-  guard case .annotation(let focus) = generation.context.focus else { return nil }
-  return focus.annotation.id
+extension YieldJobParams {
+  /// What a job of these params yields.
+  fileprivate var yields: JobYield {
+    switch self {
+    case .generationJobParams: .resource
+    case .anchoredTextJobParams: .anchoredText
+    }
+  }
+  /// The annotation a job of these params is anchored to: the one its context is focused on. One
+  /// focused on a resource is anchored to none, and so is one that reads a file for its text.
+  fileprivate var annotationId: AnnotationId? {
+    guard case .generationJobParams(let generation) = self,
+      case .annotation(let focus) = generation.context.focus
+    else { return nil }
+    return focus.annotation.id
+  }
 }
 
 /// Claims wake when the stream opens, a matching announcement arrives, or the held job settles.
@@ -105,12 +116,13 @@ public actor Claims: AsyncSequence {
   public var vitals: WorkerVitals { currentVitals }
 
   /// What `engine`, claiming with these claims, says of itself to a worker's health endpoint: the
-  /// engine, the jobs the claims accept, and their vitals.
-  public func health(of engine: Engine) -> WorkerEngineHealth {
+  /// engine, the jobs the claims accept, and their vitals. One that reads files for their text has no
+  /// model, and gives `nil`.
+  public func health(of engine: Engine?) -> WorkerEngineHealth {
     Self.health(currentVitals, of: engine, jobs: options.accepts)
   }
 
-  static func health(_ vitals: WorkerVitals, of engine: Engine, jobs: [JobFilter])
+  static func health(_ vitals: WorkerVitals, of engine: Engine?, jobs: [JobFilter])
     -> WorkerEngineHealth
   {
     WorkerEngineHealth(
@@ -290,12 +302,13 @@ public actor Claims: AsyncSequence {
     switch read {
     case .mark(let description):
       job = HeldWork<MarkJobResult, MarkJobParams>(
-        record: record, description: description, annotationId: nil, trace: trace,
+        record: record, description: description, yields: nil, annotationId: nil, trace: trace,
         transport: transport, owner: self, options: options, clock: clock)
     case .yield(let description):
-      job = HeldWork<YieldJobResult, GenerationJobParams>(
-        record: record, description: description, annotationId: anchor(of: description),
-        trace: trace, transport: transport, owner: self, options: options, clock: clock)
+      job = HeldWork<YieldJobResult, YieldJobParams>(
+        record: record, description: description, yields: description.yields,
+        annotationId: description.annotationId, trace: trace, transport: transport, owner: self,
+        options: options, clock: clock)
     }
     if stopped {
       try? await job.fail("The worker stopped while it held the job", failure: nil)

@@ -60,6 +60,7 @@ from xynolog.testing import (
 from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MARK_COMMIT_AGAIN_MS, MARK_COMMIT_TIMEOUT_MS, ClientTiming
 from xynolog.transport import ConnectionState, Frame, FrameSink, PendingReply, ResourceHold, Transport
 from xynolog.types import (
+    AnchoredTextJobDone,
     Annotation,
     ClaimOptions,
     ClaimRefusal,
@@ -87,7 +88,7 @@ EVERYTHING: Final = _FILTERS.validate_python(
             {"jobType": "mark", "params": {"motivation": motivation}}
             for motivation in ("highlighting", "commenting", "assessing", "linking", "tagging")
         ),
-        {"jobType": "yield"},
+        {"jobType": "yield", "params": {"yields": "resource"}},
     ]
 )
 TAGGING: Final = _FILTERS.validate_python([{"jobType": "mark", "params": {"motivation": "tagging"}}])
@@ -156,8 +157,8 @@ def gathered(focus: JsonObject) -> JsonObject:
 
 
 def generation(context: JsonObject) -> JsonObject:
-    """A yield job's params: what it makes, and from `context`."""
-    return {"title": "A summary", "storageUri": "file://summary.md", "context": context}
+    """A yield job's params: the resource it makes, and from `context`."""
+    return {"yields": "resource", "title": "A summary", "storageUri": "file://summary.md", "context": context}
 
 
 def queued(motivation: str) -> JsonObject:
@@ -682,13 +683,13 @@ def test_a_job_whose_params_are_not_its_job_types_is_failed_at_once_and_never_ha
                 )
 
             assert w.said() == [
-                failed("job-1", "yield", 1, "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`"),
+                failed("job-1", "yield", 1, "the params of a `yield` job are not `YieldJobParams`'s: it has no `title`"),
                 failed("job-2", "mark", 2, "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed"),
                 failed(
                     "job-3",
                     "yield",
                     1,
-                    "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed",
+                    "the params of a `yield` job are not `YieldJobParams`'s: its `context.semanticContext` is malformed",
                 ),
             ], "no job:start for any"
             await finish(job)
@@ -790,7 +791,9 @@ def test_a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() ->
 
         identity: JsonObject = {"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "attempt": 1, "annotationId": "ann-7"}
         said = w.said()
-        assert said[0] == ("job:start", identity)
+        # What it yields is said as it starts, and in no message after.
+        assert said[0] == ("job:start", {**identity, "yields": "resource"})
+        assert all("yields" not in payload for _, payload in said[1:])
         assert said[1][1]["progress"] == {"percentage": 5, "annotationId": "ann-7"}
         made: JsonObject = {
             "resourceId": "res-1",
@@ -805,16 +808,44 @@ def test_a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() ->
     run(scenario())
 
 
-def test_an_anchored_job_names_its_annotation_on_its_start_its_progress_and_its_failure_as_the_conformance_case_says() -> None:
-    # protocol/conformance/worker/cases/anchored-job.json, its job and what it is to send, as the case states them.
+SAID_OF_A_JOB: Final = ("job:start", "job:report-progress", "job:complete", "job:fail")
+
+
+def the_job_and_what_it_says(case: str) -> tuple[JsonObject, dict[str, JsonValue]]:
+    """The job of protocol/conformance/worker/cases/`case`.json, and what it is to send on each channel, as the case states them."""
     names: dict[str, JsonValue] = dict(BOUND)
     sends: dict[str, JsonValue] = {}
-    for step in steps("anchored-job"):
+    for step in steps(case):
         if isinstance(bindings := step.get("let"), dict):
             names.update({name: resolved(bound, names) for name, bound in bindings.items()})
-        if isinstance(body := step.get("body"), dict) and body.get("channel") in ("job:start", "job:report-progress", "job:fail"):
+        if isinstance(body := step.get("body"), dict) and body.get("channel") in SAID_OF_A_JOB:
             sends[text(body["channel"], "channel")] = resolved(body["payload"], names)
     (job,) = objects([names["job"]], "job")
+    return job, sends
+
+
+def test_a_job_for_a_text_says_so_as_it_starts_and_what_became_of_it_as_the_conformance_case_says() -> None:
+    job, sends = the_job_and_what_it_says("text-job")
+    (completed,) = objects([sends["job:complete"]], "job:complete")
+
+    async def scenario() -> None:
+        w = World(channels=WORKER)
+        w.offered.append(job)
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
+            held_job = await held(claims)
+            assert isinstance(held_job, HeldYieldJob)
+            assert held_job.annotation_id is None
+            await held_job.start()
+            await held_job.progress(JobProgress(percentage=40))
+            await held_job.complete(AnchoredTextJobDone.model_validate(completed["result"]))
+        assert w.said() == list(sends.items())
+        await w.over()
+
+    run(scenario())
+
+
+def test_an_anchored_job_names_its_annotation_on_its_start_its_progress_and_its_failure_as_the_conformance_case_says() -> None:
+    job, sends = the_job_and_what_it_says("anchored-job")
 
     async def scenario() -> None:
         w = World(channels=WORKER)
@@ -830,7 +861,7 @@ def test_an_anchored_job_names_its_annotation_on_its_start_its_progress_and_its_
     run(scenario())
 
 
-@pytest.mark.parametrize(("case", "verb"), [("lifecycle", HeldMarkJob), ("anchored-job", HeldYieldJob)])
+@pytest.mark.parametrize(("case", "verb"), [("lifecycle", HeldMarkJob), ("anchored-job", HeldYieldJob), ("text-job", HeldYieldJob)])
 def test_a_held_job_describes_its_params_as_its_verbs_without_what_the_dispatcher_adds_as_the_conformance_case_says(
     case: str, verb: type[HeldMarkJob] | type[HeldYieldJob]
 ) -> None:

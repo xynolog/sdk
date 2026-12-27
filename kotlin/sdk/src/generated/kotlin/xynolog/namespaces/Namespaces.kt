@@ -19,6 +19,7 @@ import xynolog.transport.Upload
 import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchorRect
 import xynolog.types.AnchoredTextAnswer
+import xynolog.types.AnchoredTextJobParams
 import xynolog.types.Annotation
 import xynolog.types.AnnotationSelector
 import xynolog.types.AttributedEvent
@@ -69,6 +70,7 @@ import xynolog.types.MatchSearchResult
 import xynolog.types.MediaUrl
 import xynolog.types.Motivation
 import xynolog.types.ProtectedResourceMetadata
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -262,6 +264,8 @@ public interface YieldNamespace {
 
     public fun representation(resourceId: ResourceId, data: PutRepresentationRequest): Upload<AddRepresentationResponse>
 
+    public fun anchoredText(resourceId: ResourceId, data: PutAnchoredTextRequest): Upload<AddRepresentationResponse>
+
     public fun message(conversationId: ConversationId, turnId: TurnId, data: PutMessageRequest): Upload<CreateResourceResponse>
 
     public suspend fun turn(conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId, priorTurnId: TurnId? = null, runId: RunId? = null, instrument: kotlin.collections.List<Instrument>? = null)
@@ -272,6 +276,8 @@ public interface YieldNamespace {
     public fun givenText(data: PutGivenTextRequest): Upload<CreateResourceResponse>
 
     public fun delegate(params: GenerationJobParams, stallDeadlineMs: Long? = null): Delegation<YieldJobCompleteCommand>
+
+    public fun delegateAnchoredText(resourceId: ResourceId, params: AnchoredTextJobParams): Delegation<YieldJobCompleteCommand>
 
     public suspend fun cloneToken(resourceId: ResourceId): CloneResourceWithTokenResponse
 

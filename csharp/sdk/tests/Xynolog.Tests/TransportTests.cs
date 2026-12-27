@@ -2113,7 +2113,6 @@ public sealed partial class TransportTests
                 "/.well-known/oauth-protected-resource" => "{\"resource\":\"http://unit.test\",\"authorization_servers\":[],\"bearer_methods_supported\":[]}",
                 "/resources/r1/jsonld" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
                 "/resources/r1/annotations" => "{\"annotations\":[],\"total\":0}",
-                "/resources/r1/anchored-text" => "{\"kind\":\"no-map\"}",
                 _ => throw new InvalidOperationException("Unexpected path"),
             };
             if (request.RequestUri?.AbsolutePath == "/.well-known/oauth-protected-resource") Assert.Null(request.Headers.Authorization);
@@ -2129,7 +2128,6 @@ public sealed partial class TransportTests
         using var content = new HttpContentTransport(transport);
         Assert.Equal("one", (await content.GetResourceGraphAsync(ResourceId.Parse("r1"))).Resource.Name);
         Assert.Equal(0, (await content.GetAnnotationsAsync(ResourceId.Parse("r1"))).Total);
-        Assert.NotNull(await content.GetAnchoredTextAsync(ResourceId.Parse("r1")));
     }
 
     [Theory]

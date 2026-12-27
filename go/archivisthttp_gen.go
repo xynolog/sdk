@@ -44,12 +44,6 @@ var (
 	// ArchivistRouteGetResourceAnnotations is getResourceAnnotations.
 	ArchivistRouteGetResourceAnnotations = ArchivistRoute{Method: "GET", Path: "/resources/{id}/annotations"}
 
-	// ArchivistRouteGetResourceAnchoredText is getResourceAnchoredText.
-	ArchivistRouteGetResourceAnchoredText = ArchivistRoute{Method: "GET", Path: "/resources/{id}/anchored-text"}
-
-	// ArchivistRoutePutResourceAnchoredText is putResourceAnchoredText.
-	ArchivistRoutePutResourceAnchoredText = ArchivistRoute{Method: "PUT", Path: "/resources/{id}/anchored-text"}
-
 	// ArchivistRouteGetConversation is getConversation.
 	ArchivistRouteGetConversation = ArchivistRoute{Method: "GET", Path: "/conversations/{conversationId}"}
 
@@ -61,16 +55,6 @@ var (
 
 	// ArchivistRouteStoreGivenText is storeGivenText.
 	ArchivistRouteStoreGivenText = ArchivistRoute{Method: "POST", Path: "/given-texts"}
-
-	// ArchivistRouteListAnchoredTextEntries is listAnchoredTextEntries.
-	ArchivistRouteListAnchoredTextEntries = ArchivistRoute{Method: "GET", Path: "/anchored-text/entries"}
-
-	// ArchivistRouteGetStoredResourceAnchoredText is
-	// getStoredResourceAnchoredText.
-	ArchivistRouteGetStoredResourceAnchoredText = ArchivistRoute{Method: "GET", Path: "/resources/{id}/anchored-text/stored"}
-
-	// ArchivistRoutePutAnchoredTextStamp is putAnchoredTextStamp.
-	ArchivistRoutePutAnchoredTextStamp = ArchivistRoute{Method: "PUT", Path: "/anchored-text/stamp"}
 )
 
 const (

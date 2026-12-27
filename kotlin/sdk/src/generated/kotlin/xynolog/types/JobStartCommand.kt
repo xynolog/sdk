@@ -29,6 +29,8 @@ public data class JobStartCommand(
     @get:JvmExposeBoxed
     public val jobId: JobId,
     public val jobType: JobType,
+    /** What the job yields. On a `yield` job, and on no other. */
+    public val yields: JobYield? = null,
     /** Annotation this job is attached to, when applicable. Set for annotation-scoped jobs like generation (from a specific reference). Unset for resource-scoped jobs like bulk reference/tag/highlight detection. */
     @get:JvmExposeBoxed
     public val annotationId: AnnotationId? = null,
@@ -43,6 +45,7 @@ public data class JobStartCommand(
     ) {
         private var userId: UserId? = null
         private var instrument: kotlin.collections.List<Instrument>? = null
+        private var yields: JobYield? = null
         private var annotationId: AnnotationId? = null
         private var attempt: Long? = null
 
@@ -50,13 +53,14 @@ public data class JobStartCommand(
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
         public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
+        public fun yields(yields: JobYield?): Builder = apply { this.yields = yields }
 
         @JvmExposeBoxed
         public fun annotationId(annotationId: AnnotationId?): Builder = apply { this.annotationId = annotationId }
 
         public fun attempt(attempt: Long?): Builder = apply { this.attempt = attempt }
 
-        public fun build(): JobStartCommand = JobStartCommand(userId = userId, instrument = instrument, resourceId = resourceId, jobId = jobId, jobType = jobType, annotationId = annotationId, attempt = attempt)
+        public fun build(): JobStartCommand = JobStartCommand(userId = userId, instrument = instrument, resourceId = resourceId, jobId = jobId, jobType = jobType, yields = yields, annotationId = annotationId, attempt = attempt)
     }
 
     public companion object {

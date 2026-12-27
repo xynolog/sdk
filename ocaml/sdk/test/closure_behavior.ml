@@ -50,7 +50,7 @@ let text_source (row : Protocol_data.Media_types_cases.text_source_item) =
   let source =
     match Media_types.text_source row.format with
     | Decode -> "decode"
-    | Pdf_text_layer -> "pdf-text-layer"
+    | Derived -> "derived"
     | No_text -> "none"
   in
   check "source" row.text_source source;

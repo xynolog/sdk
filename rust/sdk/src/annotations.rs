@@ -49,13 +49,14 @@ mod id;
 mod locate;
 mod quote;
 
+use crate::anchored_text::refuse_strays;
 use crate::errors::SpanRefusal;
 use crate::rfc3339;
 use crate::text_offsets::Offsets;
 use crate::types::{
     AnchoredText, Annotation, AnnotationBodies, AnnotationBody, AnnotationSelector,
     AnnotationTarget, AnnotationTargetType, AnnotationTargetValue, BodyPurpose, FragmentSelector,
-    Motivation, PdfTextItem, QuotedText, ReconciledSpan, ReconciledSpanContextRecovered,
+    Motivation, QuotedText, ReconciledSpan, ReconciledSpanContextRecovered,
     ReconciledSpanFirstOfMany, ReconciledSpanFuzzyMatch, ReconciledSpanUniqueMatch, ResourceId,
     Selector, TextPositionSelector, TextQuoteSelector, TextSpan,
 };
@@ -497,17 +498,8 @@ pub fn annotation_of_span<'a>(
     };
     let offsets = Offsets::of(text);
     // A PDF's anchored text is held to itself before the span is held to it.
-    // Its items are what say where the text is on a page, and a rectangle is
-    // made from an item's own offsets, so one that is no stretch of the text
-    // refuses every span of it, whether this span touches that item or not.
     if let Spanned::Pdf(anchored) = spanned {
-        let is_a_stretch = |item: &PdfTextItem| {
-            item.start <= item.end
-                && usize::try_from(item.end).is_ok_and(|end| end <= offsets.len())
-        };
-        if !anchored.items.iter().all(is_a_stretch) {
-            return Err(SpanRefusal::ItemOutOfRange);
-        }
+        refuse_strays(anchored, &offsets)?;
     }
     let (start, end) = match (usize::try_from(span.start), usize::try_from(span.end)) {
         (Ok(start), Ok(end)) if start <= end && end <= offsets.len() => (start, end),

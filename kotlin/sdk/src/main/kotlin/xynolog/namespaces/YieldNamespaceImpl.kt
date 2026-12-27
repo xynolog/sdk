@@ -15,12 +15,14 @@ import xynolog.resources.primaryMediaType
 import xynolog.transport.ContentTransport
 import xynolog.transport.Upload
 import xynolog.types.AddRepresentationResponse
+import xynolog.types.AnchoredTextJobParams
 import xynolog.types.CloneResourceWithTokenResponse
 import xynolog.types.CreateFromTokenOptions
 import xynolog.types.CreateResourceResponse
 import xynolog.types.EmptyObject
 import xynolog.types.GenerationJobParams
 import xynolog.types.Instrument
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -51,6 +53,16 @@ public class YieldNamespaceImpl internal constructor(private val links: Links, p
     /** Upload one more file of a resource, beside its display: it reports as `resource` does, and is answered with the representation as the resource holds it. */
     @JvmExposeBoxed
     override fun representation(resourceId: ResourceId, data: PutRepresentationRequest): Upload<AddRepresentationResponse> = content.putRepresentation(resourceId, data)
+
+    /**
+     * Upload the text of a file whose bytes are not its text, such as a PDF,
+     * with where each word is, as one of its resource's files: it reports as
+     * `resource` does, and is answered with the representation as the resource
+     * holds it. `data` says which bytes it was read from, and, where those have
+     * a text already, which one it replaces.
+     */
+    @JvmExposeBoxed
+    override fun anchoredText(resourceId: ResourceId, data: PutAnchoredTextRequest): Upload<AddRepresentationResponse> = content.putAnchoredText(resourceId, data)
 
     /**
      * Upload a message and add it to a conversation as the turn `turnId`: it
@@ -114,6 +126,16 @@ public class YieldNamespaceImpl internal constructor(private val links: Links, p
      */
     override fun delegate(params: GenerationJobParams, stallDeadlineMs: Long?): Delegation<YieldJobCompleteCommand> =
         follow(links, YieldJobCreateCommand(params = params), YieldJobCompleteCommand::class.java, stallDeadlineMs ?: generationStallDeadlineMs(params.maxTokens))
+
+    /**
+     * Delegate the reading of a resource's file for its text, as a `yield` job:
+     * its progress and its completion, whose result says what became of the
+     * text. It says nothing while it reads a page, and a scan's page may take
+     * minutes, so it is followed for as long as it runs.
+     */
+    @JvmExposeBoxed
+    override fun delegateAnchoredText(resourceId: ResourceId, params: AnchoredTextJobParams): Delegation<YieldJobCompleteCommand> =
+        follow(links, YieldJobCreateCommand(resourceId = resourceId, params = params), YieldJobCompleteCommand::class.java, null)
 
     /** A token another knowledge base, or this one, clones a resource by. */
     override suspend fun cloneToken(resourceId: ResourceId): CloneResourceWithTokenResponse =

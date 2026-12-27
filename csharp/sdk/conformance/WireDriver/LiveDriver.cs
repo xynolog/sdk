@@ -36,6 +36,9 @@ internal sealed class LiveDriver : IDisposable
                 case "unobserve": Stop(Text(args, "observer")); break;
                 case "fresh": answer = new { value = await QueryOf(args.GetProperty("query")).FreshAsync().ConfigureAwait(false) }; break;
                 case "invalidate": QueryOf(args.GetProperty("query")).Invalidate(); break;
+                case "anchoredText":
+                    answer = new { value = await Client.Browse.ResourceAnchoredTextAsync(ResourceId.Parse(Text(args, "resource"))).ConfigureAwait(false) };
+                    break;
                 case "delete":
                     await Client.Mark.DeleteAsync(ResourceId.Parse(Text(args, "resource")), AnnotationId.Parse(Text(args, "annotation"))).ConfigureAwait(false);
                     break;

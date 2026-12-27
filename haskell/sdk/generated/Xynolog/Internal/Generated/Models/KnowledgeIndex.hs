@@ -112,14 +112,13 @@ instance ToJSON KnowledgeIndexSpecLibrarianSearch where toJSON value = Object (K
 
 data KnowledgeIndexSpecSmelter = KnowledgeIndexSpecSmelter
   { knowledgeIndexSpecSmelterImage :: Image,
-    knowledgeIndexSpecSmelterResources :: Resources,
-    knowledgeIndexSpecSmelterPdfsAtOnce :: Integer
+    knowledgeIndexSpecSmelterResources :: Resources
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpecSmelter where parseJSON = withObject "KnowledgeIndexSpecSmelter" (\fields -> KnowledgeIndexSpecSmelter <$> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "pdfsAtOnce"))
+instance FromJSON KnowledgeIndexSpecSmelter where parseJSON = withObject "KnowledgeIndexSpecSmelter" (\fields -> KnowledgeIndexSpecSmelter <$> (fields .: "image") <*> (fields .: "resources"))
 
-instance ToJSON KnowledgeIndexSpecSmelter where toJSON value = Object (KM.fromList (concat [[("image", toJSON (knowledgeIndexSpecSmelterImage value))], [("resources", toJSON (knowledgeIndexSpecSmelterResources value))], [("pdfsAtOnce", toJSON (knowledgeIndexSpecSmelterPdfsAtOnce value))]]))
+instance ToJSON KnowledgeIndexSpecSmelter where toJSON value = Object (KM.fromList (concat [[("image", toJSON (knowledgeIndexSpecSmelterImage value))], [("resources", toJSON (knowledgeIndexSpecSmelterResources value))]]))
 
 data KnowledgeIndexSpecVectors = KnowledgeIndexSpecVectors
   { knowledgeIndexSpecVectorsType :: Text,

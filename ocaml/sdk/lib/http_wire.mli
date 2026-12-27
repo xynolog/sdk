@@ -87,7 +87,6 @@ val media_url :
 
 val graph : t -> Identifiers.Resource_id.t -> string
 val annotations : t -> Identifiers.Resource_id.t -> string
-val anchored_text : t -> Identifiers.Resource_id.t -> string
 
 val conversation : t -> Identifiers.Conversation_id.t -> string
 (** Reads a conversation: its turns, and the runs of models over it. *)
@@ -134,6 +133,15 @@ val put_representation :
   string
 (** Uploads one more file of a resource, beside its display, as {!put} uploads a
     resource. *)
+
+val put_anchored_text :
+  t ->
+  Identifiers.Resource_id.t ->
+  Records.Put_anchored_text_request.t ->
+  on_progress:(Records.Upload_progress.t -> unit) ->
+  string
+(** Uploads the anchored text of a resource's content, as {!put_representation}
+    uploads any other file of it. *)
 
 val put_message :
   t ->

@@ -270,6 +270,7 @@ export type {
   PutBinaryRequest,
   PutGivenTextRequest,
   PutMessageRequest,
+  PutAnchoredTextRequest,
   PutRepresentationRequest,
   UploadProgress,
 } from '@xynolog/core';

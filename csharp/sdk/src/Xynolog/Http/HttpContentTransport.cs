@@ -76,10 +76,26 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         UploadAsync<AddRepresentationResponse>(
             new UploadForm(
                 GatewayRoute.UploadRepresentation with { Path = PathOf(GatewayRoute.UploadRepresentation, resource) },
-                [.. Fields(request)],
+                [.. Members(Described(request))],
                 [PartOf(RepresentationUploadField.File, request)],
                 new JsonObject { ["resourceId"] = resource.Value, ["format"] = request.Format, ["rel"] = WireEnumConverter<AddedRepresentationRole>.Wire(request.Rel), ["storageUri"] = request.StorageUri }),
             _ => resource, progress, cancellation);
+
+    /// <summary>Uploads the anchored text of what a resource shows, or showed: one more file of it, whose place no upload
+    /// names. It reports its progress, and returns the representation as the resource holds it.</summary>
+    public Task<AddRepresentationResponse> PutAnchoredTextAsync(ResourceId resource, PutAnchoredTextRequest request, IProgress<UploadProgress>? progress = null, CancellationToken cancellation = default)
+    {
+        var stated = Described(request);
+        var format = WireEnumConverter<AnchoredTextFieldsFormat>.Wire(stated.Format);
+        var rel = WireEnumConverter<AnchoredTextFieldsRel>.Wire(stated.Rel);
+        return UploadAsync<AddRepresentationResponse>(
+            new UploadForm(
+                GatewayRoute.UploadRepresentation with { Path = PathOf(GatewayRoute.UploadRepresentation, resource) },
+                [.. Members(stated)],
+                [new FilePart(AnchoredTextUploadField.File, request.File, rel, format)],
+                new JsonObject { ["resourceId"] = resource.Value, ["format"] = format, ["rel"] = rel, ["contentChecksum"] = stated.ContentChecksum }),
+            _ => resource, progress, cancellation);
+    }
 
     /// <summary>Uploads a message as a turn of a conversation, reporting its progress, and returns the id of the resource
     /// the message is. The turn's ids name the upload, so one sent again is the same turn.</summary>
@@ -247,10 +263,10 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         return Stated(stated);
     }
 
-    /// <summary>Each member of an added file's form but its bytes, which are those of its
-    /// <see cref="RepresentationFields"/>: text as it is, any other value as its JSON.</summary>
-    private static IEnumerable<(string Field, string Value)> Fields(PutRepresentationRequest request) =>
-        JsonSerializer.SerializeToElement(Described(request)).EnumerateObject().Select(member => (member.Name, member.Value.ToString()));
+    /// <summary>Each member of an added file's form but its bytes, which are those of <paramref name="described"/>, what
+    /// the upload states of the file: every one a text, in the order its schema states them.</summary>
+    private static IEnumerable<(string Field, string Value)> Members<T>(T described) =>
+        JsonSerializer.SerializeToElement(described).EnumerateObject().Select(member => (member.Name, member.Value.ToString()));
 
     /// <summary>Each member of a message but its bytes, under its own name, in the order the form states them: text as it
     /// is, its instrument as JSON. A member the request has no value for is not sent.</summary>
@@ -281,6 +297,17 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
             Format = request.Format,
             Rel = request.Rel,
             StorageUri = request.StorageUri,
+            Language = request.Language is "" ? null : request.Language,
+            Instrument = Json(request.Instrument),
+        };
+
+    /// <summary>What an upload states of an anchored text. An empty language is none.</summary>
+    private static AnchoredTextFields Described(PutAnchoredTextRequest request) =>
+        new()
+        {
+            ContentChecksum = request.ContentChecksum,
+            Replaces = request.Replaces,
+            JobId = request.JobId,
             Language = request.Language is "" ? null : request.Language,
             Instrument = Json(request.Instrument),
         };
@@ -339,15 +366,6 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetAnnotations, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
         BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "annotations", null), Activity.Current?.Context ?? default);
         return await transport.AnswerAsync<GetAnnotationsResponse>(GatewayRoute.GetResourceAnnotations.Method, PathOf(GatewayRoute.GetResourceAnnotations, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
-    }
-    /// <summary>Reads a resource's text with the page locations of its items.</summary>
-    public async Task<AnchoredTextAnswer> GetAnchoredTextAsync(ResourceId resource, CancellationToken cancellation = default)
-    {
-        using var linked = Link(cancellation);
-        cancellation = linked.Token;
-        using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetAnchoredText, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
-        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "anchoredText", null), Activity.Current?.Context ?? default);
-        return await transport.AnswerAsync<AnchoredTextAnswer>(GatewayRoute.GetResourceAnchoredText.Method, PathOf(GatewayRoute.GetResourceAnchoredText, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
     /// <summary>Reads a conversation: its turns, and the runs of models over it.</summary>
     public async Task<Conversation> GetConversationAsync(ConversationId conversation, CancellationToken cancellation = default)

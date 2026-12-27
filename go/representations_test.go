@@ -429,6 +429,51 @@ func TestAnAddedFileIsSentToItsResourcesRepresentations(t *testing.T) {
 	}
 }
 
+// An anchored text goes where any file added to a resource does, as the form an
+// AnchoredTextUpload is. Its caller names no place and no type for it: its file
+// is named by what it is of its resource.
+func TestAnAnchoredTextIsSentToItsResourcesRepresentations(t *testing.T) {
+	const packed = `{"declined":"encrypted"}`
+	job, err := api.ParseJobId("job-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name    string
+		putting api.PutAnchoredTextRequest
+		stated  []formPart
+	}{
+		{"with all it can say", api.PutAnchoredTextRequest{Replaces: new("aaaa"), JobId: &job, Language: new("es"), Instrument: &[]api.Instrument{{Name: "gemma3:27b"}}}, []formPart{
+			{name: "replaces", content: "aaaa"}, {name: "jobId", content: "job-1"}, {name: "language", content: "es"}, {name: "instrument", content: `[{"name":"gemma3:27b"}]`},
+		}},
+		{"with what it must", api.PutAnchoredTextRequest{}, nil},
+		{"with a language that is empty", api.PutAnchoredTextRequest{Language: new("")}, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			c.putting.File, c.putting.ContentChecksum = api.ByteSourceOf([]byte(packed)), "cccc"
+			gateway := newUploadGateway(t, create)
+			added, err := waitFor(t, uploader(t, gateway).PutAnchoredText(context.Background(), resourceOf(t, "res-1"), c.putting))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if written, err := xynolog.WireJSON(added); err != nil || !sameJSON(t, written, []byte(`{"representation":`+anAddedRepresentation+`}`)) {
+				t.Errorf("the upload resolved with %s (%v), want the gateway's answer", written, err)
+			}
+			if !slices.Equal(gateway.asked, []string{addsARepresentation}) {
+				t.Errorf("the text was sent as %q", gateway.asked)
+			}
+			want := slices.Concat([]formPart{
+				{name: "format", content: "application/vnd.xynolog.anchored-text+json"},
+				{name: "rel", content: "anchored-text"},
+				{name: "contentChecksum", content: "cccc"},
+			}, c.stated, []formPart{{"file", "anchored-text", "application/vnd.xynolog.anchored-text+json", packed}})
+			if got := gateway.parts(t, 0); !reflect.DeepEqual(got, want) {
+				t.Errorf("the upload's parts are\n%+v, want\n%+v", got, want)
+			}
+		})
+	}
+}
+
 // An added file's source that fails ends its upload as a resource's does, and
 // the failure names where it was going.
 func TestAnAddedFileWhoseSourceFailsEndsItsUpload(t *testing.T) {

@@ -36,6 +36,7 @@ from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
 from xynolog.transport import byte_source_of
 from xynolog.types import (
     ProducedBytes,
+    PutAnchoredTextRequest,
     PutBinaryRequest,
     PutGivenTextRequest,
     PutMessageRequest,
@@ -186,7 +187,14 @@ def test_the_variable_is_read_once_when_the_first_line_would_be_written(
 
 @pytest.mark.usefixtures("logging_the_bus")
 def test_the_lines_the_readme_shows_are_lines_the_log_writes(capsys: pytest.CaptureFixture[str]) -> None:
-    bus_log("EMIT", "job:claim", {"accepts": [{"jobType": "yield"}]}, correlation_id=CORRELATION, scope=None, trace=None)
+    bus_log(
+        "EMIT",
+        "job:claim",
+        {"accepts": [{"jobType": "yield", "params": {"yields": "resource"}}]},
+        correlation_id=CORRELATION,
+        scope=None,
+        trace=None,
+    )
     bus_log(
         "RECV",
         "job:claim-failed",
@@ -443,7 +451,6 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
     async def scenario() -> None:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
             gateway.stored["res-1"] = ("text/plain", b"what the resource says")
-            gateway.anchored_texts["res-1"] = {"kind": "not-yet"}
             gateway.stored["res-1?checksum=9f86"] = ("text/plain", b"what its source says")
             notes = PutRepresentationRequest(
                 file=byte_source_of(b"what is added"), format="text/plain", rel="source", storage_uri="file://uploads/notes.txt"
@@ -460,6 +467,8 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
             )
             assert created.resource_id == "res-uploaded-1"
             assert (await transport.content.put_representation(RESOURCE, notes)).representation.byte_size == 13
+            text = PutAnchoredTextRequest(file=byte_source_of(b"the text"), content_checksum="9f86", replaces="ef0e")
+            assert (await transport.content.put_anchored_text(RESOURCE, text)).representation.byte_size == 8
             asked = PutMessageRequest(name="Asked", file=byte_source_of(b"what is asked"), format="text/plain", prior_turn_id=TurnId("t-1"))
             await transport.content.put_message(ConversationId("c-1"), TurnId("t-2"), asked)
             await transport.content.put_given_text(PutGivenTextRequest(made_as="tool-definitions", file=byte_source_of(b"[]")))
@@ -471,7 +480,6 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
             streamed = await transport.content.get_binary_stream(RESOURCE, "9f86")
             async with aclosing(streamed.stream) as pieces:
                 assert b"".join([piece async for piece in pieces]) == b"what its source says"
-            assert (await transport.content.get_anchored_text(RESOURCE)).kind == "not-yet"
             # A read that is refused was asked for all the same.
             with pytest.raises(XynologError):
                 await transport.content.get_resource_graph(ResourceId("res-absent"))
@@ -485,13 +493,14 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
     assert captured.splitlines() == [
         '[bus PUT] content {"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":29}',
         '[bus PUT] content {"resourceId":"res-1","format":"text/plain","rel":"source","storageUri":"file://uploads/notes.txt","sizeBytes":13}',
+        '[bus PUT] content {"resourceId":"res-1","format":"application/vnd.xynolog.anchored-text+json","rel":"anchored-text",'
+        '"contentChecksum":"9f86","sizeBytes":8}',
         '[bus PUT] content {"conversationId":"c-1","turnId":"t-2","name":"Asked","format":"text/plain","sizeBytes":13}',
         '[bus PUT] content {"madeAs":"tool-definitions","format":"application/json","sizeBytes":2}',
         '[bus GET] content {"resourceId":"res-1"}',
         '[bus GET] content {"resourceId":"res-1","stream":true}',
         '[bus GET] content {"resourceId":"res-1","checksum":"9f86"}',
         '[bus GET] content {"resourceId":"res-1","checksum":"9f86","stream":true}',
-        '[bus GET] content {"resourceId":"res-1","anchoredText":true}',
         '[bus GET] content {"resourceId":"res-absent","graph":true}',
         '[bus GET] content {"conversationId":"c-1"}',
         '[bus GET] content {"conversationId":"c-1","runId":"run-1"}',

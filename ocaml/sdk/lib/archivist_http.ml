@@ -12,8 +12,6 @@ let get_resource_content = ("GET", "/resources/{id}/content")
 let store_representation = ("POST", "/resources/{id}/representations")
 let get_resource_json_ld = ("GET", "/resources/{id}/jsonld")
 let get_resource_annotations = ("GET", "/resources/{id}/annotations")
-let get_resource_anchored_text = ("GET", "/resources/{id}/anchored-text")
-let put_resource_anchored_text = ("PUT", "/resources/{id}/anchored-text")
 let get_conversation = ("GET", "/conversations/{conversationId}")
 let store_message = ("PUT", "/conversations/{conversationId}/turns/{turnId}")
 
@@ -21,12 +19,6 @@ let get_conversation_run =
   ("GET", "/conversations/{conversationId}/runs/{runId}")
 
 let store_given_text = ("POST", "/given-texts")
-let list_anchored_text_entries = ("GET", "/anchored-text/entries")
-
-let get_stored_resource_anchored_text =
-  ("GET", "/resources/{id}/anchored-text/stored")
-
-let put_anchored_text_stamp = ("PUT", "/anchored-text/stamp")
 
 let connect_seconds = 5
 [@@ocaml.doc

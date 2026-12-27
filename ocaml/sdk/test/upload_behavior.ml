@@ -845,6 +845,78 @@ let representation_every_member () =
     ]
     sent
 
+(* An anchored text's form states its type and its role, which no caller says,
+   and what it was read from. Its file is named by that role. An empty language
+   is none, and what is not given is not sent. *)
+let anchored_text () =
+  let packed = {|{"declined":"no-text-layer"}|} in
+  let format = "application/vnd.xynolog.anchored-text+json" in
+  let sent request =
+    let send file http =
+      Http_wire.put_anchored_text http
+        (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+        (request file)
+    in
+    let ended, sendings, _, _ =
+      uploading ~send
+        ~answer:(fun _ -> added ())
+        (Byte_source.byte_source_of packed)
+    in
+    resolved ~answer:added_answer ended;
+    let sending = sent_once ~bytes:packed sendings in
+    Alcotest.(check (pair string string))
+      "it is sent to its resource's representations"
+      ("POST", "/resources/res-1/representations")
+      sending.route;
+    Alcotest.(check bool)
+      "its file states the role it is named by, and its type" true
+      (contains sending.body
+         ("name=\"file\"; filename=\"anchored-text\"\r\nContent-Type: " ^ format
+        ^ "\r\n\r\n"));
+    sent_parts sending
+  in
+  let least file : Records.Put_anchored_text_request.t =
+    {
+      file;
+      content_checksum = "9f86d081";
+      replaces = None;
+      job_id = None;
+      language = Some "";
+      instrument = None;
+    }
+  in
+  let stated =
+    [
+      ("format", format);
+      ("rel", "anchored-text");
+      ("contentChecksum", "9f86d081");
+    ]
+  in
+  check_parts "what is not given is not sent"
+    (stated @ [ ("file", packed) ])
+    (sent least);
+  let whole =
+    sent (fun file ->
+        {
+          (least file) with
+          replaces = Some "60303ae2";
+          job_id = Some (Result.get_ok (Identifiers.Job_id.of_string "job-1"));
+          language = Some "es";
+          instrument = Some [ reader ];
+        })
+  in
+  check_every_member "AnchoredTextUpload" whole;
+  check_parts "each member as it is stated"
+    (stated
+    @ [
+        ("replaces", "60303ae2");
+        ("jobId", "job-1");
+        ("language", "es");
+        ("instrument", {|[{"name":"tesseract","version":"5.5"}]|});
+        ("file", packed);
+      ])
+    whole
+
 (* The gateway turns the first sending away as [turned_away] does, and takes
    the second, sent with [token]. *)
 let representation_sent_again ~turned_away ~token () =
@@ -1554,6 +1626,7 @@ let () =
             representation;
           Alcotest.test_case "every member, as text" `Quick
             representation_every_member;
+          Alcotest.test_case "an anchored text" `Quick anchored_text;
           Alcotest.test_case "unanswered, sent again" `Quick
             (representation_sent_again ~token:"token" ~turned_away:(fun () ->
                  raise End_of_file));

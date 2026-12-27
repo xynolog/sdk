@@ -91,13 +91,13 @@ use crate::trace::{active_in, begun, continuing};
 use crate::transport::{Events, Transport};
 use crate::types::{
     Annotation, AnnotationId, ClaimOptions, ClaimRefusal, Engine, FailureClass,
-    GatheredContextFocus, GenerationJobParams, HeldJobRecord, HeldJobStall, Instrument,
-    JobCancelCommand, JobCancelRequest, JobCheckpointCommand, JobClaimCommand, JobCompleteCommand,
-    JobFailCommand, JobFailure, JobFilter, JobId, JobMetadata, JobParams, JobProgress, JobReached,
-    JobReportProgressCommand, JobRunning, JobStartCommand, JobType, MarkCommitCommand,
+    GatheredContextFocus, HeldJobRecord, HeldJobStall, Instrument, JobCancelCommand,
+    JobCancelRequest, JobCheckpointCommand, JobClaimCommand, JobCompleteCommand, JobFailCommand,
+    JobFailure, JobFilter, JobId, JobMetadata, JobParams, JobProgress, JobReached,
+    JobReportProgressCommand, JobRunning, JobStartCommand, JobType, JobYield, MarkCommitCommand,
     MarkJobCompleteCommand, MarkJobParams, MarkJobResult, ResourceId, Schema, TraceCarrier,
     UnitCursor, WorkerActiveJob, WorkerEngineHealth, WorkerVitals, YieldJobCompleteCommand,
-    YieldJobResult,
+    YieldJobParams, YieldJobResult,
 };
 use crate::types::{ConnectionState, Envelope};
 use serde::{Deserialize, Serialize};
@@ -192,6 +192,8 @@ struct Holding {
     /// Which attempt this is, 1-based.
     attempt: u64,
     annotation_id: Option<AnnotationId>,
+    /// What the job yields: a `yield` job's, which its `job:start` states.
+    yields: Option<JobYield>,
     budget: JobMetadata,
     /// The trace the reply that handed the job over arrived in, or the one
     /// begun for it when that reply arrived in none.
@@ -503,7 +505,8 @@ impl Drop for Core {
 
 /// A job this worker holds, from its claim until it settles it, typed by
 /// its verb's description `V`: `MarkJobParams` for a `mark` job,
-/// `GenerationJobParams` for a `yield` job. `complete`, `fail` and `cancel`
+/// `YieldJobParams` for a `yield` job, which say what it yields. `complete`,
+/// `fail` and `cancel`
 /// take it by value: each says the outcome and releases the job together,
 /// and there is no settling it twice. A settle the gateway did not take
 /// still releases the job, and is the error returned.
@@ -517,7 +520,7 @@ pub struct Held<V> {
 /// A `mark` job this worker holds.
 pub type HeldMarkJob = Held<MarkJobParams>;
 /// A `yield` job this worker holds.
-pub type HeldYieldJob = Held<GenerationJobParams>;
+pub type HeldYieldJob = Held<YieldJobParams>;
 
 /// A job as a filter is compared with it: its type and its parameters
 /// (jobs/filter-cases.json's `job`).
@@ -592,6 +595,7 @@ impl<V> Held<V> {
         let holding = &self.core.holding;
         let started = JobStartCommand {
             instrument,
+            yields: holding.yields,
             annotation_id: holding.annotation_id.clone(),
             attempt: Some(holding.attempt),
             ..JobStartCommand::new(
@@ -784,8 +788,9 @@ impl Held<MarkJobParams> {
     }
 }
 
-impl Held<GenerationJobParams> {
-    /// Settle: `job:complete`, with what a `yield` job reports.
+impl Held<YieldJobParams> {
+    /// Settle: `job:complete`, with what a `yield` job reports: the resource
+    /// it made, what became of the anchored text it was to add, or a decline.
     pub async fn complete(
         self,
         result: YieldJobResult,
@@ -901,21 +906,36 @@ impl HeldJob {
 /// the dispatcher adds left out.
 enum Description {
     Mark(Box<MarkJobParams>),
-    Yield(Box<GenerationJobParams>),
+    Yield(Box<YieldJobParams>),
 }
 
 impl Description {
     /// The annotation the job is anchored to: the one a `yield` job's
     /// context is focused on. A `yield` job focused on a resource is
-    /// anchored to none, and so is a `mark` job.
+    /// anchored to none, and so is one that yields an anchored text, which
+    /// has no context, and a `mark` job.
     fn anchor(&self) -> Option<AnnotationId> {
-        match self {
-            Description::Mark(_) => None,
-            Description::Yield(generation) => match &generation.context.focus {
+        let Description::Yield(params) = self else {
+            return None;
+        };
+        match params.as_ref() {
+            YieldJobParams::GenerationJobParams(generation) => match &generation.context.focus {
                 GatheredContextFocus::Annotation(focus) => Some(focus.annotation.id.clone()),
                 GatheredContextFocus::Resource(_) => None,
             },
+            YieldJobParams::AnchoredTextJobParams(_) => None,
         }
+    }
+
+    /// What the job yields: a `yield` job's to say, and no other's.
+    fn yields(&self) -> Option<JobYield> {
+        let Description::Yield(params) = self else {
+            return None;
+        };
+        Some(match params.as_ref() {
+            YieldJobParams::GenerationJobParams(_) => JobYield::Resource,
+            YieldJobParams::AnchoredTextJobParams(_) => JobYield::AnchoredText,
+        })
     }
 }
 
@@ -933,9 +953,9 @@ fn description_of(job_type: JobType, params: &JobParams) -> Result<Description, 
         JobType::Mark => read_as::<MarkJobParams>(sent)
             .map(|description| Description::Mark(Box::new(description)))
             .map_err(|fault| not_its(MarkJobParams::NAME, fault)),
-        JobType::Yield => read_as::<GenerationJobParams>(sent)
+        JobType::Yield => read_as::<YieldJobParams>(sent)
             .map(|description| Description::Yield(Box::new(description)))
-            .map_err(|fault| not_its(GenerationJobParams::NAME, fault)),
+            .map_err(|fault| not_its(YieldJobParams::NAME, fault)),
     }
 }
 
@@ -956,6 +976,7 @@ fn held(
     let holding = Arc::new(Holding {
         attempt: attempt_of(&metadata),
         annotation_id: description.anchor(),
+        yields: description.yields(),
         trace,
         settled: watch::channel(false).0,
         cancelled: watch::channel(false).0,
@@ -1279,10 +1300,11 @@ impl Claims {
     }
 
     /// What a host's health answer says of the engine that claims through
-    /// this: which engine it is, the jobs it claims, and its vitals.
+    /// this: which engine it is, the jobs it claims, and its vitals. One that
+    /// reads files for their text has no model, and is given as `None`.
     /// `WorkerVitals` is `WorkerEngineHealth` but for those two, so a member
     /// either gains or loses fails to compile here.
-    pub fn health(&self, engine: Engine) -> WorkerEngineHealth {
+    pub fn health(&self, engine: Option<Engine>) -> WorkerEngineHealth {
         let WorkerVitals {
             last_queued_event_at,
             last_claim_at,

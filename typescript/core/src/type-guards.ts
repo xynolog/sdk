@@ -47,7 +47,7 @@ export function isReportedJobResult(
  * counts, or a decline.
  *
  * A stored result is any verb's (`JobResult`), and its members share no
- * member of their own (the spec's job gate holds that). So the one result a
+ * member of their own (the spec's job gate holds that). So each result a
  * `mark` job never reports is told by a member only it has, and what is left
  * is held to `MarkJobResult` by the compiler: a result added to `JobResult`
  * does not pass here unseen.
@@ -55,14 +55,15 @@ export function isReportedJobResult(
 export function isMarkJobResult(
   result: import('./types').JobResult,
 ): result is import('./types').MarkJobResult {
-  if ('resourceId' in result) return false;
+  if ('resourceId' in result || 'anchoredText' in result) return false;
   result satisfies import('./types').MarkJobResult;
   return true;
 }
 
 /**
  * Whether a job's result is one a `yield` job reports (`YieldJobResult`): the
- * resource it made, or a decline. Told as `isMarkJobResult` tells its own.
+ * resource it made, what became of the anchored text it was to add, or a
+ * decline. Told as `isMarkJobResult` tells its own.
  */
 export function isYieldJobResult(
   result: import('./types').JobResult,

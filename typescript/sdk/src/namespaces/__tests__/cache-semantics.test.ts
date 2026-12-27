@@ -175,7 +175,7 @@ const MOCK_ENGINES = [
     engine: { provider: 'anthropic', model: 'claude-haiku-4-5' },
     jobs: [
       { jobType: 'mark', params: { motivation: 'linking' } },
-      { jobType: 'yield' },
+      { jobType: 'yield', params: { yields: 'resource' } },
     ],
   },
   {
@@ -352,13 +352,13 @@ function createWire(opts: HarnessOptions) {
   const content: IContentTransport = {
     putBinary: vi.fn(),
     putRepresentation: vi.fn(),
+    putAnchoredText: vi.fn(),
     putMessage: vi.fn(),
     putGivenText: vi.fn(),
     getBinary: vi.fn(),
     getBinaryStream: vi.fn(),
     getResourceGraph: vi.fn(),
     getAnnotations,
-    getAnchoredText: vi.fn(),
     getConversation: vi.fn(),
     getConversationRun: vi.fn(),
     dispose: vi.fn(),
@@ -1543,7 +1543,7 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against Browse', (
       // The entry is otherwise the Archivist's, unreshaped.
       expect(entries[0]!.jobs).toEqual([
         { jobType: 'mark', params: { motivation: 'linking' } },
-        { jobType: 'yield' },
+        { jobType: 'yield', params: { yields: 'resource' } },
       ]);
     });
 

@@ -27,7 +27,7 @@ use super::{Channel, Recorded};
 use crate::protocol_data::{self, Case};
 use crate::required::read_as;
 use crate::types::{
-    AnchoredTextAnswer, ConformanceCase, ConformanceStep, ConformanceStepBackendBackend,
+    ConformanceCase, ConformanceStep, ConformanceStepBackendBackend,
     ConformanceStepBackendTurnedAway, JobParams, MarkJobParams,
 };
 use serde::Serialize;
@@ -438,20 +438,4 @@ fn a_claimed_jobs_params_are_written_back_as_the_record_states_them() {
         "the record states a highlighting job"
     );
     assert_eq!(written_back(&read), sent);
-}
-
-#[test]
-fn anchored_text_is_written_back_as_the_gateway_answers_it() {
-    let sdk = protocol_data::sdk_suite(&crate::protocol::root());
-    let anchored = let_bound(
-        sdk.expect("the sdk suite reads"),
-        "content-read",
-        "anchored",
-    );
-    let read: AnchoredTextAnswer = read_as(anchored.clone()).expect("anchored text");
-    assert!(
-        matches!(read, AnchoredTextAnswer::ExtractedText(_)),
-        "the case states extracted text"
-    );
-    assert_eq!(written_back(&read), anchored);
 }

@@ -7,7 +7,6 @@ import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
 import xynolog.identifiers.TurnId
 import xynolog.types.AddRepresentationResponse
-import xynolog.types.AnchoredTextAnswer
 import xynolog.types.Conversation
 import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
@@ -16,6 +15,7 @@ import xynolog.types.GetResourceResponse
 import xynolog.types.HealthResponse
 import xynolog.types.MediaUrl
 import xynolog.types.ProtectedResourceMetadata
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -53,13 +53,16 @@ public class Upload<T : Any> internal constructor(
     override fun close(): Unit = sending.cancel()
 }
 
-/** Content over whatever carries it: bytes, which never ride the bus, a resource's description, annotations and anchored text, and a conversation and its runs. */
+/** Content over whatever carries it: bytes, which never ride the bus, a resource's description and annotations, and a conversation and its runs. */
 public interface ContentTransport : AutoCloseable {
     /** Upload a resource, and its further files with it. */
     public fun putBinary(request: PutBinaryRequest): Upload<CreateResourceResponse>
 
     /** Upload one more file of a resource, beside its display. */
     public fun putRepresentation(resourceId: ResourceId, request: PutRepresentationRequest): Upload<AddRepresentationResponse>
+
+    /** Upload the anchored text of what a resource shows, or showed: one more file of it, whose place no upload names. */
+    public fun putAnchoredText(resourceId: ResourceId, request: PutAnchoredTextRequest): Upload<AddRepresentationResponse>
 
     /** Upload a message as a turn of a conversation. The two ids name the upload, so one sent again is the same turn. */
     public fun putMessage(conversationId: ConversationId, turnId: TurnId, request: PutMessageRequest): Upload<CreateResourceResponse>
@@ -90,12 +93,6 @@ public interface ContentTransport : AutoCloseable {
 
     /** `getAnnotations`, for Java. */
     public fun getAnnotationsFuture(resourceId: ResourceId): CompletableFuture<GetAnnotationsResponse>
-
-    /** A resource's anchored text, or why there is none: an answer, never a failure. */
-    public suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer
-
-    /** `getAnchoredText`, for Java. */
-    public fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer>
 
     /** A conversation: its turns, and the runs of models over it. */
     public suspend fun getConversation(conversationId: ConversationId): Conversation

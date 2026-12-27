@@ -82,4 +82,10 @@ const (
 	// ServiceEnvironmentVariableSuperviseName: The name the supervisor records
 	// each life under, in SUPERVISE_EVENTS.
 	ServiceEnvironmentVariableSuperviseName ServiceEnvironmentVariable = "SUPERVISE_NAME"
+
+	// ServiceEnvironmentVariablePath: Where a worker whose document has an entry
+	// that reads files finds `tesseract`, the first of that name
+	// (contract/WORKER-SERVICE.md W5). Without one there it refuses to start. It
+	// finds no other program by it, and hands it to none.
+	ServiceEnvironmentVariablePath ServiceEnvironmentVariable = "PATH"
 )

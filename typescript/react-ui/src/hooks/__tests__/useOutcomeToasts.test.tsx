@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { EventBus } from '@xynolog/core';
+import type { AttributedEvent, EventBus, JobYield } from '@xynolog/core';
 import { useOutcomeToasts } from '../useOutcomeToasts';
 import { createTestXynologWrapper } from '../../test-utils';
 import { testTiming } from '../../__tests__/test-timing';
@@ -33,12 +33,13 @@ vi.mock('../../components/Toast', () => ({
 
 const RID = 'res-1';
 
-function setup(): { eventBus: EventBus } {
+/** `events` is what the record says of the resource. */
+function setup(events: AttributedEvent[] = []): { eventBus: EventBus } {
   const { XynologWrapper, eventBus } = createTestXynologWrapper(testTiming);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <XynologWrapper>{children}</XynologWrapper>
   );
-  renderHook(() => useOutcomeToasts(RID), { wrapper });
+  renderHook(() => useOutcomeToasts(RID, events), { wrapper });
   return { eventBus };
 }
 
@@ -49,6 +50,33 @@ const jobComplete = (
   jobId: 'job-1',
   jobType: (over.jobType ?? 'mark') as never,
   result: over.result as never,
+});
+
+/** What the record says of a `yield` job, as it is assigned or starts. */
+const yielding = (
+  type: 'job:assigned' | 'job:started',
+  job: string,
+  yields: JobYield,
+): AttributedEvent => ({
+  id: `${job}-${type}`,
+  type,
+  timestamp: '2026-12-27T10:00:00.000Z',
+  userId: userId('did:web:kb.example:agents:dispatcher'),
+  resourceId: resourceId(RID),
+  version: 1,
+  payload: { jobId: jobId(job), jobType: 'yield', yields },
+  metadata: { sequenceNumber: 1 },
+  agent: {
+    '@type': 'Software',
+    '@id': 'did:web:kb.example:agents:dispatcher',
+  },
+});
+
+const yieldFailed = (job: string) => ({
+  resourceId: resourceId(RID),
+  jobId: jobId(job),
+  jobType: 'yield' as const,
+  error: 'boom',
 });
 
 describe('useOutcomeToasts', () => {
@@ -104,6 +132,41 @@ describe('useOutcomeToasts', () => {
     expect(showSuccess).toHaveBeenCalledWith(
       'resourceCreatedNamed(name=Cell Biology Notes)',
     );
+  });
+
+  it.each(['job:assigned', 'job:started'] as const)(
+    'a job for the anchored text, as `%s` says it is, toasts nothing, done or failed',
+    (type) => {
+      const { eventBus } = setup([yielding(type, 'job-1', 'anchored-text')]);
+      act(() => {
+        eventBus.emit(
+          'job:complete',
+          jobComplete({
+            jobType: 'yield',
+            result: { anchoredText: 'added' },
+          }) as never,
+        );
+        eventBus.emit('job:fail', yieldFailed('job-1'));
+        eventBus.emit('job:conclude', {
+          ...yieldFailed('job-1'),
+          outcome: 'failed',
+        } as never);
+      });
+      expect(showSuccess).not.toHaveBeenCalled();
+      expect(showInfo).not.toHaveBeenCalled();
+      expect(showError).not.toHaveBeenCalled();
+    },
+  );
+
+  it('a generation that failed surfaces as an error, whatever other jobs the resource has', () => {
+    const { eventBus } = setup([
+      yielding('job:started', 'job-1', 'anchored-text'),
+      yielding('job:started', 'job-2', 'resource'),
+    ]);
+    act(() => {
+      eventBus.emit('job:fail', yieldFailed('job-2'));
+    });
+    expect(showError).toHaveBeenCalledWith('generationFailed(detail=boom)');
   });
 
   it('completions for a different resource are ignored (resourceId filter)', () => {

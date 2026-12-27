@@ -10,4 +10,4 @@ import Xynolog.Types (JobType (..))
 -- | The schema a job's params are, by its job type (WORKER-CONTRACT R3).
 jobTypeParamsSchema :: JobType -> Text
 jobTypeParamsSchema JobTypeMark = "MarkJobParams"
-jobTypeParamsSchema JobTypeYield = "GenerationJobParams"
+jobTypeParamsSchema JobTypeYield = "YieldJobParams"

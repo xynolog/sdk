@@ -9,22 +9,22 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
-data ExtractionMethod = ExtractionMethodTextPassthrough | ExtractionMethodPdfTextLayer | ExtractionMethodTable | ExtractionMethodForm | ExtractionMethodOcr deriving (Eq, Show)
+data ExtractionMethod = ExtractionMethodPdfTextLayer | ExtractionMethodTable | ExtractionMethodForm | ExtractionMethodOcr | ExtractionMethodTranscribed deriving (Eq, Show)
 
-instance FromJSON ExtractionMethod where parseJSON = checked "ExtractionMethod" $ \value -> if value == String "text-passthrough" then pure ExtractionMethodTextPassthrough else if value == String "pdf-text-layer" then pure ExtractionMethodPdfTextLayer else if value == String "table" then pure ExtractionMethodTable else if value == String "form" then pure ExtractionMethodForm else if value == String "ocr" then pure ExtractionMethodOcr else fail "unknown enumeration member"
+instance FromJSON ExtractionMethod where parseJSON = checked "ExtractionMethod" $ \value -> if value == String "pdf-text-layer" then pure ExtractionMethodPdfTextLayer else if value == String "table" then pure ExtractionMethodTable else if value == String "form" then pure ExtractionMethodForm else if value == String "ocr" then pure ExtractionMethodOcr else if value == String "transcribed" then pure ExtractionMethodTranscribed else fail "unknown enumeration member"
 
 instance ToJSON ExtractionMethod where
-  toJSON ExtractionMethodTextPassthrough = String "text-passthrough"
   toJSON ExtractionMethodPdfTextLayer = String "pdf-text-layer"
   toJSON ExtractionMethodTable = String "table"
   toJSON ExtractionMethodForm = String "form"
   toJSON ExtractionMethodOcr = String "ocr"
+  toJSON ExtractionMethodTranscribed = String "transcribed"
 
 extractionMethodText :: ExtractionMethod -> Text
-extractionMethodText ExtractionMethodTextPassthrough = "text-passthrough"
 extractionMethodText ExtractionMethodPdfTextLayer = "pdf-text-layer"
 extractionMethodText ExtractionMethodTable = "table"
 extractionMethodText ExtractionMethodForm = "form"
 extractionMethodText ExtractionMethodOcr = "ocr"
+extractionMethodText ExtractionMethodTranscribed = "transcribed"
 
 instance Held ExtractionMethod where heldAs _ = Component "ExtractionMethod"

@@ -96,8 +96,8 @@ func TestEveryRequiredListLeftNilIsWrittenAsTheEmptyList(t *testing.T) {
 		listCaseOf[api.MarkCommitOk]("a list within an object a member holds", `{}`),
 		listCaseOf[api.GatheredContext]("a list within an object an optional member holds",
 			`{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"res-1","name":"A resource","representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{},"semanticContext":{}}`),
-		listCaseOf[api.AnchoredTextExtractedEntry]("a list within each object a list holds",
-			`{"v":3,"stamp":"a stamp","text":"","method":"pdf-text-layer","lines":[{"p":1,"y":0,"h":0},{"p":2,"y":0,"h":0}]}`),
+		listCaseOf[api.PageAnchoredTextExtracted]("a list within each object a list holds",
+			`{"text":"","method":"pdf-text-layer","lines":[{"p":1,"y":0,"h":0},{"p":2,"y":0,"h":0}]}`),
 	}
 	for _, c := range cases {
 		value, err := c.made()

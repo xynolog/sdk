@@ -78,7 +78,7 @@ import XynologTesting
   #expect(completed.jobId == job)
 
   let probe = ProbeTransport(channels: bridgedChannels)
-  surfaceReplies(probe, cloneAnswer: nil)
+  surfaceReplies(probe, answers: nil)
   let conversing = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { conversing.dispose() }
   try await converse(

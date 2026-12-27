@@ -66,9 +66,9 @@ extension HeldMarkJob {
 }
 
 public protocol HeldYieldJob: HeldJob {
-  /// Its params as the worker read them, `GenerationJobParams`, without what the dispatcher adds
-  /// (WORKER-CONTRACT R3): read them here, not from `record.params`.
-  var description: GenerationJobParams { get }
+  /// Its params as the worker read them, `YieldJobParams`, which say what it yields, without what the
+  /// dispatcher adds (WORKER-CONTRACT R3): read them here, not from `record.params`.
+  var description: YieldJobParams { get }
   func complete(_ result: YieldJobResult, instrument: [Instrument]?) async throws
 }
 
@@ -96,6 +96,8 @@ protocol WorkerLease: HeldJob, AnyObject {
 actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
   nonisolated let record: HeldJobRecord
   nonisolated let description: Description
+  /// What a `yield` job yields, which its `job:start` says and no message after it does.
+  nonisolated let yields: JobYield?
   nonisolated var attempt: Int { attemptAfter(retryCount: record.retryCount) }
   nonisolated let annotationId: AnnotationId?
   nonisolated let trace: TraceCarrier
@@ -113,9 +115,9 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
   private var committing: [UUID: Task<Void, any Error>] = [:]
 
   init(
-    record: JobRunning, description: Description, annotationId: AnnotationId?,
-    trace: TraceCarrier, transport: any Transport, owner: Claims, options: ClaimOptions,
-    clock: any Clock<Duration>
+    record: JobRunning, description: Description, yields: JobYield?,
+    annotationId: AnnotationId?, trace: TraceCarrier, transport: any Transport, owner: Claims,
+    options: ClaimOptions, clock: any Clock<Duration>
   ) {
     let metadata = record.metadata
     self.record = HeldJobRecord(
@@ -124,6 +126,7 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
       unitCursors: metadata.unitCursors ?? [:], retryCount: metadata.retryCount,
       maxRetries: metadata.maxRetries)
     self.description = description
+    self.yields = yields
     self.annotationId = annotationId
     self.transport = transport
     self.owner = owner
@@ -173,7 +176,7 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
       Channels.jobStart,
       JobStartCommand(
         instrument: instrument, resourceId: record.resourceId, jobId: record.jobId,
-        jobType: record.jobType, annotationId: annotationId,
+        jobType: record.jobType, yields: yields, annotationId: annotationId,
         attempt: attempt), over: transport, in: trace)
   }
 
@@ -346,7 +349,7 @@ extension HeldWork: HeldMarkJob where Result == MarkJobResult, Description == Ma
 }
 
 extension HeldWork: HeldYieldJob
-where Result == YieldJobResult, Description == GenerationJobParams {
+where Result == YieldJobResult, Description == YieldJobParams {
   func complete(_ result: YieldJobResult, instrument: [Instrument]?) async throws {
     await enter()
     defer { leave() }

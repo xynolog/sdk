@@ -118,15 +118,11 @@ public sealed class Claims
         }
     }
 
-    /// <summary>The worker's health as its engine reports it: its vitals now, the engine it runs, and the jobs it
-    /// takes.</summary>
-    public WorkerEngineHealth Health(Engine engine)
-    {
-        ArgumentNullException.ThrowIfNull(engine);
-        return Health(Vitals(), engine, accepts);
-    }
+    /// <summary>The worker's health as its engine reports it: its vitals now, the engine it runs, and the jobs it takes.
+    /// An engine that reads files for their text has no model, and is null.</summary>
+    public WorkerEngineHealth Health(Engine? engine) => Health(Vitals(), engine, accepts);
 
-    internal static WorkerEngineHealth Health(WorkerVitals vitals, Engine engine, IReadOnlyList<JobFilter> jobs) =>
+    internal static WorkerEngineHealth Health(WorkerVitals vitals, Engine? engine, IReadOnlyList<JobFilter> jobs) =>
         new()
         {
             Engine = engine,
@@ -311,8 +307,8 @@ public sealed class Claims
             {
                 JobType.Mark => TryReadParams<MarkJobParams>(record, out var marking, out fault)
                     ? new HeldMarkJob(this, wire, record, marking, trace) : null,
-                JobType.Yield => TryReadParams<GenerationJobParams>(record, out var generation, out fault)
-                    ? new HeldYieldJob(this, wire, record, generation, AnchorOf(generation.Context), trace) : null,
+                JobType.Yield => TryReadParams<YieldJobParams>(record, out var yielding, out fault)
+                    ? new HeldYieldJob(this, wire, record, yielding, AnchorOf(yielding), trace) : null,
                 _ => throw new JsonException("Unknown claimed job type."),
             };
             if (fault is not null)
@@ -383,9 +379,10 @@ public sealed class Claims
         return false;
     }
 
-    /// <summary>The annotation a yield job's gathered context is focused on, if it is focused on one.</summary>
-    private static AnnotationId? AnchorOf(GatheredContext context) =>
-        context.Focus is GatheredContextFocus.Annotation(var focus) ? focus.Annotation.Id : null;
+    /// <summary>The annotation a yield job's gathered context is focused on, if it is focused on one. A job that reads a
+    /// file for its text has no context.</summary>
+    private static AnnotationId? AnchorOf(YieldJobParams description) =>
+        description is YieldJobParams.GenerationJobParams({ Context.Focus: GatheredContextFocus.Annotation(var focus) }) ? focus.Annotation.Id : null;
 
     /// <summary>The failure of a job whose params are not its job type's: deterministic, so it is never run, at this
     /// attempt or any other.</summary>

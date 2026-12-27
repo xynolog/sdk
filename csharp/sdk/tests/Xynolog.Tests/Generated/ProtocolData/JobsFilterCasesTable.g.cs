@@ -21,10 +21,19 @@ public enum JobsFilterCasesMotivation
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("tagging")] Tagging,
 }
 
+[global::Xynolog.Serialization.WireEnum]
+public enum JobsFilterCasesJobYield
+{
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("resource")] Resource,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("anchored-text")] AnchoredText,
+}
+
 [global::Xynolog.Serialization.WireObject]
 public sealed record JobsFilterCasesParams
 {
     [global::Xynolog.Serialization.Wire("motivation")] public global::Xynolog.Tests.JobsFilterCasesMotivation? Motivation { get; init; }
+    [global::Xynolog.Serialization.Wire("yields")] public global::Xynolog.Tests.JobsFilterCasesJobYield? Yields { get; init; }
+    [global::Xynolog.Serialization.Wire("mediaType")] public string? MediaType { get; init; }
     [global::Xynolog.Serialization.Wire("schemaId")] public string? SchemaId { get; init; }
     [global::Xynolog.Serialization.Wire("categories")] public global::System.Collections.Generic.IReadOnlyList<string>? Categories { get; init; }
     [global::Xynolog.Serialization.Wire("title")] public string? Title { get; init; }

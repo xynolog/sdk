@@ -27,6 +27,7 @@ var Tables = []Table{
 	{Name: "AnnotationsReconcileCases", Load: untyped(LoadAnnotationsReconcileCases)},
 	{Name: "AnnotationsRegionCases", Load: untyped(LoadAnnotationsRegionCases)},
 	{Name: "AnnotationsSvgSizeCases", Load: untyped(LoadAnnotationsSvgSizeCases)},
+	{Name: "AnnotationsTextUnderCases", Load: untyped(LoadAnnotationsTextUnderCases)},
 	{Name: "ArchivistConversationFileCases", Load: untyped(LoadArchivistConversationFileCases)},
 	{Name: "ArchivistDefaultEntityTypes", Load: untyped(LoadArchivistDefaultEntityTypes)},
 	{Name: "ArchivistLayout", Load: untyped(LoadArchivistLayout)},
@@ -72,6 +73,7 @@ var Tables = []Table{
 	{Name: "JobsFilterCases", Load: untyped(LoadJobsFilterCases)},
 	{Name: "JobsRetryCases", Load: untyped(LoadJobsRetryCases)},
 	{Name: "JobsStorage", Load: untyped(LoadJobsStorage)},
+	{Name: "JobsTurnCases", Load: untyped(LoadJobsTurnCases)},
 	{Name: "JsonBinaryCases", Load: untyped(LoadJsonBinaryCases)},
 	{Name: "JsonNumberCases", Load: untyped(LoadJsonNumberCases)},
 	{Name: "KbIdentityCases", Load: untyped(LoadKbIdentityCases)},
@@ -117,14 +119,22 @@ var Tables = []Table{
 	{Name: "SignInStoreNames", Load: untyped(LoadSignInStoreNames)},
 	{Name: "SignInStoreOwnerOnly", Load: untyped(LoadSignInStoreOwnerOnly)},
 	{Name: "SmelterApplied", Load: untyped(LoadSmelterApplied)},
-	{Name: "SmelterExtractionCases", Load: untyped(LoadSmelterExtractionCases)},
 	{Name: "SmelterMessages", Load: untyped(LoadSmelterMessages)},
 	{Name: "SmelterReconcileCases", Load: untyped(LoadSmelterReconcileCases)},
 	{Name: "StackCases", Load: untyped(LoadStackCases)},
+	{Name: "StewardFollowed", Load: untyped(LoadStewardFollowed)},
+	{Name: "StewardIdCases", Load: untyped(LoadStewardIdCases)},
+	{Name: "StewardLookCases", Load: untyped(LoadStewardLookCases)},
+	{Name: "StewardPauseCases", Load: untyped(LoadStewardPauseCases)},
+	{Name: "StewardRuleCases", Load: untyped(LoadStewardRuleCases)},
+	{Name: "StewardRules", Load: untyped(LoadStewardRules)},
+	{Name: "StewardWords", Load: untyped(LoadStewardWords)},
+	{Name: "TextAnchoredTextCases", Load: untyped(LoadTextAnchoredTextCases)},
 	{Name: "TextChunkCases", Load: untyped(LoadTextChunkCases)},
 	{Name: "TextDecodeCases", Load: untyped(LoadTextDecodeCases)},
 	{Name: "TextEncodingCases", Load: untyped(LoadTextEncodingCases)},
 	{Name: "TextOffsetCases", Load: untyped(LoadTextOffsetCases)},
+	{Name: "TextUnpackCases", Load: untyped(LoadTextUnpackCases)},
 	{Name: "VectorsPayloadCases", Load: untyped(LoadVectorsPayloadCases)},
 	{Name: "VectorsStoreCases", Load: untyped(LoadVectorsStoreCases)},
 	{Name: "VectorsTokenCases", Load: untyped(LoadVectorsTokenCases)},
@@ -134,6 +144,7 @@ var Tables = []Table{
 	{Name: "WorkerAnswerFormats", Load: untyped(LoadWorkerAnswerFormats)},
 	{Name: "WorkerChunkPlanCases", Load: untyped(LoadWorkerChunkPlanCases)},
 	{Name: "WorkerCitationCases", Load: untyped(LoadWorkerCitationCases)},
+	{Name: "WorkerExtractionCases", Load: untyped(LoadWorkerExtractionCases)},
 	{Name: "WorkerFailureClassCases", Load: untyped(LoadWorkerFailureClassCases)},
 	{Name: "WorkerGenerationChoices", Load: untyped(LoadWorkerGenerationChoices)},
 	{Name: "WorkerMessages", Load: untyped(LoadWorkerMessages)},
@@ -187,6 +198,12 @@ func LoadAnnotationsRegionCases(root string) AnnotationsRegionCases {
 // the tree laid at root.
 func LoadAnnotationsSvgSizeCases(root string) AnnotationsSvgSizeCases {
 	return load[AnnotationsSvgSizeCases](root, "specs/src/annotations/svg-size-cases.json")
+}
+
+// LoadAnnotationsTextUnderCases is
+// specs/src/annotations/text-under-cases.json of the tree laid at root.
+func LoadAnnotationsTextUnderCases(root string) AnnotationsTextUnderCases {
+	return load[AnnotationsTextUnderCases](root, "specs/src/annotations/text-under-cases.json")
 }
 
 // LoadArchivistConversationFileCases is
@@ -449,6 +466,12 @@ func LoadJobsRetryCases(root string) JobsRetryCases {
 // LoadJobsStorage is specs/src/jobs/storage.json of the tree laid at root.
 func LoadJobsStorage(root string) api.JobsStorage {
 	return load[api.JobsStorage](root, "specs/src/jobs/storage.json")
+}
+
+// LoadJobsTurnCases is specs/src/jobs/turn-cases.json of the tree laid at
+// root.
+func LoadJobsTurnCases(root string) JobsTurnCases {
+	return load[JobsTurnCases](root, "specs/src/jobs/turn-cases.json")
 }
 
 // LoadJsonBinaryCases is specs/src/json/binary-cases.json of the tree laid at
@@ -716,12 +739,6 @@ func LoadSmelterApplied(root string) api.SmelterApplied {
 	return load[api.SmelterApplied](root, "specs/src/smelter/applied.json")
 }
 
-// LoadSmelterExtractionCases is specs/src/smelter/extraction-cases.json of
-// the tree laid at root.
-func LoadSmelterExtractionCases(root string) SmelterExtractionCases {
-	return load[SmelterExtractionCases](root, "specs/src/smelter/extraction-cases.json")
-}
-
 // LoadSmelterMessages is specs/src/smelter/messages.json of the tree laid at
 // root.
 func LoadSmelterMessages(root string) api.SmelterMessages {
@@ -737,6 +754,52 @@ func LoadSmelterReconcileCases(root string) SmelterReconcileCases {
 // LoadStackCases is specs/src/stack/cases.json of the tree laid at root.
 func LoadStackCases(root string) StackCases {
 	return load[StackCases](root, "specs/src/stack/cases.json")
+}
+
+// LoadStewardFollowed is specs/src/steward/followed.json of the tree laid at
+// root.
+func LoadStewardFollowed(root string) api.StewardFollowed {
+	return load[api.StewardFollowed](root, "specs/src/steward/followed.json")
+}
+
+// LoadStewardIdCases is specs/src/steward/id-cases.json of the tree laid at
+// root.
+func LoadStewardIdCases(root string) StewardIdCases {
+	return load[StewardIdCases](root, "specs/src/steward/id-cases.json")
+}
+
+// LoadStewardLookCases is specs/src/steward/look-cases.json of the tree laid
+// at root.
+func LoadStewardLookCases(root string) StewardLookCases {
+	return load[StewardLookCases](root, "specs/src/steward/look-cases.json")
+}
+
+// LoadStewardPauseCases is specs/src/steward/pause-cases.json of the tree
+// laid at root.
+func LoadStewardPauseCases(root string) StewardPauseCases {
+	return load[StewardPauseCases](root, "specs/src/steward/pause-cases.json")
+}
+
+// LoadStewardRuleCases is specs/src/steward/rule-cases.json of the tree laid
+// at root.
+func LoadStewardRuleCases(root string) StewardRuleCases {
+	return load[StewardRuleCases](root, "specs/src/steward/rule-cases.json")
+}
+
+// LoadStewardRules is specs/src/steward/rules.json of the tree laid at root.
+func LoadStewardRules(root string) api.StewardRules {
+	return load[api.StewardRules](root, "specs/src/steward/rules.json")
+}
+
+// LoadStewardWords is specs/src/steward/words.json of the tree laid at root.
+func LoadStewardWords(root string) api.StewardWords {
+	return load[api.StewardWords](root, "specs/src/steward/words.json")
+}
+
+// LoadTextAnchoredTextCases is specs/src/text/anchored-text-cases.json of the
+// tree laid at root.
+func LoadTextAnchoredTextCases(root string) TextAnchoredTextCases {
+	return load[TextAnchoredTextCases](root, "specs/src/text/anchored-text-cases.json")
 }
 
 // LoadTextChunkCases is specs/src/text/chunk-cases.json of the tree laid at
@@ -761,6 +824,12 @@ func LoadTextEncodingCases(root string) TextEncodingCases {
 // root.
 func LoadTextOffsetCases(root string) TextOffsetCases {
 	return load[TextOffsetCases](root, "specs/src/text/offset-cases.json")
+}
+
+// LoadTextUnpackCases is specs/src/text/unpack-cases.json of the tree laid at
+// root.
+func LoadTextUnpackCases(root string) TextUnpackCases {
+	return load[TextUnpackCases](root, "specs/src/text/unpack-cases.json")
 }
 
 // LoadVectorsPayloadCases is specs/src/vectors/payload-cases.json of the tree
@@ -816,6 +885,12 @@ func LoadWorkerCitationCases(root string) WorkerCitationCases {
 	return load[WorkerCitationCases](root, "specs/src/worker/citation-cases.json")
 }
 
+// LoadWorkerExtractionCases is specs/src/worker/extraction-cases.json of the
+// tree laid at root.
+func LoadWorkerExtractionCases(root string) WorkerExtractionCases {
+	return load[WorkerExtractionCases](root, "specs/src/worker/extraction-cases.json")
+}
+
 // LoadWorkerFailureClassCases is specs/src/worker/failure-class-cases.json of
 // the tree laid at root.
 func LoadWorkerFailureClassCases(root string) WorkerFailureClassCases {
@@ -859,12 +934,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/AnnotationsReconcileCases.json",
 	"https://xynolog.org/protocol/AnnotationsRegionCases.json",
 	"https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
-	"https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
-	"https://xynolog.org/protocol/AnchoredTextEntries.json",
-	"https://xynolog.org/protocol/AnchoredTextEntry.json",
-	"https://xynolog.org/protocol/AnchoredTextExtractedEntry.json",
-	"https://xynolog.org/protocol/AnchoredTextStamp.json",
-	"https://xynolog.org/protocol/AnchoredTextWrite.json",
+	"https://xynolog.org/protocol/AnnotationsTextUnderCases.json",
 	"https://xynolog.org/protocol/ArchivistConfig.json",
 	"https://xynolog.org/protocol/ArchivistConversationFileCases.json",
 	"https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
@@ -937,6 +1007,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/PdfCoordinate.json",
 	"https://xynolog.org/protocol/PendingAnnotation.json",
 	"https://xynolog.org/protocol/PermissionDenied.json",
+	"https://xynolog.org/protocol/PutAnchoredTextRequest.json",
 	"https://xynolog.org/protocol/PutBinaryRequest.json",
 	"https://xynolog.org/protocol/PutGivenTextRequest.json",
 	"https://xynolog.org/protocol/PutMessageRequest.json",
@@ -965,6 +1036,10 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/AnchoredText.json",
 	"https://xynolog.org/protocol/AnchoredTextAbsent.json",
 	"https://xynolog.org/protocol/AnchoredTextAnswer.json",
+	"https://xynolog.org/protocol/AnchoredTextFields.json",
+	"https://xynolog.org/protocol/AnchoredTextJobDone.json",
+	"https://xynolog.org/protocol/AnchoredTextJobParams.json",
+	"https://xynolog.org/protocol/AnchoredTextUpload.json",
 	"https://xynolog.org/protocol/Annotation.json",
 	"https://xynolog.org/protocol/AnnotationAddedPayload.json",
 	"https://xynolog.org/protocol/AnnotationBodies.json",
@@ -1059,6 +1134,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/CreateAnnotationRequest.json",
 	"https://xynolog.org/protocol/CreateResourceResponse.json",
 	"https://xynolog.org/protocol/CursorsPath.json",
+	"https://xynolog.org/protocol/DerivedTextMediaType.json",
 	"https://xynolog.org/protocol/DirEntry.json",
 	"https://xynolog.org/protocol/DirectoryEntry.json",
 	"https://xynolog.org/protocol/Engine.json",
@@ -1124,6 +1200,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/Instrument.json",
 	"https://xynolog.org/protocol/Job.json",
 	"https://xynolog.org/protocol/JobAnnouncement.json",
+	"https://xynolog.org/protocol/JobAskCommand.json",
 	"https://xynolog.org/protocol/JobAssignCommand.json",
 	"https://xynolog.org/protocol/JobAssignedPayload.json",
 	"https://xynolog.org/protocol/JobCancelCommand.json",
@@ -1170,6 +1247,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/JobRecord.json",
 	"https://xynolog.org/protocol/JobReportProgressCommand.json",
 	"https://xynolog.org/protocol/JobResult.json",
+	"https://xynolog.org/protocol/JobRule.json",
 	"https://xynolog.org/protocol/JobRunning.json",
 	"https://xynolog.org/protocol/JobStartCommand.json",
 	"https://xynolog.org/protocol/JobStartedPayload.json",
@@ -1178,6 +1256,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/JobStoredProgress.json",
 	"https://xynolog.org/protocol/JobStoredResult.json",
 	"https://xynolog.org/protocol/JobType.json",
+	"https://xynolog.org/protocol/JobYield.json",
 	"https://xynolog.org/protocol/KbDescription.json",
 	"https://xynolog.org/protocol/KbDid.json",
 	"https://xynolog.org/protocol/KbEndpoint.json",
@@ -1233,6 +1312,9 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/OneOrMoreStrings.json",
 	"https://xynolog.org/protocol/OneOrMoreUris.json",
 	"https://xynolog.org/protocol/OriginLearned.json",
+	"https://xynolog.org/protocol/PageAnchoredText.json",
+	"https://xynolog.org/protocol/PageAnchoredTextDeclined.json",
+	"https://xynolog.org/protocol/PageAnchoredTextExtracted.json",
 	"https://xynolog.org/protocol/PdfClass.json",
 	"https://xynolog.org/protocol/PdfTextItem.json",
 	"https://xynolog.org/protocol/PersistedEventId.json",
@@ -1276,7 +1358,6 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/SettingsHoverDelayChangedEvent.json",
 	"https://xynolog.org/protocol/SettingsLocaleChangedEvent.json",
 	"https://xynolog.org/protocol/SettingsThemeChangedEvent.json",
-	"https://xynolog.org/protocol/SmeltRebuildAnchorsCommand.json",
 	"https://xynolog.org/protocol/SmeltSettled.json",
 	"https://xynolog.org/protocol/SpecificResource.json",
 	"https://xynolog.org/protocol/StatusResponse.json",
@@ -1322,7 +1403,9 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/YieldJobCreateCommand.json",
 	"https://xynolog.org/protocol/YieldJobDone.json",
 	"https://xynolog.org/protocol/YieldJobFilter.json",
+	"https://xynolog.org/protocol/YieldJobParams.json",
 	"https://xynolog.org/protocol/YieldJobQueuedEvent.json",
+	"https://xynolog.org/protocol/YieldJobRequest.json",
 	"https://xynolog.org/protocol/YieldJobResult.json",
 	"https://xynolog.org/protocol/YieldUpdateCommand.json",
 	"https://xynolog.org/protocol/YieldUpdateOk.json",
@@ -1446,6 +1529,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/JobsFilterCases.json",
 	"https://xynolog.org/protocol/JobsRetryCases.json",
 	"https://xynolog.org/protocol/JobsStorage.json",
+	"https://xynolog.org/protocol/JobsTurnCases.json",
 	"https://xynolog.org/protocol/JsonBinaryCases.json",
 	"https://xynolog.org/protocol/JsonNumberCases.json",
 	"https://xynolog.org/protocol/KbIdentityCases.json",
@@ -1507,7 +1591,6 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/SmelterApplied.json",
 	"https://xynolog.org/protocol/SmelterChunking.json",
 	"https://xynolog.org/protocol/SmelterConfig.json",
-	"https://xynolog.org/protocol/SmelterExtractionCases.json",
 	"https://xynolog.org/protocol/SmelterHealth.json",
 	"https://xynolog.org/protocol/SmelterMessages.json",
 	"https://xynolog.org/protocol/SmelterReconcileCases.json",
@@ -1528,10 +1611,19 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/StackKnowledgeBase.json",
 	"https://xynolog.org/protocol/VectorStore.json",
 	"https://xynolog.org/protocol/WorkerPool.json",
+	"https://xynolog.org/protocol/StewardFollowed.json",
+	"https://xynolog.org/protocol/StewardIdCases.json",
+	"https://xynolog.org/protocol/StewardLookCases.json",
+	"https://xynolog.org/protocol/StewardPauseCases.json",
+	"https://xynolog.org/protocol/StewardRuleCases.json",
+	"https://xynolog.org/protocol/StewardRules.json",
+	"https://xynolog.org/protocol/StewardWords.json",
+	"https://xynolog.org/protocol/TextAnchoredTextCases.json",
 	"https://xynolog.org/protocol/TextChunkCases.json",
 	"https://xynolog.org/protocol/TextDecodeCases.json",
 	"https://xynolog.org/protocol/TextEncodingCases.json",
 	"https://xynolog.org/protocol/TextOffsetCases.json",
+	"https://xynolog.org/protocol/TextUnpackCases.json",
 	"https://xynolog.org/protocol/MemoryVectorsConfig.json",
 	"https://xynolog.org/protocol/QdrantVectorsConfig.json",
 	"https://xynolog.org/protocol/VectorsConfig.json",
@@ -1550,14 +1642,17 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/WorkerConfig.json",
 	"https://xynolog.org/protocol/WorkerEngineConfig.json",
 	"https://xynolog.org/protocol/WorkerEngineHealth.json",
+	"https://xynolog.org/protocol/WorkerExtractionCases.json",
 	"https://xynolog.org/protocol/WorkerFailureClassCases.json",
 	"https://xynolog.org/protocol/WorkerGenerationChoices.json",
 	"https://xynolog.org/protocol/WorkerHealth.json",
 	"https://xynolog.org/protocol/WorkerKnowledgeBaseConfig.json",
 	"https://xynolog.org/protocol/WorkerKnowledgeBaseHealth.json",
 	"https://xynolog.org/protocol/WorkerMessages.json",
+	"https://xynolog.org/protocol/WorkerModelEngineConfig.json",
 	"https://xynolog.org/protocol/WorkerParserCases.json",
 	"https://xynolog.org/protocol/WorkerPromptCases.json",
+	"https://xynolog.org/protocol/WorkerReaderEngineConfig.json",
 }
 
 // schemaFiles is each schema's file, by its $id.
@@ -1573,12 +1668,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/AnnotationsReconcileCases.json":         "specs/src/annotations/AnnotationsReconcileCases.json",
 	"https://xynolog.org/protocol/AnnotationsRegionCases.json":            "specs/src/annotations/AnnotationsRegionCases.json",
 	"https://xynolog.org/protocol/AnnotationsSvgSizeCases.json":           "specs/src/annotations/AnnotationsSvgSizeCases.json",
-	"https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json":         "specs/src/archivist/AnchoredTextDeclinedEntry.json",
-	"https://xynolog.org/protocol/AnchoredTextEntries.json":               "specs/src/archivist/AnchoredTextEntries.json",
-	"https://xynolog.org/protocol/AnchoredTextEntry.json":                 "specs/src/archivist/AnchoredTextEntry.json",
-	"https://xynolog.org/protocol/AnchoredTextExtractedEntry.json":        "specs/src/archivist/AnchoredTextExtractedEntry.json",
-	"https://xynolog.org/protocol/AnchoredTextStamp.json":                 "specs/src/archivist/AnchoredTextStamp.json",
-	"https://xynolog.org/protocol/AnchoredTextWrite.json":                 "specs/src/archivist/AnchoredTextWrite.json",
+	"https://xynolog.org/protocol/AnnotationsTextUnderCases.json":         "specs/src/annotations/AnnotationsTextUnderCases.json",
 	"https://xynolog.org/protocol/ArchivistConfig.json":                   "specs/src/archivist/ArchivistConfig.json",
 	"https://xynolog.org/protocol/ArchivistConversationFileCases.json":    "specs/src/archivist/ArchivistConversationFileCases.json",
 	"https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json":       "specs/src/archivist/ArchivistDefaultEntityTypes.json",
@@ -1651,6 +1741,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/PdfCoordinate.json":                     "specs/src/client/types/PdfCoordinate.json",
 	"https://xynolog.org/protocol/PendingAnnotation.json":                 "specs/src/client/types/PendingAnnotation.json",
 	"https://xynolog.org/protocol/PermissionDenied.json":                  "specs/src/client/types/PermissionDenied.json",
+	"https://xynolog.org/protocol/PutAnchoredTextRequest.json":            "specs/src/client/types/PutAnchoredTextRequest.json",
 	"https://xynolog.org/protocol/PutBinaryRequest.json":                  "specs/src/client/types/PutBinaryRequest.json",
 	"https://xynolog.org/protocol/PutGivenTextRequest.json":               "specs/src/client/types/PutGivenTextRequest.json",
 	"https://xynolog.org/protocol/PutMessageRequest.json":                 "specs/src/client/types/PutMessageRequest.json",
@@ -1679,6 +1770,10 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/AnchoredText.json":                      "specs/src/components/schemas/AnchoredText.json",
 	"https://xynolog.org/protocol/AnchoredTextAbsent.json":                "specs/src/components/schemas/AnchoredTextAbsent.json",
 	"https://xynolog.org/protocol/AnchoredTextAnswer.json":                "specs/src/components/schemas/AnchoredTextAnswer.json",
+	"https://xynolog.org/protocol/AnchoredTextFields.json":                "specs/src/components/schemas/AnchoredTextFields.json",
+	"https://xynolog.org/protocol/AnchoredTextJobDone.json":               "specs/src/components/schemas/AnchoredTextJobDone.json",
+	"https://xynolog.org/protocol/AnchoredTextJobParams.json":             "specs/src/components/schemas/AnchoredTextJobParams.json",
+	"https://xynolog.org/protocol/AnchoredTextUpload.json":                "specs/src/components/schemas/AnchoredTextUpload.json",
 	"https://xynolog.org/protocol/Annotation.json":                        "specs/src/components/schemas/Annotation.json",
 	"https://xynolog.org/protocol/AnnotationAddedPayload.json":            "specs/src/components/schemas/AnnotationAddedPayload.json",
 	"https://xynolog.org/protocol/AnnotationBodies.json":                  "specs/src/components/schemas/AnnotationBodies.json",
@@ -1773,6 +1868,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/CreateAnnotationRequest.json":           "specs/src/components/schemas/CreateAnnotationRequest.json",
 	"https://xynolog.org/protocol/CreateResourceResponse.json":            "specs/src/components/schemas/CreateResourceResponse.json",
 	"https://xynolog.org/protocol/CursorsPath.json":                       "specs/src/components/schemas/CursorsPath.json",
+	"https://xynolog.org/protocol/DerivedTextMediaType.json":              "specs/src/components/schemas/DerivedTextMediaType.json",
 	"https://xynolog.org/protocol/DirEntry.json":                          "specs/src/components/schemas/DirEntry.json",
 	"https://xynolog.org/protocol/DirectoryEntry.json":                    "specs/src/components/schemas/DirectoryEntry.json",
 	"https://xynolog.org/protocol/Engine.json":                            "specs/src/components/schemas/Engine.json",
@@ -1838,6 +1934,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/Instrument.json":                        "specs/src/components/schemas/Instrument.json",
 	"https://xynolog.org/protocol/Job.json":                               "specs/src/components/schemas/Job.json",
 	"https://xynolog.org/protocol/JobAnnouncement.json":                   "specs/src/components/schemas/JobAnnouncement.json",
+	"https://xynolog.org/protocol/JobAskCommand.json":                     "specs/src/components/schemas/JobAskCommand.json",
 	"https://xynolog.org/protocol/JobAssignCommand.json":                  "specs/src/components/schemas/JobAssignCommand.json",
 	"https://xynolog.org/protocol/JobAssignedPayload.json":                "specs/src/components/schemas/JobAssignedPayload.json",
 	"https://xynolog.org/protocol/JobCancelCommand.json":                  "specs/src/components/schemas/JobCancelCommand.json",
@@ -1884,6 +1981,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/JobRecord.json":                         "specs/src/components/schemas/JobRecord.json",
 	"https://xynolog.org/protocol/JobReportProgressCommand.json":          "specs/src/components/schemas/JobReportProgressCommand.json",
 	"https://xynolog.org/protocol/JobResult.json":                         "specs/src/components/schemas/JobResult.json",
+	"https://xynolog.org/protocol/JobRule.json":                           "specs/src/components/schemas/JobRule.json",
 	"https://xynolog.org/protocol/JobRunning.json":                        "specs/src/components/schemas/JobRunning.json",
 	"https://xynolog.org/protocol/JobStartCommand.json":                   "specs/src/components/schemas/JobStartCommand.json",
 	"https://xynolog.org/protocol/JobStartedPayload.json":                 "specs/src/components/schemas/JobStartedPayload.json",
@@ -1892,6 +1990,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/JobStoredProgress.json":                 "specs/src/components/schemas/JobStoredProgress.json",
 	"https://xynolog.org/protocol/JobStoredResult.json":                   "specs/src/components/schemas/JobStoredResult.json",
 	"https://xynolog.org/protocol/JobType.json":                           "specs/src/components/schemas/JobType.json",
+	"https://xynolog.org/protocol/JobYield.json":                          "specs/src/components/schemas/JobYield.json",
 	"https://xynolog.org/protocol/KbDescription.json":                     "specs/src/components/schemas/KbDescription.json",
 	"https://xynolog.org/protocol/KbDid.json":                             "specs/src/components/schemas/KbDid.json",
 	"https://xynolog.org/protocol/KbEndpoint.json":                        "specs/src/components/schemas/KbEndpoint.json",
@@ -1947,6 +2046,9 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/OneOrMoreStrings.json":                  "specs/src/components/schemas/OneOrMoreStrings.json",
 	"https://xynolog.org/protocol/OneOrMoreUris.json":                     "specs/src/components/schemas/OneOrMoreUris.json",
 	"https://xynolog.org/protocol/OriginLearned.json":                     "specs/src/components/schemas/OriginLearned.json",
+	"https://xynolog.org/protocol/PageAnchoredText.json":                  "specs/src/components/schemas/PageAnchoredText.json",
+	"https://xynolog.org/protocol/PageAnchoredTextDeclined.json":          "specs/src/components/schemas/PageAnchoredTextDeclined.json",
+	"https://xynolog.org/protocol/PageAnchoredTextExtracted.json":         "specs/src/components/schemas/PageAnchoredTextExtracted.json",
 	"https://xynolog.org/protocol/PdfClass.json":                          "specs/src/components/schemas/PdfClass.json",
 	"https://xynolog.org/protocol/PdfTextItem.json":                       "specs/src/components/schemas/PdfTextItem.json",
 	"https://xynolog.org/protocol/PersistedEventId.json":                  "specs/src/components/schemas/PersistedEventId.json",
@@ -1990,7 +2092,6 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/SettingsHoverDelayChangedEvent.json":    "specs/src/components/schemas/SettingsHoverDelayChangedEvent.json",
 	"https://xynolog.org/protocol/SettingsLocaleChangedEvent.json":        "specs/src/components/schemas/SettingsLocaleChangedEvent.json",
 	"https://xynolog.org/protocol/SettingsThemeChangedEvent.json":         "specs/src/components/schemas/SettingsThemeChangedEvent.json",
-	"https://xynolog.org/protocol/SmeltRebuildAnchorsCommand.json":        "specs/src/components/schemas/SmeltRebuildAnchorsCommand.json",
 	"https://xynolog.org/protocol/SmeltSettled.json":                      "specs/src/components/schemas/SmeltSettled.json",
 	"https://xynolog.org/protocol/SpecificResource.json":                  "specs/src/components/schemas/SpecificResource.json",
 	"https://xynolog.org/protocol/StatusResponse.json":                    "specs/src/components/schemas/StatusResponse.json",
@@ -2036,7 +2137,9 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/YieldJobCreateCommand.json":             "specs/src/components/schemas/YieldJobCreateCommand.json",
 	"https://xynolog.org/protocol/YieldJobDone.json":                      "specs/src/components/schemas/YieldJobDone.json",
 	"https://xynolog.org/protocol/YieldJobFilter.json":                    "specs/src/components/schemas/YieldJobFilter.json",
+	"https://xynolog.org/protocol/YieldJobParams.json":                    "specs/src/components/schemas/YieldJobParams.json",
 	"https://xynolog.org/protocol/YieldJobQueuedEvent.json":               "specs/src/components/schemas/YieldJobQueuedEvent.json",
+	"https://xynolog.org/protocol/YieldJobRequest.json":                   "specs/src/components/schemas/YieldJobRequest.json",
 	"https://xynolog.org/protocol/YieldJobResult.json":                    "specs/src/components/schemas/YieldJobResult.json",
 	"https://xynolog.org/protocol/YieldUpdateCommand.json":                "specs/src/components/schemas/YieldUpdateCommand.json",
 	"https://xynolog.org/protocol/YieldUpdateOk.json":                     "specs/src/components/schemas/YieldUpdateOk.json",
@@ -2160,6 +2263,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/JobsFilterCases.json":                   "specs/src/jobs/JobsFilterCases.json",
 	"https://xynolog.org/protocol/JobsRetryCases.json":                    "specs/src/jobs/JobsRetryCases.json",
 	"https://xynolog.org/protocol/JobsStorage.json":                       "specs/src/jobs/JobsStorage.json",
+	"https://xynolog.org/protocol/JobsTurnCases.json":                     "specs/src/jobs/JobsTurnCases.json",
 	"https://xynolog.org/protocol/JsonBinaryCases.json":                   "specs/src/json/JsonBinaryCases.json",
 	"https://xynolog.org/protocol/JsonNumberCases.json":                   "specs/src/json/JsonNumberCases.json",
 	"https://xynolog.org/protocol/KbIdentityCases.json":                   "specs/src/kb-identity/KbIdentityCases.json",
@@ -2221,7 +2325,6 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/SmelterApplied.json":                    "specs/src/smelter/SmelterApplied.json",
 	"https://xynolog.org/protocol/SmelterChunking.json":                   "specs/src/smelter/SmelterChunking.json",
 	"https://xynolog.org/protocol/SmelterConfig.json":                     "specs/src/smelter/SmelterConfig.json",
-	"https://xynolog.org/protocol/SmelterExtractionCases.json":            "specs/src/smelter/SmelterExtractionCases.json",
 	"https://xynolog.org/protocol/SmelterHealth.json":                     "specs/src/smelter/SmelterHealth.json",
 	"https://xynolog.org/protocol/SmelterMessages.json":                   "specs/src/smelter/SmelterMessages.json",
 	"https://xynolog.org/protocol/SmelterReconcileCases.json":             "specs/src/smelter/SmelterReconcileCases.json",
@@ -2242,10 +2345,19 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/StackKnowledgeBase.json":                "specs/src/stack/StackKnowledgeBase.json",
 	"https://xynolog.org/protocol/VectorStore.json":                       "specs/src/stack/VectorStore.json",
 	"https://xynolog.org/protocol/WorkerPool.json":                        "specs/src/stack/WorkerPool.json",
+	"https://xynolog.org/protocol/StewardFollowed.json":                   "specs/src/steward/StewardFollowed.json",
+	"https://xynolog.org/protocol/StewardIdCases.json":                    "specs/src/steward/StewardIdCases.json",
+	"https://xynolog.org/protocol/StewardLookCases.json":                  "specs/src/steward/StewardLookCases.json",
+	"https://xynolog.org/protocol/StewardPauseCases.json":                 "specs/src/steward/StewardPauseCases.json",
+	"https://xynolog.org/protocol/StewardRuleCases.json":                  "specs/src/steward/StewardRuleCases.json",
+	"https://xynolog.org/protocol/StewardRules.json":                      "specs/src/steward/StewardRules.json",
+	"https://xynolog.org/protocol/StewardWords.json":                      "specs/src/steward/StewardWords.json",
+	"https://xynolog.org/protocol/TextAnchoredTextCases.json":             "specs/src/text/TextAnchoredTextCases.json",
 	"https://xynolog.org/protocol/TextChunkCases.json":                    "specs/src/text/TextChunkCases.json",
 	"https://xynolog.org/protocol/TextDecodeCases.json":                   "specs/src/text/TextDecodeCases.json",
 	"https://xynolog.org/protocol/TextEncodingCases.json":                 "specs/src/text/TextEncodingCases.json",
 	"https://xynolog.org/protocol/TextOffsetCases.json":                   "specs/src/text/TextOffsetCases.json",
+	"https://xynolog.org/protocol/TextUnpackCases.json":                   "specs/src/text/TextUnpackCases.json",
 	"https://xynolog.org/protocol/MemoryVectorsConfig.json":               "specs/src/vectors/MemoryVectorsConfig.json",
 	"https://xynolog.org/protocol/QdrantVectorsConfig.json":               "specs/src/vectors/QdrantVectorsConfig.json",
 	"https://xynolog.org/protocol/VectorsConfig.json":                     "specs/src/vectors/VectorsConfig.json",
@@ -2264,14 +2376,17 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/WorkerConfig.json":                      "specs/src/worker/WorkerConfig.json",
 	"https://xynolog.org/protocol/WorkerEngineConfig.json":                "specs/src/worker/WorkerEngineConfig.json",
 	"https://xynolog.org/protocol/WorkerEngineHealth.json":                "specs/src/worker/WorkerEngineHealth.json",
+	"https://xynolog.org/protocol/WorkerExtractionCases.json":             "specs/src/worker/WorkerExtractionCases.json",
 	"https://xynolog.org/protocol/WorkerFailureClassCases.json":           "specs/src/worker/WorkerFailureClassCases.json",
 	"https://xynolog.org/protocol/WorkerGenerationChoices.json":           "specs/src/worker/WorkerGenerationChoices.json",
 	"https://xynolog.org/protocol/WorkerHealth.json":                      "specs/src/worker/WorkerHealth.json",
 	"https://xynolog.org/protocol/WorkerKnowledgeBaseConfig.json":         "specs/src/worker/WorkerKnowledgeBaseConfig.json",
 	"https://xynolog.org/protocol/WorkerKnowledgeBaseHealth.json":         "specs/src/worker/WorkerKnowledgeBaseHealth.json",
 	"https://xynolog.org/protocol/WorkerMessages.json":                    "specs/src/worker/WorkerMessages.json",
+	"https://xynolog.org/protocol/WorkerModelEngineConfig.json":           "specs/src/worker/WorkerModelEngineConfig.json",
 	"https://xynolog.org/protocol/WorkerParserCases.json":                 "specs/src/worker/WorkerParserCases.json",
 	"https://xynolog.org/protocol/WorkerPromptCases.json":                 "specs/src/worker/WorkerPromptCases.json",
+	"https://xynolog.org/protocol/WorkerReaderEngineConfig.json":          "specs/src/worker/WorkerReaderEngineConfig.json",
 }
 
 // LoadSchema is the schema whose $id is id, of the tree laid at root, as its
@@ -2306,6 +2421,7 @@ func LoadSdkSuite(root string) []CorpusCase {
 	return []CorpusCase{
 		{Name: "attach-gate", JSON: load[json.RawMessage](root, "conformance/sdk/wire/attach-gate.json")},
 		{Name: "chunked-stream", JSON: load[json.RawMessage](root, "conformance/sdk/wire/chunked-stream.json")},
+		{Name: "content-add-anchored-text", JSON: load[json.RawMessage](root, "conformance/sdk/wire/content-add-anchored-text.json")},
 		{Name: "content-add-representation", JSON: load[json.RawMessage](root, "conformance/sdk/wire/content-add-representation.json")},
 		{Name: "content-read", JSON: load[json.RawMessage](root, "conformance/sdk/wire/content-read.json")},
 		{Name: "content-upload", JSON: load[json.RawMessage](root, "conformance/sdk/wire/content-upload.json")},
@@ -2371,6 +2487,7 @@ func LoadSdkSuite(root string) []CorpusCase {
 		{Name: "upload-unanswered", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-unanswered.json")},
 		{Name: "upload-unsized-progress", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-unsized-progress.json")},
 		{Name: "upload-unsized-unanswered", JSON: load[json.RawMessage](root, "conformance/sdk/wire/upload-unsized-unanswered.json")},
+		{Name: "anchored-text-read", JSON: load[json.RawMessage](root, "conformance/sdk/live/anchored-text-read.json")},
 		{Name: "body-updated-appends", JSON: load[json.RawMessage](root, "conformance/sdk/live/body-updated-appends.json")},
 		{Name: "closed-read", JSON: load[json.RawMessage](root, "conformance/sdk/live/closed-read.json")},
 		{Name: "closed-while-fetching", JSON: load[json.RawMessage](root, "conformance/sdk/live/closed-while-fetching.json")},
@@ -2455,6 +2572,7 @@ func LoadWorkerSuite(root string) []CorpusCase {
 		{Name: "refusal", JSON: load[json.RawMessage](root, "conformance/worker/cases/refusal.json")},
 		{Name: "stall", JSON: load[json.RawMessage](root, "conformance/worker/cases/stall.json")},
 		{Name: "stop-while-held", JSON: load[json.RawMessage](root, "conformance/worker/cases/stop-while-held.json")},
+		{Name: "text-job", JSON: load[json.RawMessage](root, "conformance/worker/cases/text-job.json")},
 		{Name: "vitals", JSON: load[json.RawMessage](root, "conformance/worker/cases/vitals.json")},
 	}
 }

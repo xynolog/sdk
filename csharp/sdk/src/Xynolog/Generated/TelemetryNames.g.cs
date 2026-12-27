@@ -11,7 +11,6 @@ internal static class TelemetrySpans
     internal const string ContentPut = "content.put";
     internal const string ContentGet = "content.get";
     internal const string ContentGetGraph = "content.get_graph";
-    internal const string ContentGetAnchoredText = "content.get_anchored_text";
     internal const string ContentGetAnnotations = "content.get_annotations";
 }
 

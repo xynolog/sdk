@@ -1,6 +1,6 @@
 -- Generated from protocol/specs/src/client/timing.json; do not edit.
 -- Regenerate: make generate (codegen/lib/timing/haskell.ml)
-module Xynolog.Timing (emitTimeoutMs, requestRetryPauseMs, maxReconnectMs, degradedThresholdMs, reconnectDebounceMs, refreshRetry, refreshBeforeExpMs, minRefreshDelayMs, devicePollMs, deviceSlowDownMs, devicePollFloorMs, saveDebounceMs, maxStoredBytesCount, errorsKeptForFirstReaderCount, generationStallFloorMs, generationStallPerTokenMs, generationStallAssumedTokensCount, delegateSilenceMs, jobClaimTimeoutMs, heldJobStallMs, heldJobStallCheckMs, markCommitTimeoutMs, markCommitAgainMs, generatedTextAsksCount, pdfCompileTimeoutMs, inferenceTimeoutMs, inferenceHeartbeatMs, anchoredTextReaskMs, hoverDelayMs, searchDebounceMs, checksAtOnceCount, inferenceLimitsTimeoutMs, inferenceSchemaTimeoutMs) where
+module Xynolog.Timing (emitTimeoutMs, requestRetryPauseMs, maxReconnectMs, degradedThresholdMs, reconnectDebounceMs, refreshRetry, refreshBeforeExpMs, minRefreshDelayMs, devicePollMs, deviceSlowDownMs, devicePollFloorMs, saveDebounceMs, maxStoredBytesCount, errorsKeptForFirstReaderCount, generationStallFloorMs, generationStallPerTokenMs, generationStallAssumedTokensCount, delegateSilenceMs, jobClaimTimeoutMs, heldJobStallMs, heldJobStallCheckMs, markCommitTimeoutMs, markCommitAgainMs, pdfCompileTimeoutMs, readerTimeoutMs, inferenceTimeoutMs, inferenceHeartbeatMs, hoverDelayMs, searchDebounceMs, checksAtOnceCount, inferenceLimitsTimeoutMs, inferenceSchemaTimeoutMs, maxGeneratedBytesCount) where
 
 import Xynolog.Types (RetryBudget (..))
 
@@ -73,20 +73,17 @@ markCommitTimeoutMs = 60000
 markCommitAgainMs :: Integer
 markCommitAgainMs = 5000
 
-generatedTextAsksCount :: Integer
-generatedTextAsksCount = 8
-
 pdfCompileTimeoutMs :: Integer
 pdfCompileTimeoutMs = 30000
+
+readerTimeoutMs :: Integer
+readerTimeoutMs = 180000
 
 inferenceTimeoutMs :: Integer
 inferenceTimeoutMs = 600000
 
 inferenceHeartbeatMs :: Integer
 inferenceHeartbeatMs = 15000
-
-anchoredTextReaskMs :: Integer
-anchoredTextReaskMs = 5000
 
 hoverDelayMs :: Integer
 hoverDelayMs = 150
@@ -102,3 +99,6 @@ inferenceLimitsTimeoutMs = 1500
 
 inferenceSchemaTimeoutMs :: Integer
 inferenceSchemaTimeoutMs = 1500
+
+maxGeneratedBytesCount :: Integer
+maxGeneratedBytesCount = 209715200

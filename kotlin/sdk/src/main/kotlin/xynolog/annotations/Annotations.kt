@@ -168,7 +168,7 @@ public fun ReconciledSpan.toTextSpan(): TextSpan = when (this) {
 private const val PDF_FRAGMENTS = "http://tools.ietf.org/rfc/rfc3778"
 
 /** Whether two offsets are a span of a text of `length` code points: in order, inside the text. */
-private fun isASpanOf(length: Int, start: Long, end: Long): Boolean = start in 0..end && end <= length
+internal fun isASpanOf(length: Int, start: Long, end: Long): Boolean = start in 0..end && end <= length
 
 /** A selector for each rectangle a span of a PDF's anchored text is located at, when the items it overlaps cover its words. */
 private fun fragmentsOf(anchored: AnchoredText, whole: IntArray, span: TextSpan): List<Selector> {
@@ -264,16 +264,8 @@ public fun annotationOfSpan(
     body: AnnotationBodies? = null,
 ): Annotation {
     val whole = codePointsOf(text.text)
-    // A PDF's anchored text is held to itself before the span is held to it: a rectangle is made from an item's own
-    // offsets, so one that is no stretch of the text refuses every span of it, whether this span touches it or not.
-    for ((index, item) in text.items.withIndex()) {
-        if (!isASpanOf(whole.size, item.start, item.end)) {
-            throw SpanRefusedError(
-                SpanRefusal.ItemOutOfRange,
-                "item $index of the anchored text is offsets ${item.start} to ${item.end}, which is no stretch of a text of ${whole.size} code points",
-            )
-        }
-    }
+    // A PDF's anchored text is held to itself before the span is held to it.
+    refuseStrays(text, whole)
     val selectors = selected(whole, span) { fragmentsOf(text, whole, span) }
     return ofSpan(resourceId, motivation, span, body, selectors)
 }

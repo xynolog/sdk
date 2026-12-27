@@ -36,6 +36,7 @@ fn retry_cases() {
             max_retries: u64::try_from(case.max_retries).expect("maxRetries"),
             completed_units: None,
             unit_cursors: None,
+            rule: None,
         };
         assert_eq!(
             will_retry_after(&metadata, case.failure_class.map(failure_class)),

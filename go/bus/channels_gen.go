@@ -151,6 +151,8 @@ var (
 	JobListFailed                 = Emittable[api.CommandError]{"job:list-failed"}
 	JobCreated                    = Emittable[api.JobCreatedResult]{"job:created"}
 	JobCreateFailed               = Emittable[api.CommandError]{"job:create-failed"}
+	JobAskOk                      = Emittable[api.JobCreatedResult]{"job:ask-ok"}
+	JobAskFailed                  = Emittable[api.CommandError]{"job:ask-failed"}
 	JobClaimed                    = Emittable[api.JobClaimedResult]{"job:claimed"}
 	JobClaimFailed                = Emittable[api.CommandError]{"job:claim-failed"}
 	JobCancelOk                   = Emittable[Response[api.JobCancelResult]]{"job:cancel-ok"}
@@ -177,8 +179,6 @@ var (
 	SmeltSettled               = Emittable[api.SmeltSettled]{"smelt:settled"}
 	WeaveRebuildOk             = Emittable[Empty]{"weave:rebuild-ok"}
 	WeaveRebuildFailed         = Emittable[api.CommandError]{"weave:rebuild-failed"}
-	SmeltRebuildAnchorsOk      = Emittable[Empty]{"smelt:rebuild-anchors-ok"}
-	SmeltRebuildAnchorsFailed  = Emittable[api.CommandError]{"smelt:rebuild-anchors-failed"}
 	SettingsThemeChanged       = Of[api.SettingsThemeChangedEvent]{"settings:theme-changed"}
 	SettingsLineNumbersToggled = Of[Empty]{"settings:line-numbers-toggled"}
 	SettingsLocaleChanged      = Of[api.SettingsLocaleChangedEvent]{"settings:locale-changed"}

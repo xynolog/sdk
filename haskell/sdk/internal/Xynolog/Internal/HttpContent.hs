@@ -35,7 +35,7 @@ import Xynolog.Internal.BusLog qualified as BusLog
 import Xynolog.Internal.Generated.GatewayQueryParameter (queryChecksum)
 import Xynolog.Internal.Generated.GivenTextFormat (givenTextFormat)
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentStream, attributeResourceId)
-import Xynolog.Internal.Generated.TelemetryNames (spanContentGet, spanContentGetAnchoredText, spanContentGetAnnotations, spanContentGetGraph)
+import Xynolog.Internal.Generated.TelemetryNames (spanContentGet, spanContentGetAnnotations, spanContentGetGraph)
 import Xynolog.Internal.Http
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Telemetry qualified as Telemetry
@@ -88,13 +88,13 @@ newContent http = do
     Content.ContentTransport
       { Content.putBinary = \asked -> owned . upload http (resourceUpload asked),
         Content.putRepresentation = \resource asked -> owned . upload http (representationUpload resource asked),
+        Content.putAnchoredText = \resource asked -> owned . upload http (anchoredTextUpload resource asked),
         Content.putMessage = \conversation turn asked -> owned . upload http (messageUpload conversation turn asked),
         Content.putGivenText = \asked -> owned . upload http (givenTextUpload asked),
         Content.getBinaryStream = \resource checksum consume -> stream True resource checksum (\media chunks -> consume ResourceRepresentationStream {resourceRepresentationStreamStream = chunks, resourceRepresentationStreamContentType = media}),
         Content.getBinary = \resource checksum -> stream False resource checksum (\media chunks -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)),
         Content.getResourceGraph = \resource -> owned (reading spanContentGetGraph "graph" GetResourceJsonLd resource),
         Content.getAnnotations = \resource -> owned (reading spanContentGetAnnotations "annotations" GetResourceAnnotations resource),
-        Content.getAnchoredText = \resource -> owned (reading spanContentGetAnchoredText "anchoredText" GetResourceAnchoredText resource),
         Content.getConversation = \conversation -> owned (answered ["conversationId" .= conversation] GetConversation [OfConversation conversation]),
         Content.getConversationRun = \conversation run -> owned (answered ["conversationId" .= conversation, "runId" .= run] GetConversationRun [OfConversation conversation, OfRun run]),
         Content.dispose = Lifetime.close life
@@ -139,7 +139,7 @@ resourceUpload asked =
       uploadAnswered = createResourceResponseResourceId
     }
 
-representationUpload :: ResourceId -> PutRepresentationRequest -> Upload RepresentationUpload AddRepresentationResponse
+representationUpload :: ResourceId -> PutRepresentationRequest -> Upload UploadRepresentationRequest AddRepresentationResponse
 representationUpload resource asked =
   Upload
     { uploadRoute = UploadRepresentation,
@@ -150,6 +150,23 @@ representationUpload resource asked =
       uploadFiles = [representationPart "file" asked],
       uploadAnswered = const resource
     }
+
+-- | No caller says its type or its role: the form states both, and the file is
+-- named by the role.
+anchoredTextUpload :: ResourceId -> PutAnchoredTextRequest -> Upload UploadRepresentationRequest AddRepresentationResponse
+anchoredTextUpload resource asked =
+  Upload
+    { uploadRoute = UploadRepresentation,
+      uploadTarget = [OfResource resource],
+      uploadFormat = format,
+      uploadLogged = ["resourceId" .= resource, "format" .= format, "rel" .= rel, "contentChecksum" .= putAnchoredTextRequestContentChecksum asked],
+      uploadFields = anchoredTextFields asked >>= membersBefore,
+      uploadFiles = [FilePart {partName = "file", partFilename = rel, partFormat = format, partSource = putAnchoredTextRequestFile asked}],
+      uploadAnswered = const resource
+    }
+  where
+    format = anchoredTextFieldsFormatText AnchoredTextFieldsFormatApplicationVndXynologAnchoredTextPlusJson
+    rel = anchoredTextFieldsRelText AnchoredTextFieldsRelAnchoredText
 
 messageUpload :: ConversationId -> TurnId -> PutMessageRequest -> Upload MessageUpload CreateResourceResponse
 messageUpload conversation turn asked =
@@ -258,6 +275,20 @@ representationFields asked = do
         representationFieldsStorageUri = putRepresentationRequestStorageUri asked,
         representationFieldsLanguage = said (putRepresentationRequestLanguage asked),
         representationFieldsInstrument = instrument
+      }
+
+anchoredTextFields :: PutAnchoredTextRequest -> IO AnchoredTextFields
+anchoredTextFields asked = do
+  instrument <- traverse written (putAnchoredTextRequestInstrument asked)
+  checked
+    AnchoredTextFields
+      { anchoredTextFieldsFormat = AnchoredTextFieldsFormatApplicationVndXynologAnchoredTextPlusJson,
+        anchoredTextFieldsRel = AnchoredTextFieldsRelAnchoredText,
+        anchoredTextFieldsContentChecksum = putAnchoredTextRequestContentChecksum asked,
+        anchoredTextFieldsReplaces = putAnchoredTextRequestReplaces asked,
+        anchoredTextFieldsJobId = putAnchoredTextRequestJobId asked,
+        anchoredTextFieldsLanguage = said (putAnchoredTextRequestLanguage asked),
+        anchoredTextFieldsInstrument = instrument
       }
 
 said :: Maybe Text.Text -> Maybe Text.Text

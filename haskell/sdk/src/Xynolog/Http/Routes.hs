@@ -26,10 +26,9 @@ data HttpRoute request answer where
   UploadGivenText :: HttpRoute GivenTextUpload CreateResourceResponse
   UploadResource :: HttpRoute ResourceUpload CreateResourceResponse
   GetResourceRepresentation :: HttpRoute () ByteString
-  GetResourceAnchoredText :: HttpRoute () AnchoredTextAnswer
   GetResourceAnnotations :: HttpRoute () GetAnnotationsResponse
   GetResourceJsonLd :: HttpRoute () GetResourceResponse
-  UploadRepresentation :: HttpRoute RepresentationUpload AddRepresentationResponse
+  UploadRepresentation :: HttpRoute UploadRepresentationRequest AddRepresentationResponse
 
 routeName :: HttpRoute request answer -> Text
 routeName GetHealthAtRoot = "GetHealthAtRoot"
@@ -48,7 +47,6 @@ routeName UploadMessage = "UploadMessage"
 routeName UploadGivenText = "UploadGivenText"
 routeName UploadResource = "UploadResource"
 routeName GetResourceRepresentation = "GetResourceRepresentation"
-routeName GetResourceAnchoredText = "GetResourceAnchoredText"
 routeName GetResourceAnnotations = "GetResourceAnnotations"
 routeName GetResourceJsonLd = "GetResourceJsonLd"
 routeName UploadRepresentation = "UploadRepresentation"
@@ -70,7 +68,6 @@ routeMethod UploadMessage = "PUT"
 routeMethod UploadGivenText = "POST"
 routeMethod UploadResource = "POST"
 routeMethod GetResourceRepresentation = "GET"
-routeMethod GetResourceAnchoredText = "GET"
 routeMethod GetResourceAnnotations = "GET"
 routeMethod GetResourceJsonLd = "GET"
 routeMethod UploadRepresentation = "POST"
@@ -92,7 +89,6 @@ routePath UploadMessage = "/conversations/{conversationId}/turns/{turnId}"
 routePath UploadGivenText = "/given-texts"
 routePath UploadResource = "/resources"
 routePath GetResourceRepresentation = "/resources/{id}"
-routePath GetResourceAnchoredText = "/resources/{id}/anchored-text"
 routePath GetResourceAnnotations = "/resources/{id}/annotations"
 routePath GetResourceJsonLd = "/resources/{id}/jsonld"
 routePath UploadRepresentation = "/resources/{id}/representations"
@@ -114,7 +110,6 @@ routeStatus UploadMessage = 202
 routeStatus UploadGivenText = 202
 routeStatus UploadResource = 202
 routeStatus GetResourceRepresentation = 200
-routeStatus GetResourceAnchoredText = 200
 routeStatus GetResourceAnnotations = 200
 routeStatus GetResourceJsonLd = 200
 routeStatus UploadRepresentation = 202
@@ -136,7 +131,6 @@ routeMediaType UploadMessage = "application/json"
 routeMediaType UploadGivenText = "application/json"
 routeMediaType UploadResource = "application/json"
 routeMediaType GetResourceRepresentation = "*/*"
-routeMediaType GetResourceAnchoredText = "application/json"
 routeMediaType GetResourceAnnotations = "application/json"
 routeMediaType GetResourceJsonLd = "application/ld+json"
 routeMediaType UploadRepresentation = "application/json"
@@ -158,7 +152,6 @@ routeRequestMediaType UploadMessage = Just "multipart/form-data"
 routeRequestMediaType UploadGivenText = Just "multipart/form-data"
 routeRequestMediaType UploadResource = Just "multipart/form-data"
 routeRequestMediaType GetResourceRepresentation = Nothing
-routeRequestMediaType GetResourceAnchoredText = Nothing
 routeRequestMediaType GetResourceAnnotations = Nothing
 routeRequestMediaType GetResourceJsonLd = Nothing
 routeRequestMediaType UploadRepresentation = Just "multipart/form-data"
@@ -180,7 +173,6 @@ routeAuthenticated UploadMessage = True
 routeAuthenticated UploadGivenText = True
 routeAuthenticated UploadResource = True
 routeAuthenticated GetResourceRepresentation = True
-routeAuthenticated GetResourceAnchoredText = True
 routeAuthenticated GetResourceAnnotations = True
 routeAuthenticated GetResourceJsonLd = True
 routeAuthenticated UploadRepresentation = True
@@ -202,7 +194,6 @@ routeRequiredHeaders UploadMessage = []
 routeRequiredHeaders UploadGivenText = []
 routeRequiredHeaders UploadResource = ["Idempotency-Key"]
 routeRequiredHeaders GetResourceRepresentation = []
-routeRequiredHeaders GetResourceAnchoredText = []
 routeRequiredHeaders GetResourceAnnotations = []
 routeRequiredHeaders GetResourceJsonLd = []
 routeRequiredHeaders UploadRepresentation = ["Idempotency-Key"]

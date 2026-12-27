@@ -4,11 +4,10 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireObject]
-public sealed record WorkerEngineConfig
+[global::Xynolog.Serialization.WireUnion(typeof(WorkerEngineConfig.WorkerModelEngineConfig), typeof(WorkerEngineConfig.WorkerReaderEngineConfig))]
+public closed record WorkerEngineConfig
 {
-    [global::Xynolog.Serialization.Wire("engine")] public required global::Xynolog.Types.Engine Engine { get; init; }
-    [global::Xynolog.Serialization.Wire("jobs")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.JobFilter> Jobs { get; init; }
-    [global::Xynolog.Serialization.Wire("baseUrl")] public required string BaseUrl { get; init; }
-    [global::Xynolog.Serialization.Wire("apiKeyEnv")] public string? ApiKeyEnv { get; init; }
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["engine", "jobs", "baseUrl"], ["engine", "jobs", "baseUrl", "apiKeyEnv"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["reads"], ["reads"], [], null)]];
+    public sealed record WorkerModelEngineConfig(global::Xynolog.Types.WorkerModelEngineConfig Value) : WorkerEngineConfig;
+    public sealed record WorkerReaderEngineConfig(global::Xynolog.Types.WorkerReaderEngineConfig Value) : WorkerEngineConfig;
 }
