@@ -196,6 +196,7 @@ library internal
     Xynolog.Internal.HttpActor
     Xynolog.Internal.HttpContent
     Xynolog.Internal.Lifetime
+    Xynolog.Internal.Telemetry
     Xynolog.Http.Routes
     Xynolog.Archivist.Routes
     Xynolog.Control
@@ -213,7 +214,6 @@ library internal
     Xynolog.Internal.Generated.OptionDefaults
   other-modules:
     Paths_xynolog
-    Xynolog.Internal.Telemetry
     Xynolog.Internal.Bus
     Xynolog.Internal.Local
     Xynolog.Internal.RetryPolicy

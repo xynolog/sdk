@@ -112,7 +112,6 @@ let make client ~resource =
   t
 
 let cancel_pending t = if not t.disposed then set t.pending None
-
 let dismiss_job t = if not t.disposed then Delegated.dismiss t.delegated
 
 let motivation : Records.Mark_job_params.t -> Enums.Motivation.t = function

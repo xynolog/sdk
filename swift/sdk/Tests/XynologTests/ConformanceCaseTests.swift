@@ -120,7 +120,8 @@ private func runWorker(as name: String, in world: WorkerWorld) async throws -> [
 /// them, without what the dispatcher adds (WORKER-CONTRACT R3).
 private func held(_ job: any HeldJob, to stated: [String: JSONValue]) throws {
   var record = stated
-  let description = try #require(record.removeValue(forKey: "description"))
+  let description = try required(record, "description")
+  record["description"] = nil
   #expect(try job.record == decoded(HeldJobRecord.self, .object(record)))
   switch job {
   case let job as any HeldMarkJob:

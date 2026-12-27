@@ -186,7 +186,7 @@ final class WorkerWorld: Sendable {
   func hold(_ jobs: JobRunning...) { peers.hold(jobs) }
   /// What becomes of the next requests of `operation`, in turn.
   func meet<Request, Answer, Failure>(
-    _ operation: Operation<Request, Answer, Failure>, _ fates: Fate...
+    _ operation: Xynolog.Operation<Request, Answer, Failure>, _ fates: Fate...
   ) { self.fates.meet(operation.request.name, fates) }
 
   /// Lets everything run that is ready to. Time stands still.
@@ -331,6 +331,6 @@ final class Pending<Value: Sendable>: Sendable {
 /// A highlight of the whole of `resource`.
 func highlightFixture(_ id: String, of resource: String = "res-1") throws -> Annotation {
   Annotation(
-    id: try AnnotationId(id), motivation: .highlighting, target: .resourceId(ResourceId(resource)),
-    created: "2026-11-04T00:00:00Z")
+    id: try AnnotationId(id), motivation: .highlighting,
+    target: .resourceId(try ResourceId(resource)), created: "2026-11-04T00:00:00Z")
 }

@@ -139,28 +139,30 @@ cases =
           asked stage "job:create" >>= \count -> equal "jobs asked for" count 1
     ),
     ( "a follower gives the job at each change, and ends with it",
-      following [] [] $ \stage -> asks stage >>= \running' -> collecting running' $ \follower _ -> do
-        _ <- awaitSent stage "job:create" 1
-        let held' = asQueued "job-1" "running" 3 ["progress" .= object ["percentage" .= (40 :: Integer)]]
-            complete = asQueued "job-1" "complete" 4 ["result" .= object ["found" .= (3 :: Integer)], "made" .= object ["annotations" .= (2 :: Integer)]]
-        announce stage (job "running" 2)
-        announce stage held'
-        announce stage complete
-        -- Once it has ended, nothing more is given.
-        announce stage (job "running" 5)
-        told <- wait follower
-        equal "what it gave" (said told) ["pending 1", "running 2", "running 3", "complete 4"]
-        equal "a copy is given as the queue announced it" (map toJSON (take 1 (drop 2 (fst told)))) [held']
-        equal "its result is the job that is complete" (either (const Null) toJSON (snd told)) complete
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          let held' = asQueued "job-1" "running" 3 ["progress" .= object ["percentage" .= (40 :: Integer)]]
+              complete = asQueued "job-1" "complete" 4 ["result" .= object ["found" .= (3 :: Integer)], "made" .= object ["annotations" .= (2 :: Integer)]]
+          announce stage (job "running" 2)
+          announce stage held'
+          announce stage complete
+          -- Once it has ended, nothing more is given.
+          announce stage (job "running" 5)
+          told <- wait follower
+          equal "what it gave" (said told) ["pending 1", "running 2", "running 3", "complete 4"]
+          equal "a copy is given as the queue announced it" (map toJSON (take 1 (drop 2 (fst told)))) [held']
+          equal "its result is the job that is complete" (either (const Null) toJSON (snd told)) complete
     ),
     ( "awaited, a delegation gives the job once it is complete",
-      following [] [] $ \stage -> asks stage >>= \running' -> withAsync (Running.await running') $ \follower -> do
-        _ <- awaitSent stage "job:create" 1
-        announce stage (job "running" 2)
-        quiet
-        poll follower >>= require "it ended before the job did" . isNothing
-        announce stage (job "complete" 3)
-        wait follower >>= \done -> equal "the job" (toJSON done) (job "complete" 3)
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> withAsync (Running.await running') $ \follower -> do
+          _ <- awaitSent stage "job:create" 1
+          announce stage (job "running" 2)
+          quiet
+          poll follower >>= require "it ended before the job did" . isNothing
+          announce stage (job "complete" 3)
+          wait follower >>= \done -> equal "the job" (toJSON done) (job "complete" 3)
     ),
     ( "each delegation asks for a job of its own, and of whom it is told",
       withStage (replicate 5 Lost) $ \stage -> do
@@ -196,69 +198,76 @@ cases =
           ]
     ),
     ( "what is announced before the answer that names the job is given after it",
-      following [AnsweredAfter 1000] [] $ \stage -> asks stage >>= \running' -> collecting running' $ \follower _ -> do
-        _ <- awaitSent stage "job:create" 1
-        announce stage (asQueued "job-2" "complete" 9 [])
-        announce stage (job "running" 2)
-        announce stage (job "complete" 3)
-        passing stage 1000
-        wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "complete 3"]
+      following [AnsweredAfter 1000] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          announce stage (asQueued "job-2" "complete" 9 [])
+          announce stage (job "running" 2)
+          announce stage (job "complete" 3)
+          passing stage 1000
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "complete 3"]
     ),
     ( "a copy no later than the last, and one of another job, are not given",
-      following [] [] $ \stage -> asks stage >>= \running' -> collecting running' $ \follower _ -> do
-        _ <- awaitSent stage "job:create" 1
-        mapM_ (announce stage) [job "running" 3, job "running" 2, job "cancelled" 3, asQueued "job-2" "failed" 9 [], job "complete" 4]
-        wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 3", "complete 4"]
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          mapM_ (announce stage) [job "running" 3, job "running" 2, job "cancelled" 3, asQueued "job-2" "failed" 9 [], job "complete" 4]
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 3", "complete 4"]
     ),
     ( "a job that failed is given, and then its follower fails with its error",
-      following [] [] $ \stage -> asks stage >>= \running' -> collecting running' $ \follower _ -> do
-        _ <- awaitSent stage "job:create" 1
-        announce stage (asQueued "job-1" "failed" 3 ["error" .= ("the worker gave up" :: Text), "failureClass" .= ("transient" :: Text)])
-        told <- wait follower
-        equal "what it gave" (said told) ["pending 1", "failed 3", "job.failed"]
-        identity <- decoded "job-1"
-        equal "why" (either fromException (const Nothing) (snd told)) (Just (Delegation.JobError Code.JobFailed identity "the worker gave up" (Just FailureClassTransient)))
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          announce stage (asQueued "job-1" "failed" 3 ["error" .= ("the worker gave up" :: Text), "failureClass" .= ("transient" :: Text)])
+          told <- wait follower
+          equal "what it gave" (said told) ["pending 1", "failed 3", "job.failed"]
+          identity <- decoded "job-1"
+          equal "why" (either fromException (const Nothing) (snd told)) (Just (Delegation.JobError Code.JobFailed identity "the worker gave up" (Just FailureClassTransient)))
     ),
     ( "a job that was cancelled is given, and then its follower fails",
-      following [] [] $ \stage -> asks stage >>= \running' -> collecting running' $ \follower _ -> do
-        _ <- awaitSent stage "job:create" 1
-        announce stage (job "cancelled" 2)
-        wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "cancelled 2", "job.cancelled"]
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          announce stage (job "cancelled" 2)
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "cancelled 2", "job.cancelled"]
     ),
     ( "an attempt that failed and is tried again is no end",
-      following [] [] $ \stage -> asks stage >>= \running' -> collecting running' $ \follower _ -> do
-        _ <- awaitSent stage "job:create" 1
-        let over' = ["lastAttempt" .= object ["attempt" .= (1 :: Integer), "holder" .= bob, "endedAt" .= ("2026-10-01T00:00:20.000Z" :: Text), "error" .= ("busy" :: Text), "failureClass" .= ("transient" :: Text)]]
-        mapM_ (announce stage) [job "running" 2, asQueued "job-1" "pending" 3 over', job "running" 4, job "complete" 5]
-        wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "pending 3", "running 4", "complete 5"]
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          let over' = ["lastAttempt" .= object ["attempt" .= (1 :: Integer), "holder" .= bob, "endedAt" .= ("2026-10-01T00:00:20.000Z" :: Text), "error" .= ("busy" :: Text), "failureClass" .= ("transient" :: Text)]]
+          mapM_ (announce stage) [job "running" 2, asQueued "job-1" "pending" 3 over', job "running" 4, job "complete" 5]
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "pending 3", "running 4", "complete 5"]
     ),
     ( "a follower waits for as long as its job does, and asks for nothing",
       -- Whoever has a job may need days for it, and one that waits may wait as
       -- long for somebody to take it.
-      following [] [] $ \stage -> asks stage >>= \running' -> collecting running' $ \follower _ -> do
-        let month = 30 * 24 * 3600 * 1000
-        _ <- awaitSent stage "job:create" 1
-        pass stage month
-        announce stage (job "running" 2)
-        pass stage month
-        channelsSent stage >>= \sent' -> equal "sent" sent' ["job:create"]
-        announce stage (job "complete" 3)
-        wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "complete 3"]
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          let month = 30 * 24 * 3600 * 1000
+          _ <- awaitSent stage "job:create" 1
+          pass stage month
+          announce stage (job "running" 2)
+          pass stage month
+          channelsSent stage >>= \sent' -> equal "sent" sent' ["job:create"]
+          announce stage (job "complete" 3)
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "complete 3"]
     ),
     ( "a refused announcement has the status asked for once the job is named",
-      following [AnsweredAfter 1000, AnsweredAfter 1000] [job "running" 2, job "complete" 3] $ \stage -> asks stage >>= \running' -> collecting running' $ \follower given' -> do
-        _ <- awaitSent stage "job:create" 1
-        refuseAnnouncement stage
-        refuseAnnouncement stage
-        quiet
-        asked stage "job:status-requested" >>= \count -> equal "asks before the job is named" count 0
-        passing stage 1000
-        awaitSent stage "job:status-requested" 1 >>= \asks' -> equal "the ask" asks' [object ["jobId" .= ("job-1" :: Text)]]
-        passing stage 1000
-        atomically (readTVar given' >>= check . (== 2) . length)
-        refuseAnnouncement stage
-        wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "complete 3"]
-        asked stage "job:status-requested" >>= \count -> equal "asks" count 2
+      following [AnsweredAfter 1000, AnsweredAfter 1000] [job "running" 2, job "complete" 3] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower given' -> do
+          _ <- awaitSent stage "job:create" 1
+          refuseAnnouncement stage
+          refuseAnnouncement stage
+          quiet
+          asked stage "job:status-requested" >>= \count -> equal "asks before the job is named" count 0
+          passing stage 1000
+          awaitSent stage "job:status-requested" 1 >>= \asks' -> equal "the ask" asks' [object ["jobId" .= ("job-1" :: Text)]]
+          passing stage 1000
+          atomically (readTVar given' >>= check . (== 2) . length)
+          refuseAnnouncement stage
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "complete 3"]
+          asked stage "job:status-requested" >>= \count -> equal "asks" count 2
     ),
     ( "an ask that fails with a code the follow rule names is made again after the client's wait",
       Time.newTime >>= \time -> withStageTimed (Settings.protocolClientTiming {Settings.jobAskAgainMs = 17000}) time channelNames [] $ \stage -> do

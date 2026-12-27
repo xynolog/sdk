@@ -35,7 +35,8 @@ let stated =
     ("test/completion_behavior.ml", 1, stored);
     ("test/generated_protocol.ml", 2, "the test's own text");
     ("test/helper_behavior.ml", 1, "a bus-log line the SDK wrote");
-    ("test/registry_behavior.ml", 7, stored ^ "; " ^ sent);
+    ("test/queue_world.ml", 1, sent ^ "; the test's own text");
+    ("test/registry_behavior.ml", 4, stored ^ "; " ^ sent);
     ("test/shape_cases.ml", 2, cases);
     ("test/sign_in.ml", 5, stored ^ "; an assertion the SDK signed");
     ("test/state_behavior.ml", 1, sent);

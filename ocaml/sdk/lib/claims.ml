@@ -60,15 +60,15 @@ type t = {
   claim_again : State_task.t;
   mutable unknown : bool;
       (** Whether the client says its list again because the queue did not know
-          the worker, and [first_since] whether the claim in flight is the
-          first after that. *)
+          the worker, and [first_since] whether the claim in flight is the first
+          after that. *)
   mutable first_since : bool;
   mutable arrived : (string * said list) list;
-      (** Each job handed over by a reply that was delivered during the claim
-          in flight, with what was announced of it since, the latest first. The
+      (** Each job handed over by a reply that was delivered during the claim in
+          flight, with what was announced of it since, the latest first. The
           reply is delivered beside what follows it on the stream, so an
-          announcement of the job may be handled before the claim's answer
-          is. *)
+          announcement of the job may be handled before the claim's answer is.
+      *)
   mutable saying : bool;  (** Whether the end of the attempt is being said. *)
   mutable unanswered : bool;
       (** Whether it went unanswered, and is said here no more: it is the
@@ -354,7 +354,10 @@ let say t (holding : Holding.t) (said : Ending.t) =
           | Some answer ->
               let completed =
                 said.completes
-                && match answer with Ok reply -> reply.accepted | Error _ -> false
+                &&
+                match answer with
+                | Ok reply -> reply.accepted
+                | Error _ -> false
               in
               Worker_record.finished t.worker (links t).clock ~completed;
               Holding.answered holding answer;
@@ -538,8 +541,7 @@ let turn t =
     | None ->
         if
           (not (takes_no_more t))
-          && t.listed && t.wants
-          && Option.is_none t.claiming
+          && t.listed && t.wants && Option.is_none t.claiming
         then claim t
     | Some ({ ending = Some { said; _ }; _ } as holding) ->
         ask_no_more t;
@@ -651,8 +653,7 @@ let start t =
         {
           code = Some Unsubscribed;
           message =
-            "This client's stream does not name "
-            ^ String.concat ", " unnamed
+            "This client's stream does not name " ^ String.concat ", " unnamed
             ^ ": a worker on it would never be answered, woken or told of a \
                stop. Give its transport job_claim_channels.";
         };

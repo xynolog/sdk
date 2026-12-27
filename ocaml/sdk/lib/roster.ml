@@ -168,8 +168,7 @@ and say_once t ~timeout_ms command =
    it is listed. *)
 and answered_with t stopping ~timeout_ms held =
   List.iter
-    (fun member ->
-      if member.claims then member.tell (Last_listed (Some held)))
+    (fun member -> if member.claims then member.tell (Last_listed (Some held)))
     stopping;
   let is_ours (left : R.Job_held.t) =
     List.exists
@@ -218,12 +217,12 @@ and refused t stopping ~takes failure =
   | `Bus_request Error_codes.Bus_request.Closed -> ()
   | _ when not takes -> ()
   | _ ->
-      if follows failure then (
-        let { Links.clock; timing; sw; _ } = t.links in
-        let due = State_task.deadline clock timing.job_ask_again_ms in
-        State_task.replace t.again ~sw (fun current ->
-            Clock.sleep_until clock due;
-            if current () then ask t));
+      (if follows failure then
+         let { Links.clock; timing; sw; _ } = t.links in
+         let due = State_task.deadline clock timing.job_ask_again_ms in
+         State_task.replace t.again ~sw (fun current ->
+             Clock.sleep_until clock due;
+             if current () then ask t));
       tell t (Not_listed (refusal failure))
 
 (* Has a list said, or one more when one is unanswered. *)
@@ -266,7 +265,14 @@ let watch t =
       follow state)
 
 let member worker ~answer_ms ~tell =
-  { worker; answer_ms; tell; standing = Takes_jobs; claims = true; stops = false }
+  {
+    worker;
+    answer_ms;
+    tell;
+    standing = Takes_jobs;
+    claims = true;
+    stops = false;
+  }
 
 (* The member's worker takes jobs here: its claims are told what becomes of
    each list from then on. *)

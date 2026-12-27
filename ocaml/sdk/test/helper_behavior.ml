@@ -52,8 +52,6 @@ module Locate = Protocol_data.Annotations_pdf_locate_cases
 let annotations_pdf_locate_cases =
   Protocol_data.annotations_pdf_locate_cases Protocol_root.root
 
-
-
 let request_routing ~request ~member source =
   let open Eio.Std in
   match request with

@@ -14,7 +14,7 @@ module HeldCases (heldCases, heldClockCases) where
 import ClockCases (Scenario (..), clockCasesFor)
 import Control.Concurrent.Async (async, cancel, poll, wait, waitCatch, withAsync)
 import Control.Concurrent.STM
-import Control.Exception (bracket, finally, throwIO, try)
+import Control.Exception (throwIO, try)
 import Control.Monad (foldM, forM, forM_, replicateM, replicateM_, void)
 import ControlledTime qualified as Time
 import Data.Aeson (Value (..), object, toJSON, (.=))
@@ -22,13 +22,12 @@ import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.Foldable (toList)
 import Data.List (find, sort)
-import Data.Maybe (fromMaybe, isJust, isNothing)
+import Data.Maybe (isJust, isNothing)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import JobStage
 import Streaming.Prelude qualified as Stream
-import Xynolog.Bus qualified as Bus
 import Xynolog.Channels (channelNames)
 import Xynolog.Claims (jobClaimChannels, jobCommitChannels)
 import Xynolog.Client qualified as Client
@@ -216,9 +215,10 @@ listing =
             pass stage askAgainWait
             claimed <- awaitSent stage "job:claim" 2
             equal "each claims for itself" (Set.fromList (map (show . look ["worker"]) claimed)) (Set.fromList (map show ids))
-            forM_ [one, another] $ \reading -> reading >>= \handed -> case handed of
-              Just (Left refusal) -> equal "what an unanswered list is refused as" (claimRefusalCode refusal) (Just Code.BusRequestTimeout)
-              _ -> ioError (userError "a list nobody answered was refused to nobody")
+            forM_ [one, another] $ \reading ->
+              reading >>= \handed -> case handed of
+                Just (Left refusal) -> equal "what an unanswered list is refused as" (claimRefusalCode refusal) (Just Code.BusRequestTimeout)
+                _ -> ioError (userError "a list nobody answered was refused to nobody")
           _ -> ioError (userError "two claims were made")
     ),
     ( "an engine's limits are said in a list when they become known and when they change",
@@ -259,13 +259,14 @@ listing =
         channelsSent stage >>= \order -> equal "sent once it is open" order ["job:register-workers", "job:claim"]
     ),
     ( "a stream that does not name what claiming reads cannot carry a worker's claims",
-      forM_ jobClaimChannels $ \left -> Time.newTime >>= \time -> withStageAt time (filter (/= left) workersChannels) [] $ \stage -> do
-        claims <- claimingAt stage everything
-        refusal <- refused stage claims
-        equal "its code" (claimRefusalCode refusal) (Just Code.BusRequestUnsubscribed)
-        require ("the refusal does not name " ++ Text.unpack left) (left `Text.isInfixOf` claimRefusalMessage refusal)
-        given stage claims >>= id >>= require "the claiming has not ended" . isNothing
-        channelsSent stage >>= \sent' -> equal "sent" sent' []
+      forM_ jobClaimChannels $ \left ->
+        Time.newTime >>= \time -> withStageAt time (filter (/= left) workersChannels) [] $ \stage -> do
+          claims <- claimingAt stage everything
+          refusal <- refused stage claims
+          equal "its code" (claimRefusalCode refusal) (Just Code.BusRequestUnsubscribed)
+          require ("the refusal does not name " ++ Text.unpack left) (left `Text.isInfixOf` claimRefusalMessage refusal)
+          given stage claims >>= id >>= require "the claiming has not ended" . isNothing
+          channelsSent stage >>= \sent' -> equal "sent" sent' []
     ),
     ( "claims whose waits are no waits are refused",
       withStage [] $ \stage -> do
@@ -1122,11 +1123,13 @@ stalls =
       withStage [Answered, Answered, Lost] $ \stage -> do
         offer stage (aMark "job-1")
         claims <- watching stage
-        said <- stallsDuring claims $ held stage claims >>= \job -> withAsync (finish job) $ \ending -> do
-          _ <- awaitSent stage "job:settle" 1
-          passing stage claimAnswer
-          _ <- awaitSent stage "job:settle" 2
-          void (wait ending)
+        said <-
+          stallsDuring claims $
+            held stage claims >>= \job -> withAsync (finish job) $ \ending -> do
+              _ <- awaitSent stage "job:settle" 1
+              passing stage claimAnswer
+              _ <- awaitSent stage "job:settle" 2
+              void (wait ending)
         equal "stalls" said []
     ),
     ( "an idle worker is never stalled",

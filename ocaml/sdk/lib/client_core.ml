@@ -165,7 +165,8 @@ let http t = t.links.http
 let subscription t = t.links.bus
 
 let emit t ?scope ?correlation_id channel payload =
-  Http_wire.emit t.links.http ~client_id:t.links.client_id ?scope ?correlation_id channel
+  Http_wire.emit t.links.http ~client_id:t.links.client_id ?scope
+    ?correlation_id channel
     (Bus_registry.encode payload)
 
 let request t ?(timeout_ms = t.links.timing.bus_request_timeout_ms) operation
@@ -294,7 +295,6 @@ let read_list item = function
   | _ -> Request_outcome.unreadable "a list"
 
 let read_member name item value = item (Yojson.Safe.Util.member name value)
-
 let held = Links.held
 
 let answer t operation request read =

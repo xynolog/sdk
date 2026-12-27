@@ -1299,15 +1299,15 @@ private struct ReadFailure: Error {}
   #expect(
     faultOf("GetAnnotationsResponse", array) == Fault(member: "annotations.id", reason: .lacks))
   let cursor = UnitCursor(next: 20, size: 100, found: 3, emitted: 2, errors: 0)
-  let failed = try JobFailCommand(
-    resourceId: ResourceId("res-1"), jobId: JobId("job-1"), jobType: .mark, error: "failure",
+  let reached = try JobCheckpointCommand(
+    jobId: JobId("job-1"), attempt: JobAttempt(1), completedUnits: [],
     unitCursors: ["some-unit": cursor])
-  var payload = try wirePayload(failed)
+  var payload = try wirePayload(reached)
   var incomplete = try wirePayload(cursor)
   incomplete.removeValue(forKey: "size")
   payload["unitCursors"] = .object(["some-unit": .object(incomplete)])
   #expect(
-    faultOf("JobFailCommand", .object(payload))
+    faultOf("JobCheckpointCommand", .object(payload))
       == Fault(member: "unitCursors.size", reason: .lacks))
 }
 

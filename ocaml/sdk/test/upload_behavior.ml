@@ -315,6 +315,7 @@ let every =
     { "name": "notes-app", "version": "3.1" }
   ],
   "jobId": "j1",
+  "attempt": 2,
   "isDraft": true,
   "cloneToken": "t1",
   "archiveOriginal": false
@@ -357,6 +358,7 @@ let every_member () =
         {|[{"name":"gemma3:27b","provider":"ollama","settings":{"temperature":0.7,"maxTokens":500,"stream":true}},{"name":"notes-app","version":"3.1"}]|}
       );
       ("jobId", "j1");
+      ("attempt", "2");
       ("isDraft", "true");
       ("cloneToken", "t1");
       ("archiveOriginal", "false");

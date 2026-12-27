@@ -168,7 +168,9 @@ open driver args = do
       else need args "channels"
   stated <- maybe KM.empty id <$> optional args "timing"
   -- A name no record of the driver's holds is the transport's to refuse.
-  let overriding record = either (throwIO . Misuse) pure . Timing.withOverrides record . Object
+  let overriding :: (FromJSON record, ToJSON record) => record -> Object -> IO record
+      overriding record = either (throwIO . Misuse) pure . Timing.withOverrides record . Object
+      forWorker :: (ToJSON record) => record -> Object
       forWorker record = if workerMode driver then membersOf record stated else KM.empty
       waits = forWorker everyWait
       forClient = forWorker Timing.protocolClientTiming

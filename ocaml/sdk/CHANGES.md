@@ -320,16 +320,23 @@ the coming release's, and gathers its changes as they land.
   `Client.Yield.delegate` takes no stall deadline.
 - **Breaking:** `Client.Job.claim` takes a `Worker.t`, and a
   `Records.Claim_options.t` holds waits alone and may be left out. It took what
-  the worker accepts (protocol#328). `Claims.next` takes the switch the job is
-  held on: a job not ended when that ends is failed.
-- **Breaking:** a held job is a `Worker.held`, where it was a `Worker.t`, and
-  has no `start`: claiming it is what starts it. `Worker.Mark.complete`,
-  `Worker.Yield.complete` and `Worker.fail` give a `Records.Job_reply.t` once
-  the queue has answered, and say the end again until it does, where they
-  returned once it was sent. A held job has no `cancel`: asked to stop, it says
-  `Worker.release`. Its `annotation_id` is gone. `Worker.cancelled` is a
+  the worker accepts (protocol#328). `Claims.make` takes the same two, and no
+  `?trace` and no `?on_cancel`. `Claims.next` takes the switch the job is held
+  on: a job not ended when that ends is failed. `Claims.stop` takes no
+  `?settle`.
+- **Breaking:** a held job has no `start`: claiming it is what starts it.
+  `Worker.Mark.complete`, `Worker.Yield.complete` and `Worker.fail` give a
+  `Records.Job_reply.t` once the queue has answered, and say the end again until
+  it does, where they returned once it was sent. `Worker.progress` and
+  `Worker.checkpoint` give a `result`, and raise nothing. A held job has no
+  `cancel`: asked to stop, it says `Worker.release`. Its `annotation_id` is
+  gone, and its `attempt` is a `Records.Job_attempt.t`. `Worker.cancelled` is a
   `State_value.t`, and turns true as well when the queue no longer has the job
   held in this attempt (protocol#328).
+- **Breaking:** `Job_filter.job_matches_filter` takes a `~filter` and a `~job`,
+  each as the wire carries it, where it took the models of a filter and of a
+  `job:queued`. `Worker.accepts` gives what a worker takes, where it compared a
+  job with it (protocol#328).
 - **Breaking:** a worker that stops gives its job back, so the job waits for
   somebody again and has spent no try. It failed it (protocol#328).
 - **Breaking:** `Client.Job.cancel`, which takes an `?instrument`, answers with
@@ -606,7 +613,13 @@ the coming release's, and gathers its changes as they land.
   of `Error_codes`; the stall deadline of a generation,
   `Client_timing.generation_stall_floor_ms` and what goes with it; and
   `Claims.will_retry_after`, for the dispatcher alone decides whether a job is
-  tried again. `Client.Job.announce` gives each job as it stands.
+  tried again. `Client.Job.announce` gives each job as it stands. The channels
+  `job:assign`, `job:cancel`, `job:complete`, `job:fail`, `job:queued`,
+  `job:start` and `job:started` go with it, and so do `job:limits-requested`,
+  `-result` and `-failed`: a worker's `limits` are listed with it.
+- **Breaking:** what made one claim by hand, for a worker's claims are its
+  client's (protocol#328): `Worker.claim`, `Worker.await_settled` and
+  `Worker.notify_cancelled`.
 - **Breaking:** the realm's role `xynolog-worker` (protocol#328): the queue asks
   who a worker is, and for no role.
 - **Breaking:** `Discovery` (protocol#317). It read the document a launcher

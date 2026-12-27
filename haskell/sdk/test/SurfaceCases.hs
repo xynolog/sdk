@@ -586,10 +586,11 @@ invoke (Rig client _ _ calls) namespace member args = case (namespace, member) o
   ("job", "cancel") -> field "jobId" args >>= doneWith . Job.cancel (Client.job client)
   ("job", "workers") -> void (Job.workers (Client.job client))
   ("job", "claim") -> do
-    worker <- field "worker" args >>= \stated -> do
-      accepts <- field "accepts" stated
-      engine <- optional "engine" stated
-      Worker.newWorker accepts engine Nothing
+    worker <-
+      field "worker" args >>= \stated -> do
+        accepts <- field "accepts" stated
+        engine <- optional "engine" stated
+        Worker.newWorker accepts engine Nothing
     options <- optional "options" args
     bracket (Job.claim (Client.job client) worker options) Worker.stop $ \claims ->
       withAsync (Worker.next claims (const (pure ()))) $ \_ ->
@@ -608,9 +609,9 @@ invoke (Rig client _ _ calls) namespace member args = case (namespace, member) o
   ("conversation", "callTools") -> do
     within <- field "conversationId" args
     run <- field "runId" args
-    calls <- field "calls" args
+    called <- field "calls" args
     said <- optional "said" args
-    doneWith (Conversation.callTools (Client.conversation client) within run calls said)
+    doneWith (Conversation.callTools (Client.conversation client) within run called said)
   ("conversation", "returnTool") -> do
     within <- field "conversationId" args
     run <- field "runId" args

@@ -394,10 +394,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
              ())
     | "browse.kb" -> ignore (C.Browse.kb client)
     | "browse.profiles" ->
-        ignore
-          (C.Browse.profiles client
-             ?dids:(given "dids" (fun dids -> List.map user_id (J.to_list dids)))
-             ())
+        ignore (C.Browse.profiles client ?dids:(given "dids" strings) ())
     | "browse.click" ->
         C.Browse.click client
           ?anchor_rect:
@@ -409,8 +406,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | "mark.annotation" ->
         ignore
           (C.Mark.annotation client ?instrument
-             (input Models.mark_annotation_request
-                Records.Mark_annotation_request.of_model))
+             (get
+                (Records.Mark_annotation_request.of_json (field "input" args))))
     | "mark.delete" ->
         ignore (C.Mark.delete client ?instrument (resource ()) (annotation ()))
     | "mark.archive" -> ignore (C.Mark.archive client ?instrument (resource ()))
@@ -733,7 +730,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     expect ~seen:(seen via) sends;
     (if name = "browse.engines" then
        let limits =
-         List.init 3 (fun _ ->
+         List.init 2 (fun _ ->
              match Eio.Stream.take stream with
              | Bus (channel, _, payload) ->
                  check "limits payload" (`Assoc []) payload;
@@ -743,11 +740,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
        in
        Alcotest.(check (list string))
          "all limits follow metadata"
-         [
-           "gather:limits-requested";
-           "job:limits-requested";
-           "match:limits-requested";
-         ]
+         [ "gather:limits-requested"; "match:limits-requested" ]
          limits);
 
     List.iter

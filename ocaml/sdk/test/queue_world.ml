@@ -59,7 +59,9 @@ let with_ more value =
 
 let without names value =
   `Assoc
-    (List.filter (fun (name, _) -> not (List.mem name names)) (J.to_assoc value))
+    (List.filter
+       (fun (name, _) -> not (List.mem name names))
+       (J.to_assoc value))
 
 let next_of table name =
   Option.bind (Hashtbl.find_opt table name) Queue.take_opt
@@ -137,7 +139,9 @@ let ended job ending =
 
 let nothing_pending =
   `Assoc
-    [ ("message", text "No pending job matches"); ("code", text "none-pending") ]
+    [
+      ("message", text "No pending job matches"); ("code", text "none-pending");
+    ]
 
 (* What the queue or the record says to a request, or that nobody answers. *)
 let said_to w channel payload =
@@ -253,26 +257,26 @@ let over ?(channels = a_workers_channels)
   let call ~sw ~meth ~path ~query ~headers ~body =
     let w = Promise.await made in
     let body = Eio.Buf_read.(take_all (of_flow ~max_size:max_int body)) in
-    (if path = "/bus/emit" then
-       let emit = json body in
-       let trace =
-         Option.map
-           (fun traceparent : Records.Trace_carrier.t ->
-             { traceparent; tracestate = List.assoc_opt "tracestate" headers })
-           (List.assoc_opt "traceparent" headers)
-       in
-       w.log <-
-         {
-           channel = J.to_string (J.member "channel" emit);
-           payload = J.member "payload" emit;
-           correlation_id = J.to_string_option (J.member "correlationId" emit);
-           trace;
-         }
-         :: w.log
-     else
-       while not w.accepting do
-         Eio.Condition.await_no_mutex w.opening
-       done);
+    if path = "/bus/emit" then
+      let emit = json body in
+      let trace =
+        Option.map
+          (fun traceparent : Records.Trace_carrier.t ->
+            { traceparent; tracestate = List.assoc_opt "tracestate" headers })
+          (List.assoc_opt "traceparent" headers)
+      in
+      w.log <-
+        {
+          channel = J.to_string (J.member "channel" emit);
+          payload = J.member "payload" emit;
+          correlation_id = J.to_string_option (J.member "correlationId" emit);
+          trace;
+        }
+        :: w.log
+    else
+      while not w.accepting do
+        Eio.Condition.await_no_mutex w.opening
+      done;
     Testing.call gateway ~sw ~meth ~path ~query ~headers
       ~body:(Eio.Flow.string_source body)
   in

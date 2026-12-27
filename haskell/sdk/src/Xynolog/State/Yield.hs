@@ -1,3 +1,5 @@
+{-# LANGUAGE OverloadedStrings #-}
+
 -- | Generation, as state: whether a resource is being generated, the job, and
 -- why it ended without a result.
 --

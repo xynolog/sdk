@@ -32,7 +32,9 @@ let error text =
     if at >= String.length text then text
     else if left = 0 then String.sub text 0 at
     else
-      cut (at + Uchar.utf_decode_length (String.get_utf_8_uchar text at)) (left - 1)
+      cut
+        (at + Uchar.utf_decode_length (String.get_utf_8_uchar text at))
+        (left - 1)
   in
   R.Job_error.Job_error
     (match longest_error with None -> text | Some longest -> cut 0 longest)
@@ -64,8 +66,7 @@ let make ~trace command =
 
 let cursors =
   Option.map
-    (List.map (fun (unit, cursor) ->
-         (unit, R.Unit_cursor.of_model cursor)))
+    (List.map (fun (unit, cursor) -> (unit, R.Unit_cursor.of_model cursor)))
 
 let completed ?instrument { job_id; number } result =
   R.Job_settle_command.CompletedJobSettleCommand

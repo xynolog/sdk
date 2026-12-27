@@ -65,7 +65,7 @@ private final class FollowWorld: Sendable {
 
   /// What becomes of the next requests of `operation`, in turn.
   func meet<Request, Answer, Failure>(
-    _ operation: Operation<Request, Answer, Failure>, _ fates: Fate...
+    _ operation: Xynolog.Operation<Request, Answer, Failure>, _ fates: Fate...
   ) { self.fates.meet(operation.request.name, fates) }
 
   func settle() async { await thread.settle() }

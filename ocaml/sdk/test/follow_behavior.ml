@@ -44,8 +44,7 @@ let as_queued ?(id = "job-1") ?(more = `Assoc []) of_ revision =
   let stated =
     match of_ with
     | "pending" -> []
-    | "running" ->
-        [ begun; json {|{"heardAt":"2026-10-01T00:00:02.000Z"}|} ]
+    | "running" -> [ begun; json {|{"heardAt":"2026-10-01T00:00:02.000Z"}|} ]
     | "complete" -> [ begun; ended ]
     | "failed" -> [ begun; ended; json {|{"error":"the model refused"}|} ]
     | "cancelled" ->
@@ -73,8 +72,7 @@ let as_queued ?(id = "job-1") ?(more = `Assoc []) of_ revision =
                ("retryCount", `Int 0);
                ("maxRetries", `Int 1);
              ] );
-         ( "params",
-           json {|{"resourceId":"res-1","motivation":"highlighting"}|} );
+         ("params", json {|{"resourceId":"res-1","motivation":"highlighting"}|});
        ])
     (stated @ [ more ])
 
@@ -91,8 +89,8 @@ let following ?client_timing ?accepting ?(statuses = []) check =
 type follower = {
   release : Delegation.release;
   given : unit -> string list;
-      (** Each copy as its state and its revision, and the code it failed
-          with. *)
+      (** Each copy as its state and its revision, and the code it failed with.
+      *)
   jobs : unit -> R.Job.t list;
   failure : unit -> Delegation.failure option;
   closes : unit -> int;
@@ -311,8 +309,7 @@ let refused_announcement_asks w =
   int_ "and at each after that" 2 (asked w)
 
 let no_such_job =
-  json
-    {|{"code":"not-found","message":"no such job: its record was deleted"}|}
+  json {|{"code":"not-found","message":"no such job: its record was deleted"}|}
 
 let asks_again w =
   let follower = mark w in
@@ -519,8 +516,7 @@ let () =
             a_job_each;
           followed_ "what is announced before its reply is given after it"
             announced_early;
-          followed_ "neither an earlier copy nor another job is given"
-            not_later;
+          followed_ "neither an earlier copy nor another job is given" not_later;
           followed_ "one that failed is given, and then its error" failed;
           followed_ "one that was cancelled is given, and then that" cancelled;
           followed_ "an attempt that is tried again is no end" tried_again;
@@ -532,7 +528,10 @@ let () =
           case "an ask that may be mended is made again" (fun () ->
               following
                 ~client_timing:
-                  { Client_timing.client_defaults with job_ask_again_ms = 17_000 }
+                  {
+                    Client_timing.client_defaults with
+                    job_ask_again_ms = 17_000;
+                  }
                 ~statuses:[ as_queued "complete" 3 ]
                 asks_again);
           followed_ "any other failure of an ask ends the follower"

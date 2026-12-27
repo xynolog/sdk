@@ -37,8 +37,8 @@ let event stream name =
     (named created name
        [
          ( "payload",
-           `Assoc
-             [ ("response", `Assoc [ ("annotationId", `String "ann-1") ]) ] );
+           `Assoc [ ("response", `Assoc [ ("annotationId", `String "ann-1") ]) ]
+         );
        ])
 
 type handoff = {

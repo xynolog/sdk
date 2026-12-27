@@ -166,7 +166,8 @@ let follow_job links ~sw ~happenings ~over ~creating ~on_report ~on_failure =
             ends_with (of_request failure)
         | Closed ->
             ends_with
-              (of_request (Request_outcome.of_error Subscription.Transport_closed))
+              (of_request
+                 (Request_outcome.of_error Subscription.Transport_closed))
       with
       | `Ended -> ()
       | `Goes_on -> named job)
@@ -191,7 +192,8 @@ let follow_job links ~sw ~happenings ~over ~creating ~on_report ~on_failure =
     | Closed ->
         ignore
           (ends_with
-             (of_request (Request_outcome.of_error Subscription.Transport_closed)))
+             (of_request
+                (Request_outcome.of_error Subscription.Transport_closed)))
   in
   in_background (fun () -> happened (Created (creating ())));
   unnamed []

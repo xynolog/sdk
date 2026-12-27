@@ -614,8 +614,8 @@ private let wordsSayingWhatMadeThem = {
   let form = try await formSent(of: request)
   // The generated forms' members, so one either gains fails here until it is sent.
   #expect(form.map(\.member).sorted() == ResourceUploadField.allCases.map(\.rawValue).sorted())
-  #expect(text(of: ResourceUploadField.jobId.rawValue, in: form) == "job-1")
-  #expect(text(of: ResourceUploadField.attempt.rawValue, in: form) == "2")
+  #expect(text(of: ResourceUploadField.jobId.rawValue, in: form) == Data("job-1".utf8))
+  #expect(text(of: ResourceUploadField.attempt.rawValue, in: form) == Data("2".utf8))
   let described = try readJSON(
     [[String: JSONValue]].self,
     from: #require(text(of: ResourceUploadField.representationFields.rawValue, in: form)))
@@ -2520,12 +2520,8 @@ private final class DropsTheFirstClaimedRecvSpan: Sampler {
       try await Bus(transport, timing: ClientTiming()).request(
         Operations.frameAddEntityType, FrameAddEntityTypeCommand(tag: "Person"))
     }
-    let correlation = try await withinTestDeadline {
-      while true {
-        if let id = await transport.pendingIDForTest() { return id }
-        try await Task.sleep(for: .milliseconds(5))
-      }
-    }
+    let correlation = try await transport.awaitedForTest(
+      Operations.frameAddEntityType.request.name)
     try await transport.deliverForTest(
       BusFrame(
         channel: Channels.frameEntityTypeAddOk.name, correlationId: correlation,
@@ -2539,12 +2535,8 @@ private final class DropsTheFirstClaimedRecvSpan: Sampler {
         Operations.browseResourceRequested,
         BrowseResourceRequest(resourceId: ResourceId("resource")))
     }
-    let next = try await withinTestDeadline {
-      while true {
-        if let id = await transport.pendingIDForTest() { return id }
-        try await Task.sleep(for: .milliseconds(5))
-      }
-    }
+    let next = try await transport.awaitedForTest(
+      Operations.browseResourceRequested.request.name)
     try await transport.deliverForTest(
       BusFrame(
         channel: Channels.browseResourceResult.name, correlationId: next,
@@ -2599,12 +2591,7 @@ func nativeRequestsReadFailuresByTheirChannelsSchema(failure: String) async thro
         payload: wirePayload(FrameAddEntityTypeCommand(tag: "Person")), trace: nil,
         enqueued: nil)
     }
-    let correlation = try await withinTestDeadline {
-      while true {
-        if let id = await transport.pendingIDForTest() { return id }
-        try await Task.sleep(for: .milliseconds(5))
-      }
-    }
+    let correlation = try await transport.awaitedForTest(operation.request.name)
     let listed = try wirePayload(CommandError(code: .peerUnavailable, message: "still starting"))
     let payload: [String: JSONValue] =
       switch failure {

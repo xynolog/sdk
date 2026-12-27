@@ -67,7 +67,8 @@ let say job channel raw =
       Worker_record.active job.worker links.clock;
       match
         Http_wire.emit links.http ~client_id:links.client_id
-          ~trace:(Http_wire.Held (trace job)) channel payload
+          ~trace:(Http_wire.Held (trace job))
+          channel payload
       with
       | _ -> Ok ()
       | exception Http_wire.Failed failure ->
@@ -164,7 +165,8 @@ let commit (job : held) ?instrument resource annotations =
         (* A wait between two sendings can be over as the attempt is. *)
         if settled job || Eio.Promise.is_resolved over then ended ()
         else
-          Links.request links ~timeout_ms ~trace:(Http_wire.Held (trace job))
+          Links.request links ~timeout_ms
+            ~trace:(Http_wire.Held (trace job))
             operation batch
       in
       Eio.Fiber.any
@@ -187,7 +189,9 @@ let settle (job : held) command =
   let saying = B.name (B.request B.Operations.job_settle) in
   if settled job then already_settled job saying
   else
-    match Holding.settle job.holding (Ending.make ~trace:(trace job) command) with
+    match
+      Holding.settle job.holding (Ending.make ~trace:(trace job) command)
+    with
     | None -> already_settled job saying
     | Some answer -> (
         Worker_record.told_of_an_end job.worker job.holding;

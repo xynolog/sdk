@@ -186,7 +186,7 @@ let required_table () =
   faults M.error_data {|{"code":"bus.timeout","retryable":false}|} "code"
     R.Malformed;
   (* A claim's refusal is one of the bus request codes, or null. *)
-  accepts M.claim_refusal {|{"code":"bus.unauthorized","message":"no"}|};
+  accepts M.claim_refusal {|{"code":"bus.rejected","message":"no"}|};
   accepts M.claim_refusal {|{"code":null,"message":"no"}|};
   faults M.claim_refusal {|{"code":"control.failed","message":"no"}|} "code"
     R.Malformed;

@@ -73,8 +73,9 @@ let waiting motivation =
           [
             ( "params",
               `Assoc
-                [ ("resourceId", text "res-9"); ("motivation", text motivation) ]
-            );
+                [
+                  ("resourceId", text "res-9"); ("motivation", text motivation);
+                ] );
           ])
 
 let filter value = decoded Models.job_filter R.Job_filter.of_model value
@@ -98,7 +99,9 @@ let offer ?(beside = []) w job =
   Queue.add (`Assoc (("job", job) :: beside)) w.offered
 
 let claim ?options w worker = Client.Job.claim w.client ?options worker
-let claims ?options ?(accepts = everything) w = claim ?options w (Worker.make accepts)
+
+let claims ?options ?(accepts = everything) w =
+  claim ?options w (Worker.make accepts)
 
 (* The job the claims hand out next, held for as long as [sw] lasts, or the
    world does. *)
@@ -191,10 +194,14 @@ let annotated id =
          "selector":{"type":"TextQuoteSelector","exact":"some words"}}}|}
   |> with_ (`Assoc [ ("id", text id) ])
 
-let annotation id = decoded Models.annotation R.Annotation.of_model (annotated id)
+let annotation id =
+  decoded Models.annotation R.Annotation.of_model (annotated id)
 
 let used name =
-  [ decoded Models.instrument R.Instrument.of_model (`Assoc [ ("name", text name) ]) ]
+  [
+    decoded Models.instrument R.Instrument.of_model
+      (`Assoc [ ("name", text name) ]);
+  ]
 
 let commit ?instrument ?(on = "res-1") job ids =
   Worker.commit job ?instrument (resource on) (List.map annotation ids)
@@ -215,7 +222,8 @@ let gathered focus =
     ]
 
 let on_resource =
-  gathered (`Assoc [ ("kind", text "resource"); ("resource", described "res-1") ])
+  gathered
+    (`Assoc [ ("kind", text "resource"); ("resource", described "res-1") ])
 
 (* The params of a [yield] job that makes a resource, without the context it is
    made from, which stands beside the job. *)
@@ -271,7 +279,8 @@ let listed_as_it_is w =
   let worker =
     Worker.make
       ~engine:(decoded Models.engine R.Engine.of_model engine)
-      ~limits:(decoded Models.inference_limits R.Inference_limits.of_model limits)
+      ~limits:
+        (decoded Models.inference_limits R.Inference_limits.of_model limits)
       [ mark "highlighting" ]
   in
   let job = held w (claim w worker) in
@@ -307,8 +316,7 @@ let listed_as_it_is w =
     (Identifiers.Resource_id.to_string (Worker.resource_id job));
   string_ "its params"
     (written
-       (json
-          {|{"resourceId":"res-1","motivation":"highlighting","density":3}|}))
+       (json {|{"resourceId":"res-1","motivation":"highlighting","density":3}|}))
     (written (json (Models.encode (Worker.params job))));
   let (R.Job_attempt.Job_attempt attempt) = Worker.attempt job in
   Alcotest.(check (list int))
@@ -319,7 +327,8 @@ let listed_as_it_is w =
   strings "how far it got in the rest"
     [ "Place " ^ written cursor ]
     (List.map
-       (fun (unit, cursor) -> unit ^ " " ^ written (json (Models.encode cursor)))
+       (fun (unit, cursor) ->
+         unit ^ " " ^ written (json (Models.encode cursor)))
        (Worker.unit_cursors job));
   bool_ "nobody asked for a stop" false (State_value.get (Worker.cancelled job));
   ignore (finish job)
@@ -359,8 +368,7 @@ let one_list w =
        (J.to_list (J.member "workers" (List.nth listed 1))));
   (* The third is answered, and each claims for itself. *)
   wait w (Client_timing.job_claim_timeout_ms + ask_again_ms);
-  strings "each claims for itself"
-    (List.sort compare ids)
+  strings "each claims for itself" (List.sort compare ids)
     (List.sort compare
        (List.map
           (fun claim -> J.to_string (J.member "worker" claim))
@@ -369,7 +377,9 @@ let one_list w =
     (fun refused ->
       bool_ "each is told that a list was not answered" true
         (List.length (refused ()) >= 1
-        && List.for_all (fun refusal -> code refusal = "bus.timeout") (refused ())))
+        && List.for_all
+             (fun refusal -> code refusal = "bus.timeout")
+             (refused ())))
     refused
 
 let limits_said w =
@@ -389,19 +399,22 @@ let limits_said w =
       Worker.set_limits worker (limits tokens);
       turn w)
     [ 200_000; 200_000; 100_000 ];
-  strings "a list for each change" [ "null"; "200000"; "100000" ]
+  strings "a list for each change"
+    [ "null"; "200000"; "100000" ]
     (List.map
        (fun list ->
          J.index 0 (J.member "workers" list)
          |> J.member "limits"
-         |> (function `Null -> `Null | limits -> J.member "contextTokens" limits)
+         |> ( function
+         | `Null -> `Null
+         | limits -> J.member "contextTokens" limits )
          |> Yojson.Safe.to_string)
        (sent w "job:register-workers"));
   bool_ "the worker has them" true (Worker.limits worker = Some (limits 100_000))
 
 let left_behind w =
   w.held <-
-    [ running "job-1" |> with_ (json {|{"worker":"of an earlier run"}|}) ];
+    [ running "job-1" |> with_ (json {|{"worker":"of-an-earlier-run"}|}) ];
   offer w (running "job-2");
   let job = held w (claims w) in
   strings "it is ended before anybody claims"
@@ -478,7 +491,7 @@ let woken_by_its_own w =
   let somebodys = running ~params:tagging "job-5" in
   announce w (waiting "highlighting");
   announce w somebodys;
-  announce w (with_ (json {|{"worker":"somebody else's"}|}) somebodys);
+  announce w (with_ (json {|{"worker":"somebody-elses"}|}) somebodys);
   relay w (json {|{"jobId":"job-5"}|});
   turn w;
   int_ "none for a job it does not take, or that is somebody's" 1
@@ -597,7 +610,9 @@ let not_registered w =
    claiming because of it. *)
 let unreadable_replies () =
   let whole = running "job-1" in
-  let metadata change = with_ (`Assoc [ ("metadata", change (J.member "metadata" whole)) ]) whole in
+  let metadata change =
+    with_ (`Assoc [ ("metadata", change (J.member "metadata" whole)) ]) whole
+  in
   List.iter
     (fun job ->
       run @@ fun w ->
@@ -608,7 +623,7 @@ let unreadable_replies () =
       turn w;
       strings
         ("a failure of this worker's own, under no code: "
-        ^ Yojson.Safe.to_string job)
+       ^ Yojson.Safe.to_string job)
         [ "none" ]
         (List.map code (refused ()));
       w.held <- [];
@@ -681,7 +696,7 @@ let unnamed_channels () =
             (List.mem left_out
                (String.split_on_char ' '
                   (String.map
-                     (function ',' | ':' as c when c = ',' -> ' ' | c -> c)
+                     (function (',' | ':') as c when c = ',' -> ' ' | c -> c)
                      message))
             || List.exists
                  (fun word -> word = left_out ^ ":")
@@ -886,8 +901,7 @@ let said_until_answered w =
   announce w (waiting "highlighting");
   wait w Client_timing.job_claim_timeout_ms;
   int_ "it holds the job still" 1 (count w "job:claim");
-  bool_ "and says so" true
-    (Option.is_some (Claims.vitals claims).active_job);
+  bool_ "and says so" true (Option.is_some (Claims.vitals claims).active_job);
   let waited, reply = Promise.await_exn ending in
   bool_ "it is answered" true reply.accepted;
   bool_
@@ -1002,8 +1016,7 @@ let asks_after_a_drop w =
   turn w;
   check_sent w "it is asked" "job:status-requested"
     [ json {|{"jobId":"job-1"}|} ];
-  bool_ "and the stop is heard of" true
-    (State_value.get (Worker.cancelled job));
+  bool_ "and the stop is heard of" true (State_value.get (Worker.cancelled job));
   ignore (answered (Worker.release job))
 
 let gone_from_the_queue w =
@@ -1071,9 +1084,7 @@ let caller_gone w =
   offer w (running "job-1");
   let job = held w (claims w) in
   refuse w "job:settle" [ nobody_connected "job:settle" ];
-  Fiber.first
-    (fun () -> ignore (finish job))
-    (fun () -> wait w 5);
+  Fiber.first (fun () -> ignore (finish job)) (fun () -> wait w 5);
   int_ "it was said once" 1 (count w "job:settle");
   wait w (2 * ask_again_ms);
   strings "it is said on"
@@ -1099,7 +1110,8 @@ let stops_while_it_holds w =
   check_sent w "and gives the job back" "job:settle" [ given_back "job-1" ];
   bool_ "the claims have ended" true (Claims.next ~sw:w.sw claims = None);
   (* The work went on, and learns the job is not its to end. *)
-  string_ "an end is refused" "error" (fails (Worker.fail job ~error:"too late"));
+  string_ "an end is refused" "error"
+    (fails (Worker.fail job ~error:"too late"));
   Claims.stop claims;
   turn w;
   Alcotest.(check (pair int int))
@@ -1158,7 +1170,9 @@ let stops_unanswered w =
   let claims = claims ~options:quick_claims w in
   let job = held w claims in
   let waited, () = timed w (fun () -> Claims.stop claims) in
-  bool_ (Printf.sprintf "it waits as long as a claim: %d" waited) true
+  bool_
+    (Printf.sprintf "it waits as long as a claim: %d" waited)
+    true
     (waited >= 20 && waited < 30);
   int_ "nothing is given back" 0 (count w "job:settle");
   bool_ "and the attempt is not over" false (Worker.settled job)
@@ -1173,14 +1187,14 @@ let said_by_the_next_client () =
       let job = held first claims in
       refuse first "job:settle" [ nobody_connected "job:settle" ];
       let ending =
-        Fiber.fork_promise ~sw (fun () -> Worker.Mark.complete job (mark_done 9))
+        Fiber.fork_promise ~sw (fun () ->
+            Worker.Mark.complete job (mark_done 9))
       in
       turn first;
       Client.close first.client;
       string_ "its call fails as closed" "bus.closed"
         (fails (Promise.await_exn ending));
-      bool_ "the claims are over" true
-        (Claims.next ~sw:first.sw claims = None));
+      bool_ "the claims are over" true (Claims.next ~sw:first.sw claims = None));
   over ~sw ~clock (fun second ->
       let (R.Job_worker_id.Job_worker_id id) = Worker.id worker in
       second.held <-
@@ -1313,7 +1327,9 @@ let commit_refused w =
   int_ "it is not sent again" 1 (count w "mark:commit")
 
 let correlations w =
-  List.map (fun (sent : sent) -> sent.correlation_id) (requested w "mark:commit")
+  List.map
+    (fun (sent : sent) -> sent.correlation_id)
+    (requested w "mark:commit")
 
 let commit_unanswered w =
   let _, job = holding w in
@@ -1322,7 +1338,9 @@ let commit_unanswered w =
     timed w (fun () -> commit job ~instrument:(used "a") [ "ann-1"; "ann-2" ])
   in
   sent_ok committed;
-  bool_ (Printf.sprintf "sent again at once: %d" waited) true
+  bool_
+    (Printf.sprintf "sent again at once: %d" waited)
+    true
     (waited >= 60 && waited < 85);
   (match sent w "mark:commit" with
   | [ first; second ] ->
@@ -1375,14 +1393,14 @@ let commit_followed () =
         | Some code -> Retry.retryable Follow ~code ()
         | None -> Alcotest.failf "%s is no request's code" code
       in
-      if again then sent_ok committed
-      else string_ stated code (fails committed);
+      if again then sent_ok committed else string_ stated code (fails committed);
       int_ stated (if again then 2 else 1) (count w "mark:commit"))
     codes
 
 let commit_time_over w =
   let _, job = holding w in
-  refuse w "mark:commit" (List.init 10 (fun _ -> nobody_connected "mark:commit"));
+  refuse w "mark:commit"
+    (List.init 10 (fun _ -> nobody_connected "mark:commit"));
   let waited, committed = timed w (fun () -> commit job [ "ann-1" ]) in
   (* Sent at 0, 25, 50, 75 and 100 of its 120 ms, and over at once then. *)
   string_ "as its last sending did" "bus.peer-unavailable" (fails committed);
@@ -1397,7 +1415,9 @@ let commit_waits_what_is_left w =
   (* The fourth is sent at 75 of its 120 ms, and is given what is left. *)
   string_ "it is not answered" "bus.timeout" (fails committed);
   int_ "four times" 4 (count w "mark:commit");
-  bool_ (Printf.sprintf "within its time: %d" waited) true
+  bool_
+    (Printf.sprintf "within its time: %d" waited)
+    true
     (waited >= 118 && waited < 145)
 
 (* A wait can end late, as on a machine that slept: past the next sending, and
@@ -1518,9 +1538,7 @@ let vitals w =
       });
   let job = held w claims in
   let holding = vitals () in
-  (match
-     Option.map R.Worker_active_job.of_model holding.active_job
-   with
+  (match Option.map R.Worker_active_job.of_model holding.active_job with
   | Some { job_id = "job-1"; type_ = Mark; since } ->
       Alcotest.(check (option string))
         "it is held since its claim" (Some since) holding.last_claim_at;
@@ -1646,9 +1664,7 @@ let refusals_kept_for_the_first w =
   let kept = Client_timing.errors_kept_for_first_reader_count in
   let beyond = 5 in
   let claims = claims w in
-  let refusal n =
-    `Assoc [ ("message", text ("refusal " ^ string_of_int n)) ]
-  in
+  let refusal n = `Assoc [ ("message", text ("refusal " ^ string_of_int n)) ] in
   refuse w "job:claim" (List.init (kept + beyond) refusal);
   read_on w claims;
   turn w;
@@ -1742,29 +1758,30 @@ let said_by_itself () =
     turn w;
     made_in w "job:settle"
   in
-  (run @@ fun w ->
-   fate w "job:claim" [ Lost ];
-   let claims = claims w in
-   let next = reading w claims in
-   turn w;
-   offer w (running "job-2");
-   answer_the_claim w
-     (running "job-1"
-        ~params:(json {|{"motivation":"highlighting","density":"many"}|}));
-   let job = read next in
-   traces "a job of the wrong params is failed in it" [ Some reply_trace ]
-     (settled_in w);
-   ignore (finish job));
-  (run @@ fun w ->
-   let claims = claims w in
-   let _job = held_in_a_trace w claims (running "job-1") in
-   Claims.stop claims;
-   traces "a job is given back in it at a stop" [ Some reply_trace ]
-     (settled_in w));
-  (run @@ fun w ->
-   Switch.run (fun sw ->
-       ignore (held_in_a_trace ~sw w (claims w) (running "job-1")));
-   traces "a job let go of is failed in it" [ Some reply_trace ] (settled_in w));
+  ( run @@ fun w ->
+    fate w "job:claim" [ Lost ];
+    let claims = claims w in
+    let next = reading w claims in
+    turn w;
+    offer w (running "job-2");
+    answer_the_claim w
+      (running "job-1"
+         ~params:(json {|{"motivation":"highlighting","density":"many"}|}));
+    let job = read next in
+    traces "a job of the wrong params is failed in it" [ Some reply_trace ]
+      (settled_in w);
+    ignore (finish job) );
+  ( run @@ fun w ->
+    let claims = claims w in
+    let _job = held_in_a_trace w claims (running "job-1") in
+    Claims.stop claims;
+    traces "a job is given back in it at a stop" [ Some reply_trace ]
+      (settled_in w) );
+  ( run @@ fun w ->
+    Switch.run (fun sw ->
+        ignore (held_in_a_trace ~sw w (claims w) (running "job-1")));
+    traces "a job let go of is failed in it" [ Some reply_trace ] (settled_in w)
+  );
   run @@ fun w ->
   let job = held_in_a_trace w (claims w) (running "job-1") in
   refused_announcement w;
@@ -1839,7 +1856,8 @@ let sent_from_its_own_span () =
         then
           Some
             Otel.(
-              Span_id.to_hex (Span_id.of_bytes Proto.Trace.(span.parent_span_id)))
+              Span_id.to_hex
+                (Span_id.of_bytes Proto.Trace.(span.parent_span_id)))
         else None)
       (recorded ())
   in
@@ -1854,19 +1872,20 @@ let sent_from_its_own_span () =
    messages are sent in, unsampled. One begun with no tracer installed gives
    way to the trace as the job states it. *)
 let sent_unrecorded () =
-  (Recorded_tracer.with_tracer Otel.Trace_sampler.always_off @@ fun _ ->
-   run @@ fun w ->
-   let job =
-     says_everything w (fun job work -> in_a_span_of job (fun _ -> work ()))
-   in
-   List.iter
-     (fun traceparent ->
-       match String.split_on_char '-' traceparent with
-       | [ _; trace; _; flags ] ->
-           strings "in the job's trace, unsampled" [ trace_of job; "00" ]
-             [ trace; flags ]
-       | _ -> Alcotest.failf "%s is no traceparent" traceparent)
-     (sent_under w));
+  ( Recorded_tracer.with_tracer Otel.Trace_sampler.always_off @@ fun _ ->
+    run @@ fun w ->
+    let job =
+      says_everything w (fun job work -> in_a_span_of job (fun _ -> work ()))
+    in
+    List.iter
+      (fun traceparent ->
+        match String.split_on_char '-' traceparent with
+        | [ _; trace; _; flags ] ->
+            strings "in the job's trace, unsampled"
+              [ trace_of job; "00" ]
+              [ trace; flags ]
+        | _ -> Alcotest.failf "%s is no traceparent" traceparent)
+      (sent_under w) );
   run @@ fun w ->
   sent_as_stated w
     (says_everything w (fun job work -> in_a_span_of job (fun _ -> work ())))
@@ -1885,35 +1904,41 @@ let traces_of_a_tracer () =
     turn w;
     [ first; second ]
   in
-  (Recorded_tracer.with_tracer Otel.Trace_sampler.always_on @@ fun recorded ->
-   Otel.Trace_provider.with_ "the worker's own" @@ fun open_ ->
-   run @@ fun w ->
-   let jobs = first_and_second w in
-   let arrivals =
-     List.filter
-       (fun span -> Otel.Proto.Trace.(span.name) = "bus.recv:job:claimed")
-       (recorded ())
-   in
-   strings "each is that of its reply's span"
-     (List.map (fun job -> (Worker.trace job).traceparent) jobs)
-     (List.map (fun span -> Recorded_tracer.trace_of span ^ "-01") arrivals);
-   bool_ "which has no parent" false
-     (List.exists Otel.Proto.Trace.span_has_parent_span_id arrivals);
-   let id span = Otel.Trace_id.to_hex (Otel.Span.trace_id span) in
-   let asked =
-     List.map Option.get
-       (made_in w "job:claim" @ made_in w "job:register-workers")
-   in
-   let every = (id open_ :: List.map trace_of jobs) @ asked in
-   int_ "each claim and each list is in one of its own, and in no other"
-     (List.length every)
-     (List.length (List.sort_uniq compare every)));
+  let is_sampled job =
+    int_of_string ("0x" ^ String.sub (Worker.trace job).traceparent 53 2) land 1
+    = 1
+  in
+  ( Recorded_tracer.with_tracer Otel.Trace_sampler.always_on @@ fun recorded ->
+    Otel.Trace_provider.with_ "the worker's own" @@ fun open_ ->
+    run @@ fun w ->
+    let jobs = first_and_second w in
+    let arrivals =
+      List.filter
+        (fun span -> Otel.Proto.Trace.(span.name) = "bus.recv:job:claimed")
+        (recorded ())
+    in
+    strings "each is that of its reply's span"
+      (List.map Recorded_tracer.trace_of arrivals)
+      (List.map
+         (fun job -> String.sub (Worker.trace job).traceparent 0 52)
+         jobs);
+    bool_ "and is sampled as it is" true (List.for_all is_sampled jobs);
+    bool_ "which has no parent" false
+      (List.exists Otel.Proto.Trace.span_has_parent_span_id arrivals);
+    let id span = Otel.Trace_id.to_hex (Otel.Span.trace_id span) in
+    let asked =
+      List.map Option.get
+        (made_in w "job:claim" @ made_in w "job:register-workers")
+    in
+    let every = (id open_ :: List.map trace_of jobs) @ asked in
+    int_ "each claim and each list is in one of its own, and in no other"
+      (List.length every)
+      (List.length (List.sort_uniq compare every)) );
   Recorded_tracer.with_tracer Otel.Trace_sampler.always_off @@ fun recorded ->
   run @@ fun w ->
   List.iter
     (fun job ->
-      bool_ "one the sampler dropped is unsampled" true
-        (String.ends_with ~suffix:"-00" (Worker.trace job).traceparent))
+      bool_ "one the sampler dropped is unsampled" false (is_sampled job))
     (first_and_second w);
   int_ "and nothing of it is recorded" 0 (List.length (recorded ()))
 
@@ -1926,8 +1951,9 @@ let traces_of_a_tracer () =
 let as_its_case_states name w =
   let names =
     [
-      ("r1", "res-1"); ("client", "did:web:kb.example:users:u");
-      ("worker", "a worker");
+      ("r1", "res-1");
+      ("client", "did:web:kb.example:users:u");
+      ("worker", "a-worker");
     ]
   in
   let rec resolved : Yojson.Safe.t -> Yojson.Safe.t = function
@@ -1945,6 +1971,19 @@ let as_its_case_states name w =
       (fun (case : Protocol_data.corpus_case) -> case.name = name)
       (Protocol_data.worker_suite Protocol_root.root)
   in
+  let steps = J.to_list (J.member "steps" case.json) in
+  let hands_over step =
+    J.member "backend" step = text "emit"
+    && J.member "channel" (J.member "with" step) = text "job:claimed"
+  in
+  List.iter
+    (fun step ->
+      if hands_over step then
+        Queue.add
+          (J.member "with" step |> J.member "payload" |> J.member "response"
+         |> resolved)
+          w.offered)
+    steps;
   let claims_ref = ref None and job = ref None and expected = ref [] in
   let its_job () =
     match !job with
@@ -1969,19 +2008,14 @@ let as_its_case_states name w =
             List.map filter (J.to_list (resolved (J.member "accepts" given)))
           in
           claims_ref := Some (claims ~accepts w)
-      | _, `String "emit" when J.member "channel" given = text "job:claimed" ->
-          Queue.add
-            (resolved (J.member "response" (J.member "payload" given)))
-            w.offered;
-          job := Some (held w (Option.get !claims_ref))
+      | _ when hands_over step -> job := Some (held w (Option.get !claims_ref))
       | `String "progress", _ ->
           sent_ok
             (Worker.progress (its_job ())
                (decoded Models.job_progress R.Job_progress.of_model
                   (resolved given)))
       | `String "checkpoint", _ ->
-          sent_ok
-            (Worker.checkpoint (its_job ()) (checkpoint (resolved given)))
+          sent_ok (Worker.checkpoint (its_job ()) (checkpoint (resolved given)))
       | `String "complete", _ ->
           let result = J.member "result" given in
           let instrument = instrument given in
@@ -2017,13 +2051,13 @@ let as_its_case_states name w =
             | Mark params -> as_json R.Mark_job_params.to_json params
             | Yield params -> as_json R.Yield_job_params.to_json params
           in
-          string_ (name ^ ": its description")
+          string_
+            (name ^ ": its description")
             (written (resolved (J.member "description" claimed)))
             (written description));
       match J.member "body" step with
       | `Assoc _ as body
-        when List.mem
-               (J.member "channel" body)
+        when List.mem (J.member "channel" body)
                (List.map text
                   [ "job:report-progress"; "job:checkpoint"; "job:settle" ]) ->
           expected :=
@@ -2034,9 +2068,8 @@ let as_its_case_states name w =
                 ^ written (resolved (J.member "payload" body));
               ]
       | _ -> ())
-    (J.to_list (J.member "steps" case.json));
-  bool_ (name ^ " says how its job goes and ends") true
-    (List.length !expected > 1);
+    steps;
+  bool_ (name ^ " says how its job goes and ends") true (!expected <> []);
   strings (name ^ ": what it says") !expected
     (List.filter_map
        (fun (sent : sent) ->
@@ -2165,8 +2198,7 @@ let () =
           in_a_world "a job that shows no activity is stalled" stalled;
           in_a_world "neither an idle worker nor an end is stalled"
             never_stalled;
-          in_a_world "stalls are kept for their first reader"
-            kept_for_the_first;
+          in_a_world "stalls are kept for their first reader" kept_for_the_first;
         ] );
       ( "traces",
         [

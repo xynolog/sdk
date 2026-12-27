@@ -72,10 +72,7 @@ func aRequestNobodyAnswersFailsAtItsDeadlineOnTheClientsClock(timeoutMs: Int?) a
     Worker(accepts: [try marks("tagging")]),
     options: ClaimOptions(jobClaimTimeoutMs: claimTimeoutMs))
   let refusals = claims.refused()
-  let reading = Task {
-    var jobs = claims.makeAsyncIterator()
-    _ = await jobs.next()
-  }
+  let reading = Task { _ = await claims.makeAsyncIterator().next() }
   let settled = Watched(false)
   let refused = Task {
     defer { settled.set(true) }

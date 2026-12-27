@@ -279,7 +279,8 @@ let run_case ~fixture (row : Units.cases_item) =
     let resource_id () = Option.get resource in
     let asked_of args =
       option
-        (fun id -> Result.get_ok (Identifiers.User_id.of_string (J.to_string id)))
+        (fun id ->
+          Result.get_ok (Identifiers.User_id.of_string (J.to_string id)))
         (field "askedOf" args)
     in
     let shown_job job =

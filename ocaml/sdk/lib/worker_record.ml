@@ -15,8 +15,7 @@ type given = {
   look : unit -> unit;
       (** The attempt in hand was given its end: the claims say it. *)
   displace : unit -> unit;  (** The worker was given to another client. *)
-  list_again : unit -> unit;
-      (** What the worker is listed as has changed. *)
+  list_again : unit -> unit;  (** What the worker is listed as has changed. *)
 }
 
 (* When the worker last showed that it is alive: by the clock a silence is
@@ -43,9 +42,7 @@ type t = {
   mutable jobs_completed : int;
 }
 
-type description =
-  | Mark of R.Mark_job_params.t
-  | Yield of R.Yield_job_params.t
+type description = Mark of R.Mark_job_params.t | Yield of R.Yield_job_params.t
 
 type held = { worker : t; holding : Holding.t; description : description }
 (** The attempt in hand, as its code holds it. *)

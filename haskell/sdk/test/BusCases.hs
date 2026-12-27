@@ -114,7 +114,7 @@ jobCancelOutcomes protocol = do
       clock <- newTVarIO 0
       waits <- newTQueueIO
       options <- requestOptions clock waits
-      outcome <- try (Bus.request (Bus.newBus options Settings.protocolClientTiming transport) JobCancelRequestedOperation cancellation Nothing) :: IO (Either BusRequestError JobCancelResultBusEnvelope)
+      outcome <- try (Bus.request (Bus.newBus options Settings.protocolClientTiming transport) JobCancelRequestedOperation cancellation Nothing) :: IO (Either BusRequestError JobCancelResult)
       case (outcome, field "returns" settledAs, field "fails" settledAs >>= field "code") of
         (Right returned, Just expected, Nothing) -> require "a job cancellation returned other than job-cancel-outcomes says" (toJSON returned == expected)
         (Left problem, Nothing, Just expected) -> require "a job cancellation failed with another code than job-cancel-outcomes says" (toJSON (busRequestErrorCode problem) == expected)

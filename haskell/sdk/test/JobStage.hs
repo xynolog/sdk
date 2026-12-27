@@ -245,7 +245,7 @@ noContent =
 -- | Answers a frame that is a request, as the schedule has its answer arrive.
 answering :: Stage -> TVar [Meets] -> BusFrame -> IO ()
 answering stage meets frame =
-  forM_ [operation | operation@(Channel.SomeOperation asked) <- Channel.allOperations, let (request, _, _) = Channel.operationChannels asked, Channel.channelName request == name] $ \(Channel.SomeOperation operation) -> do
+  forM_ [operation | operation@(Channel.SomeOperation one) <- Channel.allOperations, let { (request, _, _) = Channel.operationChannels one }, Channel.channelName request == name] $ \(Channel.SomeOperation operation) -> do
     let (_, success, failure) = Channel.operationChannels operation
         named = KM.filterWithKey (\key _ -> Key.toText key `elem` Channel.operationReplyNames operation) asked
         arrives channel arrivedIn fields = Transport.receive (input stage) (BusFrame channel (busFrameCorrelationId frame) (BusFramePayload (fields <> maybe KM.empty (KM.singleton (Key.fromText traceField) . toJSON) arrivedIn)) Nothing)
