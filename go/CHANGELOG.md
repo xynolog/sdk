@@ -153,7 +153,9 @@ the coming release's, and gathers its changes as they land.
   read Protocol's printed tree. The tests of Xynolog's own repositories read it
   through a module of its own, `github.com/xynolog/sdk/go/protocoldata`, which
   has no releases. No package of the SDK imports it, and a program that uses
-  the SDK compiles none of it. The types of the tables the SDK carries stay.
+  the SDK compiles none of it. The SDK's `go.mod` names it by a commit, since
+  the SDK's own tests read it, so your `go mod tidy` fetches it and writes its
+  sums to your `go.sum`. The types of the tables the SDK carries stay.
 - **Breaking:** Protocol c307272 (protocol#267): the `OriginatedFrom` of an
   `api.ResourceDescriptor` and of an `api.ScoredResource` is an
   `*api.ResourceOrigin`, where it was a `*string` that no released service
