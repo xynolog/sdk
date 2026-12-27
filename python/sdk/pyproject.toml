@@ -61,11 +61,11 @@ conformance = [
 ]
 dev = [
     "hypothesis>=6.130,<7",
-    "mypy==2.4.1",
+    "mypy==2.5.0",
     "pyright==1.1.414",
     "pytest>=9.1,<10",
     "pytest-cov==7.1.0",
-    "ruff==0.17.7",
+    "ruff==0.17.8",
     "xynolog-protocol-data",
 ]
 
