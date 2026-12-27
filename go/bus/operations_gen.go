@@ -34,6 +34,7 @@ var (
 	GatherReferencedByRequested      = Operation[api.GatherReferencedByRequest, api.GatherReferencedByResult, api.CommandError]{"gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed"}
 	GatherLimitsRequested            = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"gather:limits-requested", "gather:limits-result", "gather:limits-failed"}
 	JobCreate                        = Operation[api.JobCreateCommand, api.JobCreatedResult, api.CommandError]{"job:create", "job:created", "job:create-failed"}
+	JobAsk                           = Operation[api.JobAskCommand, api.JobCreatedResult, api.CommandError]{"job:ask", "job:ask-ok", "job:ask-failed"}
 	JobStatusRequested               = Operation[api.JobStatusRequest, api.JobStatusResult, api.CommandError]{"job:status-requested", "job:status-result", "job:status-failed"}
 	JobListRequested                 = Operation[api.JobListRequest, api.JobListResult, api.CommandError]{"job:list-requested", "job:list-result", "job:list-failed"}
 	JobLimitsRequested               = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"job:limits-requested", "job:limits-result", "job:limits-failed"}
@@ -59,7 +60,6 @@ var (
 	MatchResourcesRequested     = Operation[api.MatchResourcesRequest, api.MatchResourcesResult, api.CommandError]{"match:resources-requested", "match:resources-result", "match:resources-failed"}
 	MatchLimitsRequested        = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"match:limits-requested", "match:limits-result", "match:limits-failed"}
 	WeaveRebuild                = Operation[api.WeaveRebuildCommand, Empty, api.CommandError]{"weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed"}
-	SmeltRebuildAnchors         = Operation[api.SmeltRebuildAnchorsCommand, Empty, api.CommandError]{"smelt:rebuild-anchors", "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed"}
 	YieldCreate                 = Operation[api.YieldCreateCommand, api.YieldCreateOk, api.CommandError]{"yield:create", "yield:create-ok", "yield:create-failed"}
 	YieldClonePersist           = Operation[api.YieldClonePersistCommand, api.YieldClonePersistOk, api.CommandError]{"yield:clone-persist", "yield:clone-persist-ok", "yield:clone-persist-failed"}
 	YieldUpdate                 = Operation[api.YieldUpdateCommand, api.YieldUpdateOk, api.CommandError]{"yield:update", "yield:update-ok", "yield:update-failed"}
@@ -102,6 +102,7 @@ var Operations = map[Channel]Replies{
 	"gather:referenced-by-requested":      {Result: "gather:referenced-by-result", Failure: "gather:referenced-by-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"gather:limits-requested":             {Result: "gather:limits-result", Failure: "gather:limits-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:create":                          {Result: "job:created", Failure: "job:create-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:ask":                             {Result: "job:ask-ok", Failure: "job:ask-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:status-requested":                {Result: "job:status-result", Failure: "job:status-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:list-requested":                  {Result: "job:list-result", Failure: "job:list-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:limits-requested":                {Result: "job:limits-result", Failure: "job:limits-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
@@ -122,7 +123,6 @@ var Operations = map[Channel]Replies{
 	"match:resources-requested":           {Result: "match:resources-result", Failure: "match:resources-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"match:limits-requested":              {Result: "match:limits-result", Failure: "match:limits-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"weave:rebuild":                       {Result: "weave:rebuild-ok", Failure: "weave:rebuild-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
-	"smelt:rebuild-anchors":               {Result: "smelt:rebuild-anchors-ok", Failure: "smelt:rebuild-anchors-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"yield:create":                        {Result: "yield:create-ok", Failure: "yield:create-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"yield:clone-persist":                 {Result: "yield:clone-persist-ok", Failure: "yield:clone-persist-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"yield:update":                        {Result: "yield:update-ok", Failure: "yield:update-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},

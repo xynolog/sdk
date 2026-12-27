@@ -80,10 +80,8 @@ public sealed partial class TransportTests
         Assert.Null(MediaTypes.StorageFileName("Notes", "application/x-proprietary"));
         foreach (var row in cases.TextSource)
         {
-            var source = MediaTypes.TextSource(row.Format);
-            Assert.Equal(row.TextSource, source);
-            Assert.Equal(row.DerivesText, source == "pdf-text-layer");
-            Assert.Equal(row.YieldsGeometry, source == "pdf-text-layer");
+            Assert.Equal(row.TextSource, MediaTypes.TextSource(row.Format));
+            Assert.Equal(row.DerivesText, MediaTypes.DerivesText(row.Format));
         }
     }
 

@@ -1355,7 +1355,7 @@ let pass mono clock elapsed_ms =
    queue holds it in the state [status] names, whose own members are
    [stated]. *)
 let job_held ?(id = "job-1") ?(job_type = "mark") ?(retry_count = 0)
-    ?(params = []) status stated =
+    ?(revision = 2) ?(params = []) status stated =
   `Assoc
     ([
        ("status", text status);
@@ -1366,7 +1366,7 @@ let job_held ?(id = "job-1") ?(job_type = "mark") ?(retry_count = 0)
              ("type", text job_type);
              ("userId", text "did:web:kb.example:users:one");
              ("created", text "2026-01-01T00:00:00Z");
-             ("revision", `Int 2);
+             ("revision", `Int revision);
              ("retryCount", `Int retry_count);
              ("maxRetries", `Int 3);
            ] );
@@ -1992,6 +1992,7 @@ let on_annotation id =
 (* A yield job's params: what it makes, and from [context]. *)
 let generation context =
   [
+    ("yields", text "resource");
     ("title", text "A summary");
     ("storageUri", text "file://summary.md");
     ("context", context);
@@ -2033,6 +2034,45 @@ let follower_stalled_while_asking () =
   gives_up still_running;
   let no_answer = cancelled_by_one ~id:"job-2" () in
   gives_up no_answer
+
+(* What a job says that read a PDF's text and added it. *)
+let text_added =
+  `Assoc
+    [
+      ("anchoredText", text "added");
+      ( "contentChecksum",
+        text (String.concat "" (List.init 8 (fun _ -> "9f86d081"))) );
+    ]
+
+(* A page that is read says nothing, and a scan's may take minutes: no silence
+   is a stall of a job for a text, and nobody cancels it. The completion it
+   learns of then is that job's. *)
+let text_awaited () =
+  let delegate client ~report =
+    Client.Yield.delegate_anchored_text client
+      (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+      { yields = Anchored_text; media_type = Application_pdf; replaces = None }
+      ~on_report:(fun event ->
+        report
+          (Records.Job_event.to_json
+             (as_json Records.Yield_job_complete_command.to_json)
+             event))
+  in
+  followed ~delegate ~status:still_running (fun follower ->
+      hear follower (announced running_job);
+      follower.wait (3 * 60 * 60 * 1000);
+      check_failed None (failed_with follower);
+      Alcotest.(check int) "nobody cancels it" 0 !(follower.cancels);
+      hear follower
+        (announced
+           (job_held ~job_type:"yield" ~revision:3 "complete"
+              [ started_at; completed_at; ("result", text_added) ]));
+      Alcotest.(check (list string))
+        "what was reported" [ "created"; "complete" ] (kinds follower);
+      Alcotest.(check string)
+        "what became of the text" (written text_added)
+        (written
+           (field "result" (field "data" (List.nth (follower.reports ()) 1)))))
 
 (* A generation from a context whose focus names no resource is refused, and
    no job is asked for. *)
@@ -2262,6 +2302,73 @@ let claims_anchor () =
   Claims.stop claims;
   Client.close client
 
+(* A job that reads a file for its text is a yield job too: its description is
+   that kind's params, no annotation anchors it, and its start says what it
+   yields, as a generation's does and a mark job's does not. No message after
+   the start says it. *)
+let text_held () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let params =
+    [
+      ("yields", text "anchored-text");
+      ("mediaType", text "application/pdf");
+      ("replaces", text (String.make 64 '5'));
+    ]
+  in
+  let client, claims, _, sent, _ =
+    claims_answering ~sw ~clock
+      [
+        running "job-1" "yield" params;
+        running "job-2" "yield" (generation (gathered on_resource));
+        running "job-3" "mark" highlighting;
+      ]
+  in
+  let reading = Option.get (Claims.next claims) in
+  (match Worker.description reading with
+  | Yield (AnchoredTextJobParams described) ->
+      Alcotest.(check string)
+        "its params"
+        (written (`Assoc params))
+        (written (as_json Records.Anchored_text_job_params.to_json described))
+  | Yield (GenerationJobParams _) | Mark _ ->
+      Alcotest.fail "a job for a text is described as another");
+  Alcotest.(check bool)
+    "it is anchored to none" true
+    (Worker.annotation_id reading = None);
+  Worker.start reading ();
+  Worker.progress reading
+    (Records.Job_progress.of_model
+       (decode Models.job_progress (`Assoc [ ("percentage", `Int 50) ])));
+  Worker.Yield.complete reading (decode Models.yield_job_result text_added);
+  List.iter
+    (fun () ->
+      let job = Option.get (Claims.next claims) in
+      Worker.start job ();
+      Worker.fail job ~error:"done")
+    [ (); () ];
+  Alcotest.(check (list (pair string string)))
+    "a yield job's start says what it yields, and no other message does"
+    [
+      ("job:start", {|"anchored-text"|});
+      ("job:report-progress", "null");
+      ("job:complete", "null");
+      ("job:start", {|"resource"|});
+      ("job:fail", "null");
+      ("job:start", "null");
+      ("job:fail", "null");
+    ]
+    (List.map
+       (fun (channel, payload) ->
+         (channel, Yojson.Safe.to_string (J.member "yields" payload)))
+       (sent ()));
+  Alcotest.(check string)
+    "what became of the text" (written text_added)
+    (written (J.member "result" (List.assoc "job:complete" (sent ()))));
+  Claims.stop claims;
+  Client.close client
+
 (* WORKER-CONTRACT T1: a job whose job:claimed carried no trace has one of its
    own all the same, begun where its reply is read. Every message it sends is
    in it, the job:fail the SDK sends for params not its job type's among them;
@@ -2275,6 +2382,7 @@ let traceless ~sampled () =
   let traceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01" in
   let untitled =
     [
+      ("yields", text "resource");
       ("storageUri", text "file://generated/one.md");
       ("context", gathered on_resource);
     ]
@@ -3091,7 +3199,7 @@ let claims_description () =
       let verb, written =
         match Worker.description job with
         | Worker.Mark params -> ("mark", Records.Mark_job_params.to_json params)
-        | Yield params -> ("yield", Records.Generation_job_params.to_json params)
+        | Yield params -> ("yield", Records.Yield_job_params.to_json params)
       in
       Alcotest.(check string)
         (file ^ ": typed by its jobType")
@@ -3160,10 +3268,19 @@ let numbers_written_back () =
     in
     Yojson.Raw.to_string (sorted (Yojson.Raw.from_string json))
   in
-  let anchored = stated sdk_suite "content-read" "anchored" in
+  let anchored =
+    let cases = Protocol_data.text_unpack_cases Protocol_root.root in
+    List.find_map
+      (function
+        | Protocol_data.Text_unpack_cases.Unpacked { unpacked; _ }
+          when J.member "ocrConfidence" unpacked <> `Null ->
+            Some (Yojson.Safe.to_string unpacked)
+        | Unpacked _ | Refused _ -> None)
+      cases.cases
+    |> Option.get
+  in
   Alcotest.(check string)
-    "content-read's anchored text, ocrConfidence 91.5 among whole numbers"
-    (by_name anchored)
+    "an unpacked text, its ocrConfidence among whole numbers" (by_name anchored)
     (by_name
        (written_back Models.extracted_text Records.Extracted_text.of_model
           Records.Extracted_text.to_json anchored));
@@ -3233,6 +3350,7 @@ let claims_malformed_params () =
   let _, clock = mock_clock () in
   let untitled =
     [
+      ("yields", text "resource");
       ("storageUri", text "file://generated/one.md");
       ("context", gathered on_resource);
     ]
@@ -3283,13 +3401,13 @@ let claims_malformed_params () =
        (fun (channel, payload) -> (channel, Yojson.Safe.to_string payload))
        [
          failed "job-1" "yield" 1
-           "the params of a `yield` job are not `GenerationJobParams`'s: it \
-            has no `title`";
+           "the params of a `yield` job are not `YieldJobParams`'s: it has no \
+            `title`";
          failed "job-2" "mark" 2
            "the params of a `mark` job are not `MarkJobParams`'s: its \
             `density` is malformed";
          failed "job-3" "yield" 1
-           "the params of a `yield` job are not `GenerationJobParams`'s: its \
+           "the params of a `yield` job are not `YieldJobParams`'s: its \
             `context.semanticContext` is malformed";
        ])
     (List.map
@@ -4698,6 +4816,8 @@ let () =
             follower_refused;
           Alcotest.test_case "a generation's stall deadline" `Quick
             generation_stall;
+          Alcotest.test_case "a job for a text is waited for" `Quick
+            text_awaited;
           Alcotest.test_case "a complete status carries its result" `Quick
             (follower_answered
                ~result:(`Assoc [ ("found", `Int 3); ("persisted", `Int 2) ])
@@ -4789,6 +4909,8 @@ let () =
             claims_refused;
           Alcotest.test_case "stalls kept for the first reader" `Quick
             claims_stalled;
+          Alcotest.test_case "a job for a text says so as it starts" `Quick
+            text_held;
           Alcotest.test_case "a yield job is anchored to its focus" `Quick
             claims_anchor;
           Alcotest.test_case "a job whose params are not its job type's" `Quick

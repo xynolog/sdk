@@ -23,7 +23,7 @@ public sealed partial class TransportTests
         {
             var score = JsonSerializer.Serialize(JsonSerializer.Deserialize<LibrarianPromptScore>("{\"candidate\":0,\"score\":" + read + "}"));
             Assert.True(score == "{\"candidate\":0,\"score\":" + written + "}", why + ": " + read + " as a score is written " + score);
-            var line = JsonSerializer.Serialize(JsonSerializer.Deserialize<AnchoredTextExtractedEntryLinesItem>("{\"p\":1,\"y\":0,\"h\":0,\"words\":[[" + read + ",0,0,1]]}"));
+            var line = JsonSerializer.Serialize(JsonSerializer.Deserialize<PageAnchoredTextExtractedLinesItem>("{\"p\":1,\"y\":0,\"h\":0,\"words\":[[" + read + ",0,0,1]]}"));
             Assert.True(line == "{\"p\":1,\"y\":0,\"h\":0,\"words\":[[" + written + ",0,0,1]]}", why + ": " + read + " as a word's position is written " + line);
         }
     }

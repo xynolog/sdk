@@ -7,7 +7,7 @@ module SurfaceCases (surfaceCases) where
 import Control.Concurrent.Async (async, wait)
 import Control.Concurrent.MVar
 import Control.Concurrent.STM
-import Control.Exception (IOException, bracket, catch, displayException, try)
+import Control.Exception (IOException, bracket, catch, displayException, throwIO, try)
 import Control.Monad (forM_, unless, void)
 import Crypto.Hash (Digest, SHA256, hash)
 import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', object, toJSON, withObject, (.:), (.=))
@@ -35,7 +35,8 @@ import Xynolog.Channels qualified as Channel
 import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
 import Xynolog.Conversation qualified as Conversation
-import Xynolog.Errors (BusRequestError (..))
+import Xynolog.ErrorCodes qualified as Code
+import Xynolog.Errors (BusRequestError (..), TransportError (..))
 import Xynolog.EventBus qualified as Local
 import Xynolog.Frame qualified as Frame
 import Xynolog.Gateway qualified as Gateway
@@ -73,6 +74,10 @@ fixture :: (FromJSON value) => Map.Map Text Value -> Text -> IO value
 fixture fixtures name = maybe (ioError (userError ("missing surface fixture " ++ T.unpack name))) decode (Map.lookup name fixtures)
 
 data Called = Called Text Value deriving (Eq, Show)
+
+-- | What the read of a file ends with whose bytes the table does not state.
+unreadable :: TransportError
+unreadable = TransportError Code.TransportForbidden "the surface does not say what the file holds" (Just 403) Nothing
 
 data Rig = Rig Client.Client Transport.TransportInput Bus.BusOptions (TQueue Called)
 
@@ -133,6 +138,19 @@ withAnswers fixtures answerOverride action = do
               representation <- decode (object ("mediaType" .= putRepresentationRequestFormat asked : "checksum" .= show (hash bytes :: Digest SHA256) : "byteSize" .= sizeOf bytes : filter ((/= "format") . fst) stated))
               uploading progress (sizeOf bytes) identity (AddRepresentationResponse representation)
           )
+          ( \identity (PutAnchoredTextRequest file instrument job content replaces language) progress -> do
+              bytes <- bytesOf file
+              record
+                "putAnchoredText"
+                ( ["resourceId" .= identity, "content" .= decodeUtf8 bytes, "contentChecksum" .= content]
+                    <> stating "replaces" replaces
+                    <> stating "jobId" job
+                    <> stating "language" language
+                    <> stating "instrument" instrument
+                )
+              answer <- fixture fixtures "AddRepresentationResponse"
+              uploading progress (sizeOf bytes) identity answer
+          )
           ( \within identity (PutMessageRequest name file format prior run instrument) progress -> do
               bytes <- bytesOf file
               record
@@ -151,11 +169,11 @@ withAnswers fixtures answerOverride action = do
               created <- fixture fixtures "CreateResourceResponse"
               uploading progress (sizeOf bytes) (createResourceResponseResourceId created) created
           )
-          (\identity checksum -> record "getBinary" ("resourceId" .= identity : stating "checksum" checksum) >> pure (ResourceRepresentation {resourceRepresentationData = Binary "surface", resourceRepresentationContentType = "text/plain"}))
+          -- A description the table states names a file, and the table does not say what that holds: its read is refused.
+          (\identity checksum -> record "getBinary" ("resourceId" .= identity : stating "checksum" checksum) >> maybe (pure ()) (const (throwIO unreadable)) answerOverride >> pure (ResourceRepresentation {resourceRepresentationData = Binary "surface", resourceRepresentationContentType = "text/plain"}))
           (\identity checksum consume -> record "getBinaryStream" ("resourceId" .= identity : stating "checksum" checksum) >> consume ResourceRepresentationStream {resourceRepresentationStreamStream = Stream.yield "surface", resourceRepresentationStreamContentType = "text/plain"})
           (\identity -> record "getResourceGraph" ["resourceId" .= identity] >> fixture fixtures "GetResourceResponse")
           (\identity -> record "getAnnotations" ["resourceId" .= identity] >> fixture fixtures "GetAnnotationsResponse")
-          (\identity -> record "getAnchoredText" ["resourceId" .= identity] >> fixture fixtures "AnchoredTextAnswer")
           (\identity -> record "getConversation" ["conversationId" .= identity] >> fixture fixtures "Conversation")
           (\within identity -> record "getConversationRun" ["conversationId" .= within, "runId" .= identity] >> fixture fixtures "ConversationRunDetail")
           (pure ())
@@ -347,7 +365,9 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
   ("browse", "events") -> field "resourceId" args >>= void . Cache.fresh . Browse.events (Client.browse client)
   ("browse", "resourceContent") -> field "resourceId" args >>= void . Browse.resourceContent (Client.browse client)
   ("browse", "resourceGraph") -> field "resourceId" args >>= void . Browse.resourceGraph (Client.browse client)
-  ("browse", "resourceAnchoredText") -> field "resourceId" args >>= void . Browse.resourceAnchoredText (Client.browse client)
+  ("browse", "resourceAnchoredText") ->
+    (field "resourceId" args >>= void . Browse.resourceAnchoredText (Client.browse client))
+      `catch` (\refused -> require ("the text's read failed otherwise than it was refused: " ++ show refused) (refused == unreadable))
   ("browse", "resourceRepresentation") -> do
     identity <- field "resourceId" args
     checksum <- optional "checksum" args
@@ -452,6 +472,18 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     identity <- field "resourceId" args
     upload <- field "data" args >>= addedFile
     Yield.representation (Client.yield client) identity upload >>= void . Running.await
+  ("yield", "anchoredText") -> do
+    identity <- field "resourceId" args
+    input <- field "data" args
+    upload <-
+      PutAnchoredTextRequest
+        <$> (Content.byteSourceOf . encodeUtf8 <$> field "file" input)
+        <*> optional "instrument" input
+        <*> optional "jobId" input
+        <*> field "contentChecksum" input
+        <*> optional "replaces" input
+        <*> optional "language" input
+    Yield.anchoredText (Client.yield client) identity upload >>= void . Running.await
   ("yield", "message") -> do
     within <- field "conversationId" args
     identity <- field "turnId" args
@@ -480,6 +512,11 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     params <- field "params" args
     stall <- optional "stallDeadlineMs" args
     operation <- Yield.delegate (Client.yield client) params stall
+    Running.withReports operation (Stream.effects . Stream.take 1)
+  ("yield", "delegateAnchoredText") -> do
+    identity <- field "resourceId" args
+    params <- field "params" args
+    operation <- Yield.delegateAnchoredText (Client.yield client) identity params
     Running.withReports operation (Stream.effects . Stream.take 1)
   ("yield", "cloneToken") -> field "resourceId" args >>= void . Yield.cloneToken (Client.yield client)
   ("yield", "fromToken") -> field "token" args >>= void . Yield.fromToken (Client.yield client)

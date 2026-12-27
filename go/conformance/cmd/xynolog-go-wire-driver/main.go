@@ -77,8 +77,8 @@ type wire struct {
 func (w *wire) Operations() []string {
 	return []string{
 		"open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit", "request", "abandon",
-		"put", "upload", "upload-unsized", "upload-held", "resize-held", "put-representation", "get", "get-stream",
-		"graph", "annotations", "anchored-text",
+		"put", "upload", "upload-unsized", "upload-held", "resize-held", "put-representation", "put-anchored-text", "get", "get-stream",
+		"graph", "annotations",
 		"put-message", "put-given-text", "conversation", "conversation-run",
 		"health", "status", "current-user", "media-url", "protected-resource-metadata", "sync",
 	}
@@ -187,11 +187,13 @@ func (w *wire) Run(ctx context.Context, id uint64, op string, args protocol.Argu
 		return w.resizeHeld(args)
 	case "put-representation":
 		return w.putRepresentation(ctx, args)
+	case "put-anchored-text":
+		return w.putAnchoredText(ctx, args)
 	case "get":
 		return w.get(ctx, args, false)
 	case "get-stream":
 		return w.get(ctx, args, true)
-	case "graph", "annotations", "anchored-text":
+	case "graph", "annotations":
 		return w.ofResource(ctx, op, args)
 	case "media-url":
 		return w.mediaUrl(ctx, args)
@@ -721,6 +723,39 @@ func (w *wire) putRepresentation(ctx context.Context, args protocol.Arguments) (
 	return c.content.PutRepresentation(ctx, id, file).Wait(ctx)
 }
 
+// putAnchoredText adds the anchored text of what a resource shows, or showed:
+// what the gateway answered.
+func (w *wire) putAnchoredText(ctx context.Context, args protocol.Arguments) (any, error) {
+	c, err := w.current()
+	if err != nil {
+		return nil, err
+	}
+	id, err := protocol.ID(args, "resource", api.ParseResourceId)
+	if err != nil {
+		return nil, err
+	}
+	content, err := base64Bytes(args)
+	if err != nil {
+		return nil, err
+	}
+	request := api.PutAnchoredTextRequest{File: api.ByteSourceOf(content)}
+	if request.ContentChecksum, err = protocol.Text(args, "contentChecksum"); err != nil {
+		return nil, err
+	}
+	for name, field := range map[string]**string{"replaces": &request.Replaces, "language": &request.Language} {
+		if *field, err = given(args, name); err != nil {
+			return nil, err
+		}
+	}
+	if request.JobId, err = protocol.OptionalID(args, "jobId", api.ParseJobId); err != nil {
+		return nil, err
+	}
+	if request.Instrument, err = protocol.Instrument(args); err != nil {
+		return nil, err
+	}
+	return c.content.PutAnchoredText(ctx, id, request).Wait(ctx)
+}
+
 func (w *wire) get(ctx context.Context, args protocol.Arguments, asStream bool) (any, error) {
 	c, err := w.current()
 	if err != nil {
@@ -766,13 +801,10 @@ func (w *wire) ofResource(ctx context.Context, op string, args protocol.Argument
 	if err != nil {
 		return nil, err
 	}
-	switch op {
-	case "graph":
+	if op == "graph" {
 		return c.content.GetResourceGraph(ctx, id)
-	case "annotations":
-		return c.content.GetAnnotations(ctx, id)
 	}
-	return c.content.GetAnchoredText(ctx, id)
+	return c.content.GetAnnotations(ctx, id)
 }
 
 // mediaUrl is the address that opens one file of a resource.

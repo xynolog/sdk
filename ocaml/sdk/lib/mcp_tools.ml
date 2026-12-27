@@ -219,13 +219,25 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
-           this rendition was made with, each thing by its name, as the upload \
-           or command that gave its bytes states: their own word, which \
-           nothing checks. New bytes for a resource's display are a new \
-           rendition, so the display carries what they were made with, or \
-           nothing where nothing was stated. A rendition read from the graph, \
-           as a search's may be, does not carry \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"contentChecksum\":{\"description\":\"The \
+           checksum of the content an anchored text was read from, as its \
+           upload states. A resource shows the text of its display's present \
+           bytes alone. An event that adds one may be of a text read from \
+           content the resource had before: where this is not the display's \
+           `checksum`, the text is not what the display says. No other \
+           rendition has \
+           it.\",\"type\":\"string\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           added this rendition to the resource: the verified sender of the \
+           upload, a person or software alike. Never accepted from an \
+           uploader. The display has none: the resource's `generator` made it. \
+           A rendition read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What this rendition \
+           was made with, each thing by its name, as the upload or command \
+           that gave its bytes states: their own word, which nothing checks. \
+           New bytes for a resource's display are a new rendition, so the \
+           display carries what they were made with, or nothing where nothing \
+           was stated. A rendition read from the graph, as a search's may be, \
+           does not carry \
            it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
@@ -448,13 +460,25 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
-           this rendition was made with, each thing by its name, as the upload \
-           or command that gave its bytes states: their own word, which \
-           nothing checks. New bytes for a resource's display are a new \
-           rendition, so the display carries what they were made with, or \
-           nothing where nothing was stated. A rendition read from the graph, \
-           as a search's may be, does not carry \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"contentChecksum\":{\"description\":\"The \
+           checksum of the content an anchored text was read from, as its \
+           upload states. A resource shows the text of its display's present \
+           bytes alone. An event that adds one may be of a text read from \
+           content the resource had before: where this is not the display's \
+           `checksum`, the text is not what the display says. No other \
+           rendition has \
+           it.\",\"type\":\"string\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           added this rendition to the resource: the verified sender of the \
+           upload, a person or software alike. Never accepted from an \
+           uploader. The display has none: the resource's `generator` made it. \
+           A rendition read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What this rendition \
+           was made with, each thing by its name, as the upload or command \
+           that gave its bytes states: their own word, which nothing checks. \
+           New bytes for a resource's display are a new rendition, so the \
+           display carries what they were made with, or nothing where nothing \
+           was stated. A rendition read from the graph, as a search's may be, \
+           does not carry \
            it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
@@ -681,13 +705,25 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
-           this rendition was made with, each thing by its name, as the upload \
-           or command that gave its bytes states: their own word, which \
-           nothing checks. New bytes for a resource's display are a new \
-           rendition, so the display carries what they were made with, or \
-           nothing where nothing was stated. A rendition read from the graph, \
-           as a search's may be, does not carry \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"contentChecksum\":{\"description\":\"The \
+           checksum of the content an anchored text was read from, as its \
+           upload states. A resource shows the text of its display's present \
+           bytes alone. An event that adds one may be of a text read from \
+           content the resource had before: where this is not the display's \
+           `checksum`, the text is not what the display says. No other \
+           rendition has \
+           it.\",\"type\":\"string\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           added this rendition to the resource: the verified sender of the \
+           upload, a person or software alike. Never accepted from an \
+           uploader. The display has none: the resource's `generator` made it. \
+           A rendition read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What this rendition \
+           was made with, each thing by its name, as the upload or command \
+           that gave its bytes states: their own word, which nothing checks. \
+           New bytes for a resource's display are a new rendition, so the \
+           display carries what they were made with, or nothing where nothing \
+           was stated. A rendition read from the graph, as a search's may be, \
+           does not carry \
            it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
@@ -838,16 +874,16 @@ let tools : tool list =
            legitimately omit it. Present values are either a single body or a \
            non-empty array of bodies; there is no empty \
            array.\"},\"creator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
-           Annotation creator \226\128\148 who requested the annotation. \
+           Annotation creator \226\128\148 whom the annotation was made for. \
            DERIVED by the knowledge base at write time, never accepted from an \
            emitter (a payload carrying it is refused): the verified emitter of \
-           the write, or, when the write cites a job, the verified emitter of \
-           the job:create that produced it. A Person for human-requested work; \
-           a Software peer for autonomous-agent \
-           work.\"},\"created\":{\"description\":\"When the annotation was \
-           MADE \226\128\148 the authoring moment, carried from the event that \
-           created it. Not when a projection happened to write it: a store \
-           that rebuilds from the log must preserve this value, never restamp \
+           the write, or, when the write cites a job, whoever that job was \
+           for. A Person for human-requested work; a Software peer for \
+           autonomous-agent work.\"},\"created\":{\"description\":\"When the \
+           annotation was MADE \226\128\148 the authoring moment, carried from \
+           the event that created it. Not when a projection happened to write \
+           it: a store that rebuilds from the log must preserve this value, \
+           never restamp \
            it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
            Annotation generator \226\128\148 who made the annotation: the \
            verified emitter of the write, a person or software alike. DERIVED \
@@ -1075,16 +1111,16 @@ let tools : tool list =
            legitimately omit it. Present values are either a single body or a \
            non-empty array of bodies; there is no empty \
            array.\"},\"creator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
-           Annotation creator \226\128\148 who requested the annotation. \
+           Annotation creator \226\128\148 whom the annotation was made for. \
            DERIVED by the knowledge base at write time, never accepted from an \
            emitter (a payload carrying it is refused): the verified emitter of \
-           the write, or, when the write cites a job, the verified emitter of \
-           the job:create that produced it. A Person for human-requested work; \
-           a Software peer for autonomous-agent \
-           work.\"},\"created\":{\"description\":\"When the annotation was \
-           MADE \226\128\148 the authoring moment, carried from the event that \
-           created it. Not when a projection happened to write it: a store \
-           that rebuilds from the log must preserve this value, never restamp \
+           the write, or, when the write cites a job, whoever that job was \
+           for. A Person for human-requested work; a Software peer for \
+           autonomous-agent work.\"},\"created\":{\"description\":\"When the \
+           annotation was MADE \226\128\148 the authoring moment, carried from \
+           the event that created it. Not when a projection happened to write \
+           it: a store that rebuilds from the log must preserve this value, \
+           never restamp \
            it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
            Annotation generator \226\128\148 who made the annotation: the \
            verified emitter of the write, a person or software alike. DERIVED \
@@ -1339,13 +1375,25 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
-           this rendition was made with, each thing by its name, as the upload \
-           or command that gave its bytes states: their own word, which \
-           nothing checks. New bytes for a resource's display are a new \
-           rendition, so the display carries what they were made with, or \
-           nothing where nothing was stated. A rendition read from the graph, \
-           as a search's may be, does not carry \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"contentChecksum\":{\"description\":\"The \
+           checksum of the content an anchored text was read from, as its \
+           upload states. A resource shows the text of its display's present \
+           bytes alone. An event that adds one may be of a text read from \
+           content the resource had before: where this is not the display's \
+           `checksum`, the text is not what the display says. No other \
+           rendition has \
+           it.\",\"type\":\"string\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           added this rendition to the resource: the verified sender of the \
+           upload, a person or software alike. Never accepted from an \
+           uploader. The display has none: the resource's `generator` made it. \
+           A rendition read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What this rendition \
+           was made with, each thing by its name, as the upload or command \
+           that gave its bytes states: their own word, which nothing checks. \
+           New bytes for a resource's display are a new rendition, so the \
+           display carries what they were made with, or nothing where nothing \
+           was stated. A rendition read from the graph, as a search's may be, \
+           does not carry \
            it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
@@ -1563,16 +1611,16 @@ let tools : tool list =
            legitimately omit it. Present values are either a single body or a \
            non-empty array of bodies; there is no empty \
            array.\"},\"creator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
-           Annotation creator \226\128\148 who requested the annotation. \
+           Annotation creator \226\128\148 whom the annotation was made for. \
            DERIVED by the knowledge base at write time, never accepted from an \
            emitter (a payload carrying it is refused): the verified emitter of \
-           the write, or, when the write cites a job, the verified emitter of \
-           the job:create that produced it. A Person for human-requested work; \
-           a Software peer for autonomous-agent \
-           work.\"},\"created\":{\"description\":\"When the annotation was \
-           MADE \226\128\148 the authoring moment, carried from the event that \
-           created it. Not when a projection happened to write it: a store \
-           that rebuilds from the log must preserve this value, never restamp \
+           the write, or, when the write cites a job, whoever that job was \
+           for. A Person for human-requested work; a Software peer for \
+           autonomous-agent work.\"},\"created\":{\"description\":\"When the \
+           annotation was MADE \226\128\148 the authoring moment, carried from \
+           the event that created it. Not when a projection happened to write \
+           it: a store that rebuilds from the log must preserve this value, \
+           never restamp \
            it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
            Annotation generator \226\128\148 who made the annotation: the \
            verified emitter of the write, a person or software alike. DERIVED \
@@ -1827,13 +1875,25 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
-           this rendition was made with, each thing by its name, as the upload \
-           or command that gave its bytes states: their own word, which \
-           nothing checks. New bytes for a resource's display are a new \
-           rendition, so the display carries what they were made with, or \
-           nothing where nothing was stated. A rendition read from the graph, \
-           as a search's may be, does not carry \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"contentChecksum\":{\"description\":\"The \
+           checksum of the content an anchored text was read from, as its \
+           upload states. A resource shows the text of its display's present \
+           bytes alone. An event that adds one may be of a text read from \
+           content the resource had before: where this is not the display's \
+           `checksum`, the text is not what the display says. No other \
+           rendition has \
+           it.\",\"type\":\"string\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           added this rendition to the resource: the verified sender of the \
+           upload, a person or software alike. Never accepted from an \
+           uploader. The display has none: the resource's `generator` made it. \
+           A rendition read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What this rendition \
+           was made with, each thing by its name, as the upload or command \
+           that gave its bytes states: their own word, which nothing checks. \
+           New bytes for a resource's display are a new rendition, so the \
+           display carries what they were made with, or nothing where nothing \
+           was stated. A rendition read from the graph, as a search's may be, \
+           does not carry \
            it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
@@ -2048,16 +2108,16 @@ let tools : tool list =
            legitimately omit it. Present values are either a single body or a \
            non-empty array of bodies; there is no empty \
            array.\"},\"creator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
-           Annotation creator \226\128\148 who requested the annotation. \
+           Annotation creator \226\128\148 whom the annotation was made for. \
            DERIVED by the knowledge base at write time, never accepted from an \
            emitter (a payload carrying it is refused): the verified emitter of \
-           the write, or, when the write cites a job, the verified emitter of \
-           the job:create that produced it. A Person for human-requested work; \
-           a Software peer for autonomous-agent \
-           work.\"},\"created\":{\"description\":\"When the annotation was \
-           MADE \226\128\148 the authoring moment, carried from the event that \
-           created it. Not when a projection happened to write it: a store \
-           that rebuilds from the log must preserve this value, never restamp \
+           the write, or, when the write cites a job, whoever that job was \
+           for. A Person for human-requested work; a Software peer for \
+           autonomous-agent work.\"},\"created\":{\"description\":\"When the \
+           annotation was MADE \226\128\148 the authoring moment, carried from \
+           the event that created it. Not when a projection happened to write \
+           it: a store that rebuilds from the log must preserve this value, \
+           never restamp \
            it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
            Annotation generator \226\128\148 who made the annotation: the \
            verified emitter of the write, a person or software alike. DERIVED \
@@ -2236,13 +2296,25 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
-           this rendition was made with, each thing by its name, as the upload \
-           or command that gave its bytes states: their own word, which \
-           nothing checks. New bytes for a resource's display are a new \
-           rendition, so the display carries what they were made with, or \
-           nothing where nothing was stated. A rendition read from the graph, \
-           as a search's may be, does not carry \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"contentChecksum\":{\"description\":\"The \
+           checksum of the content an anchored text was read from, as its \
+           upload states. A resource shows the text of its display's present \
+           bytes alone. An event that adds one may be of a text read from \
+           content the resource had before: where this is not the display's \
+           `checksum`, the text is not what the display says. No other \
+           rendition has \
+           it.\",\"type\":\"string\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           added this rendition to the resource: the verified sender of the \
+           upload, a person or software alike. Never accepted from an \
+           uploader. The display has none: the resource's `generator` made it. \
+           A rendition read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What this rendition \
+           was made with, each thing by its name, as the upload or command \
+           that gave its bytes states: their own word, which nothing checks. \
+           New bytes for a resource's display are a new rendition, so the \
+           display carries what they were made with, or nothing where nothing \
+           was stated. A rendition read from the graph, as a search's may be, \
+           does not carry \
            it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
@@ -2632,7 +2704,9 @@ let tools : tool list =
            could not be read. Distinct from a failure: nothing went wrong, \
            there was simply no text to work with \226\128\148 an encrypted or \
            damaged PDF, a scan whose text could not be recognized, or a \
-           document that yielded nothing. The reasons are the extraction \
+           document that yielded nothing. A job that was to add a resource's \
+           anchored text completes so when there is none to add, and the \
+           decline is added in its place. The reasons are the extraction \
            vocabulary the Smelter reports on `smelt:settled`, MINUS \
            `no-extractor`: a media type that can never yield text (a zip, an \
            image) is a bad request rather than a decline, so a worker asked to \
@@ -2647,7 +2721,13 @@ let tools : tool list =
            owns the wording, so a browser renders it in the user's language \
            and the CLI renders English terminal copy from the same value. A \
            prose `message` composed server-side would be English \
-           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
+           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
+           content this is about, on a job that was to add a resource's \
+           anchored text: the checksum of the bytes the job read, or, where it \
+           read none, of the display's by the record. Absent where the record \
+           has none to name, since the resource has no display or its file \
+           holds bytes the record does not say it has; and on any other \
+           job.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
            job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
            `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a \
            URL and one name in a file system, and it is held to that wherever \
@@ -2869,13 +2949,25 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
-           this rendition was made with, each thing by its name, as the upload \
-           or command that gave its bytes states: their own word, which \
-           nothing checks. New bytes for a resource's display are a new \
-           rendition, so the display carries what they were made with, or \
-           nothing where nothing was stated. A rendition read from the graph, \
-           as a search's may be, does not carry \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"contentChecksum\":{\"description\":\"The \
+           checksum of the content an anchored text was read from, as its \
+           upload states. A resource shows the text of its display's present \
+           bytes alone. An event that adds one may be of a text read from \
+           content the resource had before: where this is not the display's \
+           `checksum`, the text is not what the display says. No other \
+           rendition has \
+           it.\",\"type\":\"string\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           added this rendition to the resource: the verified sender of the \
+           upload, a person or software alike. Never accepted from an \
+           uploader. The display has none: the resource's `generator` made it. \
+           A rendition read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What this rendition \
+           was made with, each thing by its name, as the upload or command \
+           that gave its bytes states: their own word, which nothing checks. \
+           New bytes for a resource's display are a new rendition, so the \
+           display carries what they were made with, or nothing where nothing \
+           was stated. A rendition read from the graph, as a search's may be, \
+           does not carry \
            it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
@@ -3214,7 +3306,7 @@ let tools : tool list =
          and uploadable. What more the system can do with a type (render, \
          annotate, extract text, author) is curated per type in \
          @xynolog/core's media-type registry, which is keyed by this \
-         enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"audio/mp4\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]}}}";
+         enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"application/vnd.xynolog.anchored-text+json\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"audio/mp4\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]}}}";
       output =
         Some
           "{\"description\":\"A `yield` job's worker says the job is complete, \
@@ -3237,7 +3329,25 @@ let tools : tool list =
            knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"The \
            annotation the job's context was focused on, when it was focused on \
            one. Lets a client route the completion to that \
-           annotation.\"},\"result\":{\"$ref\":\"#/$defs/YieldJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"],\"$defs\":{\"AnnotationId\":{\"description\":\"An \
+           annotation.\"},\"result\":{\"$ref\":\"#/$defs/YieldJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"],\"$defs\":{\"AnchoredTextJobDone\":{\"description\":\"What \
+           a `yield` job that yields an anchored text reports, where it read a \
+           text or added nothing. Where the resource has no text to read, that \
+           is added as a decline, and the job reports \
+           JobDeclined.\",\"type\":\"object\",\"properties\":{\"anchoredText\":{\"description\":\"What \
+           became of the text. `added`: the content has it. The rest say why \
+           nothing was added. `other-media-type`: the resource has no display, \
+           or one that is not of the job's `mediaType`. `already-there`: the \
+           content has an anchored text, and the job does not name it as the \
+           one to replace. `content-unrecorded`: the display's file holds \
+           bytes the record does not say it has, as when new content was saved \
+           there and is not recorded \
+           yet.\",\"type\":\"string\",\"enum\":[\"added\",\"other-media-type\",\"already-there\",\"content-unrecorded\"]},\"contentChecksum\":{\"description\":\"The \
+           content this is about, on a job that was to add a resource's \
+           anchored text: the checksum of the bytes the job read, or, where it \
+           read none, of the display's by the record. Absent where the record \
+           has none to name, since the resource has no display or its file \
+           holds bytes the record does not say it has; and on any other \
+           job.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"anchoredText\"],\"additionalProperties\":false},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
@@ -3266,7 +3376,9 @@ let tools : tool list =
            could not be read. Distinct from a failure: nothing went wrong, \
            there was simply no text to work with \226\128\148 an encrypted or \
            damaged PDF, a scan whose text could not be recognized, or a \
-           document that yielded nothing. The reasons are the extraction \
+           document that yielded nothing. A job that was to add a resource's \
+           anchored text completes so when there is none to add, and the \
+           decline is added in its place. The reasons are the extraction \
            vocabulary the Smelter reports on `smelt:settled`, MINUS \
            `no-extractor`: a media type that can never yield text (a zip, an \
            image) is a bad request rather than a decline, so a worker asked to \
@@ -3281,7 +3393,13 @@ let tools : tool list =
            owns the wording, so a browser renders it in the user's language \
            and the CLI renders English terminal copy from the same value. A \
            prose `message` composed server-side would be English \
-           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
+           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
+           content this is about, on a job that was to add a resource's \
+           anchored text: the checksum of the bytes the job read, or, where it \
+           read none, of the display's by the record. Absent where the record \
+           has none to name, since the resource has no display or its file \
+           holds bytes the record does not say it has; and on any other \
+           job.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
            job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
            `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a \
            URL and one name in a file system, and it is held to that wherever \
@@ -3302,10 +3420,10 @@ let tools : tool list =
            is not constrained further: a subject is the issuer's, \
            percent-encoded, and that encoding leaves some punctuation as it \
            is.\",\"type\":\"string\",\"pattern\":\"^did:\\\\S+$\"},\"YieldJobDone\":{\"description\":\"What \
-           a `yield` job reports when it has made its resource. The worker \
-           creates the resource first (the create round trip returns its id), \
-           then emits job:complete carrying it, so resourceId is always \
-           present on the \
+           a `yield` job that yields a resource reports when it has made it. \
+           The worker creates the resource first (the create round trip \
+           returns its id), then emits job:complete carrying it, so resourceId \
+           is always present on the \
            wire.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"ID \
            of the generated resource, obtained by the worker from the create \
            round-trip before job:complete is \
@@ -3327,9 +3445,10 @@ let tools : tool list =
            named already. 0 when the job did not ask for \
            `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobResult\":{\"description\":\"What \
            a `yield` job reports when it concludes without failing: the \
-           resource it made, or a decline. Neither names its kind: a decline \
-           is the one with \
-           `declined`.\",\"oneOf\":[{\"$ref\":\"#/$defs/YieldJobDone\"},{\"$ref\":\"#/$defs/JobDeclined\"}]}}}";
+           resource it made, what became of the anchored text it was to add, \
+           or a decline. None names its kind: each is told by what it alone \
+           carries, a decline by \
+           `declined`.\",\"oneOf\":[{\"$ref\":\"#/$defs/YieldJobDone\"},{\"$ref\":\"#/$defs/AnchoredTextJobDone\"},{\"$ref\":\"#/$defs/JobDeclined\"}]}}}";
     };
     {
       name = "browse_vocabulary";
@@ -3447,12 +3566,32 @@ let tools : tool list =
         Some
           "{\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/$defs/JobId\"},\"status\":{\"type\":\"string\",\"enum\":[\"working\",\"completed\",\"cancelled\"]},\"statusMessage\":{\"description\":\"The \
            job's last \
-           progress.\",\"type\":\"string\"},\"result\":{\"$ref\":\"#/$defs/JobStoredResult\"}},\"required\":[\"jobId\",\"status\"],\"additionalProperties\":false,\"$defs\":{\"JobDeclined\":{\"description\":\"Result \
+           progress.\",\"type\":\"string\"},\"result\":{\"$ref\":\"#/$defs/JobStoredResult\"}},\"required\":[\"jobId\",\"status\"],\"additionalProperties\":false,\"$defs\":{\"AnchoredTextJobDone\":{\"description\":\"What \
+           a `yield` job that yields an anchored text reports, where it read a \
+           text or added nothing. Where the resource has no text to read, that \
+           is added as a decline, and the job reports \
+           JobDeclined.\",\"type\":\"object\",\"properties\":{\"anchoredText\":{\"description\":\"What \
+           became of the text. `added`: the content has it. The rest say why \
+           nothing was added. `other-media-type`: the resource has no display, \
+           or one that is not of the job's `mediaType`. `already-there`: the \
+           content has an anchored text, and the job does not name it as the \
+           one to replace. `content-unrecorded`: the display's file holds \
+           bytes the record does not say it has, as when new content was saved \
+           there and is not recorded \
+           yet.\",\"type\":\"string\",\"enum\":[\"added\",\"other-media-type\",\"already-there\",\"content-unrecorded\"]},\"contentChecksum\":{\"description\":\"The \
+           content this is about, on a job that was to add a resource's \
+           anchored text: the checksum of the bytes the job read, or, where it \
+           read none, of the display's by the record. Absent where the record \
+           has none to name, since the resource has no display or its file \
+           holds bytes the record does not say it has; and on any other \
+           job.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"anchoredText\"],\"additionalProperties\":false},\"JobDeclined\":{\"description\":\"Result \
            of a job that completed without doing its work because the resource \
            could not be read. Distinct from a failure: nothing went wrong, \
            there was simply no text to work with \226\128\148 an encrypted or \
            damaged PDF, a scan whose text could not be recognized, or a \
-           document that yielded nothing. The reasons are the extraction \
+           document that yielded nothing. A job that was to add a resource's \
+           anchored text completes so when there is none to add, and the \
+           decline is added in its place. The reasons are the extraction \
            vocabulary the Smelter reports on `smelt:settled`, MINUS \
            `no-extractor`: a media type that can never yield text (a zip, an \
            image) is a bad request rather than a decline, so a worker asked to \
@@ -3467,7 +3606,13 @@ let tools : tool list =
            owns the wording, so a browser renders it in the user's language \
            and the CLI renders English terminal copy from the same value. A \
            prose `message` composed server-side would be English \
-           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
+           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
+           content this is about, on a job that was to add a resource's \
+           anchored text: the checksum of the bytes the job read, or, where it \
+           read none, of the display's by the record. Absent where the record \
+           has none to name, since the resource has no display or its file \
+           holds bytes the record does not say it has; and on any other \
+           job.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
            job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
            `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a \
            URL and one name in a file system, and it is held to that wherever \
@@ -3475,11 +3620,12 @@ let tools : tool list =
            How one is made is no part of the \
            rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobResult\":{\"description\":\"What \
            a job reports when it concludes without failing: a `mark` job's \
-           counts, the resource a `yield` job made, or a decline from either. \
-           A result has no discriminant of its own: the job description beside \
-           it says which job it answers, and the three share no member, so \
-           each is told from the others by what it alone \
-           carries.\",\"oneOf\":[{\"$ref\":\"#/$defs/MarkJobDone\"},{\"$ref\":\"#/$defs/YieldJobDone\"},{\"$ref\":\"#/$defs/JobDeclined\"}]},\"JobStoredResult\":{\"description\":\"A \
+           counts, the resource a `yield` job made or what became of the \
+           anchored text it was to add, or a decline from any. A result has no \
+           discriminant of its own: the job description beside it says which \
+           job it answers, and the four share no member, so each is told from \
+           the others by what it alone \
+           carries.\",\"oneOf\":[{\"$ref\":\"#/$defs/MarkJobDone\"},{\"$ref\":\"#/$defs/YieldJobDone\"},{\"$ref\":\"#/$defs/AnchoredTextJobDone\"},{\"$ref\":\"#/$defs/JobDeclined\"}]},\"JobStoredResult\":{\"description\":\"A \
            completed job's result as the dispatcher stores it: the result its \
            worker reported with `job:complete`, or an empty object when it \
            reported \
@@ -3514,10 +3660,10 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the \
            rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"YieldJobDone\":{\"description\":\"What \
-           a `yield` job reports when it has made its resource. The worker \
-           creates the resource first (the create round trip returns its id), \
-           then emits job:complete carrying it, so resourceId is always \
-           present on the \
+           a `yield` job that yields a resource reports when it has made it. \
+           The worker creates the resource first (the create round trip \
+           returns its id), then emits job:complete carrying it, so resourceId \
+           is always present on the \
            wire.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"ID \
            of the generated resource, obtained by the worker from the create \
            round-trip before job:complete is \

@@ -21,6 +21,7 @@ import {
 } from '../../../lib/browser-pdfjs';
 
 import type { Annotation, AnchoredTextAnswer } from '@xynolog/core';
+import { describedOnce } from '../../../__tests__/described';
 
 // The document's anchored text, as Xynolog serves it: the canvas asks for it
 // and reads no page's text itself. Geometry is PDF points, bottom-left origin:
@@ -354,6 +355,7 @@ describe('PdfAnnotationCanvas', () => {
       client: {
         browse: {
           click,
+          resource: describedOnce,
           resourceAnchoredText: vi.fn().mockResolvedValue(SERVED_TEXT),
         },
         beckon: { hover: vi.fn() },
@@ -437,6 +439,7 @@ describe('PdfAnnotationCanvas', () => {
       client: {
         browse: {
           click,
+          resource: describedOnce,
           resourceAnchoredText: vi.fn().mockResolvedValue(SERVED_TEXT),
         },
         beckon: { hover: vi.fn() },
@@ -547,7 +550,10 @@ describe('PdfAnnotationCanvas', () => {
       client: {
         mark: { request },
         beckon: { hover: vi.fn() },
-        browse: { resourceAnchoredText: vi.fn().mockResolvedValue(answer) },
+        browse: {
+          resource: describedOnce,
+          resourceAnchoredText: vi.fn().mockResolvedValue(answer),
+        },
       },
     } as unknown as import('@xynolog/sdk').XynologSession;
 
@@ -748,7 +754,10 @@ describe('PdfAnnotationCanvas', () => {
   test('the whole-resource text is asked for once per document, not once per page-turn', async () => {
     const resourceAnchoredText = vi.fn().mockResolvedValue(SERVED_TEXT);
     const session = {
-      client: { beckon: { hover: vi.fn() }, browse: { resourceAnchoredText } },
+      client: {
+        beckon: { hover: vi.fn() },
+        browse: { resource: describedOnce, resourceAnchoredText },
+      },
     } as unknown as import('@xynolog/sdk').XynologSession;
 
     renderInEnglish(
@@ -887,7 +896,7 @@ describe('PdfAnnotationCanvas', () => {
       const session = {
         client: {
           beckon: { hover: vi.fn() },
-          browse: { resourceAnchoredText },
+          browse: { resource: describedOnce, resourceAnchoredText },
         },
       } as unknown as import('@xynolog/sdk').XynologSession;
 
@@ -966,6 +975,7 @@ describe('PdfAnnotationCanvas', () => {
           mark: { request },
           beckon: { hover: vi.fn() },
           browse: {
+            resource: describedOnce,
             resourceAnchoredText: vi.fn().mockResolvedValue(SERVED_TEXT),
           },
         },
@@ -1030,6 +1040,7 @@ describe('PdfAnnotationCanvas', () => {
         client: {
           beckon: { hover: vi.fn() },
           browse: {
+            resource: describedOnce,
             resourceAnchoredText: vi.fn().mockResolvedValue(SERVED_TEXT),
           },
         },

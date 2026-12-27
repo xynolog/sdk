@@ -2,6 +2,7 @@ using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Protocol;
+using Xynolog.Resources;
 using Xynolog.Types;
 
 namespace Xynolog.Namespaces;
@@ -74,9 +75,35 @@ internal sealed class BrowseNamespace : IBrowseNamespace
     public Task<GetResourceResponse> ResourceGraphAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
         content.GetResourceGraphAsync(resourceId, cancellation);
 
-    /// <summary>Fetches the resource's text with the page locations of its items, as a PDF has them.</summary>
-    public Task<AnchoredTextAnswer> ResourceAnchoredTextAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
-        content.GetAnchoredTextAsync(resourceId, cancellation);
+    /// <summary>
+    /// A resource's anchored text, of what it shows now: the text of a PDF, or of another file whose text is not its bytes,
+    /// with where each word is; the decline that says why there is none; or that there is no such text here
+    /// (<c>no-map</c>) or none yet (<c>not-yet</c>). It never waits for one.
+    /// <para>The text is one of the resource's files. The resource is described, and the file it names is read and unpacked.
+    /// Where the file is gone or holds other bytes, as when another was put in its place, that is done once more, from the
+    /// description on.</para>
+    /// </summary>
+    public async Task<AnchoredTextAnswer> ResourceAnchoredTextAsync(ResourceId resourceId, CancellationToken cancellation = default)
+    {
+        for (var again = false; ; again = true)
+        {
+            var described = (await wire.RequestAsync(BusOperations.BrowseResourceRequested, new BrowseResourceRequest { ResourceId = resourceId },
+                cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response.Resource;
+            if (!AnchoredTexts.AnchoredTextChecksum(described, out var checksum, out var absent)) return new AnchoredTextAnswer.AnchoredTextAbsent(absent);
+            byte[] file;
+            try { file = (await content.GetBinaryAsync(resourceId, checksum, cancellation).ConfigureAwait(Spawning.Captures)).Data.Value; }
+            catch (TransportError gone) when (!again && gone.Code == TransportErrorCode.NotFound) { continue; }
+            if (AnchoredTexts.ChecksumOf(file) == checksum)
+                return AnchoredTexts.UnpackAnchoredText(file) switch
+                {
+                    ExtractionOutcome.ExtractedText(var text) => new AnchoredTextAnswer.ExtractedText(text),
+                    ExtractionOutcome.ExtractionDeclined(var declined) => new AnchoredTextAnswer.ExtractionDeclined(declined),
+                };
+            if (again)
+                throw new TransportError(TransportErrorCode.Error,
+                    "The file read as " + resourceId.Value + "'s anchored text is not the one of checksum " + checksum);
+        }
+    }
 
     /// <summary>Fetches one of the resource's representations whole, its bytes and media type: its display, or, given a
     /// <paramref name="checksum"/>, the one that has it.</summary>

@@ -102,7 +102,7 @@ func TestAResourcesBytesAreTheTextTheTableSays(t *testing.T) {
 	// A refusal is of a charset, where the type is one that is decoded, or of
 	// the type itself: the table has one whose text is derived from its
 	// bytes, and one with no text.
-	if !reflect.DeepEqual(refusedOf, map[mediatypes.TextSource]bool{mediatypes.TextSourceDecode: true, mediatypes.TextSourcePdfTextLayer: true, mediatypes.TextSourceNone: true}) {
+	if !reflect.DeepEqual(refusedOf, map[mediatypes.TextSource]bool{mediatypes.TextSourceDecode: true, mediatypes.TextSourceDerived: true, mediatypes.TextSourceNone: true}) {
 		t.Errorf("the refusals are of types whose text comes from %v, and must be of each", refusedOf)
 	}
 }

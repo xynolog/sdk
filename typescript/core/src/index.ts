@@ -122,8 +122,10 @@ export {
   reconcile,
   annotationOfSpan,
   annotationOfResource,
-  SpanRefusedError,
 } from './annotation-builders';
+
+// What a span, or an anchored text whose items do not index it, is refused with
+export { SpanRefusedError } from './span-refusal';
 
 // W3C Web Annotation accessors (target/body/selector helpers + type guards)
 export {
@@ -164,6 +166,9 @@ export {
 
 // PDF text <-> geometry anchoring (locate/textUnder are inverses)
 export { locate, textUnder } from './pdf-anchoring';
+
+// Which of a resource's files is its anchored text, and what that file holds
+export { getAnchoredTextChecksum, unpackAnchoredText } from './anchored-text';
 
 // ResourceDescriptor accessors
 export {

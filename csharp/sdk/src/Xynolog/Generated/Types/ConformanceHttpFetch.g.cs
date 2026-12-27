@@ -9,4 +9,5 @@ public sealed record ConformanceHttpFetch
 {
     [global::Xynolog.Serialization.Wire("fetch")] public required string Fetch { get; init; }
     [global::Xynolog.Serialization.Wire("params")] public global::System.Text.Json.JsonElement? Params { get; init; }
+    [global::Xynolog.Serialization.Wire("status")] public long? Status { get; init; }
 }

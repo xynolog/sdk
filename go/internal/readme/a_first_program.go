@@ -41,6 +41,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	// Generate: a new resource, grounded in that context and linked to its source.
 	task := "summary"
 	done, err := client.Yield.Delegate(api.GenerationJobParams{
+		Yields:     api.GenerationJobRequestYieldsResource,
 		Title:      "Attention Is All You Need: a summary",
 		StorageUri: "file://generated/attention-summary.md",
 		Context:    gathered,
@@ -49,7 +50,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	if err != nil {
 		return api.ResourceId{}, false, err
 	}
-	// What a yield job reports is the resource it made. One that could not read what it was given declines, and makes nothing.
+	// A job that generates reports the resource it made. One that could not read what it was given declines, and makes nothing.
 	if done.Result == nil {
 		return api.ResourceId{}, false, nil
 	}

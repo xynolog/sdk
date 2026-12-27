@@ -30,7 +30,7 @@ public data class FailedJobConclusion(
     public val resourceId: ResourceId,
     @EncodeDefault
     public val outcome: FailedJobConclusionOutcome = FailedJobConclusionOutcome.Failed,
-    /** The DID of the principal whose `job:create` created the job. */
+    /** The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for. */
     @get:JvmExposeBoxed
     public val requester: UserId,
     /** Which attempt the sweep concluded, 1-based: the job's `retryCount` before it, and one. */

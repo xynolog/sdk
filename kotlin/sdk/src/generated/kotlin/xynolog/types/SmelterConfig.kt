@@ -16,13 +16,11 @@ public data class SmelterConfig(
     public val gatewayUrl: String,
     /** The issuer the Smelter's service account signs in at. */
     public val identity: ServiceIdentity,
-    /** Where the Archivist listens. The Smelter reads a resource's bytes from it, and keeps the anchored-text store there, as its service account. */
+    /** Where the Archivist listens. The Smelter reads a resource's bytes from it, as its service account. */
     public val archivist: ServiceAddress,
     public val embedding: EmbeddingConfig,
     public val vectors: VectorsConfig,
     public val chunking: SmelterChunking,
-    /** How many PDFs the Smelter works on at once. Each one under way holds its bytes, a page of a scan in pixels beside the OCR process reading it, and its text and vectors, so whoever starts a Smelter sizes this with the memory it gives it. Every other resource is indexed beside them. */
-    public val pdfsAtOnce: Long,
     @get:JvmExposeBoxed
     public val cursorsPath: CursorsPath,
     /** The port the Smelter answers `/health` on. */
@@ -39,19 +37,18 @@ public data class SmelterConfig(
         private val embedding: EmbeddingConfig,
         private val vectors: VectorsConfig,
         private val chunking: SmelterChunking,
-        private val pdfsAtOnce: Long,
         private val cursorsPath: CursorsPath,
         private val port: Long,
         private val logLevel: LogLevel,
         private val logFormat: LogFormat,
     ) {
-        public fun build(): SmelterConfig = SmelterConfig(kb = kb, gatewayUrl = gatewayUrl, identity = identity, archivist = archivist, embedding = embedding, vectors = vectors, chunking = chunking, pdfsAtOnce = pdfsAtOnce, cursorsPath = cursorsPath, port = port, logLevel = logLevel, logFormat = logFormat)
+        public fun build(): SmelterConfig = SmelterConfig(kb = kb, gatewayUrl = gatewayUrl, identity = identity, archivist = archivist, embedding = embedding, vectors = vectors, chunking = chunking, cursorsPath = cursorsPath, port = port, logLevel = logLevel, logFormat = logFormat)
     }
 
     public companion object {
         /** A builder of a `SmelterConfig` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(kb: KbIdentity, gatewayUrl: String, identity: ServiceIdentity, archivist: ServiceAddress, embedding: EmbeddingConfig, vectors: VectorsConfig, chunking: SmelterChunking, pdfsAtOnce: Long, cursorsPath: CursorsPath, port: Long, logLevel: LogLevel, logFormat: LogFormat): Builder = Builder(kb, gatewayUrl, identity, archivist, embedding, vectors, chunking, pdfsAtOnce, cursorsPath, port, logLevel, logFormat)
+        public fun builder(kb: KbIdentity, gatewayUrl: String, identity: ServiceIdentity, archivist: ServiceAddress, embedding: EmbeddingConfig, vectors: VectorsConfig, chunking: SmelterChunking, cursorsPath: CursorsPath, port: Long, logLevel: LogLevel, logFormat: LogFormat): Builder = Builder(kb, gatewayUrl, identity, archivist, embedding, vectors, chunking, cursorsPath, port, logLevel, logFormat)
     }
 }

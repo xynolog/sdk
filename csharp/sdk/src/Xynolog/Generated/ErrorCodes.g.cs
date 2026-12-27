@@ -159,7 +159,7 @@ public static class SpanRefusal
     public const string NothingLocated = "nothing-located";
     /// <summary>The items of the PDF's anchored text that hold the span do not have its words.</summary>
     public const string ExactNotCovered = "exact-not-covered";
-    /// <summary>An item of the PDF's anchored text is no stretch of that text: its offsets are not two whole numbers from 0, the second no less than the first, within the text. This one is said of the anchored text and not of the span: the items are what say where the text is on a page, and no span is built on an anchored text one of whose items cannot be.</summary>
+    /// <summary>An item of the PDF's anchored text is no stretch of that text: its offsets are not two whole numbers from 0, the second no less than the first, within the text. This one is said of the anchored text and not of the span: the items are what say where the text is on a page, and on an anchored text one of whose items cannot be, no span is built and no text is found under a rectangle.</summary>
     public const string ItemOutOfRange = "item-out-of-range";
 }
 

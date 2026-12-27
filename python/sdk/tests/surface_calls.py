@@ -14,6 +14,7 @@ from pydantic import TypeAdapter
 
 from json_values import JsonObject
 from surface_arguments import (
+    PUT_ANCHORED_TEXT_REQUEST,
     PUT_BINARY_REQUEST,
     PUT_GIVEN_TEXT_REQUEST,
     PUT_MESSAGE_REQUEST,
@@ -29,6 +30,7 @@ from surface_arguments import (
 from xynolog.identifiers import AnnotationId, CallId, ConversationId, JobId, ResourceId, RunId, TurnId
 from xynolog.types import (
     AnchorRect,
+    AnchoredTextJobParams,
     AnnotationSelector,
     BindBodyOperation,
     BindInitiateCommand,
@@ -51,6 +53,7 @@ from xynolog.types import (
     ToolCallOutcome,
 )
 
+ANCHORED_TEXT_JOB_PARAMS: Final = TypeAdapter[AnchoredTextJobParams](AnchoredTextJobParams)
 ANCHOR_RECT: Final = TypeAdapter[AnchorRect](AnchorRect)
 ANNOTATION_ID: Final = TypeAdapter[AnnotationId](AnnotationId)
 ANNOTATION_ID_OR_NONE: Final = TypeAdapter[AnnotationId | None](AnnotationId | None)
@@ -371,6 +374,12 @@ def yield_representation(client: Client, args: Args) -> Awaitable[object] | None
     )
 
 
+def yield_anchored_text(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.yield_.anchored_text(
+        resource_id=given(args, "resourceId", RESOURCE_ID), data=given(args, "data", PUT_ANCHORED_TEXT_REQUEST)
+    )
+
+
 def yield_message(client: Client, args: Args) -> Awaitable[object] | None:
     return client.yield_.message(
         conversation_id=given(args, "conversationId", CONVERSATION_ID),
@@ -397,6 +406,12 @@ def yield_given_text(client: Client, args: Args) -> Awaitable[object] | None:
 def yield_delegate(client: Client, args: Args) -> Awaitable[object] | None:
     return client.yield_.delegate(
         params=given(args, "params", GENERATION_JOB_PARAMS), stall_deadline_ms=maybe(args, "stallDeadlineMs", INT)
+    )
+
+
+def yield_delegate_anchored_text(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.yield_.delegate_anchored_text(
+        resource_id=given(args, "resourceId", RESOURCE_ID), params=given(args, "params", ANCHORED_TEXT_JOB_PARAMS)
     )
 
 
@@ -596,10 +611,12 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("match", "resources"): match_resources,
     ("yield", "resource"): yield_resource,
     ("yield", "representation"): yield_representation,
+    ("yield", "anchoredText"): yield_anchored_text,
     ("yield", "message"): yield_message,
     ("yield", "turn"): yield_turn,
     ("yield", "givenText"): yield_given_text,
     ("yield", "delegate"): yield_delegate,
+    ("yield", "delegateAnchoredText"): yield_delegate_anchored_text,
     ("yield", "cloneToken"): yield_clone_token,
     ("yield", "fromToken"): yield_from_token,
     ("yield", "createFromToken"): yield_create_from_token,

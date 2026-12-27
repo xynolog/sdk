@@ -1891,6 +1891,180 @@ module Annotations_svg_size_cases = struct
     | _ -> malformed ""
 end
 
+module Annotations_text_under_cases = struct
+  type pdf_coordinate = {
+    page : int;
+    x : float;
+    y : float;
+    width : float;
+    height : float;
+  }
+
+  let pdf_coordinate_json (r : pdf_coordinate) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("page", (fun n -> `Int n) r.page);
+           Option.Some ("x", (fun f -> `Float f) r.x);
+           Option.Some ("y", (fun f -> `Float f) r.y);
+           Option.Some ("width", (fun f -> `Float f) r.width);
+           Option.Some ("height", (fun f -> `Float f) r.height);
+         ])
+
+  let pdf_coordinate_of_json :
+      Yojson.Safe.t -> (pdf_coordinate, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "page"; "x"; "y"; "width"; "height" ] members in
+        let* v_page = required int "page" members in
+        let* v_x = required float "x" members in
+        let* v_y = required float "y" members in
+        let* v_width = required float "width" members in
+        let* v_height = required float "height" members in
+        Ok
+          ({
+             page = v_page;
+             x = v_x;
+             y = v_y;
+             width = v_width;
+             height = v_height;
+           }
+            : pdf_coordinate)
+    | _ -> malformed ""
+
+  type answered = {
+    why : string;
+    anchored : Yojson.Safe.t;
+    rect : pdf_coordinate;
+    under : string;
+  }
+
+  let answered_json (r : answered) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("anchored", Fun.id r.anchored);
+           Option.Some ("rect", pdf_coordinate_json r.rect);
+           Option.Some ("under", (fun s -> `String s) r.under);
+         ])
+
+  let answered_of_json : Yojson.Safe.t -> (answered, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "anchored"; "rect"; "under" ] members in
+        let* v_why = required string "why" members in
+        let* v_anchored = required any "anchored" members in
+        let* v_rect = required (record pdf_coordinate_of_json) "rect" members in
+        let* v_under = required string "under" members in
+        Ok
+          ({
+             why = v_why;
+             anchored = v_anchored;
+             rect = v_rect;
+             under = v_under;
+           }
+            : answered)
+    | _ -> malformed ""
+
+  type refused = {
+    why : string;
+    anchored : Yojson.Safe.t;
+    rect : pdf_coordinate;
+    refused : string;
+  }
+
+  let refused_json (r : refused) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("anchored", Fun.id r.anchored);
+           Option.Some ("rect", pdf_coordinate_json r.rect);
+           Option.Some ("refused", (fun s -> `String s) r.refused);
+         ])
+
+  let refused_of_json : Yojson.Safe.t -> (refused, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "anchored"; "rect"; "refused" ] members in
+        let* v_why = required string "why" members in
+        let* v_anchored = required any "anchored" members in
+        let* v_rect = required (record pdf_coordinate_of_json) "rect" members in
+        let* v_refused = required string "refused" members in
+        Ok
+          ({
+             why = v_why;
+             anchored = v_anchored;
+             rect = v_rect;
+             refused = v_refused;
+           }
+            : refused)
+    | _ -> malformed ""
+
+  type cases_item = Answered of answered | Refused of refused
+
+  let cases_item_json = function
+    | (Answered v : cases_item) -> answered_json v
+    | (Refused v : cases_item) -> refused_json v
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "why"; "anchored"; "rect"; "under" ];
+            stated = [ "why"; "anchored"; "rect"; "under" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Answered v : cases_item))
+                  ((record answered_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "why"; "anchored"; "rect"; "refused" ];
+            stated = [ "why"; "anchored"; "rect"; "refused" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Refused v : cases_item))
+                  ((record refused_of_json) "" json));
+          };
+      ]
+      ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
 module Archivist_conversation_file_cases = struct
   type messages_item = {
     why : string;
@@ -2118,6 +2292,7 @@ module Bus_answer_cases = struct
     | Gather_referenced_by_requested
     | Gather_limits_requested
     | Job_create
+    | Job_ask
     | Job_status_requested
     | Job_list_requested
     | Job_limits_requested
@@ -2138,7 +2313,6 @@ module Bus_answer_cases = struct
     | Match_resources_requested
     | Match_limits_requested
     | Weave_rebuild
-    | Smelt_rebuild_anchors
     | Yield_create
     | Yield_clone_persist
     | Yield_update
@@ -2180,6 +2354,7 @@ module Bus_answer_cases = struct
         "gather:referenced-by-requested"
     | (Gather_limits_requested : operation_name) -> "gather:limits-requested"
     | (Job_create : operation_name) -> "job:create"
+    | (Job_ask : operation_name) -> "job:ask"
     | (Job_status_requested : operation_name) -> "job:status-requested"
     | (Job_list_requested : operation_name) -> "job:list-requested"
     | (Job_limits_requested : operation_name) -> "job:limits-requested"
@@ -2201,7 +2376,6 @@ module Bus_answer_cases = struct
         "match:resources-requested"
     | (Match_limits_requested : operation_name) -> "match:limits-requested"
     | (Weave_rebuild : operation_name) -> "weave:rebuild"
-    | (Smelt_rebuild_anchors : operation_name) -> "smelt:rebuild-anchors"
     | (Yield_create : operation_name) -> "yield:create"
     | (Yield_clone_persist : operation_name) -> "yield:clone-persist"
     | (Yield_update : operation_name) -> "yield:update"
@@ -2251,6 +2425,7 @@ module Bus_answer_cases = struct
     | "gather:limits-requested" ->
         Some (Gather_limits_requested : operation_name)
     | "job:create" -> Some (Job_create : operation_name)
+    | "job:ask" -> Some (Job_ask : operation_name)
     | "job:status-requested" -> Some (Job_status_requested : operation_name)
     | "job:list-requested" -> Some (Job_list_requested : operation_name)
     | "job:limits-requested" -> Some (Job_limits_requested : operation_name)
@@ -2275,7 +2450,6 @@ module Bus_answer_cases = struct
         Some (Match_resources_requested : operation_name)
     | "match:limits-requested" -> Some (Match_limits_requested : operation_name)
     | "weave:rebuild" -> Some (Weave_rebuild : operation_name)
-    | "smelt:rebuild-anchors" -> Some (Smelt_rebuild_anchors : operation_name)
     | "yield:create" -> Some (Yield_create : operation_name)
     | "yield:clone-persist" -> Some (Yield_clone_persist : operation_name)
     | "yield:update" -> Some (Yield_update : operation_name)
@@ -12952,8 +13126,23 @@ module Jobs_filter_cases = struct
     | "tagging" -> Some (Tagging : motivation)
     | _ -> None
 
+  type job_yield = Resource | Anchored_text
+
+  let job_yield_value = function
+    | (Resource : job_yield) -> "resource"
+    | (Anchored_text : job_yield) -> "anchored-text"
+
+  let job_yield_json v = `String (job_yield_value v)
+
+  let job_yield_of_value = function
+    | "resource" -> Some (Resource : job_yield)
+    | "anchored-text" -> Some (Anchored_text : job_yield)
+    | _ -> None
+
   type params = {
     motivation : motivation option;
+    yields : job_yield option;
+    media_type : string option;
     schema_id : string option;
     categories : string list option;
     title : string option;
@@ -12970,6 +13159,10 @@ module Jobs_filter_cases = struct
       (List.filter_map Fun.id
          [
            Option.map (fun v -> ("motivation", motivation_json v)) r.motivation;
+           Option.map (fun v -> ("yields", job_yield_json v)) r.yields;
+           Option.map
+             (fun v -> ("mediaType", (fun s -> `String s) v))
+             r.media_type;
            Option.map
              (fun v -> ("schemaId", (fun s -> `String s) v))
              r.schema_id;
@@ -13005,6 +13198,8 @@ module Jobs_filter_cases = struct
           only
             [
               "motivation";
+              "yields";
+              "mediaType";
               "schemaId";
               "categories";
               "title";
@@ -13020,6 +13215,12 @@ module Jobs_filter_cases = struct
         let* v_motivation =
           optional (enum motivation_of_value) "motivation" members
         in
+        let* v_yields = optional (enum job_yield_of_value) "yields" members in
+        let* v_media_type =
+          optional
+            (constant (`String "application/pdf") string)
+            "mediaType" members
+        in
         let* v_schema_id = optional string "schemaId" members in
         let* v_categories = optional (list string) "categories" members in
         let* v_title = optional string "title" members in
@@ -13032,6 +13233,8 @@ module Jobs_filter_cases = struct
         Ok
           ({
              motivation = v_motivation;
+             yields = v_yields;
+             media_type = v_media_type;
              schema_id = v_schema_id;
              categories = v_categories;
              title = v_title;
@@ -13184,6 +13387,185 @@ module Jobs_retry_cases = struct
              retries = v_retries;
            }
             : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
+module Jobs_turn_cases = struct
+  type job_type = Mark | Yield
+
+  let job_type_value = function
+    | (Mark : job_type) -> "mark"
+    | (Yield : job_type) -> "yield"
+
+  let job_type_json v = `String (job_type_value v)
+
+  let job_type_of_value = function
+    | "mark" -> Some (Mark : job_type)
+    | "yield" -> Some (Yield : job_type)
+    | _ -> None
+
+  type job_yield = Resource | Anchored_text
+
+  let job_yield_value = function
+    | (Resource : job_yield) -> "resource"
+    | (Anchored_text : job_yield) -> "anchored-text"
+
+  let job_yield_json v = `String (job_yield_value v)
+
+  let job_yield_of_value = function
+    | "resource" -> Some (Resource : job_yield)
+    | "anchored-text" -> Some (Anchored_text : job_yield)
+    | _ -> None
+
+  type status = Pending | Running | Complete | Failed | Cancelled
+
+  let status_value = function
+    | (Pending : status) -> "pending"
+    | (Running : status) -> "running"
+    | (Complete : status) -> "complete"
+    | (Failed : status) -> "failed"
+    | (Cancelled : status) -> "cancelled"
+
+  let status_json v = `String (status_value v)
+
+  let status_of_value = function
+    | "pending" -> Some (Pending : status)
+    | "running" -> Some (Running : status)
+    | "complete" -> Some (Complete : status)
+    | "failed" -> Some (Failed : status)
+    | "cancelled" -> Some (Cancelled : status)
+    | _ -> None
+
+  type queue_item = {
+    id : string;
+    job_type : job_type;
+    yields : job_yield option;
+    resource_id : string;
+    status : status;
+    created : string;
+    rule : bool option;
+    replaces : bool option;
+    stop_asked : bool option;
+  }
+
+  let queue_item_json (r : queue_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("id", (fun s -> `String s) r.id);
+           Option.Some ("jobType", job_type_json r.job_type);
+           Option.map (fun v -> ("yields", job_yield_json v)) r.yields;
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+           Option.Some ("status", status_json r.status);
+           Option.Some ("created", (fun s -> `String s) r.created);
+           Option.map (fun v -> ("rule", (fun b -> `Bool b) v)) r.rule;
+           Option.map (fun v -> ("replaces", (fun b -> `Bool b) v)) r.replaces;
+           Option.map
+             (fun v -> ("stopAsked", (fun b -> `Bool b) v))
+             r.stop_asked;
+         ])
+
+  let queue_item_of_json : Yojson.Safe.t -> (queue_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "id";
+              "jobType";
+              "yields";
+              "resourceId";
+              "status";
+              "created";
+              "rule";
+              "replaces";
+              "stopAsked";
+            ]
+            members
+        in
+        let* v_id = required string "id" members in
+        let* v_job_type = required (enum job_type_of_value) "jobType" members in
+        let* v_yields = optional (enum job_yield_of_value) "yields" members in
+        let* v_resource_id = required string "resourceId" members in
+        let* v_status = required (enum status_of_value) "status" members in
+        let* v_created = required string "created" members in
+        let* v_rule = optional (constant (`Bool true) bool) "rule" members in
+        let* v_replaces =
+          optional (constant (`Bool true) bool) "replaces" members
+        in
+        let* v_stop_asked =
+          optional (constant (`Bool true) bool) "stopAsked" members
+        in
+        Ok
+          ({
+             id = v_id;
+             job_type = v_job_type;
+             yields = v_yields;
+             resource_id = v_resource_id;
+             status = v_status;
+             created = v_created;
+             rule = v_rule;
+             replaces = v_replaces;
+             stop_asked = v_stop_asked;
+           }
+            : queue_item)
+    | _ -> malformed ""
+
+  type cases_item = {
+    why : string;
+    queue : queue_item list;
+    turns : string list;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ("queue", (fun l -> `List (List.map queue_item_json l)) r.queue);
+           Option.Some
+             ( "turns",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.turns );
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "queue"; "turns" ] members in
+        let* v_why = required string "why" members in
+        let* v_queue =
+          required (list (record queue_item_of_json)) "queue" members
+        in
+        let* v_turns = required (list string) "turns" members in
+        Ok ({ why = v_why; queue = v_queue; turns = v_turns } : cases_item)
     | _ -> malformed ""
 
   type t = { comment : string; cases : cases_item list }
@@ -23171,452 +23553,12 @@ module Sign_in_store_cases = struct
     | _ -> malformed ""
 end
 
-module Smelter_extraction_cases = struct
-  type held_beside = { encrypted : string; legible_scan : string }
-
-  let held_beside_json (r : held_beside) =
-    `Assoc
-      (List.filter_map Fun.id
-         [
-           Option.Some ("encrypted", (fun s -> `String s) r.encrypted);
-           Option.Some ("legibleScan", (fun s -> `String s) r.legible_scan);
-         ])
-
-  let held_beside_of_json :
-      Yojson.Safe.t -> (held_beside, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = only [ "encrypted"; "legibleScan" ] members in
-        let* v_encrypted = required string "encrypted" members in
-        let* v_legible_scan = required string "legibleScan" members in
-        Ok
-          ({ encrypted = v_encrypted; legible_scan = v_legible_scan }
-            : held_beside)
-    | _ -> malformed ""
-
-  type pdf_class = A | B | C | D | E
-
-  let pdf_class_value = function
-    | (A : pdf_class) -> "A"
-    | (B : pdf_class) -> "B"
-    | (C : pdf_class) -> "C"
-    | (D : pdf_class) -> "D"
-    | (E : pdf_class) -> "E"
-
-  let pdf_class_json v = `String (pdf_class_value v)
-
-  let pdf_class_of_value = function
-    | "A" -> Some (A : pdf_class)
-    | "B" -> Some (B : pdf_class)
-    | "C" -> Some (C : pdf_class)
-    | "D" -> Some (D : pdf_class)
-    | "E" -> Some (E : pdf_class)
-    | _ -> None
-
-  type extraction_method =
-    | Text_passthrough
-    | Pdf_text_layer
-    | Table
-    | Form
-    | Ocr
-
-  let extraction_method_value = function
-    | (Text_passthrough : extraction_method) -> "text-passthrough"
-    | (Pdf_text_layer : extraction_method) -> "pdf-text-layer"
-    | (Table : extraction_method) -> "table"
-    | (Form : extraction_method) -> "form"
-    | (Ocr : extraction_method) -> "ocr"
-
-  let extraction_method_json v = `String (extraction_method_value v)
-
-  let extraction_method_of_value = function
-    | "text-passthrough" -> Some (Text_passthrough : extraction_method)
-    | "pdf-text-layer" -> Some (Pdf_text_layer : extraction_method)
-    | "table" -> Some (Table : extraction_method)
-    | "form" -> Some (Form : extraction_method)
-    | "ocr" -> Some (Ocr : extraction_method)
-    | _ -> None
-
-  type read = {
-    why : string;
-    fixture : string;
-    pdf_class : pdf_class;
-    method_ : extraction_method;
-    pages_with_items : int;
-    words : string list;
-    on_page : (string * int) list option;
-    absent : string list option;
-    rows : string list list option;
-    unread_pages : int list option;
-  }
-
-  let read_json (r : read) =
-    `Assoc
-      (List.filter_map Fun.id
-         [
-           Option.Some ("why", (fun s -> `String s) r.why);
-           Option.Some ("fixture", (fun s -> `String s) r.fixture);
-           Option.Some ("pdfClass", pdf_class_json r.pdf_class);
-           Option.Some ("method", extraction_method_json r.method_);
-           Option.Some ("pagesWithItems", (fun n -> `Int n) r.pages_with_items);
-           Option.Some
-             ( "words",
-               (fun l -> `List (List.map (fun s -> `String s) l)) r.words );
-           Option.map
-             (fun v ->
-               ( "onPage",
-                 (fun l ->
-                   `Assoc (List.map (fun (k, v) -> (k, (fun n -> `Int n) v)) l))
-                   v ))
-             r.on_page;
-           Option.map
-             (fun v ->
-               ("absent", (fun l -> `List (List.map (fun s -> `String s) l)) v))
-             r.absent;
-           Option.map
-             (fun v ->
-               ( "rows",
-                 (fun l ->
-                   `List
-                     (List.map
-                        (fun l -> `List (List.map (fun s -> `String s) l))
-                        l))
-                   v ))
-             r.rows;
-           Option.map
-             (fun v ->
-               ("unreadPages", (fun l -> `List (List.map (fun n -> `Int n) l)) v))
-             r.unread_pages;
-         ])
-
-  let read_of_json : Yojson.Safe.t -> (read, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () =
-          only
-            [
-              "why";
-              "fixture";
-              "pdfClass";
-              "method";
-              "pagesWithItems";
-              "words";
-              "onPage";
-              "absent";
-              "rows";
-              "unreadPages";
-            ]
-            members
-        in
-        let* v_why = required string "why" members in
-        let* v_fixture = required string "fixture" members in
-        let* v_pdf_class =
-          required (enum pdf_class_of_value) "pdfClass" members
-        in
-        let* v_method_ =
-          required (enum extraction_method_of_value) "method" members
-        in
-        let* v_pages_with_items = required int "pagesWithItems" members in
-        let* v_words = required (list string) "words" members in
-        let* v_on_page = optional (assoc int) "onPage" members in
-        let* v_absent = optional (list string) "absent" members in
-        let* v_rows = optional (list (list string)) "rows" members in
-        let* v_unread_pages = optional (list int) "unreadPages" members in
-        Ok
-          ({
-             why = v_why;
-             fixture = v_fixture;
-             pdf_class = v_pdf_class;
-             method_ = v_method_;
-             pages_with_items = v_pages_with_items;
-             words = v_words;
-             on_page = v_on_page;
-             absent = v_absent;
-             rows = v_rows;
-             unread_pages = v_unread_pages;
-           }
-            : read)
-    | _ -> malformed ""
-
-  type extraction_declined_reason =
-    | No_text_layer
-    | Encrypted
-    | Corrupt
-    | Too_large
-
-  let extraction_declined_reason_value = function
-    | (No_text_layer : extraction_declined_reason) -> "no-text-layer"
-    | (Encrypted : extraction_declined_reason) -> "encrypted"
-    | (Corrupt : extraction_declined_reason) -> "corrupt"
-    | (Too_large : extraction_declined_reason) -> "too-large"
-
-  let extraction_declined_reason_json v =
-    `String (extraction_declined_reason_value v)
-
-  let extraction_declined_reason_of_value = function
-    | "no-text-layer" -> Some (No_text_layer : extraction_declined_reason)
-    | "encrypted" -> Some (Encrypted : extraction_declined_reason)
-    | "corrupt" -> Some (Corrupt : extraction_declined_reason)
-    | "too-large" -> Some (Too_large : extraction_declined_reason)
-    | _ -> None
-
-  type file_declined = {
-    why : string;
-    fixture : string;
-    declined : extraction_declined_reason;
-  }
-
-  let file_declined_json (r : file_declined) =
-    `Assoc
-      (List.filter_map Fun.id
-         [
-           Option.Some ("why", (fun s -> `String s) r.why);
-           Option.Some ("fixture", (fun s -> `String s) r.fixture);
-           Option.Some ("declined", extraction_declined_reason_json r.declined);
-         ])
-
-  let file_declined_of_json :
-      Yojson.Safe.t -> (file_declined, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = only [ "why"; "fixture"; "declined" ] members in
-        let* v_why = required string "why" members in
-        let* v_fixture = required string "fixture" members in
-        let* v_declined =
-          required (enum extraction_declined_reason_of_value) "declined" members
-        in
-        Ok
-          ({ why = v_why; fixture = v_fixture; declined = v_declined }
-            : file_declined)
-    | _ -> malformed ""
-
-  type utf8 = { utf8 : string }
-
-  let utf8_json (r : utf8) =
-    `Assoc
-      (List.filter_map Fun.id
-         [ Option.Some ("utf8", (fun s -> `String s) r.utf8) ])
-
-  let utf8_of_json : Yojson.Safe.t -> (utf8, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = only [ "utf8" ] members in
-        let* v_utf8 = required string "utf8" members in
-        Ok ({ utf8 = v_utf8 } : utf8)
-    | _ -> malformed ""
-
-  type length = { length : int }
-
-  let length_json (r : length) =
-    `Assoc
-      (List.filter_map Fun.id
-         [ Option.Some ("length", (fun n -> `Int n) r.length) ])
-
-  let length_of_json : Yojson.Safe.t -> (length, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = only [ "length" ] members in
-        let* v_length = required int "length" members in
-        Ok ({ length = v_length } : length)
-    | _ -> malformed ""
-
-  type bytes = Utf8 of utf8 | Length of length
-
-  let bytes_json = function
-    | (Utf8 v : bytes) -> utf8_json v
-    | (Length v : bytes) -> length_json v
-
-  let bytes_of_json : Yojson.Safe.t -> (bytes, Fault.t) Stdlib.result =
-    let open Table_codec in
-    one_of
-      [
-        Members
-          {
-            required = [ "utf8" ];
-            stated = [ "utf8" ];
-            fixed = [];
-            read =
-              (fun json ->
-                Result.map
-                  (fun v -> (Utf8 v : bytes))
-                  ((record utf8_of_json) "" json));
-          };
-        Members
-          {
-            required = [ "length" ];
-            stated = [ "length" ];
-            fixed = [];
-            read =
-              (fun json ->
-                Result.map
-                  (fun v -> (Length v : bytes))
-                  ((record length_of_json) "" json));
-          };
-      ]
-      ""
-
-  type bytes_declined = {
-    why : string;
-    bytes : bytes;
-    declined : extraction_declined_reason;
-  }
-
-  let bytes_declined_json (r : bytes_declined) =
-    `Assoc
-      (List.filter_map Fun.id
-         [
-           Option.Some ("why", (fun s -> `String s) r.why);
-           Option.Some ("bytes", bytes_json r.bytes);
-           Option.Some ("declined", extraction_declined_reason_json r.declined);
-         ])
-
-  let bytes_declined_of_json :
-      Yojson.Safe.t -> (bytes_declined, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = only [ "why"; "bytes"; "declined" ] members in
-        let* v_why = required string "why" members in
-        let* v_bytes = required (record bytes_of_json) "bytes" members in
-        let* v_declined =
-          required (enum extraction_declined_reason_of_value) "declined" members
-        in
-        Ok
-          ({ why = v_why; bytes = v_bytes; declined = v_declined }
-            : bytes_declined)
-    | _ -> malformed ""
-
-  type cases_item =
-    | Read of read
-    | File_declined of file_declined
-    | Bytes_declined of bytes_declined
-
-  let cases_item_json = function
-    | (Read v : cases_item) -> read_json v
-    | (File_declined v : cases_item) -> file_declined_json v
-    | (Bytes_declined v : cases_item) -> bytes_declined_json v
-
-  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
-      =
-    let open Table_codec in
-    one_of
-      [
-        Members
-          {
-            required =
-              [
-                "why";
-                "fixture";
-                "pdfClass";
-                "method";
-                "pagesWithItems";
-                "words";
-              ];
-            stated =
-              [
-                "why";
-                "fixture";
-                "pdfClass";
-                "method";
-                "pagesWithItems";
-                "words";
-                "onPage";
-                "absent";
-                "rows";
-                "unreadPages";
-              ];
-            fixed = [];
-            read =
-              (fun json ->
-                Result.map
-                  (fun v -> (Read v : cases_item))
-                  ((record read_of_json) "" json));
-          };
-        Members
-          {
-            required = [ "why"; "fixture"; "declined" ];
-            stated = [ "why"; "fixture"; "declined" ];
-            fixed = [];
-            read =
-              (fun json ->
-                Result.map
-                  (fun v -> (File_declined v : cases_item))
-                  ((record file_declined_of_json) "" json));
-          };
-        Members
-          {
-            required = [ "why"; "bytes"; "declined" ];
-            stated = [ "why"; "bytes"; "declined" ];
-            fixed = [];
-            read =
-              (fun json ->
-                Result.map
-                  (fun v -> (Bytes_declined v : cases_item))
-                  ((record bytes_declined_of_json) "" json));
-          };
-      ]
-      ""
-
-  type t = {
-    comment : string;
-    fixtures : string;
-    held_beside : held_beside;
-    largest_pdf_bytes : int;
-    cases : cases_item list;
-  }
-
-  let t_json (r : t) =
-    `Assoc
-      (List.filter_map Fun.id
-         [
-           Option.Some ("$comment", (fun s -> `String s) r.comment);
-           Option.Some ("fixtures", (fun s -> `String s) r.fixtures);
-           Option.Some ("heldBeside", held_beside_json r.held_beside);
-           Option.Some ("largestPdfBytes", (fun n -> `Int n) r.largest_pdf_bytes);
-           Option.Some
-             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
-         ])
-
-  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () =
-          only
-            [ "$comment"; "fixtures"; "heldBeside"; "largestPdfBytes"; "cases" ]
-            members
-        in
-        let* v_comment = required string "$comment" members in
-        let* v_fixtures = required string "fixtures" members in
-        let* v_held_beside =
-          required (record held_beside_of_json) "heldBeside" members
-        in
-        let* v_largest_pdf_bytes = required int "largestPdfBytes" members in
-        let* v_cases =
-          required (list (record cases_item_of_json)) "cases" members
-        in
-        Ok
-          ({
-             comment = v_comment;
-             fixtures = v_fixtures;
-             held_beside = v_held_beside;
-             largest_pdf_bytes = v_largest_pdf_bytes;
-             cases = v_cases;
-           }
-            : t)
-    | _ -> malformed ""
-end
-
 module Smelter_reconcile_cases = struct
   type resources_item = {
     id : string;
     checksum : string option;
     media_type : string option;
+    anchored_text_checksum : string option;
     entity_types : string list;
   }
 
@@ -23629,6 +23571,9 @@ module Smelter_reconcile_cases = struct
            Option.map
              (fun v -> ("mediaType", (fun s -> `String s) v))
              r.media_type;
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.Some
              ( "entityTypes",
                (fun l -> `List (List.map (fun s -> `String s) l)) r.entity_types
@@ -23641,23 +23586,40 @@ module Smelter_reconcile_cases = struct
     function
     | `Assoc members ->
         let* () =
-          only [ "id"; "checksum"; "mediaType"; "entityTypes" ] members
+          only
+            [
+              "id";
+              "checksum";
+              "mediaType";
+              "anchoredTextChecksum";
+              "entityTypes";
+            ]
+            members
         in
         let* v_id = required string "id" members in
         let* v_checksum = optional string "checksum" members in
         let* v_media_type = optional string "mediaType" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_entity_types = required (list string) "entityTypes" members in
         Ok
           ({
              id = v_id;
              checksum = v_checksum;
              media_type = v_media_type;
+             anchored_text_checksum = v_anchored_text_checksum;
              entity_types = v_entity_types;
            }
             : resources_item)
     | _ -> malformed ""
 
-  type declined_item = { id : string; checksum : string; media_type : string }
+  type declined_item = {
+    id : string;
+    checksum : string;
+    media_type : string;
+    anchored_text_checksum : string option;
+  }
 
   let declined_item_json (r : declined_item) =
     `Assoc
@@ -23666,6 +23628,9 @@ module Smelter_reconcile_cases = struct
            Option.Some ("id", (fun s -> `String s) r.id);
            Option.Some ("checksum", (fun s -> `String s) r.checksum);
            Option.Some ("mediaType", (fun s -> `String s) r.media_type);
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
          ])
 
   let declined_item_of_json :
@@ -23673,12 +23638,22 @@ module Smelter_reconcile_cases = struct
     let open Table_codec in
     function
     | `Assoc members ->
-        let* () = only [ "id"; "checksum"; "mediaType" ] members in
+        let* () =
+          only [ "id"; "checksum"; "mediaType"; "anchoredTextChecksum" ] members
+        in
         let* v_id = required string "id" members in
         let* v_checksum = required string "checksum" members in
         let* v_media_type = required string "mediaType" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         Ok
-          ({ id = v_id; checksum = v_checksum; media_type = v_media_type }
+          ({
+             id = v_id;
+             checksum = v_checksum;
+             media_type = v_media_type;
+             anchored_text_checksum = v_anchored_text_checksum;
+           }
             : declined_item)
     | _ -> malformed ""
 
@@ -23753,6 +23728,30 @@ module Smelter_reconcile_cases = struct
             : index)
     | _ -> malformed ""
 
+  type anchored_text = { checksum : string; content_checksum : string }
+
+  let anchored_text_json (r : anchored_text) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("checksum", (fun s -> `String s) r.checksum);
+           Option.Some
+             ("contentChecksum", (fun s -> `String s) r.content_checksum);
+         ])
+
+  let anchored_text_of_json :
+      Yojson.Safe.t -> (anchored_text, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "checksum"; "contentChecksum" ] members in
+        let* v_checksum = required string "checksum" members in
+        let* v_content_checksum = required string "contentChecksum" members in
+        Ok
+          ({ checksum = v_checksum; content_checksum = v_content_checksum }
+            : anchored_text)
+    | _ -> malformed ""
+
   type item_annotations_item = {
     id : string;
     quote : string;
@@ -23789,6 +23788,7 @@ module Smelter_reconcile_cases = struct
     id : string;
     media_type : string option;
     checksum : string option;
+    anchored_text : anchored_text option;
     entity_types : string list;
     annotations : item_annotations_item list;
   }
@@ -23802,6 +23802,9 @@ module Smelter_reconcile_cases = struct
              (fun v -> ("mediaType", (fun s -> `String s) v))
              r.media_type;
            Option.map (fun v -> ("checksum", (fun s -> `String s) v)) r.checksum;
+           Option.map
+             (fun v -> ("anchoredText", anchored_text_json v))
+             r.anchored_text;
            Option.Some
              ( "entityTypes",
                (fun l -> `List (List.map (fun s -> `String s) l)) r.entity_types
@@ -23819,12 +23822,22 @@ module Smelter_reconcile_cases = struct
     | `Assoc members ->
         let* () =
           only
-            [ "id"; "mediaType"; "checksum"; "entityTypes"; "annotations" ]
+            [
+              "id";
+              "mediaType";
+              "checksum";
+              "anchoredText";
+              "entityTypes";
+              "annotations";
+            ]
             members
         in
         let* v_id = required string "id" members in
         let* v_media_type = optional string "mediaType" members in
         let* v_checksum = optional string "checksum" members in
+        let* v_anchored_text =
+          optional (record anchored_text_of_json) "anchoredText" members
+        in
         let* v_entity_types = required (list string) "entityTypes" members in
         let* v_annotations =
           required
@@ -23836,6 +23849,7 @@ module Smelter_reconcile_cases = struct
              id = v_id;
              media_type = v_media_type;
              checksum = v_checksum;
+             anchored_text = v_anchored_text;
              entity_types = v_entity_types;
              annotations = v_annotations;
            }
@@ -23884,28 +23898,6 @@ module Smelter_reconcile_cases = struct
         in
         let* v_resource = required string "resource" members in
         Ok ({ kind = v_kind; resource = v_resource } : restamp)
-    | _ -> malformed ""
-
-  type reanchor = { kind : string; resource : string }
-
-  let reanchor_json (r : reanchor) =
-    `Assoc
-      (List.filter_map Fun.id
-         [
-           Option.Some ("kind", (fun s -> `String s) r.kind);
-           Option.Some ("resource", (fun s -> `String s) r.resource);
-         ])
-
-  let reanchor_of_json : Yojson.Safe.t -> (reanchor, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = only [ "kind"; "resource" ] members in
-        let* v_kind =
-          required (constant (`String "reanchor") string) "kind" members
-        in
-        let* v_resource = required string "resource" members in
-        Ok ({ kind = v_kind; resource = v_resource } : reanchor)
     | _ -> malformed ""
 
   type purge = { kind : string; resource : string }
@@ -24020,7 +24012,6 @@ module Smelter_reconcile_cases = struct
   type work_item =
     | Embed of embed
     | Restamp of restamp
-    | Reanchor of reanchor
     | Purge of purge
     | Embed_annotation of embed_annotation
     | Purge_annotation of purge_annotation
@@ -24029,7 +24020,6 @@ module Smelter_reconcile_cases = struct
   let work_item_json = function
     | (Embed v : work_item) -> embed_json v
     | (Restamp v : work_item) -> restamp_json v
-    | (Reanchor v : work_item) -> reanchor_json v
     | (Purge v : work_item) -> purge_json v
     | (Embed_annotation v : work_item) -> embed_annotation_json v
     | (Purge_annotation v : work_item) -> purge_annotation_json v
@@ -24060,17 +24050,6 @@ module Smelter_reconcile_cases = struct
                 Result.map
                   (fun v -> (Restamp v : work_item))
                   ((record restamp_of_json) "" json));
-          };
-        Members
-          {
-            required = [ "kind"; "resource" ];
-            stated = [ "kind"; "resource" ];
-            fixed = [ ("kind", `String "reanchor") ];
-            read =
-              (fun json ->
-                Result.map
-                  (fun v -> (Reanchor v : work_item))
-                  ((record reanchor_of_json) "" json));
           };
         Members
           {
@@ -24122,7 +24101,6 @@ module Smelter_reconcile_cases = struct
   type cases_item = {
     why : string;
     index : index;
-    anchored : string list;
     catalog : catalog_item list;
     work : work_item list;
   }
@@ -24133,9 +24111,6 @@ module Smelter_reconcile_cases = struct
          [
            Option.Some ("why", (fun s -> `String s) r.why);
            Option.Some ("index", index_json r.index);
-           Option.Some
-             ( "anchored",
-               (fun l -> `List (List.map (fun s -> `String s) l)) r.anchored );
            Option.Some
              ( "catalog",
                (fun l -> `List (List.map catalog_item_json l)) r.catalog );
@@ -24148,12 +24123,9 @@ module Smelter_reconcile_cases = struct
     let open Table_codec in
     function
     | `Assoc members ->
-        let* () =
-          only [ "why"; "index"; "anchored"; "catalog"; "work" ] members
-        in
+        let* () = only [ "why"; "index"; "catalog"; "work" ] members in
         let* v_why = required string "why" members in
         let* v_index = required (record index_of_json) "index" members in
-        let* v_anchored = required (list string) "anchored" members in
         let* v_catalog =
           required (list (record catalog_item_of_json)) "catalog" members
         in
@@ -24161,13 +24133,7 @@ module Smelter_reconcile_cases = struct
           required (list (record work_item_of_json)) "work" members
         in
         Ok
-          ({
-             why = v_why;
-             index = v_index;
-             anchored = v_anchored;
-             catalog = v_catalog;
-             work = v_work;
-           }
+          ({ why = v_why; index = v_index; catalog = v_catalog; work = v_work }
             : cases_item)
     | _ -> malformed ""
 
@@ -24503,6 +24469,1248 @@ module Stack_cases = struct
                 Result.map
                   (fun v -> (Document_refused v : cases_item))
                   ((record document_refused_of_json) "" json));
+          };
+      ]
+      ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
+module Steward_id_cases = struct
+  type cases_item = {
+    why : string;
+    rule : string;
+    resource_id : string;
+    checksum : string;
+    number : int;
+    id : string;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("rule", (fun s -> `String s) r.rule);
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+           Option.Some ("checksum", (fun s -> `String s) r.checksum);
+           Option.Some ("number", (fun n -> `Int n) r.number);
+           Option.Some ("id", (fun s -> `String s) r.id);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [ "why"; "rule"; "resourceId"; "checksum"; "number"; "id" ]
+            members
+        in
+        let* v_why = required string "why" members in
+        let* v_rule = required string "rule" members in
+        let* v_resource_id = required string "resourceId" members in
+        let* v_checksum = required string "checksum" members in
+        let* v_number = required int "number" members in
+        let* v_id = required string "id" members in
+        Ok
+          ({
+             why = v_why;
+             rule = v_rule;
+             resource_id = v_resource_id;
+             checksum = v_checksum;
+             number = v_number;
+             id = v_id;
+           }
+            : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
+module Steward_look_cases = struct
+  type resource = { text_source : string; archived : bool; text : bool }
+
+  let resource_json (r : resource) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("textSource", (fun s -> `String s) r.text_source);
+           Option.Some ("archived", (fun b -> `Bool b) r.archived);
+           Option.Some ("text", (fun b -> `Bool b) r.text);
+         ])
+
+  let resource_of_json : Yojson.Safe.t -> (resource, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "textSource"; "archived"; "text" ] members in
+        let* v_text_source = required string "textSource" members in
+        let* v_archived = required bool "archived" members in
+        let* v_text = required bool "text" members in
+        Ok
+          ({ text_source = v_text_source; archived = v_archived; text = v_text }
+            : resource)
+    | _ -> malformed ""
+
+  type status = Pending | Running | Complete | Failed | Cancelled
+
+  let status_value = function
+    | (Pending : status) -> "pending"
+    | (Running : status) -> "running"
+    | (Complete : status) -> "complete"
+    | (Failed : status) -> "failed"
+    | (Cancelled : status) -> "cancelled"
+
+  let status_json v = `String (status_value v)
+
+  let status_of_value = function
+    | "pending" -> Some (Pending : status)
+    | "running" -> Some (Running : status)
+    | "complete" -> Some (Complete : status)
+    | "failed" -> Some (Failed : status)
+    | "cancelled" -> Some (Cancelled : status)
+    | _ -> None
+
+  type failure_class = Transient | Deterministic | Withheld
+
+  let failure_class_value = function
+    | (Transient : failure_class) -> "transient"
+    | (Deterministic : failure_class) -> "deterministic"
+    | (Withheld : failure_class) -> "withheld"
+
+  let failure_class_json v = `String (failure_class_value v)
+
+  let failure_class_of_value = function
+    | "transient" -> Some (Transient : failure_class)
+    | "deterministic" -> Some (Deterministic : failure_class)
+    | "withheld" -> Some (Withheld : failure_class)
+    | _ -> None
+
+  type about = These | Others
+
+  let about_value = function
+    | (These : about) -> "these"
+    | (Others : about) -> "others"
+
+  let about_json v = `String (about_value v)
+
+  let about_of_value = function
+    | "these" -> Some (These : about)
+    | "others" -> Some (Others : about)
+    | _ -> None
+
+  type queue_item = {
+    job : string;
+    status : status;
+    stop_asked : bool option;
+    completed_at : string option;
+    failure_class : failure_class option;
+    about : about option;
+  }
+
+  let queue_item_json (r : queue_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("job", (fun s -> `String s) r.job);
+           Option.Some ("status", status_json r.status);
+           Option.map
+             (fun v -> ("stopAsked", (fun b -> `Bool b) v))
+             r.stop_asked;
+           Option.map
+             (fun v -> ("completedAt", (fun s -> `String s) v))
+             r.completed_at;
+           Option.map
+             (fun v -> ("failureClass", failure_class_json v))
+             r.failure_class;
+           Option.map (fun v -> ("about", about_json v)) r.about;
+         ])
+
+  let queue_item_of_json : Yojson.Safe.t -> (queue_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "job";
+              "status";
+              "stopAsked";
+              "completedAt";
+              "failureClass";
+              "about";
+            ]
+            members
+        in
+        let* v_job = required string "job" members in
+        let* v_status = required (enum status_of_value) "status" members in
+        let* v_stop_asked =
+          optional (constant (`Bool true) bool) "stopAsked" members
+        in
+        let* v_completed_at = optional string "completedAt" members in
+        let* v_failure_class =
+          optional (enum failure_class_of_value) "failureClass" members
+        in
+        let* v_about = optional (enum about_of_value) "about" members in
+        Ok
+          ({
+             job = v_job;
+             status = v_status;
+             stop_asked = v_stop_asked;
+             completed_at = v_completed_at;
+             failure_class = v_failure_class;
+             about = v_about;
+           }
+            : queue_item)
+    | _ -> malformed ""
+
+  type event = Job_assigned | Job_completed | Job_failed | Job_cancelled
+
+  let event_value = function
+    | (Job_assigned : event) -> "job:assigned"
+    | (Job_completed : event) -> "job:completed"
+    | (Job_failed : event) -> "job:failed"
+    | (Job_cancelled : event) -> "job:cancelled"
+
+  let event_json v = `String (event_value v)
+
+  let event_of_value = function
+    | "job:assigned" -> Some (Job_assigned : event)
+    | "job:completed" -> Some (Job_completed : event)
+    | "job:failed" -> Some (Job_failed : event)
+    | "job:cancelled" -> Some (Job_cancelled : event)
+    | _ -> None
+
+  type log_item = {
+    job : string;
+    event : event;
+    at : string;
+    failure_class : failure_class option;
+    will_retry : bool option;
+    about : about option;
+  }
+
+  let log_item_json (r : log_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("job", (fun s -> `String s) r.job);
+           Option.Some ("event", event_json r.event);
+           Option.Some ("at", (fun s -> `String s) r.at);
+           Option.map
+             (fun v -> ("failureClass", failure_class_json v))
+             r.failure_class;
+           Option.map
+             (fun v -> ("willRetry", (fun b -> `Bool b) v))
+             r.will_retry;
+           Option.map (fun v -> ("about", about_json v)) r.about;
+         ])
+
+  let log_item_of_json : Yojson.Safe.t -> (log_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [ "job"; "event"; "at"; "failureClass"; "willRetry"; "about" ]
+            members
+        in
+        let* v_job = required string "job" members in
+        let* v_event = required (enum event_of_value) "event" members in
+        let* v_at = required string "at" members in
+        let* v_failure_class =
+          optional (enum failure_class_of_value) "failureClass" members
+        in
+        let* v_will_retry = optional bool "willRetry" members in
+        let* v_about = optional (enum about_of_value) "about" members in
+        Ok
+          ({
+             job = v_job;
+             event = v_event;
+             at = v_at;
+             failure_class = v_failure_class;
+             will_retry = v_will_retry;
+             about = v_about;
+           }
+            : log_item)
+    | _ -> malformed ""
+
+  type nothing = { nothing : bool }
+
+  let nothing_json (r : nothing) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("nothing", (fun b -> `Bool b) r.nothing) ])
+
+  let nothing_of_json : Yojson.Safe.t -> (nothing, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "nothing" ] members in
+        let* v_nothing =
+          required (constant (`Bool true) bool) "nothing" members
+        in
+        Ok ({ nothing = v_nothing } : nothing)
+    | _ -> malformed ""
+
+  type waits = { waits : string }
+
+  let waits_json (r : waits) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("waits", (fun s -> `String s) r.waits) ])
+
+  let waits_of_json : Yojson.Safe.t -> (waits, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "waits" ] members in
+        let* v_waits = required string "waits" members in
+        Ok ({ waits = v_waits } : waits)
+    | _ -> malformed ""
+
+  type asks = { asks : string }
+
+  let asks_json (r : asks) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("asks", (fun s -> `String s) r.asks) ])
+
+  let asks_of_json : Yojson.Safe.t -> (asks, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "asks" ] members in
+        let* v_asks = required string "asks" members in
+        Ok ({ asks = v_asks } : asks)
+    | _ -> malformed ""
+
+  type later = { later : string }
+
+  let later_json (r : later) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("later", (fun s -> `String s) r.later) ])
+
+  let later_of_json : Yojson.Safe.t -> (later, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "later" ] members in
+        let* v_later = required string "later" members in
+        Ok ({ later = v_later } : later)
+    | _ -> malformed ""
+
+  type gives_up = { gives_up : string }
+
+  let gives_up_json (r : gives_up) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("givesUp", (fun s -> `String s) r.gives_up) ])
+
+  let gives_up_of_json : Yojson.Safe.t -> (gives_up, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "givesUp" ] members in
+        let* v_gives_up = required string "givesUp" members in
+        Ok ({ gives_up = v_gives_up } : gives_up)
+    | _ -> malformed ""
+
+  type does =
+    | Nothing of nothing
+    | Waits of waits
+    | Asks of asks
+    | Later of later
+    | Gives_up of gives_up
+
+  let does_json = function
+    | (Nothing v : does) -> nothing_json v
+    | (Waits v : does) -> waits_json v
+    | (Asks v : does) -> asks_json v
+    | (Later v : does) -> later_json v
+    | (Gives_up v : does) -> gives_up_json v
+
+  let does_of_json : Yojson.Safe.t -> (does, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "nothing" ];
+            stated = [ "nothing" ];
+            fixed = [ ("nothing", `Bool true) ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Nothing v : does))
+                  ((record nothing_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "waits" ];
+            stated = [ "waits" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Waits v : does))
+                  ((record waits_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "asks" ];
+            stated = [ "asks" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Asks v : does))
+                  ((record asks_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "later" ];
+            stated = [ "later" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Later v : does))
+                  ((record later_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "givesUp" ];
+            stated = [ "givesUp" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Gives_up v : does))
+                  ((record gives_up_of_json) "" json));
+          };
+      ]
+      ""
+
+  type cases_item = {
+    why : string;
+    rule : string;
+    resource : resource option;
+    queue : queue_item list;
+    log : log_item list;
+    does : does;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("rule", (fun s -> `String s) r.rule);
+           Option.map (fun v -> ("resource", resource_json v)) r.resource;
+           Option.Some
+             ("queue", (fun l -> `List (List.map queue_item_json l)) r.queue);
+           Option.Some ("log", (fun l -> `List (List.map log_item_json l)) r.log);
+           Option.Some ("does", does_json r.does);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "why"; "rule"; "resource"; "queue"; "log"; "does" ] members
+        in
+        let* v_why = required string "why" members in
+        let* v_rule = required string "rule" members in
+        let* v_resource =
+          optional (record resource_of_json) "resource" members
+        in
+        let* v_queue =
+          required (list (record queue_item_of_json)) "queue" members
+        in
+        let* v_log = required (list (record log_item_of_json)) "log" members in
+        let* v_does = required (record does_of_json) "does" members in
+        Ok
+          ({
+             why = v_why;
+             rule = v_rule;
+             resource = v_resource;
+             queue = v_queue;
+             log = v_log;
+             does = v_does;
+           }
+            : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; now : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some ("now", (fun s -> `String s) r.now);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "now"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_now = required string "now" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; now = v_now; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
+module Steward_pause_cases = struct
+  type status = Pending | Running | Complete | Failed | Cancelled
+
+  let status_value = function
+    | (Pending : status) -> "pending"
+    | (Running : status) -> "running"
+    | (Complete : status) -> "complete"
+    | (Failed : status) -> "failed"
+    | (Cancelled : status) -> "cancelled"
+
+  let status_json v = `String (status_value v)
+
+  let status_of_value = function
+    | "pending" -> Some (Pending : status)
+    | "running" -> Some (Running : status)
+    | "complete" -> Some (Complete : status)
+    | "failed" -> Some (Failed : status)
+    | "cancelled" -> Some (Cancelled : status)
+    | _ -> None
+
+  type failure_class = Transient | Deterministic | Withheld
+
+  let failure_class_value = function
+    | (Transient : failure_class) -> "transient"
+    | (Deterministic : failure_class) -> "deterministic"
+    | (Withheld : failure_class) -> "withheld"
+
+  let failure_class_json v = `String (failure_class_value v)
+
+  let failure_class_of_value = function
+    | "transient" -> Some (Transient : failure_class)
+    | "deterministic" -> Some (Deterministic : failure_class)
+    | "withheld" -> Some (Withheld : failure_class)
+    | _ -> None
+
+  type queue_item = {
+    rule : string option;
+    status : status;
+    stop_asked : bool option;
+    completed_at : string option;
+    failure_class : failure_class option;
+  }
+
+  let queue_item_json (r : queue_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.map (fun v -> ("rule", (fun s -> `String s) v)) r.rule;
+           Option.Some ("status", status_json r.status);
+           Option.map
+             (fun v -> ("stopAsked", (fun b -> `Bool b) v))
+             r.stop_asked;
+           Option.map
+             (fun v -> ("completedAt", (fun s -> `String s) v))
+             r.completed_at;
+           Option.map
+             (fun v -> ("failureClass", failure_class_json v))
+             r.failure_class;
+         ])
+
+  let queue_item_of_json : Yojson.Safe.t -> (queue_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [ "rule"; "status"; "stopAsked"; "completedAt"; "failureClass" ]
+            members
+        in
+        let* v_rule = optional string "rule" members in
+        let* v_status = required (enum status_of_value) "status" members in
+        let* v_stop_asked =
+          optional (constant (`Bool true) bool) "stopAsked" members
+        in
+        let* v_completed_at = optional string "completedAt" members in
+        let* v_failure_class =
+          optional (enum failure_class_of_value) "failureClass" members
+        in
+        Ok
+          ({
+             rule = v_rule;
+             status = v_status;
+             stop_asked = v_stop_asked;
+             completed_at = v_completed_at;
+             failure_class = v_failure_class;
+           }
+            : queue_item)
+    | _ -> malformed ""
+
+  type asks_for = Everything | One | Nothing
+
+  let asks_for_value = function
+    | (Everything : asks_for) -> "everything"
+    | (One : asks_for) -> "one"
+    | (Nothing : asks_for) -> "nothing"
+
+  let asks_for_json v = `String (asks_for_value v)
+
+  let asks_for_of_value = function
+    | "everything" -> Some (Everything : asks_for)
+    | "one" -> Some (One : asks_for)
+    | "nothing" -> Some (Nothing : asks_for)
+    | _ -> None
+
+  type rules_item = { rule : string; asks_for : asks_for }
+
+  let rules_item_json (r : rules_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("rule", (fun s -> `String s) r.rule);
+           Option.Some ("asksFor", asks_for_json r.asks_for);
+         ])
+
+  let rules_item_of_json : Yojson.Safe.t -> (rules_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "rule"; "asksFor" ] members in
+        let* v_rule = required string "rule" members in
+        let* v_asks_for = required (enum asks_for_of_value) "asksFor" members in
+        Ok ({ rule = v_rule; asks_for = v_asks_for } : rules_item)
+    | _ -> malformed ""
+
+  type cases_item = {
+    why : string;
+    queue : queue_item list;
+    rules : rules_item list;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ("queue", (fun l -> `List (List.map queue_item_json l)) r.queue);
+           Option.Some
+             ("rules", (fun l -> `List (List.map rules_item_json l)) r.rules);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "queue"; "rules" ] members in
+        let* v_why = required string "why" members in
+        let* v_queue =
+          required (list (record queue_item_of_json)) "queue" members
+        in
+        let* v_rules =
+          required (list (record rules_item_of_json)) "rules" members
+        in
+        Ok ({ why = v_why; queue = v_queue; rules = v_rules } : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
+module Steward_rule_cases = struct
+  type steward_rules_word = Resource | Archived | Content | Textual | Text
+
+  let steward_rules_word_value = function
+    | (Resource : steward_rules_word) -> "resource"
+    | (Archived : steward_rules_word) -> "archived"
+    | (Content : steward_rules_word) -> "content"
+    | (Textual : steward_rules_word) -> "textual"
+    | (Text : steward_rules_word) -> "text"
+
+  let steward_rules_word_json v = `String (steward_rules_word_value v)
+
+  let steward_rules_word_of_value = function
+    | "resource" -> Some (Resource : steward_rules_word)
+    | "archived" -> Some (Archived : steward_rules_word)
+    | "content" -> Some (Content : steward_rules_word)
+    | "textual" -> Some (Textual : steward_rules_word)
+    | "text" -> Some (Text : steward_rules_word)
+    | _ -> None
+
+  type steward_rules_where_item = {
+    not : bool option;
+    word : steward_rules_word;
+    of_ : string list;
+  }
+
+  let steward_rules_where_item_json (r : steward_rules_where_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.map (fun v -> ("not", (fun b -> `Bool b) v)) r.not;
+           Option.Some ("word", steward_rules_word_json r.word);
+           Option.Some
+             ("of", (fun l -> `List (List.map (fun s -> `String s) l)) r.of_);
+         ])
+
+  let steward_rules_where_item_of_json :
+      Yojson.Safe.t -> (steward_rules_where_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "not"; "word"; "of" ] members in
+        let* v_not = optional (constant (`Bool true) bool) "not" members in
+        let* v_word =
+          required (enum steward_rules_word_of_value) "word" members
+        in
+        let* v_of_ = required (list string) "of" members in
+        Ok
+          ({ not = v_not; word = v_word; of_ = v_of_ }
+            : steward_rules_where_item)
+    | _ -> malformed ""
+
+  type steward_rules_holds = { word : steward_rules_word; of_ : string list }
+
+  let steward_rules_holds_json (r : steward_rules_holds) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("word", steward_rules_word_json r.word);
+           Option.Some
+             ("of", (fun l -> `List (List.map (fun s -> `String s) l)) r.of_);
+         ])
+
+  let steward_rules_holds_of_json :
+      Yojson.Safe.t -> (steward_rules_holds, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "word"; "of" ] members in
+        let* v_word =
+          required (enum steward_rules_word_of_value) "word" members
+        in
+        let* v_of_ = required (list string) "of" members in
+        Ok ({ word = v_word; of_ = v_of_ } : steward_rules_holds)
+    | _ -> malformed ""
+
+  type job_type = Mark | Yield
+
+  let job_type_value = function
+    | (Mark : job_type) -> "mark"
+    | (Yield : job_type) -> "yield"
+
+  let job_type_json v = `String (job_type_value v)
+
+  let job_type_of_value = function
+    | "mark" -> Some (Mark : job_type)
+    | "yield" -> Some (Yield : job_type)
+    | _ -> None
+
+  type job_yield = Resource | Anchored_text
+
+  let job_yield_value = function
+    | (Resource : job_yield) -> "resource"
+    | (Anchored_text : job_yield) -> "anchored-text"
+
+  let job_yield_json v = `String (job_yield_value v)
+
+  let job_yield_of_value = function
+    | "resource" -> Some (Resource : job_yield)
+    | "anchored-text" -> Some (Anchored_text : job_yield)
+    | _ -> None
+
+  type steward_rules_make = {
+    job_type : job_type;
+    yields : job_yield option;
+    of_ : string list;
+  }
+
+  let steward_rules_make_json (r : steward_rules_make) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("jobType", job_type_json r.job_type);
+           Option.map (fun v -> ("yields", job_yield_json v)) r.yields;
+           Option.Some
+             ("of", (fun l -> `List (List.map (fun s -> `String s) l)) r.of_);
+         ])
+
+  let steward_rules_make_of_json :
+      Yojson.Safe.t -> (steward_rules_make, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "jobType"; "yields"; "of" ] members in
+        let* v_job_type = required (enum job_type_of_value) "jobType" members in
+        let* v_yields = optional (enum job_yield_of_value) "yields" members in
+        let* v_of_ = required (list string) "of" members in
+        Ok
+          ({ job_type = v_job_type; yields = v_yields; of_ = v_of_ }
+            : steward_rules_make)
+    | _ -> malformed ""
+
+  type steward_rules_for = { word : string; of_ : string list }
+
+  let steward_rules_for_json (r : steward_rules_for) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("word", (fun s -> `String s) r.word);
+           Option.Some
+             ("of", (fun l -> `List (List.map (fun s -> `String s) l)) r.of_);
+         ])
+
+  let steward_rules_for_of_json :
+      Yojson.Safe.t -> (steward_rules_for, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "word"; "of" ] members in
+        let* v_word =
+          required (constant (`String "creator") string) "word" members
+        in
+        let* v_of_ = required (list string) "of" members in
+        Ok ({ word = v_word; of_ = v_of_ } : steward_rules_for)
+    | _ -> malformed ""
+
+  type steward_rules_retry = { count : int; every_ms : int }
+
+  let steward_rules_retry_json (r : steward_rules_retry) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("count", (fun n -> `Int n) r.count);
+           Option.Some ("everyMs", (fun n -> `Int n) r.every_ms);
+         ])
+
+  let steward_rules_retry_of_json :
+      Yojson.Safe.t -> (steward_rules_retry, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "count"; "everyMs" ] members in
+        let* v_count = required int "count" members in
+        let* v_every_ms = required int "everyMs" members in
+        Ok ({ count = v_count; every_ms = v_every_ms } : steward_rules_retry)
+    | _ -> malformed ""
+
+  type steward_rules_rules_item = {
+    name : string;
+    where : steward_rules_where_item list;
+    holds : steward_rules_holds;
+    make : steward_rules_make;
+    for_ : steward_rules_for;
+    retry : steward_rules_retry;
+  }
+
+  let steward_rules_rules_item_json (r : steward_rules_rules_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("name", (fun s -> `String s) r.name);
+           Option.Some
+             ( "where",
+               (fun l -> `List (List.map steward_rules_where_item_json l))
+                 r.where );
+           Option.Some ("holds", steward_rules_holds_json r.holds);
+           Option.Some ("make", steward_rules_make_json r.make);
+           Option.Some ("for", steward_rules_for_json r.for_);
+           Option.Some ("retry", steward_rules_retry_json r.retry);
+         ])
+
+  let steward_rules_rules_item_of_json :
+      Yojson.Safe.t -> (steward_rules_rules_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "name"; "where"; "holds"; "make"; "for"; "retry" ] members
+        in
+        let* v_name = required string "name" members in
+        let* v_where =
+          required
+            (list (record steward_rules_where_item_of_json))
+            "where" members
+        in
+        let* v_holds =
+          required (record steward_rules_holds_of_json) "holds" members
+        in
+        let* v_make =
+          required (record steward_rules_make_of_json) "make" members
+        in
+        let* v_for_ =
+          required (record steward_rules_for_of_json) "for" members
+        in
+        let* v_retry =
+          required (record steward_rules_retry_of_json) "retry" members
+        in
+        Ok
+          ({
+             name = v_name;
+             where = v_where;
+             holds = v_holds;
+             make = v_make;
+             for_ = v_for_;
+             retry = v_retry;
+           }
+            : steward_rules_rules_item)
+    | _ -> malformed ""
+
+  type display = { media_type : string; checksum : string }
+
+  let display_json (r : display) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("mediaType", (fun s -> `String s) r.media_type);
+           Option.Some ("checksum", (fun s -> `String s) r.checksum);
+         ])
+
+  let display_of_json : Yojson.Safe.t -> (display, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "mediaType"; "checksum" ] members in
+        let* v_media_type = required string "mediaType" members in
+        let* v_checksum = required string "checksum" members in
+        Ok ({ media_type = v_media_type; checksum = v_checksum } : display)
+    | _ -> malformed ""
+
+  type record_item = {
+    resource_id : string;
+    archived : bool;
+    creator : string;
+    display : display option;
+    texts : string list;
+  }
+
+  let record_item_json (r : record_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+           Option.Some ("archived", (fun b -> `Bool b) r.archived);
+           Option.Some ("creator", (fun s -> `String s) r.creator);
+           Option.map (fun v -> ("display", display_json v)) r.display;
+           Option.Some
+             ( "texts",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.texts );
+         ])
+
+  let record_item_of_json :
+      Yojson.Safe.t -> (record_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [ "resourceId"; "archived"; "creator"; "display"; "texts" ]
+            members
+        in
+        let* v_resource_id = required string "resourceId" members in
+        let* v_archived = required bool "archived" members in
+        let* v_creator = required string "creator" members in
+        let* v_display = optional (record display_of_json) "display" members in
+        let* v_texts = required (list string) "texts" members in
+        Ok
+          ({
+             resource_id = v_resource_id;
+             archived = v_archived;
+             creator = v_creator;
+             display = v_display;
+             texts = v_texts;
+           }
+            : record_item)
+    | _ -> malformed ""
+
+  type lacks_item = {
+    rule : string;
+    requester : string;
+    content_checksum : string;
+    job : Yojson.Safe.t;
+  }
+
+  let lacks_item_json (r : lacks_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("rule", (fun s -> `String s) r.rule);
+           Option.Some ("requester", (fun s -> `String s) r.requester);
+           Option.Some
+             ("contentChecksum", (fun s -> `String s) r.content_checksum);
+           Option.Some ("job", Fun.id r.job);
+         ])
+
+  let lacks_item_of_json : Yojson.Safe.t -> (lacks_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "rule"; "requester"; "contentChecksum"; "job" ] members
+        in
+        let* v_rule = required string "rule" members in
+        let* v_requester = required string "requester" members in
+        let* v_content_checksum = required string "contentChecksum" members in
+        let* v_job = required any "job" members in
+        Ok
+          ({
+             rule = v_rule;
+             requester = v_requester;
+             content_checksum = v_content_checksum;
+             job = v_job;
+           }
+            : lacks_item)
+    | _ -> malformed ""
+
+  type cases_item = {
+    why : string;
+    record : record_item list;
+    lacks : lacks_item list;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ("record", (fun l -> `List (List.map record_item_json l)) r.record);
+           Option.Some
+             ("lacks", (fun l -> `List (List.map lacks_item_json l)) r.lacks);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "record"; "lacks" ] members in
+        let* v_why = required string "why" members in
+        let* v_record =
+          required (list (record record_item_of_json)) "record" members
+        in
+        let* v_lacks =
+          required (list (record lacks_item_of_json)) "lacks" members
+        in
+        Ok ({ why = v_why; record = v_record; lacks = v_lacks } : cases_item)
+    | _ -> malformed ""
+
+  type t = {
+    comment : string;
+    rules : steward_rules_rules_item list;
+    cases : cases_item list;
+  }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ( "rules",
+               (fun l -> `List (List.map steward_rules_rules_item_json l))
+                 r.rules );
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "rules"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_rules =
+          required
+            (list (record steward_rules_rules_item_of_json))
+            "rules" members
+        in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; rules = v_rules; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
+module Text_anchored_text_cases = struct
+  type taken = { why : string; resource : Yojson.Safe.t; taken : string }
+
+  let taken_json (r : taken) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("resource", Fun.id r.resource);
+           Option.Some ("taken", (fun s -> `String s) r.taken);
+         ])
+
+  let taken_of_json : Yojson.Safe.t -> (taken, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "resource"; "taken" ] members in
+        let* v_why = required string "why" members in
+        let* v_resource = required any "resource" members in
+        let* v_taken = required string "taken" members in
+        Ok ({ why = v_why; resource = v_resource; taken = v_taken } : taken)
+    | _ -> malformed ""
+
+  type absent_absent = Not_yet | No_map
+
+  let absent_absent_value = function
+    | (Not_yet : absent_absent) -> "not-yet"
+    | (No_map : absent_absent) -> "no-map"
+
+  let absent_absent_json v = `String (absent_absent_value v)
+
+  let absent_absent_of_value = function
+    | "not-yet" -> Some (Not_yet : absent_absent)
+    | "no-map" -> Some (No_map : absent_absent)
+    | _ -> None
+
+  type absent = {
+    why : string;
+    resource : Yojson.Safe.t;
+    absent : absent_absent;
+  }
+
+  let absent_json (r : absent) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("resource", Fun.id r.resource);
+           Option.Some ("absent", absent_absent_json r.absent);
+         ])
+
+  let absent_of_json : Yojson.Safe.t -> (absent, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "resource"; "absent" ] members in
+        let* v_why = required string "why" members in
+        let* v_resource = required any "resource" members in
+        let* v_absent =
+          required (enum absent_absent_of_value) "absent" members
+        in
+        Ok ({ why = v_why; resource = v_resource; absent = v_absent } : absent)
+    | _ -> malformed ""
+
+  type cases_item = Taken of taken | Absent of absent
+
+  let cases_item_json = function
+    | (Taken v : cases_item) -> taken_json v
+    | (Absent v : cases_item) -> absent_json v
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "why"; "resource"; "taken" ];
+            stated = [ "why"; "resource"; "taken" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Taken v : cases_item))
+                  ((record taken_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "why"; "resource"; "absent" ];
+            stated = [ "why"; "resource"; "absent" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Absent v : cases_item))
+                  ((record absent_of_json) "" json));
           };
       ]
       ""
@@ -25134,6 +26342,114 @@ module Text_offset_cases = struct
     | _ -> malformed ""
 end
 
+module Text_unpack_cases = struct
+  type unpacked = { why : string; packed : string; unpacked : Yojson.Safe.t }
+
+  let unpacked_json (r : unpacked) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("packed", (fun s -> `String s) r.packed);
+           Option.Some ("unpacked", Fun.id r.unpacked);
+         ])
+
+  let unpacked_of_json : Yojson.Safe.t -> (unpacked, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "packed"; "unpacked" ] members in
+        let* v_why = required string "why" members in
+        let* v_packed = required string "packed" members in
+        let* v_unpacked = required any "unpacked" members in
+        Ok
+          ({ why = v_why; packed = v_packed; unpacked = v_unpacked } : unpacked)
+    | _ -> malformed ""
+
+  type refused = { why : string; packed : string; refused : bool }
+
+  let refused_json (r : refused) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("packed", (fun s -> `String s) r.packed);
+           Option.Some ("refused", (fun b -> `Bool b) r.refused);
+         ])
+
+  let refused_of_json : Yojson.Safe.t -> (refused, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "packed"; "refused" ] members in
+        let* v_why = required string "why" members in
+        let* v_packed = required string "packed" members in
+        let* v_refused =
+          required (constant (`Bool true) bool) "refused" members
+        in
+        Ok ({ why = v_why; packed = v_packed; refused = v_refused } : refused)
+    | _ -> malformed ""
+
+  type cases_item = Unpacked of unpacked | Refused of refused
+
+  let cases_item_json = function
+    | (Unpacked v : cases_item) -> unpacked_json v
+    | (Refused v : cases_item) -> refused_json v
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "why"; "packed"; "unpacked" ];
+            stated = [ "why"; "packed"; "unpacked" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Unpacked v : cases_item))
+                  ((record unpacked_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "why"; "packed"; "refused" ];
+            stated = [ "why"; "packed"; "refused" ];
+            fixed = [ ("refused", `Bool true) ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Refused v : cases_item))
+                  ((record refused_of_json) "" json));
+          };
+      ]
+      ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
 module Vectors_payload_cases = struct
   type resources = { distance : string; indexes : (string * string) list }
 
@@ -25266,6 +26582,7 @@ module Vectors_payload_cases = struct
     chunk_index : int;
     text : string;
     content_checksum : string;
+    anchored_text_checksum : string option;
     media_type : string;
     entity_types : string list;
     machine_read : bool option;
@@ -25280,6 +26597,9 @@ module Vectors_payload_cases = struct
            Option.Some ("text", (fun s -> `String s) r.text);
            Option.Some
              ("contentChecksum", (fun s -> `String s) r.content_checksum);
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.Some ("mediaType", (fun s -> `String s) r.media_type);
            Option.Some
              ( "entityTypes",
@@ -25301,6 +26621,7 @@ module Vectors_payload_cases = struct
               "chunkIndex";
               "text";
               "contentChecksum";
+              "anchoredTextChecksum";
               "mediaType";
               "entityTypes";
               "machineRead";
@@ -25311,6 +26632,9 @@ module Vectors_payload_cases = struct
         let* v_chunk_index = required int "chunkIndex" members in
         let* v_text = required string "text" members in
         let* v_content_checksum = required string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = required string "mediaType" members in
         let* v_entity_types = required (list string) "entityTypes" members in
         let* v_machine_read =
@@ -25322,6 +26646,7 @@ module Vectors_payload_cases = struct
              chunk_index = v_chunk_index;
              text = v_text;
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              entity_types = v_entity_types;
              machine_read = v_machine_read;
@@ -25407,6 +26732,7 @@ module Vectors_payload_cases = struct
 
   type stamp_ = {
     content_checksum : string;
+    anchored_text_checksum : string option;
     media_type : string;
     entity_types : string list;
     machine_read : bool option;
@@ -25418,6 +26744,9 @@ module Vectors_payload_cases = struct
          [
            Option.Some
              ("contentChecksum", (fun s -> `String s) r.content_checksum);
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.Some ("mediaType", (fun s -> `String s) r.media_type);
            Option.Some
              ( "entityTypes",
@@ -25434,10 +26763,19 @@ module Vectors_payload_cases = struct
     | `Assoc members ->
         let* () =
           only
-            [ "contentChecksum"; "mediaType"; "entityTypes"; "machineRead" ]
+            [
+              "contentChecksum";
+              "anchoredTextChecksum";
+              "mediaType";
+              "entityTypes";
+              "machineRead";
+            ]
             members
         in
         let* v_content_checksum = required string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = required string "mediaType" members in
         let* v_entity_types = required (list string) "entityTypes" members in
         let* v_machine_read =
@@ -25446,6 +26784,7 @@ module Vectors_payload_cases = struct
         Ok
           ({
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              entity_types = v_entity_types;
              machine_read = v_machine_read;
@@ -25457,6 +26796,7 @@ module Vectors_payload_cases = struct
     resource_id : string;
     chunks : chunks_item list;
     content_checksum : string;
+    anchored_text_checksum : string option;
     media_type : string;
     entity_types : string list;
     machine_read : bool option;
@@ -25474,6 +26814,9 @@ module Vectors_payload_cases = struct
              ("chunks", (fun l -> `List (List.map chunks_item_json l)) r.chunks);
            Option.Some
              ("contentChecksum", (fun s -> `String s) r.content_checksum);
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.Some ("mediaType", (fun s -> `String s) r.media_type);
            Option.Some
              ( "entityTypes",
@@ -25499,6 +26842,7 @@ module Vectors_payload_cases = struct
               "resourceId";
               "chunks";
               "contentChecksum";
+              "anchoredTextChecksum";
               "mediaType";
               "entityTypes";
               "machineRead";
@@ -25512,6 +26856,9 @@ module Vectors_payload_cases = struct
           required (list (record chunks_item_of_json)) "chunks" members
         in
         let* v_content_checksum = required string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = required string "mediaType" members in
         let* v_entity_types = required (list string) "entityTypes" members in
         let* v_machine_read = optional bool "machineRead" members in
@@ -25524,6 +26871,7 @@ module Vectors_payload_cases = struct
              resource_id = v_resource_id;
              chunks = v_chunks;
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              entity_types = v_entity_types;
              machine_read = v_machine_read;
@@ -25856,6 +27204,7 @@ module Vectors_payload_cases = struct
   type decline_stored_point_payload = {
     resource_id : string;
     content_checksum : string;
+    anchored_text_checksum : string option;
     media_type : string;
     reason : string;
   }
@@ -25867,6 +27216,9 @@ module Vectors_payload_cases = struct
            Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
            Option.Some
              ("contentChecksum", (fun s -> `String s) r.content_checksum);
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.Some ("mediaType", (fun s -> `String s) r.media_type);
            Option.Some ("reason", (fun s -> `String s) r.reason);
          ])
@@ -25878,17 +27230,27 @@ module Vectors_payload_cases = struct
     | `Assoc members ->
         let* () =
           only
-            [ "resourceId"; "contentChecksum"; "mediaType"; "reason" ]
+            [
+              "resourceId";
+              "contentChecksum";
+              "anchoredTextChecksum";
+              "mediaType";
+              "reason";
+            ]
             members
         in
         let* v_resource_id = required string "resourceId" members in
         let* v_content_checksum = required string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = required string "mediaType" members in
         let* v_reason = required string "reason" members in
         Ok
           ({
              resource_id = v_resource_id;
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              reason = v_reason;
            }
@@ -25928,6 +27290,7 @@ module Vectors_payload_cases = struct
   type decline_stored_decline_stored = {
     resource_id : string;
     content_checksum : string;
+    anchored_text_checksum : string option;
     media_type : string;
     reason : string;
     point : decline_stored_point;
@@ -25940,6 +27303,9 @@ module Vectors_payload_cases = struct
            Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
            Option.Some
              ("contentChecksum", (fun s -> `String s) r.content_checksum);
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.Some ("mediaType", (fun s -> `String s) r.media_type);
            Option.Some ("reason", (fun s -> `String s) r.reason);
            Option.Some ("point", decline_stored_point_json r.point);
@@ -25952,11 +27318,21 @@ module Vectors_payload_cases = struct
     | `Assoc members ->
         let* () =
           only
-            [ "resourceId"; "contentChecksum"; "mediaType"; "reason"; "point" ]
+            [
+              "resourceId";
+              "contentChecksum";
+              "anchoredTextChecksum";
+              "mediaType";
+              "reason";
+              "point";
+            ]
             members
         in
         let* v_resource_id = required string "resourceId" members in
         let* v_content_checksum = required string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = required string "mediaType" members in
         let* v_reason = required string "reason" members in
         let* v_point =
@@ -25966,6 +27342,7 @@ module Vectors_payload_cases = struct
           ({
              resource_id = v_resource_id;
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              reason = v_reason;
              point = v_point;
@@ -26008,6 +27385,7 @@ module Vectors_payload_cases = struct
     chunk_index : int;
     text : string;
     content_checksum : string option;
+    anchored_text_checksum : string option;
     media_type : string option;
     entity_types : string list option;
     machine_read : bool option;
@@ -26025,6 +27403,9 @@ module Vectors_payload_cases = struct
            Option.map
              (fun v -> ("contentChecksum", (fun s -> `String s) v))
              r.content_checksum;
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.map
              (fun v -> ("mediaType", (fun s -> `String s) v))
              r.media_type;
@@ -26050,6 +27431,7 @@ module Vectors_payload_cases = struct
               "chunkIndex";
               "text";
               "contentChecksum";
+              "anchoredTextChecksum";
               "mediaType";
               "entityTypes";
               "machineRead";
@@ -26060,6 +27442,9 @@ module Vectors_payload_cases = struct
         let* v_chunk_index = required int "chunkIndex" members in
         let* v_text = required string "text" members in
         let* v_content_checksum = optional string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = optional string "mediaType" members in
         let* v_entity_types = optional (list string) "entityTypes" members in
         let* v_machine_read =
@@ -26071,6 +27456,7 @@ module Vectors_payload_cases = struct
              chunk_index = v_chunk_index;
              text = v_text;
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              entity_types = v_entity_types;
              machine_read = v_machine_read;
@@ -26080,6 +27466,7 @@ module Vectors_payload_cases = struct
 
   type stamp_read_stamp = {
     content_checksum : string option;
+    anchored_text_checksum : string option;
     media_type : string option;
     entity_types : string list;
     machine_read : bool option;
@@ -26092,6 +27479,9 @@ module Vectors_payload_cases = struct
            Option.map
              (fun v -> ("contentChecksum", (fun s -> `String s) v))
              r.content_checksum;
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.map
              (fun v -> ("mediaType", (fun s -> `String s) v))
              r.media_type;
@@ -26111,10 +27501,19 @@ module Vectors_payload_cases = struct
     | `Assoc members ->
         let* () =
           only
-            [ "contentChecksum"; "mediaType"; "entityTypes"; "machineRead" ]
+            [
+              "contentChecksum";
+              "anchoredTextChecksum";
+              "mediaType";
+              "entityTypes";
+              "machineRead";
+            ]
             members
         in
         let* v_content_checksum = optional string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = optional string "mediaType" members in
         let* v_entity_types = required (list string) "entityTypes" members in
         let* v_machine_read =
@@ -26123,6 +27522,7 @@ module Vectors_payload_cases = struct
         Ok
           ({
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              entity_types = v_entity_types;
              machine_read = v_machine_read;
@@ -26369,6 +27769,7 @@ module Vectors_payload_cases = struct
     chunk_index : int option;
     text : string;
     content_checksum : string option;
+    anchored_text_checksum : string option;
     media_type : string option;
     entity_types : string list;
     annotation_id : string option;
@@ -26388,6 +27789,9 @@ module Vectors_payload_cases = struct
            Option.map
              (fun v -> ("contentChecksum", (fun s -> `String s) v))
              r.content_checksum;
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.map
              (fun v -> ("mediaType", (fun s -> `String s) v))
              r.media_type;
@@ -26416,6 +27820,7 @@ module Vectors_payload_cases = struct
               "chunkIndex";
               "text";
               "contentChecksum";
+              "anchoredTextChecksum";
               "mediaType";
               "entityTypes";
               "annotationId";
@@ -26428,6 +27833,9 @@ module Vectors_payload_cases = struct
         let* v_chunk_index = optional int "chunkIndex" members in
         let* v_text = required string "text" members in
         let* v_content_checksum = optional string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = optional string "mediaType" members in
         let* v_entity_types = required (list string) "entityTypes" members in
         let* v_annotation_id = optional string "annotationId" members in
@@ -26443,6 +27851,7 @@ module Vectors_payload_cases = struct
              chunk_index = v_chunk_index;
              text = v_text;
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              entity_types = v_entity_types;
              annotation_id = v_annotation_id;
@@ -26837,6 +28246,7 @@ module Vectors_store_cases = struct
     resource_id : string;
     chunks : chunks_item list;
     content_checksum : string;
+    anchored_text_checksum : string option;
     media_type : string;
     entity_types : string list;
     machine_read : bool option;
@@ -26852,6 +28262,9 @@ module Vectors_store_cases = struct
              ("chunks", (fun l -> `List (List.map chunks_item_json l)) r.chunks);
            Option.Some
              ("contentChecksum", (fun s -> `String s) r.content_checksum);
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.Some ("mediaType", (fun s -> `String s) r.media_type);
            Option.Some
              ( "entityTypes",
@@ -26874,6 +28287,7 @@ module Vectors_store_cases = struct
               "resourceId";
               "chunks";
               "contentChecksum";
+              "anchoredTextChecksum";
               "mediaType";
               "entityTypes";
               "machineRead";
@@ -26888,6 +28302,9 @@ module Vectors_store_cases = struct
           required (list (record chunks_item_of_json)) "chunks" members
         in
         let* v_content_checksum = required string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = required string "mediaType" members in
         let* v_entity_types = required (list string) "entityTypes" members in
         let* v_machine_read =
@@ -26899,6 +28316,7 @@ module Vectors_store_cases = struct
              resource_id = v_resource_id;
              chunks = v_chunks;
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              entity_types = v_entity_types;
              machine_read = v_machine_read;
@@ -27172,6 +28590,7 @@ module Vectors_store_cases = struct
     write : string;
     resource_id : string;
     content_checksum : string;
+    anchored_text_checksum : string option;
     media_type : string;
     reason : string;
   }
@@ -27184,6 +28603,9 @@ module Vectors_store_cases = struct
            Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
            Option.Some
              ("contentChecksum", (fun s -> `String s) r.content_checksum);
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.Some ("mediaType", (fun s -> `String s) r.media_type);
            Option.Some ("reason", (fun s -> `String s) r.reason);
          ])
@@ -27195,7 +28617,14 @@ module Vectors_store_cases = struct
     | `Assoc members ->
         let* () =
           only
-            [ "write"; "resourceId"; "contentChecksum"; "mediaType"; "reason" ]
+            [
+              "write";
+              "resourceId";
+              "contentChecksum";
+              "anchoredTextChecksum";
+              "mediaType";
+              "reason";
+            ]
             members
         in
         let* v_write =
@@ -27205,6 +28634,9 @@ module Vectors_store_cases = struct
         in
         let* v_resource_id = required string "resourceId" members in
         let* v_content_checksum = required string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = required string "mediaType" members in
         let* v_reason = required string "reason" members in
         Ok
@@ -27212,6 +28644,7 @@ module Vectors_store_cases = struct
              write = v_write;
              resource_id = v_resource_id;
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              reason = v_reason;
            }
@@ -27289,6 +28722,7 @@ module Vectors_store_cases = struct
                 "resourceId";
                 "chunks";
                 "contentChecksum";
+                "anchoredTextChecksum";
                 "mediaType";
                 "entityTypes";
                 "machineRead";
@@ -27397,7 +28831,12 @@ module Vectors_store_cases = struct
               ];
             stated =
               [
-                "write"; "resourceId"; "contentChecksum"; "mediaType"; "reason";
+                "write";
+                "resourceId";
+                "contentChecksum";
+                "anchoredTextChecksum";
+                "mediaType";
+                "reason";
               ];
             fixed = [ ("write", `String "resourceDeclined") ];
             read =
@@ -27901,6 +29340,7 @@ module Vectors_store_cases = struct
 
   type answers_value = {
     content_checksum : string;
+    anchored_text_checksum : string option;
     media_type : string;
     entity_types : string list;
     machine_read : bool option;
@@ -27912,6 +29352,9 @@ module Vectors_store_cases = struct
          [
            Option.Some
              ("contentChecksum", (fun s -> `String s) r.content_checksum);
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.Some ("mediaType", (fun s -> `String s) r.media_type);
            Option.Some
              ( "entityTypes",
@@ -27929,10 +29372,19 @@ module Vectors_store_cases = struct
     | `Assoc members ->
         let* () =
           only
-            [ "contentChecksum"; "mediaType"; "entityTypes"; "machineRead" ]
+            [
+              "contentChecksum";
+              "anchoredTextChecksum";
+              "mediaType";
+              "entityTypes";
+              "machineRead";
+            ]
             members
         in
         let* v_content_checksum = required string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = required string "mediaType" members in
         let* v_entity_types = required (list string) "entityTypes" members in
         let* v_machine_read =
@@ -27941,6 +29393,7 @@ module Vectors_store_cases = struct
         Ok
           ({
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              entity_types = v_entity_types;
              machine_read = v_machine_read;
@@ -28086,6 +29539,7 @@ module Vectors_store_cases = struct
 
   type declined_listed_answers_value = {
     content_checksum : string;
+    anchored_text_checksum : string option;
     media_type : string;
     reason : string;
   }
@@ -28096,6 +29550,9 @@ module Vectors_store_cases = struct
          [
            Option.Some
              ("contentChecksum", (fun s -> `String s) r.content_checksum);
+           Option.map
+             (fun v -> ("anchoredTextChecksum", (fun s -> `String s) v))
+             r.anchored_text_checksum;
            Option.Some ("mediaType", (fun s -> `String s) r.media_type);
            Option.Some ("reason", (fun s -> `String s) r.reason);
          ])
@@ -28105,13 +29562,21 @@ module Vectors_store_cases = struct
     let open Table_codec in
     function
     | `Assoc members ->
-        let* () = only [ "contentChecksum"; "mediaType"; "reason" ] members in
+        let* () =
+          only
+            [ "contentChecksum"; "anchoredTextChecksum"; "mediaType"; "reason" ]
+            members
+        in
         let* v_content_checksum = required string "contentChecksum" members in
+        let* v_anchored_text_checksum =
+          optional string "anchoredTextChecksum" members
+        in
         let* v_media_type = required string "mediaType" members in
         let* v_reason = required string "reason" members in
         Ok
           ({
              content_checksum = v_content_checksum;
+             anchored_text_checksum = v_anchored_text_checksum;
              media_type = v_media_type;
              reason = v_reason;
            }
@@ -30107,6 +31572,463 @@ module Worker_citation_cases = struct
     | _ -> malformed ""
 end
 
+module Worker_extraction_cases = struct
+  type held_beside = { encrypted : string; legible_scan : string }
+
+  let held_beside_json (r : held_beside) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("encrypted", (fun s -> `String s) r.encrypted);
+           Option.Some ("legibleScan", (fun s -> `String s) r.legible_scan);
+         ])
+
+  let held_beside_of_json :
+      Yojson.Safe.t -> (held_beside, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "encrypted"; "legibleScan" ] members in
+        let* v_encrypted = required string "encrypted" members in
+        let* v_legible_scan = required string "legibleScan" members in
+        Ok
+          ({ encrypted = v_encrypted; legible_scan = v_legible_scan }
+            : held_beside)
+    | _ -> malformed ""
+
+  type pdf_class = A | B | C | D | E
+
+  let pdf_class_value = function
+    | (A : pdf_class) -> "A"
+    | (B : pdf_class) -> "B"
+    | (C : pdf_class) -> "C"
+    | (D : pdf_class) -> "D"
+    | (E : pdf_class) -> "E"
+
+  let pdf_class_json v = `String (pdf_class_value v)
+
+  let pdf_class_of_value = function
+    | "A" -> Some (A : pdf_class)
+    | "B" -> Some (B : pdf_class)
+    | "C" -> Some (C : pdf_class)
+    | "D" -> Some (D : pdf_class)
+    | "E" -> Some (E : pdf_class)
+    | _ -> None
+
+  type extraction_method = Pdf_text_layer | Table | Form | Ocr | Transcribed
+
+  let extraction_method_value = function
+    | (Pdf_text_layer : extraction_method) -> "pdf-text-layer"
+    | (Table : extraction_method) -> "table"
+    | (Form : extraction_method) -> "form"
+    | (Ocr : extraction_method) -> "ocr"
+    | (Transcribed : extraction_method) -> "transcribed"
+
+  let extraction_method_json v = `String (extraction_method_value v)
+
+  let extraction_method_of_value = function
+    | "pdf-text-layer" -> Some (Pdf_text_layer : extraction_method)
+    | "table" -> Some (Table : extraction_method)
+    | "form" -> Some (Form : extraction_method)
+    | "ocr" -> Some (Ocr : extraction_method)
+    | "transcribed" -> Some (Transcribed : extraction_method)
+    | _ -> None
+
+  type read = {
+    why : string;
+    fixture : string;
+    pdf_class : pdf_class;
+    method_ : extraction_method;
+    pages_with_items : int;
+    words : string list;
+    on_page : (string * int) list option;
+    absent : string list option;
+    rows : string list list option;
+    unread_pages : int list option;
+  }
+
+  let read_json (r : read) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("fixture", (fun s -> `String s) r.fixture);
+           Option.Some ("pdfClass", pdf_class_json r.pdf_class);
+           Option.Some ("method", extraction_method_json r.method_);
+           Option.Some ("pagesWithItems", (fun n -> `Int n) r.pages_with_items);
+           Option.Some
+             ( "words",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.words );
+           Option.map
+             (fun v ->
+               ( "onPage",
+                 (fun l ->
+                   `Assoc (List.map (fun (k, v) -> (k, (fun n -> `Int n) v)) l))
+                   v ))
+             r.on_page;
+           Option.map
+             (fun v ->
+               ("absent", (fun l -> `List (List.map (fun s -> `String s) l)) v))
+             r.absent;
+           Option.map
+             (fun v ->
+               ( "rows",
+                 (fun l ->
+                   `List
+                     (List.map
+                        (fun l -> `List (List.map (fun s -> `String s) l))
+                        l))
+                   v ))
+             r.rows;
+           Option.map
+             (fun v ->
+               ("unreadPages", (fun l -> `List (List.map (fun n -> `Int n) l)) v))
+             r.unread_pages;
+         ])
+
+  let read_of_json : Yojson.Safe.t -> (read, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "why";
+              "fixture";
+              "pdfClass";
+              "method";
+              "pagesWithItems";
+              "words";
+              "onPage";
+              "absent";
+              "rows";
+              "unreadPages";
+            ]
+            members
+        in
+        let* v_why = required string "why" members in
+        let* v_fixture = required string "fixture" members in
+        let* v_pdf_class =
+          required (enum pdf_class_of_value) "pdfClass" members
+        in
+        let* v_method_ =
+          required (enum extraction_method_of_value) "method" members
+        in
+        let* v_pages_with_items = required int "pagesWithItems" members in
+        let* v_words = required (list string) "words" members in
+        let* v_on_page = optional (assoc int) "onPage" members in
+        let* v_absent = optional (list string) "absent" members in
+        let* v_rows = optional (list (list string)) "rows" members in
+        let* v_unread_pages = optional (list int) "unreadPages" members in
+        Ok
+          ({
+             why = v_why;
+             fixture = v_fixture;
+             pdf_class = v_pdf_class;
+             method_ = v_method_;
+             pages_with_items = v_pages_with_items;
+             words = v_words;
+             on_page = v_on_page;
+             absent = v_absent;
+             rows = v_rows;
+             unread_pages = v_unread_pages;
+           }
+            : read)
+    | _ -> malformed ""
+
+  type extraction_declined_reason =
+    | No_text_layer
+    | Encrypted
+    | Corrupt
+    | Too_large
+
+  let extraction_declined_reason_value = function
+    | (No_text_layer : extraction_declined_reason) -> "no-text-layer"
+    | (Encrypted : extraction_declined_reason) -> "encrypted"
+    | (Corrupt : extraction_declined_reason) -> "corrupt"
+    | (Too_large : extraction_declined_reason) -> "too-large"
+
+  let extraction_declined_reason_json v =
+    `String (extraction_declined_reason_value v)
+
+  let extraction_declined_reason_of_value = function
+    | "no-text-layer" -> Some (No_text_layer : extraction_declined_reason)
+    | "encrypted" -> Some (Encrypted : extraction_declined_reason)
+    | "corrupt" -> Some (Corrupt : extraction_declined_reason)
+    | "too-large" -> Some (Too_large : extraction_declined_reason)
+    | _ -> None
+
+  type file_declined = {
+    why : string;
+    fixture : string;
+    declined : extraction_declined_reason;
+  }
+
+  let file_declined_json (r : file_declined) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("fixture", (fun s -> `String s) r.fixture);
+           Option.Some ("declined", extraction_declined_reason_json r.declined);
+         ])
+
+  let file_declined_of_json :
+      Yojson.Safe.t -> (file_declined, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "fixture"; "declined" ] members in
+        let* v_why = required string "why" members in
+        let* v_fixture = required string "fixture" members in
+        let* v_declined =
+          required (enum extraction_declined_reason_of_value) "declined" members
+        in
+        Ok
+          ({ why = v_why; fixture = v_fixture; declined = v_declined }
+            : file_declined)
+    | _ -> malformed ""
+
+  type utf8 = { utf8 : string }
+
+  let utf8_json (r : utf8) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("utf8", (fun s -> `String s) r.utf8) ])
+
+  let utf8_of_json : Yojson.Safe.t -> (utf8, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "utf8" ] members in
+        let* v_utf8 = required string "utf8" members in
+        Ok ({ utf8 = v_utf8 } : utf8)
+    | _ -> malformed ""
+
+  type length = { length : int }
+
+  let length_json (r : length) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("length", (fun n -> `Int n) r.length) ])
+
+  let length_of_json : Yojson.Safe.t -> (length, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "length" ] members in
+        let* v_length = required int "length" members in
+        Ok ({ length = v_length } : length)
+    | _ -> malformed ""
+
+  type bytes = Utf8 of utf8 | Length of length
+
+  let bytes_json = function
+    | (Utf8 v : bytes) -> utf8_json v
+    | (Length v : bytes) -> length_json v
+
+  let bytes_of_json : Yojson.Safe.t -> (bytes, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "utf8" ];
+            stated = [ "utf8" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Utf8 v : bytes))
+                  ((record utf8_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "length" ];
+            stated = [ "length" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Length v : bytes))
+                  ((record length_of_json) "" json));
+          };
+      ]
+      ""
+
+  type bytes_declined = {
+    why : string;
+    bytes : bytes;
+    declined : extraction_declined_reason;
+  }
+
+  let bytes_declined_json (r : bytes_declined) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("bytes", bytes_json r.bytes);
+           Option.Some ("declined", extraction_declined_reason_json r.declined);
+         ])
+
+  let bytes_declined_of_json :
+      Yojson.Safe.t -> (bytes_declined, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "bytes"; "declined" ] members in
+        let* v_why = required string "why" members in
+        let* v_bytes = required (record bytes_of_json) "bytes" members in
+        let* v_declined =
+          required (enum extraction_declined_reason_of_value) "declined" members
+        in
+        Ok
+          ({ why = v_why; bytes = v_bytes; declined = v_declined }
+            : bytes_declined)
+    | _ -> malformed ""
+
+  type cases_item =
+    | Read of read
+    | File_declined of file_declined
+    | Bytes_declined of bytes_declined
+
+  let cases_item_json = function
+    | (Read v : cases_item) -> read_json v
+    | (File_declined v : cases_item) -> file_declined_json v
+    | (Bytes_declined v : cases_item) -> bytes_declined_json v
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required =
+              [
+                "why";
+                "fixture";
+                "pdfClass";
+                "method";
+                "pagesWithItems";
+                "words";
+              ];
+            stated =
+              [
+                "why";
+                "fixture";
+                "pdfClass";
+                "method";
+                "pagesWithItems";
+                "words";
+                "onPage";
+                "absent";
+                "rows";
+                "unreadPages";
+              ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Read v : cases_item))
+                  ((record read_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "why"; "fixture"; "declined" ];
+            stated = [ "why"; "fixture"; "declined" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (File_declined v : cases_item))
+                  ((record file_declined_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "why"; "bytes"; "declined" ];
+            stated = [ "why"; "bytes"; "declined" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Bytes_declined v : cases_item))
+                  ((record bytes_declined_of_json) "" json));
+          };
+      ]
+      ""
+
+  type t = {
+    comment : string;
+    fixtures : string;
+    held_beside : held_beside;
+    largest_pdf_bytes : int;
+    largest_text_words : int;
+    largest_text_characters : int;
+    cases : cases_item list;
+  }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some ("fixtures", (fun s -> `String s) r.fixtures);
+           Option.Some ("heldBeside", held_beside_json r.held_beside);
+           Option.Some ("largestPdfBytes", (fun n -> `Int n) r.largest_pdf_bytes);
+           Option.Some
+             ("largestTextWords", (fun n -> `Int n) r.largest_text_words);
+           Option.Some
+             ( "largestTextCharacters",
+               (fun n -> `Int n) r.largest_text_characters );
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "$comment";
+              "fixtures";
+              "heldBeside";
+              "largestPdfBytes";
+              "largestTextWords";
+              "largestTextCharacters";
+              "cases";
+            ]
+            members
+        in
+        let* v_comment = required string "$comment" members in
+        let* v_fixtures = required string "fixtures" members in
+        let* v_held_beside =
+          required (record held_beside_of_json) "heldBeside" members
+        in
+        let* v_largest_pdf_bytes = required int "largestPdfBytes" members in
+        let* v_largest_text_words = required int "largestTextWords" members in
+        let* v_largest_text_characters =
+          required int "largestTextCharacters" members
+        in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok
+          ({
+             comment = v_comment;
+             fixtures = v_fixtures;
+             held_beside = v_held_beside;
+             largest_pdf_bytes = v_largest_pdf_bytes;
+             largest_text_words = v_largest_text_words;
+             largest_text_characters = v_largest_text_characters;
+             cases = v_cases;
+           }
+            : t)
+    | _ -> malformed ""
+end
+
 module Worker_failure_class_cases = struct
   type status = Integer of int | String of string
 
@@ -31527,6 +33449,10 @@ let annotations_svg_size_cases root =
   Printed_tree.decoded root "specs/src/annotations/svg-size-cases.json"
     Annotations_svg_size_cases.t_of_json
 
+let annotations_text_under_cases root =
+  Printed_tree.decoded root "specs/src/annotations/text-under-cases.json"
+    Annotations_text_under_cases.t_of_json
+
 let archivist_conversation_file_cases root =
   Printed_tree.decoded root "specs/src/archivist/conversation-file-cases.json"
     Archivist_conversation_file_cases.t_of_json
@@ -31713,6 +33639,10 @@ let jobs_storage root =
   Printed_tree.decoded root "specs/src/jobs/storage.json"
     Service_tables.Jobs_storage.t_of_json
 
+let jobs_turn_cases root =
+  Printed_tree.decoded root "specs/src/jobs/turn-cases.json"
+    Jobs_turn_cases.t_of_json
+
 let json_binary_cases root =
   Printed_tree.decoded root "specs/src/json/binary-cases.json"
     Json_binary_cases.t_of_json
@@ -31897,10 +33827,6 @@ let smelter_applied root =
   Printed_tree.decoded root "specs/src/smelter/applied.json"
     Service_tables.Smelter_applied.t_of_json
 
-let smelter_extraction_cases root =
-  Printed_tree.decoded root "specs/src/smelter/extraction-cases.json"
-    Smelter_extraction_cases.t_of_json
-
 let smelter_messages root =
   Printed_tree.decoded root "specs/src/smelter/messages.json"
     Service_tables.Smelter_messages.t_of_json
@@ -31911,6 +33837,38 @@ let smelter_reconcile_cases root =
 
 let stack_cases root =
   Printed_tree.decoded root "specs/src/stack/cases.json" Stack_cases.t_of_json
+
+let steward_followed root =
+  Printed_tree.decoded root "specs/src/steward/followed.json"
+    Service_tables.Steward_followed.t_of_json
+
+let steward_id_cases root =
+  Printed_tree.decoded root "specs/src/steward/id-cases.json"
+    Steward_id_cases.t_of_json
+
+let steward_look_cases root =
+  Printed_tree.decoded root "specs/src/steward/look-cases.json"
+    Steward_look_cases.t_of_json
+
+let steward_pause_cases root =
+  Printed_tree.decoded root "specs/src/steward/pause-cases.json"
+    Steward_pause_cases.t_of_json
+
+let steward_rule_cases root =
+  Printed_tree.decoded root "specs/src/steward/rule-cases.json"
+    Steward_rule_cases.t_of_json
+
+let steward_rules root =
+  Printed_tree.decoded root "specs/src/steward/rules.json"
+    Service_tables.Steward_rules.t_of_json
+
+let steward_words root =
+  Printed_tree.decoded root "specs/src/steward/words.json"
+    Service_tables.Steward_words.t_of_json
+
+let text_anchored_text_cases root =
+  Printed_tree.decoded root "specs/src/text/anchored-text-cases.json"
+    Text_anchored_text_cases.t_of_json
 
 let text_chunk_cases root =
   Printed_tree.decoded root "specs/src/text/chunk-cases.json"
@@ -31927,6 +33885,10 @@ let text_encoding_cases root =
 let text_offset_cases root =
   Printed_tree.decoded root "specs/src/text/offset-cases.json"
     Text_offset_cases.t_of_json
+
+let text_unpack_cases root =
+  Printed_tree.decoded root "specs/src/text/unpack-cases.json"
+    Text_unpack_cases.t_of_json
 
 let vectors_payload_cases root =
   Printed_tree.decoded root "specs/src/vectors/payload-cases.json"
@@ -31963,6 +33925,10 @@ let worker_chunk_plan_cases root =
 let worker_citation_cases root =
   Printed_tree.decoded root "specs/src/worker/citation-cases.json"
     Worker_citation_cases.t_of_json
+
+let worker_extraction_cases root =
+  Printed_tree.decoded root "specs/src/worker/extraction-cases.json"
+    Worker_extraction_cases.t_of_json
 
 let worker_failure_class_cases root =
   Printed_tree.decoded root "specs/src/worker/failure-class-cases.json"
@@ -32065,6 +34031,16 @@ let tables : table list =
       stated =
         (fun root ->
           Printed_tree.json root "specs/src/annotations/svg-size-cases.json");
+    };
+    {
+      path = "specs/src/annotations/text-under-cases.json";
+      read =
+        (fun root ->
+          Annotations_text_under_cases.t_json
+            (annotations_text_under_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/annotations/text-under-cases.json");
     };
     {
       path = "specs/src/archivist/conversation-file-cases.json";
@@ -32422,6 +34398,12 @@ let tables : table list =
         (fun root -> Service_tables.Jobs_storage.t_json (jobs_storage root));
       stated =
         (fun root -> Printed_tree.json root "specs/src/jobs/storage.json");
+    };
+    {
+      path = "specs/src/jobs/turn-cases.json";
+      read = (fun root -> Jobs_turn_cases.t_json (jobs_turn_cases root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/jobs/turn-cases.json");
     };
     {
       path = "specs/src/json/binary-cases.json";
@@ -32808,15 +34790,6 @@ let tables : table list =
         (fun root -> Printed_tree.json root "specs/src/smelter/applied.json");
     };
     {
-      path = "specs/src/smelter/extraction-cases.json";
-      read =
-        (fun root ->
-          Smelter_extraction_cases.t_json (smelter_extraction_cases root));
-      stated =
-        (fun root ->
-          Printed_tree.json root "specs/src/smelter/extraction-cases.json");
-    };
-    {
       path = "specs/src/smelter/messages.json";
       read =
         (fun root ->
@@ -32837,6 +34810,62 @@ let tables : table list =
       path = "specs/src/stack/cases.json";
       read = (fun root -> Stack_cases.t_json (stack_cases root));
       stated = (fun root -> Printed_tree.json root "specs/src/stack/cases.json");
+    };
+    {
+      path = "specs/src/steward/followed.json";
+      read =
+        (fun root ->
+          Service_tables.Steward_followed.t_json (steward_followed root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/steward/followed.json");
+    };
+    {
+      path = "specs/src/steward/id-cases.json";
+      read = (fun root -> Steward_id_cases.t_json (steward_id_cases root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/steward/id-cases.json");
+    };
+    {
+      path = "specs/src/steward/look-cases.json";
+      read = (fun root -> Steward_look_cases.t_json (steward_look_cases root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/steward/look-cases.json");
+    };
+    {
+      path = "specs/src/steward/pause-cases.json";
+      read = (fun root -> Steward_pause_cases.t_json (steward_pause_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/steward/pause-cases.json");
+    };
+    {
+      path = "specs/src/steward/rule-cases.json";
+      read = (fun root -> Steward_rule_cases.t_json (steward_rule_cases root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/steward/rule-cases.json");
+    };
+    {
+      path = "specs/src/steward/rules.json";
+      read =
+        (fun root -> Service_tables.Steward_rules.t_json (steward_rules root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/steward/rules.json");
+    };
+    {
+      path = "specs/src/steward/words.json";
+      read =
+        (fun root -> Service_tables.Steward_words.t_json (steward_words root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/steward/words.json");
+    };
+    {
+      path = "specs/src/text/anchored-text-cases.json";
+      read =
+        (fun root ->
+          Text_anchored_text_cases.t_json (text_anchored_text_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/text/anchored-text-cases.json");
     };
     {
       path = "specs/src/text/chunk-cases.json";
@@ -32862,6 +34891,12 @@ let tables : table list =
       read = (fun root -> Text_offset_cases.t_json (text_offset_cases root));
       stated =
         (fun root -> Printed_tree.json root "specs/src/text/offset-cases.json");
+    };
+    {
+      path = "specs/src/text/unpack-cases.json";
+      read = (fun root -> Text_unpack_cases.t_json (text_unpack_cases root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/text/unpack-cases.json");
     };
     {
       path = "specs/src/vectors/payload-cases.json";
@@ -32934,6 +34969,15 @@ let tables : table list =
           Printed_tree.json root "specs/src/worker/citation-cases.json");
     };
     {
+      path = "specs/src/worker/extraction-cases.json";
+      read =
+        (fun root ->
+          Worker_extraction_cases.t_json (worker_extraction_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/worker/extraction-cases.json");
+    };
+    {
       path = "specs/src/worker/failure-class-cases.json";
       read =
         (fun root ->
@@ -32993,12 +35037,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/AnnotationsReconcileCases.json";
     "https://xynolog.org/protocol/AnnotationsRegionCases.json";
     "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json";
-    "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json";
-    "https://xynolog.org/protocol/AnchoredTextEntries.json";
-    "https://xynolog.org/protocol/AnchoredTextEntry.json";
-    "https://xynolog.org/protocol/AnchoredTextExtractedEntry.json";
-    "https://xynolog.org/protocol/AnchoredTextStamp.json";
-    "https://xynolog.org/protocol/AnchoredTextWrite.json";
+    "https://xynolog.org/protocol/AnnotationsTextUnderCases.json";
     "https://xynolog.org/protocol/ArchivistConfig.json";
     "https://xynolog.org/protocol/ArchivistConversationFileCases.json";
     "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json";
@@ -33071,6 +35110,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/PdfCoordinate.json";
     "https://xynolog.org/protocol/PendingAnnotation.json";
     "https://xynolog.org/protocol/PermissionDenied.json";
+    "https://xynolog.org/protocol/PutAnchoredTextRequest.json";
     "https://xynolog.org/protocol/PutBinaryRequest.json";
     "https://xynolog.org/protocol/PutGivenTextRequest.json";
     "https://xynolog.org/protocol/PutMessageRequest.json";
@@ -33099,6 +35139,10 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/AnchoredText.json";
     "https://xynolog.org/protocol/AnchoredTextAbsent.json";
     "https://xynolog.org/protocol/AnchoredTextAnswer.json";
+    "https://xynolog.org/protocol/AnchoredTextFields.json";
+    "https://xynolog.org/protocol/AnchoredTextJobDone.json";
+    "https://xynolog.org/protocol/AnchoredTextJobParams.json";
+    "https://xynolog.org/protocol/AnchoredTextUpload.json";
     "https://xynolog.org/protocol/Annotation.json";
     "https://xynolog.org/protocol/AnnotationAddedPayload.json";
     "https://xynolog.org/protocol/AnnotationBodies.json";
@@ -33193,6 +35237,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/CreateAnnotationRequest.json";
     "https://xynolog.org/protocol/CreateResourceResponse.json";
     "https://xynolog.org/protocol/CursorsPath.json";
+    "https://xynolog.org/protocol/DerivedTextMediaType.json";
     "https://xynolog.org/protocol/DirEntry.json";
     "https://xynolog.org/protocol/DirectoryEntry.json";
     "https://xynolog.org/protocol/Engine.json";
@@ -33258,6 +35303,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/Instrument.json";
     "https://xynolog.org/protocol/Job.json";
     "https://xynolog.org/protocol/JobAnnouncement.json";
+    "https://xynolog.org/protocol/JobAskCommand.json";
     "https://xynolog.org/protocol/JobAssignCommand.json";
     "https://xynolog.org/protocol/JobAssignedPayload.json";
     "https://xynolog.org/protocol/JobCancelCommand.json";
@@ -33304,6 +35350,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/JobRecord.json";
     "https://xynolog.org/protocol/JobReportProgressCommand.json";
     "https://xynolog.org/protocol/JobResult.json";
+    "https://xynolog.org/protocol/JobRule.json";
     "https://xynolog.org/protocol/JobRunning.json";
     "https://xynolog.org/protocol/JobStartCommand.json";
     "https://xynolog.org/protocol/JobStartedPayload.json";
@@ -33312,6 +35359,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/JobStoredProgress.json";
     "https://xynolog.org/protocol/JobStoredResult.json";
     "https://xynolog.org/protocol/JobType.json";
+    "https://xynolog.org/protocol/JobYield.json";
     "https://xynolog.org/protocol/KbDescription.json";
     "https://xynolog.org/protocol/KbDid.json";
     "https://xynolog.org/protocol/KbEndpoint.json";
@@ -33367,6 +35415,9 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/OneOrMoreStrings.json";
     "https://xynolog.org/protocol/OneOrMoreUris.json";
     "https://xynolog.org/protocol/OriginLearned.json";
+    "https://xynolog.org/protocol/PageAnchoredText.json";
+    "https://xynolog.org/protocol/PageAnchoredTextDeclined.json";
+    "https://xynolog.org/protocol/PageAnchoredTextExtracted.json";
     "https://xynolog.org/protocol/PdfClass.json";
     "https://xynolog.org/protocol/PdfTextItem.json";
     "https://xynolog.org/protocol/PersistedEventId.json";
@@ -33410,7 +35461,6 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/SettingsHoverDelayChangedEvent.json";
     "https://xynolog.org/protocol/SettingsLocaleChangedEvent.json";
     "https://xynolog.org/protocol/SettingsThemeChangedEvent.json";
-    "https://xynolog.org/protocol/SmeltRebuildAnchorsCommand.json";
     "https://xynolog.org/protocol/SmeltSettled.json";
     "https://xynolog.org/protocol/SpecificResource.json";
     "https://xynolog.org/protocol/StatusResponse.json";
@@ -33456,7 +35506,9 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/YieldJobCreateCommand.json";
     "https://xynolog.org/protocol/YieldJobDone.json";
     "https://xynolog.org/protocol/YieldJobFilter.json";
+    "https://xynolog.org/protocol/YieldJobParams.json";
     "https://xynolog.org/protocol/YieldJobQueuedEvent.json";
+    "https://xynolog.org/protocol/YieldJobRequest.json";
     "https://xynolog.org/protocol/YieldJobResult.json";
     "https://xynolog.org/protocol/YieldUpdateCommand.json";
     "https://xynolog.org/protocol/YieldUpdateOk.json";
@@ -33580,6 +35632,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/JobsFilterCases.json";
     "https://xynolog.org/protocol/JobsRetryCases.json";
     "https://xynolog.org/protocol/JobsStorage.json";
+    "https://xynolog.org/protocol/JobsTurnCases.json";
     "https://xynolog.org/protocol/JsonBinaryCases.json";
     "https://xynolog.org/protocol/JsonNumberCases.json";
     "https://xynolog.org/protocol/KbIdentityCases.json";
@@ -33641,7 +35694,6 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/SmelterApplied.json";
     "https://xynolog.org/protocol/SmelterChunking.json";
     "https://xynolog.org/protocol/SmelterConfig.json";
-    "https://xynolog.org/protocol/SmelterExtractionCases.json";
     "https://xynolog.org/protocol/SmelterHealth.json";
     "https://xynolog.org/protocol/SmelterMessages.json";
     "https://xynolog.org/protocol/SmelterReconcileCases.json";
@@ -33662,10 +35714,19 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/StackKnowledgeBase.json";
     "https://xynolog.org/protocol/VectorStore.json";
     "https://xynolog.org/protocol/WorkerPool.json";
+    "https://xynolog.org/protocol/StewardFollowed.json";
+    "https://xynolog.org/protocol/StewardIdCases.json";
+    "https://xynolog.org/protocol/StewardLookCases.json";
+    "https://xynolog.org/protocol/StewardPauseCases.json";
+    "https://xynolog.org/protocol/StewardRuleCases.json";
+    "https://xynolog.org/protocol/StewardRules.json";
+    "https://xynolog.org/protocol/StewardWords.json";
+    "https://xynolog.org/protocol/TextAnchoredTextCases.json";
     "https://xynolog.org/protocol/TextChunkCases.json";
     "https://xynolog.org/protocol/TextDecodeCases.json";
     "https://xynolog.org/protocol/TextEncodingCases.json";
     "https://xynolog.org/protocol/TextOffsetCases.json";
+    "https://xynolog.org/protocol/TextUnpackCases.json";
     "https://xynolog.org/protocol/MemoryVectorsConfig.json";
     "https://xynolog.org/protocol/QdrantVectorsConfig.json";
     "https://xynolog.org/protocol/VectorsConfig.json";
@@ -33684,14 +35745,17 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/WorkerConfig.json";
     "https://xynolog.org/protocol/WorkerEngineConfig.json";
     "https://xynolog.org/protocol/WorkerEngineHealth.json";
+    "https://xynolog.org/protocol/WorkerExtractionCases.json";
     "https://xynolog.org/protocol/WorkerFailureClassCases.json";
     "https://xynolog.org/protocol/WorkerGenerationChoices.json";
     "https://xynolog.org/protocol/WorkerHealth.json";
     "https://xynolog.org/protocol/WorkerKnowledgeBaseConfig.json";
     "https://xynolog.org/protocol/WorkerKnowledgeBaseHealth.json";
     "https://xynolog.org/protocol/WorkerMessages.json";
+    "https://xynolog.org/protocol/WorkerModelEngineConfig.json";
     "https://xynolog.org/protocol/WorkerParserCases.json";
     "https://xynolog.org/protocol/WorkerPromptCases.json";
+    "https://xynolog.org/protocol/WorkerReaderEngineConfig.json";
   ]
 [@@ocaml.doc "Every schema's $id, in its files' order."]
 
@@ -33720,18 +35784,8 @@ let schema root id =
         "specs/src/annotations/AnnotationsRegionCases.json"
     | "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json" ->
         "specs/src/annotations/AnnotationsSvgSizeCases.json"
-    | "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json" ->
-        "specs/src/archivist/AnchoredTextDeclinedEntry.json"
-    | "https://xynolog.org/protocol/AnchoredTextEntries.json" ->
-        "specs/src/archivist/AnchoredTextEntries.json"
-    | "https://xynolog.org/protocol/AnchoredTextEntry.json" ->
-        "specs/src/archivist/AnchoredTextEntry.json"
-    | "https://xynolog.org/protocol/AnchoredTextExtractedEntry.json" ->
-        "specs/src/archivist/AnchoredTextExtractedEntry.json"
-    | "https://xynolog.org/protocol/AnchoredTextStamp.json" ->
-        "specs/src/archivist/AnchoredTextStamp.json"
-    | "https://xynolog.org/protocol/AnchoredTextWrite.json" ->
-        "specs/src/archivist/AnchoredTextWrite.json"
+    | "https://xynolog.org/protocol/AnnotationsTextUnderCases.json" ->
+        "specs/src/annotations/AnnotationsTextUnderCases.json"
     | "https://xynolog.org/protocol/ArchivistConfig.json" ->
         "specs/src/archivist/ArchivistConfig.json"
     | "https://xynolog.org/protocol/ArchivistConversationFileCases.json" ->
@@ -33876,6 +35930,8 @@ let schema root id =
         "specs/src/client/types/PendingAnnotation.json"
     | "https://xynolog.org/protocol/PermissionDenied.json" ->
         "specs/src/client/types/PermissionDenied.json"
+    | "https://xynolog.org/protocol/PutAnchoredTextRequest.json" ->
+        "specs/src/client/types/PutAnchoredTextRequest.json"
     | "https://xynolog.org/protocol/PutBinaryRequest.json" ->
         "specs/src/client/types/PutBinaryRequest.json"
     | "https://xynolog.org/protocol/PutGivenTextRequest.json" ->
@@ -33932,6 +35988,14 @@ let schema root id =
         "specs/src/components/schemas/AnchoredTextAbsent.json"
     | "https://xynolog.org/protocol/AnchoredTextAnswer.json" ->
         "specs/src/components/schemas/AnchoredTextAnswer.json"
+    | "https://xynolog.org/protocol/AnchoredTextFields.json" ->
+        "specs/src/components/schemas/AnchoredTextFields.json"
+    | "https://xynolog.org/protocol/AnchoredTextJobDone.json" ->
+        "specs/src/components/schemas/AnchoredTextJobDone.json"
+    | "https://xynolog.org/protocol/AnchoredTextJobParams.json" ->
+        "specs/src/components/schemas/AnchoredTextJobParams.json"
+    | "https://xynolog.org/protocol/AnchoredTextUpload.json" ->
+        "specs/src/components/schemas/AnchoredTextUpload.json"
     | "https://xynolog.org/protocol/Annotation.json" ->
         "specs/src/components/schemas/Annotation.json"
     | "https://xynolog.org/protocol/AnnotationAddedPayload.json" ->
@@ -34120,6 +36184,8 @@ let schema root id =
         "specs/src/components/schemas/CreateResourceResponse.json"
     | "https://xynolog.org/protocol/CursorsPath.json" ->
         "specs/src/components/schemas/CursorsPath.json"
+    | "https://xynolog.org/protocol/DerivedTextMediaType.json" ->
+        "specs/src/components/schemas/DerivedTextMediaType.json"
     | "https://xynolog.org/protocol/DirEntry.json" ->
         "specs/src/components/schemas/DirEntry.json"
     | "https://xynolog.org/protocol/DirectoryEntry.json" ->
@@ -34250,6 +36316,8 @@ let schema root id =
         "specs/src/components/schemas/Job.json"
     | "https://xynolog.org/protocol/JobAnnouncement.json" ->
         "specs/src/components/schemas/JobAnnouncement.json"
+    | "https://xynolog.org/protocol/JobAskCommand.json" ->
+        "specs/src/components/schemas/JobAskCommand.json"
     | "https://xynolog.org/protocol/JobAssignCommand.json" ->
         "specs/src/components/schemas/JobAssignCommand.json"
     | "https://xynolog.org/protocol/JobAssignedPayload.json" ->
@@ -34342,6 +36410,8 @@ let schema root id =
         "specs/src/components/schemas/JobReportProgressCommand.json"
     | "https://xynolog.org/protocol/JobResult.json" ->
         "specs/src/components/schemas/JobResult.json"
+    | "https://xynolog.org/protocol/JobRule.json" ->
+        "specs/src/components/schemas/JobRule.json"
     | "https://xynolog.org/protocol/JobRunning.json" ->
         "specs/src/components/schemas/JobRunning.json"
     | "https://xynolog.org/protocol/JobStartCommand.json" ->
@@ -34358,6 +36428,8 @@ let schema root id =
         "specs/src/components/schemas/JobStoredResult.json"
     | "https://xynolog.org/protocol/JobType.json" ->
         "specs/src/components/schemas/JobType.json"
+    | "https://xynolog.org/protocol/JobYield.json" ->
+        "specs/src/components/schemas/JobYield.json"
     | "https://xynolog.org/protocol/KbDescription.json" ->
         "specs/src/components/schemas/KbDescription.json"
     | "https://xynolog.org/protocol/KbDid.json" ->
@@ -34468,6 +36540,12 @@ let schema root id =
         "specs/src/components/schemas/OneOrMoreUris.json"
     | "https://xynolog.org/protocol/OriginLearned.json" ->
         "specs/src/components/schemas/OriginLearned.json"
+    | "https://xynolog.org/protocol/PageAnchoredText.json" ->
+        "specs/src/components/schemas/PageAnchoredText.json"
+    | "https://xynolog.org/protocol/PageAnchoredTextDeclined.json" ->
+        "specs/src/components/schemas/PageAnchoredTextDeclined.json"
+    | "https://xynolog.org/protocol/PageAnchoredTextExtracted.json" ->
+        "specs/src/components/schemas/PageAnchoredTextExtracted.json"
     | "https://xynolog.org/protocol/PdfClass.json" ->
         "specs/src/components/schemas/PdfClass.json"
     | "https://xynolog.org/protocol/PdfTextItem.json" ->
@@ -34554,8 +36632,6 @@ let schema root id =
         "specs/src/components/schemas/SettingsLocaleChangedEvent.json"
     | "https://xynolog.org/protocol/SettingsThemeChangedEvent.json" ->
         "specs/src/components/schemas/SettingsThemeChangedEvent.json"
-    | "https://xynolog.org/protocol/SmeltRebuildAnchorsCommand.json" ->
-        "specs/src/components/schemas/SmeltRebuildAnchorsCommand.json"
     | "https://xynolog.org/protocol/SmeltSettled.json" ->
         "specs/src/components/schemas/SmeltSettled.json"
     | "https://xynolog.org/protocol/SpecificResource.json" ->
@@ -34646,8 +36722,12 @@ let schema root id =
         "specs/src/components/schemas/YieldJobDone.json"
     | "https://xynolog.org/protocol/YieldJobFilter.json" ->
         "specs/src/components/schemas/YieldJobFilter.json"
+    | "https://xynolog.org/protocol/YieldJobParams.json" ->
+        "specs/src/components/schemas/YieldJobParams.json"
     | "https://xynolog.org/protocol/YieldJobQueuedEvent.json" ->
         "specs/src/components/schemas/YieldJobQueuedEvent.json"
+    | "https://xynolog.org/protocol/YieldJobRequest.json" ->
+        "specs/src/components/schemas/YieldJobRequest.json"
     | "https://xynolog.org/protocol/YieldJobResult.json" ->
         "specs/src/components/schemas/YieldJobResult.json"
     | "https://xynolog.org/protocol/YieldUpdateCommand.json" ->
@@ -34893,6 +36973,8 @@ let schema root id =
         "specs/src/jobs/JobsRetryCases.json"
     | "https://xynolog.org/protocol/JobsStorage.json" ->
         "specs/src/jobs/JobsStorage.json"
+    | "https://xynolog.org/protocol/JobsTurnCases.json" ->
+        "specs/src/jobs/JobsTurnCases.json"
     | "https://xynolog.org/protocol/JsonBinaryCases.json" ->
         "specs/src/json/JsonBinaryCases.json"
     | "https://xynolog.org/protocol/JsonNumberCases.json" ->
@@ -35015,8 +37097,6 @@ let schema root id =
         "specs/src/smelter/SmelterChunking.json"
     | "https://xynolog.org/protocol/SmelterConfig.json" ->
         "specs/src/smelter/SmelterConfig.json"
-    | "https://xynolog.org/protocol/SmelterExtractionCases.json" ->
-        "specs/src/smelter/SmelterExtractionCases.json"
     | "https://xynolog.org/protocol/SmelterHealth.json" ->
         "specs/src/smelter/SmelterHealth.json"
     | "https://xynolog.org/protocol/SmelterMessages.json" ->
@@ -35056,6 +37136,22 @@ let schema root id =
         "specs/src/stack/VectorStore.json"
     | "https://xynolog.org/protocol/WorkerPool.json" ->
         "specs/src/stack/WorkerPool.json"
+    | "https://xynolog.org/protocol/StewardFollowed.json" ->
+        "specs/src/steward/StewardFollowed.json"
+    | "https://xynolog.org/protocol/StewardIdCases.json" ->
+        "specs/src/steward/StewardIdCases.json"
+    | "https://xynolog.org/protocol/StewardLookCases.json" ->
+        "specs/src/steward/StewardLookCases.json"
+    | "https://xynolog.org/protocol/StewardPauseCases.json" ->
+        "specs/src/steward/StewardPauseCases.json"
+    | "https://xynolog.org/protocol/StewardRuleCases.json" ->
+        "specs/src/steward/StewardRuleCases.json"
+    | "https://xynolog.org/protocol/StewardRules.json" ->
+        "specs/src/steward/StewardRules.json"
+    | "https://xynolog.org/protocol/StewardWords.json" ->
+        "specs/src/steward/StewardWords.json"
+    | "https://xynolog.org/protocol/TextAnchoredTextCases.json" ->
+        "specs/src/text/TextAnchoredTextCases.json"
     | "https://xynolog.org/protocol/TextChunkCases.json" ->
         "specs/src/text/TextChunkCases.json"
     | "https://xynolog.org/protocol/TextDecodeCases.json" ->
@@ -35064,6 +37160,8 @@ let schema root id =
         "specs/src/text/TextEncodingCases.json"
     | "https://xynolog.org/protocol/TextOffsetCases.json" ->
         "specs/src/text/TextOffsetCases.json"
+    | "https://xynolog.org/protocol/TextUnpackCases.json" ->
+        "specs/src/text/TextUnpackCases.json"
     | "https://xynolog.org/protocol/MemoryVectorsConfig.json" ->
         "specs/src/vectors/MemoryVectorsConfig.json"
     | "https://xynolog.org/protocol/QdrantVectorsConfig.json" ->
@@ -35100,6 +37198,8 @@ let schema root id =
         "specs/src/worker/WorkerEngineConfig.json"
     | "https://xynolog.org/protocol/WorkerEngineHealth.json" ->
         "specs/src/worker/WorkerEngineHealth.json"
+    | "https://xynolog.org/protocol/WorkerExtractionCases.json" ->
+        "specs/src/worker/WorkerExtractionCases.json"
     | "https://xynolog.org/protocol/WorkerFailureClassCases.json" ->
         "specs/src/worker/WorkerFailureClassCases.json"
     | "https://xynolog.org/protocol/WorkerGenerationChoices.json" ->
@@ -35112,10 +37212,14 @@ let schema root id =
         "specs/src/worker/WorkerKnowledgeBaseHealth.json"
     | "https://xynolog.org/protocol/WorkerMessages.json" ->
         "specs/src/worker/WorkerMessages.json"
+    | "https://xynolog.org/protocol/WorkerModelEngineConfig.json" ->
+        "specs/src/worker/WorkerModelEngineConfig.json"
     | "https://xynolog.org/protocol/WorkerParserCases.json" ->
         "specs/src/worker/WorkerParserCases.json"
     | "https://xynolog.org/protocol/WorkerPromptCases.json" ->
         "specs/src/worker/WorkerPromptCases.json"
+    | "https://xynolog.org/protocol/WorkerReaderEngineConfig.json" ->
+        "specs/src/worker/WorkerReaderEngineConfig.json"
     | _ -> invalid_arg ("no schema's $id is " ^ id))
 [@@ocaml.doc
   "The schema whose $id is the second argument, of the tree laid at root, as \
@@ -35144,6 +37248,12 @@ let sdk_suite : string -> corpus_case list =
     {
       name = "chunked-stream";
       json = Printed_tree.json root "conformance/sdk/wire/chunked-stream.json";
+    };
+    {
+      name = "content-add-anchored-text";
+      json =
+        Printed_tree.json root
+          "conformance/sdk/wire/content-add-anchored-text.json";
     };
     {
       name = "content-add-representation";
@@ -35459,6 +37569,11 @@ let sdk_suite : string -> corpus_case list =
       json =
         Printed_tree.json root
           "conformance/sdk/wire/upload-unsized-unanswered.json";
+    };
+    {
+      name = "anchored-text-read";
+      json =
+        Printed_tree.json root "conformance/sdk/live/anchored-text-read.json";
     };
     {
       name = "body-updated-appends";
@@ -35843,6 +37958,10 @@ let worker_suite : string -> corpus_case list =
       name = "stop-while-held";
       json =
         Printed_tree.json root "conformance/worker/cases/stop-while-held.json";
+    };
+    {
+      name = "text-job";
+      json = Printed_tree.json root "conformance/worker/cases/text-job.json";
     };
     {
       name = "vitals";

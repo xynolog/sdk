@@ -34,7 +34,7 @@ private func refusal(_ read: () throws -> Any) -> String {
   #expect(refusal { try answer(#"{"kind":"declined"}"#) }.contains("declined"))
   #expect(
     refusal { try answer(#"{"kind":"later"}"#) }
-      == "a AnchoredTextAnswer states a `kind` that is one of `extracted`, `declined`, `not-yet`, `no-map`, `unknown`"
+      == "a AnchoredTextAnswer states a `kind` that is one of `extracted`, `declined`, `not-yet`, `no-map`"
   )
 }
 

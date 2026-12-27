@@ -21,10 +21,9 @@ import asyncio
 from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator, Awaitable, Callable, Coroutine
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from functools import partial
-from typing import Literal, TypeAliasType, final, override
+from typing import Literal, final, override
 
 import httpx
-from pydantic import JsonValue, TypeAdapter
 
 from xynolog import telemetry
 from xynolog._kept_for_first_reader import KeptForFirstReader
@@ -316,50 +315,10 @@ class Exchange:
         at_length: bool = False,
         resend: Resend,
     ) -> M:
-        """Make a request, and read its answer as the body the operation declares.
+        """Make a request, and read its answer as the body the operation declares. An answer with a fault fails, naming the fault.
 
         The answer, once begun, is read within the same deadline.
         """
-        return await self._answer(
-            declared.model_validate,
-            declared,
-            method,
-            path,
-            authenticated=authenticated,
-            headers=headers,
-            content=content,
-            at_length=at_length,
-            resend=resend,
-        )
-
-    async def answer_one_of[T](self, declared: TypeAdapter[T], named: TypeAliasType, method: str, path: str) -> T:
-        """The same, of an operation that declares one of several shapes: `declared` reads the body, and `named` is the union's name."""
-        return await self._answer(
-            declared.validate_python,
-            named,
-            method,
-            path,
-            authenticated=True,
-            headers=None,
-            content=None,
-            at_length=False,
-            resend="by-the-rule",
-        )
-
-    async def _answer[T](
-        self,
-        read: Callable[[JsonValue], T],
-        declared: object,
-        method: str,
-        path: str,
-        *,
-        authenticated: bool,
-        headers: dict[str, str] | None,
-        content: bytes | Callable[[], Awaitable[AsyncIterable[bytes]]] | None,
-        at_length: bool,
-        resend: Resend,
-    ) -> T:
-        """Make a request, and read its answer with `read` as a `declared`. An answer with a fault fails, naming the fault."""
         response = await self.begin(
             method, path, authenticated=authenticated, headers=headers, content=content, at_length=at_length, resend=resend
         )
@@ -373,7 +332,7 @@ class Exchange:
             raise self.failed(TransportError.without_response(message)) from None
         finally:
             await response.aclose()
-        answered = read_as(declared, body, read)
+        answered = read_as(declared, body, declared.model_validate)
         if isinstance(answered, Fault):
             message = f"{method} {path} answered what is not its declared body: {said(answered)}"
             raise self.failed(TransportError("error", message, status=response.status_code))

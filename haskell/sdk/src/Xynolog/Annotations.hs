@@ -36,6 +36,7 @@ module Xynolog.Annotations
     textSpanOf,
     annotationOfSpan,
     annotationOfResource,
+    textUnder,
   )
 where
 
@@ -158,20 +159,38 @@ textSpanOf (ReconciledSpanContextRecovered found) = TextSpan {textSpanEnd = (rec
 textSpanOf (ReconciledSpanFirstOfMany found) = TextSpan {textSpanEnd = (reconciledSpanFirstOfManyEnd found), textSpanExact = (reconciledSpanFirstOfManyExact found), textSpanPrefix = (reconciledSpanFirstOfManyPrefix found), textSpanStart = (reconciledSpanFirstOfManyStart found), textSpanSuffix = (reconciledSpanFirstOfManySuffix found)}
 textSpanOf (ReconciledSpanFuzzyMatch found) = TextSpan {textSpanEnd = (reconciledSpanFuzzyMatchEnd found), textSpanExact = (reconciledSpanFuzzyMatchExact found), textSpanPrefix = (reconciledSpanFuzzyMatchPrefix found), textSpanStart = (reconciledSpanFuzzyMatchStart found), textSpanSuffix = (reconciledSpanFuzzyMatchSuffix found)}
 
+-- | Whether two offsets are a stretch of a text of so many code points.
+isStretchOf :: Integer -> Integer -> Integer -> Bool
+isStretchOf points start end = start >= 0 && end >= start && end <= points
+
+-- | Refuse an anchored text that has an item which is no stretch of its text.
+-- The items are what say where the text is on a page, by their own offsets, so
+-- one such item leaves none of them to be believed.
+withoutStrays :: AnchoredText -> Either SpanRefusedError ()
+withoutStrays anchored =
+  unless
+    (all (\item -> isStretchOf points (pdfTextItemStart item) (pdfTextItemEnd item)) (anchoredTextItems anchored))
+    (Left (SpanRefusedError SpanRefusalItemOutOfRange "An anchored-text item is not a stretch of its text"))
+  where
+    points = toInteger (Text.length (anchoredTextText anchored))
+
+-- | The text under a rectangle on a page of a PDF, for the quote of an
+-- annotation drawn there: the items at least half of which it covers, in the
+-- text's order, each whole. Between two of them stands the text's own white
+-- space, or one space for words the rectangle missed. Empty where it covers
+-- none, and then the annotation has no quote.
+textUnder :: AnchoredText -> PdfCoordinate -> Either SpanRefusedError Text
+textUnder anchored rectangle = Pdf.under anchored rectangle <$ withoutStrays anchored
+
 annotationOfSpan :: IO UTCTime -> Spanned -> TextSpan -> ResourceId -> Motivation -> Maybe AnnotationBodies -> IO Annotation
 annotationOfSpan wall content spanValue resource motivation body = do
   let whole = case content of TextContent value -> value; PdfContent value -> anchoredTextText value
-      lengthInPoints = toInteger (Text.length whole)
-      valid start end = start >= 0 && end >= start && end <= lengthInPoints
       refuse code message = throwIO (SpanRefusedError code message)
   case content of
     TextContent _ -> pure ()
-    PdfContent anchored -> forM_ (anchoredTextItems anchored) $ \item ->
-      unless
-        (valid (pdfTextItemStart item) (pdfTextItemEnd item))
-        (refuse SpanRefusalItemOutOfRange "An anchored-text item is not a stretch of its text")
+    PdfContent anchored -> either throwIO pure (withoutStrays anchored)
   unless
-    (valid (textSpanStart spanValue) (textSpanEnd spanValue))
+    (isStretchOf (toInteger (Text.length whole)) (textSpanStart spanValue) (textSpanEnd spanValue))
     (refuse SpanRefusalSpanOutOfRange "The offsets are not a span of the text")
   let start = textSpanStart spanValue
       end = textSpanEnd spanValue

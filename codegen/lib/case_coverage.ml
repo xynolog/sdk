@@ -165,6 +165,23 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "An SVG's size is for drawing a region on it, which is a viewer's; \
              this SDK shows no picture." );
+    ( "annotations/text-under-cases.json",
+      function
+      | Typescript ->
+          Run_by [ "typescript/core/src/__tests__/text-under.test.ts" ]
+      | Python -> Run_by [ "python/sdk/tests/test_anchored_text.py" ]
+      | Rust -> Run_by [ "rust/sdk/tests/anchored_text.rs" ]
+      | Go -> Run_by [ "go/annotations/textunder_test.go" ]
+      | Csharp -> Run_by [ "csharp/sdk/tests/Xynolog.Tests/TextUnderTests.cs" ]
+      | Haskell -> Run_by [ "haskell/sdk/test/AnnotationCases.hs" ]
+      | Kotlin ->
+          Run_by
+            [
+              "kotlin/sdk/src/test/kotlin/xynolog/annotations/TextUnderTest.kt";
+            ]
+      | Ocaml -> Run_by [ "ocaml/sdk/test/text_under_behavior.ml" ]
+      | Swift -> Run_by [ "swift/sdk/Tests/XynologTests/TextUnderTests.swift" ]
+    );
     ( "archivist/conversation-file-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -343,6 +360,11 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/test/helper_behavior.ml" ]
       | Swift ->
           Run_by [ "swift/sdk/Tests/XynologTests/WorkerTablesTests.swift" ] );
+    ( "jobs/turn-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The dispatcher's own: no SDK hands out the pending jobs." );
     ( "json/binary-cases.json",
       function
       | Typescript ->
@@ -766,11 +788,6 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/test/sign_in.ml" ]
       | Swift ->
           Run_by [ "swift/sdk/Tests/XynologTests/SignInStoreTests.swift" ] );
-    ( "smelter/extraction-cases.json",
-      function
-      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
-      | Swift ->
-          Absent "The Smelter's own: no SDK derives a PDF's text." );
     ( "smelter/reconcile-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -781,6 +798,45 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
       | Swift ->
           Absent "The launcher reads the stack's documents; no SDK does." );
+    ( "steward/id-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The Steward's own: no SDK makes the id of a job it asks for."
+    );
+    ( "steward/look-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The Steward's own: no SDK decides what a resource lacks." );
+    ( "steward/pause-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The Steward's own: no SDK waits before it asks again." );
+    ( "steward/rule-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The Steward's own: no SDK reads its rules." );
+    ( "text/anchored-text-cases.json",
+      function
+      | Typescript ->
+          Run_by [ "typescript/core/src/__tests__/anchored-text.test.ts" ]
+      | Python -> Run_by [ "python/sdk/tests/test_anchored_text.py" ]
+      | Rust -> Run_by [ "rust/sdk/tests/anchored_text.rs" ]
+      | Go -> Run_by [ "go/anchoredtext_test.go" ]
+      | Csharp ->
+          Run_by [ "csharp/sdk/tests/Xynolog.Tests/AnchoredTextTests.cs" ]
+      | Haskell -> Run_by [ "haskell/sdk/test/AnchoredTextCases.hs" ]
+      | Kotlin ->
+          Run_by
+            [
+              "kotlin/sdk/src/test/kotlin/xynolog/resources/AnchoredTextTest.kt";
+            ]
+      | Ocaml -> Run_by [ "ocaml/sdk/test/anchored_text_behavior.ml" ]
+      | Swift ->
+          Run_by [ "swift/sdk/Tests/XynologTests/AnchoredTextTests.swift" ] );
     ( "text/chunk-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -854,6 +910,24 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/probes/capabilities.ml" ]
       | Swift -> Run_by [ "swift/sdk/Tests/XynologTests/AnnotationTests.swift" ]
     );
+    ( "text/unpack-cases.json",
+      function
+      | Typescript ->
+          Run_by [ "typescript/core/src/__tests__/anchored-text.test.ts" ]
+      | Python -> Run_by [ "python/sdk/tests/test_anchored_text.py" ]
+      | Rust -> Run_by [ "rust/sdk/tests/anchored_text.rs" ]
+      | Go -> Run_by [ "go/anchoredtext_test.go" ]
+      | Csharp ->
+          Run_by [ "csharp/sdk/tests/Xynolog.Tests/AnchoredTextTests.cs" ]
+      | Haskell -> Run_by [ "haskell/sdk/test/AnchoredTextCases.hs" ]
+      | Kotlin ->
+          Run_by
+            [
+              "kotlin/sdk/src/test/kotlin/xynolog/resources/AnchoredTextTest.kt";
+            ]
+      | Ocaml -> Run_by [ "ocaml/sdk/test/anchored_text_behavior.ml" ]
+      | Swift ->
+          Run_by [ "swift/sdk/Tests/XynologTests/AnchoredTextTests.swift" ] );
     ( "vectors/payload-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -892,6 +966,11 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "Xynolog's worker resolves its own citations; no SDK generates \
              text under cite." );
+    ( "worker/extraction-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The Worker's own: no SDK reads a file for its text." );
     ( "worker/failure-class-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml

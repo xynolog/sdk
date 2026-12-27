@@ -1107,60 +1107,6 @@ let table : t =
           }
            : http_item);
          ({
-            name = "anchored-text-read-failed";
-            method_ = (Get : method_);
-            route = "/resources/{id}/anchored-text";
-            status = 500;
-            code = None;
-            situation = "A read of the store that failed.";
-            error = "anchored-text read failed";
-          }
-           : http_item);
-         ({
-            name = "anchored-text-not-a-write";
-            method_ = (Put : method_);
-            route = "/resources/{id}/anchored-text";
-            status = 400;
-            code = None;
-            situation =
-              "A body that is not an AnchoredTextWrite: `{why}` is why, which \
-               varies.";
-            error = "The body is no AnchoredTextWrite: {why}";
-          }
-           : http_item);
-         ({
-            name = "anchored-text-write-not-found";
-            method_ = (Put : method_);
-            route = "/resources/{id}/anchored-text";
-            status = 404;
-            code = None;
-            situation = "No view of the resource, or an id that is not one.";
-            error = "Resource not found";
-          }
-           : http_item);
-         ({
-            name = "anchored-text-stored-not-found";
-            method_ = (Get : method_);
-            route = "/resources/{id}/anchored-text/stored";
-            status = 404;
-            code = None;
-            situation = "No view of the resource, or an id that is not one.";
-            error = "Resource not found";
-          }
-           : http_item);
-         ({
-            name = "anchored-text-no-entry";
-            method_ = (Get : method_);
-            route = "/resources/{id}/anchored-text/stored";
-            status = 404;
-            code = None;
-            situation =
-              "No entry stored for the resource's content under the stamp \
-               stated.";
-            error = "No entry is stored for this content";
-          }
-           : http_item);
-         ({
             name = "upload-unattributed";
             method_ = (Post : method_);
             route = "/resources";
@@ -1256,6 +1202,111 @@ let table : t =
               "A `format` whose media type is not one Xynolog knows: `{type}` \
                is the media type.";
             error = "Unsupported media type: {type}";
+          }
+           : http_item);
+         ({
+            name = "representation-not-an-anchored-text";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 400;
+            code = None;
+            situation =
+              "An anchored text whose bytes do not unpack, as \
+               definitions/tables/text/unpack_cases.ml says: `{why}` is why, \
+               which varies.";
+            error = "The file is not an anchored text: {why}";
+          }
+           : http_item);
+         ({
+            name = "representation-text-uncited";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 403;
+            code = None;
+            situation =
+              "An anchored text from a principal holding the worker role, \
+               whose upload cites no `jobId`.";
+            error = "A worker cites the job an anchored text is for";
+          }
+           : http_item);
+         ({
+            name = "representation-text-unassigned";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 403;
+            code = None;
+            situation =
+              "An anchored text citing a job that the resource's log holds no \
+               `job:assigned` of, and that did not make the resource: \
+               `{jobId}` is the cited job, and `{resourceId}` the resource.";
+            error =
+              "The log of {resourceId} holds no assignment of job {jobId}, and \
+               the job did not make it";
+          }
+           : http_item);
+         ({
+            name = "representation-text-not-the-holder";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 403;
+            code = None;
+            situation =
+              "An anchored text citing a job whose recorded holder is not its \
+               sender: `{jobId}` is the cited job, `{holder}` the assignment's \
+               `holder` or the sender of the `yield:created` the job made, and \
+               `{writer}` the upload's sender.";
+            error = "Job {jobId}'s recorded holder is {holder}, not {writer}";
+          }
+           : http_item);
+         ({
+            name = "representation-text-of-another-job";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 403;
+            code = None;
+            situation =
+              "An anchored text citing a job that its sender holds, whose \
+               `job:assigned` does not say that it `yields` an anchored text: \
+               `{jobId}` is the cited job.";
+            error = "Job {jobId} yields no anchored text";
+          }
+           : http_item);
+         ({
+            name = "representation-text-not-derived";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 400;
+            code = None;
+            situation =
+              "An anchored text for a resource whose display has none: \
+               `{type}` is the display's media type, or `no display`.";
+            error = "This resource's text is not derived: {type}";
+          }
+           : http_item);
+         ({
+            name = "representation-text-of-other-content";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 400;
+            code = None;
+            situation =
+              "An anchored text whose `contentChecksum` is that of no content \
+               the resource's log has given its display.";
+            error = "This text was read from content the resource never had";
+          }
+           : http_item);
+         ({
+            name = "representation-text-replaced";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 409;
+            code = None;
+            situation =
+              "An anchored text whose `replaces` is not the checksum of the \
+               one its content has, or that has none where its content has \
+               one: `{checksum}` is the checksum of the one that content has, \
+               or `none`.";
+            error = "This content has another anchored text: {checksum}";
           }
            : http_item);
          ({
@@ -1467,6 +1518,19 @@ let table : t =
           }
            : http_item);
          ({
+            name = "upload-anchored-text-type";
+            method_ = (Post : method_);
+            route = "/resources";
+            status = 400;
+            code = None;
+            situation =
+              "The display, or a further, file whose `format` is the media \
+               type of an anchored text, and which is not added as one: \
+               `{type}` is the media type.";
+            error = "This media type is an anchored text's: {type}";
+          }
+           : http_item);
+         ({
             name = "upload-place-invalid";
             method_ = (Post : method_);
             route = "/resources";
@@ -1508,6 +1572,31 @@ let table : t =
                an empty file is that no resource holds, and the bytes sent are \
                not empty. `{uri}` is the URI.";
             error = "An empty file is at this storage URI: {uri}";
+          }
+           : http_item);
+         ({
+            name = "representation-anchored-text-type";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 400;
+            code = None;
+            situation =
+              "A file whose `format` is the media type of an anchored text, \
+               and which is not added as one: `{type}` is the media type.";
+            error = "This media type is an anchored text's: {type}";
+          }
+           : http_item);
+         ({
+            name = "message-anchored-text-type";
+            method_ = (Put : method_);
+            route = "/conversations/{conversationId}/turns/{turnId}";
+            status = 400;
+            code = None;
+            situation =
+              "A message's file whose `format` is the media type of an \
+               anchored text, and which is not added as one: `{type}` is the \
+               media type.";
+            error = "This media type is an anchored text's: {type}";
           }
            : http_item);
          ({
@@ -1597,6 +1686,17 @@ let table : t =
               "A `job:complete` whose `jobType` is not the one the stream \
                records for the job, which is not recorded.";
             message = "job:complete of another verb than the job's";
+            fields = [];
+          }
+           : logged_item);
+         ({
+            name = "completion-of-another-yield";
+            level = (Warn : log_level);
+            situation =
+              "A `yield` job's `job:complete` whose `result` is of another \
+               thing than the stream records that the job `yields`, which is \
+               not recorded.";
+            message = "job:complete of another thing than the job yields";
             fields = [];
           }
            : logged_item);

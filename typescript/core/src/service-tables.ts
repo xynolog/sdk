@@ -26,7 +26,7 @@ export const ARCHIVIST_DEFAULT_ENTITY_TYPES: tables['ArchivistDefaultEntityTypes
 /** protocol/specs/src/archivist/layout.json, as `ArchivistLayout` types it. */
 export const ARCHIVIST_LAYOUT: tables['ArchivistLayout'] = {
   $comment:
-    "Where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it: each file's tree, `root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir` (the anchored-text store), and its path in that tree. A path's `{resourceId}` is the resource's id, `{conversationId}` the conversation's, `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase hex, `{contentChecksum}` a content checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the conversation's, the DID, the entry's `uri`, or the checksum), as definitions/tables/archivist/shard_cases.ml states the arithmetic. `streams` is each kind of stream: its `name`, whose `{resourceId}` is the resource's id, whose `{principalDid}` is the principal's DID, as it is spelled, and whose `{conversationId}` is the conversation's id, and its directory, at `path`. A stream is the event files of its directory, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A conversation's directory also holds its messages' files, and no other stream's holds anything else. `chosenFiles` is where the file of a resource is when the Archivist chooses its place: a `message`'s, filed by its conversation's id, and a `givenText`'s, which is not sharded. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each of `projections`, what the vocabulary's stream and the principals' add up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty. An anchored-text entry is compact JSON, as `anchoredTextEntry.schema` names it. The stamp its entries are taken under is the file `anchoredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by a newline.",
+    "Where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it: each file's tree, `root` (the working tree) or `stateHome` (the state directory), and its path in that tree. A path's `{resourceId}` is the resource's id, `{conversationId}` the conversation's, `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase hex, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the conversation's, the DID, or the entry's `uri`), as definitions/tables/archivist/shard_cases.ml states the arithmetic. `streams` is each kind of stream: its `name`, whose `{resourceId}` is the resource's id, whose `{principalDid}` is the principal's DID, as it is spelled, and whose `{conversationId}` is the conversation's id, and its directory, at `path`. A stream is the event files of its directory, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A conversation's directory also holds its messages' files, and no other stream's holds anything else. `chosenFiles` is where the file of a resource is when the Archivist chooses its place: a `message`'s, filed by its conversation's id, a `givenText`'s, which is not sharded, and an `anchoredText`'s, filed by the id of the resource it is of and named by the content it was read from, whose checksum is its `{contentChecksum}`. A given text's is its own. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each of `projections`, what the vocabulary's stream and the principals' add up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty.",
   streams: {
     resource: {
       name: 'resources/{resourceId}',
@@ -57,6 +57,10 @@ export const ARCHIVIST_LAYOUT: tables['ArchivistLayout'] = {
     givenText: {
       tree: 'root',
       path: '.xynolog/conversations/given/{contentChecksum}',
+    },
+    anchoredText: {
+      tree: 'root',
+      path: '.xynolog/anchored-text/{shard}/{resourceId}/{contentChecksum}.json',
     },
   },
   eventFile: {
@@ -105,17 +109,6 @@ export const ARCHIVIST_LAYOUT: tables['ArchivistLayout'] = {
     schema: {
       $ref: 'https://xynolog.org/protocol/StorageUriEntry.json',
     },
-  },
-  anchoredTextEntry: {
-    tree: 'anchoredTextDir',
-    path: '{shard}/{contentChecksum}.json',
-    schema: {
-      $ref: 'https://xynolog.org/protocol/AnchoredTextEntry.json',
-    },
-  },
-  anchoredTextStamp: {
-    tree: 'anchoredTextDir',
-    path: 'STAMP',
   },
 };
 
@@ -625,48 +618,6 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       error: 'Resource not found',
     },
     {
-      name: 'anchored-text-read-failed',
-      method: 'GET',
-      route: '/resources/{id}/anchored-text',
-      status: HttpStatus(500),
-      situation: 'A read of the store that failed.',
-      error: 'anchored-text read failed',
-    },
-    {
-      name: 'anchored-text-not-a-write',
-      method: 'PUT',
-      route: '/resources/{id}/anchored-text',
-      status: HttpStatus(400),
-      situation:
-        'A body that is not an AnchoredTextWrite: `{why}` is why, which varies.',
-      error: 'The body is no AnchoredTextWrite: {why}',
-    },
-    {
-      name: 'anchored-text-write-not-found',
-      method: 'PUT',
-      route: '/resources/{id}/anchored-text',
-      status: HttpStatus(404),
-      situation: 'No view of the resource, or an id that is not one.',
-      error: 'Resource not found',
-    },
-    {
-      name: 'anchored-text-stored-not-found',
-      method: 'GET',
-      route: '/resources/{id}/anchored-text/stored',
-      status: HttpStatus(404),
-      situation: 'No view of the resource, or an id that is not one.',
-      error: 'Resource not found',
-    },
-    {
-      name: 'anchored-text-no-entry',
-      method: 'GET',
-      route: '/resources/{id}/anchored-text/stored',
-      status: HttpStatus(404),
-      situation:
-        "No entry stored for the resource's content under the stamp stated.",
-      error: 'No entry is stored for this content',
-    },
-    {
       name: 'upload-unattributed',
       method: 'POST',
       route: '/resources',
@@ -736,6 +687,79 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       situation:
         'A `format` whose media type is not one Xynolog knows: `{type}` is the media type.',
       error: 'Unsupported media type: {type}',
+    },
+    {
+      name: 'representation-not-an-anchored-text',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(400),
+      situation:
+        'An anchored text whose bytes do not unpack, as definitions/tables/text/unpack_cases.ml says: `{why}` is why, which varies.',
+      error: 'The file is not an anchored text: {why}',
+    },
+    {
+      name: 'representation-text-uncited',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(403),
+      situation:
+        'An anchored text from a principal holding the worker role, whose upload cites no `jobId`.',
+      error: 'A worker cites the job an anchored text is for',
+    },
+    {
+      name: 'representation-text-unassigned',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(403),
+      situation:
+        "An anchored text citing a job that the resource's log holds no `job:assigned` of, and that did not make the resource: `{jobId}` is the cited job, and `{resourceId}` the resource.",
+      error:
+        'The log of {resourceId} holds no assignment of job {jobId}, and the job did not make it',
+    },
+    {
+      name: 'representation-text-not-the-holder',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(403),
+      situation:
+        "An anchored text citing a job whose recorded holder is not its sender: `{jobId}` is the cited job, `{holder}` the assignment's `holder` or the sender of the `yield:created` the job made, and `{writer}` the upload's sender.",
+      error: "Job {jobId}'s recorded holder is {holder}, not {writer}",
+    },
+    {
+      name: 'representation-text-of-another-job',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(403),
+      situation:
+        'An anchored text citing a job that its sender holds, whose `job:assigned` does not say that it `yields` an anchored text: `{jobId}` is the cited job.',
+      error: 'Job {jobId} yields no anchored text',
+    },
+    {
+      name: 'representation-text-not-derived',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(400),
+      situation:
+        "An anchored text for a resource whose display has none: `{type}` is the display's media type, or `no display`.",
+      error: "This resource's text is not derived: {type}",
+    },
+    {
+      name: 'representation-text-of-other-content',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(400),
+      situation:
+        "An anchored text whose `contentChecksum` is that of no content the resource's log has given its display.",
+      error: 'This text was read from content the resource never had',
+    },
+    {
+      name: 'representation-text-replaced',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(409),
+      situation:
+        'An anchored text whose `replaces` is not the checksum of the one its content has, or that has none where its content has one: `{checksum}` is the checksum of the one that content has, or `none`.',
+      error: 'This content has another anchored text: {checksum}',
     },
     {
       name: 'representation-no-resource',
@@ -893,6 +917,15 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       error: 'Run not found',
     },
     {
+      name: 'upload-anchored-text-type',
+      method: 'POST',
+      route: '/resources',
+      status: HttpStatus(400),
+      situation:
+        'The display, or a further, file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type.',
+      error: "This media type is an anchored text's: {type}",
+    },
+    {
       name: 'upload-place-invalid',
       method: 'POST',
       route: '/resources',
@@ -918,6 +951,24 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       situation:
         "The display's, or a `representation` part's, `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI.",
       error: 'An empty file is at this storage URI: {uri}',
+    },
+    {
+      name: 'representation-anchored-text-type',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(400),
+      situation:
+        'A file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type.',
+      error: "This media type is an anchored text's: {type}",
+    },
+    {
+      name: 'message-anchored-text-type',
+      method: 'PUT',
+      route: '/conversations/{conversationId}/turns/{turnId}',
+      status: HttpStatus(400),
+      situation:
+        "A message's file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type.",
+      error: "This media type is an anchored text's: {type}",
     },
     {
       name: 'representation-place-invalid',
@@ -985,6 +1036,14 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       message: "job:complete of another verb than the job's",
       fields: {},
     },
+    {
+      name: 'completion-of-another-yield',
+      level: 'warn',
+      situation:
+        "A `yield` job's `job:complete` whose `result` is of another thing than the stream records that the job `yields`, which is not recorded.",
+      message: 'job:complete of another thing than the job yields',
+      fields: {},
+    },
   ],
 };
 
@@ -1018,7 +1077,7 @@ export const DISPATCHER_MESSAGES: tables['DispatcherMessages'] = {
       name: 'yield-parameter',
       operation: 'job:create',
       situation:
-        'A `yield` job given parameters GenerationJobParams does not name (check 4): `{params}` is each, in the order the job gives them, joined by `, `.',
+        'A `yield` job that yields a resource, given parameters GenerationJobParams does not name (check 4): `{params}` is each, in the order the job gives them, joined by `, `.',
       message: 'a yield job takes no parameter {params}',
     },
     {
@@ -1546,7 +1605,7 @@ export const INFERENCE_PROVIDER_KEYS: tables['InferenceProviderKeys'] = {
 /** protocol/specs/src/jobs/budgets.json, as `JobsBudgets` types it. */
 export const JOBS_BUDGETS: tables['JobsBudgets'] = {
   $comment:
-    "The retry budget of each job type (JOBS.md § The record): the `maxRetries` the dispatcher writes into a new job's record, by its type. One row for each JobType. Whether a failed attempt is retried within the budget is definitions/tables/jobs/retry_cases.ml's.",
+    "The retry budget of each kind of job (JOBS.md § The record): the `maxRetries` the dispatcher writes into a new job's record. One row for `mark` jobs, and one for each thing a `yield` job yields (JobYield). Whether a failed attempt is retried within the budget is definitions/tables/jobs/retry_cases.ml's.",
   budgets: [
     {
       jobType: 'mark',
@@ -1554,7 +1613,13 @@ export const JOBS_BUDGETS: tables['JobsBudgets'] = {
     },
     {
       jobType: 'yield',
+      yields: 'resource',
       maxRetries: 0,
+    },
+    {
+      jobType: 'yield',
+      yields: 'anchored-text',
+      maxRetries: 1,
     },
   ],
 };
@@ -1562,13 +1627,14 @@ export const JOBS_BUDGETS: tables['JobsBudgets'] = {
 /** protocol/specs/src/jobs/storage.json, as `JobsStorage` types it. */
 export const JOBS_STORAGE: tables['JobsStorage'] = {
   $comment:
-    "Where the job queue keeps its state on the broker: the names and subjects every implementation of the queue must use, so that work queued by one survives a switch to another. The queue is JetStream. A job is published once, when it is created, on `<subjectRoot>.<jobType>` into the work-queue stream `stream.name`, which captures every subject under the root; the durable consumer `consumer.durableName` delivers each message to the dispatcher that holds it as the job's lease. The job itself lives in the KV bucket `bucket.name`, one JobRecord per job keyed by the job's id, and every change to a record is a compare-and-swap on its revision. The stream is a work queue; the consumer acknowledges explicitly, delivers from the start, and never gives a message up on its own count (the queue decides retries); the bucket keeps one revision per key. The dispatcher creates the stream, the consumer and the bucket when they are missing and never updates them, so a changed setting takes effect only on a broker that has not seen them.",
+    "Where the job queue keeps its state on the broker: the names and subjects every implementation of the queue must use, so that work queued by one survives a switch to another. The queue is JetStream. A job is published once, when it is created, on `<subjectRoot>.<jobType>` into the work-queue stream `stream.name`, which captures every subject under the root; the durable consumer `consumer.durableName` delivers each message to the dispatcher that holds it as the job's lease. The job itself lives in the KV bucket `bucket.name`, one JobRecord per job keyed by the job's id, and every change to a record is a compare-and-swap on its revision. The stream is a work queue; the consumer acknowledges explicitly, delivers from the start, and never gives a message up on its own count (the queue decides retries), nor holds one back for want of an acknowledgement, since each waiting job is a message the dispatcher has not acknowledged; the bucket keeps one revision per key. The dispatcher creates the stream, the consumer and the bucket when they are missing, and at each start changes a consumer that is not as it would have made it. The stream and the bucket it never updates, so a changed setting of either takes effect only on a broker that has not seen it.",
   stream: {
     name: 'JOBS',
     subjectRoot: 'jobs',
   },
   consumer: {
     durableName: 'dispatcher-leases',
+    maxAckPending: -1,
   },
   bucket: {
     name: 'jobs',
@@ -1620,7 +1686,7 @@ export const LIBRARIAN_ANSWER_FORMATS: tables['LibrarianAnswerFormats'] = {
 /** protocol/specs/src/librarian/followed.json, as `LibrarianFollowed` types it. */
 export const LIBRARIAN_FOLLOWED: tables['LibrarianFollowed'] = {
   $comment:
-    "The signals a Librarian follows (LIBRARIAN.md § What it answers, § The two waits). Following a signal is naming its channel on the Librarian's stream and noting each frame of it the moment it is delivered, behind no request, as how far another service's store has got for a resource; a signal whose payload is not its channel's is logged and passed by. `signals` is each channel it follows, a channel of definitions/tables/bus/registry.ml, and none is a recorded event. It follows no other.",
+    "The signals a Librarian follows (LIBRARIAN.md § What it answers, § The waits). Following a signal is naming its channel on the Librarian's stream and noting each frame of it the moment it is delivered, behind no request, as how far another service's store has got for a resource; a signal whose payload is not its channel's is logged and passed by. `signals` is each channel it follows, a channel of definitions/tables/bus/registry.ml, and none is a recorded event. It follows no other.",
   signals: ['weave:applied', 'smelt:settled'],
 };
 
@@ -1905,7 +1971,7 @@ export const LIBRARIAN_MESSAGES: tables['LibrarianMessages'] = {
       name: 'index-unsettled',
       level: 'warn',
       situation:
-        'A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.',
+        'A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The waits): `{resourceId}` is the resource.',
       message:
         'Gather degraded: no similar passages, the vector index did not settle within the bound',
       fields: {
@@ -2271,6 +2337,16 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
         effect:
           'The name the supervisor records each life under, in SUPERVISE_EVENTS.',
       },
+      {
+        name: 'PATH',
+        services: ['worker'],
+        readBy: 'service',
+        sdk: false,
+        providedBy: 'image',
+        required: false,
+        effect:
+          'Where a worker whose document has an entry that reads files finds `tesseract`, the first of that name (contract/WORKER-SERVICE.md W5). Without one there it refuses to start. It finds no other program by it, and hands it to none.',
+      },
     ],
   };
 
@@ -2344,15 +2420,10 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
     sdk: {
       dispatcher: ['bus'],
       archivist: ['bus'],
-      worker: [
-        'bus',
-        'content.put',
-        'content.get',
-        'content.get_anchored_text',
-      ],
+      worker: ['bus', 'content.put', 'content.get'],
       weaver: ['bus'],
       smelter: ['bus'],
-      librarian: ['bus', 'content.get_anchored_text'],
+      librarian: ['bus', 'content.get'],
     },
     resource: [
       {
@@ -2491,19 +2562,6 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         ],
       },
       {
-        name: 'archivist.resources.anchored_text',
-        services: ['gateway'],
-        kind: 'client',
-        when: 'traffic',
-        meaning: "A resource's anchored text asked of the Archivist.",
-        attributes: [
-          {
-            key: 'peer.service',
-            values: ['archivist'],
-          },
-        ],
-      },
-      {
         name: 'archivist.conversations.get',
         services: ['gateway'],
         kind: 'client',
@@ -2565,6 +2623,11 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
               'linking',
               'tagging',
             ],
+          },
+          {
+            key: 'job.yields',
+            only: 'on a yield job',
+            values: ['resource', 'anchored-text'],
           },
           {
             key: 'job.id',
@@ -2884,6 +2947,23 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         ],
       },
       {
+        name: 'xynolog.steward.resources',
+        services: ['dispatcher'],
+        instrument: 'gauge',
+        when: 'export',
+        meaning:
+          "The resources that lack what a rule says must hold, by what the Steward last found of each. `waits`: a job that makes it so is open. `later`: it is asked for again, by the rule's `retry` or once the rule goes on. `gives-up`: it is not asked for again, which is the number to watch. `unread`: what the rule wants to know of it could not be read, and is read again at each tick.",
+        attributes: [
+          {
+            key: 'job.rule',
+          },
+          {
+            key: 'job.rule.outcome',
+            values: ['waits', 'later', 'gives-up', 'unread'],
+          },
+        ],
+      },
+      {
         name: 'xynolog.vector.index.size',
         services: ['smelter'],
         instrument: 'gauge',
@@ -2953,6 +3033,11 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
             ],
           },
           {
+            key: 'job.yields',
+            only: 'on a yield job',
+            values: ['resource', 'anchored-text'],
+          },
+          {
             key: 'job.outcome',
             values: ['completed', 'failed', 'cancelled'],
           },
@@ -2983,6 +3068,11 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
               'linking',
               'tagging',
             ],
+          },
+          {
+            key: 'job.yields',
+            only: 'on a yield job',
+            values: ['resource', 'anchored-text'],
           },
           {
             key: 'job.outcome',
@@ -3263,7 +3353,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
 /** protocol/specs/src/smelter/applied.json, as `SmelterApplied` types it. */
 export const SMELTER_APPLIED: tables['SmelterApplied'] = {
   $comment:
-    "The events of the record a Smelter applies (SMELTER.md § What it follows, § What each event does). Applying an event is doing to the index, and to the anchored-text store, what SMELTER.md § What each event does says that event does, as the Smelter takes its resource's log in order. `follows` is the logs it follows, by what they are of, and `events` each event it applies, a recorded event of definitions/tables/bus/registry.ml (a `storedEvent` channel) in a log of a kind it follows. Every other event of a log it follows is taken as nothing: it changes nothing, is not counted among the events processed, and its cursor passes it.",
+    "The events of the record a Smelter applies (SMELTER.md § What it follows, § What each event does). Applying an event is doing what SMELTER.md § What each event does says of it, as the Smelter takes its resource's log in order. `follows` is the logs it follows, by what they are of, and `events` each event it applies, a recorded event of definitions/tables/bus/registry.ml (a `storedEvent` channel) in a log of a kind it follows. Every other event of a log it follows is taken as nothing: it changes nothing, is not counted among the events processed, and its cursor passes it.",
   follows: ['resource'],
   events: [
     'yield:created',
@@ -3283,17 +3373,7 @@ export const SMELTER_APPLIED: tables['SmelterApplied'] = {
 /** protocol/specs/src/smelter/messages.json, as `SmelterMessages` types it. */
 export const SMELTER_MESSAGES: tables['SmelterMessages'] = {
   $comment:
-    "The words of the Smelter's refusals and of the messages it logs that a reader of its output relies on (SMELTER.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies. `refusals` is each refusal of an operation, the `message` of its failure. `logged` is each message the Smelter logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them.",
-  refusals: [
-    {
-      name: 'rebuild-incomplete',
-      operation: 'smelt:rebuild-anchors',
-      situation:
-        'A rebuild of anchored text that could not do every resource it set out to (SMELTER.md § Rebuild): `{failed}` is how many it could not do, and `{total}` how many it set out to do, each in decimal digits.',
-      message:
-        "{failed} of {total} resources failed to re-anchor: see the Smelter's log",
-    },
-  ],
+    "The words of the messages the Smelter logs that a reader of its output relies on (SMELTER.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies. `logged` is each message the Smelter logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them.",
   logged: [
     {
       name: 'not-indexed',
@@ -3333,6 +3413,117 @@ export const SMELTER_MESSAGES: tables['SmelterMessages'] = {
         status: '{status}',
       },
       carries: ['slice', 'error'],
+    },
+  ],
+};
+
+/** protocol/specs/src/steward/followed.json, as `StewardFollowed` types it. */
+export const STEWARD_FOLLOWED: tables['StewardFollowed'] = {
+  $comment:
+    'The events of the record that have the Steward look at a resource (STEWARD.md § When it looks): each that may have given it a text, taken one from it, changed its display, or brought it in or out of the archive. An event is a reason to look at the resource it names, and nothing it says is acted on. One that is missed is made up for by the next look at everything.',
+  events: [
+    'yield:created',
+    'yield:cloned',
+    'yield:updated',
+    'yield:representation-added',
+    'yield:representation-removed',
+    'mark:archived',
+    'mark:unarchived',
+  ],
+};
+
+/** protocol/specs/src/steward/rules.json, as `StewardRules` types it. */
+export const STEWARD_RULES: tables['StewardRules'] = {
+  $comment:
+    'The rules by which the Steward asks for jobs (STEWARD.md § The rules). A rule is an implication and what makes its conclusion so: wherever `where` is so, `holds` must be, and where it is not, `make` is asked for. Each is whole, and knows of no other. Its words are those of definitions/tables/steward/words.ml. STEWARD.md shows each rule as it is printed from here, and the compiler refuses a page that shows it otherwise. The Steward carries out what is here and knows no rule by its name.',
+  rules: [
+    {
+      name: 'resource-text',
+      where: [
+        {
+          word: 'resource',
+          of: ['r'],
+        },
+        {
+          not: true,
+          word: 'archived',
+          of: ['r'],
+        },
+        {
+          word: 'content',
+          of: ['r', 'c'],
+        },
+        {
+          word: 'textual',
+          of: ['c'],
+        },
+      ],
+      holds: {
+        word: 'text',
+        of: ['r', 'c'],
+      },
+      make: {
+        jobType: 'yield',
+        yields: 'anchored-text',
+        of: ['r', 'c'],
+      },
+      for: {
+        word: 'creator',
+        of: ['r'],
+      },
+      retry: {
+        count: 3,
+        everyMs: 86400000,
+      },
+    },
+  ],
+  pauseAfterCount: 3,
+};
+
+/** protocol/specs/src/steward/words.json, as `StewardWords` types it. */
+export const STEWARD_WORDS: tables['StewardWords'] = {
+  $comment:
+    "The words a rule of the Steward's may use, and what each says (STEWARD.md § The words). The list is closed: a rule made of these words is no code, and a new word is a change of Protocol, with cases in definitions/tables/steward/rule_cases.ml. A resource is one the record has. A content is what a file holds: its bytes, by their checksum, and the media type they are read as, which is taken without its parameters and in lower case, since the record has it as it was given.",
+  predicates: [
+    {
+      word: 'resource',
+      of: ['resource'],
+      means: 'The record has the resource r.',
+    },
+    {
+      word: 'archived',
+      of: ['resource'],
+      means: 'r is archived.',
+    },
+    {
+      word: 'content',
+      of: ['resource', 'content'],
+      means:
+        "c is what r's display holds now. A resource with no display has none.",
+    },
+    {
+      word: 'textual',
+      of: ['content'],
+      means:
+        "A file of c's media type has a text: its `textSource` in definitions/tables/media_types/registry.ml is `decode` or `derived`. A `text/` type that has no row there is decoded, and any other that has none has no text.",
+    },
+    {
+      word: 'text',
+      of: ['resource', 'content'],
+      means:
+        "r has the text of c. Where the `textSource` of c's media type is `decode`, c is its own text. Where it is `derived`, r has an anchored text whose `contentChecksum` is c's, whoever added it and with whatever it was read. A decline is one: it says why there are no words.",
+      madeBy: {
+        jobType: 'yield',
+        yields: 'anchored-text',
+      },
+    },
+  ],
+  people: [
+    {
+      word: 'creator',
+      of: ['resource'],
+      means:
+        'Whoever is behind r: the `creator` of the first event of its log, its `yield:created` or its `yield:cloned`.',
     },
   ],
 };
@@ -3787,6 +3978,20 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
         'knowledgeBases[{later}].domain is the domain of knowledgeBases[{earlier}]: a worker serves a knowledge base once',
     },
     {
+      name: 'text-by-a-model',
+      situation:
+        "An engine with a model whose `jobs` name one that yields an anchored text: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, `{engine}` its index in that one's `engines`, and `{filter}` that of the first such filter in its `jobs`, each in decimal digits.",
+      refusal:
+        'knowledgeBases[{knowledgeBase}].engines[{engine}].jobs[{filter}] is for an anchored text, which is read from a file and not asked of a model: an engine that `reads` that type of file gives it',
+    },
+    {
+      name: 'reader-unready',
+      situation:
+        "An engine that reads files, where a process the service opens them in cannot be started, or its program does not say its version: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, `{program}` the program's name, and `{why}` the system's reason, which varies.",
+      refusal:
+        'knowledgeBases[{knowledgeBase}].engines[{engine}] reads files with {program}, which cannot be run: {why}',
+    },
+    {
       name: 'none-admits',
       situation:
         'Every knowledge base refused the service before any was confirmed.',
@@ -3802,7 +4007,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
   ],
   job: {
     mark: 'mark ({motivation})',
-    yield: 'yield',
+    yield: 'yield ({yields})',
   },
   errors: [
     {
@@ -3813,23 +4018,43 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
         "Cannot run {job} on resource {resourceId}: media type '{mediaType}' has no extractable text to analyze",
     },
     {
-      name: 'not-settled',
+      name: 'text-not-yet',
       situation:
-        'A job on a resource whose anchored text the Smelter has not yet settled: `{resourceId}` is the resource.',
+        "A mark job on a resource whose text is derived, and that has no text read from its display's bytes: `{resourceId}` is the resource.",
       error:
-        'Anchored text not yet derived for resource {resourceId} — Smelter has not settled; retrying',
+        'Cannot run {job} on resource {resourceId}: it has no anchored text yet',
     },
     {
-      name: 'anchored-declined',
+      name: 'display-changed',
       situation:
-        'A job on a resource the anchored-text consult declines: `{resourceId}` is the resource, and `{declined}` what the consult answered, `no-map` or `unknown`.',
+        'A mark job on a resource whose text was derived by the description the job read first, and is not by a later one: `{resourceId}` is the resource.',
       error:
-        "Cannot run {job} on resource {resourceId}: anchored-text consult returned '{declined}'",
+        'Cannot run {job} on resource {resourceId}: its content was replaced while the job was reading it',
+    },
+    {
+      name: 'reader-unstarted',
+      situation:
+        "A job for a resource's anchored text, where a process that reads the file cannot be started (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's name, and `{why}` the system's reason, which varies.",
+      error:
+        'Cannot run {job} on resource {resourceId}: {program} could not be started: {why}',
+    },
+    {
+      name: 'reader-ended-again',
+      situation:
+        "A job for a resource's anchored text, where a process that reads the file ended before its answer was whole, or was ended, and so did the one started after it (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's name, and `{why}` how the second ended, which varies.",
+      error:
+        'Cannot run {job} on resource {resourceId}: {program} ended twice before its answer was whole: {why}',
+    },
+    {
+      name: 'document-overdue',
+      situation:
+        "A job for a resource's anchored text, where the document was not read to its end in the time it has, which goes by its pages and by the size of its images (WORKER-SERVICE.md W6): `{resourceId}` is the resource, and `{pages}` how many pages it has, in decimal digits.",
+      error:
+        'Cannot run {job} on resource {resourceId}: it was not read to its end in the time that its {pages} pages have',
     },
     {
       name: 'not-served',
-      situation:
-        'A job of a motivation the engine that took it does not serve.',
+      situation: 'A job the filters of the engine that took it do not take.',
       error: 'Worker not configured for job: {job}',
     },
     {
@@ -3935,14 +4160,14 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     {
       name: 'pdf-cut-off',
       situation:
-        "A yield job to PDF whose model was cut off in a source that does not compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler said, which varies, or `said`'s `compile-timed-out`.",
+        "A yield job to PDF whose model was cut off in a source that does not compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler said, which varies, or `said`'s `compile-timed-out` or `compile-outgrew`.",
       error:
         'Generation stopped at the maxTokens ceiling ({maxTokens} tokens) and the cut-off Typst source does not compile — repair cannot help; raise maxTokens. Compile error: {said}',
     },
     {
       name: 'pdf-uncompiled',
       situation:
-        "A yield job to PDF whose source did not compile, and neither did either repair of it (Y12): `{said}` is what the compiler said of the last, which varies, or `said`'s `compile-timed-out`.",
+        "A yield job to PDF whose source did not compile, and neither did either repair of it (Y12): `{said}` is what the compiler said of the last, which varies, or `said`'s `compile-timed-out` or `compile-outgrew`.",
       error: 'Typst compilation failed after 2 repair attempts: {said}',
     },
     {
@@ -4075,8 +4300,14 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     {
       name: 'compile-timed-out',
       situation:
-        "A PDF's source whose compile was ended (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits.",
+        "A PDF's source whose compile was ended for its time (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits.",
       said: 'error: the source was still compiling after {seconds} seconds and was stopped. Look for a loop that runs too long',
+    },
+    {
+      name: 'compile-outgrew',
+      situation:
+        "A PDF's source whose compile was ended for the memory it took or for how much it wrote, or that ended by itself before it had said whether the source compiles (Y19), in the place of what the compiler says of one it refuses, wherever that is said.",
+      said: 'error: compiling the source took more memory, or wrote more, than a compile may, and it was stopped. Look for a loop that builds too much',
     },
   ],
   stopDetails: [
@@ -4471,7 +4702,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'pdf-text-absent',
       level: 'warn',
       situation:
-        "A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.",
+        "A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the failure's words where the text could not be made, added or read.",
       message:
         "PDF citations dropped — the generated artifact's text is not to be had",
       fields: {
@@ -4480,6 +4711,19 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
         citations: '{citations}',
       },
       carries: ['reason'],
+    },
+    {
+      name: 'reader-ended',
+      level: 'warn',
+      situation:
+        "A process that reads a file for its text ended before its answer was whole, or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}` the job, and `{resourceId}` the resource. `error` is how it ended.",
+      message: 'The process reading a file ended: it is started again',
+      fields: {
+        program: '{program}',
+        jobId: '{jobId}',
+        resourceId: '{resourceId}',
+      },
+      carries: ['error'],
     },
     {
       name: 'citation-unfound',
@@ -5005,6 +5249,9 @@ export const SERVICE_TABLES = {
   'service-telemetry/telemetry.json': SERVICE_TELEMETRY_TELEMETRY,
   'smelter/applied.json': SMELTER_APPLIED,
   'smelter/messages.json': SMELTER_MESSAGES,
+  'steward/followed.json': STEWARD_FOLLOWED,
+  'steward/rules.json': STEWARD_RULES,
+  'steward/words.json': STEWARD_WORDS,
   'weaver/folded.json': WEAVER_FOLDED,
   'weaver/messages.json': WEAVER_MESSAGES,
   'worker/answer-formats.json': WORKER_ANSWER_FORMATS,

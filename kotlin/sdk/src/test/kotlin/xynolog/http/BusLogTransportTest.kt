@@ -43,6 +43,7 @@ import xynolog.types.BusEventMessageEvent
 import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
 import xynolog.types.GivenTextKind
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -68,6 +69,10 @@ private const val SENT_WITH = "sent "
 /** Where [TracedSending] adds a file to its resource, and where it reads that file. */
 private val ADDED_TO = UPLOAD_REPRESENTATION.path.replace("{id}", RESOURCE)
 private val READ_FROM = GET_RESOURCE_REPRESENTATION.path.replace("{id}", RESOURCE)
+
+/** The resource [TracedSending] adds an anchored text to. */
+private const val PAPER = "res-9"
+private val TEXT_ADDED_TO = UPLOAD_REPRESENTATION.path.replace("{id}", PAPER)
 
 /** The turn [TracedSending] puts a message to, and where it reads the turn's conversation and a run over it. */
 private const val CONVERSATION = "c-1"
@@ -242,6 +247,7 @@ internal object TracedSending {
             EMIT_ON_BUS.path to "{}",
             UPLOAD_RESOURCE.path to """{"resourceId":"res-2"}""",
             ADDED_TO to """{"representation":{"mediaType":"application/vnd.apple.drawing"}}""",
+            TEXT_ADDED_TO to """{"representation":{"mediaType":"application/vnd.xynolog.anchored-text+json"}}""",
             READ_FROM to "strokes",
             PUT_TO to """{"resourceId":"res-3"}""",
             UPLOAD_GIVEN_TEXT.path to """{"resourceId":"res-4"}""",
@@ -282,6 +288,8 @@ internal object TracedSending {
                         content.putBinary(upload).use { it.await() }
                         content.putRepresentation(ResourceId(RESOURCE), drawing).use { it.await() }
                         content.putRepresentation(ResourceId(RESOURCE), drawing.copy(file = ByteSource.Produced({ "strokes".byteInputStream() }, null))).use { it.await() }
+                        val text = PutAnchoredTextRequest(file = byteSourceOf("""{"declined":"encrypted"}""".toByteArray()), contentChecksum = "a-checksum", language = "en")
+                        content.putAnchoredText(ResourceId(PAPER), text).use { it.await() }
                         content.getBinary(ResourceId(RESOURCE), "9f86d081")
                         content.getBinary(ResourceId(RESOURCE))
                         val conversation = ConversationId(CONVERSATION)
@@ -388,6 +396,10 @@ class BusLogTransportTest {
                 """{"resourceId":"res-1","format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://uploads/a-name.drawing"}""",
             ),
             written(ServiceTelemetryLogLinesBusOpsItem.PUT, "content", ADDED_TO),
+        )
+        assertEquals(
+            listOf("""{"resourceId":"res-9","format":"application/vnd.xynolog.anchored-text+json","rel":"anchored-text","contentChecksum":"a-checksum","sizeBytes":24}"""),
+            written(ServiceTelemetryLogLinesBusOpsItem.PUT, "content", TEXT_ADDED_TO),
         )
         assertEquals(
             listOf("""{"resourceId":"res-1","checksum":"9f86d081"}""", """{"resourceId":"res-1"}"""),

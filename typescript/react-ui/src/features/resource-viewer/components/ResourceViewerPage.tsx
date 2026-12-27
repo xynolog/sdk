@@ -198,10 +198,14 @@ export function ResourceViewerPage({
   // KB-wide singleton, so this costs one shared subscription, not one per panel open.
   const { engines } = useEngines(xynolog ?? null);
 
-  // At most one engine is used for `yield` jobs — the Inference document names
-  // one engine under `engines.jobs.yield` — so `find` is exact, not a first-wins guess.
+  // At most one engine is used for the jobs that yield a resource — the
+  // Inference document names one engine under `engines.jobs.yield` — so `find`
+  // is exact, not a first-wins guess.
   const generationEngine = engines.find((entry) =>
-    entry.jobs?.some((filter) => filter.jobType === 'yield'),
+    entry.jobs?.some(
+      (filter) =>
+        filter.jobType === 'yield' && filter.params.yields === 'resource',
+    ),
   );
 
   // ResourceViewer is bring-your-own-session: feed it the active session plus
@@ -615,10 +619,10 @@ export function ResourceViewerPage({
   );
 
   // Outcome notifications (annotation CRUD failures, job success/decline/fail,
-  // a delegated job gone quiet) live in useOutcomeToasts — they need only the resource id
-  // and the toast surface. The registration below keeps the handlers that need
+  // a delegated job gone quiet) live in useOutcomeToasts — they need only the resource id,
+  // its events and the toast surface. The registration below keeps the handlers that need
   // page-local dependencies (SDK actions, sparkles, settings, navigation).
-  useOutcomeToasts(rUri);
+  useOutcomeToasts(rUri, events);
 
   // Single useEventSubscriptions call per file (enforced by
   // typescript/scripts/compliance/audit-hooks-ordering.mts); hooks like useOutcomeToasts

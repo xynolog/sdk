@@ -176,17 +176,6 @@ const MarkCommitTimeout = 60000 * time.Millisecond
 // nothing more is waited.
 const MarkCommitAgain = 5000 * time.Millisecond
 
-// GeneratedTextAsksCount is generatedTextAsksCount: How many times a worker
-// asks for the anchored text of a PDF it has just yielded (`GET
-// /resources/{id}/anchored-text`) before it gives up on anchoring that PDF's
-// citations. The text is the Smelter's to derive and is not there the moment
-// the resource is. Each ask is answered at once when the text is stored, and
-// otherwise waits at the Archivist for the Smelter to say it has settled the
-// content (`smelt:settled`) before it is answered that the text is not there
-// yet. So the count bounds the whole wait, and a worker that reaches it
-// completes the job with the resource and without the citations.
-const GeneratedTextAsksCount = 8
-
 // PdfCompileTimeout is pdfCompileTimeoutMs: How long a worker lets one run of
 // the `typst` program go on: a compile of the source its model wrote for a
 // PDF, and the asking where that source's marks landed. One still running
@@ -196,6 +185,15 @@ const GeneratedTextAsksCount = 8
 // under a fifth of a second, so one that reaches this is at fault, and is not
 // only long.
 const PdfCompileTimeout = 30000 * time.Millisecond
+
+// ReaderTimeout is readerTimeoutMs: How long a worker lets a process that
+// reads a file for its text go on over what it is asked of one page, or over
+// the words in one image (WORKER-SERVICE.md W6). One still running here is
+// ended. On a server with an AMD EPYC 7763, an ordinary page of a scan took 7
+// seconds, and the largest image that is read, a newspaper's page full of
+// small print, 80. So one that reaches this is at fault, and is not only
+// large, unless the machine is less than half as fast.
+const ReaderTimeout = 180000 * time.Millisecond
 
 // InferenceTimeout is inferenceTimeoutMs: How long a worker gives one
 // generation, from its request to the whole of its answer, with every asking
@@ -209,23 +207,13 @@ const InferenceTimeout = 600000 * time.Millisecond
 
 // InferenceHeartbeat is inferenceHeartbeatMs: How often a worker says again
 // where a job stands (`job:report-progress`) while a detection awaits a
-// generation (WORKER-SERVICE.md F9), and while a commit of a job's
-// annotations awaits the record's answer (F16). A text that is one piece
-// crosses no boundary between pieces, so a job on it would otherwise say
-// nothing from its first asking to its last, and whoever follows it would
-// take minutes of silence for a job that died (`delegateSilenceMs`,
-// `heldJobStallMs`).
+// generation (WORKER-SERVICE.md F9), while a commit of a job's annotations
+// awaits the record's answer (F16), and while a file is read for its text
+// (W11, Y15). A text that is one piece crosses no boundary between pieces, so
+// a job on it would otherwise say nothing from its first asking to its last,
+// and whoever follows it would take minutes of silence for a job that died
+// (`delegateSilenceMs`, `heldJobStallMs`).
 const InferenceHeartbeat = 15000 * time.Millisecond
-
-// AnchoredTextReask is anchoredTextReaskMs: How long a viewer waits before it
-// asks again for a resource's anchored text (`GET
-// /resources/{id}/anchored-text`), after an answer that the text is not there
-// yet or an ask that got no answer. The Archivist holds an ask while the
-// Smelter reads the content and answers as soon as it has, so this wait is
-// only for the answers that come at once: a text that is not there and is not
-// being read, and a failure. A viewer does not annotate a resource until it
-// holds the resource's text.
-const AnchoredTextReask = 5000 * time.Millisecond
 
 // HoverDelay is hoverDelayMs: How long a pointer rests on an annotation
 // before the viewer says it is hovered. Shorter, and a pointer crossing the
@@ -255,3 +243,10 @@ const InferenceLimitsTimeout = 1500 * time.Millisecond
 // to a schema (LIBRARIAN.md § Boot). A provider not heard of by then does not
 // keep it from starting: it logs that it does not know, and starts.
 const InferenceSchemaTimeout = 1500 * time.Millisecond
+
+// MaxGeneratedBytesCount is maxGeneratedBytesCount: The largest document, in
+// bytes, a worker uploads of those it makes (WORKER-SERVICE.md Y14). One
+// larger fails its job. A worker holds what it makes in memory, beside the
+// process that makes a PDF, so this may be less than what it reads of a PDF.
+// No honest document comes near it.
+const MaxGeneratedBytesCount = 209715200

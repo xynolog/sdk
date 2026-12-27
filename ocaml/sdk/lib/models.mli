@@ -25,12 +25,10 @@ val anchor_rect : [ `AnchorRect ] descriptor
 val anchored_text : [ `AnchoredText ] descriptor
 val anchored_text_absent : [ `AnchoredTextAbsent ] descriptor
 val anchored_text_answer : [ `AnchoredTextAnswer ] descriptor
-val anchored_text_declined_entry : [ `AnchoredTextDeclinedEntry ] descriptor
-val anchored_text_entries : [ `AnchoredTextEntries ] descriptor
-val anchored_text_entry : [ `AnchoredTextEntry ] descriptor
-val anchored_text_extracted_entry : [ `AnchoredTextExtractedEntry ] descriptor
-val anchored_text_stamp : [ `AnchoredTextStamp ] descriptor
-val anchored_text_write : [ `AnchoredTextWrite ] descriptor
+val anchored_text_fields : [ `AnchoredTextFields ] descriptor
+val anchored_text_job_done : [ `AnchoredTextJobDone ] descriptor
+val anchored_text_job_params : [ `AnchoredTextJobParams ] descriptor
+val anchored_text_upload : [ `AnchoredTextUpload ] descriptor
 val annotation : [ `Annotation ] descriptor
 val annotation_added_payload : [ `AnnotationAddedPayload ] descriptor
 val annotation_bodies : [ `AnnotationBodies ] descriptor
@@ -187,6 +185,7 @@ val create_resource_response : [ `CreateResourceResponse ] descriptor
 val cursors_path : [ `CursorsPath ] descriptor
 val delegation_failure_code : [ `DelegationFailureCode ] descriptor
 val delivered : [ `Delivered ] descriptor
+val derived_text_media_type : [ `DerivedTextMediaType ] descriptor
 val device_code : [ `DeviceCode ] descriptor
 val dir_entry : [ `DirEntry ] descriptor
 val directory_entry : [ `DirectoryEntry ] descriptor
@@ -292,6 +291,7 @@ val issuer : [ `Issuer ] descriptor
 val janus_graph_config : [ `JanusGraphConfig ] descriptor
 val job : [ `Job ] descriptor
 val job_announcement : [ `JobAnnouncement ] descriptor
+val job_ask_command : [ `JobAskCommand ] descriptor
 val job_assign_command : [ `JobAssignCommand ] descriptor
 val job_assigned_payload : [ `JobAssignedPayload ] descriptor
 val job_cancel_command : [ `JobCancelCommand ] descriptor
@@ -355,6 +355,7 @@ val job_reached : [ `JobReached ] descriptor
 val job_record : [ `JobRecord ] descriptor
 val job_report_progress_command : [ `JobReportProgressCommand ] descriptor
 val job_result : [ `JobResult ] descriptor
+val job_rule : [ `JobRule ] descriptor
 val job_running : [ `JobRunning ] descriptor
 val job_start_command : [ `JobStartCommand ] descriptor
 val job_started_payload : [ `JobStartedPayload ] descriptor
@@ -363,6 +364,7 @@ val job_status_result : [ `JobStatusResult ] descriptor
 val job_stored_progress : [ `JobStoredProgress ] descriptor
 val job_stored_result : [ `JobStoredResult ] descriptor
 val job_type : [ `JobType ] descriptor
+val job_yield : [ `JobYield ] descriptor
 val kb_description : [ `KbDescription ] descriptor
 val kb_did : [ `KbDid ] descriptor
 val kb_endpoint : [ `KbEndpoint ] descriptor
@@ -456,6 +458,9 @@ val open_resource : [ `OpenResource ] descriptor
 val operation_name : [ `OperationName ] descriptor
 val origin_learned : [ `OriginLearned ] descriptor
 val output_stream : [ `OutputStream ] descriptor
+val page_anchored_text : [ `PageAnchoredText ] descriptor
+val page_anchored_text_declined : [ `PageAnchoredTextDeclined ] descriptor
+val page_anchored_text_extracted : [ `PageAnchoredTextExtracted ] descriptor
 val pdf_class : [ `PdfClass ] descriptor
 val pdf_coordinate : [ `PdfCoordinate ] descriptor
 val pdf_text_item : [ `PdfTextItem ] descriptor
@@ -575,7 +580,6 @@ val sign_in_outcome : [ `SignInOutcome ] descriptor
 val sign_in_store_names : [ `SignInStoreNames ] descriptor
 val sign_in_store_owner_only : [ `SignInStoreOwnerOnly ] descriptor
 val signed_in : [ `SignedIn ] descriptor
-val smelt_rebuild_anchors_command : [ `SmeltRebuildAnchorsCommand ] descriptor
 val smelt_settled : [ `SmeltSettled ] descriptor
 val smelter_chunking : [ `SmelterChunking ] descriptor
 val smelter_config : [ `SmelterConfig ] descriptor
@@ -642,7 +646,9 @@ val worker_engine_health : [ `WorkerEngineHealth ] descriptor
 val worker_health : [ `WorkerHealth ] descriptor
 val worker_knowledge_base_config : [ `WorkerKnowledgeBaseConfig ] descriptor
 val worker_knowledge_base_health : [ `WorkerKnowledgeBaseHealth ] descriptor
+val worker_model_engine_config : [ `WorkerModelEngineConfig ] descriptor
 val worker_pool : [ `WorkerPool ] descriptor
+val worker_reader_engine_config : [ `WorkerReaderEngineConfig ] descriptor
 val worker_vitals : [ `WorkerVitals ] descriptor
 val workload_status : [ `WorkloadStatus ] descriptor
 val yield_add_turn_command : [ `YieldAddTurnCommand ] descriptor
@@ -658,7 +664,9 @@ val yield_job_complete_command : [ `YieldJobCompleteCommand ] descriptor
 val yield_job_create_command : [ `YieldJobCreateCommand ] descriptor
 val yield_job_done : [ `YieldJobDone ] descriptor
 val yield_job_filter : [ `YieldJobFilter ] descriptor
+val yield_job_params : [ `YieldJobParams ] descriptor
 val yield_job_queued_event : [ `YieldJobQueuedEvent ] descriptor
+val yield_job_request : [ `YieldJobRequest ] descriptor
 val yield_job_result : [ `YieldJobResult ] descriptor
 val yield_update_command : [ `YieldUpdateCommand ] descriptor
 val yield_update_ok : [ `YieldUpdateOk ] descriptor

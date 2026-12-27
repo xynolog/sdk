@@ -14,11 +14,14 @@ import xynolog.types.ResourceDescriptorRepresentations
  * reads a resource narrows those shapes by hand.
  */
 
-/** A resource's primary representation: its display, the one whose `rel` says it is. Nothing for a resource with none: no other stands in for it. */
-public fun primaryRepresentation(resource: ResourceDescriptor): Representation? = when (val stated = resource.representations) {
+/** Each representation of a resource, in the order it states them. */
+internal fun representationsOf(resource: ResourceDescriptor): List<Representation> = when (val stated = resource.representations) {
     is Representation -> listOf(stated)
     is ResourceDescriptorRepresentations.List -> stated.value
-}.firstOrNull { it.rel == RepresentationRel.Display }
+}
+
+/** A resource's primary representation: its display, the one whose `rel` says it is. Nothing for a resource with none: no other stands in for it. */
+public fun primaryRepresentation(resource: ResourceDescriptor): Representation? = representationsOf(resource).firstOrNull { it.rel == RepresentationRel.Display }
 
 /** The media type of a resource's primary representation, as it is stated. Nothing for a resource with none. */
 public fun primaryMediaType(resource: ResourceDescriptor): String? = primaryRepresentation(resource)?.mediaType

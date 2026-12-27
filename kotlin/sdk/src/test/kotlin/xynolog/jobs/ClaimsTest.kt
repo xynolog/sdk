@@ -81,14 +81,15 @@ import xynolog.testing.Deliver
 import xynolog.testing.DropReply
 import xynolog.testing.FaultAction
 import xynolog.transport.Frame
+import xynolog.types.AnchoredTextJobParams
 import xynolog.types.Annotation
 import xynolog.types.ClaimOptions
 import xynolog.types.ClaimRefusal
 import xynolog.types.CommandErrorCode
 import xynolog.types.ConnectionState
+import xynolog.types.DerivedTextMediaType
 import xynolog.types.Engine
 import xynolog.types.FailureClass
-import xynolog.types.GenerationJobParams
 import xynolog.types.HeldJobStall
 import xynolog.types.InferenceProvider
 import xynolog.types.Instrument
@@ -105,6 +106,8 @@ import xynolog.types.TraceCarrier
 import xynolog.types.UnitCursor
 import xynolog.types.WorkerEngineHealth
 import xynolog.types.YieldJobDone
+import xynolog.types.YieldJobParams
+import xynolog.types.YieldJobResult
 import xynolog.types.wireJson
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration.Companion.milliseconds
@@ -112,9 +115,11 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 import kotlin.time.TimeSource
 
-/** Every job: a mark job of each motivation, and a yield job. */
+/** Every job: a mark job of each motivation, and a yield job of each thing one yields. */
 private val EVERY_FILTER = JsonArray(
-    listOf("highlighting", "commenting", "assessing", "linking", "tagging").map { obj("jobType" to "mark", "params" to obj("motivation" to it)) } + obj("jobType" to "yield"),
+    listOf("highlighting", "commenting", "assessing", "linking", "tagging").map { obj("jobType" to "mark", "params" to obj("motivation" to it)) } +
+        obj("jobType" to "yield", "params" to obj("yields" to "resource")) +
+        obj("jobType" to "yield", "params" to obj("yields" to "anchored-text", "mediaType" to "application/pdf")),
 )
 private val EVERYTHING: List<JobFilter> = wireJson.decodeFromJsonElement(ListSerializer(serializer<JobFilter>()), EVERY_FILTER)
 private val TAGGING: List<JobFilter> = wireJson.decodeFromJsonElement(
@@ -155,7 +160,7 @@ private fun gathered(focus: JsonObject): JsonObject = obj("focus" to focus, "gra
 private fun onAnnotation(id: String): JsonObject = gathered(obj("kind" to "annotation", "annotation" to annotation(id), "sourceResource" to DESCRIBED))
 
 /** A yield job's params: what it makes, and from `context`. */
-private fun generation(context: JsonObject): JsonObject = obj("title" to "A summary", "storageUri" to "file://summary.md", "context" to context)
+private fun generation(context: JsonObject): JsonObject = obj("yields" to "resource", "title" to "A summary", "storageUri" to "file://summary.md", "context" to context)
 
 private fun made(id: String): Annotation = wireJson.decodeFromJsonElement(serializer<Annotation>(), annotation(id))
 
@@ -563,9 +568,30 @@ class ClaimsTest {
         job.complete(YieldJobDone(resourceId = job.resourceId, resourceName = "Ouranos", truncated = false, citations = 0, citationsDropped = 0))
         val identity = obj("resourceId" to "res-1", "jobId" to "job-1", "jobType" to "yield", "attempt" to 1, "annotationId" to "ann-7")
         val said = w.desk.said()
-        assertSaid(listOf("job:start" to identity), said.take(1))
+        // What it yields is said once, as it starts.
+        assertSaid(listOf("job:start" to JsonObject(identity + obj("yields" to "resource"))), said.take(1))
         assertEquals(obj("percentage" to 5, "annotationId" to "ann-7"), said[1].second.getValue("progress"), "progress ${said[1].second}")
         assertSaid(listOf("job:complete" to JsonObject(identity + obj("result" to obj("resourceId" to "res-1", "resourceName" to "Ouranos", "truncated" to false, "citations" to 0, "citationsDropped" to 0)))), said.drop(2))
+        claims.stop()
+        w.over()
+    }
+
+    @Test
+    fun aJobForATextIsAYieldJobThatSaysWhatItYields() = runTest(timeout = LIMIT) {
+        val w = World(this, WORKER)
+        w.desk.offered += running("job-1", "yield", metadata = obj("maxRetries" to 0), params = obj("yields" to "anchored-text", "mediaType" to "application/pdf"))
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+        val job = assertInstanceOf(HeldYieldJob::class.java, held(claims))
+        assertEquals(AnchoredTextJobParams(mediaType = DerivedTextMediaType.ApplicationPdf), job.description)
+        assertNull(job.annotationId)
+        job.start()
+        val result = obj("anchoredText" to "added", "contentChecksum" to "9f".repeat(32))
+        job.complete(wireJson.decodeFromJsonElement(YieldJobResult.serializer(), result))
+        val identity = obj("resourceId" to "res-1", "jobId" to "job-1", "jobType" to "yield", "attempt" to 1)
+        assertSaid(
+            listOf("job:start" to JsonObject(identity + obj("yields" to "anchored-text")), "job:complete" to JsonObject(identity + obj("result" to result))),
+            w.desk.said(),
+        )
         claims.stop()
         w.over()
     }
@@ -642,7 +668,7 @@ class ClaimsTest {
             assertEquals(jobType, job.jobType.value, file)
             val described = when (job) {
                 is HeldMarkJob -> wireJson.encodeToJsonElement(MarkJobParams.serializer(), job.description)
-                is HeldYieldJob -> wireJson.encodeToJsonElement(GenerationJobParams.serializer(), job.description)
+                is HeldYieldJob -> wireJson.encodeToJsonElement(YieldJobParams.serializer(), job.description)
             }
             assertEquals(JsonObject(params - dispatcherAdds), described, "$file: $params is described as $described")
             claims.stop()
@@ -692,9 +718,9 @@ class ClaimsTest {
         // No job:start for any.
         assertSaid(
             listOf(
-                failed("job-1", "yield", 1, "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`"),
+                failed("job-1", "yield", 1, "the params of a `yield` job are not `YieldJobParams`'s: it has no `title`"),
                 failed("job-2", "mark", 2, "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed"),
-                failed("job-3", "yield", 1, "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed"),
+                failed("job-3", "yield", 1, "the params of a `yield` job are not `YieldJobParams`'s: its `context.semanticContext` is malformed"),
             ),
             w.desk.said(),
         )
@@ -1148,6 +1174,8 @@ class ClaimsTest {
         assertEquals(Triple(null, null, 0L), Triple(empty.lastClaimAt, empty.activeJob, empty.jobsCompleted))
         val engine = Engine(provider = InferenceProvider.Ollama, model = "a-model")
         assertEquals(WorkerEngineHealth(engine, EVERYTHING, null, null, null, null, null, 0L), claims.health(engine))
+        // One that reads files for their text has no engine to name.
+        assertEquals(WorkerEngineHealth(null, EVERYTHING, null, null, null, null, null, 0L), claims.health(null))
         val job = held(claims)
         val holding = claims.vitals()
         assertEquals(JobId("job-1"), holding.activeJob?.jobId)

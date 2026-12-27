@@ -194,4 +194,11 @@ annotationCases protocol = do
     motivation <- asSdk (ProtocolData.annotationsBuilderCasesResourcesItemMotivation row)
     body <- asSdk (ProtocolData.annotationsBuilderCasesResourcesItemBody row)
     A.annotationOfResource wall resource motivation body >>= compareBuilt (ProtocolData.annotationsBuilderCasesResourcesItemAnnotation row)
-  putStrLn "PASS every annotation reader, code-point offset, reconciliation, ID, PDF location and builder case"
+  under <- ProtocolData.annotationsTextUnderCases protocol
+  forM_ (ProtocolData.annotationsTextUnderCasesTableCases under) $ \row -> do
+    let (anchored, rectangle, expected) = case row of
+          ProtocolData.AnnotationsTextUnderCasesCasesItemAnswered answered -> (ProtocolData.annotationsTextUnderCasesAnsweredAnchored answered, ProtocolData.annotationsTextUnderCasesAnsweredRect answered, Right (ProtocolData.annotationsTextUnderCasesAnsweredUnder answered))
+          ProtocolData.AnnotationsTextUnderCasesCasesItemRefused refused -> (ProtocolData.annotationsTextUnderCasesRefusedAnchored refused, ProtocolData.annotationsTextUnderCasesRefusedRect refused, Left (ProtocolData.annotationsTextUnderCasesRefusedRefused refused))
+    found <- A.textUnder <$> decode anchored <*> asSdk rectangle
+    require ("the text under a rectangle, or why it is refused, differs: " ++ show (row, found)) (either (Left . spanRefusalCode . A.spanRefusedCode) Right found == expected)
+  putStrLn "PASS every annotation reader, code-point offset, reconciliation, ID, PDF location, builder and text-under case"

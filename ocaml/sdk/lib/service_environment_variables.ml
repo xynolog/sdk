@@ -479,6 +479,21 @@ let table : t =
                SUPERVISE_EVENTS.";
           }
            : variables_item);
+         ({
+            name = "PATH";
+            services = [ (Worker : service_telemetry_telemetry_services_item) ];
+            read_by = (Service : read_by);
+            sdk = false;
+            provided_by = (Image : provided_by);
+            required = false;
+            effect_ =
+              "Where a worker whose document has an entry that reads files \
+               finds `tesseract`, the first of that name \
+               (contract/WORKER-SERVICE.md W5). Without one there it refuses \
+               to start. It finds no other program by it, and hands it to \
+               none.";
+          }
+           : variables_item);
        ];
    }
     : t)

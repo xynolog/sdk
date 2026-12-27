@@ -28,7 +28,7 @@ internal object JobCreateCommandSerializer : SignatureUnionSerializer<JobCreateC
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("jobType", "params"),
-                allowed = listOf("_userId", "_roles", "jobType", "params"),
+                allowed = listOf("_userId", "_roles", "jobType", "resourceId", "params"),
                 fixed = listOf("jobType" to listOf(Literal.Text("yield"))),
                 values = null,
             ),

@@ -19,6 +19,7 @@ import type { XynologSession } from '@xynolog/sdk';
 import { EventBus, MEDIA_TYPES } from '@xynolog/core';
 import type { ResourceId, ResourceDescriptor } from '@xynolog/core';
 import { ResourceViewer } from '../ResourceViewer';
+import { picturedOnce } from '../../../__tests__/described';
 
 vi.mock('react-markdown', () => ({
   default: ({ children }: { children: string }) => (
@@ -48,7 +49,7 @@ function fakeSession(): XynologSession {
       // The image canvas asks for the resource's text, in browse mode too.
       browse: {
         click: vi.fn(),
-        resourceAnchoredText: vi.fn().mockResolvedValue({ kind: 'no-map' }),
+        resource: picturedOnce,
       },
       beckon: { hover: vi.fn() },
     },

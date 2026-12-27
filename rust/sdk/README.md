@@ -109,7 +109,9 @@ let done = client
 // The completion is a yield job's: the resource it made, or a decline.
 let summary = match done.result {
     Some(YieldJobResult::YieldJobDone(generated)) => Some(generated.resource_id),
-    Some(YieldJobResult::JobDeclined(_)) | None => None,
+    Some(YieldJobResult::AnchoredTextJobDone(_) | YieldJobResult::JobDeclined(_)) | None => {
+        None
+    }
 };
 ```
 
@@ -136,6 +138,17 @@ upload, and `yield_.representation` adds one to a resource that is there.
 `browse.resource_representation` reads the display when given `None`, and
 any file of the resource when given the `checksum` its `Representation`
 states.
+
+The text of some files, such as a PDF, is not their bytes: it has to be read out
+of them. It is kept with the place of each word as one of the resource's files,
+its anchored text.
+`browse.resource_anchored_text` finds that file, reads it and unpacks it. What
+it gives is the text, a decline that says why there is none to read, or that
+nobody has added one yet. It never waits for one:
+`yield_.delegate_anchored_text` asks a worker to read the file, and its
+follower says when the text is there. A program that has read a file itself adds
+its text with `yield_.anchored_text`. A resource whose bytes are its text, such
+as a Markdown file, has no anchored text and needs none.
 
 An image, a media player or a download link is given an address and nothing
 else, so it sends no credential. `auth.media_url(resource_id, checksum)` gives
@@ -187,7 +200,7 @@ attention. Each is a namespace of the client.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `yield_.resource`, `yield_.representation`, `yield_.message`, `yield_.delegate` |
+| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `yield_.resource`, `yield_.representation`, `yield_.message`, `yield_.delegate`, `yield_.delegate_anchored_text` |
 | | `mark` | Annotate a resource, and name a conversation | `mark.annotation`, `mark.delegate`, `mark.update_entity_types`, `mark.archive` |
 | | `bind` | Resolve an ambiguous reference to a specific resource | `bind.body`, `bind.initiate` |
 | | `frame` | Define and grow the schema vocabulary | `frame.add_entity_types`, `frame.add_tag_schema` |
@@ -430,12 +443,12 @@ builders to the same answers.
   `start` comes first, and `progress` and `checkpoint` as often as there is
   something to say.
 - **A job whose params are not its verb's is never held.** Its params are
-  read as `MarkJobParams` or `GenerationJobParams`, and one with a fault is
+  read as `MarkJobParams` or `YieldJobParams`, and one with a fault is
   failed at once as `Deterministic`, its fault as the error, and the worker
   claims again. A held job keeps what was read as its `description()`, a
-  `MarkJobParams` or a `GenerationJobParams`, so its params are never
-  decoded again. A held `yield` job's `annotation_id` is the annotation its
-  description's context is focused on.
+  `MarkJobParams` or a `YieldJobParams`, which is a generation's or a text's,
+  so its params are never decoded again. A held `yield` job's `annotation_id`
+  is the annotation its description's context is focused on, where it has one.
 - **A held job commits for itself.**
   `job.commit(&resource_id, annotations, instrument)` sends the batch as
   `mark:commit`, citing the job, and returns once the record says it has it. When no answer
@@ -684,7 +697,9 @@ assert!(refused.is_err());
   theirs that. A reply that names what it answers for, as a gathered context
   names its resource, takes that from the request, so a test queues the
   response alone. `InMemoryContent` keeps what is uploaded, reads each of a
-  resource's files by its checksum, and fails a read of what nobody stored.
+  resource's files by its checksum, and fails a read of what nobody stored. Its
+  `representations` gives what a resource holds, for a test to answer the
+  resource's description with.
   `StubGateway` answers only what it was told to.
 - `ScriptedSessions` is a `SessionFactory` for a `XynologBrowser`: each
   session is real, over a transport of its own, and a test scripts what each
@@ -738,6 +753,7 @@ Each module is documented on [docs.rs](https://docs.rs/xynolog).
 | `bus`, `event_bus` | The typed client of the bus over a transport, and a client's own in-process bus. A client hands out its bus over its transport as `client.wire()`. `bus.request::<R>(&payload, None)` waits the client's `bus_request_timeout`, and `Some(within)` waits `within`. `bus.frames::<C>()` reads a channel of no scope. A resource's channel is read for the resource, `bus.frames_of::<MarkAdded>(&resource)`, which holds that resource's scope until it is dropped; read with no resource, it does not compile. A service answers a request of the operation `R` it reads with `bus.answer::<R, _>(asked, handle)`, `asked` as `heard::<R>` gives it: `handle` is run in the request's trace, and what it answers with is sent on the result channel, what it fails with (a `HandlerError`: a `CommandError` as it is, any other error as its message) on the failure channel, under the request's correlation id. A refused request is never handled, and is answered with its fault when its asker can be told ([`answer_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/bus/answer_cases.ml)). |
 | `media_types` | The media types a knowledge base admits, and what the system can do with each. Of any media type: where its text comes from (`text_source_of`), whether that text has places on a page (`yields_geometry_of`), and whether it is derived by reading the bytes, where a decoded text is the bytes themselves (`derives_text_of`). [`cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/media_types/cases.ml) holds every SDK's rules to the same answers. |
 | `locales` | The languages Xynolog supports, in the registry's order: `LOCALES`, each one's code, what it calls itself and its name in English |
+| `anchored_text` | `unpack_anchored_text(bytes)`, the text and the place of each word that an anchored text's file holds, or its decline. A file is taken whole or refused whole. [`unpack_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/text/unpack_cases.ml) holds every SDK to the same answers. And `text_under(&anchored, &rectangle)`, the text under a rectangle on a page, which the quote of an annotation drawn there is made of ([`text_under_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/text_under_cases.ml)). |
 | `resources` | The readers of a resource's description: its display (`primary_representation`), the representation whose `rel` says so, wherever it is among them, and `None` when none does; the display's media type (`primary_media_type`); and its entity types (`resource_entity_types`). Its representations are one or a list, and these read either. [`reader_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/resources/reader_cases.ml) holds every SDK's readers to the same answers. And `decode_representation(bytes, media_type)`, a representation's bytes as the text they are, which `browse.resource_content` reads with. It refuses by name a media type whose text is not its bytes, and a charset it does not decode. |
 | `knowledge_graph_views` | `derive_views`, the views of a knowledge graph's main resource: what it is connected to, what cites it and the entity types of the other annotations on it. [`derive_views_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/librarian/derive_views_cases.ml) holds every implementation to the same views. |
 | `text_offsets` | `Offsets`: where an offset into a text, which counts Unicode code points as the wire's do, meets the index of a `&str`, which counts bytes of UTF-8. Made once for a text (`Offsets::of`), it answers the text's length in code points, an offset's index and an index's offset, and the text between two offsets. [`offset_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/text/offset_cases.ml) holds every SDK's count to the same answers. |

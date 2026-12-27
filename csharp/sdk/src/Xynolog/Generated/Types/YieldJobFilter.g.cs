@@ -8,4 +8,5 @@ namespace Xynolog.Types;
 public sealed record YieldJobFilter
 {
     [global::Xynolog.Serialization.Wire("jobType")] public global::Xynolog.Types.YieldJobFilterJobType JobType => global::Xynolog.Types.YieldJobFilterJobType.Yield;
+    [global::Xynolog.Serialization.Wire("params")] public required global::Xynolog.Types.YieldJobFilterParams Params { get; init; }
 }

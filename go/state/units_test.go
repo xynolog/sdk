@@ -82,6 +82,7 @@ func TestMarkKeepsTheStateUnitAxioms(t *testing.T) {
 
 func TestYieldKeepsTheStateUnitAxioms(t *testing.T) {
 	params, err := decoded[api.GenerationJobParams](map[string]any{
+		"yields":     "resource",
 		"title":      "A title",
 		"storageUri": "file://generated.md",
 		"context":    map[string]any{"focus": map[string]any{"kind": "resource", "resource": map[string]any{"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "representations": []any{}}}, "graph": map[string]any{"nodes": []any{}, "edges": []any{}}, "metadata": map[string]any{}},

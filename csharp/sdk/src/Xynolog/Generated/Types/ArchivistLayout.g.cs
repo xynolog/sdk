@@ -15,6 +15,4 @@ public sealed record ArchivistLayout
     [global::Xynolog.Serialization.Wire("view")] public required global::Xynolog.Types.ArchivistLayoutView View { get; init; }
     [global::Xynolog.Serialization.Wire("projections")] public required global::Xynolog.Types.ArchivistLayoutProjections Projections { get; init; }
     [global::Xynolog.Serialization.Wire("storageUriIndex")] public required global::Xynolog.Types.ArchivistLayoutStorageUriIndex StorageUriIndex { get; init; }
-    [global::Xynolog.Serialization.Wire("anchoredTextEntry")] public required global::Xynolog.Types.ArchivistLayoutAnchoredTextEntry AnchoredTextEntry { get; init; }
-    [global::Xynolog.Serialization.Wire("anchoredTextStamp")] public required global::Xynolog.Types.ArchivistLayoutAnchoredTextStamp AnchoredTextStamp { get; init; }
 }

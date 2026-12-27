@@ -32,9 +32,10 @@ use xynolog::timing::REQUEST_RETRY_PAUSE;
 use xynolog::transport::{BoxFuture, ContentTransport, Failures, Transport, Upload};
 use xynolog::types::{
     AddRepresentationResponse, AddedRepresentationRole, ByteSource, ByteStream, GivenTextKind,
-    Instrument, InstrumentSettingsValue, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
-    PutRepresentationRequest, ResourceId, ServiceTelemetryLogLinesBusOpsItem, UploadProgress,
-    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, byte_source_of,
+    Instrument, InstrumentSettingsValue, PutAnchoredTextRequest, PutBinaryRequest,
+    PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceId,
+    ServiceTelemetryLogLinesBusOpsItem, UploadProgress, UploadProgressFinished,
+    UploadProgressProgress, UploadProgressStarted, byte_source_of,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{
@@ -1716,6 +1717,89 @@ async fn a_file_added_to_a_resource_is_sent_again_and_renewed_as_an_upload_is_an
     );
 }
 
+/// What each part of a form sent whole is named, and what it holds.
+fn parts_of(sending: &Sending) -> Vec<(String, String)> {
+    let body = std::str::from_utf8(&sending.body).expect("the form is text");
+    let boundary = body.split("\r\n").next().expect("a form begins with one");
+    body.split(boundary)
+        .filter_map(|part| part.split_once("\r\n\r\n"))
+        .map(|(headers, held)| {
+            let (_, named) = headers.split_once(" name=\"").expect("a part is named");
+            let (name, _) = named.split_once('"').expect("a name ends");
+            let held = held.strip_suffix("\r\n").expect("a part ends");
+            (name.to_owned(), held.to_owned())
+        })
+        .collect()
+}
+
+/// An anchored text is sent where a file of its resource is, with the format
+/// and the role every one has, and what its caller stated and nothing else. An
+/// empty language is none.
+#[tokio::test]
+async fn an_anchored_text_is_sent_to_its_resource_with_what_was_stated_of_it() {
+    let gateway = Scripted::start(vec![Answer::Accepted, Answer::Accepted]).await;
+    let transport = transport(gateway.origin.clone(), None);
+    let content = HttpContentTransport::new(&transport);
+    let packed = r#"{"declined":"no-text-layer"}"#;
+    let least = PutAnchoredTextRequest::new(byte_source_of(packed), "9f86");
+    let whole = PutAnchoredTextRequest {
+        replaces: Some("ef0e".to_owned()),
+        job_id: Some("job-1".parse().expect("a job's id")),
+        language: Some("en".to_owned()),
+        instrument: Some(vec![Instrument::new("a reader")]),
+        ..least.clone()
+    };
+    for request in [
+        PutAnchoredTextRequest {
+            language: Some(String::new()),
+            ..least
+        },
+        whole,
+    ] {
+        content
+            .put_anchored_text(&as_id("res-1"), request)
+            .await
+            .expect("it is added");
+    }
+
+    let arrived = gateway.arrived();
+    for sending in &arrived {
+        assert_eq!(sending.target, OF_A_REPRESENTATION);
+        assert!(sending.key.is_some(), "an upload carries a key");
+    }
+    let sent = |more: &[(&str, &str)]| {
+        let mut parts: Vec<(String, String)> = [
+            ("file", packed),
+            ("format", "application/vnd.xynolog.anchored-text+json"),
+            ("rel", "anchored-text"),
+            ("contentChecksum", "9f86"),
+        ]
+        .iter()
+        .chain(more)
+        .map(|(name, held)| ((*name).to_owned(), (*held).to_owned()))
+        .collect();
+        parts.sort();
+        parts
+    };
+    let sorted = |sending| {
+        let mut parts = parts_of(sending);
+        parts.sort();
+        parts
+    };
+    assert_eq!(
+        arrived.iter().map(sorted).collect::<Vec<_>>(),
+        [
+            sent(&[]),
+            sent(&[
+                ("replaces", "ef0e"),
+                ("jobId", "job-1"),
+                ("language", "en"),
+                ("instrument", r#"[{"name":"a reader"}]"#),
+            ]),
+        ]
+    );
+}
+
 /// A message, its bytes given by `source`.
 fn message(source: ByteSource) -> PutMessageRequest {
     PutMessageRequest {
@@ -1842,8 +1926,11 @@ async fn an_upload_is_logged_with_what_it_states_and_the_size_of_all_its_files_o
     const LOGGED: &str = "file://uploads/logged";
     /// What no other test's message here is called, for the same reason.
     const LOGGED_MESSAGE: &str = "A message that is logged";
+    /// What no other test's anchored text here was read from.
+    const LOGGED_CONTENT: &str = "5e5e";
     capture();
     let gateway = Scripted::start(vec![
+        Answer::Accepted,
         Answer::Accepted,
         Answer::Accepted,
         Answer::Accepted,
@@ -1896,6 +1983,13 @@ async fn an_upload_is_logged_with_what_it_states_and_the_size_of_all_its_files_o
         })
         .await
         .expect("the text is kept");
+    content
+        .put_anchored_text(
+            &as_id("res-1"),
+            PutAnchoredTextRequest::new(byte_source_of("the text"), LOGGED_CONTENT),
+        )
+        .await
+        .expect("the text is added");
 
     let head = service_telemetry_log_lines()
         .expect("the log-lines table")
@@ -1911,6 +2005,7 @@ async fn an_upload_is_logged_with_what_it_states_and_the_size_of_all_its_files_o
             payload["storageUri"] == LOGGED
                 || payload["name"] == LOGGED_MESSAGE
                 || payload["madeAs"] == "tool-definitions"
+                || payload["contentChecksum"] == LOGGED_CONTENT
         })
         .collect();
     let made = json!({ "name": "Of a source", "format": "text/plain", "storageUri": LOGGED });
@@ -1935,6 +2030,10 @@ async fn an_upload_is_logged_with_what_it_states_and_the_size_of_all_its_files_o
                 "format": "text/markdown", "sizeBytes": "It begins in the hills.".len(),
             }),
             json!({ "madeAs": "tool-definitions", "format": "application/json", "sizeBytes": 2 }),
+            json!({
+                "resourceId": "res-1", "format": "application/vnd.xynolog.anchored-text+json",
+                "rel": "anchored-text", "contentChecksum": LOGGED_CONTENT, "sizeBytes": 8,
+            }),
         ]
     );
 }

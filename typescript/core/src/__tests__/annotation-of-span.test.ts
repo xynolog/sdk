@@ -7,12 +7,9 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import {
-  annotationOfSpan,
-  reconcile,
-  SpanRefusedError,
-} from '../annotation-builders';
+import { annotationOfSpan, reconcile } from '../annotation-builders';
 import { resourceId } from '../identifiers';
+import { SpanRefusedError } from '../span-refusal';
 import type {
   Annotation,
   Motivation,

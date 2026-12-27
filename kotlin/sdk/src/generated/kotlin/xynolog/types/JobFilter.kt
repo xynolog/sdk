@@ -27,8 +27,8 @@ internal object JobFilterSerializer : SignatureUnionSerializer<JobFilter>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("jobType"),
-                allowed = listOf("jobType"),
+                required = listOf("jobType", "params"),
+                allowed = listOf("jobType", "params"),
                 fixed = listOf("jobType" to listOf(Literal.Text("yield"))),
                 values = null,
             ),

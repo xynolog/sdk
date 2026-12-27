@@ -30,6 +30,7 @@ import xynolog.telemetry.futureOf
 import xynolog.telemetry.inTheJobsTrace
 import xynolog.transport.Variable
 import xynolog.transport.Watched
+import xynolog.types.AnchoredTextJobParams
 import xynolog.types.Annotation
 import xynolog.types.FailureClass
 import xynolog.types.GatheredContextFocusAnnotation
@@ -48,12 +49,14 @@ import xynolog.types.JobReportProgressCommand
 import xynolog.types.JobRunning
 import xynolog.types.JobStartCommand
 import xynolog.types.JobType
+import xynolog.types.JobYield
 import xynolog.types.MarkCommitCommand
 import xynolog.types.MarkJobCompleteCommand
 import xynolog.types.MarkJobParams
 import xynolog.types.MarkJobResult
 import xynolog.types.TraceCarrier
 import xynolog.types.YieldJobCompleteCommand
+import xynolog.types.YieldJobParams
 import xynolog.types.YieldJobResult
 import xynolog.types.wireJson
 import java.util.concurrent.CompletableFuture
@@ -70,7 +73,7 @@ internal sealed interface ParamsRead {
     class Mark(val description: MarkJobParams) : ParamsRead
 
     /** A `yield` job's: its params as the worker read them. */
-    class Yield(val description: GenerationJobParams) : ParamsRead
+    class Yield(val description: YieldJobParams) : ParamsRead
 
     /** Not its job type's: what its `job:fail` says of the first fault. */
     class NotItsJobTypes(val error: String) : ParamsRead
@@ -83,7 +86,7 @@ internal sealed interface ParamsRead {
  */
 internal fun paramsRead(jobType: JobType, params: JobParams): ParamsRead = when (jobType) {
     JobType.Mark -> readAs(jobType, MarkJobParams.serializer(), params, ParamsRead::Mark)
-    JobType.Yield -> readAs(jobType, GenerationJobParams.serializer(), params, ParamsRead::Yield)
+    JobType.Yield -> readAs(jobType, YieldJobParams.serializer(), params, ParamsRead::Yield)
 }
 
 private inline fun <P> readAs(jobType: JobType, serializer: KSerializer<P>, params: JobParams, described: (P) -> ParamsRead): ParamsRead {
@@ -169,6 +172,8 @@ public sealed class HeldJob(
     /** The annotation the job is anchored to: the one a `yield` job's context is focused on. */
     @get:JvmExposeBoxed
     public val annotationId: AnnotationId?,
+    /** What a `yield` job yields; null for a `mark` job. */
+    private val yields: JobYield?,
 ) : HeldJobRecordMembers(heldRecord(claimed)),
     AutoCloseable {
     /** Which attempt this is, from 1. Every lifecycle message states it. */
@@ -211,7 +216,7 @@ public sealed class HeldJob(
         sent {
             holder.wire.emit(
                 Channels.JOB_START,
-                JobStartCommand(resourceId = resourceId, jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, instrument = instrument),
+                JobStartCommand(resourceId = resourceId, jobId = jobId, jobType = jobType, yields = yields, attempt = attempt, annotationId = annotationId, instrument = instrument),
             )
         }
     }
@@ -451,7 +456,7 @@ public class HeldMarkJob internal constructor(
     trace: TraceCarrier,
     /** The job's params as the worker read them, a `mark` job's: what to mark, and how. */
     public val description: MarkJobParams,
-) : HeldJob(holder, claimed, cancelling, trace, null) {
+) : HeldJob(holder, claimed, cancelling, trace, null, null) {
     private val scope = holder.scope
     private val wire = holder.wire
 
@@ -472,15 +477,27 @@ public class HeldMarkJob internal constructor(
     public fun completeFuture(result: MarkJobResult, instrument: List<Instrument>? = null): CompletableFuture<Unit> = scope.futureOf { complete(result, instrument) }
 }
 
+/** The annotation a `yield` job is anchored to: the one a generation's context is focused on. A job for a text is anchored to none. */
+private fun anchorOf(description: YieldJobParams): AnnotationId? = when (description) {
+    is GenerationJobParams -> (description.context.focus as? GatheredContextFocusAnnotation)?.annotation?.id
+    is AnchoredTextJobParams -> null
+}
+
+/** What a `yield` job yields, as its `job:start` says it. */
+private fun yieldOf(description: YieldJobParams): JobYield = when (description) {
+    is GenerationJobParams -> JobYield.Resource
+    is AnchoredTextJobParams -> JobYield.AnchoredText
+}
+
 /** A `yield` job this worker holds, from its claim until it settles it. */
 public class HeldYieldJob internal constructor(
     holder: Holder,
     claimed: JobRunning,
     cancelling: Variable<Boolean>,
     trace: TraceCarrier,
-    /** The job's params as the worker read them, a `yield` job's: what to generate, and from what context. */
-    public val description: GenerationJobParams,
-) : HeldJob(holder, claimed, cancelling, trace, (description.context.focus as? GatheredContextFocusAnnotation)?.annotation?.id) {
+    /** The job's params as the worker read them, a `yield` job's: a `GenerationJobParams`, what to generate and from what context, or an `AnchoredTextJobParams`, which file's text to read. */
+    public val description: YieldJobParams,
+) : HeldJob(holder, claimed, cancelling, trace, anchorOf(description), yieldOf(description)) {
     private val scope = holder.scope
     private val wire = holder.wire
 

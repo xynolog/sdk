@@ -71,6 +71,7 @@ const context = await session.client.gather.resource(resourceId);
 
 // Generate: a new resource, grounded in that context and linked to its source.
 const done = await session.client.yield.delegate({
+  yields: 'resource',
   title: 'Attention Is All You Need: a summary',
   storageUri: 'file://generated/attention-summary.md',
   context,
@@ -223,7 +224,7 @@ attention. Each is a namespace of the client.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `yield` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `yield.resource`, `yield.representation`, `yield.message`, `yield.delegate` |
+| Writing | `yield` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `yield.resource`, `yield.representation`, `yield.anchoredText`, `yield.message`, `yield.delegate` |
 | | `mark` | Annotate a resource, and name a conversation | `mark.annotation`, `mark.delegate`, `mark.updateEntityTypes`, `mark.archive` |
 | | `bind` | Resolve an ambiguous reference to a specific resource | `bind.body`, `bind.initiate` |
 | | `frame` | Define and grow the schema vocabulary | `frame.addEntityTypes`, `frame.addTagSchema` |
@@ -396,7 +397,9 @@ claims.subscribe(async (job) => {
   nowhere in it. `annotationOfSpan` builds the annotation of a span (its selectors, and its
   `body` if it has one), with an id derived from what the annotation is, so that committing it
   again after a retry writes nothing new; given a PDF's `anchored` text in place of `text`, it
-  anchors the span by where it is on the page. A span that is not the text's throws a
+  anchors the span by where it is on the page. That text is one of the PDF's files:
+  `browse.resourceAnchoredText` reads it, or says that nobody has added one, and never waits
+  for one. `yield.delegateAnchoredText` asks a worker to make it. A span that is not the text's throws a
   `SpanRefusedError`, whose `code` names the refusal. `annotationOfResource` builds an
   annotation of a resource as a whole, with no selector. Neither says who made the annotation
   or what with: the knowledge base sets both, and refuses an annotation that arrives with
@@ -406,7 +409,8 @@ claims.subscribe(async (job) => {
   builders make nothing a hand-written payload could not, so nothing a knowledge base relies
   on rests on them.
 - **A held job describes its job**: `job.description` is its params as its verb reads
-  them, a `MarkJobParams` for a `mark` job and a `GenerationJobParams` for a `yield` job,
+  them, a `MarkJobParams` for a `mark` job and a `YieldJobParams` for a `yield` job: a
+  `GenerationJobParams` or an `AnchoredTextJobParams`, told apart by what it `yields`. It is
   without the members of `JobParams` the dispatcher adds. A job whose params are not its verb's is
   failed at once and never handed out.
 - **A held job commits for itself**: `job.commit(resourceId, annotations, instrument, signal)`

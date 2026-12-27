@@ -118,6 +118,7 @@ from xynolog.retry import FOLLOW, RetryFacts
 from xynolog.timing import HELD_JOB_STALL_CHECK_MS, HELD_JOB_STALL_MS, JOB_CLAIM_TIMEOUT_MS, MARK_COMMIT_AGAIN_MS, MARK_COMMIT_TIMEOUT_MS
 from xynolog.transport import Frame, Transport
 from xynolog.types import (
+    AnchoredTextJobParams,
     Annotation,
     ClaimRefusal,
     FailureClass,
@@ -143,6 +144,7 @@ from xynolog.types import (
     JobRunning,
     JobStartCommand,
     JobType,
+    JobYield,
     MarkCommitCommand,
     MarkJobCompleteCommand,
     MarkJobParams,
@@ -151,6 +153,7 @@ from xynolog.types import (
     WorkerActiveJob,
     WorkerVitals,
     YieldJobCompleteCommand,
+    YieldJobParams,
     YieldJobResult,
 )
 from xynolog.watched import Variable, Watched
@@ -217,6 +220,7 @@ def _attempt_of(retry_count: int) -> int:
 _DISPATCHER_ADDS: Final = frozenset(field.alias or name for name, field in JobParams.model_fields.items())
 """The members of a job's params the dispatcher adds to what its caller sent: every one `JobParams` names."""
 _MARK_PARAMS: Final = TypeAdapter[MarkJobParams](MarkJobParams)
+_YIELD_PARAMS: Final = TypeAdapter[YieldJobParams](YieldJobParams)
 
 
 @final
@@ -238,7 +242,7 @@ def _read_params[P](
     return _NotItsParams(f"the params of a `{job_type}` job are not `{declared.__name__}`'s: {said(read)}")
 
 
-def _description_of(job_type: JobType, params: JobParams) -> MarkJobParams | GenerationJobParams | _NotItsParams:
+def _description_of(job_type: JobType, params: JobParams) -> MarkJobParams | YieldJobParams | _NotItsParams:
     """A claimed job's params as its job type's schema reads them, with what the dispatcher adds left out: its held job's `description`.
 
     Params that are not its job type's are said as `job:fail` says them
@@ -249,14 +253,20 @@ def _description_of(job_type: JobType, params: JobParams) -> MarkJobParams | Gen
         case "mark":
             return _read_params(job_type, MarkJobParams, _MARK_PARAMS.validate_python, sent)
         case "yield":
-            return _read_params(job_type, GenerationJobParams, GenerationJobParams.model_validate, sent)
+            return _read_params(job_type, YieldJobParams, _YIELD_PARAMS.validate_python, sent)
         case _:
             assert_never(job_type)
 
 
-def _anchor_of(generation: GenerationJobParams) -> AnnotationId | None:
-    """The annotation a `yield` job is anchored to: the one its context is focused on, and none for a context focused on a resource."""
-    match generation.context.focus:
+def _anchor_of(params: YieldJobParams) -> AnnotationId | None:
+    """The annotation a `yield` job is anchored to: the one the context of what it makes is focused on.
+
+    There is none for a context focused on a resource, nor for a job that
+    yields a resource's anchored text, which has no context.
+    """
+    if isinstance(params, AnchoredTextJobParams):
+        return None
+    match params.context.focus:
         case GatheredContextFocusAnnotation(annotation=annotation):
             return annotation.id
         case GatheredContextFocusResource():
@@ -288,11 +298,14 @@ class _Held(HeldJobRecordMembers):
         self,
         holder: _Holder,
         claimed: JobRunning,
+        yields: JobYield | None,
         annotation_id: AnnotationId | None,
         cancelled: Variable[bool],
         trace: TraceCarrier,
     ) -> None:
         metadata, params = claimed.metadata, claimed.params
+        self._yields: Final = yields
+        """What a `yield` job yields, which its `job:start` says."""
         # Both appear on the record once an attempt has checkpointed. Absent, each is empty.
         self.record = HeldJobRecord(
             job_id=metadata.id,
@@ -357,6 +370,7 @@ class _Held(HeldJobRecordMembers):
                 resource_id=self.resource_id,
                 job_id=self.job_id,
                 job_type=self.job_type,
+                yields=self._yields,
                 attempt=self.attempt,
                 annotation_id=self.annotation_id,
                 instrument=carried(instrument),
@@ -585,7 +599,7 @@ class HeldMarkJob(_Held):
     def __init__(
         self, holder: _Holder, claimed: JobRunning, description: MarkJobParams, cancelled: Variable[bool], trace: TraceCarrier
     ) -> None:
-        super().__init__(holder, claimed, None, cancelled, trace)
+        super().__init__(holder, claimed, None, None, cancelled, trace)
         self.description: Final = description
         """The job's params as the worker read them, a `mark` job's, without what the dispatcher adds (WORKER-CONTRACT R3).
 
@@ -626,9 +640,9 @@ class HeldYieldJob(_Held):
     """
 
     def __init__(
-        self, holder: _Holder, claimed: JobRunning, description: GenerationJobParams, cancelled: Variable[bool], trace: TraceCarrier
+        self, holder: _Holder, claimed: JobRunning, description: YieldJobParams, cancelled: Variable[bool], trace: TraceCarrier
     ) -> None:
-        super().__init__(holder, claimed, _anchor_of(description), cancelled, trace)
+        super().__init__(holder, claimed, description.yields, _anchor_of(description), cancelled, trace)
         self.description: Final = description
         """The job's params as the worker read them, a `yield` job's, without what the dispatcher adds (WORKER-CONTRACT R3).
 
@@ -932,7 +946,7 @@ class Claims:
                 await self._holder.wire.emit(JOB_FAIL, failed)
             return description
         self._cancelling = Variable[bool](False)
-        if isinstance(description, GenerationJobParams):
+        if isinstance(description, GenerationJobParams | AnchoredTextJobParams):
             return HeldYieldJob(self._holder, claimed, description, self._cancelling, trace)
         return HeldMarkJob(self._holder, claimed, description, self._cancelling, trace)
 

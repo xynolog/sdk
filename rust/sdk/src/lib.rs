@@ -24,7 +24,9 @@
 //! jobs (`job_storage`); a worker's side of the job queue:
 //! its claims, the jobs it holds and whether a failed one is retried
 //! (`claims`); the readers of an annotation, and the builders of the ones a
-//! worker commits (`annotations`);
+//! worker commits (`annotations`); the file that holds the text of another
+//! with the place of each word, unpacked, and the text under a rectangle on a
+//! page (`anchored_text`);
 //! how a knowledge base names its principals and the realm's roles; the bus
 //! log; a trace as the wire carries one and as the OpenTelemetry API
 //! runs work in it (`trace`); a JSON number as every Xynolog SDK writes
@@ -43,6 +45,7 @@
 // neither is anything else: the library has no `unwrap` and no `expect`.
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
+pub mod anchored_text;
 pub mod annotations;
 pub mod archivist_http;
 mod binary_text;

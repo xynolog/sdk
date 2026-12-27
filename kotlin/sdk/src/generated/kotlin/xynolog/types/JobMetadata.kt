@@ -13,19 +13,21 @@ import xynolog.identifiers.UserId
 @Generated
 @Serializable
 public data class JobMetadata(
-    /** The job's id: `job-` followed by a version 4 UUID written as 32 lowercase hex digits, without dashes. */
+    /** The job's id: `job-` followed by 32 lowercase hex digits. They are a version 4 UUID's, without dashes, where somebody asked for the job. Where a `rule` did, they are derived from what is asked for (definitions/tables/steward/id_cases.ml). */
     @get:JvmExposeBoxed
     public val id: JobId,
     public val type: JobType,
-    /** The DID of the principal whose `job:create` created the job. */
+    /** The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for. */
     @get:JvmExposeBoxed
     public val userId: UserId,
+    /** The rule that asked for the job. Absent where somebody asked for it. */
+    public val rule: JobRule? = null,
     /** When the job was created, as an ISO 8601 timestamp. */
     public val created: String,
     /** How many times the job has been written: 1 when it is created, and one more at every write after. Of two copies of a job, the one with the higher revision is the later, whichever arrived last. */
     public val revision: Long,
     public val retryCount: Long,
-    /** How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type. */
+    /** How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other. */
     public val maxRetries: Long,
     /** The units a worker has finished, merged across checkpoints and failures as a set. */
     public val completedUnits: kotlin.collections.List<String>? = null,
@@ -42,13 +44,15 @@ public data class JobMetadata(
         private val retryCount: Long,
         private val maxRetries: Long,
     ) {
+        private var rule: JobRule? = null
         private var completedUnits: kotlin.collections.List<String>? = null
         private var unitCursors: kotlin.collections.Map<String, UnitCursor>? = null
 
+        public fun rule(rule: JobRule?): Builder = apply { this.rule = rule }
         public fun completedUnits(completedUnits: kotlin.collections.List<String>?): Builder = apply { this.completedUnits = completedUnits }
         public fun unitCursors(unitCursors: kotlin.collections.Map<String, UnitCursor>?): Builder = apply { this.unitCursors = unitCursors }
 
-        public fun build(): JobMetadata = JobMetadata(id = id, type = type, userId = userId, created = created, revision = revision, retryCount = retryCount, maxRetries = maxRetries, completedUnits = completedUnits, unitCursors = unitCursors)
+        public fun build(): JobMetadata = JobMetadata(id = id, type = type, userId = userId, rule = rule, created = created, revision = revision, retryCount = retryCount, maxRetries = maxRetries, completedUnits = completedUnits, unitCursors = unitCursors)
     }
 
     public companion object {

@@ -31,13 +31,14 @@ instance FromJSON JobsStorageBucket where parseJSON = withObject "JobsStorageBuc
 instance ToJSON JobsStorageBucket where toJSON value = Object (KM.fromList (concat [[("name", toJSON (jobsStorageBucketName value))], [("record", toJSON (jobsStorageBucketRecord value))]]))
 
 data JobsStorageConsumer = JobsStorageConsumer
-  { jobsStorageConsumerDurableName :: Text
+  { jobsStorageConsumerDurableName :: Text,
+    jobsStorageConsumerMaxAckPending :: Integer
   }
   deriving (Eq, Show)
 
-instance FromJSON JobsStorageConsumer where parseJSON = withObject "JobsStorageConsumer" (\fields -> JobsStorageConsumer <$> (fields .: "durableName"))
+instance FromJSON JobsStorageConsumer where parseJSON = withObject "JobsStorageConsumer" (\fields -> JobsStorageConsumer <$> (fields .: "durableName") <*> (fields .: "maxAckPending"))
 
-instance ToJSON JobsStorageConsumer where toJSON value = Object (KM.fromList (concat [[("durableName", toJSON (jobsStorageConsumerDurableName value))]]))
+instance ToJSON JobsStorageConsumer where toJSON value = Object (KM.fromList (concat [[("durableName", toJSON (jobsStorageConsumerDurableName value))], [("maxAckPending", toJSON (jobsStorageConsumerMaxAckPending value))]]))
 
 data JobsStorageStream = JobsStorageStream
   { jobsStorageStreamName :: Text,

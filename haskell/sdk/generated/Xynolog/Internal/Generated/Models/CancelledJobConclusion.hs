@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobId
+import Xynolog.Internal.Generated.Models.JobRule
 import Xynolog.Internal.Generated.Models.JobType
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
@@ -21,13 +22,14 @@ data CancelledJobConclusion = CancelledJobConclusion
     cancelledJobConclusionResourceId :: ResourceId,
     cancelledJobConclusionOutcome :: CancelledJobConclusionOutcome,
     cancelledJobConclusionRequester :: UserId,
+    cancelledJobConclusionRule :: Maybe JobRule,
     cancelledJobConclusionCancelledBy :: Maybe UserId
   }
   deriving (Eq, Show)
 
-instance FromJSON CancelledJobConclusion where parseJSON = checked "CancelledJobConclusion" $ withObject "CancelledJobConclusion" (\fields -> CancelledJobConclusion <$> optional fields "_userId" <*> (fields .: "jobId") <*> (fields .: "jobType") <*> (fields .: "resourceId") <*> (fields .: "outcome") <*> (fields .: "requester") <*> optional fields "cancelledBy")
+instance FromJSON CancelledJobConclusion where parseJSON = checked "CancelledJobConclusion" $ withObject "CancelledJobConclusion" (\fields -> CancelledJobConclusion <$> optional fields "_userId" <*> (fields .: "jobId") <*> (fields .: "jobType") <*> (fields .: "resourceId") <*> (fields .: "outcome") <*> (fields .: "requester") <*> optional fields "rule" <*> optional fields "cancelledBy")
 
-instance ToJSON CancelledJobConclusion where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (cancelledJobConclusionUserId value), [("jobId", toJSON (cancelledJobConclusionJobId value))], [("jobType", toJSON (cancelledJobConclusionJobType value))], [("resourceId", toJSON (cancelledJobConclusionResourceId value))], [("outcome", toJSON (cancelledJobConclusionOutcome value))], [("requester", toJSON (cancelledJobConclusionRequester value))], optionalPair "cancelledBy" (cancelledJobConclusionCancelledBy value)]))
+instance ToJSON CancelledJobConclusion where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (cancelledJobConclusionUserId value), [("jobId", toJSON (cancelledJobConclusionJobId value))], [("jobType", toJSON (cancelledJobConclusionJobType value))], [("resourceId", toJSON (cancelledJobConclusionResourceId value))], [("outcome", toJSON (cancelledJobConclusionOutcome value))], [("requester", toJSON (cancelledJobConclusionRequester value))], optionalPair "rule" (cancelledJobConclusionRule value), optionalPair "cancelledBy" (cancelledJobConclusionCancelledBy value)]))
 
 instance Held CancelledJobConclusion where heldAs _ = Component "CancelledJobConclusion"
 

@@ -107,6 +107,11 @@ pub const OPERATIONS: &[Operation] = &[
         failure: "job:create-failed",
     },
     Operation {
+        request: "job:ask",
+        result: "job:ask-ok",
+        failure: "job:ask-failed",
+    },
+    Operation {
         request: "job:status-requested",
         result: "job:status-result",
         failure: "job:status-failed",
@@ -205,11 +210,6 @@ pub const OPERATIONS: &[Operation] = &[
         request: "weave:rebuild",
         result: "weave:rebuild-ok",
         failure: "weave:rebuild-failed",
-    },
-    Operation {
-        request: "smelt:rebuild-anchors",
-        result: "smelt:rebuild-anchors-ok",
-        failure: "smelt:rebuild-anchors-failed",
     },
     Operation {
         request: "yield:create",

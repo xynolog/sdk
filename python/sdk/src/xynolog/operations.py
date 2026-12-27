@@ -43,6 +43,7 @@ __all__ = [
     "GATHER_REQUESTED",
     "GATHER_RESOURCE_REQUESTED",
     "GATHER_SUMMARY_REQUESTED",
+    "JOB_ASK",
     "JOB_CANCEL_REQUESTED",
     "JOB_CLAIM",
     "JOB_CREATE",
@@ -59,7 +60,6 @@ __all__ = [
     "MATCH_LIMITS_REQUESTED",
     "MATCH_RESOURCES_REQUESTED",
     "MATCH_SEARCH_REQUESTED",
-    "SMELT_REBUILD_ANCHORS",
     "WEAVE_REBUILD",
     "YIELD_ADD_TURN",
     "YIELD_CLONE_CREATE",
@@ -217,6 +217,13 @@ JOB_CREATE: Final = Operation(
     reply_names=(),
     failure_names=(),
 )
+JOB_ASK: Final = Operation(
+    request=channels.JOB_ASK,
+    result=channels.JOB_ASK_OK,
+    failure=channels.JOB_ASK_FAILED,
+    reply_names=(),
+    failure_names=(),
+)
 JOB_STATUS_REQUESTED: Final = Operation(
     request=channels.JOB_STATUS_REQUESTED,
     result=channels.JOB_STATUS_RESULT,
@@ -357,13 +364,6 @@ WEAVE_REBUILD: Final = Operation(
     reply_names=(),
     failure_names=(),
 )
-SMELT_REBUILD_ANCHORS: Final = Operation(
-    request=channels.SMELT_REBUILD_ANCHORS,
-    result=channels.SMELT_REBUILD_ANCHORS_OK,
-    failure=channels.SMELT_REBUILD_ANCHORS_FAILED,
-    reply_names=(),
-    failure_names=(),
-)
 YIELD_CREATE: Final = Operation(
     request=channels.YIELD_CREATE,
     result=channels.YIELD_CREATE_OK,
@@ -438,6 +438,7 @@ OPERATIONS: Final[Mapping[str, AnyOperation]] = MappingProxyType(
         "gather:referenced-by-requested": GATHER_REFERENCED_BY_REQUESTED,
         "gather:limits-requested": GATHER_LIMITS_REQUESTED,
         "job:create": JOB_CREATE,
+        "job:ask": JOB_ASK,
         "job:status-requested": JOB_STATUS_REQUESTED,
         "job:list-requested": JOB_LIST_REQUESTED,
         "job:limits-requested": JOB_LIMITS_REQUESTED,
@@ -458,7 +459,6 @@ OPERATIONS: Final[Mapping[str, AnyOperation]] = MappingProxyType(
         "match:resources-requested": MATCH_RESOURCES_REQUESTED,
         "match:limits-requested": MATCH_LIMITS_REQUESTED,
         "weave:rebuild": WEAVE_REBUILD,
-        "smelt:rebuild-anchors": SMELT_REBUILD_ANCHORS,
         "yield:create": YIELD_CREATE,
         "yield:clone-persist": YIELD_CLONE_PERSIST,
         "yield:update": YIELD_UPDATE,

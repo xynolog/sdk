@@ -17,7 +17,14 @@ from xynolog.client import XynologClient
 from xynolog.model import WireModel, written
 from xynolog.testing import FaultyTransport
 from xynolog.transport import byte_source_of
-from xynolog.types import FrameRefusal, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest
+from xynolog.types import (
+    FrameRefusal,
+    PutAnchoredTextRequest,
+    PutBinaryRequest,
+    PutGivenTextRequest,
+    PutMessageRequest,
+    PutRepresentationRequest,
+)
 
 type Client = XynologClient[FaultyTransport]
 type Args = Mapping[str, JsonValue]
@@ -55,6 +62,7 @@ class _Uploads[T]:
 PUT_REPRESENTATION_REQUEST: Final[Reads[PutRepresentationRequest]] = _Uploads(
     TypeAdapter[PutRepresentationRequest](PutRepresentationRequest)
 )
+PUT_ANCHORED_TEXT_REQUEST: Final[Reads[PutAnchoredTextRequest]] = _Uploads(TypeAdapter[PutAnchoredTextRequest](PutAnchoredTextRequest))
 PUT_BINARY_REQUEST: Final[Reads[PutBinaryRequest]] = _Uploads(TypeAdapter[PutBinaryRequest](PutBinaryRequest))
 PUT_MESSAGE_REQUEST: Final[Reads[PutMessageRequest]] = _Uploads(TypeAdapter[PutMessageRequest](PutMessageRequest))
 PUT_GIVEN_TEXT_REQUEST: Final[Reads[PutGivenTextRequest]] = _Uploads(TypeAdapter[PutGivenTextRequest](PutGivenTextRequest))

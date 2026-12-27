@@ -48,6 +48,7 @@ import xynolog.transport.Events;
 import xynolog.types.ClaimOptions;
 import xynolog.types.ClaimRefusal;
 import xynolog.types.FailureClass;
+import xynolog.types.GenerationJobParams;
 import xynolog.types.HeldJobStall;
 import xynolog.types.Instrument;
 import xynolog.types.JobCheckpoint;
@@ -56,9 +57,11 @@ import xynolog.types.JobFilter;
 import xynolog.types.JobProgress;
 import xynolog.types.JobReached;
 import xynolog.types.JobType;
+import xynolog.types.JobYield;
 import xynolog.types.Motivation;
 import xynolog.types.YieldJobDone;
 import xynolog.types.YieldJobFilter;
+import xynolog.types.YieldJobFilterParams;
 
 /**
  * A worker as a Java program writes one: claims taken over a gateway's wire,
@@ -67,10 +70,13 @@ import xynolog.types.YieldJobFilter;
  */
 final class WorkerTest {
     private static final String RUNNING = "{\"status\":\"running\",\"metadata\":{\"id\":\"job-1\",\"type\":\"yield\",\"userId\":\"did:web:kb.example:users:u\","
-            + "\"created\":\"2026-01-01T00:00:00.000Z\",\"revision\":2,\"retryCount\":0,\"maxRetries\":1},\"params\":{\"resourceId\":\"res-1\",\"title\":\"A summary\","
+            + "\"created\":\"2026-01-01T00:00:00.000Z\",\"revision\":2,\"retryCount\":0,\"maxRetries\":1},\"params\":{\"resourceId\":\"res-1\",\"yields\":\"resource\",\"title\":\"A summary\","
             + "\"storageUri\":\"file://summary.md\",\"context\":{\"focus\":{\"kind\":\"resource\",\"resource\":{\"@context\":\"https://schema.org\",\"@id\":\"res-1\","
             + "\"name\":\"A resource\",\"representations\":[]}},\"graph\":{\"nodes\":[],\"edges\":[]},\"metadata\":{}}},"
             + "\"startedAt\":\"2026-01-01T00:00:01.000Z\",\"progress\":{}}";
+
+    /** Every job that yields a resource. */
+    private static final List<JobFilter> GENERATIONS = List.of(YieldJobFilter.builder(YieldJobFilterParams.builder(JobYield.Resource).build()).build());
 
     /** A worker's client over a gateway that hands out one job and then has none pending, and acknowledges each commit. */
     private static final class Opened implements AutoCloseable {
@@ -172,7 +178,7 @@ final class WorkerTest {
     @Test
     void aJavaWorkerClaimsHoldsAndSettlesAJob() throws Exception {
         try (Opened opened = new Opened()) {
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(List.<JobFilter>of(YieldJobFilter.builder().build())).build());
+            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
             HeldJob job = claims.nextFuture().get(10, SECONDS);
             HeldYieldJob held = assertInstanceOf(HeldYieldJob.class, job);
             assertEquals(new JobId("job-1"), held.getJobId());
@@ -203,7 +209,7 @@ final class WorkerTest {
     @Test
     void aJobAJavaWorkerLetsGoOfUnsettledIsFailed() throws Exception {
         try (Opened opened = new Opened()) {
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(List.<JobFilter>of(YieldJobFilter.builder().build())).build());
+            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
             HeldJob job = claims.nextFuture().get(10, SECONDS);
             job.close();
             assertTrue(opened.next("job:fail").contains("The worker let go of the job without settling it"));
@@ -215,13 +221,13 @@ final class WorkerTest {
     @Test
     void aJavaWorkerReadsWhatItWasHandedAndCompletesIt() throws Exception {
         try (Opened opened = new Opened()) {
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(List.<JobFilter>of(YieldJobFilter.builder().build())).build());
+            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
             Events<HeldJobStall> stalls = claims.stalled();
             HeldYieldJob held = assertInstanceOf(HeldYieldJob.class, claims.nextFuture().get(10, SECONDS));
             assertEquals(JobType.Yield, held.getJobType());
             assertNotNull(held.getParams());
             // Java reads the job's params as its verb's type, as the worker read them.
-            assertEquals("A summary", held.getDescription().getTitle());
+            assertEquals("A summary", assertInstanceOf(GenerationJobParams.class, held.getDescription()).getTitle());
             assertEquals(List.of(), held.getCompletedUnits());
             assertEquals(Map.of(), held.getUnitCursors());
             assertEquals(0L, held.getRetryCount());
@@ -254,7 +260,7 @@ final class WorkerTest {
             var answered = opened.gateway.answer;
             // The record answers no commit.
             opened.gateway.answer = body -> body.contains("\"channel\":\"mark:commit\"") ? null : answered.apply(body);
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(List.<JobFilter>of(YieldJobFilter.builder().build())).build());
+            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
             HeldJob held = claims.nextFuture().get(10, SECONDS);
             CompletableFuture<?> commit = held.commitFuture(new ResourceId("res-1"), List.of(AnnotationsKt.annotationOfResource(new ResourceId("res-1"), Motivation.Highlighting)), null);
             opened.next("mark:commit");
@@ -300,7 +306,7 @@ final class WorkerTest {
 
     /** The job the claims hand over first, held and then let go of. */
     private static HeldJob claimedOnce(Opened opened) throws Exception {
-        Claims claims = opened.client.getJob().claim(ClaimOptions.builder(List.<JobFilter>of(YieldJobFilter.builder().build())).build());
+        Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
         HeldJob held = claims.nextFuture().get(10, SECONDS);
         claims.stopFuture().get(10, SECONDS);
         return held;
@@ -337,7 +343,7 @@ final class WorkerTest {
     @Test
     void aJavaWorkerCancelsTheJobItHolds() throws Exception {
         try (Opened opened = new Opened()) {
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(List.<JobFilter>of(YieldJobFilter.builder().build())).build());
+            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
             HeldJob held = claims.nextFuture().get(10, SECONDS);
             held.startFuture(null).get(10, SECONDS);
             held.cancelFuture(JobReached.builder().completedUnits(List.of()).unitCursors(Map.of()).build()).get(10, SECONDS);
@@ -354,7 +360,7 @@ final class WorkerTest {
                     ? "{\"channel\":\"job:claim-failed\",\"payload\":{\"message\":\"This account may not claim\",\"code\":\"unauthorized\"},\"correlationId\":\""
                             + Gateway.correlationOf(body) + "\"}"
                     : null;
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(List.<JobFilter>of(YieldJobFilter.builder().build())).build());
+            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
             try (Events<ClaimRefusal> refused = claims.refused()) {
                 // The worker claims once it is asked for a job.
                 CompletableFuture<HeldJob> reading = claims.nextFuture();

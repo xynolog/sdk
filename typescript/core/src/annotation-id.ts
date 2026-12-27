@@ -115,19 +115,16 @@ function canonical(value: unknown): string {
  *   only on fields the annotation carries, so the guarantee is unconditional and
  *   any reader can verify it after the fact.
  * - **A span of a PDF's anchored text** is anchored the same way, but the offsets
- *   come from a text layer *derived* per attempt and are deliberately NOT stored —
+ *   are of a text that was *derived* from the PDF and are deliberately NOT stored —
  *   the annotation carries page geometry and the quoted text instead. There the
- *   guarantee holds only while that derivation is stable, and a reader holding two
+ *   guarantee holds only while that text is the same, and a reader holding two
  *   annotations cannot tell whether they disagree because they are different facts
- *   or because the text layer moved: every stored field would be identical.
+ *   or because the text moved: every stored field would be identical.
  *
- * The derivation is cached per content checksum, but the entry is gated by a stamp
- * over the Smelter's PDF reader and its OCR engine, each read from what is
- * installed (`stamp_of`, in images' `packages/rust/smelter-follow/src/anchored.rs`), and that
- * stamp is deliberately over-eager — **another PDFium, binding, `tesseract` or
- * language data busts it and the same bytes are re-extracted by different
- * code.** So the honest statement is: the PDF path's guarantee holds *per stamp
- * generation*, and a change of reader or engine is the event that could end one.
+ * The anchored text is one of the resource's files, and every reader of it reads
+ * the same one. It stays until somebody puts another in its place, such as one
+ * read by another program or corrected by a person. So the PDF path's guarantee
+ * holds *per anchored text*, and its replacement is the event that ends one.
  *
  * Throws a `RangeError` for a body that holds a whole number past 2^53 in
  * magnitude, as a bigint or as a number, or a number that is not whole, and

@@ -65,6 +65,20 @@ type OfResource struct {
 // in order, inside the text.
 func isASpanOf(length, start, end int) bool { return 0 <= start && start <= end && end <= length }
 
+// refuseStrays refuses a PDF's anchored text that has an item which is no
+// stretch of it. The items are what say where the text is on a page, by their
+// own offsets, so one such item leaves none of them to be believed.
+func refuseStrays(anchored api.AnchoredText, text offsets) error {
+	for index, item := range anchored.Items {
+		if !isASpanOf(text.length(), item.Start, item.End) {
+			return refused(api.SpanRefusalItemOutOfRange,
+				"item %d of the anchored text is offsets %d to %d, which is no stretch of a text of %d code points",
+				index, item.Start, item.End, text.length())
+		}
+	}
+	return nil
+}
+
 // fragments is a selector for each rectangle a span of a PDF's anchored text
 // is located at, when the items it overlaps cover its words.
 func fragments(anchored api.AnchoredText, text offsets, span api.TextSpan) ([]api.Selector, error) {
@@ -98,15 +112,9 @@ func selectorsOf(of OfSpan) ([]api.Selector, error) {
 	}
 	text := offsetsOf(whole)
 	if of.Anchored != nil {
-		// A PDF's anchored text is held to itself before the span is held to it. Its items are what say where
-		// the text is on a page, and a rectangle is made from an item's own offsets, so one that is no stretch
-		// of the text refuses every span of it, whether this span touches that item or not.
-		for index, item := range of.Anchored.Items {
-			if !isASpanOf(text.length(), item.Start, item.End) {
-				return nil, refused(api.SpanRefusalItemOutOfRange,
-					"item %d of the anchored text is offsets %d to %d, which is no stretch of a text of %d code points",
-					index, item.Start, item.End, text.length())
-			}
+		// A PDF's anchored text is held to itself before the span is held to it.
+		if err := refuseStrays(*of.Anchored, text); err != nil {
+			return nil, err
 		}
 	}
 	span := of.Span

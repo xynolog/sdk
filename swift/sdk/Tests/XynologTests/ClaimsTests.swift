@@ -272,6 +272,8 @@ func aHeldJobSendsEachMessageInItsOwnTraceFromCodeInAnotherOrNone(_ sentFrom: Tr
   let health = try wirePayload(
     Claims.health(vitals, of: Engine(provider: .ollama, model: "model"), jobs: []))
   for (name, value) in said { #expect(health[name] == value, "\(name) arrives") }
+  // An engine that reads files for their text has no model.
+  #expect(try wirePayload(Claims.health(vitals, of: nil, jobs: []))["engine"] == nil)
 }
 
 @Test func aRefusedAnnouncementWhileAClaimIsInFlightEarnsOneMoreClaim() async throws {
@@ -326,7 +328,10 @@ func aHeldJobSendsEachMessageInItsOwnTraceFromCodeInAnotherOrNone(_ sentFrom: Tr
 
 /// A yield job's params, as the caller sent them: what it makes, and from `context`.
 private func generation(_ context: JSONValue) -> [String: JSONValue] {
-  ["title": .string("A summary"), "storageUri": .string("file://summary.md"), "context": context]
+  [
+    "yields": .string("resource"), "title": .string("A summary"),
+    "storageUri": .string("file://summary.md"), "context": context,
+  ]
 }
 
 /// The surface's context, focused on its resource's annotation `id` instead.
@@ -377,6 +382,46 @@ private func claimsAnswering(
   #expect(unanchored.jobId.value == "job-2")
   #expect(unanchored.annotationId == nil)
   await claims.stop()
+}
+
+/// A job that reads a file for its text is a `yield` job too: its description is that kind's params, no
+/// annotation anchors it, and its start says what it yields, as a generation's does and a `mark` job's
+/// does not. No message after the start says it.
+@Test func aJobForATextIsHeldAsItsParamsAndItsStartSaysWhatItYields() async throws {
+  let probe = ProbeTransport(channels: jobClaimChannels)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { client.dispose() }
+  let params = AnchoredTextJobParams(
+    mediaType: .applicationPdf, replaces: checksum(of: Data("its text".utf8)))
+  let claims = try claimsAnswering(
+    [
+      try jobClaimedFixture("job-1", type: .yield, params: wirePayload(params)),
+      try jobClaimedFixture(
+        "job-2", type: .yield, params: generation(.object(wirePayload(contextFixture())))),
+      try jobClaimedFixture("job-3"),
+    ], over: probe, client: client)
+  var jobs = claims.makeAsyncIterator()
+  let reading = try #require(await jobs.next() as? any HeldYieldJob)
+  #expect(reading.description == .anchoredTextJobParams(params))
+  #expect(reading.annotationId == nil)
+  try await reading.start()
+  try await reading.progress(JobProgress(percentage: 50))
+  try await reading.complete(.anchoredTextJobDone(textAdded))
+  for _ in ["job-2", "job-3"] {
+    let job = try #require(await jobs.next())
+    try await job.start()
+    try await job.fail("done", failure: nil)
+  }
+  await claims.stop()
+
+  let said = probe.calls.filter { $0.via == "emit" }
+  #expect(
+    said.filter { $0.name == Channels.jobStart.name }.map { $0.payload["yields"] }
+      == [.string("anchored-text"), .string("resource"), nil])
+  #expect(
+    said.allSatisfy { $0.name == Channels.jobStart.name || $0.payload["yields"] == nil })
+  let completed = try #require(said.first { $0.name == Channels.jobComplete.name })
+  #expect(try completed.payload["result"] == .object(wirePayload(textAdded)))
 }
 
 // WORKER-CONTRACT L9: each of a held job's four calls says the instrument it was given, an empty
@@ -506,13 +551,13 @@ private func claimsAnswering(
     probe.calls.filter { $0.via == "emit" } == [
       failed(
         "job-1", "yield", attempt: 1,
-        "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`"),
+        "the params of a `yield` job are not `YieldJobParams`'s: it has no `title`"),
       failed(
         "job-2", "mark", attempt: 2,
         "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed"),
       failed(
         "job-3", "yield", attempt: 1,
-        "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed"
+        "the params of a `yield` job are not `YieldJobParams`'s: its `context.semanticContext` is malformed"
       ),
     ], "no job:start for any")
   await claims.stop()

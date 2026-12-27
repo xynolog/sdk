@@ -65,10 +65,14 @@ public abstract partial class HeldJob : IHeldJob
     private Task? signalling;
     private bool begun;
 
-    private protected HeldJob(Claims holder, Bus wire, JobRunning job, AnnotationId? annotationId, ActivityContext trace)
+    // What the job yields, which its start alone says: null for a mark job.
+    private readonly JobYield? yields;
+
+    private protected HeldJob(Claims holder, Bus wire, JobRunning job, AnnotationId? annotationId, JobYield? yields, ActivityContext trace)
     {
         this.holder = holder;
         this.wire = wire;
+        this.yields = yields;
         Record = new HeldJobRecord
         {
             JobId = job.Metadata.Id,
@@ -111,6 +115,7 @@ public abstract partial class HeldJob : IHeldJob
             ResourceId = ResourceId,
             Attempt = Attempt,
             AnnotationId = AnnotationId,
+            Yields = yields,
             Instrument = instrument,
         }, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }, cancellation);
@@ -333,7 +338,7 @@ public abstract partial class HeldJob : IHeldJob
 public sealed class HeldMarkJob : HeldJob
 {
     internal HeldMarkJob(Claims holder, Bus wire, JobRunning job, MarkJobParams description, ActivityContext trace)
-        : base(holder, wire, job, null, trace) => Description = description;
+        : base(holder, wire, job, null, null, trace) => Description = description;
 
     /// <summary>The job's params as the worker read them, a mark job's, without what the dispatcher adds
     /// (WORKER-CONTRACT R3): whoever holds the job reads them here.</summary>
@@ -351,16 +356,23 @@ public sealed class HeldMarkJob : HeldJob
         }), cancellation);
 }
 
-/// <summary>A claimed yield job, which completes with what it yielded.</summary>
+/// <summary>A claimed yield job, which completes with what it yielded: a resource, or the text of a file.</summary>
 public sealed class HeldYieldJob : HeldJob
 {
-    internal HeldYieldJob(Claims holder, Bus wire, JobRunning job, GenerationJobParams description, AnnotationId? annotationId,
+    internal HeldYieldJob(Claims holder, Bus wire, JobRunning job, YieldJobParams description, AnnotationId? annotationId,
         ActivityContext trace)
-        : base(holder, wire, job, annotationId, trace) => Description = description;
+        : base(holder, wire, job, annotationId, YieldOf(description), trace) => Description = description;
 
     /// <summary>The job's params as the worker read them, a yield job's, without what the dispatcher adds
-    /// (WORKER-CONTRACT R3): whoever holds the job reads them here.</summary>
-    public GenerationJobParams Description { get; }
+    /// (WORKER-CONTRACT R3): whoever holds the job reads them here. They are a generation's, or those of a job that reads
+    /// a file for its text.</summary>
+    public YieldJobParams Description { get; }
+
+    private static JobYield YieldOf(YieldJobParams description) => description switch
+    {
+        YieldJobParams.GenerationJobParams => JobYield.Resource,
+        YieldJobParams.AnchoredTextJobParams => JobYield.AnchoredText,
+    };
 
     /// <summary>Settles the job as completed with its result.</summary>
     public Task CompleteAsync(YieldJobResult result, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) => CompleteAsync(

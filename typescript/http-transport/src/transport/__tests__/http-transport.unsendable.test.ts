@@ -129,10 +129,6 @@ const REQUESTS: ReadonlyArray<readonly [string, Asking]> = [
     (_transport, content) => content.getAnnotations(RESOURCE),
   ],
   [
-    'GET /resources/res-1/anchored-text',
-    (_transport, content) => content.getAnchoredText(RESOURCE),
-  ],
-  [
     'POST /resources',
     (_transport, content) =>
       content.putBinary({
@@ -150,6 +146,14 @@ const REQUESTS: ReadonlyArray<readonly [string, Asking]> = [
         format: 'application/vnd.apple.drawing',
         rel: 'source',
         storageUri: 'file://a-note.drawing',
+      }),
+  ],
+  [
+    'POST /resources/res-1/representations',
+    (_transport, content) =>
+      content.putAnchoredText(RESOURCE, {
+        file: new Blob(['{"declined":"encrypted"}']),
+        contentChecksum: 'c0ffee',
       }),
   ],
 ];

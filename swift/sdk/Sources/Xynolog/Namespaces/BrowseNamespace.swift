@@ -53,7 +53,36 @@ struct BrowseNamespace: BrowseNamespaceProtocol {
     try await contentTransport.getResourceGraph(resourceId)
   }
   func resourceAnchoredText(_ resourceId: ResourceId) async throws -> AnchoredTextAnswer {
-    try await contentTransport.getAnchoredText(resourceId)
+    let files = try contentTransport
+    var again = false
+    while true {
+      let resource = try await wire.request(
+        Operations.browseResourceRequested, BrowseResourceRequest(resourceId: resourceId)
+      ).response.resource
+      let named: String
+      switch anchoredTextChecksum(resource) {
+      case .success(let checksum): named = checksum
+      case .failure(let absent): return .anchoredTextAbsent(absent)
+      }
+      do {
+        let data = try await files.getBinary(resourceId, checksum: named).data.value
+        if checksum(of: data) == named {
+          switch try unpackAnchoredText(data) {
+          case .extractedText(let extracted): return .extractedText(extracted)
+          case .extractionDeclined(let declined): return .extractionDeclined(declined)
+          }
+        }
+        if again {
+          throw TransportError(
+            .error,
+            "The file read as \(resourceId.value)'s anchored text is not the one of checksum \(named)"
+          )
+        }
+      } catch let failure as TransportError where failure.reason == .notFound && !again {}
+      // The file was written over since it was described: what is there now is what a new description
+      // names.
+      again = true
+    }
   }
   func resourceRepresentation(_ resourceId: ResourceId, checksum: String?) async throws
     -> ResourceRepresentation

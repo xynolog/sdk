@@ -9,6 +9,7 @@
  *  - a terminal inside the window never cancels
  *  - the deadline derives from `maxTokens` (floor + per-token, ONE site) with
  *    a per-call `stallDeadlineMs` override that NEVER rides the wire
+ *  - a job for an anchored text has no deadline: a long scan is read in silence
  */
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -107,13 +108,13 @@ function makeMockContent(): IContentTransport {
   return {
     putBinary: vi.fn(),
     putRepresentation: vi.fn(),
+    putAnchoredText: vi.fn(),
     putMessage: vi.fn(),
     putGivenText: vi.fn(),
     getBinary: vi.fn(),
     getBinaryStream: vi.fn(),
     getResourceGraph: vi.fn(),
     getAnnotations: vi.fn(),
-    getAnchoredText: vi.fn(),
     getConversation: vi.fn(),
     getConversationRun: vi.fn(),
     dispose: vi.fn(),
@@ -168,6 +169,7 @@ describe('generation stall guard', () => {
 
     const p = y
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 's',
         maxTokens: 4000,
@@ -194,6 +196,38 @@ describe('generation stall guard', () => {
     );
   });
 
+  it('a job for an anchored text that runs and says nothing is waited for', async () => {
+    vi.useFakeTimers();
+    const { y, bus, emitSpy, running } = harness();
+    const about = {
+      resourceId: resourceId('res-1'),
+      jobId: jobId('j1'),
+      jobType: 'yield',
+    } as const;
+
+    const settled = vi.fn();
+    const done = y
+      .delegateAnchoredText(resourceId('res-1'), {
+        yields: 'anchored-text',
+        mediaType: 'application/pdf',
+      })
+      .run(() => {});
+    done.then(settled, settled);
+
+    // Longer than any generation may be silent.
+    await running();
+    await vi.advanceTimersByTimeAsync(4 * 3_600_000);
+    expect(settled).not.toHaveBeenCalled();
+    expect(cancelCount(emitSpy)).toBe(0);
+
+    const result = {
+      anchoredText: 'added',
+      contentChecksum: 'c0ffee',
+    } as const;
+    bus.emit('job:complete', { ...about, result });
+    await expect(done).resolves.toEqual({ ...about, result });
+  });
+
   it('a setback is reported and followed past: it is not the end, and the attempt after it is still this job', async () => {
     vi.useFakeTimers();
     const { y, bus } = harness();
@@ -201,6 +235,7 @@ describe('generation stall guard', () => {
 
     const done = y
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 's',
         maxTokens: 4000,
@@ -244,6 +279,7 @@ describe('generation stall guard', () => {
       const { y, bus } = harness();
       const p = y
         .delegate({
+          yields: 'resource',
           title: 'T',
           storageUri: 's',
           maxTokens: 4000,
@@ -272,6 +308,7 @@ describe('generation stall guard', () => {
 
     const p = y
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 's',
         maxTokens: 4000,
@@ -307,6 +344,7 @@ describe('generation stall guard', () => {
 
     const p = y
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 's',
         maxTokens: 100,
@@ -329,7 +367,13 @@ describe('generation stall guard', () => {
 
     const p = y
       .delegate(
-        { title: 'T', storageUri: 's', maxTokens: 100_000, context: CTX_RES },
+        {
+          yields: 'resource',
+          title: 'T',
+          storageUri: 's',
+          maxTokens: 100_000,
+          context: CTX_RES,
+        },
         90_000,
       )
       .run(() => {});
@@ -362,6 +406,7 @@ describe('generation stall guard', () => {
     unit.progress$.subscribe((v) => prog.push(v));
 
     unit.generate({
+      yields: 'resource',
       title: 'T',
       storageUri: 's',
       maxTokens: 4000,

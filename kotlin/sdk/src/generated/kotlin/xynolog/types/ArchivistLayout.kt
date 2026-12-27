@@ -29,10 +29,6 @@ public data class ArchivistLayout(
     public val projections: ArchivistLayoutProjections,
     /** An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. */
     public val storageUriIndex: ArchivistLayoutStorageUriIndex,
-    /** An entry of the anchored-text store, keyed by the checksum of the content it was extracted from. */
-    public val anchoredTextEntry: ArchivistLayoutAnchoredTextEntry,
-    /** The file holding the stamp the anchored-text store's entries are taken under: the stamp, followed by a newline. */
-    public val anchoredTextStamp: ArchivistLayoutAnchoredTextStamp,
 ) {
     /** How Java makes a `ArchivistLayout`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -44,15 +40,13 @@ public data class ArchivistLayout(
         private val view: ArchivistLayoutView,
         private val projections: ArchivistLayoutProjections,
         private val storageUriIndex: ArchivistLayoutStorageUriIndex,
-        private val anchoredTextEntry: ArchivistLayoutAnchoredTextEntry,
-        private val anchoredTextStamp: ArchivistLayoutAnchoredTextStamp,
     ) {
-        public fun build(): ArchivistLayout = ArchivistLayout(comment = comment, streams = streams, chosenFiles = chosenFiles, eventFile = eventFile, storedEvent = storedEvent, view = view, projections = projections, storageUriIndex = storageUriIndex, anchoredTextEntry = anchoredTextEntry, anchoredTextStamp = anchoredTextStamp)
+        public fun build(): ArchivistLayout = ArchivistLayout(comment = comment, streams = streams, chosenFiles = chosenFiles, eventFile = eventFile, storedEvent = storedEvent, view = view, projections = projections, storageUriIndex = storageUriIndex)
     }
 
     public companion object {
         /** A builder of a `ArchivistLayout` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(comment: String, streams: ArchivistLayoutStreams, chosenFiles: ArchivistLayoutChosenFiles, eventFile: ArchivistLayoutEventFile, storedEvent: JsonElement, view: ArchivistLayoutView, projections: ArchivistLayoutProjections, storageUriIndex: ArchivistLayoutStorageUriIndex, anchoredTextEntry: ArchivistLayoutAnchoredTextEntry, anchoredTextStamp: ArchivistLayoutAnchoredTextStamp): Builder = Builder(comment, streams, chosenFiles, eventFile, storedEvent, view, projections, storageUriIndex, anchoredTextEntry, anchoredTextStamp)
+        public fun builder(comment: String, streams: ArchivistLayoutStreams, chosenFiles: ArchivistLayoutChosenFiles, eventFile: ArchivistLayoutEventFile, storedEvent: JsonElement, view: ArchivistLayoutView, projections: ArchivistLayoutProjections, storageUriIndex: ArchivistLayoutStorageUriIndex): Builder = Builder(comment, streams, chosenFiles, eventFile, storedEvent, view, projections, storageUriIndex)
     }
 }

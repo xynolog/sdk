@@ -1,7 +1,6 @@
 'use client';
 
 import type {
-  AnchoredTextAnswer,
   JobId,
   ResourceId,
   YieldJobDone,
@@ -9,12 +8,11 @@ import type {
   Instrument,
   JobProgress,
 } from '@xynolog/core';
-import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
 import { readyValue, type XynologSession } from '@xynolog/sdk';
 import { formatLocaleDisplay } from '@xynolog/core';
 import { type components } from '@xynolog/core';
-import { useEventSubscription } from '../../../contexts/useEventSubscription';
+import { useAnchoredTextReading } from '../../../hooks/useAnchoredText';
 import { useObservable } from '../../../hooks/useObservable';
 import { renderAgentLabel } from './agent-label';
 import { renderInstrumentLabel } from './instrument-label';
@@ -102,31 +100,19 @@ export function ResourceInfoPanel({
   const t = useTranslations('ResourceInfoPanel');
   const ta = useTranslations('DelegateProgress');
 
-  // The text layer's standing — the user-facing face of `smelt:settled`. The
-  // row renders the wire's own vocabulary, translated; `unknown` and
-  // not-yet-asked render NO row: no claim, no invented state. The bridged
-  // settle for THIS resource refreshes in place.
-  const [textLayerKind, setTextLayerKind] = useState<
-    AnchoredTextAnswer['kind'] | null
-  >(null);
-  const refreshTextLayer = useCallback(() => {
-    if (!session) return;
-    session.client.browse.resourceAnchoredText(resourceId).then(
-      (answer) => setTextLayerKind(answer.kind),
-      () => {
-        /* transport failure: keep whatever stood — no claim */
-      },
-    );
-  }, [session, resourceId]);
-  useEffect(() => {
-    setTextLayerKind(null);
-    refreshTextLayer();
-  }, [refreshTextLayer]);
-  useEventSubscription('smelt:settled', (settled) => {
-    if (settled.resourceId === resourceId) refreshTextLayer();
-  });
-  const showTextLayerRow =
-    textLayerKind !== null && textLayerKind !== 'unknown';
+  // Where the text layer stands, in the wire's own vocabulary, translated.
+  // A read under way and one that failed render NO row: no claim, no invented
+  // state. A text that is there says who added it, with what, and when: it may
+  // be anybody's, and another may take its place.
+  const reading = useAnchoredTextReading(session, resourceId);
+  const textLayer = reading.status === 'answered' ? reading : null;
+  const textLayerKind = textLayer?.answer.kind;
+  const { generator, instrument: readWith, created } = textLayer?.file ?? {};
+  const textLayerMaking: Array<[label: string, value: string | undefined]> = [
+    [t('attributedTo'), generator && renderAgentLabel(generator)],
+    [t('madeWith'), renderInstrumentLabel(readWith)],
+    [t('createdAt'), created && new Date(created).toLocaleString()],
+  ];
 
   const attribution: Agent[] = wasAttributedTo
     ? Array.isArray(wasAttributedTo)
@@ -155,9 +141,7 @@ export function ResourceInfoPanel({
       </div>
 
       {/* Representation Section */}
-      {(primaryMediaType ||
-        primaryByteSize !== undefined ||
-        showTextLayerRow) && (
+      {(primaryMediaType || primaryByteSize !== undefined || textLayerKind) && (
         <div className="xynolog-resource-info-panel__section">
           <h3 className="xynolog-resource-info-panel__heading">
             {t('representation')}
@@ -183,7 +167,7 @@ export function ResourceInfoPanel({
                 </span>
               </div>
             )}
-            {showTextLayerRow && (
+            {textLayerKind && (
               <div>
                 <span className="xynolog-resource-info-panel__label">
                   {t('textLayer')}
@@ -201,6 +185,22 @@ export function ResourceInfoPanel({
                         : t('textLayerNotApplicable')}
                 </span>
               </div>
+            )}
+            {textLayerMaking.map(
+              ([label, value]) =>
+                value && (
+                  <div
+                    key={label}
+                    className="xynolog-resource-info-panel__detail"
+                  >
+                    <span className="xynolog-resource-info-panel__label">
+                      {label}
+                    </span>
+                    <span className="xynolog-resource-info-panel__value">
+                      {value}
+                    </span>
+                  </div>
+                ),
             )}
             {storageUri && (
               <div>

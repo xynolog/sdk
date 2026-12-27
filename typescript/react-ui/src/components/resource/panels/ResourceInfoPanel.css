@@ -73,6 +73,11 @@
   align-items: center;
 }
 
+/* What is said of the row above it. */
+.xynolog-resource-info-panel__detail {
+  padding-inline-start: var(--xynolog-panel-padding);
+}
+
 .xynolog-resource-info-panel__label {
   font-size: var(--xynolog-text-sm);
   color: var(--xynolog-text-tertiary);

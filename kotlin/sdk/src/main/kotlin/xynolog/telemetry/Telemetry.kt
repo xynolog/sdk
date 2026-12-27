@@ -153,10 +153,6 @@ internal object Telemetry {
     /** A read of a resource's annotations, run in its span. */
     suspend fun <T> gettingAnnotations(resourceId: ResourceId, work: suspend () -> T): T =
         within(TelemetryTable.CONTENT_GET_ANNOTATIONS, Attributes.of(RESOURCE_ID, resourceId.value), work = work)
-
-    /** A read of a resource's anchored text, run in its span. */
-    suspend fun <T> gettingAnchoredText(resourceId: ResourceId, work: suspend () -> T): T =
-        within(TelemetryTable.CONTENT_GET_ANCHORED_TEXT, Attributes.of(RESOURCE_ID, resourceId.value), work = work)
 }
 
 private object MapGetter : TextMapGetter<Map<String, String>> {

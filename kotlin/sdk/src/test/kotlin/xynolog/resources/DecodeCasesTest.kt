@@ -71,7 +71,7 @@ class DecodeCasesTest {
         assertTrue(cases.size >= 90)
         // A refusal is of a charset, where the type is one that is decoded, or of the type itself: the table has one
         // whose text is derived from its bytes, and one with no text.
-        assertEquals(setOf("decode", "pdf-text-layer", "none"), cases.filterIsInstance<TextDecodeCasesCasesItem.Refused>().map { textSourceOf(it.value.contentType).word }.toSet())
+        assertEquals(setOf("decode", "derived", "none"), cases.filterIsInstance<TextDecodeCasesCasesItem.Refused>().map { textSourceOf(it.value.contentType).word }.toSet())
         assertTrue(encodings.count { it is TextEncodingCasesCasesItem.EveryByte } >= 29)
         assertTrue(encodings.any { it is TextEncodingCasesCasesItem.Bytes } && encodings.any { it is TextEncodingCasesCasesItem.Refused })
         assertTrue(labels.size >= 180)

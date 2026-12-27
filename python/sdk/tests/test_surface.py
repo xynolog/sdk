@@ -48,7 +48,6 @@ from xynolog.model import written
 from xynolog.testing import (
     ContentCall,
     FaultyTransport,
-    GetAnchoredText,
     GetAnnotations,
     GetBinary,
     GetBinaryStream,
@@ -56,6 +55,7 @@ from xynolog.testing import (
     GetConversationRun,
     GetResourceGraph,
     InMemoryContent,
+    PutAnchoredText,
     PutBinary,
     PutGivenText,
     PutMessage,
@@ -64,7 +64,7 @@ from xynolog.testing import (
 )
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
-from xynolog.types import PutMessageRequest, PutRepresentationRequest
+from xynolog.types import PutAnchoredTextRequest, PutMessageRequest, PutRepresentationRequest
 
 TABLE: Final = xynolog_protocol_data.client_surface(PROTOCOL)
 FIXTURES: Final[Mapping[str, JsonValue]] = TABLE.fixtures.model_dump(mode="json", by_alias=True)
@@ -100,6 +100,20 @@ def numbers(value: JsonValue) -> JsonValue:
 def file_given(request: PutRepresentationRequest, data: bytes) -> JsonObject:
     """A file beside a resource's display, as the table states what an upload was given of it."""
     given: JsonObject = {"content": data.decode(), "format": request.format, "rel": request.rel, "storageUri": request.storage_uri}
+    if request.language is not None:
+        given["language"] = request.language
+    if request.instrument is not None:
+        given["instrument"] = [written(thing) for thing in request.instrument]
+    return given
+
+
+def text_given(request: PutAnchoredTextRequest, data: bytes) -> JsonObject:
+    """A resource's anchored text, as the table states what an upload was given of it."""
+    given: JsonObject = {"content": data.decode(), "contentChecksum": request.content_checksum}
+    if request.replaces is not None:
+        given["replaces"] = request.replaces
+    if request.job_id is not None:
+        given["jobId"] = request.job_id
     if request.language is not None:
         given["language"] = request.language
     if request.instrument is not None:
@@ -143,6 +157,8 @@ def content_call(call: ContentCall) -> tuple[str, JsonObject]:
             return "putBinary", given
         case PutRepresentation(resource_id=resource_id, request=file, data=data):
             return "putRepresentation", {"resourceId": resource_id, **file_given(file, data)}
+        case PutAnchoredText(resource_id=resource_id, request=anchored, data=data):
+            return "putAnchoredText", {"resourceId": resource_id, **text_given(anchored, data)}
         case PutMessage(conversation_id=conversation_id, turn_id=turn_id, request=message, data=data):
             return "putMessage", {"conversationId": conversation_id, "turnId": turn_id, **message_given(message, data)}
         case PutGivenText(request=text, data=data):
@@ -155,8 +171,6 @@ def content_call(call: ContentCall) -> tuple[str, JsonObject]:
             return "getResourceGraph", {"resourceId": resource_id}
         case GetAnnotations(resource_id=resource_id):
             return "getAnnotations", {"resourceId": resource_id}
-        case GetAnchoredText(resource_id=resource_id):
-            return "getAnchoredText", {"resourceId": resource_id}
         case GetConversation(conversation_id=conversation_id):
             return "getConversation", {"conversationId": conversation_id}
         case GetConversationRun(conversation_id=conversation_id, run_id=run_id):

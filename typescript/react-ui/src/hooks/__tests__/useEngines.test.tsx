@@ -23,7 +23,7 @@ type CacheState<T> =
 
 const entry = (model: string): EngineWithLimits => ({
   engine: { provider: 'anthropic', model },
-  jobs: [{ jobType: 'yield' }],
+  jobs: [{ jobType: 'yield', params: { yields: 'resource' } }],
   limits: { contextTokens: 200_000, maxOutputTokens: 64_000 },
 });
 

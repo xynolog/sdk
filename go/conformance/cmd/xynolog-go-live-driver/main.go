@@ -234,7 +234,7 @@ type live struct {
 }
 
 func (l *live) Operations() []string {
-	return []string{"open", "close", "observe", "unobserve", "fresh", "invalidate", "markDelegate", "yieldDelegate", "delete", "addEntityType", "addEntityTypes", "addTagSchema", "sync"}
+	return []string{"open", "close", "observe", "unobserve", "fresh", "invalidate", "markDelegate", "yieldDelegate", "anchoredText", "delete", "addEntityType", "addEntityTypes", "addTagSchema", "sync"}
 }
 
 func (l *live) opened() (*xynolog.Client, error) {
@@ -296,6 +296,20 @@ func (l *live) Run(ctx context.Context, _ uint64, op string, args protocol.Argum
 		return nil, l.markDelegate(args)
 	case "yieldDelegate":
 		return nil, l.yieldDelegate(args)
+	case "anchoredText":
+		c, err := l.opened()
+		if err != nil {
+			return nil, err
+		}
+		resource, err := protocol.ID(args, "resource", api.ParseResourceId)
+		if err != nil {
+			return nil, err
+		}
+		read, err := c.Browse.ResourceAnchoredText(ctx, resource)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"value": read}, nil
 	case "delete":
 		c, err := l.opened()
 		if err != nil {

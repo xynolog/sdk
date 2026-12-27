@@ -9,4 +9,5 @@ public sealed record JobDeclined
 {
     [global::Xynolog.Serialization.Wire("declined")] public global::Xynolog.Types.JobDeclinedDeclined Declined => global::Xynolog.Types.JobDeclinedDeclined.Value;
     [global::Xynolog.Serialization.Wire("reason")] public required global::Xynolog.Types.JobDeclinedReason Reason { get; init; }
+    [global::Xynolog.Serialization.Wire("contentChecksum")] public string? ContentChecksum { get; init; }
 }

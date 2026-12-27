@@ -1,43 +1,6 @@
 (* Generated from protocol/specs/src/smelter/messages.json; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
-type refusals_item = {
-  name : string;
-  operation : string;
-  situation : string;
-  message : string;
-}
-
-let refusals_item_json (r : refusals_item) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("name", (fun s -> `String s) r.name);
-         Option.Some ("operation", (fun s -> `String s) r.operation);
-         Option.Some ("situation", (fun s -> `String s) r.situation);
-         Option.Some ("message", (fun s -> `String s) r.message);
-       ])
-
-let refusals_item_of_json :
-    Yojson.Safe.t -> (refusals_item, Fault.t) Stdlib.result =
-  let open Table_codec in
-  function
-  | `Assoc members ->
-      let* () = only [ "name"; "operation"; "situation"; "message" ] members in
-      let* v_name = required string "name" members in
-      let* v_operation = required string "operation" members in
-      let* v_situation = required string "situation" members in
-      let* v_message = required string "message" members in
-      Ok
-        ({
-           name = v_name;
-           operation = v_operation;
-           situation = v_situation;
-           message = v_message;
-         }
-          : refusals_item)
-  | _ -> malformed ""
-
 type log_level = Error | Warn | Info | Http | Debug
 
 let log_level_value = function
@@ -112,20 +75,13 @@ let logged_item_of_json : Yojson.Safe.t -> (logged_item, Fault.t) Stdlib.result
           : logged_item)
   | _ -> malformed ""
 
-type t = {
-  comment : string;
-  refusals : refusals_item list;
-  logged : logged_item list;
-}
+type t = { comment : string; logged : logged_item list }
 
 let t_json (r : t) =
   `Assoc
     (List.filter_map Fun.id
        [
          Option.Some ("$comment", (fun s -> `String s) r.comment);
-         Option.Some
-           ( "refusals",
-             (fun l -> `List (List.map refusals_item_json l)) r.refusals );
          Option.Some
            ("logged", (fun l -> `List (List.map logged_item_json l)) r.logged);
        ])
@@ -134,43 +90,23 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "$comment"; "refusals"; "logged" ] members in
+      let* () = only [ "$comment"; "logged" ] members in
       let* v_comment = required string "$comment" members in
-      let* v_refusals =
-        required (list (record refusals_item_of_json)) "refusals" members
-      in
       let* v_logged =
         required (list (record logged_item_of_json)) "logged" members
       in
-      Ok ({ comment = v_comment; refusals = v_refusals; logged = v_logged } : t)
+      Ok ({ comment = v_comment; logged = v_logged } : t)
   | _ -> malformed ""
 
 let table : t =
   ({
      comment =
-       "The words of the Smelter's refusals and of the messages it logs that a \
-        reader of its output relies on (SMELTER.md), word for word. A text's \
-        `{name}` is filled as the row's `situation` says, and nothing else in \
-        it varies. `refusals` is each refusal of an operation, the `message` \
-        of its failure. `logged` is each message the Smelter logs, at its \
-        `level`, with the facts named in `fields`, each of the form given, and \
-        the facts named in `carries` beside them.";
-     refusals =
-       [
-         ({
-            name = "rebuild-incomplete";
-            operation = "smelt:rebuild-anchors";
-            situation =
-              "A rebuild of anchored text that could not do every resource it \
-               set out to (SMELTER.md \194\167 Rebuild): `{failed}` is how \
-               many it could not do, and `{total}` how many it set out to do, \
-               each in decimal digits.";
-            message =
-              "{failed} of {total} resources failed to re-anchor: see the \
-               Smelter's log";
-          }
-           : refusals_item);
-       ];
+       "The words of the messages the Smelter logs that a reader of its output \
+        relies on (SMELTER.md), word for word. A text's `{name}` is filled as \
+        the row's `situation` says, and nothing else in it varies. `logged` is \
+        each message the Smelter logs, at its `level`, with the facts named in \
+        `fields`, each of the form given, and the facts named in `carries` \
+        beside them.";
      logged =
        [
          ({

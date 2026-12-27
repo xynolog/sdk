@@ -24,7 +24,6 @@ __all__ = [
     "BUS_EMIT",
     "BUS_RECV",
     "CONTENT_GET",
-    "CONTENT_GET_ANCHORED_TEXT",
     "CONTENT_GET_ANNOTATIONS",
     "CONTENT_GET_GRAPH",
     "CONTENT_PUT",
@@ -114,14 +113,6 @@ CONTENT_GET_GRAPH: Final = SpanRow(
     always=("resource.id",),
 )
 
-# A read of a resource's anchored text.
-CONTENT_GET_ANCHORED_TEXT: Final = SpanRow(
-    name="content.get_anchored_text",
-    kind="client",
-    attributes=("resource.id", "thread.id"),
-    always=("resource.id",),
-)
-
 # A read of a resource's annotations.
 CONTENT_GET_ANNOTATIONS: Final = SpanRow(
     name="content.get_annotations",
@@ -144,7 +135,6 @@ SPANS: Final[tuple[SpanRow, ...]] = (
     CONTENT_PUT,
     CONTENT_GET,
     CONTENT_GET_GRAPH,
-    CONTENT_GET_ANCHORED_TEXT,
     CONTENT_GET_ANNOTATIONS,
 )
 

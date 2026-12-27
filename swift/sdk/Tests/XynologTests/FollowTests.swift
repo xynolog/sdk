@@ -495,6 +495,28 @@ func aCancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(beforeTheJo
     #expect(ended?.jobId.value == "job-1")
   }
 }
+/// A page that is read says nothing, and a scan's may take minutes: no silence is a stall, and nobody
+/// cancels the job.
+@Test func aJobForATextThatRunsAndSaysNothingIsWaitedFor() async throws {
+  try await followed { test in
+    let delegation = try test.client.yield.delegateAnchoredText(
+      resourceId: ResourceId("res-1"), params: AnchoredTextJobParams(mediaType: .applicationPdf))
+    let (names, reading) = named(delegation)
+    #expect(await test.asked() == [created])
+    try test.announce(.jobRunning(jobRunningFixture()))
+    await test.pass(.seconds(3 * 60 * 60))
+    #expect(await test.asked() == [created])
+    #expect(names.value == ["created"])
+    var over = try jobCompleteFixture(
+      type: .yield, result: .jobResult(.anchoredTextJobDone(textAdded)))
+    over.metadata.revision += 1
+    try test.announce(.jobComplete(over))
+    #expect(await test.asked() == [created])
+    try await reading.value
+    #expect(names.value == ["created", "complete"])
+    #expect(try YieldJobCompleteCommand.learned(over).result == .anchoredTextJobDone(textAdded))
+  }
+}
 @Test func cancellingAFollowerStopsFollowingWithoutCancellingItsJob() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
   let client = try await XynologClient(transport: probe, timing: ClientTiming())

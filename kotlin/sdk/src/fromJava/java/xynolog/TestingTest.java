@@ -152,11 +152,10 @@ final class TestingTest {
         assertThrows(ExecutionException.class, () -> content.getBinaryFuture(new ResourceId("res-2"), null).get(10, SECONDS));
         assertThrows(ExecutionException.class, () -> content.getResourceGraphFuture(resource).get(10, SECONDS));
         assertThrows(ExecutionException.class, () -> content.getAnnotationsFuture(resource).get(10, SECONDS));
-        assertThrows(ExecutionException.class, () -> content.getAnchoredTextFuture(resource).get(10, SECONDS));
         ConversationId conversation = new ConversationId("c-1");
         assertThrows(ExecutionException.class, () -> content.getConversationFuture(conversation).get(10, SECONDS));
         assertThrows(ExecutionException.class, () -> content.getConversationRunFuture(conversation, new RunId("run-1")).get(10, SECONDS));
-        assertEquals(8, content.getCalls().size());
+        assertEquals(7, content.getCalls().size());
 
         StubGateway gateway = new StubGateway();
         assertThrows(ExecutionException.class, () -> gateway.getMediaUrlFuture(resource, "9f86d081").get(10, SECONDS));

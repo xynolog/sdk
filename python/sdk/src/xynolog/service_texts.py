@@ -16,10 +16,10 @@ __all__ = [
     "archivist_layout_streams_conversation_path",
     "archivist_layout_chosen_files_message_path",
     "archivist_layout_chosen_files_given_text_path",
+    "archivist_layout_chosen_files_anchored_text_path",
     "archivist_layout_event_file_name",
     "archivist_layout_view_path",
     "archivist_layout_storage_uri_index_path",
-    "archivist_layout_anchored_text_entry_path",
     "archivist_messages_boot_no_project_file",
     "archivist_messages_boot_misplaced_events",
     "archivist_messages_boot_not_a_checkout",
@@ -77,11 +77,6 @@ __all__ = [
     "archivist_messages_http_content_range_not_satisfiable",
     "archivist_messages_http_jsonld_not_found",
     "archivist_messages_http_annotations_not_found",
-    "archivist_messages_http_anchored_text_read_failed",
-    "archivist_messages_http_anchored_text_not_a_write",
-    "archivist_messages_http_anchored_text_write_not_found",
-    "archivist_messages_http_anchored_text_stored_not_found",
-    "archivist_messages_http_anchored_text_no_entry",
     "archivist_messages_http_upload_unattributed",
     "archivist_messages_http_upload_not_multipart",
     "archivist_messages_http_upload_unsupported_media",
@@ -90,6 +85,14 @@ __all__ = [
     "archivist_messages_http_representation_unattributed",
     "archivist_messages_http_representation_not_multipart",
     "archivist_messages_http_representation_unsupported_media",
+    "archivist_messages_http_representation_not_an_anchored_text",
+    "archivist_messages_http_representation_text_uncited",
+    "archivist_messages_http_representation_text_unassigned",
+    "archivist_messages_http_representation_text_not_the_holder",
+    "archivist_messages_http_representation_text_of_another_job",
+    "archivist_messages_http_representation_text_not_derived",
+    "archivist_messages_http_representation_text_of_other_content",
+    "archivist_messages_http_representation_text_replaced",
     "archivist_messages_http_representation_no_resource",
     "archivist_messages_http_representation_refused",
     "archivist_messages_http_message_unattributed",
@@ -108,9 +111,12 @@ __all__ = [
     "archivist_messages_http_conversation_read_not_found",
     "archivist_messages_http_run_read_no_conversation",
     "archivist_messages_http_run_read_not_found",
+    "archivist_messages_http_upload_anchored_text_type",
     "archivist_messages_http_upload_place_invalid",
     "archivist_messages_http_upload_place_taken",
     "archivist_messages_http_upload_place_empty",
+    "archivist_messages_http_representation_anchored_text_type",
+    "archivist_messages_http_message_anchored_text_type",
     "archivist_messages_http_representation_place_invalid",
     "archivist_messages_http_representation_place_taken",
     "archivist_messages_http_representation_place_empty",
@@ -212,7 +218,6 @@ __all__ = [
     "service_telemetry_messages_logged_confirmed_fields_domain",
     "service_telemetry_messages_logged_confirmed_fields_did",
     "service_telemetry_telemetry_resource_service_name",
-    "smelter_messages_refusals_rebuild_incomplete",
     "smelter_messages_logged_not_indexed_fields_resource_id",
     "smelter_messages_logged_not_indexed_fields_reason",
     "smelter_messages_logged_not_indexed_fields_content_type",
@@ -241,12 +246,18 @@ __all__ = [
     "worker_messages_boot_catalogue_refused",
     "worker_messages_boot_provider_unmade",
     "worker_messages_boot_domain_twice",
+    "worker_messages_boot_text_by_a_model",
+    "worker_messages_boot_reader_unready",
     "worker_messages_boot_none_admits",
     "worker_messages_boot_cannot_listen",
     "worker_messages_job_mark",
+    "worker_messages_job_yield",
     "worker_messages_errors_unextractable",
-    "worker_messages_errors_not_settled",
-    "worker_messages_errors_anchored_declined",
+    "worker_messages_errors_text_not_yet",
+    "worker_messages_errors_display_changed",
+    "worker_messages_errors_reader_unstarted",
+    "worker_messages_errors_reader_ended_again",
+    "worker_messages_errors_document_overdue",
     "worker_messages_errors_not_served",
     "worker_messages_errors_no_processor",
     "worker_messages_errors_window_too_small",
@@ -286,6 +297,7 @@ __all__ = [
     "worker_messages_said_limits_from_google",
     "worker_messages_said_limits_from_together",
     "worker_messages_said_compile_timed_out",
+    "worker_messages_said_compile_outgrew",
     "worker_messages_stop_details_category",
     "worker_messages_stop_details_prompt_blocked",
     "worker_messages_stop_details_explanation",
@@ -356,6 +368,9 @@ __all__ = [
     "worker_messages_logged_pdf_text_absent_fields_job_id",
     "worker_messages_logged_pdf_text_absent_fields_resource_id",
     "worker_messages_logged_pdf_text_absent_fields_citations",
+    "worker_messages_logged_reader_ended_fields_program",
+    "worker_messages_logged_reader_ended_fields_job_id",
+    "worker_messages_logged_reader_ended_fields_resource_id",
     "worker_messages_logged_citation_unfound_fields_job_id",
     "worker_messages_logged_citation_unfound_fields_resource_id",
     "worker_messages_logged_citation_unfound_fields_cited_resource_id",
@@ -493,6 +508,15 @@ def archivist_layout_chosen_files_given_text_path(*, content_checksum: str) -> s
     return ".xynolog/conversations/given/" + content_checksum
 
 
+def archivist_layout_chosen_files_anchored_text_path(*, shard: str, resource_id: str, content_checksum: str) -> str:
+    """Where the file of a resource is, when the Archivist chooses its place and no sender names
+    one. The anchored text of one content of a resource, which has at most one: it is named by
+    the resource and by that content's checksum. Its path in its tree, `/`-separated.
+    protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
+    """
+    return ".xynolog/anchored-text/" + shard + "/" + resource_id + "/" + content_checksum + ".json"
+
+
 def archivist_layout_event_file_name(*, number: int) -> str:
     """The files of a stream. A file's name, `{number}` its number in `digits` decimal digits.
     protocol/specs/src/archivist/layout.json, /eventFile/name.
@@ -513,14 +537,6 @@ def archivist_layout_storage_uri_index_path(*, shard: str, uri_hash: str) -> str
     `/`-separated. protocol/specs/src/archivist/layout.json, /storageUriIndex/path.
     """
     return "projections/storage-uri/" + shard + "/" + uri_hash + ".json"
-
-
-def archivist_layout_anchored_text_entry_path(*, shard: str, content_checksum: str) -> str:
-    """An entry of the anchored-text store, keyed by the checksum of the content it was extracted
-    from. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json,
-    /anchoredTextEntry/path.
-    """
-    return shard + "/" + content_checksum + ".json"
 
 
 def archivist_messages_boot_no_project_file() -> str:
@@ -974,56 +990,23 @@ def archivist_messages_http_annotations_not_found() -> str:
     return "Resource not found"
 
 
-def archivist_messages_http_anchored_text_read_failed() -> str:
-    """A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/16/error."""
-    return "anchored-text read failed"
-
-
-def archivist_messages_http_anchored_text_not_a_write(*, why: str) -> str:
-    """A body that is not an AnchoredTextWrite: `{why}` is why, which varies.
-    protocol/specs/src/archivist/messages.json, /http/17/error.
-    """
-    return "The body is no AnchoredTextWrite: " + why
-
-
-def archivist_messages_http_anchored_text_write_not_found() -> str:
-    """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/18/error.
-    """
-    return "Resource not found"
-
-
-def archivist_messages_http_anchored_text_stored_not_found() -> str:
-    """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/19/error.
-    """
-    return "Resource not found"
-
-
-def archivist_messages_http_anchored_text_no_entry() -> str:
-    """No entry stored for the resource's content under the stamp stated.
-    protocol/specs/src/archivist/messages.json, /http/20/error.
-    """
-    return "No entry is stored for this content"
-
-
 def archivist_messages_http_upload_unattributed() -> str:
     """An upload without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json,
-    /http/21/error.
+    /http/16/error.
     """
     return "Xynolog-Principal is required: the record attributes every resource to someone"
 
 
 def archivist_messages_http_upload_not_multipart() -> str:
     """A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json,
-    /http/22/error.
+    /http/17/error.
     """
     return "The body is not multipart/form-data"
 
 
 def archivist_messages_http_upload_unsupported_media(*, type: str) -> str:
     """A `format`, the display's or a further file's, whose media type is not one Xynolog knows:
-    `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/23/error.
+    `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/18/error.
     """
     return "Unsupported media type: " + type
 
@@ -1031,7 +1014,7 @@ def archivist_messages_http_upload_unsupported_media(*, type: str) -> str:
 def archivist_messages_http_upload_key_reused() -> str:
     """An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the
     display, a copy's key sent with no clone token, or a new resource's sent with one.
-    protocol/specs/src/archivist/messages.json, /http/24/error.
+    protocol/specs/src/archivist/messages.json, /http/19/error.
     """
     return "This Idempotency-Key names a resource recorded from other fields or other bytes"
 
@@ -1041,35 +1024,96 @@ def archivist_messages_http_upload_refused(*, refusal: str) -> str:
     refused: `{refusal}` says why. For a file that could not be stored it has the file's
     `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`,
     or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json,
-    /http/25/error.
+    /http/20/error.
     """
     return refusal
 
 
 def archivist_messages_http_representation_unattributed() -> str:
     """A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json,
-    /http/26/error.
+    /http/21/error.
     """
     return "Xynolog-Principal is required: the record attributes every resource to someone"
 
 
 def archivist_messages_http_representation_not_multipart() -> str:
     """A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json,
-    /http/27/error.
+    /http/22/error.
     """
     return "The body is not multipart/form-data"
 
 
 def archivist_messages_http_representation_unsupported_media(*, type: str) -> str:
     """A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
-    protocol/specs/src/archivist/messages.json, /http/28/error.
+    protocol/specs/src/archivist/messages.json, /http/23/error.
     """
     return "Unsupported media type: " + type
 
 
+def archivist_messages_http_representation_not_an_anchored_text(*, why: str) -> str:
+    """An anchored text whose bytes do not unpack, as definitions/tables/text/unpack_cases.ml says:
+    `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /http/24/error.
+    """
+    return "The file is not an anchored text: " + why
+
+
+def archivist_messages_http_representation_text_uncited() -> str:
+    """An anchored text from a principal holding the worker role, whose upload cites no `jobId`.
+    protocol/specs/src/archivist/messages.json, /http/25/error.
+    """
+    return "A worker cites the job an anchored text is for"
+
+
+def archivist_messages_http_representation_text_unassigned(*, resource_id: str, job_id: str) -> str:
+    """An anchored text citing a job that the resource's log holds no `job:assigned` of, and that
+    did not make the resource: `{jobId}` is the cited job, and `{resourceId}` the resource.
+    protocol/specs/src/archivist/messages.json, /http/26/error.
+    """
+    return "The log of " + resource_id + " holds no assignment of job " + job_id + ", and the job did not make it"
+
+
+def archivist_messages_http_representation_text_not_the_holder(*, job_id: str, holder: str, writer: str) -> str:
+    """An anchored text citing a job whose recorded holder is not its sender: `{jobId}` is the
+    cited job, `{holder}` the assignment's `holder` or the sender of the `yield:created` the job
+    made, and `{writer}` the upload's sender. protocol/specs/src/archivist/messages.json,
+    /http/27/error.
+    """
+    return "Job " + job_id + "'s recorded holder is " + holder + ", not " + writer
+
+
+def archivist_messages_http_representation_text_of_another_job(*, job_id: str) -> str:
+    """An anchored text citing a job that its sender holds, whose `job:assigned` does not say that
+    it `yields` an anchored text: `{jobId}` is the cited job.
+    protocol/specs/src/archivist/messages.json, /http/28/error.
+    """
+    return "Job " + job_id + " yields no anchored text"
+
+
+def archivist_messages_http_representation_text_not_derived(*, type: str) -> str:
+    """An anchored text for a resource whose display has none: `{type}` is the display's media
+    type, or `no display`. protocol/specs/src/archivist/messages.json, /http/29/error.
+    """
+    return "This resource's text is not derived: " + type
+
+
+def archivist_messages_http_representation_text_of_other_content() -> str:
+    """An anchored text whose `contentChecksum` is that of no content the resource's log has given
+    its display. protocol/specs/src/archivist/messages.json, /http/30/error.
+    """
+    return "This text was read from content the resource never had"
+
+
+def archivist_messages_http_representation_text_replaced(*, checksum: str) -> str:
+    """An anchored text whose `replaces` is not the checksum of the one its content has, or that
+    has none where its content has one: `{checksum}` is the checksum of the one that content
+    has, or `none`. protocol/specs/src/archivist/messages.json, /http/31/error.
+    """
+    return "This content has another anchored text: " + checksum
+
+
 def archivist_messages_http_representation_no_resource() -> str:
     """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/29/error.
+    protocol/specs/src/archivist/messages.json, /http/32/error.
     """
     return "Resource not found"
 
@@ -1077,35 +1121,35 @@ def archivist_messages_http_representation_no_resource() -> str:
 def archivist_messages_http_representation_refused(*, refusal: str) -> str:
     """Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has
     the `storageUri` of a file that could not be stored.
-    protocol/specs/src/archivist/messages.json, /http/30/error.
+    protocol/specs/src/archivist/messages.json, /http/33/error.
     """
     return refusal
 
 
 def archivist_messages_http_message_unattributed() -> str:
     """A message without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json,
-    /http/31/error.
+    /http/34/error.
     """
     return "Xynolog-Principal is required: the record attributes every resource to someone"
 
 
 def archivist_messages_http_message_not_an_id(*, name: str) -> str:
     """An id of the path that is not one: `{name}` is the path's parameter, `conversationId` or
-    `turnId`. protocol/specs/src/archivist/messages.json, /http/32/error.
+    `turnId`. protocol/specs/src/archivist/messages.json, /http/35/error.
     """
     return name + " is not an id"
 
 
 def archivist_messages_http_message_not_multipart() -> str:
     """A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json,
-    /http/33/error.
+    /http/36/error.
     """
     return "The body is not multipart/form-data"
 
 
 def archivist_messages_http_message_unsupported_media(*, type: str) -> str:
     """A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
-    protocol/specs/src/archivist/messages.json, /http/34/error.
+    protocol/specs/src/archivist/messages.json, /http/37/error.
     """
     return "Unsupported media type: " + type
 
@@ -1113,7 +1157,7 @@ def archivist_messages_http_message_unsupported_media(*, type: str) -> str:
 def archivist_messages_http_message_misplaced(*, refusal: str) -> str:
     """A turn the conversation cannot take: `{refusal}` is as `refusals` states it for
     `yield:add-turn`, where that is `turn-not-found`, `run-not-found`, `run-over` or
-    `answer-elsewhere`. protocol/specs/src/archivist/messages.json, /http/35/error.
+    `answer-elsewhere`. protocol/specs/src/archivist/messages.json, /http/38/error.
     """
     return refusal
 
@@ -1121,86 +1165,94 @@ def archivist_messages_http_message_misplaced(*, refusal: str) -> str:
 def archivist_messages_http_message_another(*, turn_id: str) -> str:
     """A turn the conversation has, sent by another principal, with other fields or with other
     bytes: `{turnId}` is the turn. What was sent with the same two ids and recorded without its
-    turn is held to the same. protocol/specs/src/archivist/messages.json, /http/36/error.
+    turn is held to the same. protocol/specs/src/archivist/messages.json, /http/39/error.
     """
     return "Another turn is recorded under this id: " + turn_id
 
 
 def archivist_messages_http_message_refused(*, refusal: str) -> str:
     """Bytes that could not be stored, or a record that is refused: `{refusal}` says why.
-    protocol/specs/src/archivist/messages.json, /http/37/error.
+    protocol/specs/src/archivist/messages.json, /http/40/error.
     """
     return refusal
 
 
 def archivist_messages_http_given_unattributed() -> str:
     """A text without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json,
-    /http/38/error.
+    /http/41/error.
     """
     return "Xynolog-Principal is required: the record attributes every resource to someone"
 
 
 def archivist_messages_http_given_not_multipart() -> str:
     """A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json,
-    /http/39/error.
+    /http/42/error.
     """
     return "The body is not multipart/form-data"
 
 
 def archivist_messages_http_given_no_text() -> str:
     """A text that is empty or not UTF-8. protocol/specs/src/archivist/messages.json,
-    /http/40/error.
+    /http/43/error.
     """
     return "The text is empty, or is not UTF-8"
 
 
 def archivist_messages_http_given_not_json() -> str:
     """Tool definitions that are not JSON. protocol/specs/src/archivist/messages.json,
-    /http/41/error.
+    /http/44/error.
     """
     return "The tool definitions are not JSON"
 
 
 def archivist_messages_http_given_made_otherwise(*, made_as: str) -> str:
     """A text the record holds as the other kind: `{madeAs}` is what it was made as.
-    protocol/specs/src/archivist/messages.json, /http/42/error.
+    protocol/specs/src/archivist/messages.json, /http/45/error.
     """
     return "This text is recorded as another kind: " + made_as
 
 
 def archivist_messages_http_given_refused(*, refusal: str) -> str:
     """A text that could not be stored, or a record that is refused: `{refusal}` says why.
-    protocol/specs/src/archivist/messages.json, /http/43/error.
+    protocol/specs/src/archivist/messages.json, /http/46/error.
     """
     return refusal
 
 
 def archivist_messages_http_conversation_read_not_found() -> str:
     """A conversation that has no turn, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/44/error.
+    protocol/specs/src/archivist/messages.json, /http/47/error.
     """
     return "Conversation not found"
 
 
 def archivist_messages_http_run_read_no_conversation() -> str:
     """A conversation that has no turn, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/45/error.
+    protocol/specs/src/archivist/messages.json, /http/48/error.
     """
     return "Conversation not found"
 
 
 def archivist_messages_http_run_read_not_found() -> str:
     """A run the conversation does not have, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/46/error.
+    protocol/specs/src/archivist/messages.json, /http/49/error.
     """
     return "Run not found"
+
+
+def archivist_messages_http_upload_anchored_text_type(*, type: str) -> str:
+    """The display, or a further, file whose `format` is the media type of an anchored text, and
+    which is not added as one: `{type}` is the media type.
+    protocol/specs/src/archivist/messages.json, /http/50/error.
+    """
+    return "This media type is an anchored text's: " + type
 
 
 def archivist_messages_http_upload_place_invalid(*, refusal: str) -> str:
     """The display's, or a `representation` part's, `storageUri` that names no place an upload may:
     `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`,
     `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json,
-    /http/47/error.
+    /http/51/error.
     """
     return refusal
 
@@ -1211,7 +1263,7 @@ def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
     something there that is neither a file of these bytes nor an empty one, or a file or a link
     to nothing where one of its directories would be. Another file of the same upload that is to
     be there, inside it or around it, is such a file too. `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /http/48/error.
+    protocol/specs/src/archivist/messages.json, /http/52/error.
     """
     return "Another file is at this storage URI: " + uri
 
@@ -1219,15 +1271,30 @@ def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
 def archivist_messages_http_upload_place_empty(*, uri: str) -> str:
     """The display's, or a `representation` part's, `storageUri` where an empty file is that no
     resource holds, and the bytes sent are not empty. `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /http/49/error.
+    protocol/specs/src/archivist/messages.json, /http/53/error.
     """
     return "An empty file is at this storage URI: " + uri
+
+
+def archivist_messages_http_representation_anchored_text_type(*, type: str) -> str:
+    """A file whose `format` is the media type of an anchored text, and which is not added as one:
+    `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/54/error.
+    """
+    return "This media type is an anchored text's: " + type
+
+
+def archivist_messages_http_message_anchored_text_type(*, type: str) -> str:
+    """A message's file whose `format` is the media type of an anchored text, and which is not
+    added as one: `{type}` is the media type. protocol/specs/src/archivist/messages.json,
+    /http/55/error.
+    """
+    return "This media type is an anchored text's: " + type
 
 
 def archivist_messages_http_representation_place_invalid(*, refusal: str) -> str:
     """A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as
     `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or
-    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/50/error.
+    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/56/error.
     """
     return refusal
 
@@ -1236,14 +1303,14 @@ def archivist_messages_http_representation_place_taken(*, uri: str) -> str:
     """A `storageUri` where another file is, by whatever name of the place: the storage-uri index
     has an entry for it, or the working tree has something there that is neither a file of these
     bytes nor an empty one, or a file or a link to nothing where one of its directories would
-    be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/51/error.
+    be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/57/error.
     """
     return "Another file is at this storage URI: " + uri
 
 
 def archivist_messages_http_representation_place_empty(*, uri: str) -> str:
     """A `storageUri` where an empty file is that no resource holds, and the bytes sent are not
-    empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/52/error.
+    empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/58/error.
     """
     return "An empty file is at this storage URI: " + uri
 
@@ -1289,8 +1356,8 @@ def dispatcher_messages_refusals_tag_schema_not_registered(*, schema_id: str) ->
 
 
 def dispatcher_messages_refusals_yield_parameter(*, params: str) -> str:
-    """A `yield` job given parameters GenerationJobParams does not name (check 4): `{params}` is
-    each, in the order the job gives them, joined by `, `.
+    """A `yield` job that yields a resource, given parameters GenerationJobParams does not name
+    (check 4): `{params}` is each, in the order the job gives them, joined by `, `.
     protocol/specs/src/dispatcher/messages.json, /refusals/3/message.
     """
     return "a yield job takes no parameter " + params
@@ -1910,7 +1977,7 @@ def librarian_messages_logged_graph_behind_fields_last_sequence(*, last_sequence
 
 def librarian_messages_logged_index_unsettled_fields_resource_id(*, resource_id: str) -> str:
     """A gather of a resource whose bytes the Smelter decided nothing of within the settle bound
-    (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.
+    (LIBRARIAN.md § The waits): `{resourceId}` is the resource.
     protocol/specs/src/librarian/messages.json, /logged/16/fields/resourceId.
     """
     return resource_id
@@ -2085,14 +2152,6 @@ def service_telemetry_telemetry_resource_service_name(*, service: str) -> str:
     protocol/specs/src/service-telemetry/telemetry.json, /resource/0/default.
     """
     return "xynolog-" + service
-
-
-def smelter_messages_refusals_rebuild_incomplete(*, failed: str, total: str) -> str:
-    """A rebuild of anchored text that could not do every resource it set out to (SMELTER.md §
-    Rebuild): `{failed}` is how many it could not do, and `{total}` how many it set out to do,
-    each in decimal digits. protocol/specs/src/smelter/messages.json, /refusals/0/message.
-    """
-    return failed + " of " + total + " resources failed to re-anchor: see the Smelter's log"
 
 
 def smelter_messages_logged_not_indexed_fields_resource_id(*, resource_id: str) -> str:
@@ -2365,9 +2424,36 @@ def worker_messages_boot_domain_twice(*, later: str, earlier: str) -> str:
     return "knowledgeBases[" + later + "].domain is the domain of knowledgeBases[" + earlier + "]: a worker serves a knowledge base once"
 
 
+def worker_messages_boot_text_by_a_model(*, knowledge_base: str, engine: str, filter: str) -> str:
+    """An engine with a model whose `jobs` name one that yields an anchored text: `{knowledgeBase}`
+    is the index of its knowledge base in `knowledgeBases`, `{engine}` its index in that one's
+    `engines`, and `{filter}` that of the first such filter in its `jobs`, each in decimal
+    digits. protocol/specs/src/worker/messages.json, /boot/12/refusal.
+    """
+    return (
+        "knowledgeBases["
+        + knowledge_base
+        + "].engines["
+        + engine
+        + "].jobs["
+        + filter
+        + "] is for an anchored text, which is read from a file and not asked of a model: an engine that `reads` that type of file gives it"
+    )
+
+
+def worker_messages_boot_reader_unready(*, knowledge_base: str, engine: str, program: str, why: str) -> str:
+    """An engine that reads files, where a process the service opens them in cannot be started, or
+    its program does not say its version: `{knowledgeBase}` is the index of its knowledge base
+    in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal
+    digits, `{program}` the program's name, and `{why}` the system's reason, which varies.
+    protocol/specs/src/worker/messages.json, /boot/13/refusal.
+    """
+    return "knowledgeBases[" + knowledge_base + "].engines[" + engine + "] reads files with " + program + ", which cannot be run: " + why
+
+
 def worker_messages_boot_none_admits() -> str:
     """Every knowledge base refused the service before any was confirmed.
-    protocol/specs/src/worker/messages.json, /boot/12/refusal.
+    protocol/specs/src/worker/messages.json, /boot/14/refusal.
     """
     return "No knowledge base admits this worker: each of its knowledgeBases refused it"
 
@@ -2375,16 +2461,25 @@ def worker_messages_boot_none_admits() -> str:
 def worker_messages_boot_cannot_listen(*, port: str, why: str) -> str:
     """The service cannot listen on its `port`: `{port}` is the port, in decimal digits, and
     `{why}` the system's reason, which varies. protocol/specs/src/worker/messages.json,
-    /boot/13/refusal.
+    /boot/15/refusal.
     """
     return "Cannot listen on port " + port + ": " + why
 
 
 def worker_messages_job_mark(*, motivation: str) -> str:
     """How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's
-    motivation. protocol/specs/src/worker/messages.json, /job/mark.
+    motivation, and `{yields}` what a yield job yields. protocol/specs/src/worker/messages.json,
+    /job/mark.
     """
     return "mark (" + motivation + ")"
+
+
+def worker_messages_job_yield(*, yields: str) -> str:
+    """How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's
+    motivation, and `{yields}` what a yield job yields. protocol/specs/src/worker/messages.json,
+    /job/yield.
+    """
+    return "yield (" + yields + ")"
 
 
 def worker_messages_errors_unextractable(*, job: str, resource_id: str, media_type: str) -> str:
@@ -2395,31 +2490,61 @@ def worker_messages_errors_unextractable(*, job: str, resource_id: str, media_ty
     return "Cannot run " + job + " on resource " + resource_id + ": media type '" + media_type + "' has no extractable text to analyze"
 
 
-def worker_messages_errors_not_settled(*, resource_id: str) -> str:
-    """A job on a resource whose anchored text the Smelter has not yet settled: `{resourceId}` is
-    the resource. protocol/specs/src/worker/messages.json, /errors/1/error.
+def worker_messages_errors_text_not_yet(*, job: str, resource_id: str) -> str:
+    """A mark job on a resource whose text is derived, and that has no text read from its display's
+    bytes: `{resourceId}` is the resource. protocol/specs/src/worker/messages.json,
+    /errors/1/error.
     """
-    return "Anchored text not yet derived for resource " + resource_id + " — Smelter has not settled; retrying"
+    return "Cannot run " + job + " on resource " + resource_id + ": it has no anchored text yet"
 
 
-def worker_messages_errors_anchored_declined(*, job: str, resource_id: str, declined: str) -> str:
-    """A job on a resource the anchored-text consult declines: `{resourceId}` is the resource, and
-    `{declined}` what the consult answered, `no-map` or `unknown`.
+def worker_messages_errors_display_changed(*, job: str, resource_id: str) -> str:
+    """A mark job on a resource whose text was derived by the description the job read first, and
+    is not by a later one: `{resourceId}` is the resource.
     protocol/specs/src/worker/messages.json, /errors/2/error.
     """
-    return "Cannot run " + job + " on resource " + resource_id + ": anchored-text consult returned '" + declined + "'"
+    return "Cannot run " + job + " on resource " + resource_id + ": its content was replaced while the job was reading it"
+
+
+def worker_messages_errors_reader_unstarted(*, job: str, resource_id: str, program: str, why: str) -> str:
+    """A job for a resource's anchored text, where a process that reads the file cannot be started
+    (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's name, and
+    `{why}` the system's reason, which varies. protocol/specs/src/worker/messages.json,
+    /errors/3/error.
+    """
+    return "Cannot run " + job + " on resource " + resource_id + ": " + program + " could not be started: " + why
+
+
+def worker_messages_errors_reader_ended_again(*, job: str, resource_id: str, program: str, why: str) -> str:
+    """A job for a resource's anchored text, where a process that reads the file ended before its
+    answer was whole, or was ended, and so did the one started after it (WORKER-SERVICE.md W6):
+    `{resourceId}` is the resource, `{program}` the program's name, and `{why}` how the second
+    ended, which varies. protocol/specs/src/worker/messages.json, /errors/4/error.
+    """
+    return "Cannot run " + job + " on resource " + resource_id + ": " + program + " ended twice before its answer was whole: " + why
+
+
+def worker_messages_errors_document_overdue(*, job: str, resource_id: str, pages: str) -> str:
+    """A job for a resource's anchored text, where the document was not read to its end in the time
+    it has, which goes by its pages and by the size of its images (WORKER-SERVICE.md W6):
+    `{resourceId}` is the resource, and `{pages}` how many pages it has, in decimal digits.
+    protocol/specs/src/worker/messages.json, /errors/5/error.
+    """
+    return (
+        "Cannot run " + job + " on resource " + resource_id + ": it was not read to its end in the time that its " + pages + " pages have"
+    )
 
 
 def worker_messages_errors_not_served(*, job: str) -> str:
-    """A job of a motivation the engine that took it does not serve.
-    protocol/specs/src/worker/messages.json, /errors/3/error.
+    """A job the filters of the engine that took it do not take.
+    protocol/specs/src/worker/messages.json, /errors/6/error.
     """
     return "Worker not configured for job: " + job
 
 
 def worker_messages_errors_no_processor(*, job: str) -> str:
     """A tagging job handed over without the schema it names.
-    protocol/specs/src/worker/messages.json, /errors/4/error.
+    protocol/specs/src/worker/messages.json, /errors/7/error.
     """
     return "No processor for job: " + job
 
@@ -2427,7 +2552,7 @@ def worker_messages_errors_no_processor(*, job: str) -> str:
 def worker_messages_errors_window_too_small(*, context_tokens: str, scaffold_tokens: str, input_budget: str) -> str:
     """A model whose window leaves a piece 64 tokens or fewer: `{contextTokens}` is the window,
     `{scaffoldTokens}` the tokens of the prompt without its piece, and `{inputBudget}` what is
-    left, each in decimal digits. protocol/specs/src/worker/messages.json, /errors/5/error.
+    left, each in decimal digits. protocol/specs/src/worker/messages.json, /errors/8/error.
     """
     return (
         "Inference window too small for detection: context "
@@ -2445,7 +2570,7 @@ def worker_messages_errors_refused(*, called: str, status: str, message: str) ->
     definitions/tables/inference/provider_keys.ml, `{status}` the refusal's status, in decimal
     digits, and `{message}` the words of its body's `error.message`, or the body as it was sent
     where it is not JSON whose `error` has a `message` that is a text.
-    protocol/specs/src/worker/messages.json, /errors/6/error.
+    protocol/specs/src/worker/messages.json, /errors/9/error.
     """
     return called + " API error (" + status + "): " + message
 
@@ -2456,7 +2581,7 @@ def worker_messages_errors_generation_unanswered(*, model: str, called: str) -> 
     of the way through a stream does, or with no message in it, or it held an event that is not
     JSON. `{model}` is the model, and `{called}` is the provider's `called` in
     definitions/tables/inference/provider_keys.ml. protocol/specs/src/worker/messages.json,
-    /errors/7/error.
+    /errors/10/error.
     """
     return "Failed to generate with '" + model + "' from " + called + ": no whole answer came"
 
@@ -2468,7 +2593,7 @@ def worker_messages_errors_generation_failed(*, called: str, code: str, why: str
     definitions/tables/inference/provider_keys.ml, `{code}` the OpenAI answer's `error.code` or
     the Anthropic event's `error.type`, or `unknown` where it states none, and `{why}`
     `stopDetails`' `explanation`, where its situation holds.
-    protocol/specs/src/worker/messages.json, /errors/8/error.
+    protocol/specs/src/worker/messages.json, /errors/11/error.
     """
     return called + " reported that the generation failed: " + code + why
 
@@ -2477,7 +2602,7 @@ def worker_messages_errors_unreadable(*, detail: str, stop_reason: str) -> str:
     """An answer that cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the
     model stopped: `end_turn` where it finished, `max_tokens` where it was cut off, the
     provider's own word for any other reason, and `unknown` where the provider states none.
-    protocol/specs/src/worker/messages.json, /errors/9/error.
+    protocol/specs/src/worker/messages.json, /errors/12/error.
     """
     return "Structured response could not be read: " + detail + " (stop_reason: " + stop_reason + ")"
 
@@ -2485,7 +2610,7 @@ def worker_messages_errors_unreadable(*, detail: str, stop_reason: str) -> str:
 def worker_messages_errors_wait_stated(*, failure: str, said: str) -> str:
     """A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's error,
     `refused` or `limits-refused`, and `{said}` one of `waits`.
-    protocol/specs/src/worker/messages.json, /errors/10/error.
+    protocol/specs/src/worker/messages.json, /errors/13/error.
     """
     return failure + "; the provider said to wait (" + said + "), which is longer than the 120 seconds this driver waits"
 
@@ -2498,14 +2623,14 @@ def worker_messages_errors_withheld(*, reason: str, why: str) -> str:
     incomplete for that reason, and the `error.code` of one that failed for what was asked; and
     of a Google answer its `promptFeedback.blockReason`, or its candidate's `finishReason`. A
     streamed Anthropic answer states its `stop_details` on its `message_delta` event, beside its
-    `stop_reason`. protocol/specs/src/worker/messages.json, /errors/11/error.
+    `stop_reason`. protocol/specs/src/worker/messages.json, /errors/14/error.
     """
     return "The provider withheld its answer: " + reason + why
 
 
 def worker_messages_errors_no_structured_outputs(*, model: str) -> str:
     """A mark job on an Anthropic model the Models API does not report strict structured outputs
-    for: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/12/error.
+    for: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/15/error.
     """
     return (
         "Model '"
@@ -2518,7 +2643,7 @@ def worker_messages_errors_catalogue_no_structured_outputs(*, model: str) -> str
     """A generation of an array of objects on a Google, an OpenAI or a Together engine whose model
     the model catalogue does not say holds a reply to a schema, whether it says that it does not
     or says nothing of it: `{model}` is the model. protocol/specs/src/worker/messages.json,
-    /errors/13/error.
+    /errors/16/error.
     """
     return (
         "Model '"
@@ -2531,7 +2656,7 @@ def worker_messages_errors_limits_refused(*, model: str, source: str, status: st
     """A request that learns a model's limits refused: `{model}` is the model, `{source}` what was
     asked, `said`'s row for the provider, `{status}` the status, in decimal digits, and
     `{message}` what `refused` fills its `{message}` with.
-    protocol/specs/src/worker/messages.json, /errors/14/error.
+    protocol/specs/src/worker/messages.json, /errors/17/error.
     """
     return "Failed to discover model limits for '" + model + "' from " + source + ": refused with status " + status + ": " + message
 
@@ -2539,7 +2664,7 @@ def worker_messages_errors_limits_refused(*, model: str, source: str, status: st
 def worker_messages_errors_limits_unanswered(*, model: str, source: str) -> str:
     """A request that learns a model's limits that ended with no status and no whole answer, on
     every asking it was given: `{model}` is the model, and `{source}` what was asked, `said`'s
-    row for the provider. protocol/specs/src/worker/messages.json, /errors/15/error.
+    row for the provider. protocol/specs/src/worker/messages.json, /errors/18/error.
     """
     return "Failed to discover model limits for '" + model + "' from " + source + ": no whole answer came"
 
@@ -2550,7 +2675,7 @@ def worker_messages_errors_limits_unstated(*, model: str, source: str) -> str:
     context length (WORKER-SERVICE.md M2). Anthropic's Models API states no `max_input_tokens`
     or no `max_tokens`, or either as null (M5). Google's `models.get` states no
     `inputTokenLimit` or no `outputTokenLimit` (M6). Together's model list is no array, or has
-    no entry for the model (M8). protocol/specs/src/worker/messages.json, /errors/16/error.
+    no entry for the model (M8). protocol/specs/src/worker/messages.json, /errors/19/error.
     """
     return "Failed to discover model limits for '" + model + "' from " + source + ": its answer states none"
 
@@ -2559,7 +2684,7 @@ def worker_messages_errors_unsupported_output(*, media_type: str, generatable: s
     """A yield job for a media type the worker does not generate: `{mediaType}` is the job's
     `outputMediaType`, and `{generatable}` each media type
     definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or
-    `. protocol/specs/src/worker/messages.json, /errors/17/error.
+    `. protocol/specs/src/worker/messages.json, /errors/20/error.
     """
     return "Unsupported outputMediaType for generation: " + media_type + ". Generation produces " + generatable + "."
 
@@ -2570,7 +2695,7 @@ def worker_messages_errors_over_window(*, prompt_tokens: str, max_tokens: str, m
     job's (Y2), and any other the engine's driver is asked for, a Librarian's among them.
     `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the tokens asked for, a yield
     job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, each number in
-    decimal digits. protocol/specs/src/worker/messages.json, /errors/18/error.
+    decimal digits. protocol/specs/src/worker/messages.json, /errors/21/error.
     """
     return (
         "The prompt (~"
@@ -2588,8 +2713,8 @@ def worker_messages_errors_over_window(*, prompt_tokens: str, max_tokens: str, m
 def worker_messages_errors_pdf_cut_off(*, max_tokens: str, said: str) -> str:
     """A yield job to PDF whose model was cut off in a source that does not compile (Y12):
     `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler
-    said, which varies, or `said`'s `compile-timed-out`.
-    protocol/specs/src/worker/messages.json, /errors/19/error.
+    said, which varies, or `said`'s `compile-timed-out` or `compile-outgrew`.
+    protocol/specs/src/worker/messages.json, /errors/22/error.
     """
     return (
         "Generation stopped at the maxTokens ceiling ("
@@ -2602,14 +2727,15 @@ def worker_messages_errors_pdf_cut_off(*, max_tokens: str, said: str) -> str:
 def worker_messages_errors_pdf_uncompiled(*, said: str) -> str:
     """A yield job to PDF whose source did not compile, and neither did either repair of it (Y12):
     `{said}` is what the compiler said of the last, which varies, or `said`'s
-    `compile-timed-out`. protocol/specs/src/worker/messages.json, /errors/20/error.
+    `compile-timed-out` or `compile-outgrew`. protocol/specs/src/worker/messages.json,
+    /errors/23/error.
     """
     return "Typst compilation failed after 2 repair attempts: " + said
 
 
 def worker_messages_errors_output_too_large(*, bytes: str) -> str:
     """A yield job that made a document of more than 209715200 bytes (Y14): `{bytes}` is how many
-    it is, in decimal digits. protocol/specs/src/worker/messages.json, /errors/21/error.
+    it is, in decimal digits. protocol/specs/src/worker/messages.json, /errors/24/error.
     """
     return "Generated artifact exceeds the output byte budget: " + bytes + " bytes > 209715200. Refusing a runaway generation."
 
@@ -2763,12 +2889,21 @@ def worker_messages_said_limits_from_together() -> str:
 
 
 def worker_messages_said_compile_timed_out(*, seconds: str) -> str:
-    """A PDF's source whose compile was ended (Y19), in the place of what the compiler says of one
-    it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in
+    """A PDF's source whose compile was ended for its time (Y19), in the place of what the compiler
+    says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in
     definitions/tables/client/timing.ml, in seconds, in decimal digits.
     protocol/specs/src/worker/messages.json, /said/4/said.
     """
     return "error: the source was still compiling after " + seconds + " seconds and was stopped. Look for a loop that runs too long"
+
+
+def worker_messages_said_compile_outgrew() -> str:
+    """A PDF's source whose compile was ended for the memory it took or for how much it wrote, or
+    that ended by itself before it had said whether the source compiles (Y19), in the place of
+    what the compiler says of one it refuses, wherever that is said.
+    protocol/specs/src/worker/messages.json, /said/5/said.
+    """
+    return "error: compiling the source took more memory, or wrote more, than a compile may, and it was stopped. Look for a loop that builds too much"
 
 
 def worker_messages_stop_details_category(*, category: str) -> str:
@@ -3400,8 +3535,8 @@ def worker_messages_logged_citation_unlanded_fields_cited_resource_id(*, cited_r
 def worker_messages_logged_pdf_text_absent_fields_job_id(*, job_id: str) -> str:
     """A PDF the job made whose text is not to be had, so that none of its citations is made (Y15):
     `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there
-    were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it
-    states none, or the failure's words where the asking failed.
+    were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the
+    failure's words where the text could not be made, added or read.
     protocol/specs/src/worker/messages.json, /logged/30/fields/jobId.
     """
     return job_id
@@ -3410,8 +3545,8 @@ def worker_messages_logged_pdf_text_absent_fields_job_id(*, job_id: str) -> str:
 def worker_messages_logged_pdf_text_absent_fields_resource_id(*, resource_id: str) -> str:
     """A PDF the job made whose text is not to be had, so that none of its citations is made (Y15):
     `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there
-    were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it
-    states none, or the failure's words where the asking failed.
+    were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the
+    failure's words where the text could not be made, added or read.
     protocol/specs/src/worker/messages.json, /logged/30/fields/resourceId.
     """
     return resource_id
@@ -3420,11 +3555,38 @@ def worker_messages_logged_pdf_text_absent_fields_resource_id(*, resource_id: st
 def worker_messages_logged_pdf_text_absent_fields_citations(*, citations: str) -> str:
     """A PDF the job made whose text is not to be had, so that none of its citations is made (Y15):
     `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there
-    were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it
-    states none, or the failure's words where the asking failed.
+    were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the
+    failure's words where the text could not be made, added or read.
     protocol/specs/src/worker/messages.json, /logged/30/fields/citations.
     """
     return citations
+
+
+def worker_messages_logged_reader_ended_fields_program(*, program: str) -> str:
+    """A process that reads a file for its text ended before its answer was whole, or was ended,
+    and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}`
+    the job, and `{resourceId}` the resource. `error` is how it ended.
+    protocol/specs/src/worker/messages.json, /logged/31/fields/program.
+    """
+    return program
+
+
+def worker_messages_logged_reader_ended_fields_job_id(*, job_id: str) -> str:
+    """A process that reads a file for its text ended before its answer was whole, or was ended,
+    and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}`
+    the job, and `{resourceId}` the resource. `error` is how it ended.
+    protocol/specs/src/worker/messages.json, /logged/31/fields/jobId.
+    """
+    return job_id
+
+
+def worker_messages_logged_reader_ended_fields_resource_id(*, resource_id: str) -> str:
+    """A process that reads a file for its text ended before its answer was whole, or was ended,
+    and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}`
+    the job, and `{resourceId}` the resource. `error` is how it ended.
+    protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId.
+    """
+    return resource_id
 
 
 def worker_messages_logged_citation_unfound_fields_job_id(*, job_id: str) -> str:
@@ -3432,7 +3594,7 @@ def worker_messages_logged_citation_unfound_fields_job_id(*, job_id: str) -> str
     `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it
     cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is
     the claim, or its first 80 code points. protocol/specs/src/worker/messages.json,
-    /logged/31/fields/jobId.
+    /logged/32/fields/jobId.
     """
     return job_id
 
@@ -3442,7 +3604,7 @@ def worker_messages_logged_citation_unfound_fields_resource_id(*, resource_id: s
     `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it
     cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is
     the claim, or its first 80 code points. protocol/specs/src/worker/messages.json,
-    /logged/31/fields/resourceId.
+    /logged/32/fields/resourceId.
     """
     return resource_id
 
@@ -3452,7 +3614,7 @@ def worker_messages_logged_citation_unfound_fields_cited_resource_id(*, cited_re
     `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it
     cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is
     the claim, or its first 80 code points. protocol/specs/src/worker/messages.json,
-    /logged/31/fields/citedResourceId.
+    /logged/32/fields/citedResourceId.
     """
     return cited_resource_id
 
@@ -3462,7 +3624,7 @@ def worker_messages_logged_citation_unfound_fields_landed_page(*, landed_page: s
     `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it
     cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is
     the claim, or its first 80 code points. protocol/specs/src/worker/messages.json,
-    /logged/31/fields/landedPage.
+    /logged/32/fields/landedPage.
     """
     return landed_page
 
@@ -3471,14 +3633,14 @@ def worker_messages_logged_claim_declined_fields_domain(*, domain: str) -> str:
     """A claim refused for any reason but `unauthorized`, after which the engine claims again at
     its next idle moment (P3): `{domain}` is the knowledge base's domain. `code` is the
     refusal's code as the SDK says it, or null where the refusal was the worker's own, and
-    `refusal` what it said. protocol/specs/src/worker/messages.json, /logged/32/fields/domain.
+    `refusal` what it said. protocol/specs/src/worker/messages.json, /logged/33/fields/domain.
     """
     return domain
 
 
 def worker_messages_logged_cancel_requested_fields_job_id(*, job_id: str) -> str:
     """A cancellation that names the job an engine holds, as it arrives (Q4): `{jobId}` is the job.
-    protocol/specs/src/worker/messages.json, /logged/33/fields/jobId.
+    protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.
     """
     return job_id
 
@@ -3486,14 +3648,14 @@ def worker_messages_logged_cancel_requested_fields_job_id(*, job_id: str) -> str
 def worker_messages_logged_job_failed_fields_job_id(*, job_id: str) -> str:
     """What stopped a job's work, or the settling of it (F1): `{jobId}` is the job. `error` is the
     failure's words, and `failureClass` its class, or null where it has none.
-    protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.
+    protocol/specs/src/worker/messages.json, /logged/35/fields/jobId.
     """
     return job_id
 
 
 def worker_messages_logged_failure_unsent_fields_job_id(*, job_id: str) -> str:
     """A `job:fail` the bus did not take (F1): `{jobId}` is the job. `error` is why, in words.
-    protocol/specs/src/worker/messages.json, /logged/35/fields/jobId.
+    protocol/specs/src/worker/messages.json, /logged/36/fields/jobId.
     """
     return job_id
 
@@ -3502,7 +3664,7 @@ def worker_messages_logged_generation_out_of_time_fields_provider(*, provider: s
     """A generation ended because it was not answered in its time (F9): `{provider}` is the
     engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in
     definitions/tables/client/timing.ml, in decimal digits.
-    protocol/specs/src/worker/messages.json, /logged/36/fields/provider.
+    protocol/specs/src/worker/messages.json, /logged/37/fields/provider.
     """
     return provider
 
@@ -3511,7 +3673,7 @@ def worker_messages_logged_generation_out_of_time_fields_model(*, model: str) ->
     """A generation ended because it was not answered in its time (F9): `{provider}` is the
     engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in
     definitions/tables/client/timing.ml, in decimal digits.
-    protocol/specs/src/worker/messages.json, /logged/36/fields/model.
+    protocol/specs/src/worker/messages.json, /logged/37/fields/model.
     """
     return model
 
@@ -3520,7 +3682,7 @@ def worker_messages_logged_generation_out_of_time_fields_label(*, provider: str,
     """A generation ended because it was not answered in its time (F9): `{provider}` is the
     engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in
     definitions/tables/client/timing.ml, in decimal digits.
-    protocol/specs/src/worker/messages.json, /logged/36/fields/label.
+    protocol/specs/src/worker/messages.json, /logged/37/fields/label.
     """
     return provider + ":" + model
 
@@ -3529,7 +3691,7 @@ def worker_messages_logged_generation_out_of_time_fields_bound_ms(*, bound_ms: s
     """A generation ended because it was not answered in its time (F9): `{provider}` is the
     engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in
     definitions/tables/client/timing.ml, in decimal digits.
-    protocol/specs/src/worker/messages.json, /logged/36/fields/boundMs.
+    protocol/specs/src/worker/messages.json, /logged/37/fields/boundMs.
     """
     return bound_ms
 
@@ -3538,7 +3700,7 @@ def worker_messages_logged_piece_halved_fields_depth(*, depth: str) -> str:
     """A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a
     half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code
     points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits.
-    `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/37/fields/depth.
+    `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/38/fields/depth.
     """
     return depth
 
@@ -3548,7 +3710,7 @@ def worker_messages_logged_piece_halved_fields_piece_chars(*, piece_chars: str) 
     half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code
     points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits.
     `error` is why, in words. protocol/specs/src/worker/messages.json,
-    /logged/37/fields/pieceChars.
+    /logged/38/fields/pieceChars.
     """
     return piece_chars
 
@@ -3558,7 +3720,7 @@ def worker_messages_logged_piece_halved_fields_next_chunk_size_tokens(*, size: s
     half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code
     points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits.
     `error` is why, in words. protocol/specs/src/worker/messages.json,
-    /logged/37/fields/nextChunkSizeTokens.
+    /logged/38/fields/nextChunkSizeTokens.
     """
     return size
 
@@ -3567,7 +3729,7 @@ def worker_messages_logged_piece_asked_again_fields_piece_chars(*, piece_chars: 
     """A piece that cannot be cut smaller, whose answer was cut off and which is asked about once
     more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3),
     each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json,
-    /logged/38/fields/pieceChars.
+    /logged/39/fields/pieceChars.
     """
     return piece_chars
 
@@ -3576,7 +3738,7 @@ def worker_messages_logged_piece_asked_again_fields_piece_tokens(*, piece_tokens
     """A piece that cannot be cut smaller, whose answer was cut off and which is asked about once
     more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3),
     each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json,
-    /logged/38/fields/pieceTokens.
+    /logged/39/fields/pieceTokens.
     """
     return piece_tokens
 
@@ -3586,7 +3748,7 @@ def worker_messages_logged_piece_kept_fields_piece_chars(*, piece_chars: str) ->
     kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its
     tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error`
     says what was found and what was counted. protocol/specs/src/worker/messages.json,
-    /logged/39/fields/pieceChars.
+    /logged/40/fields/pieceChars.
     """
     return piece_chars
 
@@ -3596,7 +3758,7 @@ def worker_messages_logged_piece_kept_fields_piece_tokens(*, piece_tokens: str) 
     kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its
     tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error`
     says what was found and what was counted. protocol/specs/src/worker/messages.json,
-    /logged/39/fields/pieceTokens.
+    /logged/40/fields/pieceTokens.
     """
     return piece_tokens
 
@@ -3606,7 +3768,7 @@ def worker_messages_logged_piece_kept_fields_salvaged(*, mentions: str) -> str:
     kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its
     tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error`
     says what was found and what was counted. protocol/specs/src/worker/messages.json,
-    /logged/39/fields/salvaged.
+    /logged/40/fields/salvaged.
     """
     return mentions
 
@@ -3616,7 +3778,7 @@ def worker_messages_logged_extraction_asked_fields_entity_types(*, entity_type: 
     is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces
     open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer
     is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json,
-    /logged/40/fields/entityTypes.
+    /logged/41/fields/entityTypes.
     """
     return entity_type
 
@@ -3626,7 +3788,7 @@ def worker_messages_logged_extraction_asked_fields_chars(*, text_length: str) ->
     is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces
     open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer
     is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json,
-    /logged/40/fields/chars.
+    /logged/41/fields/chars.
     """
     return text_length
 
@@ -3636,7 +3798,7 @@ def worker_messages_logged_extraction_asked_fields_opening_chunk_size_tokens(*, 
     is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces
     open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer
     is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json,
-    /logged/40/fields/openingChunkSizeTokens.
+    /logged/41/fields/openingChunkSizeTokens.
     """
     return size
 
@@ -3646,7 +3808,7 @@ def worker_messages_logged_extraction_asked_fields_ceiling_chunk_size_tokens(*, 
     is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces
     open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer
     is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json,
-    /logged/40/fields/ceilingChunkSizeTokens.
+    /logged/41/fields/ceilingChunkSizeTokens.
     """
     return ceiling
 
@@ -3656,7 +3818,7 @@ def worker_messages_logged_extraction_asked_fields_output_budget(*, output: str)
     is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces
     open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer
     is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json,
-    /logged/40/fields/outputBudget.
+    /logged/41/fields/outputBudget.
     """
     return output
 
@@ -3666,7 +3828,7 @@ def worker_messages_logged_extraction_answered_fields_at(*, at: str) -> str:
     text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in
     tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and
     `{items}` how many elements the answer holds, each in decimal digits, and each length and
-    place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/at.
+    place in code points. protocol/specs/src/worker/messages.json, /logged/42/fields/at.
     """
     return at
 
@@ -3676,7 +3838,7 @@ def worker_messages_logged_extraction_answered_fields_total_chars(*, text_length
     text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in
     tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and
     `{items}` how many elements the answer holds, each in decimal digits, and each length and
-    place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/totalChars.
+    place in code points. protocol/specs/src/worker/messages.json, /logged/42/fields/totalChars.
     """
     return text_length
 
@@ -3687,7 +3849,7 @@ def worker_messages_logged_extraction_answered_fields_chunk_size_tokens(*, size:
     tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and
     `{items}` how many elements the answer holds, each in decimal digits, and each length and
     place in code points. protocol/specs/src/worker/messages.json,
-    /logged/41/fields/chunkSizeTokens.
+    /logged/42/fields/chunkSizeTokens.
     """
     return size
 
@@ -3697,7 +3859,7 @@ def worker_messages_logged_extraction_answered_fields_piece_chars(*, piece_chars
     text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in
     tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and
     `{items}` how many elements the answer holds, each in decimal digits, and each length and
-    place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/pieceChars.
+    place in code points. protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars.
     """
     return piece_chars
 
@@ -3707,7 +3869,7 @@ def worker_messages_logged_extraction_answered_fields_items(*, items: str) -> st
     text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in
     tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and
     `{items}` how many elements the answer holds, each in decimal digits, and each length and
-    place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/items.
+    place in code points. protocol/specs/src/worker/messages.json, /logged/42/fields/items.
     """
     return items
 
@@ -3715,7 +3877,7 @@ def worker_messages_logged_extraction_answered_fields_items(*, items: str) -> st
 def worker_messages_logged_count_failed_fields_piece_chars(*, piece_chars: str) -> str:
     """A count that failed, and so checked nothing (K6): `{pieceChars}` is the length of its piece
     in code points, in decimal digits. `error` is why, in words.
-    protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars.
+    protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars.
     """
     return piece_chars
 
@@ -3724,7 +3886,7 @@ def worker_messages_logged_count_unanswered_fields_piece_chars(*, piece_chars: s
     """A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the
     length of its piece in code points, and `{elements}` how many elements the answer holds,
     each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it.
-    protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars.
+    protocol/specs/src/worker/messages.json, /logged/44/fields/pieceChars.
     """
     return piece_chars
 
@@ -3733,7 +3895,7 @@ def worker_messages_logged_count_unanswered_fields_stop_reason(*, stop_reason: s
     """A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the
     length of its piece in code points, and `{elements}` how many elements the answer holds,
     each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it.
-    protocol/specs/src/worker/messages.json, /logged/43/fields/stopReason.
+    protocol/specs/src/worker/messages.json, /logged/44/fields/stopReason.
     """
     return stop_reason
 
@@ -3742,7 +3904,7 @@ def worker_messages_logged_count_unanswered_fields_elements(*, elements: str) ->
     """A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the
     length of its piece in code points, and `{elements}` how many elements the answer holds,
     each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it.
-    protocol/specs/src/worker/messages.json, /logged/43/fields/elements.
+    protocol/specs/src/worker/messages.json, /logged/44/fields/elements.
     """
     return elements
 
@@ -3751,7 +3913,7 @@ def worker_messages_logged_proposals_read_fields_motivation(*, motivation: str) 
     """A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation,
     `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it
     holds, each number in decimal digits. protocol/specs/src/worker/messages.json,
-    /logged/44/fields/motivation.
+    /logged/45/fields/motivation.
     """
     return motivation
 
@@ -3760,7 +3922,7 @@ def worker_messages_logged_proposals_read_fields_proposals(*, proposals: str) ->
     """A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation,
     `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it
     holds, each number in decimal digits. protocol/specs/src/worker/messages.json,
-    /logged/44/fields/proposals.
+    /logged/45/fields/proposals.
     """
     return proposals
 
@@ -3769,7 +3931,7 @@ def worker_messages_logged_proposals_read_fields_elements(*, elements: str) -> s
     """A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation,
     `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it
     holds, each number in decimal digits. protocol/specs/src/worker/messages.json,
-    /logged/44/fields/elements.
+    /logged/45/fields/elements.
     """
     return elements
 
@@ -3777,7 +3939,7 @@ def worker_messages_logged_proposals_read_fields_elements(*, elements: str) -> s
 def worker_messages_logged_mention_of_another_type_fields_text(*, exact: str) -> str:
     """A mention of another entity type than the one asked for (K4): `{exact}` is its text as the
     model quoted it, and `{entityType}` the type the model gave it.
-    protocol/specs/src/worker/messages.json, /logged/46/fields/text.
+    protocol/specs/src/worker/messages.json, /logged/47/fields/text.
     """
     return exact
 
@@ -3785,7 +3947,7 @@ def worker_messages_logged_mention_of_another_type_fields_text(*, exact: str) ->
 def worker_messages_logged_mention_of_another_type_fields_entity_type(*, entity_type: str) -> str:
     """A mention of another entity type than the one asked for (K4): `{exact}` is its text as the
     model quoted it, and `{entityType}` the type the model gave it.
-    protocol/specs/src/worker/messages.json, /logged/46/fields/entityType.
+    protocol/specs/src/worker/messages.json, /logged/47/fields/entityType.
     """
     return entity_type
 
@@ -3793,7 +3955,7 @@ def worker_messages_logged_mention_of_another_type_fields_entity_type(*, entity_
 def worker_messages_logged_mention_unfound_fields_text(*, exact: str) -> str:
     """A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model
     quoted it, and `{entityType}` its type. protocol/specs/src/worker/messages.json,
-    /logged/47/fields/text.
+    /logged/48/fields/text.
     """
     return exact
 
@@ -3801,7 +3963,7 @@ def worker_messages_logged_mention_unfound_fields_text(*, exact: str) -> str:
 def worker_messages_logged_mention_unfound_fields_entity_type(*, entity_type: str) -> str:
     """A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model
     quoted it, and `{entityType}` its type. protocol/specs/src/worker/messages.json,
-    /logged/47/fields/entityType.
+    /logged/48/fields/entityType.
     """
     return entity_type
 
@@ -3809,7 +3971,7 @@ def worker_messages_logged_mention_unfound_fields_entity_type(*, entity_type: st
 def worker_messages_logged_proposal_unfound_fields_motivation(*, motivation: str) -> str:
     """A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the
     resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model
-    quoted it. protocol/specs/src/worker/messages.json, /logged/48/fields/motivation.
+    quoted it. protocol/specs/src/worker/messages.json, /logged/49/fields/motivation.
     """
     return motivation
 
@@ -3817,7 +3979,7 @@ def worker_messages_logged_proposal_unfound_fields_motivation(*, motivation: str
 def worker_messages_logged_proposal_unfound_fields_text(*, exact: str) -> str:
     """A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the
     resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model
-    quoted it. protocol/specs/src/worker/messages.json, /logged/48/fields/text.
+    quoted it. protocol/specs/src/worker/messages.json, /logged/49/fields/text.
     """
     return exact
 
@@ -3825,7 +3987,7 @@ def worker_messages_logged_proposal_unfound_fields_text(*, exact: str) -> str:
 def worker_messages_logged_tag_unfound_fields_motivation() -> str:
     """A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the
     category asked for, and `{exact}` the text as the model quoted it.
-    protocol/specs/src/worker/messages.json, /logged/49/fields/motivation.
+    protocol/specs/src/worker/messages.json, /logged/50/fields/motivation.
     """
     return "tagging"
 
@@ -3833,7 +3995,7 @@ def worker_messages_logged_tag_unfound_fields_motivation() -> str:
 def worker_messages_logged_tag_unfound_fields_category(*, category: str) -> str:
     """A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the
     category asked for, and `{exact}` the text as the model quoted it.
-    protocol/specs/src/worker/messages.json, /logged/49/fields/category.
+    protocol/specs/src/worker/messages.json, /logged/50/fields/category.
     """
     return category
 
@@ -3841,7 +4003,7 @@ def worker_messages_logged_tag_unfound_fields_category(*, category: str) -> str:
 def worker_messages_logged_tag_unfound_fields_text(*, exact: str) -> str:
     """A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the
     category asked for, and `{exact}` the text as the model quoted it.
-    protocol/specs/src/worker/messages.json, /logged/49/fields/text.
+    protocol/specs/src/worker/messages.json, /logged/50/fields/text.
     """
     return exact
 
@@ -3852,7 +4014,7 @@ def worker_messages_logged_anchored_in_doubt_fields_label(*, label: str) -> str:
     (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted
     it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match`
     (definitions/tables/annotations/reconcile_cases.ml).
-    protocol/specs/src/worker/messages.json, /logged/50/fields/label.
+    protocol/specs/src/worker/messages.json, /logged/51/fields/label.
     """
     return label
 
@@ -3863,7 +4025,7 @@ def worker_messages_logged_anchored_in_doubt_fields_text(*, exact: str) -> str:
     (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted
     it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match`
     (definitions/tables/annotations/reconcile_cases.ml).
-    protocol/specs/src/worker/messages.json, /logged/50/fields/text.
+    protocol/specs/src/worker/messages.json, /logged/51/fields/text.
     """
     return exact
 
@@ -3874,7 +4036,7 @@ def worker_messages_logged_anchored_in_doubt_fields_anchor_method(*, anchor_meth
     (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted
     it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match`
     (definitions/tables/annotations/reconcile_cases.ml).
-    protocol/specs/src/worker/messages.json, /logged/50/fields/anchorMethod.
+    protocol/specs/src/worker/messages.json, /logged/51/fields/anchorMethod.
     """
     return anchor_method
 
@@ -3883,7 +4045,7 @@ def worker_messages_logged_task_unknown_fields_task(*, task: str) -> str:
     """A yield job whose `task` is none of the `tasks` of
     definitions/tables/worker/generation_choices.ml, and is the instruction its prompt gives, as
     it is written (Y2): `{task}` is the task. protocol/specs/src/worker/messages.json,
-    /logged/51/fields/task.
+    /logged/52/fields/task.
     """
     return task
 
@@ -3892,14 +4054,14 @@ def worker_messages_logged_structure_unknown_fields_structure(*, structure: str)
     """A yield job whose `structure` is not empty and none of the `structures` of
     definitions/tables/worker/generation_choices.ml, and is what its prompt asks the document to
     be organized as, as it is written (Y2): `{structure}` is the structure.
-    protocol/specs/src/worker/messages.json, /logged/52/fields/structure.
+    protocol/specs/src/worker/messages.json, /logged/53/fields/structure.
     """
     return structure
 
 
 def worker_messages_logged_citation_unshown_fields_resource_id(*, resource_id: str) -> str:
     """A citation of a resource the context did not show (Y4): `{resourceId}` is the id the model
-    wrote. protocol/specs/src/worker/messages.json, /logged/53/fields/resourceId.
+    wrote. protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId.
     """
     return resource_id
 
@@ -3907,7 +4069,7 @@ def worker_messages_logged_citation_unshown_fields_resource_id(*, resource_id: s
 def worker_messages_logged_citation_annotation_unshown_fields_resource_id(*, resource_id: str) -> str:
     """A citation of a resource the context showed, by an annotation it did not (Y4):
     `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote
-    it. protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId.
+    it. protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId.
     """
     return resource_id
 
@@ -3915,14 +4077,14 @@ def worker_messages_logged_citation_annotation_unshown_fields_resource_id(*, res
 def worker_messages_logged_citation_annotation_unshown_fields_annotation_id(*, annotation_id: str) -> str:
     """A citation of a resource the context showed, by an annotation it did not (Y4):
     `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote
-    it. protocol/specs/src/worker/messages.json, /logged/54/fields/annotationId.
+    it. protocol/specs/src/worker/messages.json, /logged/55/fields/annotationId.
     """
     return annotation_id
 
 
 def worker_messages_logged_citation_unnamed_fields_resource_id(*, resource_id: str) -> str:
     """A mark without a claim whose source the context named only by its id (Y4): `{resourceId}` is
-    the source. protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId.
+    the source. protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.
     """
     return resource_id
 
@@ -3930,7 +4092,7 @@ def worker_messages_logged_citation_unnamed_fields_resource_id(*, resource_id: s
 def worker_messages_logged_citation_repeated_fields_resource_id(*, resource_id: str) -> str:
     """A citation that comes to the annotation another of the document's citations made, as where a
     claim names one source twice (Y7): `{resourceId}` is the resource it cites.
-    protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.
+    protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.
     """
     return resource_id
 
@@ -3939,7 +4101,7 @@ def worker_messages_logged_citation_passage_unread_fields_resource_id(*, resourc
     """A citation of an annotation that was not to be read when the citations were made, so that
     its body names the cited resource alone (Y7): `{resourceId}` is the resource, and
     `{annotationId}` the annotation. `reason` is the failure's words.
-    protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.
+    protocol/specs/src/worker/messages.json, /logged/58/fields/resourceId.
     """
     return resource_id
 
@@ -3948,7 +4110,7 @@ def worker_messages_logged_citation_passage_unread_fields_annotation_id(*, annot
     """A citation of an annotation that was not to be read when the citations were made, so that
     its body names the cited resource alone (Y7): `{resourceId}` is the resource, and
     `{annotationId}` the annotation. `reason` is the failure's words.
-    protocol/specs/src/worker/messages.json, /logged/57/fields/annotationId.
+    protocol/specs/src/worker/messages.json, /logged/58/fields/annotationId.
     """
     return annotation_id
 
@@ -3958,7 +4120,7 @@ def worker_messages_logged_extension_of_another_format_fields_job_id(*, job_id: 
     (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is
     the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and
     `{extension}` that extension. protocol/specs/src/worker/messages.json,
-    /logged/58/fields/jobId.
+    /logged/59/fields/jobId.
     """
     return job_id
 
@@ -3968,7 +4130,7 @@ def worker_messages_logged_extension_of_another_format_fields_storage_uri(*, sto
     (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is
     the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and
     `{extension}` that extension. protocol/specs/src/worker/messages.json,
-    /logged/58/fields/storageUri.
+    /logged/59/fields/storageUri.
     """
     return storage_uri
 
@@ -3978,7 +4140,7 @@ def worker_messages_logged_extension_of_another_format_fields_format(*, media_ty
     (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is
     the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and
     `{extension}` that extension. protocol/specs/src/worker/messages.json,
-    /logged/58/fields/format.
+    /logged/59/fields/format.
     """
     return media_type
 
@@ -3988,6 +4150,6 @@ def worker_messages_logged_extension_of_another_format_fields_expected_extension
     (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is
     the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and
     `{extension}` that extension. protocol/specs/src/worker/messages.json,
-    /logged/58/fields/expectedExtension.
+    /logged/59/fields/expectedExtension.
     """
     return extension

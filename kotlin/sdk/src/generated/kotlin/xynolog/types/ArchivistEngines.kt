@@ -10,7 +10,7 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class ArchivistEngines(
-    /** The engine each job is done with when software does it, keyed as a job description is: by `jobType`, and for `mark` by motivation. */
+    /** The engine each job is done with when software does it, keyed as a job description is: by `jobType`, for `mark` by motivation, and for `yield` by what is yielded. */
     public val jobs: ArchivistEnginesJobs,
     /** The engine each Librarian actor that calls a model asks. */
     public val actors: ArchivistEnginesActors,

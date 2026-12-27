@@ -14,7 +14,7 @@ The worker is built up below in TypeScript. [The same worker in Rust](#the-same-
 
 ## When to build one
 
-- The work is a job the knowledge base queues: a `mark` job, which annotates a resource for one motivation (`highlighting`, `commenting`, `assessing`, `linking` or `tagging`), or a `yield` job, which makes a resource. A worker of your own serves one or more of them with your own logic or your own model. Jobs are created with `job:create`, which is what `mark.delegate` and `yield.delegate` send.
+- The work is a job the knowledge base queues: a `mark` job, which annotates a resource for one motivation (`highlighting`, `commenting`, `assessing`, `linking` or `tagging`), or a `yield` job, which makes a resource, or reads a file such as a PDF for its text and adds that to its resource. A worker of your own serves one or more of them with your own logic or your own model. Jobs are created with `job:create`, which is what `mark.delegate`, `yield.delegate` and `yield.delegateAnchoredText` send.
 - Each job must run once, however many workers are up. A claim is atomic: of any number of simultaneous claims, exactly one wins each pending job.
 
 The dispatcher holds the queue and answers the `job:*` channels. [JOBS.md](https://github.com/xynolog/protocol/blob/main/contract/JOBS.md) is what it does, and [WORKER-CONTRACT.md](https://github.com/xynolog/protocol/blob/main/contract/WORKER-CONTRACT.md) is what a worker promises it.
@@ -91,7 +91,7 @@ async function signIn(endpoint: HttpEndpoint, gatewayUrl: string): Promise<{ age
 
 ## Claiming jobs
 
-`client.job.claim({ accepts })` runs the claim protocol on the client's connection. Each entry of `accepts` is a `JobFilter`, a partial job description: `{ jobType: 'mark', params: { motivation } }` for the `mark` jobs of one motivation, or `{ jobType: 'yield' }`. A job matches a filter when every field the filter states equals the job's, and the worker is handed only jobs that match one of its filters. It pulls: it claims when the connection opens, again each time a job settles, on a matching `job:queued` while idle, and on every reconnect, and it waits when the dispatcher answers that nothing is pending. `job:queued` is a wake-up, not a reservation.
+`client.job.claim({ accepts })` runs the claim protocol on the client's connection. Each entry of `accepts` is a `JobFilter`, a partial job description: `{ jobType: 'mark', params: { motivation } }` for the `mark` jobs of one motivation, `{ jobType: 'yield', params: { yields: 'resource' } }` for those that make a resource, and `{ jobType: 'yield', params: { yields: 'anchored-text', mediaType } }` for those that read a file of one media type for its text. A job matches a filter when every field the filter states equals the job's, and the worker is handed only jobs that match one of its filters. It pulls: it claims when the connection opens, again each time a job settles, on a matching `job:queued` while idle, and on every reconnect, and it waits when the dispatcher answers that nothing is pending. `job:queued` is a wake-up, not a reservation.
 
 What it returns is the worker's claims:
 
@@ -107,7 +107,7 @@ A held job says its own lifecycle: `job.start()`, then `job.progress(...)` and `
 
 `job.start`, `job.commit`, `job.complete` and `job.fail` each take an `instrument`, last: what the worker did that with, a list of `Instrument`s, each with a `name`, and maybe a `provider`, a `version` and `settings`. A worker states its model, and who provides it, on `start`, on each `commit`, on the upload of what a `yield` job made and on `complete`, and on `fail` when its own work failed. Each message carries what its call was given, and the job keeps none for the next. It is the worker's own word, which the knowledge base records beside who acted, and never checks. A failure the SDK says of itself, as when the claims stop while a job is held, carries none.
 
-A completion is its verb's. Its `result` is what that verb reports: a `mark` job's counts or a decline, the resource a `yield` job made or a decline, and the gateway refuses a completion whose result is the other verb's. So a held job is typed by its verb, and `job.jobType` is checked before `complete` is called. Every `mark` job reports the same counts, whatever its motivation: `found`, what the model proposed, and `persisted`, what the log holds.
+A completion is its verb's. Its `result` is what that verb reports: a `mark` job's counts or a decline, the resource a `yield` job made, what became of the text it was to add, or a decline, and the gateway refuses a completion whose result is the other verb's. So a held job is typed by its verb, and `job.jobType` is checked before `complete` is called. Every `mark` job reports the same counts, whatever its motivation: `found`, what the model proposed, and `persisted`, what the log holds.
 
 ```typescript
 import type { HeldMarkJob, Instrument, XynologClient } from '@xynolog/sdk';

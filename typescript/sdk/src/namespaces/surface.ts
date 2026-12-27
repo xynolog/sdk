@@ -3,6 +3,7 @@
 
 import type {
   BrowseDirectoryRequestSort,
+  PutAnchoredTextRequest,
   PutBinaryRequest,
   PutGivenTextRequest,
   PutMessageRequest,
@@ -217,6 +218,10 @@ export interface YieldNamespace {
     resourceId: components['schemas']['ResourceId'],
     data: PutRepresentationRequest,
   ) => UploadObservable<components['schemas']['AddRepresentationResponse']>;
+  anchoredText: (
+    resourceId: components['schemas']['ResourceId'],
+    data: PutAnchoredTextRequest,
+  ) => UploadObservable<components['schemas']['AddRepresentationResponse']>;
   message: (
     conversationId: components['schemas']['ConversationId'],
     turnId: components['schemas']['TurnId'],
@@ -236,6 +241,10 @@ export interface YieldNamespace {
   delegate: (
     params: components['schemas']['GenerationJobParams'],
     stallDeadlineMs?: number,
+  ) => DelegationObservable<components['schemas']['YieldJobCompleteCommand']>;
+  delegateAnchoredText: (
+    resourceId: components['schemas']['ResourceId'],
+    params: components['schemas']['AnchoredTextJobParams'],
   ) => DelegationObservable<components['schemas']['YieldJobCompleteCommand']>;
   cloneToken: (
     resourceId: components['schemas']['ResourceId'],

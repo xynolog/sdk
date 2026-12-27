@@ -22,6 +22,7 @@ if TYPE_CHECKING:
         AddRepresentationResponse,
         AnchorRect,
         AnchoredTextAnswer,
+        AnchoredTextJobParams,
         Annotation,
         AnnotationSelector,
         AttributedEvent,
@@ -67,6 +68,7 @@ if TYPE_CHECKING:
         MediaUrl,
         Motivation,
         ProtectedResourceMetadata,
+        PutAnchoredTextRequest,
         PutBinaryRequest,
         PutGivenTextRequest,
         PutMessageRequest,
@@ -281,6 +283,8 @@ class YieldNamespace(Protocol):
 
     def representation(self, resource_id: ResourceId, data: PutRepresentationRequest) -> Upload[AddRepresentationResponse]: ...
 
+    def anchored_text(self, resource_id: ResourceId, data: PutAnchoredTextRequest) -> Upload[AddRepresentationResponse]: ...
+
     def message(self, conversation_id: ConversationId, turn_id: TurnId, data: PutMessageRequest) -> Upload[CreateResourceResponse]: ...
 
     async def turn(
@@ -296,6 +300,8 @@ class YieldNamespace(Protocol):
     def given_text(self, data: PutGivenTextRequest) -> Upload[CreateResourceResponse]: ...
 
     def delegate(self, params: GenerationJobParams, stall_deadline_ms: int | None = ...) -> Delegation[YieldJobCompleteCommand]: ...
+
+    def delegate_anchored_text(self, resource_id: ResourceId, params: AnchoredTextJobParams) -> Delegation[YieldJobCompleteCommand]: ...
 
     async def clone_token(self, resource_id: ResourceId) -> CloneResourceWithTokenResponse: ...
 

@@ -116,9 +116,7 @@ export const REQUIRED_SCHEMAS: {
   AnchoredTextAbsent: {
     kinds: ['object'],
     required: ['kind'],
-    members: {
-      kind: { kinds: ['string'], enum: ['not-yet', 'no-map', 'unknown'] },
-    },
+    members: { kind: { kinds: ['string'], enum: ['not-yet', 'no-map'] } },
     held: ['kind'],
   },
   AnchoredTextAnswer: {
@@ -130,145 +128,12 @@ export const REQUIRED_SCHEMAS: {
     ],
     discriminator: {
       property: 'kind',
-      mapping: {
-        extracted: 0,
-        declined: 1,
-        'not-yet': 2,
-        'no-map': 2,
-        unknown: 2,
-      },
+      mapping: { extracted: 0, declined: 1, 'not-yet': 2, 'no-map': 2 },
     },
   },
-  AnchoredTextDeclinedEntry: {
+  AnchoredTextFields: {
     kinds: ['object'],
-    required: ['v', 'stamp', 'declined'],
-    members: {
-      declined: { ref: 'ExtractionDeclinedReason' },
-      stamp: { kinds: ['string'], minLength: 1 },
-      v: {
-        kinds: ['integer'],
-        enum: [3],
-        minimum: 1,
-        maximum: 9007199254740991,
-      },
-    },
-    closed: ['declined', 'stamp', 'v'],
-  },
-  AnchoredTextEntries: {
-    kinds: ['object'],
-    required: ['checksums'],
-    members: {
-      checksums: {
-        kinds: ['array'],
-        items: {
-          kinds: ['string'],
-          pattern: [
-            {
-              of: [
-                [48, 57],
-                [97, 102],
-              ],
-              min: 64,
-              max: 64,
-            },
-          ],
-        },
-      },
-    },
-    closed: ['checksums'],
-  },
-  AnchoredTextEntry: {
-    kinds: ['object'],
-    oneOf: [
-      { ref: 'AnchoredTextExtractedEntry' },
-      { ref: 'AnchoredTextDeclinedEntry' },
-    ],
-  },
-  AnchoredTextExtractedEntry: {
-    kinds: ['object'],
-    required: ['v', 'stamp', 'text', 'lines', 'method'],
-    members: {
-      lines: {
-        kinds: ['array'],
-        items: {
-          kinds: ['object'],
-          required: ['p', 'y', 'h', 'words'],
-          members: {
-            h: { kinds: ['number'] },
-            p: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-            words: {
-              kinds: ['array'],
-              items: {
-                kinds: ['array'],
-                minItems: 4,
-                maxItems: 4,
-                items: { kinds: ['number'] },
-              },
-            },
-            y: { kinds: ['number'] },
-          },
-          closed: ['h', 'p', 'words', 'y'],
-        },
-      },
-      method: { ref: 'ExtractionMethod' },
-      ocrConfidence: { ref: 'OcrConfidence' },
-      pdfClass: { ref: 'PdfClass' },
-      stamp: { kinds: ['string'], minLength: 1 },
-      text: { kinds: ['string'] },
-      unreadPages: {
-        kinds: ['array'],
-        items: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      },
-      v: {
-        kinds: ['integer'],
-        enum: [3],
-        minimum: 1,
-        maximum: 9007199254740991,
-      },
-    },
-    closed: [
-      'lines',
-      'method',
-      'ocrConfidence',
-      'pdfClass',
-      'stamp',
-      'text',
-      'unreadPages',
-      'v',
-    ],
-  },
-  AnchoredTextStamp: {
-    kinds: ['object'],
-    required: ['stamp'],
-    members: {
-      stamp: {
-        kinds: ['string'],
-        pattern: [
-          {
-            of: [
-              [0, 8],
-              [14, 31],
-              [33, 159],
-              [161, 5759],
-              [5761, 8191],
-              [8203, 8231],
-              [8234, 8238],
-              [8240, 8286],
-              [8288, 12287],
-              [12289, 65278],
-              [65280, 1114111],
-            ],
-            min: 1,
-          },
-        ],
-        minLength: 1,
-      },
-    },
-    closed: ['stamp'],
-  },
-  AnchoredTextWrite: {
-    kinds: ['object'],
-    required: ['contentChecksum', 'entry'],
+    required: ['format', 'rel', 'contentChecksum'],
     members: {
       contentChecksum: {
         kinds: ['string'],
@@ -283,9 +148,101 @@ export const REQUIRED_SCHEMAS: {
           },
         ],
       },
-      entry: { ref: 'AnchoredTextEntry' },
+      format: {
+        kinds: ['string'],
+        enum: ['application/vnd.xynolog.anchored-text+json'],
+      },
+      instrument: { kinds: ['string'] },
+      jobId: { ref: 'JobId' },
+      language: { kinds: ['string'] },
+      rel: { kinds: ['string'], enum: ['anchored-text'] },
+      replaces: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [48, 57],
+              [97, 102],
+            ],
+            min: 64,
+            max: 64,
+          },
+        ],
+      },
     },
-    closed: ['contentChecksum', 'entry'],
+    held: [
+      'contentChecksum',
+      'format',
+      'instrument',
+      'jobId',
+      'language',
+      'rel',
+      'replaces',
+    ],
+    notAll: [['storageUri']],
+  },
+  AnchoredTextJobDone: {
+    kinds: ['object'],
+    required: ['anchoredText'],
+    members: {
+      anchoredText: {
+        kinds: ['string'],
+        enum: [
+          'added',
+          'other-media-type',
+          'already-there',
+          'content-unrecorded',
+        ],
+      },
+      contentChecksum: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [48, 57],
+              [97, 102],
+            ],
+            min: 64,
+            max: 64,
+          },
+        ],
+      },
+    },
+    closed: ['anchoredText', 'contentChecksum'],
+  },
+  AnchoredTextJobParams: {
+    kinds: ['object'],
+    required: ['yields', 'mediaType'],
+    members: {
+      mediaType: { ref: 'DerivedTextMediaType' },
+      replaces: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [48, 57],
+              [97, 102],
+            ],
+            min: 64,
+            max: 64,
+          },
+        ],
+      },
+      yields: { kinds: ['string'], enum: ['anchored-text'] },
+    },
+    closed: ['mediaType', 'replaces', 'yields'],
+  },
+  AnchoredTextUpload: {
+    kinds: ['object'],
+    allOf: [
+      { ref: 'AnchoredTextFields' },
+      {
+        kinds: ['object'],
+        required: ['file'],
+        members: { file: { ref: 'Binary' } },
+        held: ['file'],
+      },
+    ],
   },
   Annotation: {
     kinds: ['object'],
@@ -433,7 +390,6 @@ export const REQUIRED_SCHEMAS: {
       'identity',
       'root',
       'stateHome',
-      'anchoredTextDir',
       'engines',
       'port',
       'skipRebuild',
@@ -442,7 +398,6 @@ export const REQUIRED_SCHEMAS: {
       'logFormat',
     ],
     members: {
-      anchoredTextDir: { kinds: ['string'], minLength: 1 },
       engines: { ref: 'ArchivistEngines' },
       gatewayUrl: { kinds: ['string'], minLength: 1 },
       identity: { ref: 'ServiceIdentity' },
@@ -471,7 +426,6 @@ export const REQUIRED_SCHEMAS: {
       stateHome: { kinds: ['string'], minLength: 1 },
     },
     closed: [
-      'anchoredTextDir',
       'engines',
       'gatewayUrl',
       'identity',
@@ -513,7 +467,11 @@ export const REQUIRED_SCHEMAS: {
               'tagging',
             ],
           },
-          yield: { ref: 'Engine' },
+          yield: {
+            kinds: ['object'],
+            members: { resource: { ref: 'Engine' } },
+            closed: ['resource'],
+          },
         },
         closed: ['mark', 'yield'],
       },
@@ -2222,6 +2180,7 @@ export const REQUIRED_SCHEMAS: {
       outcome: { kinds: ['string'], enum: ['cancelled'] },
       requester: { ref: 'UserId' },
       resourceId: { ref: 'ResourceId' },
+      rule: { ref: 'JobRule' },
     },
     held: [
       '_userId',
@@ -2231,6 +2190,7 @@ export const REQUIRED_SCHEMAS: {
       'outcome',
       'requester',
       'resourceId',
+      'rule',
     ],
   },
   ChannelName: {
@@ -2414,6 +2374,7 @@ export const REQUIRED_SCHEMAS: {
       'job:status-requested',
       'job:list-requested',
       'job:create',
+      'job:ask',
       'job:claim',
       'job:status-result',
       'job:status-failed',
@@ -2421,6 +2382,8 @@ export const REQUIRED_SCHEMAS: {
       'job:list-failed',
       'job:created',
       'job:create-failed',
+      'job:ask-ok',
+      'job:ask-failed',
       'job:claimed',
       'job:claim-failed',
       'job:cancel-ok',
@@ -2446,9 +2409,6 @@ export const REQUIRED_SCHEMAS: {
       'weave:rebuild',
       'weave:rebuild-ok',
       'weave:rebuild-failed',
-      'smelt:rebuild-anchors',
-      'smelt:rebuild-anchors-ok',
-      'smelt:rebuild-anchors-failed',
       'settings:theme-changed',
       'settings:line-numbers-toggled',
       'settings:locale-changed',
@@ -4147,7 +4107,7 @@ export const REQUIRED_SCHEMAS: {
       completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
       description: {
         kinds: ['object'],
-        oneOf: [{ ref: 'MarkJobParams' }, { ref: 'GenerationJobParams' }],
+        oneOf: [{ ref: 'MarkJobParams' }, { ref: 'YieldJobParams' }],
       },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
@@ -4184,8 +4144,9 @@ export const REQUIRED_SCHEMAS: {
           { of: [[0, 1114111]], min: 0 },
         ],
       },
+      status: { kinds: ['integer'], minimum: 100, maximum: 599 },
     },
-    closed: ['fetch', 'params'],
+    closed: ['fetch', 'params', 'status'],
   },
   ConformanceImplementations: {
     kinds: ['object'],
@@ -4594,7 +4555,7 @@ export const REQUIRED_SCHEMAS: {
               'content',
               'description',
               'annotations',
-              'anchored-text',
+              'representation',
               'conversation',
               'conversation-run',
               'uploaded',
@@ -5988,6 +5949,7 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['correlationId', 'payload', 'scope', 'trace', 'userId'],
   },
+  DerivedTextMediaType: { kinds: ['string'], enum: ['application/pdf'] },
   DeviceCode: {
     kinds: ['object'],
     required: ['userCode', 'verificationUri', 'expiresIn'],
@@ -7216,7 +7178,7 @@ export const REQUIRED_SCHEMAS: {
   },
   ExtractionMethod: {
     kinds: ['string'],
-    enum: ['text-passthrough', 'pdf-text-layer', 'table', 'form', 'ocr'],
+    enum: ['pdf-text-layer', 'table', 'form', 'ocr', 'transcribed'],
   },
   ExtractionOutcome: {
     kinds: ['object'],
@@ -7815,7 +7777,7 @@ export const REQUIRED_SCHEMAS: {
   },
   GenerationJobRequest: {
     kinds: ['object'],
-    required: ['title', 'storageUri'],
+    required: ['yields', 'title', 'storageUri'],
     members: {
       cite: { kinds: ['boolean'] },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
@@ -7829,6 +7791,7 @@ export const REQUIRED_SCHEMAS: {
       task: { kinds: ['string'] },
       temperature: { kinds: ['number'] },
       title: { kinds: ['string'], minLength: 1 },
+      yields: { kinds: ['string'], enum: ['resource'] },
     },
     held: [
       'cite',
@@ -7843,6 +7806,7 @@ export const REQUIRED_SCHEMAS: {
       'task',
       'temperature',
       'title',
+      'yields',
     ],
   },
   GetAnnotationHistoryResponse: {
@@ -8620,6 +8584,19 @@ export const REQUIRED_SCHEMAS: {
     },
     held: ['_userId', 'job', 'jobId'],
   },
+  JobAskCommand: {
+    kinds: ['object'],
+    required: ['jobId', 'requester', 'rule', 'job'],
+    members: {
+      _roles: { kinds: ['array'], items: { kinds: ['string'] } },
+      _userId: { ref: 'UserId' },
+      job: { ref: 'JobCreateCommand' },
+      jobId: { ref: 'JobId' },
+      requester: { ref: 'UserId' },
+      rule: { ref: 'JobRule' },
+    },
+    closed: ['_roles', '_userId', 'job', 'jobId', 'requester', 'rule'],
+  },
   JobAssignCommand: {
     kinds: ['object'],
     required: ['jobId', 'jobType', 'resourceId', 'holder', 'requester'],
@@ -8630,8 +8607,33 @@ export const REQUIRED_SCHEMAS: {
       jobType: { ref: 'JobType' },
       requester: { ref: 'UserId' },
       resourceId: { ref: 'ResourceId' },
+      rule: { ref: 'JobRule' },
+      yields: { ref: 'JobYield' },
     },
-    held: ['_userId', 'holder', 'jobId', 'jobType', 'requester', 'resourceId'],
+    held: [
+      '_userId',
+      'holder',
+      'jobId',
+      'jobType',
+      'requester',
+      'resourceId',
+      'rule',
+      'yields',
+    ],
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: { jobType: { kinds: ['string'], enum: ['mark'] } },
+        held: ['jobType'],
+        notAll: [['yields']],
+      },
+      {
+        kinds: ['object'],
+        required: ['yields'],
+        members: { jobType: { kinds: ['string'], enum: ['yield'] } },
+        held: ['jobType'],
+      },
+    ],
   },
   JobAssignedPayload: {
     kinds: ['object'],
@@ -8642,8 +8644,32 @@ export const REQUIRED_SCHEMAS: {
       jobType: { ref: 'JobType' },
       requester: { ref: 'UserId' },
       resourceId: { ref: 'ResourceId' },
+      rule: { ref: 'JobRule' },
+      yields: { ref: 'JobYield' },
     },
-    held: ['holder', 'jobId', 'jobType', 'requester', 'resourceId'],
+    held: [
+      'holder',
+      'jobId',
+      'jobType',
+      'requester',
+      'resourceId',
+      'rule',
+      'yields',
+    ],
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: { jobType: { kinds: ['string'], enum: ['mark'] } },
+        held: ['jobType'],
+        notAll: [['yields']],
+      },
+      {
+        kinds: ['object'],
+        required: ['yields'],
+        members: { jobType: { kinds: ['string'], enum: ['yield'] } },
+        held: ['jobType'],
+      },
+    ],
   },
   JobCancelCommand: {
     kinds: ['object'],
@@ -8707,8 +8733,9 @@ export const REQUIRED_SCHEMAS: {
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
       requester: { ref: 'UserId' },
+      rule: { ref: 'JobRule' },
     },
-    held: ['cancelledBy', 'jobId', 'jobType', 'requester'],
+    held: ['cancelledBy', 'jobId', 'jobType', 'requester', 'rule'],
   },
   JobCheckpoint: {
     kinds: ['object'],
@@ -8836,13 +8863,26 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['declined', 'reason'],
     members: {
+      contentChecksum: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [48, 57],
+              [97, 102],
+            ],
+            min: 64,
+            max: 64,
+          },
+        ],
+      },
       declined: { kinds: ['boolean'], enum: [true] },
       reason: {
         kinds: ['string'],
         enum: ['no-text-layer', 'encrypted', 'corrupt', 'too-large', 'empty'],
       },
     },
-    closed: ['declined', 'reason'],
+    closed: ['contentChecksum', 'declined', 'reason'],
   },
   JobEvent: {
     kinds: ['object'],
@@ -9100,6 +9140,7 @@ export const REQUIRED_SCHEMAS: {
       maxRetries: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       retryCount: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       revision: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      rule: { ref: 'JobRule' },
       type: { ref: 'JobType' },
       unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
       userId: { ref: 'UserId' },
@@ -9111,6 +9152,7 @@ export const REQUIRED_SCHEMAS: {
       'maxRetries',
       'retryCount',
       'revision',
+      'rule',
       'type',
       'unitCursors',
       'userId',
@@ -9401,9 +9443,11 @@ export const REQUIRED_SCHEMAS: {
     oneOf: [
       { ref: 'MarkJobDone' },
       { ref: 'YieldJobDone' },
+      { ref: 'AnchoredTextJobDone' },
       { ref: 'JobDeclined' },
     ],
   },
+  JobRule: { kinds: ['string'], enum: ['resource-text'] },
   JobRunning: {
     kinds: ['object'],
     required: ['status', 'metadata', 'params', 'startedAt', 'progress'],
@@ -9439,6 +9483,7 @@ export const REQUIRED_SCHEMAS: {
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
       resourceId: { ref: 'ResourceId' },
+      yields: { ref: 'JobYield' },
     },
     held: [
       '_userId',
@@ -9448,6 +9493,21 @@ export const REQUIRED_SCHEMAS: {
       'jobId',
       'jobType',
       'resourceId',
+      'yields',
+    ],
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: { jobType: { kinds: ['string'], enum: ['mark'] } },
+        held: ['jobType'],
+        notAll: [['yields']],
+      },
+      {
+        kinds: ['object'],
+        required: ['yields'],
+        members: { jobType: { kinds: ['string'], enum: ['yield'] } },
+        held: ['jobType'],
+      },
     ],
   },
   JobStartedPayload: {
@@ -9458,8 +9518,23 @@ export const REQUIRED_SCHEMAS: {
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
       totalSteps: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      yields: { ref: 'JobYield' },
     },
-    held: ['annotationId', 'jobId', 'jobType', 'totalSteps'],
+    held: ['annotationId', 'jobId', 'jobType', 'totalSteps', 'yields'],
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: { jobType: { kinds: ['string'], enum: ['mark'] } },
+        held: ['jobType'],
+        notAll: [['yields']],
+      },
+      {
+        kinds: ['object'],
+        required: ['yields'],
+        members: { jobType: { kinds: ['string'], enum: ['yield'] } },
+        held: ['jobType'],
+      },
+    ],
   },
   JobStatusRequest: {
     kinds: ['object'],
@@ -9482,6 +9557,7 @@ export const REQUIRED_SCHEMAS: {
     oneOf: [{ ref: 'JobResult' }, { kinds: ['object'], closed: [] }],
   },
   JobType: { kinds: ['string'], enum: ['mark', 'yield'] },
+  JobYield: { kinds: ['string'], enum: ['resource', 'anchored-text'] },
   KbDescription: {
     kinds: ['object'],
     required: ['name', 'domain'],
@@ -10429,17 +10505,12 @@ export const REQUIRED_SCHEMAS: {
           logLevel: { ref: 'LogLevel' },
           smelter: {
             kinds: ['object'],
-            required: ['image', 'resources', 'pdfsAtOnce'],
+            required: ['image', 'resources'],
             members: {
               image: { ref: 'Image' },
-              pdfsAtOnce: {
-                kinds: ['integer'],
-                minimum: 1,
-                maximum: 9007199254740991,
-              },
               resources: { ref: 'Resources' },
             },
-            closed: ['image', 'pdfsAtOnce', 'resources'],
+            closed: ['image', 'resources'],
           },
           vectors: {
             kinds: ['object'],
@@ -12371,6 +12442,7 @@ export const REQUIRED_SCHEMAS: {
       'gather:referenced-by-requested',
       'gather:limits-requested',
       'job:create',
+      'job:ask',
       'job:status-requested',
       'job:list-requested',
       'job:limits-requested',
@@ -12391,7 +12463,6 @@ export const REQUIRED_SCHEMAS: {
       'match:resources-requested',
       'match:limits-requested',
       'weave:rebuild',
-      'smelt:rebuild-anchors',
       'yield:create',
       'yield:clone-persist',
       'yield:update',
@@ -12403,6 +12474,63 @@ export const REQUIRED_SCHEMAS: {
   },
   OriginLearned: { kinds: ['string'], enum: ['given', 'read', 'stated'] },
   OutputStream: { kinds: ['string'], enum: ['stdout', 'stderr'] },
+  PageAnchoredText: {
+    kinds: ['object'],
+    oneOf: [
+      { ref: 'PageAnchoredTextExtracted' },
+      { ref: 'PageAnchoredTextDeclined' },
+    ],
+  },
+  PageAnchoredTextDeclined: {
+    kinds: ['object'],
+    required: ['declined'],
+    members: { declined: { ref: 'ExtractionDeclinedReason' } },
+    closed: ['declined'],
+  },
+  PageAnchoredTextExtracted: {
+    kinds: ['object'],
+    required: ['text', 'lines', 'method'],
+    members: {
+      lines: {
+        kinds: ['array'],
+        items: {
+          kinds: ['object'],
+          required: ['p', 'y', 'h', 'words'],
+          members: {
+            h: { kinds: ['number'] },
+            p: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+            words: {
+              kinds: ['array'],
+              items: {
+                kinds: ['array'],
+                minItems: 4,
+                maxItems: 4,
+                items: { kinds: ['number'] },
+              },
+            },
+            y: { kinds: ['number'] },
+          },
+          closed: ['h', 'p', 'words', 'y'],
+        },
+      },
+      method: { ref: 'ExtractionMethod' },
+      ocrConfidence: { ref: 'OcrConfidence' },
+      pdfClass: { ref: 'PdfClass' },
+      text: { kinds: ['string'] },
+      unreadPages: {
+        kinds: ['array'],
+        items: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      },
+    },
+    closed: [
+      'lines',
+      'method',
+      'ocrConfidence',
+      'pdfClass',
+      'text',
+      'unreadPages',
+    ],
+  },
   PdfClass: { kinds: ['string'], enum: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] },
   PdfCoordinate: {
     kinds: ['object'],
@@ -13619,10 +13747,12 @@ export const REQUIRED_SCHEMAS: {
       byteSize: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       checksum: { kinds: ['string'] },
       conformsTo: { ref: 'OneOrMoreUris' },
+      contentChecksum: { kinds: ['string'] },
       created: { kinds: ['string'] },
       duration: { kinds: ['number'], minimum: 0 },
       encoding: { kinds: ['string'] },
       filename: { kinds: ['string'] },
+      generator: { ref: 'Agent' },
       height: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       instrument: {
         kinds: ['array'],
@@ -13652,8 +13782,11 @@ export const REQUIRED_SCHEMAS: {
   RepresentationAddedPayload: {
     kinds: ['object'],
     required: ['representation'],
-    members: { representation: { ref: 'Representation' } },
-    held: ['representation'],
+    members: {
+      jobId: { ref: 'JobId' },
+      representation: { ref: 'Representation' },
+    },
+    held: ['jobId', 'representation'],
   },
   RepresentationFields: {
     kinds: ['object'],
@@ -15960,11 +16093,6 @@ export const REQUIRED_SCHEMAS: {
       'session',
     ],
   },
-  SmeltRebuildAnchorsCommand: {
-    kinds: ['object'],
-    members: { _userId: { ref: 'UserId' }, resourceId: { ref: 'ResourceId' } },
-    held: ['_userId', 'resourceId'],
-  },
   SmeltSettled: {
     kinds: ['object'],
     required: ['resourceId', 'contentChecksum', 'outcome'],
@@ -16005,7 +16133,6 @@ export const REQUIRED_SCHEMAS: {
       'embedding',
       'vectors',
       'chunking',
-      'pdfsAtOnce',
       'cursorsPath',
       'port',
       'logLevel',
@@ -16021,7 +16148,6 @@ export const REQUIRED_SCHEMAS: {
       kb: { ref: 'KbIdentity' },
       logFormat: { ref: 'LogFormat' },
       logLevel: { ref: 'LogLevel' },
-      pdfsAtOnce: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       port: { kinds: ['integer'], minimum: 1, maximum: 65535 },
       vectors: { ref: 'VectorsConfig' },
     },
@@ -16035,7 +16161,6 @@ export const REQUIRED_SCHEMAS: {
       'kb',
       'logFormat',
       'logLevel',
-      'pdfsAtOnce',
       'port',
       'vectors',
     ],
@@ -16118,7 +16243,6 @@ export const REQUIRED_SCHEMAS: {
       'resourcesUnavailable',
       'resourcesFailed',
       'resourcesRestamped',
-      'resourcesReanchored',
       'resourceVectorsDeleted',
       'annotationsEmbedded',
       'annotationsRestamped',
@@ -16167,11 +16291,6 @@ export const REQUIRED_SCHEMAS: {
         minimum: 0,
         maximum: 9007199254740991,
       },
-      resourcesReanchored: {
-        kinds: ['integer'],
-        minimum: 0,
-        maximum: 9007199254740991,
-      },
       resourcesRestamped: {
         kinds: ['integer'],
         minimum: 0,
@@ -16196,7 +16315,6 @@ export const REQUIRED_SCHEMAS: {
       'resourcesEmbedded',
       'resourcesFailed',
       'resourcesIndexed',
-      'resourcesReanchored',
       'resourcesRestamped',
       'resourcesSkipped',
       'resourcesUnavailable',
@@ -16563,6 +16681,7 @@ export const REQUIRED_SCHEMAS: {
       'image/tiff',
       'image/x-icon',
       'application/vnd.apple.drawing',
+      'application/vnd.xynolog.anchored-text+json',
       'video/mp4',
       'video/mpeg',
       'video/webm',
@@ -17161,6 +17280,7 @@ export const REQUIRED_SCHEMAS: {
       'job:status-requested',
       'job:list-requested',
       'job:create',
+      'job:ask',
       'job:claim',
       'job:status-result',
       'job:status-failed',
@@ -17168,6 +17288,8 @@ export const REQUIRED_SCHEMAS: {
       'job:list-failed',
       'job:created',
       'job:create-failed',
+      'job:ask-ok',
+      'job:ask-failed',
       'job:claimed',
       'job:claim-failed',
       'job:cancel-ok',
@@ -17193,9 +17315,6 @@ export const REQUIRED_SCHEMAS: {
       'weave:rebuild',
       'weave:rebuild-ok',
       'weave:rebuild-failed',
-      'smelt:rebuild-anchors',
-      'smelt:rebuild-anchors-ok',
-      'smelt:rebuild-anchors-failed',
       'settings:theme-changed',
       'settings:line-numbers-toggled',
       'settings:locale-changed',
@@ -17530,19 +17649,14 @@ export const REQUIRED_SCHEMAS: {
   },
   WorkerEngineConfig: {
     kinds: ['object'],
-    required: ['engine', 'jobs', 'baseUrl'],
-    members: {
-      apiKeyEnv: { kinds: ['string'], minLength: 1 },
-      baseUrl: { kinds: ['string'], minLength: 1 },
-      engine: { ref: 'Engine' },
-      jobs: { kinds: ['array'], minItems: 1, items: { ref: 'JobFilter' } },
-    },
-    closed: ['apiKeyEnv', 'baseUrl', 'engine', 'jobs'],
+    oneOf: [
+      { ref: 'WorkerModelEngineConfig' },
+      { ref: 'WorkerReaderEngineConfig' },
+    ],
   },
   WorkerEngineHealth: {
     kinds: ['object'],
     required: [
-      'engine',
       'jobs',
       'lastQueuedEventAt',
       'lastClaimAt',
@@ -17630,6 +17744,17 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['did', 'domain', 'engines', 'state'],
   },
+  WorkerModelEngineConfig: {
+    kinds: ['object'],
+    required: ['engine', 'jobs', 'baseUrl'],
+    members: {
+      apiKeyEnv: { kinds: ['string'], minLength: 1 },
+      baseUrl: { kinds: ['string'], minLength: 1 },
+      engine: { ref: 'Engine' },
+      jobs: { kinds: ['array'], minItems: 1, items: { ref: 'JobFilter' } },
+    },
+    closed: ['apiKeyEnv', 'baseUrl', 'engine', 'jobs'],
+  },
   WorkerPool: {
     kinds: ['object'],
     required: ['apiVersion', 'kind', 'metadata', 'spec'],
@@ -17656,6 +17781,18 @@ export const REQUIRED_SCHEMAS: {
       },
     },
     closed: ['apiVersion', 'kind', 'metadata', 'spec'],
+  },
+  WorkerReaderEngineConfig: {
+    kinds: ['object'],
+    required: ['reads'],
+    members: {
+      reads: {
+        kinds: ['array'],
+        minItems: 1,
+        items: { ref: 'DerivedTextMediaType' },
+      },
+    },
+    closed: ['reads'],
   },
   WorkerVitals: {
     kinds: ['object'],
@@ -17949,9 +18086,36 @@ export const REQUIRED_SCHEMAS: {
       _roles: { kinds: ['array'], items: { kinds: ['string'] } },
       _userId: { ref: 'UserId' },
       jobType: { kinds: ['string'], enum: ['yield'] },
-      params: { ref: 'GenerationJobParams' },
+      params: { ref: 'YieldJobParams' },
+      resourceId: { ref: 'ResourceId' },
     },
-    closed: ['_roles', '_userId', 'jobType', 'params'],
+    closed: ['_roles', '_userId', 'jobType', 'params', 'resourceId'],
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: {
+          params: {
+            kinds: ['object'],
+            members: { yields: { kinds: ['string'], enum: ['resource'] } },
+            held: ['yields'],
+          },
+        },
+        held: ['params'],
+        notAll: [['resourceId']],
+      },
+      {
+        kinds: ['object'],
+        required: ['resourceId'],
+        members: {
+          params: {
+            kinds: ['object'],
+            members: { yields: { kinds: ['string'], enum: ['anchored-text'] } },
+            held: ['yields'],
+          },
+        },
+        held: ['params'],
+      },
+    ],
   },
   YieldJobDone: {
     kinds: ['object'],
@@ -17983,9 +18147,42 @@ export const REQUIRED_SCHEMAS: {
   },
   YieldJobFilter: {
     kinds: ['object'],
-    required: ['jobType'],
-    members: { jobType: { kinds: ['string'], enum: ['yield'] } },
-    closed: ['jobType'],
+    required: ['jobType', 'params'],
+    members: {
+      jobType: { kinds: ['string'], enum: ['yield'] },
+      params: {
+        kinds: ['object'],
+        required: ['yields'],
+        members: {
+          mediaType: { ref: 'DerivedTextMediaType' },
+          yields: { ref: 'JobYield' },
+        },
+        closed: ['mediaType', 'yields'],
+        oneOf: [
+          {
+            kinds: ['object'],
+            members: { yields: { kinds: ['string'], enum: ['resource'] } },
+            held: ['yields'],
+            notAll: [['mediaType']],
+          },
+          {
+            kinds: ['object'],
+            required: ['mediaType'],
+            members: { yields: { kinds: ['string'], enum: ['anchored-text'] } },
+            held: ['yields'],
+          },
+        ],
+      },
+    },
+    closed: ['jobType', 'params'],
+  },
+  YieldJobParams: {
+    kinds: ['object'],
+    oneOf: [{ ref: 'GenerationJobParams' }, { ref: 'AnchoredTextJobParams' }],
+    discriminator: {
+      property: 'yields',
+      mapping: { resource: 0, 'anchored-text': 1 },
+    },
   },
   YieldJobQueuedEvent: {
     kinds: ['object'],
@@ -17993,15 +18190,27 @@ export const REQUIRED_SCHEMAS: {
     members: {
       jobId: { ref: 'JobId' },
       jobType: { kinds: ['string'], enum: ['yield'] },
-      params: { ref: 'GenerationJobRequest' },
+      params: { ref: 'YieldJobRequest' },
       resourceId: { ref: 'ResourceId' },
       userId: { ref: 'UserId' },
     },
     held: ['jobId', 'jobType', 'params', 'resourceId', 'userId'],
   },
+  YieldJobRequest: {
+    kinds: ['object'],
+    oneOf: [{ ref: 'GenerationJobRequest' }, { ref: 'AnchoredTextJobParams' }],
+    discriminator: {
+      property: 'yields',
+      mapping: { resource: 0, 'anchored-text': 1 },
+    },
+  },
   YieldJobResult: {
     kinds: ['object'],
-    oneOf: [{ ref: 'YieldJobDone' }, { ref: 'JobDeclined' }],
+    oneOf: [
+      { ref: 'YieldJobDone' },
+      { ref: 'AnchoredTextJobDone' },
+      { ref: 'JobDeclined' },
+    ],
   },
   YieldUpdateCommand: {
     kinds: ['object'],

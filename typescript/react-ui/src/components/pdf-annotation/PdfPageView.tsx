@@ -89,8 +89,8 @@ interface PdfPageViewProps {
  * drag can no more span pages than a rectangle can.
  *
  * pdf.js draws the page and is never asked for its text. The text comes from
- * Xynolog, for every page: the Smelter derived it, and reading it a second
- * way here would be a second answer to what a rectangle quotes. The canvas
+ * Xynolog, for every page: it is one of the resource's files, and reading it a
+ * second way here would be a second answer to what a rectangle quotes. The canvas
  * holds it once for the document and hands it to each page with the drawing
  * mode.
  *

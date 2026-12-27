@@ -249,7 +249,7 @@ def test_the_worker_driver_answers_each_operation_once_and_fails_nothing_when_it
             {"id": 7, "op": "start"},
             {"id": 8, "op": "subscribe-resource", "resource": "not an id"},
             {"id": 9, "op": "claim", "accepts": [{"jobType": "applaud"}]},
-            {"id": 10, "op": "claim", "accepts": [highlighting, {"jobType": "yield"}]},
+            {"id": 10, "op": "claim", "accepts": [highlighting, {"jobType": "yield", "params": {"yields": "resource"}}]},
             {"id": 11, "op": "claim", "accepts": []},
             {"id": 12, "op": "vitals"},
             {"id": 13, "op": "complete", "result": {}},
