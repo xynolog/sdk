@@ -7,7 +7,8 @@ import Testing
 // A request's deadline is its bus's, the client's `busRequestTimeoutMs` unless the request states
 // one, whatever the transport, measured on the client's clock: a request over a transport its
 // caller wrote, which never answers, fails at its deadline and not a millisecond before, in every
-// SDK's words. A worker's claim waits its own deadline, through the same place.
+// SDK's words. The list of a client's workers waits as long as their claims do, through the same
+// place.
 
 /// A transport its caller wrote, which never answers a request until the request is abandoned.
 private func unanswering() -> ProbeTransport {
@@ -62,7 +63,7 @@ func aRequestNobodyAnswersFailsAtItsDeadlineOnTheClientsClock(timeoutMs: Int?) a
       == "Bus request timed out after \(waited)ms on \(Operations.browseKbRequested.result.name)")
 }
 
-@Test func aClaimNobodyAnswersIsRefusedAtTheClaimsOwnDeadlineOnTheClientsClock() async throws {
+@Test func aListOfWorkersNobodyAnswersIsRefusedAtTheClaimsDeadlineOnTheClientsClock() async throws {
   let clock = TestClock()
   let client = try await XynologClient(
     transport: unanswering(), timing: ClientTiming(), clock: clock)
@@ -91,6 +92,7 @@ func aRequestNobodyAnswersFailsAtItsDeadlineOnTheClientsClock(timeoutMs: Int?) a
     refusal.message
       == "Bus request timed out after \(claimTimeoutMs)ms on \(Operations.jobRegisterWorkers.result.name)"
   )
-  reading.cancel()
-  await claims.stop()
+  // The clock moves no more, so nothing here waits for the answer to a stop.
+  client.dispose()
+  try await withinTestDeadline { await reading.value }
 }

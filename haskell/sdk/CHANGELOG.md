@@ -41,6 +41,9 @@ the coming release's, and gathers its changes as they land.
 - A held job is given back with `Worker.release`, with the units it reached: it
   waits for somebody again, and no try is spent (protocol#328).
 - `Worker.accepted`: whether a held job is one of those its worker accepts.
+- `Worker.setLimits`: states what an engine's service allows, once it is known
+  or when it changes, and `Worker.withHeldJob` does the same with a held job of
+  either verb.
 - What was made for a job, by the record and by nobody's word: `jobCompleteMade`,
   and the same of a job that failed or was cancelled, a `JobMade`, which counts
   the annotations or names the resource or the text (protocol#328).
@@ -527,6 +530,7 @@ the coming release's, and gathers its changes as they land.
   said a job was quiet; and `Claims.willRetryAfter`, for the dispatcher alone
   decides whether a job is tried again. `Job.announce` gives each job as it
   stands.
+- **Breaking:** `Job.newJob` (protocol#328). A client has its own, `Client.job`.
 - **Breaking:** the realm's role `xynolog-worker` (protocol#328): the queue asks
   who a worker is, and for no role.
 - **Breaking:** `Xynolog.Discovery` and `Xynolog.Http.Discovery`

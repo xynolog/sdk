@@ -86,8 +86,8 @@ private let taggingParams: [String: JSONValue] = [
       JobRegisterWorkersCommand.self, .object(try #require(world.lists.last)))
     #expect(listed.workers.map(\.id) == workers.map(\.id), "each list is the whole of them")
 
-    // The third is answered, and each claims for itself.
-    await world.pass(1)
+    // The third is said after a wait, and answered, and each claims for itself.
+    await world.pass(1 + ClientTiming().jobAskAgainMs)
     #expect(world.lists.count == 3)
     #expect(
       try Set(world.claims.map { try required($0, "worker").text })

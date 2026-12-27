@@ -611,12 +611,14 @@ the coming release's, and gathers its changes as they land.
   `Client.Job.fail`, the streams of them, with `Records.Job_event`,
   `Records.Job_complete_command` and `Records.Job_fail_command`; `job.stalled`,
   of `Error_codes`; the stall deadline of a generation,
-  `Client_timing.generation_stall_floor_ms` and what goes with it; and
+  `Client_timing.generation_stall_floor_ms` and what goes with it; how long a
+  follower waited in silence, `Client_timing.delegate_silence_ms`; and
   `Claims.will_retry_after`, for the dispatcher alone decides whether a job is
   tried again. `Client.Job.announce` gives each job as it stands. The channels
   `job:assign`, `job:cancel`, `job:complete`, `job:fail`, `job:queued`,
-  `job:start` and `job:started` go with it, and so do `job:limits-requested`,
-  `-result` and `-failed`: a worker's `limits` are listed with it.
+  `job:start`, `job:started` and `mark:delegate-timeout` go with it, and so do
+  `job:limits-requested`, `-result` and `-failed`: a worker's `limits` are
+  listed with it.
 - **Breaking:** what made one claim by hand, for a worker's claims are its
   client's (protocol#328): `Worker.claim`, `Worker.await_settled` and
   `Worker.notify_cancelled`.

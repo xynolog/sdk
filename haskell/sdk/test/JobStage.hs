@@ -29,6 +29,7 @@ module JobStage
     refuseAnnouncement,
     reopen,
     drops,
+    opens,
     sentSoFar,
     sentOn,
     payloadsOn,
@@ -68,7 +69,7 @@ where
 import Control.Concurrent.Async (waitSTM)
 import Control.Concurrent.STM
 import Control.Exception (SomeException, bracket, catch, displayException, throwIO)
-import Control.Monad (forM_, unless, void, when)
+import Control.Monad (forM, forM_, unless, void, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Key, Result (..), ToJSON, Value (..), fromJSON, object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
@@ -131,11 +132,13 @@ data Stage = Stage
     tasks :: Lifetime
   }
 
--- | Runs each case by its name. One that waits on what nothing can give fails.
+-- | Runs each case by its name, and fails with each that failed. One that waits
+-- on what nothing can give fails.
 namedCases :: String -> [(String, IO ())] -> IO ()
 namedCases family named = do
-  forM_ named $ \(name, action) ->
-    Time.failingIfHung name action `catch` \(problem :: SomeException) -> ioError (userError (family ++ ": " ++ name ++ ": " ++ displayException problem))
+  failures <- fmap concat . forM named $ \(name, action) ->
+    ([] <$ Time.failingIfHung name action) `catch` \(problem :: SomeException) -> pure ["\n  " ++ name ++ ": " ++ displayException problem]
+  unless (null failures) (ioError (userError (family ++ ":" ++ concat failures)))
   putStrLn ("PASS " ++ family ++ ": " ++ show (length named) ++ " cases")
 
 require :: String -> Bool -> IO ()
@@ -399,9 +402,13 @@ refuseAnnouncement stage =
 drops :: Stage -> IO ()
 drops stage = Transport.setState (input stage) Transport.ConnectionStateReconnecting
 
+-- | The stream opens again after a drop.
+opens :: Stage -> IO ()
+opens stage = mapM_ (Transport.setState (input stage)) [Transport.ConnectionStateConnecting, Transport.ConnectionStateOpen]
+
 -- | A drop of the stream that is over at once.
 reopen :: Stage -> IO ()
-reopen stage = drops stage >> Transport.setState (input stage) Transport.ConnectionStateOpen
+reopen stage = drops stage >> opens stage
 
 sentSoFar :: Stage -> IO [Sent]
 sentSoFar stage = reverse <$> readTVarIO (sent stage)

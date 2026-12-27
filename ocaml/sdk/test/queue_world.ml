@@ -45,7 +45,11 @@ type t = {
   fates : (string, fate Queue.t) Hashtbl.t;
 }
 
-let json text = Yojson.Safe.from_string text
+let json text =
+  match Json.read text with
+  | Ok value -> value
+  | Error why -> Alcotest.failf "%s is no JSON: %s" text why
+
 let text value = `String value
 
 (* [value] with [more] of its members. *)

@@ -139,7 +139,8 @@ func ended(_ job: JobRunning, by end: JobSettleCommand) throws -> Job {
     return .jobFailed(
       JobFailed(
         metadata: metadata, params: job.params, attempt: job.attempt, holder: job.holder,
-        completedAt: at, error: end.error, failureClass: end.failureClass))
+        startedAt: job.startedAt, progress: job.progress, completedAt: at, error: end.error,
+        failureClass: end.failureClass))
   case .releasedJobSettleCommand:
     if let stop = job.cancelRequested {
       return .jobCancelled(

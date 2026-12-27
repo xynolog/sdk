@@ -315,7 +315,7 @@ cases =
             else do
               quiet
               asked stage "job:create" >>= \count -> equal "asked for before the stream is open" count 0
-              Transport.setState (input stage) Transport.ConnectionStateOpen
+              opens stage
           atomically (readTVar given' >>= check . not . null)
           quiet
           asked stage "job:status-requested" >>= \count -> equal "asks at the opening its creation waited for" count 0
