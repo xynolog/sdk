@@ -72,6 +72,10 @@ internal static partial class Required
             : throw new InvalidOperationException(type + " is no shape of the protocol.");
     }
 
+    /// <summary>How many characters a text of <paramref name="type"/> has at most; null where its schema does not
+    /// say.</summary>
+    internal static int? LongestText(Type type) => Resolved(ShapeOf(type)).MaxLength;
+
     /// <summary>The kind of JSON value each primitive is read from.</summary>
     private static readonly Dictionary<Type, Kind> PrimitiveKinds = new()
     {

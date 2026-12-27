@@ -1,5 +1,6 @@
 using Xynolog.Errors;
 using Xynolog.Identifiers;
+using Xynolog.Jobs;
 using Xynolog.Protocol;
 using Xynolog.Types;
 
@@ -73,7 +74,7 @@ public sealed class JobsStateUnit : IStateUnit
     private void Hear(JobAnnouncement announced)
     {
         var job = announced.Job;
-        if (job is not null && resourceId is not null && ParamsOf(job).ResourceId != resourceId) return;
+        if (job is not null && resourceId is not null && JobDescriptions.PartsOf(job).Params.ResourceId != resourceId) return;
         listing?.Add(announced.JobId);
         if (job is null ? held.Remove(announced.JobId) : Take(job)) Show();
     }
@@ -136,7 +137,7 @@ public sealed class JobsStateUnit : IStateUnit
     {
         foreach (var job in page.Jobs)
         {
-            var id = JobFollower.MetadataOf(job).Id;
+            var id = JobDescriptions.PartsOf(job).Metadata.Id;
             // The queue let go of it since the page was read.
             if (heardOf.Contains(id) && !held.ContainsKey(id)) continue;
             heardOf.Add(id);
@@ -155,8 +156,8 @@ public sealed class JobsStateUnit : IStateUnit
     /// <summary>Holds <paramref name="job"/> unless the copy held is as late, and says whether it did.</summary>
     private bool Take(Job job)
     {
-        var metadata = JobFollower.MetadataOf(job);
-        if (held.TryGetValue(metadata.Id, out var before) && JobFollower.MetadataOf(before).Revision >= metadata.Revision) return false;
+        var metadata = JobDescriptions.PartsOf(job).Metadata;
+        if (held.TryGetValue(metadata.Id, out var before) && JobDescriptions.PartsOf(before).Metadata.Revision >= metadata.Revision) return false;
         held[metadata.Id] = job;
         return true;
     }
@@ -165,17 +166,8 @@ public sealed class JobsStateUnit : IStateUnit
 
     /// <summary>The jobs held, oldest first, and by id among equals: the queue's own order, which compares both as
     /// text.</summary>
-    private IReadOnlyList<Job> InOrder() => Array.AsReadOnly(held.Values.OrderBy(job => JobFollower.MetadataOf(job).Created, StringComparer.Ordinal)
-        .ThenBy(job => JobFollower.MetadataOf(job).Id.Value, StringComparer.Ordinal).ToArray());
-
-    private static JobParams ParamsOf(Job job) => job switch
-    {
-        Job.JobPending(var pending) => pending.Params,
-        Job.JobRunning(var running) => running.Params,
-        Job.JobComplete(var complete) => complete.Params,
-        Job.JobFailed(var failed) => failed.Params,
-        Job.JobCancelled(var cancelled) => cancelled.Params,
-    };
+    private IReadOnlyList<Job> InOrder() => Array.AsReadOnly(held.Values.OrderBy(job => JobDescriptions.PartsOf(job).Metadata.Created, StringComparer.Ordinal)
+        .ThenBy(job => JobDescriptions.PartsOf(job).Metadata.Id.Value, StringComparer.Ordinal).ToArray());
 
     /// <inheritdoc/>
     public void Dispose()

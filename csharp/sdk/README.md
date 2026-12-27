@@ -2,11 +2,11 @@
 
 [![codecov](https://codecov.io/gh/xynolog/sdk/graph/badge.svg?component=csharp-sdk)](https://app.codecov.io/gh/xynolog/sdk/components)
 
-Use the SDK to read and write a Xynolog knowledge base, follow delegated jobs,
+Use the SDK to read and write a Xynolog knowledge base, have a job done, do one,
 or run a worker.
 
 [Install](#install) · [A first program](#a-first-program) · [Signing in](#signing-in) ·
-[Conversations](#conversations) · [Delegation](#delegation) ·
+[Conversations](#conversations) · [Jobs](#jobs) ·
 [Live queries](#live-queries) · [Running a worker](#running-a-worker)
 
 ## Install
@@ -263,29 +263,55 @@ answer ends the run, and `Conversation.EndRunAsync` ends one that has none.
 `Browse.Conversation` and `Browse.ConversationRun` are live queries as the others are. No
 event says that a run called a tool, so a run is read again when it ends.
 
-## Delegation
+## Jobs
 
-`client.Mark.Delegate(resourceId, parameters)` follows an annotation job, and
-`client.Yield.Delegate(parameters)` follows generation from a gathered context.
-`client.Yield.DelegateAnchoredText(resourceId, parameters)` asks a worker to read a
-file for its [text](#a-pdfs-text), and follows that job.
-Await a delegation for its typed completion, or use `await foreach` to see the
-job ID, progress, retryable failures, and completion in order. Each delegation
-can be consumed once. Leaving a read stops following the job. `Yield.Delegate`'s optional
-stall deadline applies to the follower, which asks the queue to cancel the job
-if it runs and stops reporting; the time a job waits for a worker is not counted.
-A `JobError` carries the shared error code, the job ID, and the failure class when
-the job's failure states one.
+A job is for anyone: a person or a program asks for one, and a person or a program does
+it. `client.Mark.Delegate(resourceId, parameters)` asks for an annotation job, and
+`client.Yield.Delegate(parameters)` for a generation from a gathered context.
+`client.Yield.DelegateAnchoredText(resourceId, parameters)` asks for a file to be read for
+its [text](#a-pdfs-text). Each takes `askedOf`, the DID of whom alone the job is asked of,
+null for anybody; `Browse.ProfilesAsync` lists who a knowledge base knows by name.
 
-The dispatcher announces each change of a job, so a delegation ends as its job does
-though the frame that said so was lost. The follower asks for the job's status only
-when it may have missed something: its stream opened again after a drop, a frame was
-refused, or the queue let go of the job. When an ask fails, it asks again after
+Each returns a `Delegation`, which asks for the job as it is first awaited or read, and
+follows it once. Await it for the `JobComplete`, whose `Made` says what was made for the
+job, by the record. Or read it with `await foreach` for the job at each change, a
+`Xynolog.Types.Job`: as it was asked for first, and as it ended last. A `switch` reads the
+state it is in, and each state has what there is to say of it then: who holds it, how far
+they are, that an attempt is over and why, that a stop was asked for. A job that waits
+again after a failed attempt is a `JobPending` with its `LastAttempt`, and goes on being
+followed. One that failed or was cancelled is given to the reader, and then thrown as a
+`Xynolog.Errors.JobError`, which has the shared error code, the job's id, and the failure's
+class where that is known. Leaving the read stops following the job, and the job goes on.
+A follower gives up on no job by itself: whoever has it may be a person.
+
+The dispatcher announces each change of a job. The follower asks for the job's status only
+when it may have missed something: its stream opened again after a drop, an announcement
+was refused, or the queue let go of the job. When an ask fails, it asks again after
 `ClientTiming.JobAskAgainMs` only if the failure's code is one Protocol's `follow`
 rule names; any other failure ends the delegation with that `BusRequestError` or
-`TransportError`, and the job is not cancelled. Each of those three errors is an
+`TransportError`, and the job goes on. Each of those three errors is an
 `IDelegationFailure`, whose `DelegationFailureCode` is the code the follower ended
 with.
+
+`client.Job` is the queue itself:
+
+- `CreateAsync` asks for a job, a `JobDescription`, which its caller need not follow, and
+  gives the job.
+- `TakeAsync` takes one that waits, for a person, or for a program that takes a job by
+  hand. `CompleteAsync` and `ReleaseAsync` end the attempt: done, or given back for
+  somebody else, with no try spent. Somebody who comes too late is answered, and nothing
+  fails: `Accepted` is false, and the `Job` beside it says who has it.
+- What is made for a job names it, by the `JobId` and the `Attempt` of the
+  `MarkAnnotationRequest` that `Mark.AnnotationAsync` takes, or of an upload's request.
+- `CancelAsync` asks for a stop. A job that waits is cancelled, and one somebody holds is
+  theirs to let go of.
+- `StatusAsync` gives one job, `ListAsync` a page of them, and `Announce` each job as the
+  queue has it after a change.
+- `WorkersAsync` says whose programs take jobs, and which jobs. `Claim` is the queue's side
+  of a [worker](#running-a-worker).
+
+`Xynolog.Jobs.JobDescriptions.JobDescription(job)` reads what any job asks for, a
+`JobRequest`: the parameters of a mark job, or those of a yield job without its context.
 
 Gather a resource's context, then delegate a generation grounded in that context.
 Call `RunAsync` from your program with the gateway URL, a current access token,
@@ -302,7 +328,7 @@ using Xynolog.Types;
 
 public static class GatherAndDelegate
 {
-    public static async Task<YieldJobCompleteCommand> RunAsync(
+    public static async Task<JobComplete> RunAsync(
         string endpoint, string token, ResourceId source, string storageUri,
         HttpClient? http = null, CancellationToken cancellation = default)
     {
@@ -377,6 +403,9 @@ revalidated when first read.
 State units in `Xynolog.State` expose read-only `StateValue<T>` properties.
 Read `Value` for a snapshot or enumerate the property to receive the current
 value followed by updates. Dispose the unit to stop its work and end its streams.
+A `MarkStateUnit` and a `YieldStateUnit` hold the job they asked for as it stands, as
+`Job`, and, as `Failure`, why it ended without completing; `DismissJob` lets go of both.
+Each asks for a job as it is told to, though one is under way, and holds the latest.
 `JobsStateUnit` holds every job of a knowledge base, or of one of its resources,
 whoever asked for it: the open ones, and each that ended, for as long as the queue
 keeps it. Its `State` says too whether they have been listed yet, and why the last
@@ -391,35 +420,71 @@ while the worker runs. `AgentToken.SignInAsync` confirms the agent's identity
 with the gateway. Give the transport the initial token, use `TokensChanged` to
 keep it current, and pass `RefreshAsync` to handle a gateway refusal.
 
-`Claims.NextAsync` returns the next job, or `null` when claiming ends. The
-example starts each job and calls your handler. Its `filters` say which jobs the worker
+A program makes a `Worker` for each of its loops, once, when it starts. A worker is what it
 accepts, each a `JobFilter`: the `mark` jobs of one motivation, or the `yield` jobs that
-yield a resource, or the text of a file of one media type. A `HeldYieldJob`'s `Description`
-is a `YieldJobParams`, which is one of the two. Complete a `HeldMarkJob` or
-`HeldYieldJob` with the result for its verb, or settle it with `FailAsync` or
-`CancelAsync`. Read the job's attempt and saved checkpoint when resuming work.
-Use its `Trace` as the parent of the job's activity. The example awaits
-`StopAsync` before closing the client so the worker can report any job it
-still holds.
+yield a resource, or the text of a file of one media type. It has the `Engine` it does them
+with, where it has one, and that engine's limits once they are known, which `SetLimits`
+states. `client.Job.Claim(worker)` is its side of the queue. The job in hand is the
+worker's, so it outlives the client: a program that makes a new client, as after a new
+sign-in, gives it the same `Worker`, and an end that was not answered is said again before
+the worker claims.
 
-A worker says what it did a job with, as the `instrument` of each call that takes one.
-The example states its model, and who provides it, as it starts the job, and hands your
-handler the same `instrument` for each `CommitAsync`, for the upload of what a yield job
-made, for `CompleteAsync`, and for `FailAsync` when its own work failed. Each message
-carries what its call was given, and the job keeps none for the next. A failure the SDK
-sends of itself, as when the worker stops while it holds a job, carries none. The worker
-says nothing else about itself: the knowledge base names it, from the account it signed
-in with.
+Before any of its workers claims, a client tells the queue which workers its program runs.
+It says so again when its stream opens again, when a worker is given to it or stopped, and
+when a limit is stated. The answer is what those workers hold: a job that a killed run of
+the program left is ended then, as a failure that may be tried again.
+
+`Claims.NextAsync` returns the next job, or `null` when claiming ends. The next is claimed
+once the end of this one is answered. A held job is a `HeldMarkJob` or a `HeldYieldJob`,
+since a completion carries what its verb reports, and its `Description` is what was asked:
+of a `HeldYieldJob`, a `YieldJobParams`, which is one of the two. Its `Record` has the
+attempt and the saved checkpoint, for work that is resumed, and its `Trace` is the parent of
+the job's activity. A claim, or the list of workers, that was refused or not answered is a
+`ClaimRefusal`, which `Claims.Refused` gives; the worker goes on waiting.
+
+A held job ends once:
+
+- `CompleteAsync` says what was done.
+- `FailAsync` says what went wrong, with the failure's class where it is known, and the
+  queue decides whether the job is tried again. A `FailureClass.Deterministic` failure and a
+  `FailureClass.Withheld` one are not.
+- `ReleaseAsync` gives the job back, with the units it reached. It waits for somebody
+  again, and no try is spent. Where a stop was asked for, it is cancelled.
+
+Each says the end until it is answered, and gives a `JobReply`: `Accepted`, whether the
+attempt ended as was said, and the `Job` as it stands. An end the queue refuses for what it
+says, such as a result that is not the job's, is said once more as a failure, and the call
+throws that refusal. A call whose token is cancelled waits no longer, and the end is said
+all the same. A job that has no end when it is disposed of is failed, so a worker holds each
+in a `using`.
+
+`Cancelled` is cancelled when somebody asks for the held job to stop, and when the queue no
+longer has it held in this attempt. The work stops where it can, and releases the job; work
+that is done already is completed. `StopAsync` stops the worker, and gives back a job it
+still holds. The example awaits it before closing the client.
+
+A worker says what it did a job with, as the `instrument` of each call that takes one. The
+example hands your handler the same `instrument` for each `CommitAsync`, for the upload of
+what a yield job made, for `CompleteAsync`, and for `FailAsync`. Each message carries what its
+call was given, and the job keeps none for the next. An end the SDK says of itself, as when
+the worker stops while it holds a job, carries none. The worker says nothing else about
+itself: the knowledge base names it, from the account it signed in with. The account needs no
+role.
 
 `CommitAsync` returns once the record has answered that it holds the annotations. While
 no answer comes, it sends the same batch again, for up to two minutes from the call. After
 one that cannot be read, it sends it again once. The record holds an annotation once, by
 its id, however often it is sent. The record's refusal fails the commit at once. Any other
 failure is the last sending's own, and the record may hold the batch in spite of it.
-Settling the job, or stopping the worker, does not wait for a commit: one still waiting
+Ending the job, or stopping the worker, does not wait for a commit: one still waiting
 fails with `BusRequestErrorCode.Closed`. Cancel the token you gave it to abandon it, which
 ends it as an `OperationCanceledException`. The replies to a commit arrive on
 `WorkerRules.JobCommitChannels`, which the worker's stream names, as in the example.
+
+`Claims.Vitals` is what the worker can say of itself: when it last heard of a job that waits,
+was last given one, was active and ended one, the job it holds, and how many it has completed.
+`Claims.Stalled` gives each held job that has shown no activity for fifteen minutes: no
+progress, no checkpoint and no commit. What its host does then is the host's.
 
 ```csharp
 using System;
@@ -429,6 +494,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Xynolog;
+using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Jobs;
 using Xynolog.SignIn;
@@ -437,12 +503,11 @@ using Xynolog.Types;
 public static class RunWorker
 {
     public static async Task RunAsync(HttpEndpoint endpoint, ServiceToken service,
-        IReadOnlyList<JobFilter> filters, string model, string provider,
+        Worker worker, IReadOnlyList<Instrument> instrument,
         Func<IHeldJob, IReadOnlyList<Instrument>, CancellationToken, Task> settle,
         bool commitsAnnotations = false, HttpClient? http = null,
         CancellationToken cancellation = default)
     {
-        IReadOnlyList<Instrument> instrument = [new Instrument { Name = model, Provider = provider }];
         var timing = new TransportTiming();
         using var agent = new AgentToken(endpoint, service, timing, http);
         await agent.SignInAsync(cancellation);
@@ -454,21 +519,37 @@ public static class RunWorker
             channels, timing, refresher: agent.RefreshAsync, httpClient: http), new ClientTiming());
         using var updates = new CancellationTokenSource();
         var following = FollowTokensAsync(agent, client.Transport, updates.Token);
-        var claims = client.Job.Claim(new ClaimOptions { Accepts = filters });
+        var claims = client.Job.Claim(worker);
         try
         {
             while (await claims.NextAsync(cancellation) is { } job)
             {
-                using var running = CancellationTokenSource.CreateLinkedTokenSource(cancellation, job.Cancelled);
-                try
+                // A job that has no end when it is disposed of is failed.
+                using (job)
                 {
-                    await job.StartAsync(instrument, running.Token);
-                    await settle(job, instrument, running.Token);
-                    if (!job.Settled) throw new InvalidOperationException("The worker must settle its job.");
-                }
-                catch (OperationCanceledException) when (job.Cancelled.IsCancellationRequested && !cancellation.IsCancellationRequested)
-                {
-                    if (!job.Settled) await job.CancelAsync(cancellation: cancellation);
+                    using var working = CancellationTokenSource.CreateLinkedTokenSource(cancellation, job.Cancelled);
+                    try
+                    {
+                        await settle(job, instrument, working.Token);
+                    }
+                    catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+                    {
+                        // The worker stops, which gives back the job it holds.
+                        await claims.StopAsync();
+                        throw;
+                    }
+                    catch (OperationCanceledException) when (job.Cancelled.IsCancellationRequested && !job.Settled)
+                    {
+                        await job.ReleaseAsync(instrument: instrument, cancellation: cancellation);
+                    }
+                    catch (Exception error) when (!job.Settled)
+                    {
+                        await job.FailAsync(error.Message, instrument: instrument, cancellation: cancellation);
+                    }
+                    catch (XynologError refused)
+                    {
+                        Console.Error.WriteLine($"The end of {job.Record.JobId} was not taken: {refused.Message}");
+                    }
                 }
             }
         }
@@ -549,7 +630,7 @@ PDF's files. `Browse.ResourceAnchoredTextAsync` finds that file, reads it and un
 
 An anchored text may not be there yet, and reading it never waits for one. The `AnchoredTextAnswer` is an
 `ExtractedText`, an `ExtractionDeclined` that says why there is no text to read, or an `AnchoredTextAbsent` when nobody
-has added one. `Yield.DelegateAnchoredText` asks a worker to read the file, and its follower says when the text is there.
+has added one. `Yield.DelegateAnchoredText` asks for the file to be read, and its follower says when the text is there.
 A program that has read a file itself adds its text with `Yield.AnchoredText`, an upload too: a
 `PutAnchoredTextRequest` says which bytes it was read from, its `ContentChecksum`, and, where those have a text
 already, which one it `Replaces`. A resource whose bytes are its text, such as a Markdown file, has no anchored text and
@@ -643,11 +724,6 @@ channel, saying "a frame on `<channel>` is not that channel's: " and its first f
 carries a correlation id and states what the failure names, and is otherwise not answered.
 `AnswerAsync` throws what the emit of the answer throws.
 
-A delegation's events tell a refused `job:report-progress`, `job:fail`, `job:complete`, `job:conclude` or
-`job:announce` as `JobEvent<T>.Refused`, its `Data` naming the channel, member and reason. It names no job, and
-may have been of this one, so the follower asks for the job's status. It is no word of the job: it starts neither
-a stall deadline again nor the silence a `MarkStateUnit` counts.
-
 `client.Bus` carries local signals and receives frames from the wire. A
 local signal carries no trace, whatever activity it is emitted in; a frame
 from the wire keeps the trace its transport delivered it in.
@@ -689,8 +765,7 @@ as a resource's upload does. The upload of a text a model is given is neither: i
 again only with a renewed credential.
 A repeatable request that got no answer is sent once more after `requestRetryPauseMs`;
 one the caller cancelled, or whose deadline passed, is not.
-The transport honors a whole-seconds `Retry-After` header. The separate job
-retry rule belongs to the worker.
+The transport honors a whole-seconds `Retry-After` header.
 
 Every emit, and every upload of a resource or of a file added to one, carries an
 `Idempotency-Key` the transport makes once, and sends unchanged on each of its attempts,

@@ -655,9 +655,9 @@ public sealed partial class TransportTests
         Assert.Equal(message, error.Message);
     }
 
-    // sdk/wire/job-cancel-outcomes, played on a request as the wire driver makes one and on the job namespace's cancel: a
-    // cancellation the dispatcher did not act on resolves with `cancelled: false`, and one its store failed, answered
-    // with a message and no code, is rejected (errors/codes.json busRequest).
+    // sdk/wire/job-cancel-outcomes, played on a request as the wire driver makes one and on the job namespace's cancel: an
+    // ask resolves with whether the job is asked to stop and with the job as it stands, and one the dispatcher cannot act
+    // on, answered with a message and no code, is rejected (errors/codes.json busRequest).
     [Fact]
     public async Task ACancellationsOutcomesAreItsReplies()
     {
@@ -694,8 +694,8 @@ public sealed partial class TransportTests
             var typed = client.Job.CancelAsync(requests[at].GetProperty("payload").GetProperty("jobId").Deserialize<JobId>());
             if (settled.TryGetProperty("returns", out var returns))
             {
-                Assert.True(JsonElement.DeepEquals(returns.GetProperty("response"), await asked ?? throw new InvalidOperationException("No response")));
-                Assert.Equal(returns.GetProperty("response").GetProperty("cancelled").GetBoolean(), await typed);
+                Js.Same(returns.GetProperty("response"), await asked);
+                Js.Same(returns.GetProperty("response"), await typed);
             }
             else
             {
@@ -1659,6 +1659,7 @@ public sealed partial class TransportTests
                 new Instrument { Name = "notes-app", Version = "3.1" },
             ],
             JobId = JobId.Parse("j1"),
+            Attempt = new JobAttempt(2),
             IsDraft = true,
             CloneToken = "t1",
             ArchiveOriginal = false,
@@ -1676,7 +1677,7 @@ public sealed partial class TransportTests
         Assert.Equal(form.Except([ResourceUploadField.File, ResourceUploadField.Representation]), texts.Select(part => part.Name));
         Assert.Equal(
             ["A name", "[" + described + "]", "text/plain", "file://a.txt", "en", "[\"Person\"]", "a1", "r1", "Write it.", "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}",
-                """[{"name":"gemma3:27b","provider":"ollama","settings":{"temperature":0.2}},{"name":"notes-app","version":"3.1"}]""", "j1", "true", "t1", "false"],
+                """[{"name":"gemma3:27b","provider":"ollama","settings":{"temperature":0.2}},{"name":"notes-app","version":"3.1"}]""", "j1", "2", "true", "t1", "false"],
             texts.Select(part => part.Text));
 
         var addedForm = MembersOf(typeof(RepresentationUploadField));

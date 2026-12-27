@@ -57,10 +57,8 @@ public sealed partial class TransportTests
     {
         var progress = new JobReportProgressCommand
         {
-            ResourceId = ResourceId.Parse("res-1"),
             JobId = JobId.Parse("job-1"),
-            JobType = JobType.Mark,
-            Percentage = 50,
+            Attempt = new JobAttempt(1),
             Progress = new JobProgress { Percentage = value },
         };
 

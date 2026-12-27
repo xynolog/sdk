@@ -13,9 +13,11 @@ internal sealed class WorkerDriver : IDisposable
     private readonly object gate = new();
     private readonly List<IDisposable> scopes = [];
     private XynologClient? client;
+    /// <summary>Who works here, from the first claim on: a later client is given it too.</summary>
+    private Worker? worker;
     private Claims? claims;
     /// <summary>The waits <c>open</c> stated of those its claims keep, as <see cref="ClaimOptions"/> names them.</summary>
-    private JsonObject claimWaits = new();
+    private ClaimOptions claimWaits = new();
     private Held? held;
 
     internal async Task RunAsync(JsonElement args)
@@ -27,10 +29,13 @@ internal sealed class WorkerDriver : IDisposable
             switch (Text(args, "op"))
             {
                 case "open":
-                    if (client is not null) throw new InvalidOperationException("A client is already open.");
+                    // One that was open is closed first, as the client of a worker whose token is gone: its claims go with it, and
+                    // the worker, with the job it holds, does not.
+                    client?.Dispose();
+                    claims = null;
                     var rows = StatedTiming.Rows(args);
                     var clientTiming = StatedTiming.Read<ClientTiming>(StatedTiming.Take<ClientTiming>(rows));
-                    claimWaits = StatedTiming.Take<ClaimOptions>(rows);
+                    claimWaits = StatedTiming.Read<ClaimOptions>(StatedTiming.Take<ClaimOptions>(rows));
                     var timing = StatedTiming.Read<TransportTiming>(rows);
                     var commits = args.TryGetProperty("commits", out var enabled) && enabled.GetBoolean();
                     var channels = commits ? WorkerRules.JobClaimChannels.Concat(WorkerRules.JobCommitChannels) : WorkerRules.JobClaimChannels;
@@ -45,22 +50,23 @@ internal sealed class WorkerDriver : IDisposable
                     break;
                 case "claim":
                     if (claims is not null) throw new InvalidOperationException("This worker already claims.");
-                    var options = claimWaits.DeepClone().AsObject();
-                    options.Add("accepts", JsonSerializer.SerializeToNode(Required<JobFilter[]>(args, "accepts")));
-                    claims = (client ?? throw new InvalidOperationException("No client is open.")).Job.Claim(StatedTiming.Read<ClaimOptions>(options));
+                    // A case that states no filters has the worker made before go on.
+                    if (WireDriver.ReadIfStated<JobFilter[]>(args, "accepts") is { } accepts)
+                        worker = new Worker(accepts, WireDriver.ReadIfStated<Engine>(args, "engine"), WireDriver.ReadIfStated<InferenceLimits>(args, "limits"));
+                    claims = Opened.Job.Claim(Made, claimWaits);
                     _ = ReportJobsAsync(claims);
                     _ = ReportRefusalsAsync(claims);
                     _ = ReportStallsAsync(claims);
                     break;
+                case "limits": Made.SetLimits(Required<InferenceLimits>(args, "limits")); break;
                 case "vitals":
                     answer = (claims ?? throw new InvalidOperationException("No claims have started.")).Vitals();
                     break;
                 case "subscribe-resource":
-                    var active = client ?? throw new InvalidOperationException("No client is open.");
-                    scopes.Add(active.Transport.SubscribeToResource(ResourceId.Parse(Text(args, "resource"))));
+                    scopes.Add(Opened.Transport.SubscribeToResource(ResourceId.Parse(Text(args, "resource"))));
                     break;
                 case "sync": break;
-                default: await SayForJobAsync(args).ConfigureAwait(false); break;
+                default: answer = await SayForJobAsync(args).ConfigureAwait(false); break;
             }
             WireDriver.Say(Lines.Ok(id, JsonSerializer.SerializeToElement(answer)));
         }
@@ -68,34 +74,38 @@ internal sealed class WorkerDriver : IDisposable
         catch (Exception error) { WireDriver.Say(Lines.Misuse(id, error)); }
     }
 
-    private async Task ReportJobsAsync(Claims worker)
+    private XynologClient Opened => client ?? throw new InvalidOperationException("No client is open.");
+    private Worker Made => worker ?? throw new InvalidOperationException("No worker was made.");
+
+    // Each job is the suite's to end, by its operations: the driver disposes of none.
+    private async Task ReportJobsAsync(Claims claiming)
     {
-        while (await worker.NextAsync().ConfigureAwait(false) is { } job)
+        while (await claiming.NextAsync().ConfigureAwait(false) is { } job)
         {
             var previous = Activity.Current;
             var verb = JsonSerializer.SerializeToElement(job.JobType).GetString();
             var span = DriverSpans.Activities.StartActivity("job:" + verb, ActivityKind.Internal, job.Trace,
                 new ActivityTagsCollection { ["job.id"] = job.JobId.Value });
             Activity.Current = previous;
-            var cancellation = job.Cancelled.Register(() => WireDriver.Say(Lines.Signalled(job.JobId)));
             lock (gate)
             {
                 held?.Dispose();
-                held = new Held(job, span, cancellation);
+                // A stop asked for before the claim is said after it.
                 WireDriver.Say(Lines.Claimed(job));
+                held = new Held(job, span, job.Cancelled.Register(() => WireDriver.Say(Lines.Signalled(job.JobId))));
             }
         }
     }
 
-    private static async Task ReportRefusalsAsync(Claims worker)
+    private static async Task ReportRefusalsAsync(Claims claiming)
     {
-        await foreach (var refusal in worker.Refused().ConfigureAwait(false))
+        await foreach (var refusal in claiming.Refused().ConfigureAwait(false))
             WireDriver.Say(Lines.Refused(refusal));
     }
 
-    private static async Task ReportStallsAsync(Claims worker)
+    private static async Task ReportStallsAsync(Claims claiming)
     {
-        await foreach (var stall in worker.Stalled().ConfigureAwait(false)) WireDriver.Say(Lines.Stalled(stall.JobId));
+        await foreach (var stall in claiming.Stalled().ConfigureAwait(false)) WireDriver.Say(Lines.Stalled(stall.JobId));
     }
 
     private static async Task ReportStatesAsync(HttpTransport transport)
@@ -109,7 +119,8 @@ internal sealed class WorkerDriver : IDisposable
             WireDriver.Say(Lines.ErrorStream(error));
     }
 
-    private async Task SayForJobAsync(JsonElement args)
+    /// <summary>Has the job held do what <paramref name="args"/> state, and returns what the queue answered an end.</summary>
+    private async Task<JobReply?> SayForJobAsync(JsonElement args)
     {
         Held current;
         lock (gate) current = held ?? throw new InvalidOperationException("No job is held.");
@@ -127,40 +138,43 @@ internal sealed class WorkerDriver : IDisposable
         {
             switch (Text(args, "op"))
             {
-                case "start": await job.StartAsync(instrument).ConfigureAwait(false); break;
                 case "progress":
-                    var message = args.TryGetProperty("message", out var progressMessage) ? progressMessage.Deserialize<JobProgressMessage>() : null;
-                    await job.ProgressAsync(new JobProgress { Percentage = args.GetProperty("percentage").GetDouble(), Message = message }).ConfigureAwait(false);
-                    break;
+                    await job.ProgressAsync(new JobProgress
+                    {
+                        Percentage = args.GetProperty("percentage").GetDouble(),
+                        Message = WireDriver.ReadIfStated<JobProgressMessage>(args, "message"),
+                    }).ConfigureAwait(false);
+                    return null;
                 case "checkpoint":
                     await job.CheckpointAsync(new JobCheckpoint
                     {
                         CompletedUnits = Required<string[]>(args, "completedUnits"),
                         UnitCursors = WireDriver.ReadIfStated<Dictionary<string, UnitCursor>>(args, "unitCursors"),
                     }).ConfigureAwait(false);
-                    break;
+                    return null;
                 case "commit":
                     await job.CommitAsync(ResourceId.Parse(Text(args, "resourceId")), Required<Annotation[]>(args, "annotations"), instrument).ConfigureAwait(false);
-                    break;
+                    return null;
                 case "complete":
-                    if (job is HeldMarkJob mark) await mark.CompleteAsync(Required<MarkJobResult>(args, "result"), instrument).ConfigureAwait(false);
-                    else if (job is HeldYieldJob yield) await yield.CompleteAsync(Required<YieldJobResult>(args, "result"), instrument).ConfigureAwait(false);
-                    break;
+                    return job switch
+                    {
+                        HeldMarkJob mark => await mark.CompleteAsync(Required<MarkJobResult>(args, "result"), instrument).ConfigureAwait(false),
+                        HeldYieldJob yielding => await yielding.CompleteAsync(Required<YieldJobResult>(args, "result"), instrument).ConfigureAwait(false),
+                        _ => throw new InvalidOperationException($"a held job of no verb: {job.GetType()}"),
+                    };
                 case "fail":
-                    await job.FailAsync(Text(args, "error"), new JobFailure
+                    return await job.FailAsync(Text(args, "error"), new JobFailure
                     {
                         FailureClass = args.TryGetProperty("failureClass", out var failureClass) ? failureClass.Deserialize<FailureClass>() : null,
                         CompletedUnits = WireDriver.ReadIfStated<string[]>(args, "completedUnits"),
                         UnitCursors = WireDriver.ReadIfStated<Dictionary<string, UnitCursor>>(args, "unitCursors"),
                     }, instrument).ConfigureAwait(false);
-                    break;
-                case "cancel":
-                    await job.CancelAsync(new JobReached
+                case "release":
+                    return await job.ReleaseAsync(new JobReached
                     {
                         CompletedUnits = WireDriver.ReadIfStated<string[]>(args, "completedUnits"),
                         UnitCursors = WireDriver.ReadIfStated<Dictionary<string, UnitCursor>>(args, "unitCursors"),
-                    }).ConfigureAwait(false);
-                    break;
+                    }, instrument).ConfigureAwait(false);
                 default: throw new InvalidOperationException("Unknown worker operation.");
             }
         }

@@ -78,6 +78,7 @@ public sealed partial class TransportTests
     [InlineData("browse", "annotationHistory")]
     [InlineData("browse", "files")]
     [InlineData("browse", "kb")]
+    [InlineData("browse", "profiles")]
     [InlineData("yield", "cloneToken")]
     [InlineData("yield", "fromToken")]
     [InlineData("yield", "createFromToken")]
@@ -153,6 +154,13 @@ public sealed partial class TransportTests
                     server.Answer = sent => Reply(server, sent, BusOperations.BrowseKbRequested.Result.Name,
                         new BrowseKbResult { Response = new KbDescription { Domain = "example.org", Name = "Test KB" } });
                     Assert.Equal("example.org", (await client.Browse.KbAsync(deadline.Token)).Domain);
+                    break;
+                case "profiles":
+                    Agent[] profiles = [new Agent.AgentPerson(new AgentPerson { Id = "did:web:kb.example.org:users:alice", Name = "Alice" })];
+                    server.Answer = sent => Reply(server, sent, BusOperations.BrowseProfilesRequested.Result.Name,
+                        new BrowseProfilesResult { Response = new BrowseProfilesResultResponse { Profiles = profiles } });
+                    var dids = args.TryGetProperty("dids", out var named) ? Required<UserId[]>(named) : null;
+                    Js.Same(profiles, await client.Browse.ProfilesAsync(dids, deadline.Token));
                     break;
                 case "cloneToken":
                     server.Answer = sent => Reply(server, sent, BusOperations.YieldCloneTokenRequested.Result.Name,
@@ -333,6 +341,7 @@ public sealed partial class TransportTests
                         ContentChecksum = Text(data, "contentChecksum"),
                         Replaces = data.TryGetProperty("replaces", out _) ? Text(data, "replaces") : null,
                         JobId = data.TryGetProperty("jobId", out var job) ? job.Deserialize<JobId>() : null,
+                        Attempt = data.TryGetProperty("attempt", out var attempt) ? attempt.Deserialize<JobAttempt>() : null,
                         Language = data.TryGetProperty("language", out _) ? Text(data, "language") : null,
                         Instrument = SurfaceInstrument(data),
                     }, deadline.Token), read,
@@ -399,7 +408,7 @@ public sealed partial class TransportTests
         SurfaceFixture("context").GetProperty("focus").GetProperty("resource"));
 
     /// <summary>Holds an upload to what a surface case says it sends: the text members under their own names, an
-    /// instrument as the JSON its text is, each file's bytes as <c>content</c> beside what is stated of it, and the
+    /// instrument and an attempt as the JSON its text is, each file's bytes as <c>content</c> beside what is stated of it, and the
     /// resource a file is added to, or the conversation and the turn a message is of, by the ids its path names.</summary>
     /// <remarks>An anchored text's format and role are no caller's to say, and the case does not state them: its form's
     /// are held to what they always are.</remarks>
@@ -445,7 +454,7 @@ public sealed partial class TransportTests
                     }
                     actual["representations"] = described;
                     break;
-                case "instrument": actual[part.Name] = JsonNode.Parse(part.Text); break;
+                case "instrument" or "attempt": actual[part.Name] = JsonNode.Parse(part.Text); break;
                 default: actual[part.Name] = part.Text; break;
             }
         }

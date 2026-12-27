@@ -10,10 +10,14 @@ namespace Xynolog.Tests;
 /// once the queue is empty nothing the case made ready is left to run. Work of the case that runs anywhere else is an
 /// escape, and fails the case: a thread other than the case's taking up the case's execution context, or posting to its
 /// queue, which a hop that carries no execution context still does. Only a post wakes the case's thread, so a case whose
-/// queue is empty before it ends is hung: what would wake it is an escape.
+/// queue is empty before it ends is hung: what would wake it is an escape. One that goes round without getting anywhere
+/// fails too: after more turns than any case needs, or, within a turn that never ends, after longer than any case takes.
 /// </summary>
 internal sealed class CaseContext : SynchronizationContext
 {
+    private const int MostTurns = 1_000_000;
+    private static readonly TimeSpan Longest = TimeSpan.FromMinutes(2);
+
     private readonly object gate = new();
     private readonly Queue<(SendOrPostCallback Callback, object? State)> queue = new();
     private readonly ConcurrentQueue<string> escapes = new();
@@ -39,7 +43,11 @@ internal sealed class CaseContext : SynchronizationContext
         // The case completes played on its own thread, in its own execution context. Resumed on the test's
         // synchronization context, the rest of this method would be posted there with that context, which a thread
         // other than the case's would then take up.
-        try { await context.played.Task.ConfigureAwait(false); }
+        try { await context.played.Task.WaitAsync(Longest).ConfigureAwait(false); }
+        catch (TimeoutException)
+        {
+            throw new InvalidOperationException($"The case has not ended in {Longest.TotalMinutes} minutes: a turn of it goes round without getting anywhere.");
+        }
         catch (Exception failure) when (!context.escapes.IsEmpty) { throw context.Escape(failure); }
         context.ThrowIfEscaped();
     }
@@ -105,11 +113,17 @@ internal sealed class CaseContext : SynchronizationContext
 
     private void Loop()
     {
-        while (true)
+        for (var turns = 0; ; turns++)
         {
             (SendOrPostCallback Callback, object? State) next;
             lock (gate)
             {
+                if (turns == MostTurns && !ended)
+                {
+                    ended = true;
+                    played.SetException(new InvalidOperationException($"The case has taken {MostTurns} turns without ending: it goes round without getting anywhere."));
+                    return;
+                }
                 if (queue.Count == 0)
                 {
                     if (!ended)
