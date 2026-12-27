@@ -267,9 +267,11 @@ event says that a run called a tool, so a run is read again when it ends.
 
 `client.Mark.Delegate(resourceId, parameters)` follows an annotation job, and
 `client.Yield.Delegate(parameters)` follows generation from a gathered context.
+`client.Yield.DelegateAnchoredText(resourceId, parameters)` asks a worker to read a
+file for its [text](#a-pdfs-text), and follows that job.
 Await a delegation for its typed completion, or use `await foreach` to see the
 job ID, progress, retryable failures, and completion in order. Each delegation
-can be consumed once. Leaving a read stops following the job. Yield's optional
+can be consumed once. Leaving a read stops following the job. `Yield.Delegate`'s optional
 stall deadline applies to the follower, which asks the queue to cancel the job
 if it runs and stops reporting; the time a job waits for a worker is not counted.
 A `JobError` carries the shared error code, the job ID, and the failure class when
@@ -390,7 +392,10 @@ with the gateway. Give the transport the initial token, use `TokensChanged` to
 keep it current, and pass `RefreshAsync` to handle a gateway refusal.
 
 `Claims.NextAsync` returns the next job, or `null` when claiming ends. The
-example starts each job and calls your handler. Complete a `HeldMarkJob` or
+example starts each job and calls your handler. Its `filters` say which jobs the worker
+accepts, each a `JobFilter`: the `mark` jobs of one motivation, or the `yield` jobs that
+yield a resource, or the text of a file of one media type. A `HeldYieldJob`'s `Description`
+is a `YieldJobParams`, which is one of the two. Complete a `HeldMarkJob` or
 `HeldYieldJob` with the result for its verb, or settle it with `FailAsync` or
 `CancelAsync`. Read the job's attempt and saved checkpoint when resuming work.
 Use its `Trace` as the parent of the job's activity. The example awaits
@@ -536,6 +541,24 @@ for other formats. `MediaTypes.CloneFormat` is that rule, and
 `MediaTypes.StorageFileName` makes a file name of a title in a format, for a
 program that proposes a place.
 
+## A PDF's text
+
+A PDF is annotated through its anchored text, its text with the place of each word, which is kept as one of the
+PDF's files. `Browse.ResourceAnchoredTextAsync` finds that file, reads it and unpacks it. The words are found in its
+`Text`, and `AnnotationTools.TextUnder` gives the ones under a rectangle a person drew.
+
+An anchored text may not be there yet, and reading it never waits for one. The `AnchoredTextAnswer` is an
+`ExtractedText`, an `ExtractionDeclined` that says why there is no text to read, or an `AnchoredTextAbsent` when nobody
+has added one. `Yield.DelegateAnchoredText` asks a worker to read the file, and its follower says when the text is there.
+A program that has read a file itself adds its text with `Yield.AnchoredText`, an upload too: a
+`PutAnchoredTextRequest` says which bytes it was read from, its `ContentChecksum`, and, where those have a text
+already, which one it `Replaces`. A resource whose bytes are its text, such as a Markdown file, has no anchored text and
+needs none.
+
+`Xynolog.Resources.AnchoredTexts` has the two steps of that read for a program that holds a description or a file
+already. `AnchoredTextChecksum` says which of a `ResourceDescriptor`'s files is the text of what it now shows, or why there
+is none, and `UnpackAnchoredText` gives what such a file holds.
+
 ## Several knowledge bases
 
 `Xynolog.Registry.XynologBrowser` keeps registered knowledge bases, the active
@@ -645,7 +668,7 @@ id names fails at once with a `TransportError` saying "a frame on `<channel>` is
 channel's: " and the fault. Any other line the stream carries that is not a frame is told to
 `Errors()` as a `TransportError` with no status, saying "the stream carried what is not a
 frame: " and its first fault. The stream goes on after either. `HttpContentTransport` uploads multipart
-content and reads resource bytes, descriptions, annotations, and anchored text, and
+content and reads resource bytes, descriptions, and annotations, and
 conversations and their runs.
 
 The transport accepts a caller-owned `HttpClient`. Its own HTTP handler uses no proxy.

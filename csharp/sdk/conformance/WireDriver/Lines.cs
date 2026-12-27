@@ -80,7 +80,7 @@ internal static class Lines
                 Description = job switch
                 {
                     HeldMarkJob mark => new ConformanceHeldJobDescription.MarkJobParams(mark.Description),
-                    HeldYieldJob yielding => new ConformanceHeldJobDescription.GenerationJobParams(yielding.Description),
+                    HeldYieldJob yielding => new ConformanceHeldJobDescription.YieldJobParams(yielding.Description),
                     _ => throw new InvalidOperationException($"a held job of no verb: {job.GetType()}"),
                 },
             },
