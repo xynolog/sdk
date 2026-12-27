@@ -43,7 +43,7 @@ extension MarkJobCompleteCommand: FollowedCompletion {
     case .empty: result = nil
     case .jobResult(.markJobDone(let value)): result = .markJobDone(value)
     case .jobResult(.jobDeclined(let value)): result = .jobDeclined(value)
-    case .jobResult(.yieldJobDone): throw wrongCompletion()
+    case .jobResult(.yieldJobDone), .jobResult(.anchoredTextJobDone): throw wrongCompletion()
     }
     return Self(resourceId: job.params.resourceId, jobId: job.metadata.id, result: result)
   }
@@ -61,6 +61,7 @@ extension YieldJobCompleteCommand: FollowedCompletion {
     switch job.result {
     case .empty: result = nil
     case .jobResult(.yieldJobDone(let value)): result = .yieldJobDone(value)
+    case .jobResult(.anchoredTextJobDone(let value)): result = .anchoredTextJobDone(value)
     case .jobResult(.jobDeclined(let value)): result = .jobDeclined(value)
     case .jobResult(.markJobDone): throw wrongCompletion()
     }

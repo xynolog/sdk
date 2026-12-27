@@ -140,7 +140,7 @@ private actor Driver {
       "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit",
       "request", "abandon", "put", "upload", "upload-unsized", "upload-held", "resize-held",
       "put-representation", "get", "get-stream", "graph", "annotations", "put-message",
-      "put-given-text", "conversation", "conversation-run", "anchored-text", "health",
+      "put-given-text", "conversation", "conversation-run", "put-anchored-text", "health",
       "status", "current-user", "media-url", "protected-resource-metadata", "sync",
     ]
     let operations =
@@ -346,9 +346,6 @@ private actor Driver {
     case "annotations":
       return try await encoded(
         current().getAnnotations(args.decoded("resource", as: ResourceId.self)))
-    case "anchored-text":
-      return try await encoded(
-        current().getAnchoredText(args.decoded("resource", as: ResourceId.self)))
     case "conversation":
       return try await encoded(
         current().getConversation(args.decoded("conversation", as: ConversationId.self)))
@@ -408,6 +405,17 @@ private actor Driver {
       return try encoded(
         await current().putRepresentation(
           resource: args.decoded("resource", as: ResourceId.self), request: furtherFile(args)
+        ).completed())
+    case "put-anchored-text":
+      return try encoded(
+        await current().putAnchoredText(
+          resource: args.decoded("resource", as: ResourceId.self),
+          request: PutAnchoredTextRequest(
+            file: byteSourceOf(base64Bytes(args)),
+            instrument: args.optional("instrument", as: [Instrument].self),
+            jobId: args.optional("jobId", as: JobId.self),
+            contentChecksum: args.text("contentChecksum"),
+            replaces: args.optionalText("replaces"), language: args.optionalText("language"))
         ).completed())
     case "put", "upload", "upload-unsized", "upload-held":
       let data = try base64Bytes(args)

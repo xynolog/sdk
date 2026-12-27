@@ -11,6 +11,9 @@ func jobMetadataFixture(
     id: try JobId(job), type: type, userId: try UserId("did:web:kb.test:users:person"),
     created: "2026-11-04T00:00:00Z", revision: 1, retryCount: retryCount, maxRetries: maxRetries)
 }
+/// What a job says that read a PDF's text and added it.
+let textAdded = AnchoredTextJobDone(
+  anchoredText: .added, contentChecksum: checksum(of: Data("a PDF".utf8)))
 /// The params of a job on res-1, those its caller sent `sent`.
 func jobParamsFixture(_ sent: [String: JSONValue] = highlightingParams) throws -> JobParams {
   JobParams(resourceId: try ResourceId("res-1"), rest: sent)
@@ -72,9 +75,13 @@ func completionFixture(_ create: JobCreateCommand, job: String = "job-1") throws
       MarkJobCompleteCommand(resourceId: command.resourceId, jobId: job))
   case .yieldJobCreateCommand(let command):
     let resource: ResourceId
-    switch command.params.context.focus {
-    case .resource(let focus): resource = focus.resource.id
-    case .annotation(let focus): resource = focus.sourceResource.id
+    switch command.params {
+    case .generationJobParams(let generation):
+      switch generation.context.focus {
+      case .resource(let focus): resource = focus.resource.id
+      case .annotation(let focus): resource = focus.sourceResource.id
+      }
+    case .anchoredTextJobParams: resource = try #require(command.resourceId)
     }
     return .yieldJobCompleteCommand(YieldJobCompleteCommand(resourceId: resource, jobId: job))
   }
@@ -86,7 +93,9 @@ func annotationReply(_ annotation: Annotation) throws -> [String: JSONValue] {
   )
 }
 
-func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
+/// Answers each request the surface's methods make, a resource's description and a clone's source as
+/// `answers` states them, where it does.
+func surfaceReplies(_ probe: ProbeTransport, answers: JSONValue?) {
   probe.handle { [weak probe] name, payload in
     switch name {
     case Operations.browseEntityTypesRequested.request.name:
@@ -112,6 +121,7 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
       return try wirePayload(
         InferenceLimitsResult(response: InferenceLimitsResultResponse(limits: [])))
     case Operations.browseResourceRequested.request.name:
+      if let answers { return ["response": answers] }
       guard case .resource(let focus) = try contextFixture().focus else {
         throw ShapeFailure.shape("resource focus")
       }
@@ -201,9 +211,9 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
             response: CloneResourceWithTokenResponse(
               token: "token", expiresAt: "2030-01-01T00:00:00Z", resource: focus.resource)))
       }
-      if let cloneAnswer {
+      if let answers {
         return try wirePayload(
-          ResponseEnvelope(response: decoded(GetResourceByTokenResponse.self, cloneAnswer)))
+          ResponseEnvelope(response: decoded(GetResourceByTokenResponse.self, answers)))
       }
       return try wirePayload(
         ResponseEnvelope(

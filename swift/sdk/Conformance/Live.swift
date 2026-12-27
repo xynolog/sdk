@@ -106,7 +106,8 @@ private func namedQuery(_ client: XynologClient, _ query: [String: JSONValue]) t
 actor LiveDriver {
   static let operations: Set<String> = [
     "open", "close", "observe", "unobserve", "fresh", "invalidate", "delete", "addEntityType",
-    "addEntityTypes", "addTagSchema", "markDelegate", "yieldDelegate", "sync",
+    "addEntityTypes", "addTagSchema", "markDelegate", "yieldDelegate", "anchoredText",
+    "sync",
   ]
   static let immediate: Set<String> = [
     "observe", "unobserve", "invalidate", "markDelegate", "yieldDelegate",
@@ -279,6 +280,11 @@ actor LiveDriver {
         decode(GenerationJobParams.self, args.object("params")),
         stallDeadlineMs: args.integer("stallDeadlineMs"))
       follow(observer, job)
+    case "anchoredText":
+      return try await .object([
+        "value": encoded(
+          current().browse.resourceAnchoredText(ResourceId(args.text("resource"))))
+      ])
     case "sync": break
     default: throw Misuse(description: "Unknown live operation \(op)")
     }

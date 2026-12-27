@@ -1,11 +1,28 @@
 import Testing
-import Xynolog
 
-@Test func anAnchoredTextWithAnItemOutsideItIsRefusedWhereverTheRectangleIs() {
-  let outside = PdfTextItem(start: 0, end: 6, page: 1, x: 72, y: 700, width: 30, height: 12)
-  let elsewhere = PdfCoordinate(page: 2, x: 0, y: 0, width: 10, height: 10)
-  let refused = #expect(throws: SpanRefusedError.self) {
-    try textUnder(AnchoredText(text: "Hello", items: [outside]), elsewhere)
+@testable import Xynolog
+
+/// The text under a rectangle on a page, held to protocol/specs/src/annotations/text-under-cases.json.
+@Test func theTextUnderARectangleRunsTheSharedCases() throws {
+  func rectangle(_ stated: ProtocolData.AnnotationsTextUnderCasesPdfCoordinate) -> PdfCoordinate {
+    PdfCoordinate(
+      page: stated.page, x: stated.x, y: stated.y, width: stated.width, height: stated.height)
   }
-  #expect(refused?.reason == .itemOutOfRange)
+  var answered = 0
+  var refused = 0
+  for row in try ProtocolData.annotationsTextUnderCases(Checkout.tree).cases {
+    switch row {
+    case .answered(let row):
+      answered += 1
+      let under = try textUnder(decoded(AnchoredText.self, row.anchored), rectangle(row.rect))
+      #expect(under == row.under, "\(row.why)")
+    case .refused(let row):
+      refused += 1
+      let error = #expect(throws: SpanRefusedError.self, "\(row.why)") {
+        try textUnder(decoded(AnchoredText.self, row.anchored), rectangle(row.rect))
+      }
+      #expect(error?.reason.rawValue == row.refused, "\(row.why)")
+    }
+  }
+  #expect(answered > 0 && refused > 0)
 }

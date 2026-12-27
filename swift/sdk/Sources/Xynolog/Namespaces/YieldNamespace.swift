@@ -19,6 +19,12 @@ struct YieldNamespace: YieldNamespaceProtocol {
     guard let content else { throw TransportError(.error, "No content transport is configured") }
     return content.putRepresentation(resource: resourceId, request: data)
   }
+  func anchoredText(resourceId: ResourceId, data: PutAnchoredTextRequest) throws
+    -> Upload<AddRepresentationResponse>
+  {
+    guard let content else { throw TransportError(.error, "No content transport is configured") }
+    return content.putAnchoredText(resource: resourceId, request: data)
+  }
   func message(conversationId: ConversationId, turnId: TurnId, data: PutMessageRequest) throws
     -> Upload<CreateResourceResponse>
   {
@@ -59,9 +65,20 @@ struct YieldNamespace: YieldNamespaceProtocol {
     let stall = try stallDeadlineMs ?? generationStallDeadline(maxTokens: params.maxTokens)
     let clock = clock
     return follow(
-      create: .yieldJobCreateCommand(YieldJobCreateCommand(params: params)),
+      create: .yieldJobCreateCommand(YieldJobCreateCommand(params: .generationJobParams(params))),
       wire: wire, bus: bus, transport: transport, lifetime: lifetime, timing: timing,
       stallMs: stall, clock: clock, completion: YieldJobCompleteCommand.self)
+  }
+  /// It has no stall deadline: a page that is read says nothing, and a scan's may take minutes.
+  func delegateAnchoredText(resourceId: ResourceId, params: AnchoredTextJobParams) throws
+    -> Delegation<YieldJobCompleteCommand>
+  {
+    let clock = clock
+    return follow(
+      create: .yieldJobCreateCommand(
+        YieldJobCreateCommand(resourceId: resourceId, params: .anchoredTextJobParams(params))),
+      wire: wire, bus: bus, transport: transport, lifetime: lifetime, timing: timing,
+      clock: clock, completion: YieldJobCompleteCommand.self)
   }
   func cloneToken(_ resourceId: ResourceId) async throws -> CloneResourceWithTokenResponse {
     try await wire.request(
