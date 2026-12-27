@@ -70,7 +70,8 @@ type sentFrame struct {
 var _ Transport = (*workerWire)(nil)
 
 func newWorkerWire() *workerWire {
-	return &workerWire{hub: NewFrameHub(), router: NewReplyRouter(), state: NewVariable(api.ConnectionStateOpen)}
+	router := NewReplyRouter()
+	return &workerWire{hub: NewFrameHub(router), router: router, state: NewVariable(api.ConnectionStateOpen)}
 }
 
 func (w *workerWire) BaseURL() string { return "http://worker.test" }
@@ -101,7 +102,6 @@ func (w *workerWire) Emit(ctx context.Context, channel bus.Channel, payload map[
 	if refused {
 		frame.Channel = replies.Failure
 	}
-	w.router.Route(frame)
 	w.hub.Deliver(frame)
 	return 0, false, nil
 }

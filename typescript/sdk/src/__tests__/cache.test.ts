@@ -1148,8 +1148,8 @@ describe('Cache<K, V>', () => {
 });
 
 describe('Cache — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms: every observer ends on dispose, and a disposed cache fetches nothing', () => {
-    assertStateUnitAxioms<Cache<string, string>>({
+  it('satisfies the StateUnit axioms: every observer ends on dispose, and a disposed cache fetches nothing', async () => {
+    await assertStateUnitAxioms<Cache<string, string>>({
       setup: () =>
         createCache<string, string>(async (key) => `value of ${key}`),
       surfaces: (cache) => [cache.observe('a'), cache.observe('b')],

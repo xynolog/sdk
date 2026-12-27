@@ -124,7 +124,7 @@ describe('createShellStateUnit', () => {
     });
 
     // The schema types motivation as Motivation, but panel:open is not
-    // wire-validated (CHANNEL_SCHEMAS: null) — simulate a runtime-loose
+    // validated on the wire, which it never crosses — simulate a runtime-loose
     // payload; the 'highlight' fallback is the pinned defense for it.
     browser.emit('panel:open', {
       panel: 'annotations',
@@ -236,10 +236,10 @@ describe('createShellStateUnit', () => {
 });
 
 describe('ShellStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
+  it('satisfies the StateUnit axioms', async () => {
     // A fresh real XynologBrowser per run (low numRuns to bound the cost). Two
     // independent browsers in X3 give genuine instance isolation.
-    assertStateUnitAxioms<ShellStateUnit>({
+    await assertStateUnitAxioms<ShellStateUnit>({
       setup: () => {
         const b = new XynologBrowser({
           storage: new InMemorySessionStorage(),

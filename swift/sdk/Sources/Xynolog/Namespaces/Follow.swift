@@ -16,7 +16,7 @@ private enum Lifecycle: Sendable {
   case refused(FrameRefusal)
   init?(_ carried: Carried) {
     func read<Payload>(_ channel: Channel<Payload>, _ said: (Payload) -> Self) -> Self {
-      switch heard(Payload.self, on: channel.name, stamps: channel.stamps, carried) {
+      switch heard(Payload.self, on: channel.name, carried) {
       case .delivered(let delivered): said(delivered.payload)
       case .refused(let refusal): .refused(refusal)
       }

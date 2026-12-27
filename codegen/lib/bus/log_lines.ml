@@ -296,7 +296,8 @@ let csharp v =
         members =
           List.map
             (fun value ->
-              ( [
+              ( None,
+                [
                   {
                     C.name =
                       "global::System.Text.Json.Serialization.JsonStringEnumMemberName";

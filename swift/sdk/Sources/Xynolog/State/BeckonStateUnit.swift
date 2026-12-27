@@ -34,7 +34,7 @@ public final class BeckonStateUnit: StateUnit {
       let channel = Channels.beckonHover
       guard
         case .delivered(let hovered) = heard(
-          BeckonHoverEvent.self, on: channel.name, stamps: channel.stamps, carried)
+          BeckonHoverEvent.self, on: channel.name, carried)
       else { return }
       let hover = hovered.payload
       life.whileOpen {
@@ -46,7 +46,7 @@ public final class BeckonStateUnit: StateUnit {
     case Channels.browseClick.name:
       let channel = Channels.browseClick
       if case .delivered(let click) = heard(
-        BrowseClickEvent.self, on: channel.name, stamps: channel.stamps, carried)
+        BrowseClickEvent.self, on: channel.name, carried)
       {
         focus(click.payload.annotationId)
       }

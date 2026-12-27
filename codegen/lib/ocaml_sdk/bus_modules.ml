@@ -1,14 +1,13 @@
-(* The bus as the OCaml SDK holds it: every channel and operation, typed by
-   its payload's component (ocaml/sdk/lib/bus_registry.ml). A payload names a
-   component the required table holds; an operation's request can be emitted;
-   and no two channels are one OCaml name. *)
+(* The bus as the OCaml SDK holds it (ocaml/sdk/lib/bus_registry.ml): every
+   channel, typed by its payload's component, with every fact of it
+   (Channel_facts); every operation, typed by its channels; and the sets of
+   channels a program names. No two channels are one OCaml name. *)
 
 module R = Tables.Bus_registry
 module O = Ocaml_syntax
+module Registry = Bus.Registry
 
 let name_of = String.map (function ':' | '-' -> '_' | c -> c)
-let upper = String.capitalize_ascii
-let some = function None -> O.none | Some v -> O.some (O.construct (upper v))
 
 (* [f] applied to [args], with [~label:value] for each of [labeled] before
    the unit that ends it. *)
@@ -18,23 +17,17 @@ let labeled_call f labeled =
     @ [ (Asttypes.Nolabel, O.unit) ])
 
 type row = {
-  record : Bus.Registry.channel;
+  record : Registry.channel;
   name : string;
   type_ : Parsetree.core_type;
-  shape : Parsetree.expression;
 }
 
-(* Whether the gateway validates a payload emitted on the channel: what the
-   OCaml SDK calls emittable. *)
-let emittable row = Option.is_some row.record.validate
-
-let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
+let files (spec : Spec.t) (bus : Registry.t) =
   let reg = bus.registry in
   let refusals = ref [] in
-  let refuse ?(file = Bus.Registry.file) pointer message =
+  let refuse ?(file = Registry.file) pointer message =
     refusals := { Decode.file; pointer; message } :: !refusals
   in
-  let known name = List.mem_assoc name shapes in
   let event =
     match
       List.assoc_opt "components/schemas/BusEventMessage.json" spec.schemas
@@ -50,40 +43,30 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
       "/properties/event/enum" "is not one event name";
   let index name = O.tags [ name ] in
   let rows =
-    List.mapi
-      (fun i (c : Bus.Registry.channel) ->
-        let at = Printf.sprintf "/channelOrder/eventMap/%d" i in
-        let named schema =
-          if not (known schema) then
-            refuse at (Printf.sprintf "names %s, which no component is" schema)
-        in
-        let type_, shape =
-          match c.shape with
-          | Schema { component = schema } ->
-              named schema;
-              ( O.type_ "component" ~args:[ index schema ],
-                O.construct "Component" ~arg:(O.string schema) )
-          | Envelope { component = schema } ->
-              named schema;
-              ( O.type_ "envelope" ~args:[ index schema ],
-                O.construct "Envelope" ~arg:(O.string schema) )
-          | Stored_event { enriched; payload; _ } ->
-              let envelope = Bus.Registry.stored_event_component ~enriched in
-              named envelope;
-              named payload;
-              ( O.type_ "recorded"
-                  ~args:[ O.type_tuple [ index envelope; index payload ] ],
-                O.construct "Recorded"
-                  ~arg:
-                    (O.record
-                       [
-                         ("envelope", O.string envelope);
-                         ("payload", O.string payload);
-                       ]) )
-          | Void -> (O.type_ "void", O.construct "Void")
-          | Empty -> (O.type_ "empty", O.construct "Empty")
-        in
-        { record = c; name = name_of c.name; type_; shape })
+    List.map
+      (fun (c : Registry.channel) ->
+        {
+          record = c;
+          name = name_of c.name;
+          type_ =
+            (match c.shape with
+            | Schema { component } ->
+                O.type_ "component" ~args:[ index component ]
+            | Envelope { component } ->
+                O.type_ "envelope" ~args:[ index component ]
+            | Stored_event { enriched; payload; _ } ->
+                O.type_ "recorded"
+                  ~args:
+                    [
+                      O.type_tuple
+                        [
+                          index (Registry.stored_event_component ~enriched);
+                          index payload;
+                        ];
+                    ]
+            | Void -> O.type_ "void"
+            | Empty -> O.type_ "empty");
+        })
       bus.channels
   in
   let names = List.map (fun r -> r.name) rows in
@@ -91,12 +74,8 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
     refuse "/channels" "names two channels one OCaml name";
   let row channel = List.find (fun r -> r.record.name = channel) rows in
   let operations =
-    List.mapi
-      (fun i (o : R.operations_item) ->
-        if not (emittable (row o.request)) then
-          refuse
-            (Printf.sprintf "/operations/%d/request" i)
-            (Printf.sprintf "is %s, which cannot be emitted" o.request);
+    List.map
+      (fun (o : R.operations_item) ->
         ( o,
           O.type_ "operation"
             ~args:
@@ -105,30 +84,9 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
                  [ o.request; o.result; o.failure ]) ))
       reg.operations
   in
-  let bridged =
-    List.concat_map
-      (fun (o : R.operations_item) -> [ o.result; o.failure ])
-      reg.operations
-    @ reg.audience.everyone
-  in
-  if List.length (List.sort_uniq compare bridged) <> List.length bridged then
-    refuse "/audience/everyone" "names a channel a full client hears already";
-  let audience (c : Bus.Registry.channel) =
-    Option.map
-      (function
-        | Bus.Registry.Everyone -> "everyone"
-        | Scoped -> "scoped"
-        | Declared -> "declared")
-      c.audience
-  in
-  let effect_ (c : Bus.Registry.channel) =
-    Option.map
-      (function Bus.Registry.Writes -> "writes" | Reads -> "reads")
-      c.effect_
-  in
   let banner source = Banner.ocaml ~from_:source __FILE__ in
   let registry_banner =
-    banner (Bus.Registry.file ^ " and its OpenAPI components")
+    banner (Registry.file ^ " and its OpenAPI components")
   in
   let a = O.type_var "a" in
   let channel_of_a = O.type_ "channel" ~args:[ a ] in
@@ -137,33 +95,17 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
     O.type_ "operation" ~args:(List.map O.type_var triple)
   in
   let string = O.type_ "string" in
-  let option t = O.type_ "option" ~args:[ O.type_ t ] in
   let abstract ?params name = O.type_declaration ?params name Abstract in
-  let types =
+  let list_of name = O.type_ "list" ~args:[ O.type_ name ] in
+  let types ~documented =
     [
       abstract ~params:[ "schema" ] "component";
       abstract ~params:[ "schema" ] "envelope";
       abstract ~params:[ "schemas" ] "recorded";
       abstract "empty";
       abstract "void";
-      O.type_declaration "delivery"
-        (Variant
-           (List.map O.constructor [ "Positioned"; "Correlated"; "Passing" ]));
-      O.type_declaration "audience"
-        (Variant (List.map O.constructor [ "Everyone"; "Scoped"; "Declared" ]));
-      O.type_declaration "operation_effect"
-        (Variant (List.map O.constructor [ "Reads"; "Writes" ]));
-      O.type_declaration "payload"
-        (Variant
-           [
-             O.constructor "Component" ~args:[ string ];
-             O.constructor "Envelope" ~args:[ string ];
-             O.record_constructor "Recorded"
-               [ ("envelope", string); ("payload", string) ];
-             O.constructor "Empty";
-             O.constructor "Void";
-           ]);
     ]
+    @ Channel_facts.types ~documented bus
   in
   let packed =
     [
@@ -209,12 +151,7 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
         O.val_ "decode" decode_type;
         O.val_ "decode_received" decode_type;
         O.val_ "name" (of_channel string);
-        O.val_ "payload" (of_channel (O.type_ "payload"));
-        O.val_ "delivery" (of_channel (option "delivery"));
-        O.val_ "emittable" (of_channel (O.type_ "bool"));
-        O.val_ "audience" (of_channel (option "audience"));
-        O.val_ "in_process" (of_channel (O.type_ "bool"));
-        O.val_ "operation_effect" (of_operation (option "operation_effect"));
+        O.val_ "facts" (of_channel (O.type_ Channel_facts.facts));
       ]
     @ List.map
         (fun field ->
@@ -225,40 +162,68 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
         O.val_ "reply_names" (of_operation (O.type_ "list" ~args:[ string ]));
         O.val_ "failure_names" (of_operation (O.type_ "list" ~args:[ string ]));
         O.val_ "trace_field" string;
+        O.val_
+          ~about:
+            "The member of a payload that a gateway stamps with who emitted it."
+          "user_field" string;
         O.val_ "stream_event" string;
-      ]
-    @ [
-        O.val_ "channels" (O.type_ "list" ~args:[ O.type_ "packed_channel" ]);
-        O.val_ "operations"
-          (O.type_ "list" ~args:[ O.type_ "packed_operation" ]);
-        O.val_ "bridged_channels"
-          (O.type_ "list" ~args:[ O.type_ "packed_channel" ]);
+        O.val_ ~about:"Every channel, in the order of the registry's event map."
+          "channels" (list_of "packed_channel");
+        O.val_ "operations" (list_of "packed_operation");
+        O.val_
+          ~about:
+            "The global channels a full client subscribes to: the replies to \
+             its requests, and what every client is told."
+          "bridged_channels" (list_of "packed_channel");
+        O.val_
+          ~about:
+            "The channels a subscriber hears by holding their resource's scope."
+          "scoped_channels" (list_of "packed_channel");
+        O.val_ ~about:"The types of the events of the record."
+          "persisted_event_types"
+          (O.type_ "list" ~args:[ string ]);
+        O.val_
+          ~about:
+            "The operations that ask what an inference engine's limits are."
+          "limits_operations"
+          (list_of "packed_operation");
+        O.val_ ~about:"Every channel's facts, by its name." Channel_facts.facts
+          (O.type_ "list"
+             ~args:[ O.type_tuple [ string; O.type_ Channel_facts.facts ] ]);
       ]
   in
-  let payload_of channel = O.field (O.ident channel) "payload" in
+  let shape_of channel = O.field (O.field (O.ident channel) "facts") "shape" in
   let reference name = O.call "reference" [ O.ident name ] in
-  let channel_shape =
-    O.define "channel_shape" [ "channel" ]
+  let of_component name =
+    O.Pattern.construct name
+      ~arg:(O.Pattern.record [ ("component", O.Pattern.var "component") ])
+  in
+  (* The component a stored event is, by whether it is [enriched]. *)
+  let stored_event =
+    O.if_ (O.ident "enriched")
+      (O.string (Registry.stored_event_component ~enriched:true))
+      (O.string (Registry.stored_event_component ~enriched:false))
+  in
+  let schema_shape =
+    O.define "schema_shape" [ "channel" ]
       (O.open_in "Schema_shape"
-         (O.match_ (payload_of "channel")
+         (O.match_ (shape_of "channel")
             [
+              O.case (of_component "Schema") (reference "component");
               O.case
-                (O.Pattern.construct "Component" ~arg:(O.Pattern.var "name"))
-                (reference "name");
-              O.case
-                (O.Pattern.construct "Recorded"
+                (O.Pattern.construct "Stored_event"
                    ~arg:
-                     (O.Pattern.record
+                     (O.Pattern.record ~open_:true
                         [
-                          ("envelope", O.Pattern.var "envelope");
                           ("payload", O.Pattern.var "payload");
+                          ("enriched", O.Pattern.var "enriched");
                         ]))
                 (O.record ~with_:(O.ident "any")
                    [
                      ( "all_of",
                        O.list
                          [
-                           reference "envelope";
+                           O.call "reference" [ stored_event ];
                            labeled_call "object_"
                              [
                                ( "members",
@@ -272,15 +237,16 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
                              ];
                          ] );
                    ]);
-              O.case
-                (O.Pattern.construct "Envelope" ~arg:(O.Pattern.var "name"))
+              O.case (of_component "Envelope")
                 (labeled_call "object_"
                    [
                      ("required", O.list [ O.string "response" ]);
                      ( "members",
                        O.list
-                         [ O.tuple [ O.string "response"; reference "name" ] ]
-                     );
+                         [
+                           O.tuple
+                             [ O.string "response"; reference "component" ];
+                         ] );
                      ("closed", O.list [ O.string "response" ]);
                    ]);
               O.case
@@ -294,15 +260,7 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
     List.map O.type_item
       ([
          O.type_declaration "channel" ~params:[ "a" ]
-           (Record
-              [
-                ("name", string);
-                ("payload", O.type_ "payload");
-                ("delivery", option "delivery");
-                ("emittable", O.type_ "bool");
-                ("audience", option "audience");
-                ("in_process", O.type_ "bool");
-              ]);
+           (Record [ ("name", string); ("facts", O.type_ Channel_facts.facts) ]);
          O.type_declaration "operation" ~params:triple
            (Record
               (List.map
@@ -312,7 +270,6 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
               @ [
                   ("reply_names", O.type_ "list" ~args:[ string ]);
                   ("failure_names", O.type_ "list" ~args:[ string ]);
-                  ("operation_effect", option "operation_effect");
                 ]));
          O.type_declaration "decoded" ~params:[ "a" ]
            ~manifest:(O.type_ "Yojson.Raw.t") Abstract;
@@ -325,36 +282,34 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
         O.define "json" [ "value" ] (O.ident "value");
         O.define "encode" [ "value" ]
           (O.call "Yojson.Raw.to_string" [ O.ident "value" ]);
-        channel_shape;
+        schema_shape;
         O.define "decode" [ "channel" ]
           (O.call "Schema_codec.decode"
-             [ O.call "channel_shape" [ O.ident "channel" ] ]);
+             [ O.call "schema_shape" [ O.ident "channel" ] ]);
         O.define "decode_received" [ "channel" ]
           (O.let_in "shape"
-             (O.match_ (payload_of "channel")
+             (O.match_ (shape_of "channel")
                 [
                   O.case
-                    (O.Pattern.construct "Recorded"
+                    (O.Pattern.construct "Stored_event"
                        ~arg:
                          (O.Pattern.record ~open_:true
-                            [ ("envelope", O.Pattern.var "envelope") ]))
-                    (O.call "Schema_shape.reference" [ O.ident "envelope" ]);
+                            [ ("enriched", O.Pattern.var "enriched") ]))
+                    (O.call "Schema_shape.reference" [ stored_event ]);
                   O.case O.Pattern.any
-                    (O.call "channel_shape" [ O.ident "channel" ]);
+                    (O.call "schema_shape" [ O.ident "channel" ]);
                 ])
              (O.call "Schema_codec.decode_received"
-                [ O.string bus.user_field; O.ident "shape" ]));
+                [
+                  O.field (O.field (O.ident "channel") "facts") "stamps";
+                  O.ident "shape";
+                ]));
       ]
     @ List.map
         (fun f -> O.define f [ "value" ] (O.field (O.ident "value") f))
         [
           "name";
-          "payload";
-          "delivery";
-          "emittable";
-          "audience";
-          "in_process";
-          "operation_effect";
+          "facts";
           "request";
           "result";
           "failure";
@@ -363,29 +318,15 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
         ]
     @ [
         O.let_ "trace_field" (O.string reg.trace.field);
+        O.let_ "user_field" (O.string bus.user_field);
         O.let_ "stream_event" (O.string event);
       ]
-  in
-  let delivery_of (c : Bus.Registry.channel) =
-    match c.delivery with
-    | None -> O.none
-    | Some Bus.Registry.Positioned -> O.some (O.construct "Positioned")
-    | Some Correlated -> O.some (O.construct "Correlated")
-    | Some Passing -> O.some (O.construct "Passing")
   in
   let channels =
     List.map
       (fun r ->
-        O.let_ r.name
-          (O.record
-             [
-               ("name", O.string r.record.name);
-               ("payload", r.shape);
-               ("delivery", delivery_of r.record);
-               ("emittable", O.bool (emittable r));
-               ("audience", some (audience r.record));
-               ("in_process", O.bool r.record.in_process);
-             ]))
+        let name, facts = Channel_facts.Facts.of_channel r.record in
+        O.let_ r.name (O.record [ ("name", O.string name); ("facts", facts) ]))
       rows
   in
   let operation_values =
@@ -405,63 +346,71 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
                  O.list
                    (List.map O.string (List.assoc o.request bus.failure_names))
                );
-               ("operation_effect", some (effect_ (bus.channel o.request)));
              ]))
       operations
   in
   let packed constructor names =
     O.list (List.map (fun n -> O.construct constructor ~arg:(O.ident n)) names)
   in
+  let set name holds =
+    O.let_ name
+      (packed "Channel"
+         (List.map
+            (fun c -> "Channels." ^ name_of c)
+            (Registry.names_of bus holds)))
+  in
+  let asking name operations =
+    O.let_ name
+      (packed "Operation"
+         (List.map
+            (fun (o : R.operations_item) -> "Operations." ^ name_of o.request)
+            operations))
+  in
   let registry_ml =
-    List.map O.type_item types @ impl
+    List.map O.type_item (types ~documented:false)
+    @ impl
     @ [
         O.module_ "Channels" channels;
         O.module_ "Operations" operation_values;
-        O.let_ "channels"
-          (packed "Channel" (List.map (fun r -> "Channels." ^ r.name) rows));
-        O.let_ "operations"
-          (packed "Operation"
-             (List.map
-                (fun ((o : R.operations_item), _) ->
-                  "Operations." ^ name_of o.request)
-                operations));
-        O.let_ "bridged_channels"
-          (packed "Channel"
-             (List.map (fun c -> "Channels." ^ name_of c) bridged));
-        O.let_ "channel_schemas"
+        set "channels" (fun _ -> true);
+        asking "operations" reg.operations;
+        set "bridged_channels" Registry.bridged;
+        set "scoped_channels" Registry.resource_scoped;
+        O.let_ "persisted_event_types"
           (O.list
-             (List.map
-                (fun (c : Bus.Registry.channel) ->
-                  O.tuple
-                    [
-                      O.string c.name;
-                      (match c.validate with
-                      | Some schema -> O.some (O.string schema)
-                      | None -> O.none);
-                    ])
-                (Bus.Registry.in_schemas_order bus)));
+             (List.map O.string (Registry.names_of bus Registry.persisted)));
+        asking "limits_operations"
+          (let first, rest = bus.limits in
+           first :: rest);
+        O.let_ Channel_facts.facts
+          (O.call "List.map"
+             [
+               O.fun_
+                 [
+                   O.Pattern.construct "Channel" ~arg:(O.Pattern.var "channel");
+                 ]
+                 (O.tuple
+                    (List.map (O.field (O.ident "channel")) [ "name"; "facts" ]));
+               O.ident "channels";
+             ]);
       ]
   in
   let registry_mli =
-    List.map O.type_spec types @ api
+    List.map O.type_spec (types ~documented:true)
+    @ api
     @ [
         O.module_spec "Channels"
           (List.map
-             (fun r -> O.val_ r.name (O.type_ "channel" ~args:[ r.type_ ]))
+             (fun r ->
+               O.val_
+                 ?about:(Channel_facts.about r.record)
+                 r.name
+                 (O.type_ "channel" ~args:[ r.type_ ]))
              rows);
         O.module_spec "Operations"
           (List.map
              (fun ((o : R.operations_item), t) -> O.val_ (name_of o.request) t)
              operations);
-        O.val_
-          ~about:
-            "Each channel, by its name, and the component schema the gateway \
-             validates a payload emitted on it against: None where it \
-             validates none."
-          "channel_schemas"
-          (O.type_ "list"
-             ~args:
-               [ O.type_tuple [ string; O.type_ "option" ~args:[ string ] ] ]);
       ]
   in
   match List.rev !refusals with

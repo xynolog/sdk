@@ -150,664 +150,685 @@ internal const val USER_FIELD: String = "_userId"
 @Generated
 public object Channels {
     @JvmField
-    public val YIELD_CREATED: Channel<StoredEventResponse> = Channel("yield:created", StoredEventResponse.serializer(), emptySet())
+    public val YIELD_CREATED: Channel<StoredEventResponse> = Channel("yield:created", StoredEventResponse.serializer())
 
     @JvmField
-    public val YIELD_CLONED: Channel<StoredEventResponse> = Channel("yield:cloned", StoredEventResponse.serializer(), emptySet())
+    public val YIELD_CLONED: Channel<StoredEventResponse> = Channel("yield:cloned", StoredEventResponse.serializer())
 
     @JvmField
-    public val YIELD_UPDATED: Channel<StoredEventResponse> = Channel("yield:updated", StoredEventResponse.serializer(), emptySet())
+    public val YIELD_UPDATED: Channel<StoredEventResponse> = Channel("yield:updated", StoredEventResponse.serializer())
 
     @JvmField
-    public val YIELD_MOVED: Channel<StoredEventResponse> = Channel("yield:moved", StoredEventResponse.serializer(), emptySet())
+    public val YIELD_MOVED: Channel<StoredEventResponse> = Channel("yield:moved", StoredEventResponse.serializer())
 
     @JvmField
-    public val YIELD_REPRESENTATION_ADDED: ScopedChannel<StoredEventResponse> = ScopedChannel("yield:representation-added", StoredEventResponse.serializer(), emptySet())
+    public val YIELD_REPRESENTATION_ADDED: ScopedChannel<StoredEventResponse> = ScopedChannel("yield:representation-added", StoredEventResponse.serializer())
 
     @JvmField
-    public val YIELD_REPRESENTATION_REMOVED: ScopedChannel<StoredEventResponse> = ScopedChannel("yield:representation-removed", StoredEventResponse.serializer(), emptySet())
+    public val YIELD_REPRESENTATION_REMOVED: ScopedChannel<StoredEventResponse> = ScopedChannel("yield:representation-removed", StoredEventResponse.serializer())
 
     @JvmField
-    public val YIELD_TURN_ADDED: Channel<StoredEventResponse> = Channel("yield:turn-added", StoredEventResponse.serializer(), emptySet())
+    public val YIELD_TURN_ADDED: Channel<StoredEventResponse> = Channel("yield:turn-added", StoredEventResponse.serializer())
 
     @JvmField
-    public val YIELD_CREATE: Channel<YieldCreateCommand> = Channel("yield:create", YieldCreateCommand.serializer(), setOf("_roles", "_userId"))
+    public val YIELD_CREATE: Channel<YieldCreateCommand> = Channel("yield:create", YieldCreateCommand.serializer())
 
     @JvmField
-    public val YIELD_CLONE_PERSIST: Channel<YieldClonePersistCommand> = Channel("yield:clone-persist", YieldClonePersistCommand.serializer(), setOf("_userId"))
+    public val YIELD_CLONE_PERSIST: Channel<YieldClonePersistCommand> = Channel("yield:clone-persist", YieldClonePersistCommand.serializer())
 
     @JvmField
-    public val YIELD_UPDATE: Channel<YieldUpdateCommand> = Channel("yield:update", YieldUpdateCommand.serializer(), setOf("_userId"))
+    public val YIELD_UPDATE: Channel<YieldUpdateCommand> = Channel("yield:update", YieldUpdateCommand.serializer())
 
     @JvmField
-    public val YIELD_CLONE: Channel<EmptyObject> = Channel("yield:clone", EmptyObject.serializer(), emptySet())
+    public val YIELD_CLONE: Channel<EmptyObject> = Channel("yield:clone", EmptyObject.serializer())
 
     @JvmField
-    public val YIELD_CLONE_TOKEN_REQUESTED: Channel<YieldCloneTokenRequest> = Channel("yield:clone-token-requested", YieldCloneTokenRequest.serializer(), emptySet())
+    public val YIELD_CLONE_TOKEN_REQUESTED: Channel<YieldCloneTokenRequest> = Channel("yield:clone-token-requested", YieldCloneTokenRequest.serializer())
 
     @JvmField
-    public val YIELD_CLONE_RESOURCE_REQUESTED: Channel<YieldCloneResourceRequest> = Channel("yield:clone-resource-requested", YieldCloneResourceRequest.serializer(), emptySet())
+    public val YIELD_CLONE_RESOURCE_REQUESTED: Channel<YieldCloneResourceRequest> = Channel("yield:clone-resource-requested", YieldCloneResourceRequest.serializer())
 
     @JvmField
-    public val YIELD_CLONE_CREATE: Channel<YieldCloneCreateCommand> = Channel("yield:clone-create", YieldCloneCreateCommand.serializer(), setOf("_userId"))
+    public val YIELD_CLONE_CREATE: Channel<YieldCloneCreateCommand> = Channel("yield:clone-create", YieldCloneCreateCommand.serializer())
 
     @JvmField
-    public val YIELD_CREATE_OK: Channel<YieldCreateOk> = Channel("yield:create-ok", YieldCreateOk.serializer(), emptySet())
+    public val YIELD_CREATE_OK: Channel<YieldCreateOk> = Channel("yield:create-ok", YieldCreateOk.serializer())
 
     @JvmField
-    public val YIELD_CREATE_FAILED: Channel<CommandError> = Channel("yield:create-failed", CommandError.serializer(), emptySet())
+    public val YIELD_CREATE_FAILED: Channel<CommandError> = Channel("yield:create-failed", CommandError.serializer())
 
     @JvmField
-    public val YIELD_CLONE_PERSIST_OK: Channel<YieldClonePersistOk> = Channel("yield:clone-persist-ok", YieldClonePersistOk.serializer(), emptySet())
+    public val YIELD_CLONE_PERSIST_OK: Channel<YieldClonePersistOk> = Channel("yield:clone-persist-ok", YieldClonePersistOk.serializer())
 
     @JvmField
-    public val YIELD_CLONE_PERSIST_FAILED: Channel<CommandError> = Channel("yield:clone-persist-failed", CommandError.serializer(), emptySet())
+    public val YIELD_CLONE_PERSIST_FAILED: Channel<CommandError> = Channel("yield:clone-persist-failed", CommandError.serializer())
 
     @JvmField
-    public val YIELD_UPDATE_OK: Channel<YieldUpdateOk> = Channel("yield:update-ok", YieldUpdateOk.serializer(), emptySet())
+    public val YIELD_UPDATE_OK: Channel<YieldUpdateOk> = Channel("yield:update-ok", YieldUpdateOk.serializer())
 
     @JvmField
-    public val YIELD_UPDATE_FAILED: Channel<CommandError> = Channel("yield:update-failed", CommandError.serializer(), emptySet())
+    public val YIELD_UPDATE_FAILED: Channel<CommandError> = Channel("yield:update-failed", CommandError.serializer())
 
     @JvmField
-    public val YIELD_CLONE_TOKEN_GENERATED: Channel<Response<CloneResourceWithTokenResponse>> = Channel("yield:clone-token-generated", Response.serializer(CloneResourceWithTokenResponse.serializer()), emptySet())
+    public val YIELD_CLONE_TOKEN_GENERATED: Channel<Response<CloneResourceWithTokenResponse>> = Channel("yield:clone-token-generated", Response.serializer(CloneResourceWithTokenResponse.serializer()))
 
     @JvmField
-    public val YIELD_CLONE_TOKEN_FAILED: Channel<CommandError> = Channel("yield:clone-token-failed", CommandError.serializer(), emptySet())
+    public val YIELD_CLONE_TOKEN_FAILED: Channel<CommandError> = Channel("yield:clone-token-failed", CommandError.serializer())
 
     @JvmField
-    public val YIELD_CLONE_RESOURCE_RESULT: Channel<Response<GetResourceByTokenResponse>> = Channel("yield:clone-resource-result", Response.serializer(GetResourceByTokenResponse.serializer()), emptySet())
+    public val YIELD_CLONE_RESOURCE_RESULT: Channel<Response<GetResourceByTokenResponse>> = Channel("yield:clone-resource-result", Response.serializer(GetResourceByTokenResponse.serializer()))
 
     @JvmField
-    public val YIELD_CLONE_RESOURCE_FAILED: Channel<CommandError> = Channel("yield:clone-resource-failed", CommandError.serializer(), emptySet())
+    public val YIELD_CLONE_RESOURCE_FAILED: Channel<CommandError> = Channel("yield:clone-resource-failed", CommandError.serializer())
 
     @JvmField
-    public val YIELD_CLONE_CREATED: Channel<YieldCloneCreated> = Channel("yield:clone-created", YieldCloneCreated.serializer(), emptySet())
+    public val YIELD_CLONE_CREATED: Channel<YieldCloneCreated> = Channel("yield:clone-created", YieldCloneCreated.serializer())
 
     @JvmField
-    public val YIELD_CLONE_CREATE_FAILED: Channel<CommandError> = Channel("yield:clone-create-failed", CommandError.serializer(), emptySet())
+    public val YIELD_CLONE_CREATE_FAILED: Channel<CommandError> = Channel("yield:clone-create-failed", CommandError.serializer())
 
     @JvmField
-    public val YIELD_ADD_TURN: Channel<YieldAddTurnCommand> = Channel("yield:add-turn", YieldAddTurnCommand.serializer(), setOf("_userId"))
+    public val YIELD_ADD_TURN: Channel<YieldAddTurnCommand> = Channel("yield:add-turn", YieldAddTurnCommand.serializer())
 
     @JvmField
-    public val YIELD_ADD_TURN_OK: Channel<EmptyObject> = Channel("yield:add-turn-ok", EmptyObject.serializer(), emptySet())
+    public val YIELD_ADD_TURN_OK: Channel<EmptyObject> = Channel("yield:add-turn-ok", EmptyObject.serializer())
 
     @JvmField
-    public val YIELD_ADD_TURN_FAILED: Channel<CommandError> = Channel("yield:add-turn-failed", CommandError.serializer(), emptySet())
+    public val YIELD_ADD_TURN_FAILED: Channel<CommandError> = Channel("yield:add-turn-failed", CommandError.serializer())
 
     @JvmField
-    public val MARK_ADDED: ScopedChannel<EnrichedResourceEvent> = ScopedChannel("mark:added", EnrichedResourceEvent.serializer(), emptySet())
+    public val MARK_ADDED: ScopedChannel<EnrichedResourceEvent> = ScopedChannel("mark:added", EnrichedResourceEvent.serializer())
 
     @JvmField
-    public val MARK_REMOVED: ScopedChannel<StoredEventResponse> = ScopedChannel("mark:removed", StoredEventResponse.serializer(), emptySet())
+    public val MARK_REMOVED: ScopedChannel<StoredEventResponse> = ScopedChannel("mark:removed", StoredEventResponse.serializer())
 
     @JvmField
-    public val MARK_BODY_UPDATED: ScopedChannel<EnrichedResourceEvent> = ScopedChannel("mark:body-updated", EnrichedResourceEvent.serializer(), emptySet())
+    public val MARK_BODY_UPDATED: ScopedChannel<EnrichedResourceEvent> = ScopedChannel("mark:body-updated", EnrichedResourceEvent.serializer())
 
     @JvmField
-    public val MARK_ENTITY_TAG_ADDED: ScopedChannel<StoredEventResponse> = ScopedChannel("mark:entity-tag-added", StoredEventResponse.serializer(), emptySet())
+    public val MARK_ENTITY_TAG_ADDED: ScopedChannel<StoredEventResponse> = ScopedChannel("mark:entity-tag-added", StoredEventResponse.serializer())
 
     @JvmField
-    public val MARK_ENTITY_TAG_REMOVED: ScopedChannel<StoredEventResponse> = ScopedChannel("mark:entity-tag-removed", StoredEventResponse.serializer(), emptySet())
+    public val MARK_ENTITY_TAG_REMOVED: ScopedChannel<StoredEventResponse> = ScopedChannel("mark:entity-tag-removed", StoredEventResponse.serializer())
 
     @JvmField
-    public val MARK_ARCHIVED: ScopedChannel<StoredEventResponse> = ScopedChannel("mark:archived", StoredEventResponse.serializer(), emptySet())
+    public val MARK_ARCHIVED: ScopedChannel<StoredEventResponse> = ScopedChannel("mark:archived", StoredEventResponse.serializer())
 
     @JvmField
-    public val MARK_UNARCHIVED: ScopedChannel<StoredEventResponse> = ScopedChannel("mark:unarchived", StoredEventResponse.serializer(), emptySet())
+    public val MARK_UNARCHIVED: ScopedChannel<StoredEventResponse> = ScopedChannel("mark:unarchived", StoredEventResponse.serializer())
 
     @JvmField
-    public val MARK_CONVERSATION_NAMED: Channel<StoredEventResponse> = Channel("mark:conversation-named", StoredEventResponse.serializer(), emptySet())
+    public val MARK_CONVERSATION_NAMED: Channel<StoredEventResponse> = Channel("mark:conversation-named", StoredEventResponse.serializer())
 
     @JvmField
-    public val MARK_CREATE_REQUEST: Channel<MarkCreateRequest> = Channel("mark:create-request", MarkCreateRequest.serializer(), emptySet())
+    public val MARK_CREATE_REQUEST: Channel<MarkCreateRequest> = Channel("mark:create-request", MarkCreateRequest.serializer())
 
     @JvmField
-    public val MARK_DELETE: Channel<MarkDeleteCommand> = Channel("mark:delete", MarkDeleteCommand.serializer(), setOf("_userId"))
+    public val MARK_DELETE: Channel<MarkDeleteCommand> = Channel("mark:delete", MarkDeleteCommand.serializer())
 
     @JvmField
-    public val MARK_UPDATE_BODY: Channel<MarkUpdateBodyCommand> = Channel("mark:update-body", MarkUpdateBodyCommand.serializer(), setOf("_userId"))
+    public val MARK_UPDATE_BODY: Channel<MarkUpdateBodyCommand> = Channel("mark:update-body", MarkUpdateBodyCommand.serializer())
 
     @JvmField
-    public val MARK_ARCHIVE: Channel<MarkArchiveCommand> = Channel("mark:archive", MarkArchiveCommand.serializer(), setOf("_userId"))
+    public val MARK_ARCHIVE: Channel<MarkArchiveCommand> = Channel("mark:archive", MarkArchiveCommand.serializer())
 
     @JvmField
-    public val MARK_UNARCHIVE: Channel<MarkUnarchiveCommand> = Channel("mark:unarchive", MarkUnarchiveCommand.serializer(), setOf("_userId"))
+    public val MARK_UNARCHIVE: Channel<MarkUnarchiveCommand> = Channel("mark:unarchive", MarkUnarchiveCommand.serializer())
 
     @JvmField
-    public val MARK_UPDATE_ENTITY_TYPES: Channel<MarkUpdateEntityTypesCommand> = Channel("mark:update-entity-types", MarkUpdateEntityTypesCommand.serializer(), setOf("_userId"))
+    public val MARK_UPDATE_ENTITY_TYPES: Channel<MarkUpdateEntityTypesCommand> = Channel("mark:update-entity-types", MarkUpdateEntityTypesCommand.serializer())
 
     @JvmField
-    public val MARK_CREATE_OK: Channel<MarkCreateOk> = Channel("mark:create-ok", MarkCreateOk.serializer(), emptySet())
+    public val MARK_CREATE_OK: Channel<MarkCreateOk> = Channel("mark:create-ok", MarkCreateOk.serializer())
 
     @JvmField
-    public val MARK_CREATE_FAILED: Channel<CommandError> = Channel("mark:create-failed", CommandError.serializer(), emptySet())
+    public val MARK_CREATE_FAILED: Channel<CommandError> = Channel("mark:create-failed", CommandError.serializer())
 
+    /**
+     * Persist a detection unit's annotations as ONE acknowledged batch.
+     * Answered only after every annotation is in the event log, so a worker can
+     * gate unit completion on durability instead of on emission — which is what
+     * makes an Archivist outage a delay rather than silent data loss.
+     */
     @JvmField
-    public val MARK_COMMIT: Channel<MarkCommitCommand> = Channel("mark:commit", MarkCommitCommand.serializer(), setOf("_roles", "_userId"))
+    public val MARK_COMMIT: Channel<MarkCommitCommand> = Channel("mark:commit", MarkCommitCommand.serializer())
 
     @JvmField
-    public val MARK_COMMIT_OK: Channel<MarkCommitOk> = Channel("mark:commit-ok", MarkCommitOk.serializer(), emptySet())
+    public val MARK_COMMIT_OK: Channel<MarkCommitOk> = Channel("mark:commit-ok", MarkCommitOk.serializer())
 
     @JvmField
-    public val MARK_COMMIT_FAILED: Channel<CommandError> = Channel("mark:commit-failed", CommandError.serializer(), emptySet())
+    public val MARK_COMMIT_FAILED: Channel<CommandError> = Channel("mark:commit-failed", CommandError.serializer())
 
     @JvmField
-    public val MARK_DELETE_OK: Channel<MarkDeleteOk> = Channel("mark:delete-ok", MarkDeleteOk.serializer(), emptySet())
+    public val MARK_DELETE_OK: Channel<MarkDeleteOk> = Channel("mark:delete-ok", MarkDeleteOk.serializer())
 
     @JvmField
-    public val MARK_DELETE_FAILED: Channel<CommandError> = Channel("mark:delete-failed", CommandError.serializer(), emptySet())
+    public val MARK_DELETE_FAILED: Channel<CommandError> = Channel("mark:delete-failed", CommandError.serializer())
 
     @JvmField
-    public val MARK_ARCHIVE_OK: Channel<EmptyObject> = Channel("mark:archive-ok", EmptyObject.serializer(), emptySet())
+    public val MARK_ARCHIVE_OK: Channel<EmptyObject> = Channel("mark:archive-ok", EmptyObject.serializer())
 
     @JvmField
-    public val MARK_ARCHIVE_FAILED: Channel<CommandError> = Channel("mark:archive-failed", CommandError.serializer(), emptySet())
+    public val MARK_ARCHIVE_FAILED: Channel<CommandError> = Channel("mark:archive-failed", CommandError.serializer())
 
     @JvmField
-    public val MARK_UNARCHIVE_OK: Channel<EmptyObject> = Channel("mark:unarchive-ok", EmptyObject.serializer(), emptySet())
+    public val MARK_UNARCHIVE_OK: Channel<EmptyObject> = Channel("mark:unarchive-ok", EmptyObject.serializer())
 
     @JvmField
-    public val MARK_UNARCHIVE_FAILED: Channel<CommandError> = Channel("mark:unarchive-failed", CommandError.serializer(), emptySet())
+    public val MARK_UNARCHIVE_FAILED: Channel<CommandError> = Channel("mark:unarchive-failed", CommandError.serializer())
 
     @JvmField
-    public val MARK_UPDATE_ENTITY_TYPES_OK: Channel<EmptyObject> = Channel("mark:update-entity-types-ok", EmptyObject.serializer(), emptySet())
+    public val MARK_UPDATE_ENTITY_TYPES_OK: Channel<EmptyObject> = Channel("mark:update-entity-types-ok", EmptyObject.serializer())
 
     @JvmField
-    public val MARK_UPDATE_ENTITY_TYPES_FAILED: Channel<CommandError> = Channel("mark:update-entity-types-failed", CommandError.serializer(), emptySet())
+    public val MARK_UPDATE_ENTITY_TYPES_FAILED: Channel<CommandError> = Channel("mark:update-entity-types-failed", CommandError.serializer())
 
     @JvmField
-    public val MARK_NAME_CONVERSATION: Channel<MarkNameConversationCommand> = Channel("mark:name-conversation", MarkNameConversationCommand.serializer(), setOf("_userId"))
+    public val MARK_NAME_CONVERSATION: Channel<MarkNameConversationCommand> = Channel("mark:name-conversation", MarkNameConversationCommand.serializer())
 
     @JvmField
-    public val MARK_NAME_CONVERSATION_OK: Channel<EmptyObject> = Channel("mark:name-conversation-ok", EmptyObject.serializer(), emptySet())
+    public val MARK_NAME_CONVERSATION_OK: Channel<EmptyObject> = Channel("mark:name-conversation-ok", EmptyObject.serializer())
 
     @JvmField
-    public val MARK_NAME_CONVERSATION_FAILED: Channel<CommandError> = Channel("mark:name-conversation-failed", CommandError.serializer(), emptySet())
+    public val MARK_NAME_CONVERSATION_FAILED: Channel<CommandError> = Channel("mark:name-conversation-failed", CommandError.serializer())
 
     @JvmField
-    public val MARK_BODY_UPDATE_FAILED: Channel<CommandError> = Channel("mark:body-update-failed", CommandError.serializer(), emptySet())
+    public val MARK_BODY_UPDATE_FAILED: Channel<CommandError> = Channel("mark:body-update-failed", CommandError.serializer())
 
     @JvmField
-    public val MARK_REQUESTED: Channel<MarkRequestedEvent> = Channel("mark:requested", MarkRequestedEvent.serializer(), emptySet())
+    public val MARK_REQUESTED: Channel<MarkRequestedEvent> = Channel("mark:requested", MarkRequestedEvent.serializer())
 
     @JvmField
-    public val MARK_SUBMIT: Channel<MarkSubmitEvent> = Channel("mark:submit", MarkSubmitEvent.serializer(), emptySet())
+    public val MARK_SUBMIT: Channel<MarkSubmitEvent> = Channel("mark:submit", MarkSubmitEvent.serializer())
 
     @JvmField
-    public val MARK_DELEGATE_TIMEOUT: Channel<MarkDelegateTimeoutEvent> = Channel("mark:delegate-timeout", MarkDelegateTimeoutEvent.serializer(), emptySet())
+    public val MARK_DELEGATE_TIMEOUT: Channel<MarkDelegateTimeoutEvent> = Channel("mark:delegate-timeout", MarkDelegateTimeoutEvent.serializer())
 
     @JvmField
-    public val MARK_CREATE_ERROR: Channel<ResourceErrorEvent> = Channel("mark:create-error", ResourceErrorEvent.serializer(), emptySet())
+    public val MARK_CREATE_ERROR: Channel<ResourceErrorEvent> = Channel("mark:create-error", ResourceErrorEvent.serializer())
 
     @JvmField
-    public val MARK_DELETE_ERROR: Channel<ResourceErrorEvent> = Channel("mark:delete-error", ResourceErrorEvent.serializer(), emptySet())
+    public val MARK_DELETE_ERROR: Channel<ResourceErrorEvent> = Channel("mark:delete-error", ResourceErrorEvent.serializer())
 
     @JvmField
-    public val BIND_BODY_ERROR: Channel<ResourceErrorEvent> = Channel("bind:body-error", ResourceErrorEvent.serializer(), emptySet())
+    public val BIND_BODY_ERROR: Channel<ResourceErrorEvent> = Channel("bind:body-error", ResourceErrorEvent.serializer())
 
     @JvmField
-    public val FRAME_ENTITY_TYPE_ADDED: Channel<StoredEventResponse> = Channel("frame:entity-type-added", StoredEventResponse.serializer(), emptySet())
+    public val FRAME_ENTITY_TYPE_ADDED: Channel<StoredEventResponse> = Channel("frame:entity-type-added", StoredEventResponse.serializer())
 
     @JvmField
-    public val FRAME_TAG_SCHEMA_ADDED: Channel<StoredEventResponse> = Channel("frame:tag-schema-added", StoredEventResponse.serializer(), emptySet())
+    public val FRAME_TAG_SCHEMA_ADDED: Channel<StoredEventResponse> = Channel("frame:tag-schema-added", StoredEventResponse.serializer())
 
     @JvmField
-    public val FRAME_ADD_ENTITY_TYPE: Channel<FrameAddEntityTypeCommand> = Channel("frame:add-entity-type", FrameAddEntityTypeCommand.serializer(), setOf("_userId"))
+    public val FRAME_ADD_ENTITY_TYPE: Channel<FrameAddEntityTypeCommand> = Channel("frame:add-entity-type", FrameAddEntityTypeCommand.serializer())
 
     @JvmField
-    public val FRAME_ADD_TAG_SCHEMA: Channel<FrameAddTagSchemaCommand> = Channel("frame:add-tag-schema", FrameAddTagSchemaCommand.serializer(), setOf("_userId"))
+    public val FRAME_ADD_TAG_SCHEMA: Channel<FrameAddTagSchemaCommand> = Channel("frame:add-tag-schema", FrameAddTagSchemaCommand.serializer())
 
     @JvmField
-    public val FRAME_ENTITY_TYPE_ADD_OK: Channel<FrameAddOk> = Channel("frame:entity-type-add-ok", FrameAddOk.serializer(), emptySet())
+    public val FRAME_ENTITY_TYPE_ADD_OK: Channel<FrameAddOk> = Channel("frame:entity-type-add-ok", FrameAddOk.serializer())
 
     @JvmField
-    public val FRAME_ENTITY_TYPE_ADD_FAILED: Channel<CommandError> = Channel("frame:entity-type-add-failed", CommandError.serializer(), emptySet())
+    public val FRAME_ENTITY_TYPE_ADD_FAILED: Channel<CommandError> = Channel("frame:entity-type-add-failed", CommandError.serializer())
 
     @JvmField
-    public val FRAME_TAG_SCHEMA_ADD_OK: Channel<FrameAddOk> = Channel("frame:tag-schema-add-ok", FrameAddOk.serializer(), emptySet())
+    public val FRAME_TAG_SCHEMA_ADD_OK: Channel<FrameAddOk> = Channel("frame:tag-schema-add-ok", FrameAddOk.serializer())
 
     @JvmField
-    public val FRAME_TAG_SCHEMA_ADD_FAILED: Channel<CommandError> = Channel("frame:tag-schema-add-failed", CommandError.serializer(), emptySet())
+    public val FRAME_TAG_SCHEMA_ADD_FAILED: Channel<CommandError> = Channel("frame:tag-schema-add-failed", CommandError.serializer())
 
     @JvmField
-    public val PRINCIPAL_PROFILED: Channel<StoredEventResponse> = Channel("principal:profiled", StoredEventResponse.serializer(), emptySet())
+    public val PRINCIPAL_PROFILED: Channel<StoredEventResponse> = Channel("principal:profiled", StoredEventResponse.serializer())
 
     @JvmField
-    public val PRINCIPAL_PROFILE: Channel<PrincipalProfileCommand> = Channel("principal:profile", PrincipalProfileCommand.serializer(), setOf("_userId"))
+    public val PRINCIPAL_PROFILE: Channel<PrincipalProfileCommand> = Channel("principal:profile", PrincipalProfileCommand.serializer())
 
     @JvmField
-    public val BIND_INITIATE: Channel<BindInitiateCommand> = Channel("bind:initiate", BindInitiateCommand.serializer(), emptySet())
+    public val BIND_INITIATE: Channel<BindInitiateCommand> = Channel("bind:initiate", BindInitiateCommand.serializer())
 
     @JvmField
-    public val BIND_UPDATE_BODY: Channel<BindUpdateBodyCommand> = Channel("bind:update-body", BindUpdateBodyCommand.serializer(), setOf("_userId"))
+    public val BIND_UPDATE_BODY: Channel<BindUpdateBodyCommand> = Channel("bind:update-body", BindUpdateBodyCommand.serializer())
 
     @JvmField
-    public val BIND_BODY_UPDATED: Channel<BindBodyUpdated> = Channel("bind:body-updated", BindBodyUpdated.serializer(), emptySet())
+    public val BIND_BODY_UPDATED: Channel<BindBodyUpdated> = Channel("bind:body-updated", BindBodyUpdated.serializer())
 
     @JvmField
-    public val BIND_BODY_UPDATE_FAILED: Channel<CommandError> = Channel("bind:body-update-failed", CommandError.serializer(), emptySet())
+    public val BIND_BODY_UPDATE_FAILED: Channel<CommandError> = Channel("bind:body-update-failed", CommandError.serializer())
 
     @JvmField
-    public val MATCH_SEARCH_REQUESTED: Channel<MatchSearchRequest> = Channel("match:search-requested", MatchSearchRequest.serializer(), emptySet())
+    public val MATCH_SEARCH_REQUESTED: Channel<MatchSearchRequest> = Channel("match:search-requested", MatchSearchRequest.serializer())
 
     @JvmField
-    public val MATCH_SEARCH_RESULTS: Channel<MatchSearchResult> = Channel("match:search-results", MatchSearchResult.serializer(), emptySet())
+    public val MATCH_SEARCH_RESULTS: Channel<MatchSearchResult> = Channel("match:search-results", MatchSearchResult.serializer())
 
     @JvmField
-    public val MATCH_SEARCH_FAILED: Channel<MatchSearchFailed> = Channel("match:search-failed", MatchSearchFailed.serializer(), emptySet())
+    public val MATCH_SEARCH_FAILED: Channel<MatchSearchFailed> = Channel("match:search-failed", MatchSearchFailed.serializer())
 
     @JvmField
-    public val MATCH_RESOURCES_REQUESTED: Channel<MatchResourcesRequest> = Channel("match:resources-requested", MatchResourcesRequest.serializer(), emptySet())
+    public val MATCH_RESOURCES_REQUESTED: Channel<MatchResourcesRequest> = Channel("match:resources-requested", MatchResourcesRequest.serializer())
 
     @JvmField
-    public val MATCH_RESOURCES_RESULT: Channel<MatchResourcesResult> = Channel("match:resources-result", MatchResourcesResult.serializer(), emptySet())
+    public val MATCH_RESOURCES_RESULT: Channel<MatchResourcesResult> = Channel("match:resources-result", MatchResourcesResult.serializer())
 
     @JvmField
-    public val MATCH_RESOURCES_FAILED: Channel<CommandError> = Channel("match:resources-failed", CommandError.serializer(), emptySet())
+    public val MATCH_RESOURCES_FAILED: Channel<CommandError> = Channel("match:resources-failed", CommandError.serializer())
 
     @JvmField
-    public val MATCH_LIMITS_REQUESTED: Channel<InferenceLimitsRequest> = Channel("match:limits-requested", InferenceLimitsRequest.serializer(), emptySet())
+    public val MATCH_LIMITS_REQUESTED: Channel<InferenceLimitsRequest> = Channel("match:limits-requested", InferenceLimitsRequest.serializer())
 
     @JvmField
-    public val MATCH_LIMITS_RESULT: Channel<InferenceLimitsResult> = Channel("match:limits-result", InferenceLimitsResult.serializer(), emptySet())
+    public val MATCH_LIMITS_RESULT: Channel<InferenceLimitsResult> = Channel("match:limits-result", InferenceLimitsResult.serializer())
 
     @JvmField
-    public val MATCH_LIMITS_FAILED: Channel<CommandError> = Channel("match:limits-failed", CommandError.serializer(), emptySet())
+    public val MATCH_LIMITS_FAILED: Channel<CommandError> = Channel("match:limits-failed", CommandError.serializer())
 
     @JvmField
-    public val GATHER_REQUESTED: Channel<GatherAnnotationRequest> = Channel("gather:requested", GatherAnnotationRequest.serializer(), emptySet())
+    public val GATHER_REQUESTED: Channel<GatherAnnotationRequest> = Channel("gather:requested", GatherAnnotationRequest.serializer())
 
     @JvmField
-    public val GATHER_COMPLETE: Channel<GatherAnnotationComplete> = Channel("gather:complete", GatherAnnotationComplete.serializer(), emptySet())
+    public val GATHER_COMPLETE: Channel<GatherAnnotationComplete> = Channel("gather:complete", GatherAnnotationComplete.serializer())
 
     @JvmField
-    public val GATHER_FAILED: Channel<GatherFailed> = Channel("gather:failed", GatherFailed.serializer(), emptySet())
+    public val GATHER_FAILED: Channel<GatherFailed> = Channel("gather:failed", GatherFailed.serializer())
 
     @JvmField
-    public val GATHER_RESOURCE_REQUESTED: Channel<GatherResourceRequest> = Channel("gather:resource-requested", GatherResourceRequest.serializer(), emptySet())
+    public val GATHER_RESOURCE_REQUESTED: Channel<GatherResourceRequest> = Channel("gather:resource-requested", GatherResourceRequest.serializer())
 
     @JvmField
-    public val GATHER_RESOURCE_COMPLETE: Channel<GatherResourceComplete> = Channel("gather:resource-complete", GatherResourceComplete.serializer(), emptySet())
+    public val GATHER_RESOURCE_COMPLETE: Channel<GatherResourceComplete> = Channel("gather:resource-complete", GatherResourceComplete.serializer())
 
     @JvmField
-    public val GATHER_RESOURCE_FAILED: Channel<GatherResourceFailed> = Channel("gather:resource-failed", GatherResourceFailed.serializer(), emptySet())
+    public val GATHER_RESOURCE_FAILED: Channel<GatherResourceFailed> = Channel("gather:resource-failed", GatherResourceFailed.serializer())
 
     @JvmField
-    public val GATHER_SUMMARY_REQUESTED: Channel<GatherSummaryRequest> = Channel("gather:summary-requested", GatherSummaryRequest.serializer(), emptySet())
+    public val GATHER_SUMMARY_REQUESTED: Channel<GatherSummaryRequest> = Channel("gather:summary-requested", GatherSummaryRequest.serializer())
 
     @JvmField
-    public val GATHER_SUMMARY_RESULT: Channel<Response<ContextualSummaryResponse>> = Channel("gather:summary-result", Response.serializer(ContextualSummaryResponse.serializer()), emptySet())
+    public val GATHER_SUMMARY_RESULT: Channel<Response<ContextualSummaryResponse>> = Channel("gather:summary-result", Response.serializer(ContextualSummaryResponse.serializer()))
 
     @JvmField
-    public val GATHER_SUMMARY_FAILED: Channel<CommandError> = Channel("gather:summary-failed", CommandError.serializer(), emptySet())
+    public val GATHER_SUMMARY_FAILED: Channel<CommandError> = Channel("gather:summary-failed", CommandError.serializer())
 
     @JvmField
-    public val GATHER_REFERENCED_BY_REQUESTED: Channel<GatherReferencedByRequest> = Channel("gather:referenced-by-requested", GatherReferencedByRequest.serializer(), emptySet())
+    public val GATHER_REFERENCED_BY_REQUESTED: Channel<GatherReferencedByRequest> = Channel("gather:referenced-by-requested", GatherReferencedByRequest.serializer())
 
     @JvmField
-    public val GATHER_REFERENCED_BY_RESULT: Channel<GatherReferencedByResult> = Channel("gather:referenced-by-result", GatherReferencedByResult.serializer(), emptySet())
+    public val GATHER_REFERENCED_BY_RESULT: Channel<GatherReferencedByResult> = Channel("gather:referenced-by-result", GatherReferencedByResult.serializer())
 
     @JvmField
-    public val GATHER_REFERENCED_BY_FAILED: Channel<CommandError> = Channel("gather:referenced-by-failed", CommandError.serializer(), emptySet())
+    public val GATHER_REFERENCED_BY_FAILED: Channel<CommandError> = Channel("gather:referenced-by-failed", CommandError.serializer())
 
     @JvmField
-    public val GATHER_LIMITS_REQUESTED: Channel<InferenceLimitsRequest> = Channel("gather:limits-requested", InferenceLimitsRequest.serializer(), emptySet())
+    public val GATHER_LIMITS_REQUESTED: Channel<InferenceLimitsRequest> = Channel("gather:limits-requested", InferenceLimitsRequest.serializer())
 
     @JvmField
-    public val GATHER_LIMITS_RESULT: Channel<InferenceLimitsResult> = Channel("gather:limits-result", InferenceLimitsResult.serializer(), emptySet())
+    public val GATHER_LIMITS_RESULT: Channel<InferenceLimitsResult> = Channel("gather:limits-result", InferenceLimitsResult.serializer())
 
     @JvmField
-    public val GATHER_LIMITS_FAILED: Channel<CommandError> = Channel("gather:limits-failed", CommandError.serializer(), emptySet())
+    public val GATHER_LIMITS_FAILED: Channel<CommandError> = Channel("gather:limits-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_RESOURCE_REQUESTED: Channel<BrowseResourceRequest> = Channel("browse:resource-requested", BrowseResourceRequest.serializer(), emptySet())
+    public val BROWSE_RESOURCE_REQUESTED: Channel<BrowseResourceRequest> = Channel("browse:resource-requested", BrowseResourceRequest.serializer())
 
     @JvmField
-    public val BROWSE_RESOURCE_RESULT: Channel<BrowseResourceResult> = Channel("browse:resource-result", BrowseResourceResult.serializer(), emptySet())
+    public val BROWSE_RESOURCE_RESULT: Channel<BrowseResourceResult> = Channel("browse:resource-result", BrowseResourceResult.serializer())
 
     @JvmField
-    public val BROWSE_RESOURCE_FAILED: Channel<CommandError> = Channel("browse:resource-failed", CommandError.serializer(), emptySet())
+    public val BROWSE_RESOURCE_FAILED: Channel<CommandError> = Channel("browse:resource-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_RESOURCES_REQUESTED: Channel<BrowseResourcesRequest> = Channel("browse:resources-requested", BrowseResourcesRequest.serializer(), emptySet())
+    public val BROWSE_RESOURCES_REQUESTED: Channel<BrowseResourcesRequest> = Channel("browse:resources-requested", BrowseResourcesRequest.serializer())
 
     @JvmField
-    public val BROWSE_RESOURCES_RESULT: Channel<BrowseResourcesResult> = Channel("browse:resources-result", BrowseResourcesResult.serializer(), emptySet())
+    public val BROWSE_RESOURCES_RESULT: Channel<BrowseResourcesResult> = Channel("browse:resources-result", BrowseResourcesResult.serializer())
 
     @JvmField
-    public val BROWSE_RESOURCES_FAILED: Channel<CommandError> = Channel("browse:resources-failed", CommandError.serializer(), emptySet())
+    public val BROWSE_RESOURCES_FAILED: Channel<CommandError> = Channel("browse:resources-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_ANNOTATION_REQUESTED: Channel<BrowseAnnotationRequest> = Channel("browse:annotation-requested", BrowseAnnotationRequest.serializer(), emptySet())
+    public val BROWSE_ANNOTATION_REQUESTED: Channel<BrowseAnnotationRequest> = Channel("browse:annotation-requested", BrowseAnnotationRequest.serializer())
 
     @JvmField
-    public val BROWSE_ANNOTATION_RESULT: Channel<BrowseAnnotationResult> = Channel("browse:annotation-result", BrowseAnnotationResult.serializer(), emptySet())
+    public val BROWSE_ANNOTATION_RESULT: Channel<BrowseAnnotationResult> = Channel("browse:annotation-result", BrowseAnnotationResult.serializer())
 
     @JvmField
-    public val BROWSE_ANNOTATION_FAILED: Channel<CommandError> = Channel("browse:annotation-failed", CommandError.serializer(), emptySet())
+    public val BROWSE_ANNOTATION_FAILED: Channel<CommandError> = Channel("browse:annotation-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_EVENTS_REQUESTED: Channel<BrowseEventsRequest> = Channel("browse:events-requested", BrowseEventsRequest.serializer(), emptySet())
+    public val BROWSE_EVENTS_REQUESTED: Channel<BrowseEventsRequest> = Channel("browse:events-requested", BrowseEventsRequest.serializer())
 
     @JvmField
-    public val BROWSE_EVENTS_RESULT: Channel<BrowseEventsResult> = Channel("browse:events-result", BrowseEventsResult.serializer(), emptySet())
+    public val BROWSE_EVENTS_RESULT: Channel<BrowseEventsResult> = Channel("browse:events-result", BrowseEventsResult.serializer())
 
     @JvmField
-    public val BROWSE_EVENTS_FAILED: Channel<CommandError> = Channel("browse:events-failed", CommandError.serializer(), emptySet())
+    public val BROWSE_EVENTS_FAILED: Channel<CommandError> = Channel("browse:events-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_ANNOTATION_HISTORY_REQUESTED: Channel<BrowseAnnotationHistoryRequest> = Channel("browse:annotation-history-requested", BrowseAnnotationHistoryRequest.serializer(), emptySet())
+    public val BROWSE_ANNOTATION_HISTORY_REQUESTED: Channel<BrowseAnnotationHistoryRequest> = Channel("browse:annotation-history-requested", BrowseAnnotationHistoryRequest.serializer())
 
     @JvmField
-    public val BROWSE_ANNOTATION_HISTORY_RESULT: Channel<BrowseAnnotationHistoryResult> = Channel("browse:annotation-history-result", BrowseAnnotationHistoryResult.serializer(), emptySet())
+    public val BROWSE_ANNOTATION_HISTORY_RESULT: Channel<BrowseAnnotationHistoryResult> = Channel("browse:annotation-history-result", BrowseAnnotationHistoryResult.serializer())
 
     @JvmField
-    public val BROWSE_ANNOTATION_HISTORY_FAILED: Channel<CommandError> = Channel("browse:annotation-history-failed", CommandError.serializer(), emptySet())
+    public val BROWSE_ANNOTATION_HISTORY_FAILED: Channel<CommandError> = Channel("browse:annotation-history-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_ENTITY_TYPES_REQUESTED: Channel<BrowseEntityTypesRequest> = Channel("browse:entity-types-requested", BrowseEntityTypesRequest.serializer(), emptySet())
+    public val BROWSE_ENTITY_TYPES_REQUESTED: Channel<BrowseEntityTypesRequest> = Channel("browse:entity-types-requested", BrowseEntityTypesRequest.serializer())
 
     @JvmField
-    public val BROWSE_ENTITY_TYPES_RESULT: Channel<BrowseEntityTypesResult> = Channel("browse:entity-types-result", BrowseEntityTypesResult.serializer(), emptySet())
+    public val BROWSE_ENTITY_TYPES_RESULT: Channel<BrowseEntityTypesResult> = Channel("browse:entity-types-result", BrowseEntityTypesResult.serializer())
 
     @JvmField
-    public val BROWSE_ENTITY_TYPES_FAILED: Channel<CommandError> = Channel("browse:entity-types-failed", CommandError.serializer(), emptySet())
+    public val BROWSE_ENTITY_TYPES_FAILED: Channel<CommandError> = Channel("browse:entity-types-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_TAG_SCHEMAS_REQUESTED: Channel<BrowseTagSchemasRequest> = Channel("browse:tag-schemas-requested", BrowseTagSchemasRequest.serializer(), emptySet())
+    public val BROWSE_TAG_SCHEMAS_REQUESTED: Channel<BrowseTagSchemasRequest> = Channel("browse:tag-schemas-requested", BrowseTagSchemasRequest.serializer())
 
     @JvmField
-    public val BROWSE_TAG_SCHEMAS_RESULT: Channel<BrowseTagSchemasResult> = Channel("browse:tag-schemas-result", BrowseTagSchemasResult.serializer(), emptySet())
+    public val BROWSE_TAG_SCHEMAS_RESULT: Channel<BrowseTagSchemasResult> = Channel("browse:tag-schemas-result", BrowseTagSchemasResult.serializer())
 
     @JvmField
-    public val BROWSE_TAG_SCHEMAS_FAILED: Channel<CommandError> = Channel("browse:tag-schemas-failed", CommandError.serializer(), emptySet())
+    public val BROWSE_TAG_SCHEMAS_FAILED: Channel<CommandError> = Channel("browse:tag-schemas-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_ENGINES_REQUESTED: Channel<BrowseEnginesRequest> = Channel("browse:engines-requested", BrowseEnginesRequest.serializer(), emptySet())
+    public val BROWSE_ENGINES_REQUESTED: Channel<BrowseEnginesRequest> = Channel("browse:engines-requested", BrowseEnginesRequest.serializer())
 
     @JvmField
-    public val BROWSE_ENGINES_RESULT: Channel<BrowseEnginesResult> = Channel("browse:engines-result", BrowseEnginesResult.serializer(), emptySet())
+    public val BROWSE_ENGINES_RESULT: Channel<BrowseEnginesResult> = Channel("browse:engines-result", BrowseEnginesResult.serializer())
 
     @JvmField
-    public val BROWSE_ENGINES_FAILED: Channel<CommandError> = Channel("browse:engines-failed", CommandError.serializer(), emptySet())
+    public val BROWSE_ENGINES_FAILED: Channel<CommandError> = Channel("browse:engines-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_PROFILES_REQUESTED: Channel<BrowseProfilesRequest> = Channel("browse:profiles-requested", BrowseProfilesRequest.serializer(), emptySet())
+    public val BROWSE_PROFILES_REQUESTED: Channel<BrowseProfilesRequest> = Channel("browse:profiles-requested", BrowseProfilesRequest.serializer())
 
     @JvmField
-    public val BROWSE_PROFILES_RESULT: Channel<BrowseProfilesResult> = Channel("browse:profiles-result", BrowseProfilesResult.serializer(), emptySet())
+    public val BROWSE_PROFILES_RESULT: Channel<BrowseProfilesResult> = Channel("browse:profiles-result", BrowseProfilesResult.serializer())
 
     @JvmField
-    public val BROWSE_PROFILES_FAILED: Channel<CommandError> = Channel("browse:profiles-failed", CommandError.serializer(), emptySet())
+    public val BROWSE_PROFILES_FAILED: Channel<CommandError> = Channel("browse:profiles-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_KB_REQUESTED: Channel<BrowseKbRequest> = Channel("browse:kb-requested", BrowseKbRequest.serializer(), emptySet())
+    public val BROWSE_KB_REQUESTED: Channel<BrowseKbRequest> = Channel("browse:kb-requested", BrowseKbRequest.serializer())
 
     @JvmField
-    public val BROWSE_KB_RESULT: Channel<BrowseKbResult> = Channel("browse:kb-result", BrowseKbResult.serializer(), emptySet())
+    public val BROWSE_KB_RESULT: Channel<BrowseKbResult> = Channel("browse:kb-result", BrowseKbResult.serializer())
 
     @JvmField
-    public val BROWSE_KB_FAILED: Channel<CommandError> = Channel("browse:kb-failed", CommandError.serializer(), emptySet())
+    public val BROWSE_KB_FAILED: Channel<CommandError> = Channel("browse:kb-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_DIRECTORY_REQUESTED: Channel<BrowseDirectoryRequest> = Channel("browse:directory-requested", BrowseDirectoryRequest.serializer(), emptySet())
+    public val BROWSE_DIRECTORY_REQUESTED: Channel<BrowseDirectoryRequest> = Channel("browse:directory-requested", BrowseDirectoryRequest.serializer())
 
     @JvmField
-    public val BROWSE_DIRECTORY_RESULT: Channel<BrowseDirectoryResult> = Channel("browse:directory-result", BrowseDirectoryResult.serializer(), emptySet())
+    public val BROWSE_DIRECTORY_RESULT: Channel<BrowseDirectoryResult> = Channel("browse:directory-result", BrowseDirectoryResult.serializer())
 
     @JvmField
-    public val BROWSE_DIRECTORY_FAILED: Channel<BrowseDirectoryFailed> = Channel("browse:directory-failed", BrowseDirectoryFailed.serializer(), emptySet())
+    public val BROWSE_DIRECTORY_FAILED: Channel<BrowseDirectoryFailed> = Channel("browse:directory-failed", BrowseDirectoryFailed.serializer())
 
     @JvmField
-    public val BROWSE_CONVERSATIONS_REQUESTED: Channel<BrowseConversationsRequest> = Channel("browse:conversations-requested", BrowseConversationsRequest.serializer(), emptySet())
+    public val BROWSE_CONVERSATIONS_REQUESTED: Channel<BrowseConversationsRequest> = Channel("browse:conversations-requested", BrowseConversationsRequest.serializer())
 
     @JvmField
-    public val BROWSE_CONVERSATIONS_RESULT: Channel<BrowseConversationsResult> = Channel("browse:conversations-result", BrowseConversationsResult.serializer(), emptySet())
+    public val BROWSE_CONVERSATIONS_RESULT: Channel<BrowseConversationsResult> = Channel("browse:conversations-result", BrowseConversationsResult.serializer())
 
     @JvmField
-    public val BROWSE_CONVERSATIONS_FAILED: Channel<CommandError> = Channel("browse:conversations-failed", CommandError.serializer(), emptySet())
+    public val BROWSE_CONVERSATIONS_FAILED: Channel<CommandError> = Channel("browse:conversations-failed", CommandError.serializer())
 
     @JvmField
-    public val BROWSE_CLICK: Channel<BrowseClickEvent> = Channel("browse:click", BrowseClickEvent.serializer(), emptySet())
+    public val BROWSE_CLICK: Channel<BrowseClickEvent> = Channel("browse:click", BrowseClickEvent.serializer())
 
     @JvmField
-    public val BROWSE_RESOURCE_OPEN: Channel<BrowseResourceOpenEvent> = Channel("browse:resource-open", BrowseResourceOpenEvent.serializer(), emptySet())
+    public val BROWSE_RESOURCE_OPEN: Channel<BrowseResourceOpenEvent> = Channel("browse:resource-open", BrowseResourceOpenEvent.serializer())
 
     @JvmField
-    public val BROWSE_RESOURCE_VIEWED: Channel<BrowseResourceViewedEvent> = Channel("browse:resource-viewed", BrowseResourceViewedEvent.serializer(), emptySet())
+    public val BROWSE_RESOURCE_VIEWED: Channel<BrowseResourceViewedEvent> = Channel("browse:resource-viewed", BrowseResourceViewedEvent.serializer())
 
     @JvmField
-    public val BROWSE_ENTITY_TYPE_CLICKED: Channel<BrowseEntityTypeClickedEvent> = Channel("browse:entity-type-clicked", BrowseEntityTypeClickedEvent.serializer(), emptySet())
+    public val BROWSE_ENTITY_TYPE_CLICKED: Channel<BrowseEntityTypeClickedEvent> = Channel("browse:entity-type-clicked", BrowseEntityTypeClickedEvent.serializer())
 
     @JvmField
-    public val PANEL_TOGGLE: Channel<BrowsePanelToggleEvent> = Channel("panel:toggle", BrowsePanelToggleEvent.serializer(), emptySet())
+    public val PANEL_TOGGLE: Channel<BrowsePanelToggleEvent> = Channel("panel:toggle", BrowsePanelToggleEvent.serializer())
 
     @JvmField
-    public val PANEL_OPEN: Channel<BrowsePanelOpenEvent> = Channel("panel:open", BrowsePanelOpenEvent.serializer(), emptySet())
+    public val PANEL_OPEN: Channel<BrowsePanelOpenEvent> = Channel("panel:open", BrowsePanelOpenEvent.serializer())
 
     @JvmField
-    public val PANEL_CLOSE: Channel<EmptyObject> = Channel("panel:close", EmptyObject.serializer(), emptySet())
+    public val PANEL_CLOSE: Channel<EmptyObject> = Channel("panel:close", EmptyObject.serializer())
 
     @JvmField
-    public val SHELL_SIDEBAR_TOGGLE: Channel<EmptyObject> = Channel("shell:sidebar-toggle", EmptyObject.serializer(), emptySet())
+    public val SHELL_SIDEBAR_TOGGLE: Channel<EmptyObject> = Channel("shell:sidebar-toggle", EmptyObject.serializer())
 
     @JvmField
-    public val TABS_CLOSE: Channel<BrowseResourceCloseEvent> = Channel("tabs:close", BrowseResourceCloseEvent.serializer(), emptySet())
+    public val TABS_CLOSE: Channel<BrowseResourceCloseEvent> = Channel("tabs:close", BrowseResourceCloseEvent.serializer())
 
     @JvmField
-    public val TABS_REORDER: Channel<BrowseResourceReorderEvent> = Channel("tabs:reorder", BrowseResourceReorderEvent.serializer(), emptySet())
+    public val TABS_REORDER: Channel<BrowseResourceReorderEvent> = Channel("tabs:reorder", BrowseResourceReorderEvent.serializer())
 
     @JvmField
-    public val NAV_LINK_CLICKED: Channel<BrowseLinkClickedEvent> = Channel("nav:link-clicked", BrowseLinkClickedEvent.serializer(), emptySet())
+    public val NAV_LINK_CLICKED: Channel<BrowseLinkClickedEvent> = Channel("nav:link-clicked", BrowseLinkClickedEvent.serializer())
 
     @JvmField
-    public val NAV_PUSH: Channel<BrowseRouterPushEvent> = Channel("nav:push", BrowseRouterPushEvent.serializer(), emptySet())
+    public val NAV_PUSH: Channel<BrowseRouterPushEvent> = Channel("nav:push", BrowseRouterPushEvent.serializer())
 
     @JvmField
-    public val NAV_EXTERNAL: Channel<BrowseExternalNavigateEvent> = Channel("nav:external", BrowseExternalNavigateEvent.serializer(), emptySet())
+    public val NAV_EXTERNAL: Channel<BrowseExternalNavigateEvent> = Channel("nav:external", BrowseExternalNavigateEvent.serializer())
 
     @JvmField
-    public val BECKON_HOVER: Channel<BeckonHoverEvent> = Channel("beckon:hover", BeckonHoverEvent.serializer(), emptySet())
+    public val BECKON_HOVER: Channel<BeckonHoverEvent> = Channel("beckon:hover", BeckonHoverEvent.serializer())
 
     @JvmField
-    public val BECKON_FOCUS: Channel<BeckonFocusEvent> = Channel("beckon:focus", BeckonFocusEvent.serializer(), emptySet())
+    public val BECKON_FOCUS: Channel<BeckonFocusEvent> = Channel("beckon:focus", BeckonFocusEvent.serializer())
 
     @JvmField
-    public val BECKON_SPARKLE: Channel<BeckonSparkleEvent> = Channel("beckon:sparkle", BeckonSparkleEvent.serializer(), emptySet())
+    public val BECKON_SPARKLE: Channel<BeckonSparkleEvent> = Channel("beckon:sparkle", BeckonSparkleEvent.serializer())
 
     @JvmField
-    public val JOB_STARTED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:started", StoredEventResponse.serializer(), emptySet())
+    public val JOB_STARTED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:started", StoredEventResponse.serializer())
 
     @JvmField
-    public val JOB_ASSIGNED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:assigned", StoredEventResponse.serializer(), emptySet())
+    public val JOB_ASSIGNED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:assigned", StoredEventResponse.serializer())
 
     @JvmField
-    public val JOB_COMPLETED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:completed", StoredEventResponse.serializer(), emptySet())
+    public val JOB_COMPLETED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:completed", StoredEventResponse.serializer())
 
     @JvmField
-    public val JOB_FAILED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:failed", StoredEventResponse.serializer(), emptySet())
+    public val JOB_FAILED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:failed", StoredEventResponse.serializer())
 
     @JvmField
-    public val JOB_CANCELLED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:cancelled", StoredEventResponse.serializer(), emptySet())
+    public val JOB_CANCELLED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:cancelled", StoredEventResponse.serializer())
 
     @JvmField
-    public val JOB_START: Channel<JobStartCommand> = Channel("job:start", JobStartCommand.serializer(), setOf("_userId"))
+    public val JOB_START: Channel<JobStartCommand> = Channel("job:start", JobStartCommand.serializer())
 
     @JvmField
-    public val JOB_ASSIGN: Channel<JobAssignCommand> = Channel("job:assign", JobAssignCommand.serializer(), setOf("_userId"))
+    public val JOB_ASSIGN: Channel<JobAssignCommand> = Channel("job:assign", JobAssignCommand.serializer())
 
     @JvmField
-    public val JOB_REPORT_PROGRESS: Channel<JobReportProgressCommand> = Channel("job:report-progress", JobReportProgressCommand.serializer(), setOf("_userId"))
+    public val JOB_REPORT_PROGRESS: Channel<JobReportProgressCommand> = Channel("job:report-progress", JobReportProgressCommand.serializer())
 
     @JvmField
-    public val JOB_COMPLETE: Channel<JobCompleteCommand> = Channel("job:complete", JobCompleteCommand.serializer(), setOf("_userId"))
+    public val JOB_COMPLETE: Channel<JobCompleteCommand> = Channel("job:complete", JobCompleteCommand.serializer())
 
     @JvmField
-    public val JOB_FAIL: Channel<JobFailCommand> = Channel("job:fail", JobFailCommand.serializer(), setOf("_userId"))
+    public val JOB_FAIL: Channel<JobFailCommand> = Channel("job:fail", JobFailCommand.serializer())
 
     @JvmField
-    public val JOB_CHECKPOINT: Channel<JobCheckpointCommand> = Channel("job:checkpoint", JobCheckpointCommand.serializer(), setOf("_userId"))
+    public val JOB_CHECKPOINT: Channel<JobCheckpointCommand> = Channel("job:checkpoint", JobCheckpointCommand.serializer())
 
     @JvmField
-    public val JOB_QUEUED: Channel<JobQueuedEvent> = Channel("job:queued", JobQueuedEvent.serializer(), emptySet())
+    public val JOB_QUEUED: Channel<JobQueuedEvent> = Channel("job:queued", JobQueuedEvent.serializer())
 
     @JvmField
-    public val JOB_CANCEL_REQUESTED: Channel<JobCancelRequest> = Channel("job:cancel-requested", JobCancelRequest.serializer(), setOf("_userId"))
+    public val JOB_CANCEL_REQUESTED: Channel<JobCancelRequest> = Channel("job:cancel-requested", JobCancelRequest.serializer())
 
     @JvmField
-    public val JOB_CANCEL: Channel<JobCancelCommand> = Channel("job:cancel", JobCancelCommand.serializer(), setOf("_userId"))
+    public val JOB_CANCEL: Channel<JobCancelCommand> = Channel("job:cancel", JobCancelCommand.serializer())
 
     @JvmField
-    public val JOB_CONCLUDE: Channel<JobConclusion> = Channel("job:conclude", JobConclusion.serializer(), setOf("_userId"))
+    public val JOB_CONCLUDE: Channel<JobConclusion> = Channel("job:conclude", JobConclusion.serializer())
 
     @JvmField
-    public val JOB_ANNOUNCE: Channel<JobAnnouncement> = Channel("job:announce", JobAnnouncement.serializer(), setOf("_userId"))
+    public val JOB_ANNOUNCE: Channel<JobAnnouncement> = Channel("job:announce", JobAnnouncement.serializer())
 
     @JvmField
-    public val JOB_LIMITS_REQUESTED: Channel<InferenceLimitsRequest> = Channel("job:limits-requested", InferenceLimitsRequest.serializer(), emptySet())
+    public val JOB_LIMITS_REQUESTED: Channel<InferenceLimitsRequest> = Channel("job:limits-requested", InferenceLimitsRequest.serializer())
 
     @JvmField
-    public val JOB_LIMITS_RESULT: Channel<InferenceLimitsResult> = Channel("job:limits-result", InferenceLimitsResult.serializer(), emptySet())
+    public val JOB_LIMITS_RESULT: Channel<InferenceLimitsResult> = Channel("job:limits-result", InferenceLimitsResult.serializer())
 
     @JvmField
-    public val JOB_LIMITS_FAILED: Channel<CommandError> = Channel("job:limits-failed", CommandError.serializer(), emptySet())
+    public val JOB_LIMITS_FAILED: Channel<CommandError> = Channel("job:limits-failed", CommandError.serializer())
 
     @JvmField
-    public val JOB_STATUS_REQUESTED: Channel<JobStatusRequest> = Channel("job:status-requested", JobStatusRequest.serializer(), emptySet())
+    public val JOB_STATUS_REQUESTED: Channel<JobStatusRequest> = Channel("job:status-requested", JobStatusRequest.serializer())
 
     @JvmField
-    public val JOB_LIST_REQUESTED: Channel<JobListRequest> = Channel("job:list-requested", JobListRequest.serializer(), emptySet())
+    public val JOB_LIST_REQUESTED: Channel<JobListRequest> = Channel("job:list-requested", JobListRequest.serializer())
 
     @JvmField
-    public val JOB_CREATE: Channel<JobCreateCommand> = Channel("job:create", JobCreateCommand.serializer(), setOf("_roles", "_userId"))
+    public val JOB_CREATE: Channel<JobCreateCommand> = Channel("job:create", JobCreateCommand.serializer())
 
     @JvmField
-    public val JOB_CLAIM: Channel<JobClaimCommand> = Channel("job:claim", JobClaimCommand.serializer(), setOf("_roles", "_userId"))
+    public val JOB_CLAIM: Channel<JobClaimCommand> = Channel("job:claim", JobClaimCommand.serializer())
 
     @JvmField
-    public val JOB_STATUS_RESULT: Channel<JobStatusResult> = Channel("job:status-result", JobStatusResult.serializer(), emptySet())
+    public val JOB_STATUS_RESULT: Channel<JobStatusResult> = Channel("job:status-result", JobStatusResult.serializer())
 
     @JvmField
-    public val JOB_STATUS_FAILED: Channel<CommandError> = Channel("job:status-failed", CommandError.serializer(), emptySet())
+    public val JOB_STATUS_FAILED: Channel<CommandError> = Channel("job:status-failed", CommandError.serializer())
 
     @JvmField
-    public val JOB_LIST_RESULT: Channel<JobListResult> = Channel("job:list-result", JobListResult.serializer(), emptySet())
+    public val JOB_LIST_RESULT: Channel<JobListResult> = Channel("job:list-result", JobListResult.serializer())
 
     @JvmField
-    public val JOB_LIST_FAILED: Channel<CommandError> = Channel("job:list-failed", CommandError.serializer(), emptySet())
+    public val JOB_LIST_FAILED: Channel<CommandError> = Channel("job:list-failed", CommandError.serializer())
 
     @JvmField
-    public val JOB_CREATED: Channel<JobCreatedResult> = Channel("job:created", JobCreatedResult.serializer(), emptySet())
+    public val JOB_CREATED: Channel<JobCreatedResult> = Channel("job:created", JobCreatedResult.serializer())
 
     @JvmField
-    public val JOB_CREATE_FAILED: Channel<CommandError> = Channel("job:create-failed", CommandError.serializer(), emptySet())
+    public val JOB_CREATE_FAILED: Channel<CommandError> = Channel("job:create-failed", CommandError.serializer())
 
     @JvmField
-    public val JOB_CLAIMED: Channel<JobClaimedResult> = Channel("job:claimed", JobClaimedResult.serializer(), emptySet())
+    public val JOB_CLAIMED: Channel<JobClaimedResult> = Channel("job:claimed", JobClaimedResult.serializer())
 
     @JvmField
-    public val JOB_CLAIM_FAILED: Channel<CommandError> = Channel("job:claim-failed", CommandError.serializer(), emptySet())
+    public val JOB_CLAIM_FAILED: Channel<CommandError> = Channel("job:claim-failed", CommandError.serializer())
 
     @JvmField
-    public val JOB_CANCEL_OK: Channel<Response<JobCancelResult>> = Channel("job:cancel-ok", Response.serializer(JobCancelResult.serializer()), emptySet())
+    public val JOB_CANCEL_OK: Channel<Response<JobCancelResult>> = Channel("job:cancel-ok", Response.serializer(JobCancelResult.serializer()))
 
     @JvmField
-    public val JOB_CANCEL_FAILED: Channel<CommandError> = Channel("job:cancel-failed", CommandError.serializer(), emptySet())
+    public val JOB_CANCEL_FAILED: Channel<CommandError> = Channel("job:cancel-failed", CommandError.serializer())
 
     @JvmField
-    public val CONVERSATION_RUN_STARTED: Channel<StoredEventResponse> = Channel("conversation:run-started", StoredEventResponse.serializer(), emptySet())
+    public val CONVERSATION_RUN_STARTED: Channel<StoredEventResponse> = Channel("conversation:run-started", StoredEventResponse.serializer())
 
     @JvmField
-    public val CONVERSATION_TOOLS_CALLED: Channel<StoredEventResponse> = Channel("conversation:tools-called", StoredEventResponse.serializer(), emptySet())
+    public val CONVERSATION_TOOLS_CALLED: Channel<StoredEventResponse> = Channel("conversation:tools-called", StoredEventResponse.serializer())
 
     @JvmField
-    public val CONVERSATION_TOOL_RETURNED: Channel<StoredEventResponse> = Channel("conversation:tool-returned", StoredEventResponse.serializer(), emptySet())
+    public val CONVERSATION_TOOL_RETURNED: Channel<StoredEventResponse> = Channel("conversation:tool-returned", StoredEventResponse.serializer())
 
     @JvmField
-    public val CONVERSATION_RUN_ENDED: Channel<StoredEventResponse> = Channel("conversation:run-ended", StoredEventResponse.serializer(), emptySet())
+    public val CONVERSATION_RUN_ENDED: Channel<StoredEventResponse> = Channel("conversation:run-ended", StoredEventResponse.serializer())
 
     @JvmField
-    public val CONVERSATION_START_RUN: Channel<ConversationStartRunCommand> = Channel("conversation:start-run", ConversationStartRunCommand.serializer(), setOf("_userId"))
+    public val CONVERSATION_START_RUN: Channel<ConversationStartRunCommand> = Channel("conversation:start-run", ConversationStartRunCommand.serializer())
 
     @JvmField
-    public val CONVERSATION_START_RUN_OK: Channel<EmptyObject> = Channel("conversation:start-run-ok", EmptyObject.serializer(), emptySet())
+    public val CONVERSATION_START_RUN_OK: Channel<EmptyObject> = Channel("conversation:start-run-ok", EmptyObject.serializer())
 
     @JvmField
-    public val CONVERSATION_START_RUN_FAILED: Channel<CommandError> = Channel("conversation:start-run-failed", CommandError.serializer(), emptySet())
+    public val CONVERSATION_START_RUN_FAILED: Channel<CommandError> = Channel("conversation:start-run-failed", CommandError.serializer())
 
     @JvmField
-    public val CONVERSATION_CALL_TOOLS: Channel<ConversationCallToolsCommand> = Channel("conversation:call-tools", ConversationCallToolsCommand.serializer(), setOf("_userId"))
+    public val CONVERSATION_CALL_TOOLS: Channel<ConversationCallToolsCommand> = Channel("conversation:call-tools", ConversationCallToolsCommand.serializer())
 
     @JvmField
-    public val CONVERSATION_CALL_TOOLS_OK: Channel<EmptyObject> = Channel("conversation:call-tools-ok", EmptyObject.serializer(), emptySet())
+    public val CONVERSATION_CALL_TOOLS_OK: Channel<EmptyObject> = Channel("conversation:call-tools-ok", EmptyObject.serializer())
 
     @JvmField
-    public val CONVERSATION_CALL_TOOLS_FAILED: Channel<CommandError> = Channel("conversation:call-tools-failed", CommandError.serializer(), emptySet())
+    public val CONVERSATION_CALL_TOOLS_FAILED: Channel<CommandError> = Channel("conversation:call-tools-failed", CommandError.serializer())
 
     @JvmField
-    public val CONVERSATION_RETURN_TOOL: Channel<ConversationReturnToolCommand> = Channel("conversation:return-tool", ConversationReturnToolCommand.serializer(), setOf("_userId"))
+    public val CONVERSATION_RETURN_TOOL: Channel<ConversationReturnToolCommand> = Channel("conversation:return-tool", ConversationReturnToolCommand.serializer())
 
     @JvmField
-    public val CONVERSATION_RETURN_TOOL_OK: Channel<EmptyObject> = Channel("conversation:return-tool-ok", EmptyObject.serializer(), emptySet())
+    public val CONVERSATION_RETURN_TOOL_OK: Channel<EmptyObject> = Channel("conversation:return-tool-ok", EmptyObject.serializer())
 
     @JvmField
-    public val CONVERSATION_RETURN_TOOL_FAILED: Channel<CommandError> = Channel("conversation:return-tool-failed", CommandError.serializer(), emptySet())
+    public val CONVERSATION_RETURN_TOOL_FAILED: Channel<CommandError> = Channel("conversation:return-tool-failed", CommandError.serializer())
 
     @JvmField
-    public val CONVERSATION_END_RUN: Channel<ConversationEndRunCommand> = Channel("conversation:end-run", ConversationEndRunCommand.serializer(), setOf("_userId"))
+    public val CONVERSATION_END_RUN: Channel<ConversationEndRunCommand> = Channel("conversation:end-run", ConversationEndRunCommand.serializer())
 
     @JvmField
-    public val CONVERSATION_END_RUN_OK: Channel<EmptyObject> = Channel("conversation:end-run-ok", EmptyObject.serializer(), emptySet())
+    public val CONVERSATION_END_RUN_OK: Channel<EmptyObject> = Channel("conversation:end-run-ok", EmptyObject.serializer())
 
     @JvmField
-    public val CONVERSATION_END_RUN_FAILED: Channel<CommandError> = Channel("conversation:end-run-failed", CommandError.serializer(), emptySet())
+    public val CONVERSATION_END_RUN_FAILED: Channel<CommandError> = Channel("conversation:end-run-failed", CommandError.serializer())
 
+    /**
+     * Emitted by the Weaver after applying an event (or a batch's last event)
+     * for a resource to the graph. `sequenceNumber` is the resource-stream
+     * sequence of the last applied event. Folded by the Librarian's
+     * `WeaveProgress` into a process-local applied map that its `when_applied`
+     * barrier awaits. The Weaver runs as its own process, so the signal reaches
+     * the fold over the bus.
+     */
     @JvmField
-    public val WEAVE_APPLIED: Channel<WeaveApplied> = Channel("weave:applied", WeaveApplied.serializer(), emptySet())
+    public val WEAVE_APPLIED: Channel<WeaveApplied> = Channel("weave:applied", WeaveApplied.serializer())
 
     @JvmField
-    public val SMELT_SETTLED: Channel<SmeltSettled> = Channel("smelt:settled", SmeltSettled.serializer(), emptySet())
+    public val SMELT_SETTLED: Channel<SmeltSettled> = Channel("smelt:settled", SmeltSettled.serializer())
 
     @JvmField
-    public val WEAVE_REBUILD: Channel<WeaveRebuildCommand> = Channel("weave:rebuild", WeaveRebuildCommand.serializer(), setOf("_userId"))
+    public val WEAVE_REBUILD: Channel<WeaveRebuildCommand> = Channel("weave:rebuild", WeaveRebuildCommand.serializer())
 
     @JvmField
-    public val WEAVE_REBUILD_OK: Channel<EmptyObject> = Channel("weave:rebuild-ok", EmptyObject.serializer(), emptySet())
+    public val WEAVE_REBUILD_OK: Channel<EmptyObject> = Channel("weave:rebuild-ok", EmptyObject.serializer())
 
     @JvmField
-    public val WEAVE_REBUILD_FAILED: Channel<CommandError> = Channel("weave:rebuild-failed", CommandError.serializer(), emptySet())
+    public val WEAVE_REBUILD_FAILED: Channel<CommandError> = Channel("weave:rebuild-failed", CommandError.serializer())
 
     @JvmField
-    public val SMELT_REBUILD_ANCHORS: Channel<SmeltRebuildAnchorsCommand> = Channel("smelt:rebuild-anchors", SmeltRebuildAnchorsCommand.serializer(), setOf("_userId"))
+    public val SMELT_REBUILD_ANCHORS: Channel<SmeltRebuildAnchorsCommand> = Channel("smelt:rebuild-anchors", SmeltRebuildAnchorsCommand.serializer())
 
     @JvmField
-    public val SMELT_REBUILD_ANCHORS_OK: Channel<EmptyObject> = Channel("smelt:rebuild-anchors-ok", EmptyObject.serializer(), emptySet())
+    public val SMELT_REBUILD_ANCHORS_OK: Channel<EmptyObject> = Channel("smelt:rebuild-anchors-ok", EmptyObject.serializer())
 
     @JvmField
-    public val SMELT_REBUILD_ANCHORS_FAILED: Channel<CommandError> = Channel("smelt:rebuild-anchors-failed", CommandError.serializer(), emptySet())
+    public val SMELT_REBUILD_ANCHORS_FAILED: Channel<CommandError> = Channel("smelt:rebuild-anchors-failed", CommandError.serializer())
 
     @JvmField
-    public val SETTINGS_THEME_CHANGED: Channel<SettingsThemeChangedEvent> = Channel("settings:theme-changed", SettingsThemeChangedEvent.serializer(), emptySet())
+    public val SETTINGS_THEME_CHANGED: Channel<SettingsThemeChangedEvent> = Channel("settings:theme-changed", SettingsThemeChangedEvent.serializer())
 
     @JvmField
-    public val SETTINGS_LINE_NUMBERS_TOGGLED: Channel<EmptyObject> = Channel("settings:line-numbers-toggled", EmptyObject.serializer(), emptySet())
+    public val SETTINGS_LINE_NUMBERS_TOGGLED: Channel<EmptyObject> = Channel("settings:line-numbers-toggled", EmptyObject.serializer())
 
     @JvmField
-    public val SETTINGS_LOCALE_CHANGED: Channel<SettingsLocaleChangedEvent> = Channel("settings:locale-changed", SettingsLocaleChangedEvent.serializer(), emptySet())
+    public val SETTINGS_LOCALE_CHANGED: Channel<SettingsLocaleChangedEvent> = Channel("settings:locale-changed", SettingsLocaleChangedEvent.serializer())
 
     @JvmField
-    public val SETTINGS_HOVER_DELAY_CHANGED: Channel<SettingsHoverDelayChangedEvent> = Channel("settings:hover-delay-changed", SettingsHoverDelayChangedEvent.serializer(), emptySet())
+    public val SETTINGS_HOVER_DELAY_CHANGED: Channel<SettingsHoverDelayChangedEvent> = Channel("settings:hover-delay-changed", SettingsHoverDelayChangedEvent.serializer())
 
+    /**
+     * Written by the `/bus/subscribe` handler when a scoped entry's
+     * `lastEventId` cannot be honoured — the watermark is unparseable or names
+     * another scope, the record no longer holds the events after it, or the
+     * record could not be read. The client falls back to invalidating what it
+     * caches for that scope and re-reading it.
+     */
     @JvmField
-    public val BUS_RESUME_GAP: Channel<BusResumeGap> = Channel("bus:resume-gap", BusResumeGap.serializer(), emptySet())
+    public val BUS_RESUME_GAP: Channel<BusResumeGap> = Channel("bus:resume-gap", BusResumeGap.serializer())
 
     @JvmField
-    public val SESSION_JOINED: Channel<SessionJoinedEvent> = Channel("session:joined", SessionJoinedEvent.serializer(), emptySet())
+    public val SESSION_JOINED: Channel<SessionJoinedEvent> = Channel("session:joined", SessionJoinedEvent.serializer())
 
     @JvmField
-    public val SESSION_LEFT: Channel<SessionLeftEvent> = Channel("session:left", SessionLeftEvent.serializer(), emptySet())
+    public val SESSION_LEFT: Channel<SessionLeftEvent> = Channel("session:left", SessionLeftEvent.serializer())
 }
 
 /** Every channel's name, in the registry's order. */
@@ -816,268 +837,2808 @@ public val CHANNEL_NAMES: List<String> = listOf("yield:created", "yield:cloned",
 
 /** What a full client gives its transport to name on no scope: the channels every client hears, and every operation's reply channels. */
 @Generated
-public val BRIDGED_CHANNELS: List<String> = listOf("job:report-progress", "job:complete", "job:fail", "job:conclude", "job:announce", "smelt:settled", "frame:entity-type-added", "frame:tag-schema-added", "yield:created", "yield:updated", "yield:cloned", "yield:moved", "beckon:focus", "beckon:sparkle", "bus:resume-gap", "browse:resource-open", "browse:resource-viewed", "session:joined", "session:left", "browse:click", "yield:turn-added", "mark:conversation-named", "conversation:run-started", "conversation:run-ended", "bind:body-updated", "bind:body-update-failed", "browse:resource-result", "browse:resource-failed", "browse:resources-result", "browse:resources-failed", "browse:annotation-result", "browse:annotation-failed", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:events-result", "browse:events-failed", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed", "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed", "browse:directory-result", "browse:directory-failed", "browse:conversations-result", "browse:conversations-failed", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "gather:complete", "gather:failed", "gather:resource-complete", "gather:resource-failed", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-result", "gather:limits-failed", "job:created", "job:create-failed", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:limits-result", "job:limits-failed", "job:cancel-ok", "job:cancel-failed", "job:claimed", "job:claim-failed", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok", "conversation:end-run-failed", "mark:create-ok", "mark:create-failed", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation-ok", "mark:name-conversation-failed", "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed", "match:limits-result", "match:limits-failed", "weave:rebuild-ok", "weave:rebuild-failed", "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-created", "yield:clone-create-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:add-turn-ok", "yield:add-turn-failed")
+public val BRIDGED_CHANNELS: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:turn-added", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn-ok", "yield:add-turn-failed", "mark:conversation-named", "mark:create-ok", "mark:create-failed", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation-ok", "mark:name-conversation-failed", "frame:entity-type-added", "frame:tag-schema-added", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "bind:body-updated", "bind:body-update-failed", "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed", "match:limits-result", "match:limits-failed", "gather:complete", "gather:failed", "gather:resource-complete", "gather:resource-failed", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-result", "gather:limits-failed", "browse:resource-result", "browse:resource-failed", "browse:resources-result", "browse:resources-failed", "browse:annotation-result", "browse:annotation-failed", "browse:events-result", "browse:events-failed", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed", "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed", "browse:directory-result", "browse:directory-failed", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "beckon:focus", "beckon:sparkle", "job:report-progress", "job:complete", "job:fail", "job:conclude", "job:announce", "job:limits-result", "job:limits-failed", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:claimed", "job:claim-failed", "job:cancel-ok", "job:cancel-failed", "conversation:run-started", "conversation:run-ended", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok", "conversation:end-run-failed", "smelt:settled", "weave:rebuild-ok", "weave:rebuild-failed", "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed", "bus:resume-gap", "session:joined", "session:left")
 
 /** The channels a resource's scope carries. */
 @Generated
-public val RESOURCE_SCOPED_CHANNELS: List<String> = listOf("mark:body-updated", "yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled")
+public val RESOURCE_SCOPED_CHANNELS: List<String> = listOf("yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled")
 
 /** The type of every event of the record. */
 internal val PERSISTED: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended")
 
-/** Each event of the record, by its type, and the component schema of the payload it carries. */
+/** The facts of a channel: what Protocol's bus registry states of it, how it is delivered, and the stamps its payload declares. */
 @Generated
-public val PERSISTED_EVENT_PAYLOADS: Map<String, String> = mapOf(
-    "yield:created" to "ResourceCreatedPayload",
-    "yield:cloned" to "ResourceClonedPayload",
-    "yield:updated" to "ResourceUpdatedPayload",
-    "yield:moved" to "ResourceMovedPayload",
-    "yield:representation-added" to "RepresentationAddedPayload",
-    "yield:representation-removed" to "RepresentationRemovedPayload",
-    "yield:turn-added" to "TurnAddedPayload",
-    "mark:added" to "AnnotationAddedPayload",
-    "mark:removed" to "AnnotationRemovedPayload",
-    "mark:body-updated" to "AnnotationBodyUpdatedPayload",
-    "mark:entity-tag-added" to "EntityTagChangedPayload",
-    "mark:entity-tag-removed" to "EntityTagChangedPayload",
-    "mark:archived" to "ResourceArchivedPayload",
-    "mark:unarchived" to "ResourceUnarchivedPayload",
-    "mark:conversation-named" to "ConversationNamedPayload",
-    "frame:entity-type-added" to "EntityTypeAddedPayload",
-    "frame:tag-schema-added" to "TagSchemaAddedPayload",
-    "principal:profiled" to "PrincipalProfiledPayload",
-    "job:started" to "JobStartedPayload",
-    "job:assigned" to "JobAssignedPayload",
-    "job:completed" to "JobCompletedPayload",
-    "job:failed" to "JobFailedPayload",
-    "job:cancelled" to "JobCancelledPayload",
-    "conversation:run-started" to "RunStartedPayload",
-    "conversation:tools-called" to "ToolsCalledPayload",
-    "conversation:tool-returned" to "ToolReturnedPayload",
-    "conversation:run-ended" to "RunEndedPayload",
+public data class ChannelFacts(
+    /** What its payload is. */
+    public val shape: ChannelShape,
+    /** The component a payload emitted on it is validated against; absent where it is validated against none. Having one does not say that it may be emitted: the gateway asks who may emit it first. */
+    public val validate: String?,
+    /** Absent on an operation's channel, and on one that never crosses the wire. */
+    public val kind: ChannelKind?,
+    /** Absent on an operation's channel, and on one that never crosses the wire. Absent does not mean one receiver. */
+    public val audience: ChannelAudience?,
+    /** Absent on every channel but a request and a command, which ask the knowledge base to act: a reply and an event report what has already happened. Absent does not mean it only reads. */
+    public val effect: ChannelEffect?,
+    /** Whether it never crosses the wire. */
+    public val inProcess: Boolean,
+    /** Who may emit it through the gateway, as the registry's `mayEmit` decides. The gateway refuses an emit from anyone else, before it reads the payload. Whether one request is granted is the answering service's, which may still refuse it. */
+    public val mayEmit: MayEmit,
+    /** Whether its emitter may say what they did it with, in the payload's `instrument`. A stored event has an instrument of its own, which this is not about. */
+    public val instrument: Boolean,
+    /** Absent exactly when the channel never crosses the wire. */
+    public val delivery: ChannelDelivery?,
+    /** The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's. It is left out of what a reader is given. */
+    public val stamps: List<String>,
 )
 
-/** Each channel, by its name, and the component schema the gateway validates a payload emitted on it against: null where it validates none. */
+/** What a channel's payload is. A component is a schema of Protocol's. Package xynolog.types has its type under the same name. */
 @Generated
-public val CHANNEL_SCHEMAS: Map<String, String?> = mapOf(
-    "yield:created" to null,
-    "yield:cloned" to null,
-    "yield:updated" to null,
-    "yield:moved" to null,
-    "yield:representation-added" to null,
-    "yield:representation-removed" to null,
-    "yield:turn-added" to null,
-    "yield:create" to "YieldCreateCommand",
-    "yield:clone-persist" to "YieldClonePersistCommand",
-    "yield:update" to "YieldUpdateCommand",
-    "yield:clone" to null,
-    "yield:clone-token-requested" to "YieldCloneTokenRequest",
-    "yield:clone-resource-requested" to "YieldCloneResourceRequest",
-    "yield:clone-create" to "YieldCloneCreateCommand",
-    "yield:create-ok" to "YieldCreateOk",
-    "yield:create-failed" to "CommandError",
-    "yield:clone-persist-ok" to "YieldClonePersistOk",
-    "yield:clone-persist-failed" to null,
-    "yield:update-ok" to "YieldUpdateOk",
-    "yield:update-failed" to null,
-    "yield:clone-token-generated" to null,
-    "yield:clone-token-failed" to null,
-    "yield:clone-resource-result" to null,
-    "yield:clone-resource-failed" to null,
-    "yield:clone-created" to "YieldCloneCreated",
-    "yield:clone-create-failed" to null,
-    "yield:add-turn" to "YieldAddTurnCommand",
-    "yield:add-turn-ok" to null,
-    "yield:add-turn-failed" to "CommandError",
-    "mark:added" to null,
-    "mark:removed" to null,
-    "mark:body-updated" to null,
-    "mark:entity-tag-added" to null,
-    "mark:entity-tag-removed" to null,
-    "frame:entity-type-added" to null,
-    "frame:tag-schema-added" to null,
-    "mark:archived" to null,
-    "mark:unarchived" to null,
-    "mark:conversation-named" to null,
-    "mark:create-request" to "MarkCreateRequest",
-    "mark:delete" to "MarkDeleteCommand",
-    "mark:update-body" to "MarkUpdateBodyCommand",
-    "mark:archive" to "MarkArchiveCommand",
-    "mark:unarchive" to "MarkUnarchiveCommand",
-    "mark:update-entity-types" to "MarkUpdateEntityTypesCommand",
-    "frame:add-entity-type" to "FrameAddEntityTypeCommand",
-    "frame:add-tag-schema" to "FrameAddTagSchemaCommand",
-    "mark:create-ok" to "MarkCreateOk",
-    "mark:create-failed" to "CommandError",
-    "mark:commit" to "MarkCommitCommand",
-    "mark:commit-ok" to "MarkCommitOk",
-    "mark:commit-failed" to "CommandError",
-    "mark:delete-ok" to "MarkDeleteOk",
-    "mark:delete-failed" to "CommandError",
-    "mark:archive-ok" to null,
-    "mark:archive-failed" to "CommandError",
-    "mark:unarchive-ok" to null,
-    "mark:unarchive-failed" to "CommandError",
-    "mark:update-entity-types-ok" to null,
-    "mark:update-entity-types-failed" to "CommandError",
-    "mark:name-conversation" to "MarkNameConversationCommand",
-    "mark:name-conversation-ok" to null,
-    "mark:name-conversation-failed" to "CommandError",
-    "mark:body-update-failed" to "CommandError",
-    "frame:entity-type-add-ok" to "FrameAddOk",
-    "frame:entity-type-add-failed" to "CommandError",
-    "frame:tag-schema-add-ok" to "FrameAddOk",
-    "frame:tag-schema-add-failed" to "CommandError",
-    "principal:profiled" to null,
-    "principal:profile" to null,
-    "mark:requested" to "MarkRequestedEvent",
-    "mark:submit" to "MarkSubmitEvent",
-    "mark:delegate-timeout" to null,
-    "mark:create-error" to null,
-    "mark:delete-error" to null,
-    "bind:body-error" to null,
-    "bind:initiate" to "BindInitiateCommand",
-    "bind:update-body" to "BindUpdateBodyCommand",
-    "bind:body-updated" to "BindBodyUpdated",
-    "bind:body-update-failed" to "CommandError",
-    "match:search-requested" to "MatchSearchRequest",
-    "match:search-results" to "MatchSearchResult",
-    "match:search-failed" to "MatchSearchFailed",
-    "match:resources-requested" to "MatchResourcesRequest",
-    "match:resources-result" to "MatchResourcesResult",
-    "match:resources-failed" to null,
-    "match:limits-requested" to "InferenceLimitsRequest",
-    "match:limits-result" to "InferenceLimitsResult",
-    "match:limits-failed" to null,
-    "gather:requested" to "GatherAnnotationRequest",
-    "gather:complete" to "GatherAnnotationComplete",
-    "gather:failed" to null,
-    "gather:resource-requested" to "GatherResourceRequest",
-    "gather:resource-complete" to "GatherResourceComplete",
-    "gather:resource-failed" to null,
-    "gather:summary-requested" to "GatherSummaryRequest",
-    "gather:summary-result" to null,
-    "gather:summary-failed" to null,
-    "gather:referenced-by-requested" to "GatherReferencedByRequest",
-    "gather:referenced-by-result" to "GatherReferencedByResult",
-    "gather:referenced-by-failed" to null,
-    "gather:limits-requested" to "InferenceLimitsRequest",
-    "gather:limits-result" to "InferenceLimitsResult",
-    "gather:limits-failed" to null,
-    "browse:resource-requested" to "BrowseResourceRequest",
-    "browse:resource-result" to "BrowseResourceResult",
-    "browse:resource-failed" to null,
-    "browse:resources-requested" to "BrowseResourcesRequest",
-    "browse:resources-result" to "BrowseResourcesResult",
-    "browse:resources-failed" to null,
-    "browse:annotation-requested" to "BrowseAnnotationRequest",
-    "browse:annotation-result" to "BrowseAnnotationResult",
-    "browse:annotation-failed" to null,
-    "browse:events-requested" to "BrowseEventsRequest",
-    "browse:events-result" to "BrowseEventsResult",
-    "browse:events-failed" to null,
-    "browse:annotation-history-requested" to "BrowseAnnotationHistoryRequest",
-    "browse:annotation-history-result" to "BrowseAnnotationHistoryResult",
-    "browse:annotation-history-failed" to null,
-    "browse:entity-types-requested" to "BrowseEntityTypesRequest",
-    "browse:entity-types-result" to "BrowseEntityTypesResult",
-    "browse:entity-types-failed" to null,
-    "browse:tag-schemas-requested" to "BrowseTagSchemasRequest",
-    "browse:tag-schemas-result" to "BrowseTagSchemasResult",
-    "browse:tag-schemas-failed" to null,
-    "browse:engines-requested" to "BrowseEnginesRequest",
-    "browse:engines-result" to "BrowseEnginesResult",
-    "browse:engines-failed" to null,
-    "browse:profiles-requested" to "BrowseProfilesRequest",
-    "browse:profiles-result" to "BrowseProfilesResult",
-    "browse:profiles-failed" to null,
-    "browse:kb-requested" to "BrowseKbRequest",
-    "browse:kb-result" to "BrowseKbResult",
-    "browse:kb-failed" to null,
-    "browse:directory-requested" to "BrowseDirectoryRequest",
-    "browse:directory-result" to "BrowseDirectoryResult",
-    "browse:directory-failed" to null,
-    "browse:conversations-requested" to "BrowseConversationsRequest",
-    "browse:conversations-result" to "BrowseConversationsResult",
-    "browse:conversations-failed" to "CommandError",
-    "browse:click" to "BrowseClickEvent",
-    "browse:resource-open" to "BrowseResourceOpenEvent",
-    "browse:resource-viewed" to "BrowseResourceViewedEvent",
-    "browse:entity-type-clicked" to "BrowseEntityTypeClickedEvent",
-    "panel:toggle" to "BrowsePanelToggleEvent",
-    "panel:open" to null,
-    "panel:close" to null,
-    "shell:sidebar-toggle" to null,
-    "tabs:close" to "BrowseResourceCloseEvent",
-    "tabs:reorder" to "BrowseResourceReorderEvent",
-    "nav:link-clicked" to "BrowseLinkClickedEvent",
-    "nav:push" to "BrowseRouterPushEvent",
-    "nav:external" to null,
-    "beckon:hover" to "BeckonHoverEvent",
-    "beckon:focus" to "BeckonFocusEvent",
-    "beckon:sparkle" to "BeckonSparkleEvent",
-    "job:started" to null,
-    "job:assigned" to null,
-    "job:completed" to null,
-    "job:failed" to null,
-    "job:cancelled" to null,
-    "job:start" to "JobStartCommand",
-    "job:assign" to "JobAssignCommand",
-    "job:report-progress" to "JobReportProgressCommand",
-    "job:complete" to "JobCompleteCommand",
-    "job:fail" to "JobFailCommand",
-    "job:checkpoint" to "JobCheckpointCommand",
-    "job:queued" to "JobQueuedEvent",
-    "job:cancel-requested" to "JobCancelRequest",
-    "job:cancel" to "JobCancelCommand",
-    "job:conclude" to "JobConclusion",
-    "job:announce" to "JobAnnouncement",
-    "job:limits-requested" to "InferenceLimitsRequest",
-    "job:limits-result" to "InferenceLimitsResult",
-    "job:limits-failed" to null,
-    "job:status-requested" to "JobStatusRequest",
-    "job:list-requested" to "JobListRequest",
-    "job:create" to "JobCreateCommand",
-    "job:claim" to "JobClaimCommand",
-    "job:status-result" to "JobStatusResult",
-    "job:status-failed" to null,
-    "job:list-result" to "JobListResult",
-    "job:list-failed" to null,
-    "job:created" to "JobCreatedResult",
-    "job:create-failed" to null,
-    "job:claimed" to null,
-    "job:claim-failed" to null,
-    "job:cancel-ok" to null,
-    "job:cancel-failed" to "CommandError",
-    "conversation:run-started" to null,
-    "conversation:tools-called" to null,
-    "conversation:tool-returned" to null,
-    "conversation:run-ended" to null,
-    "conversation:start-run" to "ConversationStartRunCommand",
-    "conversation:start-run-ok" to null,
-    "conversation:start-run-failed" to "CommandError",
-    "conversation:call-tools" to "ConversationCallToolsCommand",
-    "conversation:call-tools-ok" to null,
-    "conversation:call-tools-failed" to "CommandError",
-    "conversation:return-tool" to "ConversationReturnToolCommand",
-    "conversation:return-tool-ok" to null,
-    "conversation:return-tool-failed" to "CommandError",
-    "conversation:end-run" to "ConversationEndRunCommand",
-    "conversation:end-run-ok" to null,
-    "conversation:end-run-failed" to "CommandError",
-    "settings:theme-changed" to "SettingsThemeChangedEvent",
-    "settings:line-numbers-toggled" to null,
-    "settings:locale-changed" to "SettingsLocaleChangedEvent",
-    "settings:hover-delay-changed" to "SettingsHoverDelayChangedEvent",
-    "weave:applied" to null,
-    "smelt:settled" to null,
-    "weave:rebuild" to "WeaveRebuildCommand",
-    "weave:rebuild-ok" to null,
-    "weave:rebuild-failed" to null,
-    "smelt:rebuild-anchors" to "SmeltRebuildAnchorsCommand",
-    "smelt:rebuild-anchors-ok" to null,
-    "smelt:rebuild-anchors-failed" to null,
-    "bus:resume-gap" to null,
-    "session:joined" to null,
-    "session:left" to null,
+public sealed interface ChannelShape {
+    /** A component. */
+    @Generated
+    public data class Schema(
+        /** The component's name. */
+        public val component: String,
+    ) : ChannelShape
+
+    /** An object whose `response` is a component. Its type is `Response`. */
+    @Generated
+    public data class Envelope(
+        /** The component's name. */
+        public val component: String,
+    ) : ChannelShape
+
+    /** A stored event: the channel carries an event of the record. */
+    @Generated
+    public data class StoredEvent(
+        /** The component of the event's own payload. */
+        public val payload: String,
+        /** Whether it is published with the annotation it changed, as the view then holds it, in the event's `annotation`. That may be absent: one the view does not hold is left out, and an event sent again never has it. */
+        public val enriched: Boolean,
+        /** The stream it is recorded in. */
+        public val stream: RecordStream,
+    ) : ChannelShape
+
+    /** Nothing. */
+    @Generated
+    public data object Void : ChannelShape
+
+    /** An empty object. */
+    @Generated
+    public data object Empty : ChannelShape
+}
+
+/** The stream of the record that an event is in. */
+@Generated
+public data class RecordStream(
+    /** What it is of. */
+    public val kind: RecordStreamKind,
+    /** The member of the stored event that says which one, as a JSON Pointer; absent where the record has one stream of the kind. */
+    public val namedBy: String?,
+)
+
+/** What a stream of the record is of. */
+@Generated
+public enum class RecordStreamKind {
+    /** One resource: its own stream. */
+    Resource,
+
+    /** The knowledge base's vocabulary. */
+    Vocabulary,
+
+    /** One principal: its own stream. */
+    Principal,
+
+    /** One conversation: its own stream. */
+    Conversation,
+}
+
+/** What a channel that crosses the wire outside any operation is for. */
+@Generated
+public enum class ChannelKind {
+    /** A directive to the one handler that owns it. No reply. */
+    Command,
+
+    /** A fact, announced after it happened. No reply. */
+    Event,
+}
+
+/** Who receives a channel that crosses the wire outside any operation. */
+@Generated
+public enum class ChannelAudience {
+    /** Every full client subscribes to it. */
+    Everyone,
+
+    /** The clients that hold its resource's scope. A client that names the channel on no scope hears it too. */
+    Scoped,
+
+    /** Only a client that names it: a worker, a service or the gateway. */
+    Declared,
+}
+
+/** What emitting a channel does to the knowledge base. */
+@Generated
+public enum class ChannelEffect {
+    /** It changes it. */
+    Writes,
+
+    /** It only asks it something. */
+    Reads,
+}
+
+/** What a subscriber is promised about a frame on a channel when its stream drops (protocol/contract/TRANSPORT-CONTRACT.md § Delivery). */
+@Generated
+public enum class ChannelDelivery {
+    /** An event of the record, to a subscriber that holds its resource's scope. What it missed is sent again while the record holds it, and where it cannot be, `bus:resume-gap` says so on that scope. The event is published with no scope too, and nothing replays that copy. */
+    Positioned,
+
+    /** The reply to a request, routed to the client that asked, and sent again while it is retained. */
+    Correlated,
+
+    /** Every other frame. Nothing replays it. */
+    Passing,
+}
+
+/** Who may emit a channel through the gateway's `POST /bus/emit` (protocol/contract/RBAC.md § Who may emit a channel). */
+@Generated
+public sealed interface MayEmit {
+    /** Any principal. */
+    @Generated
+    public data object Anyone : MayEmit
+
+    /** A principal whose token carries this role. */
+    @Generated
+    public data class Role(
+        /** The role, as a token names it. */
+        public val role: String,
+    ) : MayEmit
+
+    /** No principal: the channel never leaves a process, or the gateway publishes it itself. */
+    @Generated
+    public data object Nobody : MayEmit
+}
+
+/** Each channel's facts, by its name. */
+@Generated
+public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
+    "yield:created" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "ResourceCreatedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "yield:cloned" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "ResourceClonedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "yield:updated" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "ResourceUpdatedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "yield:moved" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "ResourceMovedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "yield:representation-added" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "RepresentationAddedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "yield:representation-removed" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "RepresentationRemovedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "yield:turn-added" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "TurnAddedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "yield:create" to ChannelFacts(
+        shape = ChannelShape.Schema("YieldCreateCommand"),
+        validate = "YieldCreateCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_roles", "_userId"),
+    ),
+    "yield:clone-persist" to ChannelFacts(
+        shape = ChannelShape.Schema("YieldClonePersistCommand"),
+        validate = "YieldClonePersistCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "yield:update" to ChannelFacts(
+        shape = ChannelShape.Schema("YieldUpdateCommand"),
+        validate = "YieldUpdateCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "yield:clone" to ChannelFacts(
+        shape = ChannelShape.Void,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "yield:clone-token-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("YieldCloneTokenRequest"),
+        validate = "YieldCloneTokenRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "yield:clone-resource-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("YieldCloneResourceRequest"),
+        validate = "YieldCloneResourceRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "yield:clone-create" to ChannelFacts(
+        shape = ChannelShape.Schema("YieldCloneCreateCommand"),
+        validate = "YieldCloneCreateCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "yield:create-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("YieldCreateOk"),
+        validate = "YieldCreateOk",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:create-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:clone-persist-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("YieldClonePersistOk"),
+        validate = "YieldClonePersistOk",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:clone-persist-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:update-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("YieldUpdateOk"),
+        validate = "YieldUpdateOk",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:update-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:clone-token-generated" to ChannelFacts(
+        shape = ChannelShape.Envelope("CloneResourceWithTokenResponse"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:clone-token-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:clone-resource-result" to ChannelFacts(
+        shape = ChannelShape.Envelope("GetResourceByTokenResponse"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:clone-resource-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:clone-created" to ChannelFacts(
+        shape = ChannelShape.Schema("YieldCloneCreated"),
+        validate = "YieldCloneCreated",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:clone-create-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:add-turn" to ChannelFacts(
+        shape = ChannelShape.Schema("YieldAddTurnCommand"),
+        validate = "YieldAddTurnCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "yield:add-turn-ok" to ChannelFacts(
+        shape = ChannelShape.Empty,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "yield:add-turn-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:added" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "AnnotationAddedPayload", enriched = true, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "mark:removed" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "AnnotationRemovedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "mark:body-updated" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "AnnotationBodyUpdatedPayload", enriched = true, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "mark:entity-tag-added" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "EntityTagChangedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "mark:entity-tag-removed" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "EntityTagChangedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "mark:archived" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "ResourceArchivedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "mark:unarchived" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "ResourceUnarchivedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "mark:conversation-named" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "ConversationNamedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "mark:create-request" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkCreateRequest"),
+        validate = "MarkCreateRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "mark:delete" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkDeleteCommand"),
+        validate = "MarkDeleteCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "mark:update-body" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkUpdateBodyCommand"),
+        validate = "MarkUpdateBodyCommand",
+        kind = ChannelKind.Command,
+        audience = ChannelAudience.Declared,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "mark:archive" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkArchiveCommand"),
+        validate = "MarkArchiveCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "mark:unarchive" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkUnarchiveCommand"),
+        validate = "MarkUnarchiveCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "mark:update-entity-types" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkUpdateEntityTypesCommand"),
+        validate = "MarkUpdateEntityTypesCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "mark:create-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkCreateOk"),
+        validate = "MarkCreateOk",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:create-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:commit" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkCommitCommand"),
+        validate = "MarkCommitCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_roles", "_userId"),
+    ),
+    "mark:commit-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkCommitOk"),
+        validate = "MarkCommitOk",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:commit-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:delete-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkDeleteOk"),
+        validate = "MarkDeleteOk",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:delete-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:archive-ok" to ChannelFacts(
+        shape = ChannelShape.Empty,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:archive-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:unarchive-ok" to ChannelFacts(
+        shape = ChannelShape.Empty,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:unarchive-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:update-entity-types-ok" to ChannelFacts(
+        shape = ChannelShape.Empty,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:update-entity-types-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:name-conversation" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkNameConversationCommand"),
+        validate = "MarkNameConversationCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "mark:name-conversation-ok" to ChannelFacts(
+        shape = ChannelShape.Empty,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:name-conversation-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "mark:body-update-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Declared,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "mark:requested" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkRequestedEvent"),
+        validate = "MarkRequestedEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "mark:submit" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkSubmitEvent"),
+        validate = "MarkSubmitEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "mark:delegate-timeout" to ChannelFacts(
+        shape = ChannelShape.Schema("MarkDelegateTimeoutEvent"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "mark:create-error" to ChannelFacts(
+        shape = ChannelShape.Schema("ResourceErrorEvent"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "mark:delete-error" to ChannelFacts(
+        shape = ChannelShape.Schema("ResourceErrorEvent"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "bind:body-error" to ChannelFacts(
+        shape = ChannelShape.Schema("ResourceErrorEvent"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "frame:entity-type-added" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "EntityTypeAddedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Vocabulary, null)),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "frame:tag-schema-added" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "TagSchemaAddedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Vocabulary, null)),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "frame:add-entity-type" to ChannelFacts(
+        shape = ChannelShape.Schema("FrameAddEntityTypeCommand"),
+        validate = "FrameAddEntityTypeCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "frame:add-tag-schema" to ChannelFacts(
+        shape = ChannelShape.Schema("FrameAddTagSchemaCommand"),
+        validate = "FrameAddTagSchemaCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "frame:entity-type-add-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("FrameAddOk"),
+        validate = "FrameAddOk",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "frame:entity-type-add-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "frame:tag-schema-add-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("FrameAddOk"),
+        validate = "FrameAddOk",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "frame:tag-schema-add-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "principal:profiled" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "PrincipalProfiledPayload", enriched = false, stream = RecordStream(RecordStreamKind.Principal, "/userId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Declared,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "principal:profile" to ChannelFacts(
+        shape = ChannelShape.Schema("PrincipalProfileCommand"),
+        validate = null,
+        kind = ChannelKind.Command,
+        audience = ChannelAudience.Declared,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "bind:initiate" to ChannelFacts(
+        shape = ChannelShape.Schema("BindInitiateCommand"),
+        validate = "BindInitiateCommand",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "bind:update-body" to ChannelFacts(
+        shape = ChannelShape.Schema("BindUpdateBodyCommand"),
+        validate = "BindUpdateBodyCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "bind:body-updated" to ChannelFacts(
+        shape = ChannelShape.Schema("BindBodyUpdated"),
+        validate = "BindBodyUpdated",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "bind:body-update-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "match:search-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("MatchSearchRequest"),
+        validate = "MatchSearchRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "match:search-results" to ChannelFacts(
+        shape = ChannelShape.Schema("MatchSearchResult"),
+        validate = "MatchSearchResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "match:search-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("MatchSearchFailed"),
+        validate = "MatchSearchFailed",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "match:resources-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("MatchResourcesRequest"),
+        validate = "MatchResourcesRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "match:resources-result" to ChannelFacts(
+        shape = ChannelShape.Schema("MatchResourcesResult"),
+        validate = "MatchResourcesResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "match:resources-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "match:limits-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("InferenceLimitsRequest"),
+        validate = "InferenceLimitsRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "match:limits-result" to ChannelFacts(
+        shape = ChannelShape.Schema("InferenceLimitsResult"),
+        validate = "InferenceLimitsResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "match:limits-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "gather:requested" to ChannelFacts(
+        shape = ChannelShape.Schema("GatherAnnotationRequest"),
+        validate = "GatherAnnotationRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "gather:complete" to ChannelFacts(
+        shape = ChannelShape.Schema("GatherAnnotationComplete"),
+        validate = "GatherAnnotationComplete",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "gather:failed" to ChannelFacts(
+        shape = ChannelShape.Schema("GatherFailed"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "gather:resource-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("GatherResourceRequest"),
+        validate = "GatherResourceRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "gather:resource-complete" to ChannelFacts(
+        shape = ChannelShape.Schema("GatherResourceComplete"),
+        validate = "GatherResourceComplete",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "gather:resource-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("GatherResourceFailed"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "gather:summary-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("GatherSummaryRequest"),
+        validate = "GatherSummaryRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "gather:summary-result" to ChannelFacts(
+        shape = ChannelShape.Envelope("ContextualSummaryResponse"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "gather:summary-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "gather:referenced-by-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("GatherReferencedByRequest"),
+        validate = "GatherReferencedByRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "gather:referenced-by-result" to ChannelFacts(
+        shape = ChannelShape.Schema("GatherReferencedByResult"),
+        validate = "GatherReferencedByResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "gather:referenced-by-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "gather:limits-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("InferenceLimitsRequest"),
+        validate = "InferenceLimitsRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "gather:limits-result" to ChannelFacts(
+        shape = ChannelShape.Schema("InferenceLimitsResult"),
+        validate = "InferenceLimitsResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "gather:limits-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:resource-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseResourceRequest"),
+        validate = "BrowseResourceRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:resource-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseResourceResult"),
+        validate = "BrowseResourceResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:resource-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:resources-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseResourcesRequest"),
+        validate = "BrowseResourcesRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:resources-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseResourcesResult"),
+        validate = "BrowseResourcesResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:resources-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:annotation-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseAnnotationRequest"),
+        validate = "BrowseAnnotationRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:annotation-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseAnnotationResult"),
+        validate = "BrowseAnnotationResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:annotation-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:events-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseEventsRequest"),
+        validate = "BrowseEventsRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:events-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseEventsResult"),
+        validate = "BrowseEventsResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:events-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:annotation-history-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseAnnotationHistoryRequest"),
+        validate = "BrowseAnnotationHistoryRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:annotation-history-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseAnnotationHistoryResult"),
+        validate = "BrowseAnnotationHistoryResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:annotation-history-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:entity-types-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseEntityTypesRequest"),
+        validate = "BrowseEntityTypesRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:entity-types-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseEntityTypesResult"),
+        validate = "BrowseEntityTypesResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:entity-types-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:tag-schemas-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseTagSchemasRequest"),
+        validate = "BrowseTagSchemasRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:tag-schemas-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseTagSchemasResult"),
+        validate = "BrowseTagSchemasResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:tag-schemas-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:engines-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseEnginesRequest"),
+        validate = "BrowseEnginesRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:engines-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseEnginesResult"),
+        validate = "BrowseEnginesResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:engines-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:profiles-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseProfilesRequest"),
+        validate = "BrowseProfilesRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:profiles-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseProfilesResult"),
+        validate = "BrowseProfilesResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:profiles-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:kb-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseKbRequest"),
+        validate = "BrowseKbRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:kb-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseKbResult"),
+        validate = "BrowseKbResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:kb-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:directory-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseDirectoryRequest"),
+        validate = "BrowseDirectoryRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:directory-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseDirectoryResult"),
+        validate = "BrowseDirectoryResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:directory-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseDirectoryFailed"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:conversations-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseConversationsRequest"),
+        validate = "BrowseConversationsRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:conversations-result" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseConversationsResult"),
+        validate = "BrowseConversationsResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:conversations-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "browse:click" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseClickEvent"),
+        validate = "BrowseClickEvent",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:resource-open" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseResourceOpenEvent"),
+        validate = "BrowseResourceOpenEvent",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:resource-viewed" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseResourceViewedEvent"),
+        validate = "BrowseResourceViewedEvent",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "browse:entity-type-clicked" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseEntityTypeClickedEvent"),
+        validate = "BrowseEntityTypeClickedEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "panel:toggle" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowsePanelToggleEvent"),
+        validate = "BrowsePanelToggleEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "panel:open" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowsePanelOpenEvent"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "panel:close" to ChannelFacts(
+        shape = ChannelShape.Void,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "shell:sidebar-toggle" to ChannelFacts(
+        shape = ChannelShape.Void,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "tabs:close" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseResourceCloseEvent"),
+        validate = "BrowseResourceCloseEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "tabs:reorder" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseResourceReorderEvent"),
+        validate = "BrowseResourceReorderEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "nav:link-clicked" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseLinkClickedEvent"),
+        validate = "BrowseLinkClickedEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "nav:push" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseRouterPushEvent"),
+        validate = "BrowseRouterPushEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "nav:external" to ChannelFacts(
+        shape = ChannelShape.Schema("BrowseExternalNavigateEvent"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "beckon:hover" to ChannelFacts(
+        shape = ChannelShape.Schema("BeckonHoverEvent"),
+        validate = "BeckonHoverEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "beckon:focus" to ChannelFacts(
+        shape = ChannelShape.Schema("BeckonFocusEvent"),
+        validate = "BeckonFocusEvent",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "beckon:sparkle" to ChannelFacts(
+        shape = ChannelShape.Schema("BeckonSparkleEvent"),
+        validate = "BeckonSparkleEvent",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "job:started" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "JobStartedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "job:assigned" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "JobAssignedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "job:completed" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "JobCompletedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "job:failed" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "JobFailedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "job:cancelled" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "JobCancelledPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "job:start" to ChannelFacts(
+        shape = ChannelShape.Schema("JobStartCommand"),
+        validate = "JobStartCommand",
+        kind = ChannelKind.Command,
+        audience = ChannelAudience.Declared,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-worker"),
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:assign" to ChannelFacts(
+        shape = ChannelShape.Schema("JobAssignCommand"),
+        validate = "JobAssignCommand",
+        kind = ChannelKind.Command,
+        audience = ChannelAudience.Declared,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:report-progress" to ChannelFacts(
+        shape = ChannelShape.Schema("JobReportProgressCommand"),
+        validate = "JobReportProgressCommand",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-worker"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:complete" to ChannelFacts(
+        shape = ChannelShape.Schema("JobCompleteCommand"),
+        validate = "JobCompleteCommand",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-worker"),
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:fail" to ChannelFacts(
+        shape = ChannelShape.Schema("JobFailCommand"),
+        validate = "JobFailCommand",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-worker"),
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:checkpoint" to ChannelFacts(
+        shape = ChannelShape.Schema("JobCheckpointCommand"),
+        validate = "JobCheckpointCommand",
+        kind = ChannelKind.Command,
+        audience = ChannelAudience.Declared,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-worker"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:queued" to ChannelFacts(
+        shape = ChannelShape.Schema("JobQueuedEvent"),
+        validate = "JobQueuedEvent",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Declared,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "job:cancel-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("JobCancelRequest"),
+        validate = "JobCancelRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:cancel" to ChannelFacts(
+        shape = ChannelShape.Schema("JobCancelCommand"),
+        validate = "JobCancelCommand",
+        kind = ChannelKind.Command,
+        audience = ChannelAudience.Declared,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-worker"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:conclude" to ChannelFacts(
+        shape = ChannelShape.Schema("JobConclusion"),
+        validate = "JobConclusion",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:announce" to ChannelFacts(
+        shape = ChannelShape.Schema("JobAnnouncement"),
+        validate = "JobAnnouncement",
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:limits-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("InferenceLimitsRequest"),
+        validate = "InferenceLimitsRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "job:limits-result" to ChannelFacts(
+        shape = ChannelShape.Schema("InferenceLimitsResult"),
+        validate = "InferenceLimitsResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-worker"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:limits-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-worker"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:status-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("JobStatusRequest"),
+        validate = "JobStatusRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "job:list-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("JobListRequest"),
+        validate = "JobListRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "job:create" to ChannelFacts(
+        shape = ChannelShape.Schema("JobCreateCommand"),
+        validate = "JobCreateCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_roles", "_userId"),
+    ),
+    "job:claim" to ChannelFacts(
+        shape = ChannelShape.Schema("JobClaimCommand"),
+        validate = "JobClaimCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_roles", "_userId"),
+    ),
+    "job:status-result" to ChannelFacts(
+        shape = ChannelShape.Schema("JobStatusResult"),
+        validate = "JobStatusResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:status-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:list-result" to ChannelFacts(
+        shape = ChannelShape.Schema("JobListResult"),
+        validate = "JobListResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:list-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:created" to ChannelFacts(
+        shape = ChannelShape.Schema("JobCreatedResult"),
+        validate = "JobCreatedResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:create-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:claimed" to ChannelFacts(
+        shape = ChannelShape.Schema("JobClaimedResult"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:claim-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:cancel-ok" to ChannelFacts(
+        shape = ChannelShape.Envelope("JobCancelResult"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:cancel-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "conversation:run-started" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "RunStartedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "conversation:tools-called" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "ToolsCalledPayload", enriched = false, stream = RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Declared,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "conversation:tool-returned" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "ToolReturnedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Declared,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "conversation:run-ended" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "RunEndedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "conversation:start-run" to ChannelFacts(
+        shape = ChannelShape.Schema("ConversationStartRunCommand"),
+        validate = "ConversationStartRunCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "conversation:start-run-ok" to ChannelFacts(
+        shape = ChannelShape.Empty,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "conversation:start-run-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "conversation:call-tools" to ChannelFacts(
+        shape = ChannelShape.Schema("ConversationCallToolsCommand"),
+        validate = "ConversationCallToolsCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "conversation:call-tools-ok" to ChannelFacts(
+        shape = ChannelShape.Empty,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "conversation:call-tools-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "conversation:return-tool" to ChannelFacts(
+        shape = ChannelShape.Schema("ConversationReturnToolCommand"),
+        validate = "ConversationReturnToolCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "conversation:return-tool-ok" to ChannelFacts(
+        shape = ChannelShape.Empty,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "conversation:return-tool-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "conversation:end-run" to ChannelFacts(
+        shape = ChannelShape.Schema("ConversationEndRunCommand"),
+        validate = "ConversationEndRunCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "conversation:end-run-ok" to ChannelFacts(
+        shape = ChannelShape.Empty,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "conversation:end-run-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "weave:applied" to ChannelFacts(
+        shape = ChannelShape.Schema("WeaveApplied"),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Declared,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "smelt:settled" to ChannelFacts(
+        shape = ChannelShape.Schema("SmeltSettled"),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "weave:rebuild" to ChannelFacts(
+        shape = ChannelShape.Schema("WeaveRebuildCommand"),
+        validate = "WeaveRebuildCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "weave:rebuild-ok" to ChannelFacts(
+        shape = ChannelShape.Empty,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "weave:rebuild-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "smelt:rebuild-anchors" to ChannelFacts(
+        shape = ChannelShape.Schema("SmeltRebuildAnchorsCommand"),
+        validate = "SmeltRebuildAnchorsCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "smelt:rebuild-anchors-ok" to ChannelFacts(
+        shape = ChannelShape.Empty,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "smelt:rebuild-anchors-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "settings:theme-changed" to ChannelFacts(
+        shape = ChannelShape.Schema("SettingsThemeChangedEvent"),
+        validate = "SettingsThemeChangedEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "settings:line-numbers-toggled" to ChannelFacts(
+        shape = ChannelShape.Void,
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "settings:locale-changed" to ChannelFacts(
+        shape = ChannelShape.Schema("SettingsLocaleChangedEvent"),
+        validate = "SettingsLocaleChangedEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "settings:hover-delay-changed" to ChannelFacts(
+        shape = ChannelShape.Schema("SettingsHoverDelayChangedEvent"),
+        validate = "SettingsHoverDelayChangedEvent",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = true,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = null,
+        stamps = emptyList(),
+    ),
+    "bus:resume-gap" to ChannelFacts(
+        shape = ChannelShape.Schema("BusResumeGap"),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "session:joined" to ChannelFacts(
+        shape = ChannelShape.Schema("SessionJoinedEvent"),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
+    "session:left" to ChannelFacts(
+        shape = ChannelShape.Schema("SessionLeftEvent"),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Everyone,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Nobody,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
+    ),
 )

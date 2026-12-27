@@ -2,18 +2,16 @@ import Foundation
 
 struct WireOperation: Sendable {
   let result: String
-  let resultStamps: Set<String>
   let failure: String
-  let failureStamps: Set<String>
   let request: @Sendable ([String: JSONValue]) throws -> [String: JSONValue]
   let response: @Sendable ([String: JSONValue]) throws -> [String: JSONValue]
 }
 func projectWire<Value: Codable>(
-  _ type: Value.Type, _ payload: [String: JSONValue], stamps: Set<String>
+  _ type: Value.Type, _ payload: [String: JSONValue], on channel: String
 ) throws
   -> [String: JSONValue]
 {
-  let data = try JSONEncoder().encode(declared(payload, stamps: stamps))
+  let data = try JSONEncoder().encode(declared(payload, on: channel))
   let decoded = try JSONDecoder().decode(type, from: data)
   return try JSONDecoder().decode([String: JSONValue].self, from: JSONEncoder().encode(decoded))
 }
@@ -22,12 +20,10 @@ func projectWire<Value: Codable>(
 /// naming the fault. One the shape passes is read as a `CommandError`, a code it does not
 /// recognize left out, and is a `BusRequestError` in its own words, under the code its own code
 /// becomes, or, when it states none, the code of a failure that states none.
-func projectFailure(_ payload: [String: JSONValue], on channel: String, stamps: Set<String>)
-  -> any Error
-{
+func projectFailure(_ payload: [String: JSONValue], on channel: String) -> any Error {
   let failure: CommandError
   do throws(Fault) {
-    let read = try payloadAsRead(declared(payload, stamps: stamps), on: channel)
+    let read = try payloadAsRead(payload, on: channel)
     do {
       failure = try JSONDecoder().decode(CommandError.self, from: JSONEncoder().encode(read))
     } catch { throw .undecoded }
@@ -84,12 +80,11 @@ extension HttpTransport {
       spawn(on: self) { transport in transport.fail(correlation, error: CancellationError()) }
     }
     if frame.channel == descriptor.failure {
-      throw projectFailure(frame.payload, on: descriptor.failure, stamps: descriptor.failureStamps)
+      throw projectFailure(frame.payload, on: descriptor.failure)
     }
     let read: [String: JSONValue]
     do throws(Fault) {
-      read = try payloadAsRead(
-        declared(frame.payload, stamps: descriptor.resultStamps), on: descriptor.result)
+      read = try payloadAsRead(frame.payload, on: descriptor.result)
     } catch {
       throw TransportError(.error, notTheChannels(descriptor.result, error))
     }

@@ -1,15 +1,9 @@
-using System.Text.Json;
 using Xynolog.Errors;
 
 namespace Xynolog.Protocol;
 
 internal static class ProtocolFacts
 {
-    private static readonly JsonDocument Registry = JsonDocument.Parse(ProtocolTables.Registry);
-
-    internal static string TraceField => Registry.RootElement.GetProperty("trace").GetProperty("field").GetString()
-        ?? throw new InvalidOperationException("No trace field");
-
     internal static bool RetryEmit(int status) => ClientTables.RetryRules.Boot.Statuses.Any(retried => retried.Value == status);
 
     internal static bool RetryTransport(int? status, string? method, bool keyed) =>

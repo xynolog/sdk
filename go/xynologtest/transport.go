@@ -154,12 +154,13 @@ var _ xynolog.Transport = (*FaultyTransport)(nil)
 
 // NewFaultyTransport is a FaultyTransport that answers as config says.
 func NewFaultyTransport(config FaultyConfig) *FaultyTransport {
+	router := xynolog.NewReplyRouter()
 	return &FaultyTransport{
 		config:   config,
 		replies:  map[bus.Channel][]json.RawMessage{},
 		held:     map[api.ResourceId]int{},
-		hub:      xynolog.NewFrameHub(),
-		router:   xynolog.NewReplyRouter(),
+		hub:      xynolog.NewFrameHub(router),
+		router:   router,
 		state:    xynolog.NewVariable(api.ConnectionStateOpen),
 		failures: kept.NewTelling[*xynolog.TransportError](timing.ErrorsKeptForFirstReaderCount),
 	}
@@ -204,8 +205,8 @@ func (f *FaultyTransport) Counted(n int) {
 	f.subscribers, f.counted = n, true
 }
 
-// Deliver delivers frame as if the bus had carried it: to the request
-// awaiting it, and to whoever listens on its channel. frame.Trace is the
+// Deliver delivers frame as if the bus had carried it: to whoever listens on
+// its channel, and to the request awaiting it. frame.Trace is the
 // trace it was sent under: its arrival is marked as a transport marks it
 // (xynolog.Received), and it is delivered in the trace that returns. A frame
 // its stream does not carry is dropped, as a gateway never sends it. A
@@ -215,20 +216,18 @@ func (f *FaultyTransport) Deliver(frame xynolog.Frame) {
 		return
 	}
 	frame.Trace = xynolog.Received(frame.Channel, frame.Scope, frame.Trace)
-	f.router.Route(frame)
 	f.hub.Deliver(frame)
 }
 
 // DeliverRefusal delivers refusal in place of a frame the bus carried and
-// this transport refused, as a transport does: to the request awaiting the
-// correlation id it carries, and to whoever listens on its channel. A
+// this transport refused, as a transport does: to whoever listens on its
+// channel, and to the request awaiting the correlation id it carries. A
 // refusal of a frame its stream does not carry is dropped, as the frame
 // would be.
 func (f *FaultyTransport) DeliverRefusal(refusal *api.FrameRefusal) {
 	if !f.carries(bus.Channel(refusal.Channel), refusal.Scope) {
 		return
 	}
-	f.router.RouteRefusal(refusal)
 	f.hub.DeliverRefusal(refusal)
 }
 

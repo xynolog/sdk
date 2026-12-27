@@ -97,8 +97,12 @@ tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     // The sign-in store calls flock through the foreign-function API, as an application that uses it enables.
     jvmArgs("--enable-native-access=ALL-UNNAMED")
-    // A failure says what failed, where CI shows only the log.
+    // A failure says what failed, where CI shows only the log. An exception a
+    // coroutine let escape between tests fails the next runTest, whose failure
+    // names it only as suppressed, which Gradle leaves out: its own trace is
+    // on standard error.
     testLogging {
+        events(org.gradle.api.tasks.testing.logging.TestLogEvent.STANDARD_ERROR)
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
 }

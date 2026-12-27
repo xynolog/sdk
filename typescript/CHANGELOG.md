@@ -152,9 +152,24 @@ the coming release's, and gathers its changes as they land.
   page for it. The history says of each event of a conversation that it is one.
 - The sdk conformance drivers take `put-message`, `put-given-text`,
   `conversation` and `conversation-run`, and observe the three queries.
+- `CHANNEL_FACTS`: every channel's `ChannelFacts`, by its name. A channel's
+  facts are what its payload is (`shape`, a `ChannelShape`), the schema a
+  payload emitted on it is validated against (`validate`), its `kind`,
+  `audience` and `effect`, whether it never crosses the wire (`inProcess`), who
+  may emit it (`mayEmit`), whether its emitter may say what they did it with
+  (`instrument`), how it is delivered (`delivery`), and the stamps its payload's
+  schema declares (`stamps`). The `shape` of an event of the record gives its
+  `RecordStream`: what the stream it is in is of (`kind`), and the member of the
+  event that says which one (`namedBy`). What is absent is null.
 
 ### Changed
 
+- **Breaking:** `@xynolog/core/testing/axioms` needs `fast-check` 5.0.1 or
+  later in 5, where it needed 4.8. It is an optional peer of `@xynolog/core`:
+  a program that does not import the axioms needs none.
+- **Breaking:** `assertStateUnitAxioms` (`@xynolog/core/testing/axioms`) gives a
+  promise, which rejects on a violation where the call threw: `await` it. In 5,
+  `fast-check` reports every property's failure that way.
 - **Breaking:** `@xynolog/core/protocol-data` is gone from `@xynolog/core`: only
   tests read Protocol's printed tree. The tests of Xynolog's own repositories
   read it through `@xynolog/protocol-data`, a package that is only in the
@@ -317,9 +332,8 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** an agent does not say what it is called (protocol#289): its
   issuer does, in the `name` claim of its token, by which readers name it, as
   they name a person. Nobody may emit `principal:profile`, `session:joined` or
-  `session:left`: none of them is an `EmittableChannel` any more, or has a
-  schema in `CHANNEL_SCHEMAS`, and the gateway refuses an emit of one. A
-  worker's account needs the role `xynolog-worker` alone.
+  `session:left`: the gateway refuses an emit of one. A worker's account needs
+  the role `xynolog-worker` alone.
 - Of the refusals in `service-texts`,
   `archivistMessagesRefusalsAnnotationWithProvenance` takes the place of
   `archivistMessagesRefusalsAnnotationWithCreator`,
@@ -459,9 +473,23 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the `jobStatusPollMs` of `ClientTiming` is `jobAskAgainMs`, and
   how long `createJobsStateUnit` waits to list again after a failure that may
   pass, as before (protocol#309).
+- **Breaking:** `CHANNEL_FACTS` takes the place of `CHANNEL_SCHEMAS`, which gave
+  a channel's `validate`; of `PERSISTED_EVENT_PAYLOADS`, which gave the
+  `payload` of the `shape` of an event of the record; and of `CHANNEL_ATTRS`,
+  `ChannelAttrs`, `channelAttrsOf` and `channelWrites`, which gave its
+  `delivery`, and its `effect` as whether it `writes`. A channel that was
+  `recorded` is one whose `shape` is a `storedEvent`.
+- **Breaking:** the `result` and the `failure` of a `BusOperationSpec` are each a
+  `BridgedChannel`, where they could be any `EventName`.
+- `BRIDGED_CHANNELS` and `RESOURCE_SCOPED_CHANNELS` name the channels they did,
+  in the order of the bus registry's event map.
 
 ### Removed
 
+- **Breaking:** `EmittableChannel`, which no emit took. Who may emit a channel
+  is the `mayEmit` of its facts.
+- **Breaking:** `ChannelDirection` and the `direction` of a channel, which
+  nothing read.
 - **Breaking:** `job.pollUntilComplete`, `JobPollOptions`, `JOB_POLL_MS`,
   `JOB_POLL_TIMEOUT_MS` and the `jobSilenceMs` of `ClientTiming`
   (protocol#309). `mark.delegate` and `yield.delegate` give a job's end when it

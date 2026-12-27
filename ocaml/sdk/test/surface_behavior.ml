@@ -194,8 +194,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
             let (B.Operation operation) = operation in
             let reply = B.result operation in
             let answer =
-              match B.payload reply with
-              | B.Empty | B.Void -> `Assoc []
+              match (B.facts reply).shape with
+              | Empty | Void -> `Assoc []
               | _ -> `Assoc [ ("response", answer) ]
             in
             frame (B.name reply) key answer

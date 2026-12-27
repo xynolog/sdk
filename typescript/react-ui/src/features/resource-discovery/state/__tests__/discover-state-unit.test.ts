@@ -392,8 +392,8 @@ describe('createDiscoverStateUnit', () => {
 });
 
 describe('DiscoverStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms (incl. A7-passed: never disposes the injected browse)', () => {
-    assertStateUnitAxioms<DiscoverStateUnit>({
+  it('satisfies the StateUnit axioms (incl. A7-passed: never disposes the injected browse)', async () => {
+    await assertStateUnitAxioms<DiscoverStateUnit>({
       setup: () => {
         const browse = disposeProbe();
         const { client } = mockClient();

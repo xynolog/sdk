@@ -84,13 +84,13 @@ describe('createYieldStateUnit', () => {
 });
 
 describe('YieldStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
+  it('satisfies the StateUnit axioms', async () => {
     const opts = { title: 'T', storageUri: 'file://x' };
     // Gateway stub errors synchronously: drive()'s error path runs (no throw) and
     // the unit holds no timer, so none leaks across runs.
     const stub = () =>
       new Observable((s) => s.error(new TransportError('axiom-stub', 'error')));
-    assertStateUnitAxioms<YieldStateUnit>({
+    await assertStateUnitAxioms<YieldStateUnit>({
       setup: () => {
         const tc = makeTestClient({ yield: { delegate: vi.fn(stub) } });
         return {

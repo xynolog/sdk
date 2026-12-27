@@ -14,8 +14,7 @@
    holds. So is a frame a `carry` step writes: the proxy writes it past the gateway, one the
    gateway never sends for a client to refuse or one carrying its trace as a
    gateway that exports writes it, and its case holds what the client does
-   with it. A member that a gateway stamps (its name begins with `_`) and the
-   schema does not name is left out as it is read. A backend step that marks
+   with it. A backend step that marks
    its payload `turnedAway` (protocol/conformance/sdk/README.md) is read as
    the mark says: `refused`, not read; `readWithout`, read and written back
    without the members named, each by the names of the members it is within
@@ -154,8 +153,8 @@ let rec sorted : Yojson.Safe.t -> Yojson.Safe.t = function
   | `List items -> `List (List.map sorted items)
   | value -> value
 
-(* The members of [read] that [written] leaves out, each its path, the names
-   of the members it is within and its own joined by dots, and its name. *)
+(* The members of [read] that [written] leaves out, each the names of the
+   members it is within and its own, joined by dots. *)
 let rec left_out path (read : Yojson.Safe.t) (written : Yojson.Safe.t) =
   match (read, written) with
   | `Assoc read, `Assoc written ->
@@ -164,7 +163,7 @@ let rec left_out path (read : Yojson.Safe.t) (written : Yojson.Safe.t) =
           let path = if path = "" then key else path ^ "." ^ key in
           match List.assoc_opt key written with
           | Some back -> left_out path value back
-          | None -> [ (path, key) ])
+          | None -> [ path ])
         read
   | `List read, `List written when List.length read = List.length written ->
       List.concat
@@ -193,16 +192,16 @@ let channel name =
   List.find_opt (fun (B.Channel channel) -> B.name channel = name) B.channels
 
 let recorded_event (B.Channel channel) =
-  match B.payload channel with
-  | B.Recorded _ -> true
-  | B.Component _ | B.Envelope _ | B.Empty | B.Void -> false
+  match (B.facts channel).shape with
+  | Stored_event _ -> true
+  | Schema _ | Envelope _ | Empty | Void -> false
 
 (* [payload] as [channel] reads it and writes it back, or why it is not
    read. *)
 let read_back (B.Channel channel) payload =
   let json = Yojson.Safe.to_string payload in
-  match B.payload channel with
-  | B.Recorded { payload = schema; _ } -> (
+  match (B.facts channel).shape with
+  | Stored_event { payload = schema; _ } -> (
       match Xynolog.Models.of_name schema with
       | None -> Error ("the registry names " ^ schema ^ ", which is no schema")
       | Some (Descriptor descriptor) -> (
@@ -211,7 +210,7 @@ let read_back (B.Channel channel) payload =
           with
           | Ok read -> Ok (Yojson.Safe.from_string (Xynolog.Models.encode read))
           | Error fault -> Error (Xynolog.Refusals.said fault)))
-  | B.Component _ | B.Envelope _ | B.Empty | B.Void -> (
+  | Schema _ | Envelope _ | Empty | Void -> (
       match B.decode_received channel json with
       | Ok read ->
           Ok (Yojson.Safe.from_string (Yojson.Raw.to_string (B.json read)))
@@ -255,7 +254,7 @@ let payloads () =
               | Ok back, Some (Turned_away.Object { read_without = paths }) ->
                   incr read_without;
                   if
-                    List.map fst (left_out "" payload back) <> paths
+                    left_out "" payload back <> paths
                     || sorted (without payload back) <> sorted back
                   then
                     fail
@@ -271,17 +270,7 @@ let payloads () =
               | Ok back, None ->
                   incr held;
                   if recorded_event channel then incr recorded;
-                  let left = left_out "" payload back in
-                  let unstamped =
-                    List.filter
-                      (fun (_, key) -> not (String.starts_with ~prefix:"_" key))
-                      left
-                  in
-                  if unstamped <> [] then
-                    fail "%s %s: %s lost %s, written back as %s" file name shown
-                      (String.concat ", " (List.map fst unstamped))
-                      (Yojson.Safe.to_string back)
-                  else if sorted (without payload back) <> sorted back then
+                  if sorted payload <> sorted back then
                     fail "%s %s: %s was written back as %s" file name shown
                       (Yojson.Safe.to_string back)))
         (frames file case))

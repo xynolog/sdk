@@ -272,8 +272,8 @@ let first_delivery t event =
 let note_position t = function
   | Ok (Wire_stream.Frame { id = Some id; route; channel; payload = Ok _; _ })
     -> (
-      match (Bus_registry.delivery channel, route.scope) with
-      | Some Bus_registry.Positioned, Some scope -> advance_position t scope id
+      match ((Bus_registry.facts channel).delivery, route.scope) with
+      | Some Positioned, Some scope -> advance_position t scope id
       | _ -> ())
   | _ -> ()
 
@@ -310,20 +310,17 @@ let dispatch t { event; lingering } =
         let received trace event =
           Telemetry.around ?trace t.telemetry ~clock:t.clock span attributes
             (fun () ->
-              (match frame.payload with
-              | Ok payload when Bus_log.active () ->
-                  Bus_log.write Service_telemetry_log_lines.Recv
-                    ~channel:route.channel ?correlation_id:route.correlation_id
-                    ?scope:
-                      (Option.map Identifiers.Resource_id.to_string route.scope)
-                    ?trace:
-                      (Option.bind trace
-                         (fun (trace : Records.Trace_carrier.t) ->
-                           Bus_log.trace_id trace.traceparent))
-                    (Yojson.Safe.from_string (Bus_registry.encode payload));
-                  (* What closing a retired stream at once would have lost. *)
-                  if lingering then Bus_log.write_linger ~channel:route.channel
-              | _ -> ());
+              if Bus_log.active () then (
+                Bus_log.write Service_telemetry_log_lines.Recv
+                  ~channel:route.channel ?correlation_id:route.correlation_id
+                  ?scope:
+                    (Option.map Identifiers.Resource_id.to_string route.scope)
+                  ?trace:
+                    (Option.bind trace (fun (trace : Records.Trace_carrier.t) ->
+                         Bus_log.trace_id trace.traceparent))
+                  (Wire_stream.untraced frame.source);
+                (* What closing a retired stream at once would have lost. *)
+                if lingering then Bus_log.write_linger ~channel:route.channel);
               deliver event)
         in
         match frame.trace with

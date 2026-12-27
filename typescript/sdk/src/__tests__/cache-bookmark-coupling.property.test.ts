@@ -28,7 +28,7 @@
  * `[deliver, writeB]`, and coupled, no generated interleaving does.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { InMemorySessionStorage } from '../session/session-storage';
 import { SAVE_DEBOUNCE_MS, resourceId } from '@xynolog/core';
 import {
@@ -172,7 +172,7 @@ describe('C1 — the persisted bookmark never leads the persisted content', () =
 
   it('C1 property: no interleaving of deliver/complete/writeB/settleA + crash-reload breaks the invariant (coupled)', async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(
           fc.constantFrom<Command>('deliver', 'complete', 'writeB', 'settleA'),
           { maxLength: 12 },

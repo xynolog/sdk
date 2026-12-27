@@ -138,6 +138,19 @@ the coming release's, and gathers its changes as they land.
   them (protocol#303).
 - The sdk conformance drivers take `put-message`, `put-given-text`,
   `conversation` and `conversation-run`, and observe the three queries.
+- `Xynolog.Channels.channelFacts`: every channel's `ChannelFacts`, by its name.
+  A channel's facts are what its payload is (`channelFactsShape`, a
+  `ChannelShape`), the schema a payload emitted on it is validated against
+  (`channelFactsValidate`), its kind, audience and effect, whether it never
+  crosses the wire (`channelFactsInProcess`), who may emit it
+  (`channelFactsMayEmit`), whether its emitter may say what they did it with
+  (`channelFactsInstrument`), how it is delivered (`channelFactsDelivery`), and
+  the stamps its payload's schema declares (`channelFactsStamps`). An event of
+  the record's shape, a `ChannelShapeStoredEvent`, gives its `RecordStream`:
+  what the stream it is in is of, and the member of the event that says which
+  one. What is absent is `Nothing`.
+- `MarkCommit`, `WeaveApplied` and `BusResumeGap` say what the bus registry says
+  of them.
 
 ### Changed
 
@@ -260,9 +273,8 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** an agent does not say what it is called (protocol#289): its
   issuer does, in the `name` claim of its token, by which readers name it, as
   they name a person. Nobody may emit `PrincipalProfile`, `SessionJoined` or
-  `SessionLeft`: `channelSchemas` names no schema for them, and the gateway
-  refuses an emit of one. A worker's account needs the role `xynolog-worker`
-  alone.
+  `SessionLeft`: the gateway refuses an emit of one. A worker's account needs
+  the role `xynolog-worker` alone.
 - **Breaking:** each call that takes an instrument takes one argument more,
   last: `Nothing` where there is none to state (protocol#279). A record built
   whole states the instrument it gained, such as `putBinaryRequestInstrument`
@@ -374,6 +386,15 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the `jobStatusPollMs` of `ClientTiming` is `jobAskAgainMs`, and
   how long `Xynolog.State.Jobs` waits to list again after a failure that may
   pass, as before (protocol#309).
+- **Breaking:** `channelFacts` takes the place of four tables of
+  `Xynolog.Channels`. `channelSchemas` gave a channel's `channelFactsValidate`,
+  `persistedEventPayloads` the `storedEventShapePayload` of an event of the
+  record, and `channelIsScoped` whether its `channelFactsAudience` is
+  `ChannelAudienceScoped`. `channelSchema` gave the name of its payload's type,
+  which its `channelFactsShape` gives, as the component a schema or an envelope
+  is of.
+- `globalChannels` and `scopedChannels` name the channels they did, in the order
+  of the bus registry's event map.
 
 ### Removed
 

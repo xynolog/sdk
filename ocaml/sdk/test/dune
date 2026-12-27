@@ -67,6 +67,11 @@
  (libraries xynolog yojson alcotest))
 
 (test
+ (name channel_facts_cases)
+ (modules channel_facts_cases)
+ (libraries protocol_data protocol_root xynolog yojson alcotest))
+
+(test
  (name session_renewal)
  (modules session_renewal)
  (libraries protocol_data unread_gateway table_storage protocol_root xynolog eio.mock mtime base64 yojson alcotest))

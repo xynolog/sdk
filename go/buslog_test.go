@@ -362,7 +362,7 @@ func TestWhatIsSentIsWrittenOnceInTheTraceItIsSentWith(t *testing.T) {
 	t.Cleanup(transport.Close)
 	ctx, cancel := context.WithTimeout(Continuing(context.Background(), aTrace()), 10*time.Second)
 	defer cancel()
-	if _, _, err := transport.Emit(ctx, bus.BeckonHover.Channel(), map[string]any{"annotationId": "a-1"}, api.Envelope{}); err != nil {
+	if _, _, err := transport.Emit(ctx, bus.BeckonSparkle.Channel(), map[string]any{"annotationId": "a-1"}, api.Envelope{}); err != nil {
 		t.Fatal(err)
 	}
 	adding := api.PutRepresentationRequest{File: api.ByteSourceOf([]byte("five!")), Format: "text/plain", Rel: api.AddedRepresentationRoleOther, StorageUri: "file://uploads/an-added-name.txt"}
@@ -406,7 +406,7 @@ func TestWhatIsSentIsWrittenOnceInTheTraceItIsSentWith(t *testing.T) {
 		}
 		return payload
 	}
-	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "beckon:hover", RouteEmitOnBus.Path), map[string]any{"annotationId": "a-1"}; !reflect.DeepEqual(got, want) {
+	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "beckon:sparkle", RouteEmitOnBus.Path), map[string]any{"annotationId": "a-1"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("the EMIT line shows %v, want %v", got, want)
 	}
 	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemPUT, "content", RouteUploadResource.Path), map[string]any{"name": "A name", "format": "text/plain", "storageUri": "file://uploads/a-name.txt", "sizeBytes": float64(21)}; !reflect.DeepEqual(got, want) {

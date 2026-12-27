@@ -146,9 +146,26 @@ the coming release's, and gathers its changes as they land.
   and the `Run` a call named.
 - The sdk conformance drivers take `put-message`, `put-given-text`,
   `conversation` and `conversation-run`, and observe the three queries.
+- `bus.ChannelFacts`: every channel's `bus.Facts`, by its name. A channel's
+  facts are what its payload is (`Shape`, a `bus.ChannelShape`), the schema a
+  payload emitted on it is validated against (`Validate`), its `Kind`,
+  `Audience` and `Effect`, whether it never crosses the wire (`InProcess`), who
+  may emit it (`MayEmit`), whether its emitter may say what they did it with
+  (`Instrument`), how it is delivered (`Delivery`), and the stamps its payload's
+  schema declares (`Stamps`). An event of the record's `Shape`, a
+  `bus.ChannelShapeStoredEvent`, gives its `bus.RecordStream`: what the stream
+  it is in is of (`Kind`), and the member of the event that says which one
+  (`NamedBy`). A pointer is nil where a fact is absent.
+- `bus.Sendable`: a channel somebody may emit, which `Emit` takes.
+- `bus.MarkCommit`, `bus.WeaveApplied` and `bus.BusResumeGap` say what the bus
+  registry says of them.
 
 ### Changed
 
+- **Breaking:** a `FrameHub` hands each reply to the request that awaits it:
+  `NewFrameHub` takes the `ReplyRouter`, whose `Route` and `RouteRefusal` are
+  gone. A transport of a program's own, or a test double of one, gives what it
+  receives to its hub alone.
 - **Breaking:** the package `protocoldata` is gone from the module: only tests
   read Protocol's printed tree. The tests of Xynolog's own repositories read it
   through a module of its own, `github.com/xynolog/sdk/go/protocoldata`, which
@@ -264,8 +281,7 @@ the coming release's, and gathers its changes as they land.
   they name a person. Nobody may emit `principal:profile`, `session:joined` or
   `session:left`: `bus.PrincipalProfile`, `bus.SessionJoined` and
   `bus.SessionLeft` are each a `bus.Of`, no longer a `bus.Emittable`, so `Emit`
-  does not take them, and `bus.ChannelSchemas` names no schema for them. A
-  worker's account needs the role `xynolog-worker` alone.
+  does not take them. A worker's account needs the role `xynolog-worker` alone.
 - **Breaking:** every caller of a call that takes an `instrument` states it,
   nil for none. A type of a caller's own that implements `FrameNamespace`,
   `MarkNamespace` or `BindNamespace` must take it too.
@@ -383,6 +399,20 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the `JobStatusPoll` of `ClientTiming` is `JobAskAgain`, and how
   long a `state.JobsStateUnit` waits to list again after a failure that may
   pass, as before (protocol#309).
+- **Breaking:** `bus.ChannelFacts` takes the place of `bus.ChannelSchemas`,
+  which gave a channel's `Validate`.
+- **Breaking:** `Emit` takes every channel somebody may emit through the
+  gateway, and no other. It takes the events of the record, and the replies and
+  announcements nothing is validated against, which it did not:
+  `bus.WeaveApplied`, `bus.SmeltSettled` and 46 replies are each a
+  `bus.Emittable`, as an operation's `Result()` and `Failure()` are. It does not
+  take the 13 signals between a client's own parts that it did, which never
+  reach the gateway, such as `bus.BeckonHover`, `bus.BindInitiate` and
+  `bus.MarkRequested`: each is a `bus.Of`, for a client's own bus alone.
+- `bus.BridgedChannels`, `bus.BridgedBroadcasts` and
+  `bus.ResourceScopedChannels` name the channels they did, in the order of the
+  bus registry's event map. The order of `bus.BridgedChannels` was another in
+  each process.
 
 ### Removed
 
@@ -402,6 +432,13 @@ the coming release's, and gathers its changes as they land.
   stack document's types, `api.Browser` and `api.BrowserSpec`. A launcher
   released before this still names the role in its status, so a program that
   reads one moves with its launcher.
+
+### Fixed
+
+- A client's own bus is given a reply before the request that awaits it has it.
+  What a program published as soon as its request was answered could be heard
+  before the reply: a `state.MatchStateUnit`'s `match:search-failed`, before
+  the gateway's that it was told by.
 
 ## 0.8.4
 

@@ -2,15 +2,6 @@ open Eio.Std
 module B = Bus_registry
 module J = Yojson.Safe.Util
 
-let scoped_channels =
-  List.filter (fun (B.Channel ch) -> B.audience ch = Some B.Scoped) B.channels
-
-let limits_operations =
-  List.filter
-    (fun (B.Operation op) ->
-      String.ends_with ~suffix:":limits-requested" (B.name (B.request op)))
-    B.operations
-
 let request ?(on_sent = ignore) ~timeout_ms bus http ~client_id ~key operation
     payload =
   let correlation_id = key () in
@@ -144,7 +135,7 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
                          | `List values -> limits := values @ !limits
                          | _ -> ())
                      | Error _ -> ())
-                   limits_operations));
+                   B.limits_operations));
           Result.map
             (fun json -> join_limits (J.member "engines" json) !limits)
             !answer)
@@ -162,7 +153,7 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
     with
     | Some (Conversation _ | Conversation_run _), _ | _, None -> Fun.id
     | _, Some resource ->
-        Subscription.hold_scope bus { resource; channels = scoped_channels }
+        Subscription.hold_scope bus { resource; channels = B.scoped_channels }
   in
   Live_query.make ~window_ms:timing.invalidation_window_ms ?restore ?save ~sw
     ~clock ~load ~hold ()

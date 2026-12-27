@@ -11,8 +11,8 @@ function withMatch(searchFn: ReturnType<typeof vi.fn>): TestClient {
 }
 
 describe('MatchStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
-    assertStateUnitAxioms<MatchStateUnit>({
+  it('satisfies the StateUnit axioms', async () => {
+    await assertStateUnitAxioms<MatchStateUnit>({
       setup: () => {
         const tc = withMatch(vi.fn());
         return {

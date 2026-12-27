@@ -87,8 +87,8 @@ describe('SessionSignals — KB identity conflict', () => {
 });
 
 describe('SessionSignals — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms, and hands out no notice that a reader could write', () => {
-    assertStateUnitAxioms<SessionSignals>({
+  it('satisfies the StateUnit axioms, and hands out no notice that a reader could write', async () => {
+    await assertStateUnitAxioms<SessionSignals>({
       setup: () => createSessionSignals(),
       surfaces: (u) => [
         u.sessionEnded$,

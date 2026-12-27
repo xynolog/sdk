@@ -113,7 +113,7 @@ rig time fixtures = do
                           Just value -> pure value
                           Nothing -> maybe (ioError (userError "Test KB declares no did:web identity")) pure (Text.stripPrefix "did:web:" (kbDidValue (knowledgeBaseDid kb)))
                         pure (toJSON (BrowseKbResult description {kbDescriptionDomain = domain, kbDescriptionName = knowledgeBaseLabel kb}))
-                      else maybe (ioError (userError "No scripted registry reply")) pure (Map.lookup (Channels.channelSchema answer) fixtures)
+                      else maybe (ioError (userError "No scripted registry reply")) pure (Map.lookup (Channels.channelName answer) fixtures)
                   case payload of
                     Object fields -> Transport.receive input (BusFrame (Channels.channelName answer) (busFrameCorrelationId frame) (BusFramePayload fields) Nothing)
                     _ -> ioError (userError "Scripted registry reply is no object")

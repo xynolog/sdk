@@ -4,12 +4,12 @@
  * the pattern is convention; this file makes it executable.
  *
  * `assertStateUnitAxioms(spec)` runs every applicable axiom against a factory in
- * one shot, throwing a labeled Error on the first violation (the axiom id is in
- * the message). It is framework-agnostic on purpose — only `rxjs` + `fast-check`,
- * no `vitest` — so it ships through `@xynolog/core/testing` and any package's test
- * runner can invoke it from a single `it(...)` per state unit. It lives in core
- * (not sdk) so even packages below sdk (e.g. `http-transport`) can use it without
- * a dependency cycle.
+ * one shot, rejecting with a labeled Error on the first violation (the axiom id
+ * is in the message). It is framework-agnostic on purpose — only `rxjs` +
+ * `fast-check`, no `vitest` — so it ships through `@xynolog/core/testing/axioms`
+ * and any package's test runner can invoke it from a single `it(...)` per state
+ * unit. It lives in core (not sdk) so even packages below sdk (e.g.
+ * `http-transport`) can use it without a dependency cycle.
  *
  * Axioms (random-input dimension; fast-check):
  *   A5        dispose() is idempotent and total (n ∈ [1,20] calls never throw)
@@ -97,22 +97,26 @@ function swallowAsync(value: unknown): void {
 }
 
 /**
- * Run every applicable axiom against `spec`. Throws a labeled Error on the first
- * violation. Axioms whose accessors are omitted are skipped (e.g. A7-passed
- * runs only when `setup` returns `passedIn`; A6 only when `surfaces` is given).
+ * Run every applicable axiom against `spec`. Rejects with a labeled Error on the
+ * first violation, so it has to be awaited. Axioms whose accessors are omitted
+ * are skipped (e.g. A7-passed runs only when `setup` returns `passedIn`; A6 only
+ * when `surfaces` is given).
  */
-export function assertStateUnitAxioms<T extends StateUnit>(
+export async function assertStateUnitAxioms<T extends StateUnit>(
   spec: StateUnitAxiomSpec<T>,
-): void {
+): Promise<void> {
   const numRuns = spec.numRuns ?? 30;
   const fresh = (): Normalized<T> => normalize(spec.setup());
 
   // fast-check's default falsification message is just "Property failed after N
   // tests {seed}" — it drops the thrown axiom id. Prepend the axiom so a real
   // failure names itself; the seed/shrink detail is preserved.
-  const run = (axiom: string, prop: Parameters<typeof fc.assert>[0]): void => {
+  const run = async (
+    axiom: string,
+    prop: Parameters<typeof fc.assert>[0],
+  ): Promise<void> => {
     try {
-      fc.assert(prop, { numRuns });
+      await fc.assert(prop, { numRuns });
     } catch (e) {
       throw new Error(
         `${axiom}: ${e instanceof Error ? e.message : String(e)}`,
@@ -157,7 +161,7 @@ export function assertStateUnitAxioms<T extends StateUnit>(
   }
 
   // A5 — dispose() idempotent & total: n calls never throw; injected deps stay untouched.
-  run(
+  await run(
     'A5',
     fc.property(fc.integer({ min: 1, max: 20 }), (n) => {
       const { unit, passedIn, teardown } = fresh();
@@ -176,7 +180,7 @@ export function assertStateUnitAxioms<T extends StateUnit>(
   // A6 — k pre-dispose subscribers on each owned surface all see `complete` on dispose.
   if (spec.surfaces) {
     const surfaces = spec.surfaces;
-    run(
+    await run(
       'A6',
       fc.property(fc.integer({ min: 1, max: 10 }), (k) => {
         const { unit, teardown } = fresh();
@@ -207,7 +211,7 @@ export function assertStateUnitAxioms<T extends StateUnit>(
   // A5b — post-dispose inertness: every public method is a no-op (no throw) after dispose.
   if (spec.invocations) {
     const invocations = spec.invocations;
-    run(
+    await run(
       'A5b',
       fc.property(fc.array(fc.nat(), { maxLength: 12 }), (seq) => {
         const { unit, teardown } = fresh();
@@ -226,7 +230,7 @@ export function assertStateUnitAxioms<T extends StateUnit>(
   if (spec.surfaces && spec.invocations) {
     const surfaces = spec.surfaces;
     const invocations = spec.invocations;
-    run(
+    await run(
       'X3-runtime',
       fc.property(fc.array(fc.nat(), { minLength: 1, maxLength: 8 }), (seq) => {
         const a = fresh();

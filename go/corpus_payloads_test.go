@@ -45,27 +45,36 @@ import (
 )
 
 // channelReader is a channel, and its payload read as the channel reads it
-// and written back: the JSON written, or why it is refused.
+// and written back: the JSON written, or why it is refused. sendable is
+// whether Emit takes the channel's typed value, which a value is asked at run
+// time by the interface the compiler asks it by.
 type channelReader struct {
 	channel  bus.Channel
 	recorded bool
+	sendable bool
 	read     func(payload json.RawMessage) (json.RawMessage, error)
 }
 
+// sent is whether channel, which carries P, is one Emit takes.
+func sent[P any](channel any) bool {
+	_, taken := channel.(bus.Sendable[P])
+	return taken
+}
+
 func readOf[P any](c bus.Of[P]) channelReader {
-	return channelReader{c.Channel(), false, readFrame[P](c.Channel())}
+	return channelReader{c.Channel(), false, sent[P](c), readFrame[P](c.Channel())}
 }
 
 func readEmittable[P any](c bus.Emittable[P]) channelReader {
-	return channelReader{c.Channel(), false, readFrame[P](c.Channel())}
+	return channelReader{c.Channel(), false, sent[P](c), readFrame[P](c.Channel())}
 }
 
 func readRecorded[P, E any](c bus.Recorded[P, E]) channelReader {
-	return channelReader{c.Channel(), true, readEvent(c.Channel(), c.Event)}
+	return channelReader{c.Channel(), true, sent[P](c), readEvent(c.Channel(), c.Event)}
 }
 
 func readScoped[P, E any](c bus.Scoped[P, E]) channelReader {
-	return channelReader{c.Channel(), true, readEvent(c.Channel(), c.Event)}
+	return channelReader{c.Channel(), true, sent[P](c), readEvent(c.Channel(), c.Event)}
 }
 
 // readFrame is a frame's payload on channel read as P, as every typed read

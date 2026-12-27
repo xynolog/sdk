@@ -6,6 +6,7 @@
    (swift/sdk/Tests/XynologTests/Generated/TestBridge.swift). Models declares
    the schemas, Table_decls the tables, Test_bridge the bridge. *)
 
+module Channel_facts = Channel_facts
 module Models = Models
 module Spec_values = Spec_values
 module Table_decls = Table_decls

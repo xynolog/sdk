@@ -63,7 +63,7 @@ func TestTheBackoffWaitsBetweenHalfItsCapAndItsCap(t *testing.T) {
 }
 
 func TestASlowListenerDelaysNoOther(t *testing.T) {
-	hub := NewFrameHub()
+	hub := NewFrameHub(NewReplyRouter())
 	slow := hub.Frames(context.Background(), "beckon:focus")
 	fast := hub.Frames(context.Background(), "beckon:focus")
 	const count = 1000

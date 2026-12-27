@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import xynolog.ClientTiming
+import xynolog.channels.CHANNEL_FACTS
 import xynolog.channels.Channel
 import xynolog.channels.ScopedChannel
 import xynolog.channels.USER_FIELD
@@ -74,23 +75,26 @@ public fun replyChannelsFor(vararg operations: Operation<*, *, *>): List<String>
  * `TransportError` (`error`) for a payload that is not that channel's, saying
  * its first fault in every SDK's words.
  */
-public fun <P> decoded(channel: Channel<P>, payload: JsonObject): P = decode(channel.name, channel.payload, channel.stamps, payload)
+public fun <P> decoded(channel: Channel<P>, payload: JsonObject): P = decode(channel.name, channel.payload, payload)
 
 /** `decoded`, for a channel a resource's scope carries. */
-public fun <P> decoded(channel: ScopedChannel<P>, payload: JsonObject): P = decode(channel.name, channel.payload, channel.stamps, payload)
+public fun <P> decoded(channel: ScopedChannel<P>, payload: JsonObject): P = decode(channel.name, channel.payload, payload)
 
-/** `payload` without what the gateway stamped on it that `stamps` does not declare. */
-private fun declared(stamps: Set<String>, payload: JsonObject): JsonObject = JsonObject(payload.filterKeys { !it.startsWith("_") || it in stamps })
+/** `payload` without what the gateway stamped on it that `channel` does not declare. */
+internal fun unstamped(channel: String, payload: JsonObject): JsonObject {
+    val stamps = CHANNEL_FACTS.getValue(channel).stamps
+    return JsonObject(payload.filterKeys { !it.startsWith("_") || it in stamps })
+}
 
 /**
- * `payload` read as a value of `serializer`'s type: without what the gateway
- * stamped on it that `stamps` does not declare, read by the table (a member
- * that holds a text none of those its shape recognizes left out), and decoded
- * when the table finds no fault. What `read` makes of the value, or what
- * `refused` makes of its first fault.
+ * `payload`, on `channel`, read as a value of `serializer`'s type: without
+ * what the gateway stamped on it that `channel` does not declare, read by the
+ * table (a member that holds a text none of those its shape recognizes left
+ * out), and decoded when the table finds no fault. What `read` makes of the
+ * value, or what `refused` makes of its first fault.
  */
-private inline fun <P, R> reading(serializer: KSerializer<P>, stamps: Set<String>, payload: JsonObject, read: (P) -> R, refused: (Fault) -> R): R {
-    val asRead = readOf(serializer.descriptor, declared(stamps, payload))
+private inline fun <P, R> reading(channel: String, serializer: KSerializer<P>, payload: JsonObject, read: (P) -> R, refused: (Fault) -> R): R {
+    val asRead = readOf(serializer.descriptor, unstamped(channel, payload))
     val fault = asRead.fault ?: try {
         return read(wireJson.decodeFromJsonElement(serializer, asRead.value))
     } catch (_: IllegalArgumentException) {
@@ -99,8 +103,8 @@ private inline fun <P, R> reading(serializer: KSerializer<P>, stamps: Set<String
     return refused(fault)
 }
 
-private fun <P> decode(channel: String, serializer: KSerializer<P>, stamps: Set<String>, payload: JsonObject): P =
-    reading(serializer, stamps, payload, { it }) { throw TransportError(TransportErrorCode.Error, notTheChannels(channel, it)) }
+private fun <P> decode(channel: String, serializer: KSerializer<P>, payload: JsonObject): P =
+    reading(channel, serializer, payload, { it }) { throw TransportError(TransportErrorCode.Error, notTheChannels(channel, it)) }
 
 private fun <P> encoded(channel: Channel<P>, payload: P): JsonObject = wireJson.encodeToJsonElement(channel.payload, payload).jsonObject
 
@@ -198,7 +202,7 @@ internal suspend fun resultOf(transport: Transport, operation: Operation<*, *, *
  * failure is the unrecognized one.
  */
 private fun answered(channel: Channel<*>, failure: JsonObject): XynologError {
-    val asRead = readOf(channel.payload.descriptor, declared(channel.stamps, failure))
+    val asRead = readOf(channel.payload.descriptor, unstamped(channel.name, failure))
     // Every failure channel's payload is a CommandError, or one the spec composes of it.
     val fault = asRead.fault ?: return asRead.value.jsonObject.let { read -> BusRequestError.answered(wireJson.decodeFromJsonElement(CommandError.serializer(), read).message, read) }
     return TransportError(TransportErrorCode.Error, notTheChannels(channel.name, fault))
@@ -212,7 +216,7 @@ private fun answered(channel: Channel<*>, failure: JsonObject): XynologError {
 private fun <F> failureOf(operation: Operation<*, *, F>, request: JsonElement?, error: CommandError): F? {
     val named = operation.failureNames.associateWith { name -> (request as? JsonObject)?.get(name) ?: return null }
     val failure = JsonObject(wireJson.encodeToJsonElement(CommandError.serializer(), error).jsonObject + named)
-    return reading(operation.failure.payload, operation.failure.stamps, failure, { it }) { null }
+    return reading(operation.failure.name, operation.failure.payload, failure, { it }) { null }
 }
 
 /**
@@ -251,16 +255,16 @@ public fun <P> heard(channel: Channel<P>, carried: Carried): Heard<P> {
     if (carried.channel != channel.name) {
         throw TransportError(TransportErrorCode.Error, "a frame on ${carried.channel} read as one on ${channel.name}")
     }
-    return heard(channel.payload, channel.stamps, carried)
+    return heard(channel.payload, carried)
 }
 
 /** `heard`, of a payload read as `payload` whatever channel carried it: a refusal names the channel it came on. */
-internal fun <P> heard(payload: KSerializer<P>, stamps: Set<String>, carried: Carried): Heard<P> {
+internal fun <P> heard(payload: KSerializer<P>, carried: Carried): Heard<P> {
     val frame = when (carried) {
         is Frame -> carried
         is Refused -> return carried
     }
-    return reading<P, Heard<P>>(payload, stamps, frame.payload, { delivered(frame, it) }) { fault ->
+    return reading<P, Heard<P>>(frame.channel, payload, frame.payload, { delivered(frame, it) }) { fault ->
         Refused(FrameRefusal(channel = frame.channel, member = inPayload(fault.member), reason = fault.reason, payload = frame.payload, scope = frame.scope, correlationId = frame.correlationId))
     }
 }
@@ -276,7 +280,6 @@ internal fun <P> heard(payload: KSerializer<P>, stamps: Set<String>, carried: Ca
  */
 public class Typed<P> internal constructor(
     private val payload: KSerializer<P>,
-    private val stamps: Set<String>,
     private val frames: Events<Carried>,
     private val resource: ResourceId?,
     private val hold: ResourceHold?,
@@ -287,7 +290,7 @@ public class Typed<P> internal constructor(
             frames.collect { carried ->
                 // A stream carries every scope it holds on the one channel, and another reader may hold another resource's.
                 if (resource != null && carried.scope != resource) return@collect
-                collector.emit(heard(payload, stamps, carried))
+                collector.emit(heard(payload, carried))
             }
         } finally {
             close()
@@ -339,13 +342,13 @@ public class Bus @JvmOverloads constructor(
 
     /** The frames delivered on `channel` from now on. Throws `BusRequestError` (`bus.unsubscribed`) for a channel this transport can never deliver. */
     public fun <P> frames(channel: Channel<P>): Typed<P> =
-        Typed(channel.payload, channel.stamps, transport.frames(channel.name), null, null)
+        Typed(channel.payload, transport.frames(channel.name), null, null)
 
     /** The frames delivered on `channel` for `resource` from now on: the read holds that resource's scope until it is closed or its reading ends. */
     @JvmExposeBoxed
     public fun <P> frames(channel: ScopedChannel<P>, resource: ResourceId): Typed<P> {
         val frames = transport.frames(channel.name)
-        return Typed(channel.payload, channel.stamps, frames, resource, transport.subscribeToResource(resource))
+        return Typed(channel.payload, frames, resource, transport.subscribeToResource(resource))
     }
 
     /**

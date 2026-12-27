@@ -8,6 +8,7 @@
     "generated/Xynolog/Internal/Generated/BusLogLine.hs": "1791823123bcd036c8142862b5414291efefdceaaeee8b0123ade085183cb1f0",
     "generated/Xynolog/Internal/Generated/CachePersistence.hs": "ba63a70a300129d5bf5ac1b8d5f4b9128f29be00108cd243a7e551a37ed61b5f",
     "generated/Xynolog/Internal/Generated/CacheRefresh.hs": "cc83230e44ae4bfaa667a01dd1736b493df2e6ceb9f5a7922cf67c4cf75994cd",
+    "generated/Xynolog/Internal/Generated/ChannelFacts.hs": "e7613524ec6f4de038400c86ec4ad8dfc4fb7bf41463730c1fb77f53bd8f0748",
     "generated/Xynolog/Internal/Generated/ClientAssertion.hs": "4ffafa6ed2f9bedcb20ed8e2e116b68cf15ce584f2651fe25240573a7f12ef81",
     "generated/Xynolog/Internal/Generated/ClientTiming.hs": "717813a4c56e5aba5d55df58c43e434c226b582e038e47582dc2d0b438e90271",
     "generated/Xynolog/Internal/Generated/FaultSaid.hs": "73e0a6406e0bfc7945a40f4cb8c757a419fd6845b0e5ecdbc441b91ed68141b9",
@@ -723,7 +724,7 @@
     "internal/Xynolog/Internal/Queries.hs": "49f3ef8eb3a52d15246fa0ea4a37a2d4f4678ba63e067277235ce67fdd190cf7",
     "internal/Xynolog/Internal/ReadJson.hs": "25a45855e2b4d161c8b50cfcab12f3f0d7652e512f6641cf886a4479197e8a48",
     "internal/Xynolog/Internal/Refresh.hs": "385da316ae50f457b9d7f82d9107a2dc7ca8b9ffb3962e858b95a8863d10146d",
-    "internal/Xynolog/Internal/Required.hs": "0e4f78a73493ccdf3b6eca8c89779277538a4cbdae28af8a5aeb117381429bba",
+    "internal/Xynolog/Internal/Required.hs": "d862e74a28507fae0819af113f548b58bc1bb22a49a086c1f728ab5a8af851d0",
     "internal/Xynolog/Internal/Required.hs-boot": "8f80be2ab630d3db447ba58aed6ee785bca44ea57d996bda82d61be585cb4ae0",
     "internal/Xynolog/Internal/RetryPolicy.hs": "8e36ff3dedaba147129efab746ee506ab565cecf5c670515f796fd2e32cb176a",
     "internal/Xynolog/Internal/Running.hs": "7b9941a32d9f8d3d744ad56d819ba8b2683e59b11bbab17ea9ec01d9787bbe4f",
@@ -748,7 +749,7 @@
     "src/Xynolog/Browse.hs": "95078b89c60c66227c223237b2a348897fe22e8a1b62a84b312472d274000779",
     "src/Xynolog/Bus.hs": "bb245096d83ca681ccec2c48d6798fa4bdd29ccfbd2a09c17b85bd95ae23eb2e",
     "src/Xynolog/Cache.hs": "73350831633bee45ccbc25a9f55929d775888a987e6de73e141ff938bd57cbea",
-    "src/Xynolog/Channels.hs": "717fdba37fe721e47d66b66d864e65b05fab467f121d0299dc593128caded5fc",
+    "src/Xynolog/Channels.hs": "8017813bb0cbbd76b226c5c659b62e88731055bb3ab3d9f22ecc674a3d2c546f",
     "src/Xynolog/Claims.hs": "890ec782704b0b52cec69c66b224ef8146f738759d5c757c654d6a5c7ecd0204",
     "src/Xynolog/Client.hs": "d63e27ffe07f6a324e247bdd6e41212e8c9a518ec6e20171dd5e96354eca21a5",
     "src/Xynolog/ClientAssertion.hs": "005c48b41c7a88d97d4ca368e705575c165bc184f10e75e2a180d42f608865dc",
@@ -818,7 +819,7 @@
     "src/Xynolog/WireJson.hs": "db8154214a452d02374f46640579f63de0ebf8de76f8353f6b02c54f33ab142e",
     "src/Xynolog/Worker.hs": "10d578671eb67ef3b0095846e531ae0454a298bfb926fbf7cf0427dc37f29f99",
     "src/Xynolog/Yield.hs": "cd1c33a687ac1e00b9e937c42b49ada599cd2c20fe331d4bca72b475f8d0cc8d",
-    "xynolog.cabal.in": "ebe29f1d67e74cc92c42c0363241266cc3423b67e6cd8ed6cb991fc05dd2d60e"
+    "xynolog.cabal.in": "e01f117b1d6eaad5eb5568fd8f472007a90c73812a8d6e58239bfd864b42c6a8"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -1308,10 +1309,46 @@
           "kind": "Xynolog.Channels.Scope -> * -> *",
           "roles": "nominal nominal"
         },
+        "ChannelAudience": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelAudience = ...",
+          "kind": "*"
+        },
+        "ChannelDelivery": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery = ...",
+          "kind": "*"
+        },
+        "ChannelEffect": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelEffect = ...",
+          "kind": "*"
+        },
+        "ChannelFacts": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelFacts = ...",
+          "kind": "*"
+        },
+        "ChannelKind": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelKind = ...",
+          "kind": "*"
+        },
+        "ChannelShape": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.ChannelShape = ...",
+          "kind": "*"
+        },
+        "MayEmit": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.MayEmit = ...",
+          "kind": "*"
+        },
         "Operation": {
           "definition": "data Xynolog.Channels.Operation input output failure where ...",
           "kind": "* -> * -> * -> *",
           "roles": "nominal nominal nominal"
+        },
+        "RecordStream": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.RecordStream = ...",
+          "kind": "*"
+        },
+        "RecordStreamKind": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind = ...",
+          "kind": "*"
         },
         "Scope": {
           "definition": "data Xynolog.Channels.Scope = ...",
@@ -1324,6 +1361,10 @@
         },
         "SomeOperation": {
           "definition": "data Xynolog.Channels.SomeOperation where ...",
+          "kind": "*"
+        },
+        "StoredEventShape": {
+          "definition": "data Xynolog.Internal.Generated.ChannelFacts.StoredEventShape = ...",
           "kind": "*"
         }
       },
@@ -1390,6 +1431,22 @@
         "BrowseTagSchemasRequestedOperation": "Xynolog.Channels.Operation Xynolog.Internal.Generated.Models.BrowseTagSchemasRequest.BrowseTagSchemasRequest Xynolog.Internal.Generated.Models.BrowseTagSchemasResult.BrowseTagSchemasResult Xynolog.Internal.Generated.Models.CommandError.CommandError",
         "BrowseTagSchemasResult": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseTagSchemasResult.BrowseTagSchemasResult",
         "BusResumeGap": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BusResumeGap.BusResumeGap",
+        "ChannelAudienceDeclared": "Xynolog.Internal.Generated.ChannelFacts.ChannelAudience",
+        "ChannelAudienceEveryone": "Xynolog.Internal.Generated.ChannelFacts.ChannelAudience",
+        "ChannelAudienceScoped": "Xynolog.Internal.Generated.ChannelFacts.ChannelAudience",
+        "ChannelDeliveryCorrelated": "Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery",
+        "ChannelDeliveryPassing": "Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery",
+        "ChannelDeliveryPositioned": "Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery",
+        "ChannelEffectReads": "Xynolog.Internal.Generated.ChannelFacts.ChannelEffect",
+        "ChannelEffectWrites": "Xynolog.Internal.Generated.ChannelFacts.ChannelEffect",
+        "ChannelFacts": "Xynolog.Internal.Generated.ChannelFacts.ChannelShape -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelKind -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelAudience -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelEffect -> Bool -> Xynolog.Internal.Generated.ChannelFacts.MayEmit -> Bool -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery -> [Data.Text.Internal.Text] -> Xynolog.Internal.Generated.ChannelFacts.ChannelFacts",
+        "ChannelKindCommand": "Xynolog.Internal.Generated.ChannelFacts.ChannelKind",
+        "ChannelKindEvent": "Xynolog.Internal.Generated.ChannelFacts.ChannelKind",
+        "ChannelShapeEmpty": "Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
+        "ChannelShapeEnvelope": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
+        "ChannelShapeSchema": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
+        "ChannelShapeStoredEvent": "Xynolog.Internal.Generated.ChannelFacts.StoredEventShape -> Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
+        "ChannelShapeVoid": "Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
         "ConversationCallTools": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.ConversationCallToolsCommand.ConversationCallToolsCommand",
         "ConversationCallToolsFailed": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.CommandError.CommandError",
         "ConversationCallToolsOk": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.EmptyBusPayload.EmptyBusPayload",
@@ -1536,6 +1593,9 @@
         "MatchSearchRequested": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.MatchSearchRequest.MatchSearchRequest",
         "MatchSearchRequestedOperation": "Xynolog.Channels.Operation Xynolog.Internal.Generated.Models.MatchSearchRequest.MatchSearchRequest Xynolog.Internal.Generated.Models.MatchSearchResult.MatchSearchResult Xynolog.Internal.Generated.Models.MatchSearchFailed.MatchSearchFailed",
         "MatchSearchResults": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.MatchSearchResult.MatchSearchResult",
+        "MayEmitAnyone": "Xynolog.Internal.Generated.ChannelFacts.MayEmit",
+        "MayEmitNobody": "Xynolog.Internal.Generated.ChannelFacts.MayEmit",
+        "MayEmitRole": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.ChannelFacts.MayEmit",
         "NavExternal": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseExternalNavigateEvent.BrowseExternalNavigateEvent",
         "NavLinkClicked": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseLinkClickedEvent.BrowseLinkClickedEvent",
         "NavPush": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseRouterPushEvent.BrowseRouterPushEvent",
@@ -1545,6 +1605,11 @@
         "PanelToggle": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowsePanelToggleEvent.BrowsePanelToggleEvent",
         "PrincipalProfile": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.PrincipalProfileCommand.PrincipalProfileCommand",
         "PrincipalProfiled": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.StoredEventResponse.StoredEventResponse",
+        "RecordStream": "Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.ChannelFacts.RecordStream",
+        "RecordStreamKindConversation": "Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind",
+        "RecordStreamKindPrincipal": "Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind",
+        "RecordStreamKindResource": "Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind",
+        "RecordStreamKindVocabulary": "Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind",
         "Scoped": "Xynolog.Channels.Scope",
         "SessionJoined": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.SessionJoinedEvent.SessionJoinedEvent",
         "SessionLeft": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.SessionLeftEvent.SessionLeftEvent",
@@ -1559,6 +1624,7 @@
         "SmeltRebuildAnchorsOperation": "Xynolog.Channels.Operation Xynolog.Internal.Generated.Models.SmeltRebuildAnchorsCommand.SmeltRebuildAnchorsCommand Xynolog.Internal.Generated.Models.EmptyBusPayload.EmptyBusPayload Xynolog.Internal.Generated.Models.CommandError.CommandError",
         "SmeltSettled": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.SmeltSettled.SmeltSettled",
         "SomeOperation": "Xynolog.Channels.Operation input output failure -> Xynolog.Channels.SomeOperation",
+        "StoredEventShape": "Data.Text.Internal.Text -> Bool -> Xynolog.Internal.Generated.ChannelFacts.RecordStream -> Xynolog.Internal.Generated.ChannelFacts.StoredEventShape",
         "TabsClose": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseResourceCloseEvent.BrowseResourceCloseEvent",
         "TabsReorder": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.BrowseResourceReorderEvent.BrowseResourceReorderEvent",
         "WeaveApplied": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.WeaveApplied.WeaveApplied",
@@ -1603,11 +1669,19 @@
         "YieldUpdateOperation": "Xynolog.Channels.Operation Xynolog.Internal.Generated.Models.YieldUpdateCommand.YieldUpdateCommand Xynolog.Internal.Generated.Models.YieldUpdateOk.YieldUpdateOk Xynolog.Internal.Generated.Models.CommandError.CommandError",
         "YieldUpdated": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.StoredEventResponse.StoredEventResponse",
         "allOperations": "[Xynolog.Channels.SomeOperation]",
-        "channelIsScoped": "Xynolog.Channels.Channel scope payload -> Bool",
+        "channelFacts": "Data.Map.Internal.Map Data.Text.Internal.Text Xynolog.Internal.Generated.ChannelFacts.ChannelFacts",
+        "channelFactsAudience": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelAudience",
+        "channelFactsDelivery": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelDelivery",
+        "channelFactsEffect": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelEffect",
+        "channelFactsInProcess": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Bool",
+        "channelFactsInstrument": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Bool",
+        "channelFactsKind": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Maybe Xynolog.Internal.Generated.ChannelFacts.ChannelKind",
+        "channelFactsMayEmit": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Xynolog.Internal.Generated.ChannelFacts.MayEmit",
+        "channelFactsShape": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Xynolog.Internal.Generated.ChannelFacts.ChannelShape",
+        "channelFactsStamps": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> [Data.Text.Internal.Text]",
+        "channelFactsValidate": "Xynolog.Internal.Generated.ChannelFacts.ChannelFacts -> Maybe Data.Text.Internal.Text",
         "channelName": "Xynolog.Channels.Channel scope payload -> Data.Text.Internal.Text",
         "channelNames": "[Data.Text.Internal.Text]",
-        "channelSchema": "Xynolog.Channels.Channel scope payload -> Data.Text.Internal.Text",
-        "channelSchemas": "[(Data.Text.Internal.Text, Maybe Data.Text.Internal.Text)]",
         "decodePayload": "Xynolog.Channels.Channel scope payload -> Data.Aeson.Types.Internal.Value -> Either String payload",
         "encodePayload": "Xynolog.Channels.Channel scope payload -> payload -> Data.Aeson.Types.Internal.Value",
         "globalChannels": "[Data.Text.Internal.Text]",
@@ -1615,9 +1689,13 @@
         "operationChannels": "Xynolog.Channels.Operation input output failure -> (Xynolog.Channels.Channel Xynolog.Channels.Global input, Xynolog.Channels.Channel Xynolog.Channels.Global output, Xynolog.Channels.Channel Xynolog.Channels.Global failure)",
         "operationFailureNames": "Xynolog.Channels.Operation input output failure -> [Data.Text.Internal.Text]",
         "operationReplyNames": "Xynolog.Channels.Operation input output failure -> [Data.Text.Internal.Text]",
-        "persistedEventPayloads": "[(Data.Text.Internal.Text, Data.Text.Internal.Text)]",
         "persistedEventTypes": "[Data.Text.Internal.Text]",
-        "scopedChannels": "[Data.Text.Internal.Text]"
+        "recordStreamKind": "Xynolog.Internal.Generated.ChannelFacts.RecordStream -> Xynolog.Internal.Generated.ChannelFacts.RecordStreamKind",
+        "recordStreamNamedBy": "Xynolog.Internal.Generated.ChannelFacts.RecordStream -> Maybe Data.Text.Internal.Text",
+        "scopedChannels": "[Data.Text.Internal.Text]",
+        "storedEventShapeEnriched": "Xynolog.Internal.Generated.ChannelFacts.StoredEventShape -> Bool",
+        "storedEventShapePayload": "Xynolog.Internal.Generated.ChannelFacts.StoredEventShape -> Data.Text.Internal.Text",
+        "storedEventShapeStream": "Xynolog.Internal.Generated.ChannelFacts.StoredEventShape -> Xynolog.Internal.Generated.ChannelFacts.RecordStream"
       }
     },
     "Xynolog.Claims": {
