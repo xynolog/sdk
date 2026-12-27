@@ -1,13 +1,11 @@
 module ControlledTime (ControlledTime, newTime, now, waitUntil, awaitDue, awaited, settle, advance, within, failingIfHung) where
 
-import Control.Concurrent (yield)
+import Control.Concurrent (myThreadId, yield)
 import Control.Concurrent.STM
 import Control.Exception (BlockedIndefinitelyOnMVar (..), BlockedIndefinitelyOnSTM (..), Handler (..), bracket, catches)
 import Control.Monad (unless, when)
 import Data.Map.Strict qualified as Map
-import Foreign.C.Types (CInt (..))
-
-foreign import ccall safe "xynolog_test_running_threads" runningThreads :: IO CInt
+import GHC.Conc.Sync (ThreadStatus (..), listThreads, threadStatus)
 
 data ControlledTime = ControlledTime (TVar Integer) (TVar Integer) (TVar (Map.Map Integer Integer))
 
@@ -39,13 +37,26 @@ awaited :: ControlledTime -> IO Int
 awaited (ControlledTime _ _ waiting) = Map.size <$> readTVarIO waiting
 
 -- Settle the real IO runtime; no elapsed time and no fixed number of yields
--- stand in for a worker reaching its next blocking wait. The threads are
--- counted at one moment, not asked one after another: one that has been asked
--- can be woken by one that has not, which then stops before its turn.
+-- stand in for a worker reaching its next blocking wait.
 settle :: IO ()
 settle = do
-  running <- runningThreads
-  unless (running == 0) (yield >> settle)
+  caller <- myThreadId
+  let idle = do
+        threads <- filter (/= caller) <$> listThreads
+        states <- traverse threadStatus threads
+        pure (all stopped states)
+      stopped ThreadRunning = False
+      stopped _ = True
+      loop = do
+        yield
+        first <- idle
+        if not first
+          then loop
+          else do
+            yield
+            second <- idle
+            unless second loop
+  loop
 
 advance :: ControlledTime -> Integer -> IO ()
 advance time@(ControlledTime clock _ waiting) nanoseconds = do
