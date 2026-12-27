@@ -34,7 +34,7 @@ func TestAUnionIsReadAsTheOneMemberThatAdmitsAValue(t *testing.T) {
 	}
 	for wire, refusal := range map[string]string{
 		`{"kind":"declined"}`: `that is a ExtractionDeclined lacks the member "declined"`,
-		`{"kind":"later"}`:    "kind is none of extracted, declined, not-yet, no-map, unknown",
+		`{"kind":"later"}`:    "kind is none of extracted, declined, not-yet, no-map",
 	} {
 		_, err := answer(t, wire)
 		if err == nil || !strings.Contains(err.Error(), refusal) {

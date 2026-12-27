@@ -443,12 +443,12 @@ builders to the same answers.
   `start` comes first, and `progress` and `checkpoint` as often as there is
   something to say.
 - **A job whose params are not its verb's is never held.** Its params are
-  read as `MarkJobParams` or `GenerationJobParams`, and one with a fault is
+  read as `MarkJobParams` or `YieldJobParams`, and one with a fault is
   failed at once as `Deterministic`, its fault as the error, and the worker
   claims again. A held job keeps what was read as its `description()`, a
-  `MarkJobParams` or a `GenerationJobParams`, so its params are never
-  decoded again. A held `yield` job's `annotation_id` is the annotation its
-  description's context is focused on.
+  `MarkJobParams` or a `YieldJobParams`, which is a generation's or a text's,
+  so its params are never decoded again. A held `yield` job's `annotation_id`
+  is the annotation its description's context is focused on, where it has one.
 - **A held job commits for itself.**
   `job.commit(&resource_id, annotations, instrument)` sends the batch as
   `mark:commit`, citing the job, and returns once the record says it has it. When no answer

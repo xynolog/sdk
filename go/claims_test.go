@@ -281,7 +281,7 @@ const tagging = `"motivation": "tagging", "schemaId": "legal-irac", "categories"
 
 // generation is a yield job's params: what it makes, and the gathered context it is made from.
 func generation(gathered string) string {
-	return `"title": "A summary", "storageUri": "file://summary.md", "context": ` + gathered
+	return `"yields": "resource", "title": "A summary", "storageUri": "file://summary.md", "context": ` + gathered
 }
 
 // queuedOf is an announcement of a mark job of motivation. It states less
@@ -845,9 +845,47 @@ func TestAYieldJobFocusedOnAnAnnotationIsAnchoredToItAndSaysSo(t *testing.T) {
 	}
 	identity := `"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "attempt": 1, "annotationId": "ann-7"`
 	said := w.wire.lifecycle()
-	if len(said) != 3 || !sameJSON(t, said[0].payload, `{`+identity+`}`) ||
+	// What it yields is said once, as it starts.
+	if len(said) != 3 || !sameJSON(t, said[0].payload, `{`+identity+`, "yields": "resource"}`) ||
 		!sameJSON(t, said[1].payload, `{`+identity+`, "percentage": 5, "progress": {"percentage": 5, "annotationId": "ann-7"}}`) ||
 		!sameJSON(t, said[2].payload, `{`+identity+`, "result": {"resourceId": "res-1", "resourceName": "Ouranos", "truncated": false, "citations": 0, "citationsDropped": 0}}`) {
+		t.Fatalf("said %v", said)
+	}
+}
+
+// A job for a text is a yield job: it is described as what it is, says at its
+// start that it yields a text, and is anchored to no annotation.
+func TestAJobForATextIsAYieldJobThatSaysWhatItYields(t *testing.T) {
+	w := newClaimWorld(t)
+	w.offer(running("job-1", "yield", `"maxRetries": 0`, `"yields": "anchored-text", "mediaType": "application/pdf"`))
+	claims := w.client.Job.Claim(claiming(t, `[{"jobType": "yield", "params": {"yields": "anchored-text", "mediaType": "application/pdf"}}]`))
+	defer claims.Close()
+	job, ok := pulling(t, claims).held(t).(*HeldYieldJob)
+	if !ok {
+		t.Fatal("a job for a text is held as a *HeldYieldJob")
+	}
+	described, err := job.Description().Member()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (api.AnchoredTextJobParams{Yields: api.AnchoredTextJobParamsYieldsAnchoredText, MediaType: "application/pdf"}); !reflect.DeepEqual(described, want) {
+		t.Fatalf("it is described as %+v, want %+v", described, want)
+	}
+	if !job.AnnotationId().IsZero() {
+		t.Fatalf("anchored to %q", job.AnnotationId())
+	}
+	ctx := context.Background()
+	if err := job.Start(ctx, nil); err != nil {
+		t.Fatal(err)
+	}
+	result := `{"anchoredText": "added", "contentChecksum": "` + strings.Repeat("9f", 32) + `"}`
+	if err := job.Complete(ctx, readJSON[api.YieldJobResult](t, result), nil); err != nil {
+		t.Fatal(err)
+	}
+	identity := `"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "attempt": 1`
+	said := w.wire.lifecycle()
+	if len(said) != 2 || !sameJSON(t, said[0].payload, `{`+identity+`, "yields": "anchored-text"}`) ||
+		!sameJSON(t, said[1].payload, `{`+identity+`, "result": `+result+`}`) {
 		t.Fatalf("said %v", said)
 	}
 }
@@ -884,7 +922,7 @@ func TestAJobAnchoredToAnAnnotationNamesItWhenItFails(t *testing.T) {
 func TestAJobWhoseParamsAreNotItsJobTypesIsFailedAtOnceAndNeverHandedOut(t *testing.T) {
 	w := newClaimWorld(t)
 	resource := `{"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "representations": []}`
-	w.offer(running("job-1", "yield", `"maxRetries": 3`, `"storageUri": "file://generated/one.md", "context": {"focus": {"kind": "resource", "resource": `+resource+`},
+	w.offer(running("job-1", "yield", `"maxRetries": 3`, `"yields": "resource", "storageUri": "file://generated/one.md", "context": {"focus": {"kind": "resource", "resource": `+resource+`},
 		"graph": {"nodes": [], "edges": []}, "metadata": {}}`),
 		running("job-2", "mark", `"retryCount": 1, "maxRetries": 3`, `"motivation": "highlighting", "density": "many"`),
 		running("job-3", "yield", "", generation(`{"focus": {"kind": "annotation", "annotation": `+annotationJSON("ann-7")+`, "sourceResource": `+resource+`},
@@ -904,9 +942,9 @@ func TestAJobWhoseParamsAreNotItsJobTypesIsFailedAtOnceAndNeverHandedOut(t *test
 			id, jobType, attempt, fault)}
 	}
 	want := []sentFrame{
-		failed("job-1", "yield", 1, "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`"),
+		failed("job-1", "yield", 1, "the params of a `yield` job are not `YieldJobParams`'s: it has no `title`"),
 		failed("job-2", "mark", 2, "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed"),
-		failed("job-3", "yield", 1, "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed"),
+		failed("job-3", "yield", 1, "the params of a `yield` job are not `YieldJobParams`'s: its `context.semanticContext` is malformed"),
 	}
 	said := w.wire.lifecycle()
 	if len(said) != len(want) {
@@ -1469,7 +1507,7 @@ func (w *claimWorld) claimEachAnnounced(t *testing.T, count int) {
 func TestAJobWhoseReplyArrivedInNoTraceSendsEachMessageInATraceOfItsOwn(t *testing.T) {
 	w := newClaimWorld(t)
 	resource := `{"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "representations": []}`
-	w.offer(running("job-1", "yield", `"maxRetries": 3`, `"storageUri": "file://generated/one.md", "context": {"focus": {"kind": "resource", "resource": `+resource+`},
+	w.offer(running("job-1", "yield", `"maxRetries": 3`, `"yields": "resource", "storageUri": "file://generated/one.md", "context": {"focus": {"kind": "resource", "resource": `+resource+`},
 		"graph": {"nodes": [], "edges": []}, "metadata": {}}`),
 		running("job-2", "mark", "", highlighting))
 	claims := w.client.Job.Claim(claiming(t, everything))

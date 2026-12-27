@@ -1,7 +1,8 @@
 package xynolog
 
 // Yield: creating resources, by upload, by a generation delegated as a job,
-// and by cloning, and adding a turn to a conversation.
+// and by cloning, adding a file or its anchored text to one, and adding a turn
+// to a conversation.
 
 import (
 	"context"
@@ -44,6 +45,15 @@ func (n *yieldNamespace) Representation(ctx context.Context, resourceID api.Reso
 	return n.content.PutRepresentation(ctx, resourceID, data)
 }
 
+// AnchoredText uploads the text of a file whose bytes are not its text, such as
+// a PDF, with where each word is, as one of its resource's files: the upload's
+// progress, and the representation as the resource now holds it. data says
+// which bytes it was read from, and, where those have a text already, which one
+// it replaces.
+func (n *yieldNamespace) AnchoredText(ctx context.Context, resourceID api.ResourceId, data api.PutAnchoredTextRequest) *Upload[api.AddRepresentationResponse] {
+	return n.content.PutAnchoredText(ctx, resourceID, data)
+}
+
 // Message uploads a turn of a conversation, its message with it: the upload's
 // progress, and the resource the message is. A conversation begins with its
 // first turn. The two ids name the turn, so an upload made again under them is
@@ -84,11 +94,30 @@ func (n *yieldNamespace) Delegate(params api.GenerationJobParams, stallDeadlineM
 		return refused[api.YieldJobCompleteCommand](n.links, unfocused)
 	}
 	within := waitStated(stallDeadlineMs, generationStallDeadline(params.MaxTokens))
+	return n.delegated(nil, params, &within)
+}
+
+// DelegateAnchoredText delegates the reading of a resource's file for its text,
+// as a yield job: its progress and its completion, whose result says what
+// became of the text. It says nothing while it reads a page, and a scan's page
+// may take minutes, so it is followed for as long as it runs.
+func (n *yieldNamespace) DelegateAnchoredText(resourceID api.ResourceId, params api.AnchoredTextJobParams) *Delegation[api.YieldJobCompleteCommand] {
+	return n.delegated(&resourceID, params, nil)
+}
+
+// delegated is a yield job of params, followed: stall is how long it may run
+// and say nothing, or nil for as long as it does.
+func (n *yieldNamespace) delegated(resource *api.ResourceId, params api.YieldJobParamsMember, stall *time.Duration) *Delegation[api.YieldJobCompleteCommand] {
+	var asked api.YieldJobParams
+	err := asked.From(params)
 	var create api.JobCreateCommand
-	if err := create.From(api.YieldJobCreateCommand{JobType: api.YieldJobCreateCommandJobTypeYield, Params: params}); err != nil {
+	if err == nil {
+		err = create.From(api.YieldJobCreateCommand{JobType: api.YieldJobCreateCommandJobTypeYield, ResourceId: resource, Params: asked})
+	}
+	if err != nil {
 		return refused[api.YieldJobCompleteCommand](n.links, transportErrorWithoutResponse(fmt.Sprintf("a yield job whose parameters do not encode: %v", err), api.TransportErrorCodeError))
 	}
-	return follow[api.YieldJobCompleteCommand](n.links, create, api.JobTypeYield, &within)
+	return follow[api.YieldJobCompleteCommand](n.links, create, api.JobTypeYield, stall)
 }
 
 // focused is the refusal of a gathered context whose focus names no resource,

@@ -342,12 +342,14 @@ Every method returns one of nine shapes, and the table says which:
   its parameters, which are the protocol's own shapes: one for each motivation
   of a `mark` job (`HighlightingJobParams`, `CommentingJobParams`,
   `AssessingJobParams`, `LinkingJobParams`, `TaggingJobParams`), and
-  `GenerationJobParams` for a `yield` job. Each takes what its job takes and
-  nothing else. Awaited, the job gives its completion, which is its verb's:
+  `GenerationJobParams` for a `yield` job, or `AnchoredTextJobParams` for one
+  that reads a file for its text (`yield_.delegate_anchored_text`). Each takes
+  what its job takes and nothing else. Awaited, the job gives its completion, which is its verb's:
   a `MarkJobCompleteCommand`, whose `result` is the job's counts
   (`MarkJobDone`) or a decline (`JobDeclined`), or a
   `YieldJobCompleteCommand`, whose `result` is the resource the job made
-  (`YieldJobDone`) or a decline. A type checker holds what reads a
+  (`YieldJobDone`), what became of the text it read (`AnchoredTextJobDone`), or
+  a decline. A type checker holds what reads a
   `mark` job's result to those two, and never offers it a generation's. Read,
   the job reports its progress and ends with that same completion. The
   dispatcher announces each change of a job, so a completion whose own frame
@@ -693,7 +695,7 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
   again. A claim answered with nothing pending is no refusal, and the worker
   waits. A `ClaimRefusal` is a claim the dispatcher refused or did not
   answer. A job whose params are not its job type's, `MarkJobParams` or
-  `GenerationJobParams`, is no refusal either: it is failed at once as
+  `YieldJobParams`, is no refusal either: it is failed at once as
   deterministic, its first fault the error, handed to nobody, and the worker
   claims again. While nobody reads the claims, a job claimed waits for the next
   read, and of the refusals the latest `ERRORS_KEPT_FOR_FIRST_READER_COUNT`
@@ -702,8 +704,9 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
   other, so one it does not is a job the two disagree about.
 - **A held job describes its params**: `job.description` is what it was
   given to do, as its verb's schema read it and without what the dispatcher
-  adds: a `MarkJobParams` on a `HeldMarkJob`, a `GenerationJobParams` on a
-  `HeldYieldJob`. Read the params there, not from `job.params`.
+  adds: a `MarkJobParams` on a `HeldMarkJob`, and on a `HeldYieldJob` a
+  `GenerationJobParams` or an `AnchoredTextJobParams`, told apart by what it
+  `yields`. Read the params there, not from `job.params`.
 - **A held job settles once**: `complete`, with what its verb reports,
   `fail`, or `cancel`. Each says the outcome and lets the job go, and a
   second is refused. `start` comes first, and `progress` and `checkpoint` as
@@ -1309,7 +1312,7 @@ first eight characters of the correlation id and of the trace's id, and the
 payload as JSON:
 
 ```
-[bus EMIT] job:claim cid=a89a670a {"accepts":[{"jobType":"yield"}]}
+[bus EMIT] job:claim cid=a89a670a {"accepts":[{"jobType":"yield","params":{"yields":"resource"}}]}
 [bus RECV] job:claim-failed cid=a89a670a {"code":"none-pending","message":"No pending job matches"}
 ```
 

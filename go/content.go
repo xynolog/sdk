@@ -7,8 +7,7 @@ package xynolog
 // given (POST /given-texts), a resource's bytes whole or as a stream
 // (GET /resources/{id}), its description as linked data
 // (GET /resources/{id}/jsonld), its annotations
-// (GET /resources/{id}/annotations), its anchored text
-// (GET /resources/{id}/anchored-text), a conversation
+// (GET /resources/{id}/annotations), a conversation
 // (GET /conversations/{conversationId}), and a run over one
 // (GET /conversations/{conversationId}/runs/{runId}). Bytes never ride the bus.
 // And the gateway's own operations, as GatewayOperations.
@@ -37,7 +36,7 @@ import (
 )
 
 // ContentTransport carries bytes, which never ride the bus, a resource's
-// description and annotations, its anchored text, and conversations.
+// description and annotations, and conversations.
 type ContentTransport interface {
 	// PutBinary uploads a resource: its display's bytes, its further files,
 	// and its fields.
@@ -45,6 +44,9 @@ type ContentTransport interface {
 	// PutRepresentation uploads one more file of a resource, beside its
 	// display.
 	PutRepresentation(ctx context.Context, resource api.ResourceId, request api.PutRepresentationRequest) *Upload[api.AddRepresentationResponse]
+	// PutAnchoredText uploads the anchored text of what a resource shows, or
+	// showed: one more file of it, whose place no upload names.
+	PutAnchoredText(ctx context.Context, resource api.ResourceId, request api.PutAnchoredTextRequest) *Upload[api.AddRepresentationResponse]
 	// PutMessage uploads a turn of a conversation, its message with it: the
 	// resource the message is.
 	PutMessage(ctx context.Context, conversation api.ConversationId, turn api.TurnId, request api.PutMessageRequest) *Upload[api.CreateResourceResponse]
@@ -62,8 +64,6 @@ type ContentTransport interface {
 	GetResourceGraph(ctx context.Context, resource api.ResourceId) (api.GetResourceResponse, error)
 	// GetAnnotations reads a resource's annotations.
 	GetAnnotations(ctx context.Context, resource api.ResourceId) (api.GetAnnotationsResponse, error)
-	// GetAnchoredText reads a resource's anchored text, or why there is none.
-	GetAnchoredText(ctx context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error)
 	// GetConversation reads a conversation: its turns, and the runs over it.
 	GetConversation(ctx context.Context, conversation api.ConversationId) (api.Conversation, error)
 	// GetConversationRun reads one run over a conversation, step by step.
@@ -295,6 +295,36 @@ var representationUploadSent = map[string]func(r api.PutRepresentationRequest) (
 	},
 	representationUploadFieldFile: func(r api.PutRepresentationRequest) ([]formPart, error) {
 		return []formPart{representationPart(r)}, nil
+	},
+}
+
+// anchoredTextFormat and anchoredTextRel are what every upload of an anchored
+// text says its file is.
+const (
+	anchoredTextFormat = string(api.AnchoredTextFieldsFormatApplicationVndXynologAnchoredTextPlusJson)
+	anchoredTextRel    = string(api.AnchoredTextFieldsRelAnchoredText)
+)
+
+// anchoredTextUploadSent is each member of an AnchoredTextUpload as a request
+// sends it, as resourceUploadSent is a ResourceUpload's. An anchored text has no
+// name of its own: its file is under the word for its role.
+var anchoredTextUploadSent = map[string]func(r api.PutAnchoredTextRequest) ([]formPart, error){
+	anchoredTextUploadFieldFormat:          func(api.PutAnchoredTextRequest) ([]formPart, error) { return textPart(anchoredTextFormat) },
+	anchoredTextUploadFieldRel:             func(api.PutAnchoredTextRequest) ([]formPart, error) { return textPart(anchoredTextRel) },
+	anchoredTextUploadFieldContentChecksum: func(r api.PutAnchoredTextRequest) ([]formPart, error) { return textPart(r.ContentChecksum) },
+	anchoredTextUploadFieldReplaces: func(r api.PutAnchoredTextRequest) ([]formPart, error) {
+		if r.Replaces == nil {
+			return nil, nil
+		}
+		return textPart(*r.Replaces)
+	},
+	anchoredTextUploadFieldJobId:    func(r api.PutAnchoredTextRequest) ([]formPart, error) { return identified(r.JobId) },
+	anchoredTextUploadFieldLanguage: func(r api.PutAnchoredTextRequest) ([]formPart, error) { return given(r.Language) },
+	anchoredTextUploadFieldInstrument: func(r api.PutAnchoredTextRequest) ([]formPart, error) {
+		return encoded(r.Instrument, r.Instrument != nil)
+	},
+	anchoredTextUploadFieldFile: func(r api.PutAnchoredTextRequest) ([]formPart, error) {
+		return []formPart{{file: &formFile{name: anchoredTextRel, format: anchoredTextFormat, source: r.File}}}, nil
 	},
 }
 
@@ -604,6 +634,20 @@ func (c *HTTPContentTransport) PutRepresentation(ctx context.Context, resource a
 	}, func(api.AddRepresentationResponse) api.ResourceId { return resource })
 }
 
+// PutAnchoredText uploads the anchored text of what resource shows, or showed,
+// as upload does.
+func (c *HTTPContentTransport) PutAnchoredText(ctx context.Context, resource api.ResourceId, putting api.PutAnchoredTextRequest) *Upload[api.AddRepresentationResponse] {
+	return upload(ctx, c.shared, outgoing{
+		route: RouteUploadRepresentation,
+		path:  resourcepath.Of(RouteUploadRepresentation.Path, resource),
+		form: func() (uploadForm, error) {
+			return formOf(putting, routeUploadRepresentationSends, anchoredTextUploadFields, anchoredTextUploadSent)
+		},
+		format: anchoredTextFormat,
+		logged: map[string]any{"resourceId": resource.String(), "format": anchoredTextFormat, "rel": anchoredTextRel, "contentChecksum": putting.ContentChecksum},
+	}, func(api.AddRepresentationResponse) api.ResourceId { return resource })
+}
+
 // PutMessage uploads turn of conversation, its message with it, as upload
 // does.
 func (c *HTTPContentTransport) PutMessage(ctx context.Context, conversation api.ConversationId, turn api.TurnId, putting api.PutMessageRequest) *Upload[api.CreateResourceResponse] {
@@ -757,16 +801,6 @@ func (c *HTTPContentTransport) GetAnnotations(ctx context.Context, resource api.
 	defer span.End()
 	busLog(api.ServiceTelemetryLogLinesBusOpsItemGET, "content", map[string]any{"resourceId": resource.String(), "annotations": true}, api.Envelope{}, wiretrace.Active(ctx))
 	return answer[api.GetAnnotationsResponse](ctx, c.shared, c.get(RouteGetResourceAnnotations, resource))
-}
-
-// GetAnchoredText reads a resource's anchored text. The Archivist may hold
-// this read while the Smelter settles the content, and the gateway passes
-// that wait through: the deadline (TransportTiming.HttpRequestTimeout) outlasts it.
-func (c *HTTPContentTransport) GetAnchoredText(ctx context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error) {
-	ctx, span := reading(ctx, spanContentGetAnchoredText, resource)
-	defer span.End()
-	busLog(api.ServiceTelemetryLogLinesBusOpsItemGET, "content", map[string]any{"resourceId": resource.String(), "anchoredText": true}, api.Envelope{}, wiretrace.Active(ctx))
-	return answer[api.AnchoredTextAnswer](ctx, c.shared, c.get(RouteGetResourceAnchoredText, resource))
 }
 
 // GetConversation reads a conversation: its turns, and the runs over it.
