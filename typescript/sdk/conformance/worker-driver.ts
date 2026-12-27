@@ -243,12 +243,11 @@ const operations: Record<
             }),
           { kind: SpanKind.CONSUMER, attrs: { 'job.id': job.jobId } },
         );
-        job.cancelled.addEventListener(
-          'abort',
-          () => say({ signalled: job.jobId }),
-          { once: true },
-        );
         say({ claimed: { ...job.record, description: job.description } });
+        const signalled = () => say({ signalled: job.jobId });
+        // A stop asked for before the claim has aborted it already, and an aborted signal calls no new listener.
+        if (job.cancelled.aborted) signalled();
+        else job.cancelled.addEventListener('abort', signalled, { once: true });
       },
       error: (error) => say({ error: failure(error) }),
     });

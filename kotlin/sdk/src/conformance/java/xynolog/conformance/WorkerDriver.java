@@ -295,15 +295,18 @@ public final class WorkerDriver {
     }
 
     /** A worker that stops: what it still holds is let go of first. */
-    private JsonElement close() {
+    private CompletableFuture<JsonElement> close() {
         XynologClient opened = opened();
         Claims stopping;
         synchronized (this) {
             stopping = claims;
         }
-        if (stopping != null) stopping.stopFuture().join();
-        dispose(opened);
-        return JsonNull.INSTANCE;
+        CompletableFuture<?> stopped = stopping == null ? CompletableFuture.completedFuture(null) : stopping.stopFuture();
+        // On a thread of its own: what the client's own coroutine ends cannot close the client.
+        return stopped.thenApplyAsync(ignored -> {
+            dispose(opened);
+            return JsonNull.INSTANCE;
+        });
     }
 
     private JsonElement subscribeResource(JsonObject args) {
@@ -485,7 +488,7 @@ public final class WorkerDriver {
     private Map<String, JavaOperation> operations() {
         Map<String, JavaOperation> operations = new LinkedHashMap<>();
         operations.put("open", now(this::open));
-        operations.put("close", now(args -> close()));
+        operations.put("close", later(args -> close()));
         operations.put("subscribe-resource", now(this::subscribeResource));
         operations.put("claim", now(this::claim));
         operations.put("limits", now(this::limits));
@@ -508,7 +511,7 @@ public final class WorkerDriver {
             Map<String, JavaOperation> operations = driver.operations();
             Set<String> inTurn = new java.util.HashSet<>(operations.keySet());
             // What settles when the record or the queue answers it: the suite asks other things of the worker until then.
-            inTurn.removeAll(Set.of("commit", "complete", "fail", "release"));
+            inTurn.removeAll(Set.of("close", "commit", "complete", "fail", "release"));
             ProtocolKt.serveJava(operations, inTurn, driver::finish);
         } finally {
             if (exporting != null) exporting.close();

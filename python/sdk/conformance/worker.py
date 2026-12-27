@@ -404,13 +404,13 @@ class Driven:
     def operations(self) -> dict[str, Operation]:
         return {
             "open": Operation(self.open, in_turn=True),
-            "close": Operation(self.close, in_turn=True),
             "subscribe-resource": Operation(self.subscribe_resource, in_turn=True),
             "claim": Operation(self.claim, in_turn=True),
             "limits": Operation(self.limits, in_turn=True),
             "progress": Operation(self.progress, in_turn=True),
             "checkpoint": Operation(self.checkpoint, in_turn=True),
             # Not in turn: each of these is done when it is answered, and the suite asks other things of the worker until then.
+            "close": Operation(self.close),
             "commit": Operation(self.commit),
             "complete": Operation(self.complete),
             "fail": Operation(self.fail),

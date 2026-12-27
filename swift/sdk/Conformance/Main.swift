@@ -149,10 +149,12 @@ private actor Driver {
       await output.say(.unsupported(ConformanceDriverLineUnsupported(id: id)))
       return
     }
-    let immediate: Set<String> = [
-      "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "abandon",
+    var immediate: Set<String> = [
+      "open", "set-token", "listen", "subscribe-resource", "release-resource", "abandon",
       "resize-held", "sync",
     ]
+    // A worker's `close` waits for a list that some cases answer only once a later `sync` is.
+    if worker == nil { immediate.insert("close") }
     if immediate.contains(op) || (live != nil && LiveDriver.immediate.contains(op))
       || (worker != nil && WorkerDriver.immediate.contains(op))
     {
