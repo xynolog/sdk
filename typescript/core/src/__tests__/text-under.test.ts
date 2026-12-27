@@ -19,6 +19,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { textUnder } from '../pdf-anchoring';
+import { SpanRefusedError } from '../span-refusal';
 import type { AnchoredText } from '../types';
 
 //   y=700  Hello world again        (page 1)
@@ -197,5 +198,53 @@ describe('textUnder — items count code points', () => {
     expect(
       textUnder(columns, { page: 1, x: 70, y: 675, width: 40, height: 40 }),
     ).toBe('😀 world');
+  });
+});
+
+describe('textUnder — an anchored text with an item outside it', () => {
+  /** What `textUnder` throws, or nothing where it answers. */
+  const refusalOf = (anchored: AnchoredText, page: number, x: number) => {
+    try {
+      textUnder(anchored, { page, x, y: 698, width: 34, height: 16 });
+    } catch (error) {
+      return error;
+    }
+    return undefined;
+  };
+
+  //   y=700  Hello world             (page 1; 11 code points)
+  const PAST_THE_END: AnchoredText = {
+    text: 'Hello world',
+    items: [
+      { start: 0, end: 5, page: 1, x: 72, y: 700, width: 30, height: 12 }, // Hello
+      { start: 6, end: 12, page: 1, x: 106, y: 700, width: 32, height: 12 }, // world, and one more
+    ],
+  };
+
+  it.each([
+    ['that item', 1, 104],
+    ['another item', 1, 70],
+    ['no item', 2, 70],
+  ])('is refused where the rectangle covers %s', (_, page, x) => {
+    const refusal = refusalOf(PAST_THE_END, page, x);
+    expect(refusal).toBeInstanceOf(SpanRefusedError);
+    expect(refusal).toMatchObject({ code: 'item-out-of-range' });
+  });
+
+  it('is refused by the count of code points, not of the units of a string', () => {
+    // 7 code points and 8 units: the second item ends at 8.
+    const refusal = refusalOf(
+      {
+        text: '😀 Hello',
+        items: [
+          { start: 0, end: 1, page: 1, x: 72, y: 700, width: 12, height: 12 },
+          { start: 2, end: 8, page: 1, x: 88, y: 700, width: 30, height: 12 },
+        ],
+      },
+      1,
+      86,
+    );
+    expect(refusal).toBeInstanceOf(SpanRefusedError);
+    expect(refusal).toMatchObject({ code: 'item-out-of-range' });
   });
 });

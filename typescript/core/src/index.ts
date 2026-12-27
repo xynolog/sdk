@@ -129,8 +129,10 @@ export {
   reconcile,
   annotationOfSpan,
   annotationOfResource,
-  SpanRefusedError,
 } from './annotation-builders';
+
+// What a span, or an anchored text whose items do not index it, is refused with
+export { SpanRefusedError } from './span-refusal';
 
 // W3C Web Annotation accessors (target/body/selector helpers + type guards)
 export {
