@@ -37,6 +37,7 @@ vi.mock('../../../lib/browser-pdfjs', () => ({
 }));
 
 import { PdfAnnotationCanvas } from '../PdfAnnotationCanvas';
+import { describedOnce } from '../../../__tests__/described';
 
 describe('PdfAnnotationCanvas — pixels before anchoring', () => {
   beforeEach(() => {
@@ -59,7 +60,7 @@ describe('PdfAnnotationCanvas — pixels before anchoring', () => {
         }),
     );
     const session = {
-      client: { browse: { resourceAnchoredText } },
+      client: { browse: { resource: describedOnce, resourceAnchoredText } },
     } as unknown as XynologSession;
 
     renderInEnglish(
@@ -91,7 +92,7 @@ describe('PdfAnnotationCanvas — pixels before anchoring', () => {
     const request = vi.fn();
     const session = {
       client: {
-        browse: { resourceAnchoredText },
+        browse: { resource: describedOnce, resourceAnchoredText },
         mark: { request },
         beckon: { hover: vi.fn() },
       },

@@ -1,7 +1,6 @@
 'use client';
 
 import type {
-  AnchoredTextAnswer,
   JobId,
   ResourceId,
   YieldJobDone,
@@ -9,12 +8,11 @@ import type {
   Instrument,
   JobProgress,
 } from '@xynolog/core';
-import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
 import { readyValue, type XynologSession } from '@xynolog/sdk';
 import { formatLocaleDisplay } from '@xynolog/core';
 import { type components } from '@xynolog/core';
-import { useEventSubscription } from '../../../contexts/useEventSubscription';
+import { useAnchoredTextReading } from '../../../hooks/useAnchoredText';
 import { useObservable } from '../../../hooks/useObservable';
 import { renderAgentLabel } from './agent-label';
 import { renderInstrumentLabel } from './instrument-label';
@@ -102,29 +100,12 @@ export function ResourceInfoPanel({
   const t = useTranslations('ResourceInfoPanel');
   const ta = useTranslations('DelegateProgress');
 
-  // The text layer's standing — the user-facing face of `smelt:settled`. The
-  // row renders the wire's own vocabulary, translated; `unknown` and
-  // not-yet-asked render NO row: no claim, no invented state. The bridged
-  // settle for THIS resource refreshes in place.
-  const [textLayerKind, setTextLayerKind] = useState<
-    AnchoredTextAnswer['kind'] | null
-  >(null);
-  const refreshTextLayer = useCallback(() => {
-    if (!session) return;
-    session.client.browse.resourceAnchoredText(resourceId).then(
-      (answer) => setTextLayerKind(answer.kind),
-      () => {
-        /* transport failure: keep whatever stood — no claim */
-      },
-    );
-  }, [session, resourceId]);
-  useEffect(() => {
-    setTextLayerKind(null);
-    refreshTextLayer();
-  }, [refreshTextLayer]);
-  useEventSubscription('smelt:settled', (settled) => {
-    if (settled.resourceId === resourceId) refreshTextLayer();
-  });
+  // Where the text layer stands, in the wire's own vocabulary, translated.
+  // `unknown`, a read under way and one that failed render NO row: no claim,
+  // no invented state.
+  const textLayer = useAnchoredTextReading(session, resourceId);
+  const textLayerKind =
+    textLayer.status === 'answered' ? textLayer.answer.kind : null;
   const showTextLayerRow =
     textLayerKind !== null && textLayerKind !== 'unknown';
 

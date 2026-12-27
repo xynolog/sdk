@@ -14,9 +14,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderInEnglish } from '../../../test-utils';
-import { ANCHORED_TEXT_REASK_MS, resourceId } from '@xynolog/core';
-import type { AnchoredTextAnswer } from '@xynolog/core';
-import type { XynologSession } from '@xynolog/sdk';
+import { BehaviorSubject } from 'rxjs';
+import { resourceId } from '@xynolog/core';
+import type { AnchoredTextAnswer, ResourceDescriptor } from '@xynolog/core';
+import type { CacheState, XynologSession } from '@xynolog/sdk';
+import { describedOnce, describedWith } from '../../../__tests__/described';
 import { SvgDrawingCanvas } from '../SvgDrawingCanvas';
 
 // jsdom's Image never fires onload; the canvas reads an image's own size from
@@ -37,14 +39,23 @@ const canvas = () => document.querySelector('.xynolog-svg-drawing-canvas');
 const notice = () => document.querySelector('.xynolog-anchored-text-notice');
 
 /** The canvas with a tool chosen, over a session whose anchored-text read is
- *  `ask`. `request` is where a drawn shape arrives. */
+ *  `ask`. `request` is where a drawn shape arrives, and `described` what is
+ *  said of the image. */
 function mount(
   ask: XynologSession['client']['browse']['resourceAnchoredText'],
 ) {
   const request = vi.fn();
+  const described = new BehaviorSubject<CacheState<ResourceDescriptor>>({
+    status: 'ready',
+    value: describedWith(IMAGE, 'picture'),
+  });
   const session = {
     client: {
-      browse: { resourceAnchoredText: ask, click: vi.fn() },
+      browse: {
+        resource: () => described,
+        resourceAnchoredText: ask,
+        click: vi.fn(),
+      },
       mark: { request },
       beckon: { hover: vi.fn() },
     },
@@ -59,7 +70,7 @@ function mount(
       onLoadError={vi.fn()}
     />,
   );
-  return { request };
+  return { request, described };
 }
 
 /** jsdom lays nothing out: show the image at 200×200, twice its own size, and
@@ -145,19 +156,28 @@ describe('SvgDrawingCanvas — annotating waits for the text', () => {
     );
   });
 
-  it('an ask that fails is asked again after the wait, and the image opens when the answer comes', async () => {
+  it('a read that failed leaves annotating off and says so, until a later one is answered', async () => {
     vi.useFakeTimers();
     const ask = vi
       .fn()
       .mockRejectedValueOnce(new Error('no answer'))
       .mockResolvedValue({ kind: 'no-map' });
-    mount(ask);
-    await act(() => vi.advanceTimersByTimeAsync(0));
+    const { described } = mount(ask);
+    await act(() => vi.advanceTimersByTimeAsync(3_600_000));
 
+    expect(ask).toHaveBeenCalledTimes(1);
     expect(canvas()).toHaveAttribute('data-annotate-deferred', 'true');
     expect(canvas()).toHaveAttribute('data-drawing-mode', 'none');
+    expect(notice()).toHaveAttribute('data-anchored-text', 'failed');
+    expect(notice()).toHaveTextContent(/could not be read/i);
 
-    await act(() => vi.advanceTimersByTimeAsync(ANCHORED_TEXT_REASK_MS));
+    // What is said of the image is asked again when the stream opens again.
+    act(() =>
+      described.next({
+        status: 'ready',
+        value: describedWith(IMAGE, 'picture'),
+      }),
+    );
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(ask).toHaveBeenCalledTimes(2);
     expect(canvas()).toHaveAttribute('data-annotate-deferred', 'false');
@@ -180,7 +200,7 @@ describe('SvgDrawingCanvas — annotating waits for the text', () => {
       expect(notice()).toHaveAttribute('data-anchored-text', 'never');
       expect(notice()).toHaveTextContent(/could not be read/i);
 
-      await act(() => vi.advanceTimersByTimeAsync(ANCHORED_TEXT_REASK_MS * 10));
+      await act(() => vi.advanceTimersByTimeAsync(3_600_000));
       expect(ask).toHaveBeenCalledTimes(1);
     },
   );
@@ -189,7 +209,11 @@ describe('SvgDrawingCanvas — annotating waits for the text', () => {
     const ask = vi.fn().mockResolvedValue({ kind: 'no-map' });
     const session = {
       client: {
-        browse: { resourceAnchoredText: ask, click: vi.fn() },
+        browse: {
+          resource: describedOnce,
+          resourceAnchoredText: ask,
+          click: vi.fn(),
+        },
         beckon: { hover: vi.fn() },
       },
     } as unknown as XynologSession;

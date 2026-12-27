@@ -1,31 +1,28 @@
 /**
- * The Resource Info panel says where the text layer stands — the user-facing
- * face of `smelt:settled`.
+ * The Resource Info panel says where the text layer stands.
  *
  * The row renders the wire's own vocabulary, translated: extracted → Ready,
- * not-yet → Preparing, declined → None, no-map → Not applicable. `unknown`
- * and not-yet-asked render NO row — no claim, no invented state. A bridged
- * `smelt:settled` for THIS resource refreshes the row in place.
+ * not-yet → Preparing, declined → None, no-map → Not applicable. `unknown`,
+ * a read under way and one that failed render NO row: no claim, no invented
+ * state. When it is read again is `useAnchoredTextReading`'s, which has tests
+ * of its own; here, a text that is added changes the row in place.
  */
 import { resourceId } from '@xynolog/core';
-import type { AnchoredTextAnswer } from '@xynolog/core';
+import type { AnchoredTextAnswer, ResourceDescriptor } from '@xynolog/core';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import React from 'react';
+import { BehaviorSubject } from 'rxjs';
 import { screen, act, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import {
   createTestXynologWrapper,
   renderInEnglish,
 } from '../../../../test-utils';
+import { describedWith } from '../../../../__tests__/described';
 import { testTiming } from '../../../../__tests__/test-timing';
 import { ResourceInfoPanel } from '../ResourceInfoPanel';
-import type { XynologSession } from '@xynolog/sdk';
+import type { CacheState } from '@xynolog/sdk';
 
-const props = {
-  resourceId: resourceId('res-tl'),
-  documentEntityTypes: [],
-  session: null as XynologSession | null,
-};
+const RESOURCE = resourceId('res-tl');
 
 const EXTRACTED: AnchoredTextAnswer = {
   kind: 'extracted',
@@ -34,74 +31,76 @@ const EXTRACTED: AnchoredTextAnswer = {
   items: [],
 };
 
-function mountWithAnswer(answer: AnchoredTextAnswer) {
-  const { XynologWrapper, eventBus, client, session } =
+function mountWithAnswer(answer: AnchoredTextAnswer | Error) {
+  const { XynologWrapper, client, session } =
     createTestXynologWrapper(testTiming);
-  const ask = vi
-    .spyOn(client.browse, 'resourceAnchoredText')
-    .mockResolvedValue(answer);
+  const described = new BehaviorSubject<CacheState<ResourceDescriptor>>({
+    status: 'ready',
+    value: describedWith(RESOURCE, 'paper'),
+  });
+  vi.spyOn(client.browse, 'resource').mockReturnValue(described as never);
+  const ask = vi.spyOn(client.browse, 'resourceAnchoredText');
+  if (answer instanceof Error) ask.mockRejectedValue(answer);
+  else ask.mockResolvedValue(answer);
   renderInEnglish(
-    React.cloneElement(<ResourceInfoPanel {...props} />, { session }),
+    <ResourceInfoPanel
+      resourceId={RESOURCE}
+      documentEntityTypes={[]}
+      session={session}
+    />,
     { wrapper: XynologWrapper },
   );
-  return { eventBus, ask };
+  return { described, ask };
 }
 
 describe('ResourceInfoPanel — text layer status', () => {
   beforeEach(() => vi.restoreAllMocks());
 
-  it('not-yet renders Preparing', async () => {
-    mountWithAnswer({ kind: 'not-yet' });
-    expect(await screen.findByText(/preparing/i)).toBeInTheDocument();
+  it.each<[string, AnchoredTextAnswer, RegExp]>([
+    ['not-yet renders Preparing', { kind: 'not-yet' }, /preparing/i],
+    ['extracted renders Ready', EXTRACTED, /^ready$/i],
+    [
+      'declined renders None',
+      { kind: 'declined', declined: 'no-text-layer' },
+      /none/i,
+    ],
+    ['no-map renders Not applicable', { kind: 'no-map' }, /not applicable/i],
+  ])('%s', async (_what, answer, words) => {
+    mountWithAnswer(answer);
+    expect(await screen.findByText(words)).toBeInTheDocument();
     expect(screen.getByText('Text layer')).toBeInTheDocument();
   });
 
-  it('extracted renders Ready', async () => {
-    mountWithAnswer(EXTRACTED);
-    expect(await screen.findByText('Ready')).toBeInTheDocument();
-  });
+  it.each<[string, AnchoredTextAnswer | Error]>([
+    ['unknown', { kind: 'unknown' }],
+    ['a read that failed', new Error('no answer')],
+  ])(
+    '%s renders no row: no claim, no invented state',
+    async (_what, answer) => {
+      const { ask } = mountWithAnswer(answer);
+      await waitFor(() => expect(ask).toHaveBeenCalled());
+      await act(async () => {});
+      expect(screen.queryByText('Text layer')).not.toBeInTheDocument();
+    },
+  );
 
-  it('declined renders None; no-map renders Not applicable', async () => {
-    mountWithAnswer({ kind: 'declined', declined: 'no-text-layer' });
-    expect(await screen.findByText(/none/i)).toBeInTheDocument();
-  });
-
-  it('unknown renders no row — no claim, no invented state', async () => {
-    const { ask } = mountWithAnswer({ kind: 'unknown' });
-    await waitFor(() => expect(ask).toHaveBeenCalled());
-    expect(screen.queryByText('Text layer')).not.toBeInTheDocument();
-  });
-
-  it("this resource's smelt:settled refreshes the row in place", async () => {
-    const { eventBus, ask } = mountWithAnswer({ kind: 'not-yet' });
+  it('a text that is added changes the row in place', async () => {
+    const { described, ask } = mountWithAnswer({ kind: 'not-yet' });
     await screen.findByText(/preparing/i);
     ask.mockResolvedValue(EXTRACTED);
 
-    act(() => {
-      eventBus.emit('smelt:settled', {
-        resourceId: 'res-tl',
-        contentChecksum: 'c',
-        outcome: 'indexed',
-      } as never);
-    });
+    act(() =>
+      described.next({
+        status: 'ready',
+        value: describedWith(RESOURCE, 'paper', {
+          mediaType: 'application/vnd.xynolog.anchored-text+json',
+          rel: 'anchored-text',
+          checksum: 'text',
+        }),
+      }),
+    );
 
     expect(await screen.findByText('Ready')).toBeInTheDocument();
     expect(screen.queryByText(/preparing/i)).not.toBeInTheDocument();
-  });
-
-  it("another resource's settle does not refetch", async () => {
-    const { eventBus, ask } = mountWithAnswer({ kind: 'not-yet' });
-    await screen.findByText(/preparing/i);
-    const calls = ask.mock.calls.length;
-
-    act(() => {
-      eventBus.emit('smelt:settled', {
-        resourceId: 'OTHER',
-        contentChecksum: 'c',
-        outcome: 'indexed',
-      } as never);
-    });
-
-    await waitFor(() => expect(ask.mock.calls.length).toBe(calls));
   });
 });

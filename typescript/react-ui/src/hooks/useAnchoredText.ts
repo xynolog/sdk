@@ -1,9 +1,112 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { ANCHORED_TEXT_REASK_MS } from '@xynolog/core';
-import type { AnchoredText, ResourceId } from '@xynolog/core';
+import { useEffect, useMemo, useState } from 'react';
+import { getPrimaryRepresentation } from '@xynolog/core';
+import type {
+  AnchoredText,
+  AnchoredTextAnswer,
+  ResourceDescriptor,
+  ResourceId,
+} from '@xynolog/core';
 import type { XynologSession } from '@xynolog/sdk';
+
+/** How far reading a resource's anchored text has come. */
+export type AnchoredTextReading =
+  /** No answer yet for the content the resource has now. */
+  | { status: 'reading' }
+  | { status: 'answered'; answer: AnchoredTextAnswer }
+  /** The resource, or its text, could not be read. */
+  | { status: 'failed' };
+
+const READING: AnchoredTextReading = { status: 'reading' };
+const FAILED: AnchoredTextReading = { status: 'failed' };
+
+/** A reading, with what it is a reading of. */
+interface Read {
+  session: XynologSession;
+  resourceUri: ResourceId;
+  reading: AnchoredTextReading;
+}
+
+/** Which files a resource has: a text of its content is one of them. */
+function filesOf(resource: ResourceDescriptor): string {
+  const stated = resource.representations;
+  return JSON.stringify(
+    (Array.isArray(stated) ? stated : [stated]).map(({ rel, checksum }) => [
+      rel,
+      checksum,
+    ]),
+  );
+}
+
+/**
+ * Reads a resource's anchored text, and reads it again when it may have
+ * changed.
+ *
+ * It follows `browse.resource`, which is told of each file the resource gains
+ * and of each change of its content, and is asked again after the event stream
+ * has dropped. So it needs no timer. It reads each time that query answers,
+ * until it has an answer for the files the resource has: `not-yet` is none,
+ * and neither is a failure.
+ *
+ * What it gives stands until the next answer, unless the content is another
+ * now: the old one's text says nothing of it.
+ *
+ * With no session it reads nothing, and is `reading`.
+ */
+export function useAnchoredTextReading(
+  session: XynologSession | null | undefined,
+  resourceUri: ResourceId,
+): AnchoredTextReading {
+  const [read, setRead] = useState<Read | null>(null);
+
+  useEffect(() => {
+    if (!session) return;
+    const { browse } = session.client;
+    const give = (reading: AnchoredTextReading) =>
+      setRead({ session, resourceUri, reading });
+
+    let latest = 0;
+    let settled: { files: string; content: string | undefined } | null = null;
+
+    const following = browse.resource(resourceUri).subscribe((described) => {
+      if (described.status === 'pending') return;
+      if (described.status === 'failed') {
+        give(FAILED);
+        return;
+      }
+      const files = filesOf(described.value);
+      if (settled?.files === files) return;
+
+      const content = getPrimaryRepresentation(described.value)?.checksum;
+      if (settled && settled.content !== content) {
+        settled = null;
+        give(READING);
+      }
+
+      const mine = ++latest;
+      browse.resourceAnchoredText(resourceUri).then(
+        (answer) => {
+          if (mine !== latest) return;
+          if (answer.kind !== 'not-yet') settled = { files, content };
+          give({ status: 'answered', answer });
+        },
+        () => {
+          if (mine === latest && !settled) give(FAILED);
+        },
+      );
+    });
+
+    return () => {
+      latest++;
+      following.unsubscribe();
+    };
+  }, [session, resourceUri]);
+
+  return read?.session === session && read?.resourceUri === resourceUri
+    ? read.reading
+    : READING;
+}
 
 /**
  * What a viewer holds of a resource's anchored text.
@@ -15,99 +118,50 @@ import type { XynologSession } from '@xynolog/sdk';
 export type AnchoredTextState =
   /** It holds the text. The text may be empty: nothing drawn then has a quote. */
   | { status: 'held'; text: AnchoredText }
-  /** It holds none yet and is asking: no answer has come, the answer was
-   *  `not-yet`, or the ask failed. */
+  /** It holds none yet: no answer has come, or the answer was `not-yet`. */
   | { status: 'waiting' }
-  /** It holds none and never will: the Smelter declined the document
+  /** It holds none, and this content never will have one: it was declined
    *  (`declined`), or there is no such resource (`unknown`). */
   | { status: 'never' }
+  /** It holds none, since it could not be read. */
+  | { status: 'failed' }
   /** It holds none and has no session to ask with. */
   | { status: 'unasked' };
 
-const WAITING: AnchoredTextState = { status: 'waiting' };
-const NEVER: AnchoredTextState = { status: 'never' };
-const UNASKED: AnchoredTextState = { status: 'unasked' };
+/** The text of a media type that has none (`no-map`). */
+const NO_TEXT: AnchoredText = { text: '', items: [] };
 
-/** The text of a media type that has none (`no-map`): held, and empty. */
-const NO_TEXT: AnchoredTextState = {
-  status: 'held',
-  text: { text: '', items: [] },
-};
-
-/** An answer that ends the asking, with the ask it answers. */
-interface Settled {
-  session: XynologSession;
-  resourceUri: ResourceId;
-  state: AnchoredTextState;
+function heldOf(reading: AnchoredTextReading): AnchoredTextState {
+  switch (reading.status) {
+    case 'reading':
+      return { status: 'waiting' };
+    case 'failed':
+      return { status: 'failed' };
+    case 'answered': {
+      const { answer } = reading;
+      switch (answer.kind) {
+        case 'extracted':
+          return { status: 'held', text: answer };
+        case 'no-map':
+          return { status: 'held', text: NO_TEXT };
+        case 'not-yet':
+          return { status: 'waiting' };
+        case 'declined':
+        case 'unknown':
+          return { status: 'never' };
+      }
+    }
+  }
 }
 
-/**
- * Holds a resource's anchored text for a viewer.
- *
- * It asks as soon as there is a session. `extracted` and `no-map` give it the
- * text, and `declined` and `unknown` say there will be none: each ends the
- * asking. After `not-yet`, or an ask that failed, it asks again once
- * `ANCHORED_TEXT_REASK_MS` has passed. The server holds an ask while the
- * Smelter reads the content and answers as soon as it has, so that one wait
- * is all the pacing there is.
- *
- * Another resource, or another session, starts over: what is held is held
- * for the ask that was answered and for no other.
- */
+/** Holds a resource's anchored text for a viewer ({@link useAnchoredTextReading}). */
 export function useAnchoredText(
   session: XynologSession | null | undefined,
   resourceUri: ResourceId,
 ): AnchoredTextState {
-  const [settled, setSettled] = useState<Settled | null>(null);
-
-  useEffect(() => {
-    if (!session) return;
-    let cancelled = false;
-    let reask: ReturnType<typeof setTimeout> | undefined;
-
-    const settle = (state: AnchoredTextState) =>
-      setSettled({ session, resourceUri, state });
-    const ask = () => {
-      void session.client.browse.resourceAnchoredText(resourceUri).then(
-        (answer) => {
-          if (cancelled) return;
-          switch (answer.kind) {
-            case 'extracted':
-              settle({ status: 'held', text: answer });
-              return;
-            case 'no-map':
-              settle(NO_TEXT);
-              return;
-            case 'declined':
-            case 'unknown':
-              settle(NEVER);
-              return;
-            case 'not-yet':
-              reask = setTimeout(ask, ANCHORED_TEXT_REASK_MS);
-              return;
-            default: {
-              const unreachable: never = answer;
-              return unreachable;
-            }
-          }
-        },
-        () => {
-          if (!cancelled) reask = setTimeout(ask, ANCHORED_TEXT_REASK_MS);
-        },
-      );
-    };
-    ask();
-
-    return () => {
-      cancelled = true;
-      clearTimeout(reask);
-    };
-  }, [session, resourceUri]);
-
-  if (!session) return UNASKED;
-  return settled &&
-    settled.session === session &&
-    settled.resourceUri === resourceUri
-    ? settled.state
-    : WAITING;
+  const reading = useAnchoredTextReading(session, resourceUri);
+  return useMemo(
+    () => (session ? heldOf(reading) : { status: 'unasked' }),
+    [session, reading],
+  );
 }

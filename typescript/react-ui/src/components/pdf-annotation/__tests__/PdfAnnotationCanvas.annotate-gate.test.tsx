@@ -5,7 +5,7 @@
  * made, and never again: a rectangle drawn without the text would have no
  * quote for good. So drawing is off until the text is held, whatever the
  * reason it is not: no answer yet, an answer that the text is not there yet,
- * an ask that failed, a document the Smelter declined, a resource nobody
+ * a read that failed, a document the Smelter declined, a resource nobody
  * knows. `no-map` is a text that is held and empty, as is an `extracted` text
  * with no words in it: drawing is on, and a rectangle has no quote.
  *
@@ -17,9 +17,11 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent } from '@testing-library/react';
 import { renderInEnglish } from '../../../test-utils';
 import '@testing-library/jest-dom';
-import { ANCHORED_TEXT_REASK_MS, resourceId } from '@xynolog/core';
-import type { AnchoredTextAnswer } from '@xynolog/core';
-import type { XynologSession } from '@xynolog/sdk';
+import { BehaviorSubject } from 'rxjs';
+import { resourceId } from '@xynolog/core';
+import type { AnchoredTextAnswer, ResourceDescriptor } from '@xynolog/core';
+import type { CacheState, XynologSession } from '@xynolog/sdk';
+import { describedWith } from '../../../__tests__/described';
 
 vi.mock('../../../lib/browser-pdfjs', () => ({
   loadPdfDocument: vi.fn().mockResolvedValue({
@@ -42,7 +44,10 @@ import { PdfAnnotationCanvas } from '../PdfAnnotationCanvas';
 
 /** Let what has been started be answered: the document's load, and an ask. */
 const answered = () => act(() => vi.advanceTimersByTimeAsync(0));
-const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+/** Far longer than any wait a canvas could have. */
+const anHour = () => act(() => vi.advanceTimersByTimeAsync(3_600_000));
+
+const PAPER = resourceId('123');
 
 const root = () => document.querySelector('.xynolog-pdf-annotation-canvas');
 const page = () =>
@@ -62,28 +67,46 @@ const HELLO_WORLD: AnchoredTextAnswer = {
 };
 
 /** The canvas with a tool chosen, over a session whose anchored-text read is
- *  `ask`. `request` is where a drawn rectangle arrives. */
+ *  `ask`. `request` is where a drawn rectangle arrives, and `gainsAFile` says
+ *  that a file was added to the resource. */
 function mount(
   ask: XynologSession['client']['browse']['resourceAnchoredText'],
 ) {
   const request = vi.fn();
+  const described = new BehaviorSubject<CacheState<ResourceDescriptor>>({
+    status: 'ready',
+    value: describedWith(PAPER, 'paper'),
+  });
   const session = {
     client: {
-      browse: { resourceAnchoredText: ask },
+      browse: { resource: () => described, resourceAnchoredText: ask },
       mark: { request },
       beckon: { hover: vi.fn() },
     },
   } as unknown as XynologSession;
   const view = renderInEnglish(
     <PdfAnnotationCanvas
-      resourceUri={resourceId('123')}
+      resourceUri={PAPER}
       pdfUrl="https://example.com/resources/123.pdf"
       drawingMode="rectangle"
       selectedMotivation="highlighting"
       session={session}
     />,
   );
-  return { request, unmount: view.unmount };
+  const gainsAFile = async () => {
+    act(() =>
+      described.next({
+        status: 'ready',
+        value: describedWith(PAPER, 'paper', {
+          mediaType: 'text/plain',
+          rel: 'other',
+          checksum: 'added',
+        }),
+      }),
+    );
+    await answered();
+  };
+  return { request, gainsAFile, unmount: view.unmount };
 }
 
 /** Drag a box a little larger than the "Hello world" line. jsdom lays nothing
@@ -147,21 +170,21 @@ describe('PdfAnnotationCanvas — annotating waits for the text', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  test('`not-yet` is asked again after the wait, and annotating turns on when the text lands, the first drag carrying its quote', async () => {
+  test('after `not-yet`, annotating turns on when the text is added, the first drag carrying its quote', async () => {
     const ask = vi
       .fn()
       .mockResolvedValueOnce({ kind: 'not-yet' })
       .mockResolvedValue(HELLO_WORLD);
-    const { request } = mount(ask);
-    await answered();
+    const { request, gainsAFile } = mount(ask);
+    await anHour();
+    expect(ask).toHaveBeenCalledTimes(1);
 
     expect(root()).toHaveAttribute('data-annotate-deferred', 'true');
     expect(notice()).toHaveAttribute('data-anchored-text', 'waiting');
     dragAroundHelloWorld();
     expect(request).not.toHaveBeenCalled();
 
-    await pass(ANCHORED_TEXT_REASK_MS);
-    await answered();
+    await gainsAFile();
     expect(ask).toHaveBeenCalledTimes(2);
     expect(root()).toHaveAttribute('data-annotate-deferred', 'false');
     expect(page()).toHaveAttribute('data-drawing-mode', 'rectangle');
@@ -177,26 +200,27 @@ describe('PdfAnnotationCanvas — annotating waits for the text', () => {
     ]);
 
     // The text is held: nothing more is asked.
-    await pass(ANCHORED_TEXT_REASK_MS * 10);
+    await anHour();
     expect(ask).toHaveBeenCalledTimes(2);
   });
 
-  test('a failed ask is asked again after the wait, and annotating turns on when the text lands, the first drag carrying its quote', async () => {
+  test('a read that failed leaves annotating off and says so, until a later one gives the text', async () => {
     const ask = vi
       .fn()
       .mockRejectedValueOnce(new Error('no answer'))
       .mockResolvedValue(HELLO_WORLD);
-    const { request } = mount(ask);
+    const { request, gainsAFile } = mount(ask);
     await answered();
 
     expect(root()).toHaveAttribute('data-annotate-deferred', 'true');
-    expect(notice()).toHaveAttribute('data-anchored-text', 'waiting');
+    expect(notice()).toHaveAttribute('data-anchored-text', 'failed');
+    expect(notice()).toHaveTextContent(/could not be read/i);
     dragAroundHelloWorld();
     expect(request).not.toHaveBeenCalled();
 
-    await pass(ANCHORED_TEXT_REASK_MS);
-    await answered();
+    await gainsAFile();
     expect(ask).toHaveBeenCalledTimes(2);
+    expect(notice()).not.toBeInTheDocument();
     expect(root()).toHaveAttribute('data-annotate-deferred', 'false');
 
     dragAroundHelloWorld();
@@ -225,7 +249,7 @@ describe('PdfAnnotationCanvas — annotating waits for the text', () => {
       dragAroundHelloWorld();
       expect(request).not.toHaveBeenCalled();
 
-      await pass(ANCHORED_TEXT_REASK_MS * 10);
+      await anHour();
       expect(ask).toHaveBeenCalledTimes(1);
       expect(root()).toHaveAttribute('data-annotate-deferred', 'true');
     },
@@ -252,26 +276,26 @@ describe('PdfAnnotationCanvas — annotating waits for the text', () => {
       expect(request).toHaveBeenCalledTimes(1);
       expect(request.mock.calls[0]?.[1]).toEqual([A_RECTANGLE]);
 
-      await pass(ANCHORED_TEXT_REASK_MS * 10);
+      await anHour();
       expect(ask).toHaveBeenCalledTimes(1);
     },
   );
 
   test('a canvas that unmounts while it waits asks nothing more', async () => {
     const ask = vi.fn().mockResolvedValue({ kind: 'not-yet' });
-    const { unmount } = mount(ask);
+    const { unmount, gainsAFile } = mount(ask);
     await answered();
     expect(ask).toHaveBeenCalledTimes(1);
 
     unmount();
-    await pass(ANCHORED_TEXT_REASK_MS * 10);
+    await gainsAFile();
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
   test('with no session there is nobody to ask: annotating is off, no line is shown, and a drag draws nothing', async () => {
     renderInEnglish(
       <PdfAnnotationCanvas
-        resourceUri={resourceId('123')}
+        resourceUri={PAPER}
         pdfUrl="https://example.com/resources/123.pdf"
         drawingMode="rectangle"
         selectedMotivation="highlighting"
