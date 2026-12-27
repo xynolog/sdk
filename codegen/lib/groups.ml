@@ -27,7 +27,6 @@ let writers =
     { name = "telemetry"; files = Telemetry.files };
     { name = "service-environment"; files = Service_environment.files };
     { name = "sign-in"; files = Sign_in.files };
-    { name = "discovery-url-path"; files = Discovery_url_path.files };
     { name = "client-assertion"; files = Client_assertion.files };
     { name = "client-tables"; files = Client_tables.files };
     { name = "media-types"; files = Media_types.files };

@@ -384,7 +384,6 @@ const ruleFunction = (primaryOption) => {
         const hasGlobalFocusStyles =
           selector.includes('.xynolog-button') ||
           selector.includes('.xynolog-panel-button') ||
-          selector.includes('.xynolog-signout-button') ||
           selector.includes('.xynolog-modal__selection') ||
           selector.includes('.xynolog-skip-link') ||
           selector.includes('.xynolog-form__upload-input') ||

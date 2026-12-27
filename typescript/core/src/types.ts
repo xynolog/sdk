@@ -916,7 +916,7 @@ export interface components {
     };
     /**
      * Domain intent to open a resource in the viewer: emitted locally by in-app
-     * link handlers and remotely by the launcher's tour verbs; the viewer
+     * link handlers and remotely by another participant or a script; the viewer
      * translates it to host routing (nav:push), which never crosses the wire.
      * Deliberately not named 'navigate' — that word and the nav:* prefix belong
      * to the host-local framework layer.
@@ -984,19 +984,6 @@ export interface components {
     /** Result of browsing tag schemas */
     BrowseTagSchemasResult: {
       response: components['schemas']['GetTagSchemasResponse'];
-    };
-    /**
-     * The shared Browser: one viewer for every knowledge base the machine
-     * reaches. It belongs to no knowledge base, so its document is kept in the
-     * launcher's state home, in `stack/browser.yaml`, not in a knowledge base's
-     * repository.
-     */
-    Browser: {
-      apiVersion: components['schemas']['StackApiVersion'];
-      kind: 'Browser';
-      metadata: components['schemas']['Metadata'];
-      /** How the Browser runs. */
-      spec: BrowserSpec;
     };
     /**
      * Result of publishing one event. `subscribers` is the number of observers
@@ -1221,16 +1208,6 @@ export interface components {
       states: ClientConnectionStatesStatesItem[];
     };
     /**
-     * definitions/tables/client/discovery_absent.ml: why a client that read a
-     * launcher's discovery document found no launcher.
-     */
-    ClientDiscoveryAbsent: {
-      /** The rule the table states, in prose. */
-      $comment: string;
-      /** Each reason, in DiscoveryAbsentReason's order, and what it means. */
-      reasons: ClientDiscoveryAbsentReasonsItem[];
-    };
-    /**
      * definitions/tables/client/option_defaults.ml: what a public option of a
      * Xynolog client is when its caller leaves it out, where the client, not
      * the service, decides.
@@ -1313,14 +1290,13 @@ export interface components {
        * The KB's did:web identifier, from its committed .xynolog/config.yaml —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
-       * rather than inventing or defaulting one. NOT unique within a document:
-       * a did names the knowledge base, not a running copy of it, so a local
-       * clone and a codespace of the same repo legitimately share one and both
-       * are published. host:port is the unique field (at most one entry per
-       * address), so consumers look up by ADDRESS and use the did to VERIFY
-       * that the copy they reached is the KB they meant — an address alone
-       * cannot say which KB is which, and an identity alone cannot say which
-       * copy.
+       * rather than inventing or defaulting one. NOT unique on a machine: a did
+       * names the knowledge base, not a running copy of it, so a local clone
+       * and a codespace of the same repo legitimately share one and both are
+       * listed. host:port is the unique field (at most one entry per address),
+       * so consumers look up by ADDRESS and use the did to VERIFY that the copy
+       * they reached is the KB they meant — an address alone cannot say which
+       * KB is which, and an identity alone cannot say which copy.
        */
       did?: components['schemas']['KbDid'];
       /**
@@ -2001,10 +1977,9 @@ export interface components {
     DirectoryEntry:
       components['schemas']['FileEntry'] | components['schemas']['DirEntry'];
     /**
-     * One knowledge base the Xynolog launcher manages on this machine, as
-     * published in the discovery document (see DiscoveryDocument). Endpoints
-     * and identity only — never credentials; login remains the consumer's
-     * per-KB business.
+     * One knowledge base the Xynolog launcher manages on this machine: the
+     * address it is reached at, and which it is. Endpoints and identity only —
+     * never credentials; login remains the consumer's per-KB business.
      */
     DiscoveredKB: {
       /**
@@ -2032,14 +2007,13 @@ export interface components {
        * The KB's did:web identifier, from its committed .xynolog/config.yaml —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
-       * rather than inventing or defaulting one. NOT unique within a document:
-       * a did names the knowledge base, not a running copy of it, so a local
-       * clone and a codespace of the same repo legitimately share one and both
-       * are published. host:port is the unique field (at most one entry per
-       * address), so consumers look up by ADDRESS and use the did to VERIFY
-       * that the copy they reached is the KB they meant — an address alone
-       * cannot say which KB is which, and an identity alone cannot say which
-       * copy.
+       * rather than inventing or defaulting one. NOT unique on a machine: a did
+       * names the knowledge base, not a running copy of it, so a local clone
+       * and a codespace of the same repo legitimately share one and both are
+       * listed. host:port is the unique field (at most one entry per address),
+       * so consumers look up by ADDRESS and use the did to VERIFY that the copy
+       * they reached is the KB they meant — an address alone cannot say which
+       * KB is which, and an identity alone cannot say which copy.
        */
       did: components['schemas']['KbDid'];
       /**
@@ -2049,58 +2023,9 @@ export interface components {
       siteName?: string;
       /**
        * The agent that owns this entry's lifecycle (the launcher writes
-       * "xynolog-launcher"). Consumers treat managed entries as authoritative
-       * for themselves — upsert on appearance, remove on disappearance — and
-       * never touch entries they did not write.
+       * "xynolog-launcher").
        */
       managedBy: string;
-    };
-    /**
-     * Why a client that read a launcher's discovery document found no launcher:
-     * one of the reasons of definitions/tables/client/discovery_absent.ml,
-     * which says what each means.
-     */
-    DiscoveryAbsentReason:
-      /**
-       * There is no document where it was looked for: no file, an HTTP status
-       * that is not success, or a page that is not JSON.
-       */
-      | 'not-found'
-      /** There is a document, and it is not JSON. */
-      | 'not-json'
-      /**
-       * It is JSON, and not a discovery document: one entry that is not what
-       * the schema says makes the whole document invalid, since a partial
-       * reading would hide a running knowledge base without a trace.
-       */
-      | 'invalid'
-      /**
-       * It is a discovery document of a version this client does not speak, and
-       * is not read in part.
-       */
-      | 'unsupported-version'
-      /**
-       * It could not be read at all: the file could not be opened or decoded,
-       * or the request got no answer by its deadline.
-       */
-      | 'unreadable';
-    /**
-     * The launcher's KB discovery document — the schema of
-     * <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
-     * regenerates on every stack mutation and the Browser container mounts
-     * read-only at /discovery. NOT an API endpoint: a static document fetched
-     * same-origin by browsers (via the Browser's static server). An empty kbs
-     * list is meaningful ("the launcher manages nothing right now") and
-     * distinct from an absent file.
-     */
-    DiscoveryDocument: {
-      /**
-       * Document schema version. Consumers MUST check it and ignore documents
-       * they do not understand.
-       */
-      version: 1;
-      /** Every KB the launcher currently manages, local and forwarded */
-      kbs: components['schemas']['DiscoveredKB'][];
     };
     /**
      * Everything the dispatcher reads at boot: nothing in it is defaulted by
@@ -3062,7 +2987,7 @@ export interface components {
     HttpEndpoint: {
       /** Discriminant: the endpoint is a gateway reached over HTTP. */
       kind: 'http';
-      /** The gateway's host, as a person or a discovery document gave it. */
+      /** The gateway's host, as a person or the launcher gave it. */
       host: string;
       /** The gateway's port. */
       port: number;
@@ -4373,14 +4298,13 @@ export interface components {
        * The KB's did:web identifier, from its committed .xynolog/config.yaml —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
-       * rather than inventing or defaulting one. NOT unique within a document:
-       * a did names the knowledge base, not a running copy of it, so a local
-       * clone and a codespace of the same repo legitimately share one and both
-       * are published. host:port is the unique field (at most one entry per
-       * address), so consumers look up by ADDRESS and use the did to VERIFY
-       * that the copy they reached is the KB they meant — an address alone
-       * cannot say which KB is which, and an identity alone cannot say which
-       * copy.
+       * rather than inventing or defaulting one. NOT unique on a machine: a did
+       * names the knowledge base, not a running copy of it, so a local clone
+       * and a codespace of the same repo legitimately share one and both are
+       * listed. host:port is the unique field (at most one entry per address),
+       * so consumers look up by ADDRESS and use the did to VERIFY that the copy
+       * they reached is the KB they meant — an address alone cannot say which
+       * KB is which, and an identity alone cannot say which copy.
        */
       did?: components['schemas']['KbDid'];
       /**
@@ -4393,8 +4317,9 @@ export interface components {
        */
       identityError?: string;
       /**
-       * The knowledge base as the discovery document publishes it, when it
-       * does.
+       * The knowledge base at its address on this machine. Absent when no stack
+       * of it is recorded, when it has no identity, when a codespace's is not
+       * forwarded here, and when another stack holds the address.
        */
       kb?: components['schemas']['DiscoveredKB'];
       /** The runtime its record names. */
@@ -4703,14 +4628,13 @@ export interface components {
        * The KB's did:web identifier, from its committed .xynolog/config.yaml —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
-       * rather than inventing or defaulting one. NOT unique within a document:
-       * a did names the knowledge base, not a running copy of it, so a local
-       * clone and a codespace of the same repo legitimately share one and both
-       * are published. host:port is the unique field (at most one entry per
-       * address), so consumers look up by ADDRESS and use the did to VERIFY
-       * that the copy they reached is the KB they meant — an address alone
-       * cannot say which KB is which, and an identity alone cannot say which
-       * copy.
+       * rather than inventing or defaulting one. NOT unique on a machine: a did
+       * names the knowledge base, not a running copy of it, so a local clone
+       * and a codespace of the same repo legitimately share one and both are
+       * listed. host:port is the unique field (at most one entry per address),
+       * so consumers look up by ADDRESS and use the did to VERIFY that the copy
+       * they reached is the KB they meant — an address alone cannot say which
+       * KB is which, and an identity alone cannot say which copy.
        */
       did?: components['schemas']['KbDid'];
       /**
@@ -5669,7 +5593,7 @@ export interface components {
     /**
      * OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization
      * server this knowledge base trusts, served at
-     * /.well-known/oauth-protected-resource so a client — the Browser, an MCP
+     * /.well-known/oauth-protected-resource so a client — a desktop app, an MCP
      * client — learns where to send a user to sign in without configuration. A
      * 401 from any protected route points here in its WWW-Authenticate
      * challenge.
@@ -6586,8 +6510,8 @@ export interface components {
     /**
      * A group of services, as xynolog status reports them and --group names
      * them: a knowledge base's record and its index, the issuer that signs its
-     * accounts in, the knowledge workers where people and agents work on it,
-     * the providers of its models, and the telemetry that watches them all.
+     * accounts in, the knowledge workers that do its jobs, the providers of its
+     * models, and the telemetry that watches them all.
      */
     ServiceGroup:
       | 'record'
@@ -6657,7 +6581,6 @@ export interface components {
       | 'vectors'
       | 'identity'
       | 'identity-store'
-      | 'browser'
       | 'worker'
       | 'inference'
       | 'embedding'
@@ -6849,11 +6772,10 @@ export interface components {
        */
       probe?: string;
       /**
-       * The page a person opens: the Browser, the interfaces of Neo4j, Qdrant,
-       * Jaeger and Prometheus, the collector's metrics readout. Present only
-       * when the service answers. The collector's OTLP receiver is never one.
-       * It carries no secret: a page that asks for a password or a key asks the
-       * person.
+       * The page a person opens: the interfaces of Neo4j, Qdrant, Jaeger and
+       * Prometheus, the collector's metrics readout. Present only when the
+       * service answers. The collector's OTLP receiver is never one. It carries
+       * no secret: a page that asks for a password or a key asks the person.
        */
       page?: string;
       /**
@@ -7007,10 +6929,7 @@ export interface components {
     SettingsPathParams: {
       /** The version of the control API the request is written to. */
       apiVersion: components['schemas']['ApiVersion'];
-      /**
-       * Whose document: the Browser's, the worker's, the issuer's or the vector
-       * store's.
-       */
+      /** Whose document: the worker's, the issuer's or the vector store's. */
       document: SettingsPathParamsDocument;
     };
     /**
@@ -9066,62 +8985,6 @@ export interface records {
     /** How many seconds the code stays good for. */
     expiresIn: number;
   };
-  /** No launcher was found, and why. */
-  DiscoveryAbsent: {
-    kind: 'absent';
-    /** Why. */
-    reason: components['schemas']['DiscoveryAbsentReason'];
-    /** What was wrong, in words, when there is more to say. */
-    diagnostic?: string;
-  };
-  /** How one poll's knowledge bases changed since the last state it gave. */
-  DiscoveryDiff: {
-    /** The state the poll found. */
-    state: records['DiscoveryState'];
-    /** Each knowledge base the last state did not have. */
-    added: components['schemas']['DiscoveredKB'][];
-    /**
-     * Each knowledge base the last state had at the same address, now
-     * otherwise.
-     */
-    updated: components['schemas']['DiscoveredKB'][];
-    /** Each knowledge base the last state had, and this one does not. */
-    removed: components['schemas']['DiscoveredKB'][];
-    /**
-     * Each address, as host:port, that more than one of the state's knowledge
-     * bases is at. At most one of them is true: `added` and `removed` count
-     * each address once, and every one is in `state`.
-     */
-    duplicated: string[];
-  };
-  /**
-   * The knowledge bases a launcher manages: none is a launcher that manages
-   * nothing.
-   */
-  DiscoveryManaged: {
-    kind: 'managed';
-    /** Each knowledge base, as the document lists it. */
-    kbs: components['schemas']['DiscoveredKB'][];
-  };
-  /**
-   * What one read of a launcher's discovery document gave: a DiscoveryState's
-   * absent or managed, or that nothing changed since the last read. Told apart
-   * by `kind`, as DiscoveryState's are.
-   */
-  DiscoveryRead:
-    | records['DiscoveryAbsent']
-    | records['DiscoveryManaged']
-    | records['DiscoveryUnchanged'];
-  /**
-   * What a launcher's discovery document says, told apart by `kind`: no
-   * launcher was found, or the knowledge bases one manages. A launcher that
-   * manages none is not an absent one.
-   */
-  DiscoveryState: records['DiscoveryAbsent'] | records['DiscoveryManaged'];
-  /** Nothing changed since the last read of a launcher's discovery document. */
-  DiscoveryUnchanged: {
-    kind: 'unchanged';
-  };
   /**
    * One of the knowledge base's engines as a client joins it: the entry
    * `browse:engines-result` names, with the inference limits the service
@@ -11105,7 +10968,7 @@ export type BrowseResourceCloseEvent =
 
 /**
  * Domain intent to open a resource in the viewer: emitted locally by in-app
- * link handlers and remotely by the launcher's tour verbs; the viewer
+ * link handlers and remotely by another participant or a script; the viewer
  * translates it to host routing (nav:push), which never crosses the wire.
  * Deliberately not named 'navigate' — that word and the nav:* prefix belong to
  * the host-local framework layer.
@@ -11159,13 +11022,6 @@ export type BrowseTagSchemasRequest =
 /** Result of browsing tag schemas */
 export type BrowseTagSchemasResult =
   components['schemas']['BrowseTagSchemasResult'];
-
-/**
- * The shared Browser: one viewer for every knowledge base the machine reaches.
- * It belongs to no knowledge base, so its document is kept in the launcher's
- * state home, in `stack/browser.yaml`, not in a knowledge base's repository.
- */
-export type Browser = components['schemas']['Browser'];
 
 /**
  * Result of publishing one event. `subscribers` is the number of observers
@@ -11266,13 +11122,6 @@ export type CancelledJobConclusion =
  */
 export type ClientConnectionStates =
   components['schemas']['ClientConnectionStates'];
-
-/**
- * definitions/tables/client/discovery_absent.ml: why a client that read a
- * launcher's discovery document found no launcher.
- */
-export type ClientDiscoveryAbsent =
-  components['schemas']['ClientDiscoveryAbsent'];
 
 /**
  * definitions/tables/client/option_defaults.ml: what a public option of a
@@ -11528,30 +11377,11 @@ export type DirEntry = components['schemas']['DirEntry'];
 export type DirectoryEntry = components['schemas']['DirectoryEntry'];
 
 /**
- * One knowledge base the Xynolog launcher manages on this machine, as published
- * in the discovery document (see DiscoveryDocument). Endpoints and identity
- * only — never credentials; login remains the consumer's per-KB business.
+ * One knowledge base the Xynolog launcher manages on this machine: the address
+ * it is reached at, and which it is. Endpoints and identity only — never
+ * credentials; login remains the consumer's per-KB business.
  */
 export type DiscoveredKB = components['schemas']['DiscoveredKB'];
-
-/**
- * Why a client that read a launcher's discovery document found no launcher: one
- * of the reasons of definitions/tables/client/discovery_absent.ml, which says
- * what each means.
- */
-export type DiscoveryAbsentReason =
-  components['schemas']['DiscoveryAbsentReason'];
-
-/**
- * The launcher's KB discovery document — the schema of
- * <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
- * regenerates on every stack mutation and the Browser container mounts
- * read-only at /discovery. NOT an API endpoint: a static document fetched
- * same-origin by browsers (via the Browser's static server). An empty kbs list
- * is meaningful ("the launcher manages nothing right now") and distinct from an
- * absent file.
- */
-export type DiscoveryDocument = components['schemas']['DiscoveryDocument'];
 
 /**
  * Everything the dispatcher reads at boot: nothing in it is defaulted by the
@@ -13021,7 +12851,7 @@ export type ProjectConfig = components['schemas']['ProjectConfig'];
 /**
  * OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization server
  * this knowledge base trusts, served at /.well-known/oauth-protected-resource
- * so a client — the Browser, an MCP client — learns where to send a user to
+ * so a client — a desktop app, an MCP client — learns where to send a user to
  * sign in without configuration. A 401 from any protected route points here in
  * its WWW-Authenticate challenge.
  */
@@ -13335,8 +13165,8 @@ export type ServiceContainer = components['schemas']['ServiceContainer'];
 /**
  * A group of services, as xynolog status reports them and --group names them: a
  * knowledge base's record and its index, the issuer that signs its accounts in,
- * the knowledge workers where people and agents work on it, the providers of
- * its models, and the telemetry that watches them all.
+ * the knowledge workers that do its jobs, the providers of its models, and the
+ * telemetry that watches them all.
  */
 export type ServiceGroup = components['schemas']['ServiceGroup'];
 
@@ -14128,35 +13958,6 @@ export type DelegationFailureCode = records['DelegationFailureCode'];
  * code they enter, and where.
  */
 export type DeviceCode = records['DeviceCode'];
-
-/** No launcher was found, and why. */
-export type DiscoveryAbsent = records['DiscoveryAbsent'];
-
-/** How one poll's knowledge bases changed since the last state it gave. */
-export type DiscoveryDiff = records['DiscoveryDiff'];
-
-/**
- * The knowledge bases a launcher manages: none is a launcher that manages
- * nothing.
- */
-export type DiscoveryManaged = records['DiscoveryManaged'];
-
-/**
- * What one read of a launcher's discovery document gave: a DiscoveryState's
- * absent or managed, or that nothing changed since the last read. Told apart by
- * `kind`, as DiscoveryState's are.
- */
-export type DiscoveryRead = records['DiscoveryRead'];
-
-/**
- * What a launcher's discovery document says, told apart by `kind`: no launcher
- * was found, or the knowledge bases one manages. A launcher that manages none
- * is not an absent one.
- */
-export type DiscoveryState = records['DiscoveryState'];
-
-/** Nothing changed since the last read of a launcher's discovery document. */
-export type DiscoveryUnchanged = records['DiscoveryUnchanged'];
 
 /**
  * One of the knowledge base's engines as a client joins it: the entry
@@ -16411,17 +16212,6 @@ export type BrowseResourceResultResponse = {
   lastSequence: number;
 };
 
-/** How the Browser runs. */
-export type BrowserSpec = {
-  image: components['schemas']['Image'];
-  resources: components['schemas']['Resources'];
-  /**
-   * The port the Browser is published on, on this machine's loopback: where a
-   * person opens it, and the origin the issuer's realm allows its sign-in from.
-   */
-  port: number;
-};
-
 export type BusEventMessageId =
   | components['schemas']['PersistedEventId']
   | components['schemas']['ReplyEventId']
@@ -16462,12 +16252,6 @@ export type ClientConnectionStatesStatesItem = {
    * state.
    */
   moves: components['schemas']['ConnectionState'][];
-};
-
-export type ClientDiscoveryAbsentReasonsItem = {
-  reason: components['schemas']['DiscoveryAbsentReason'];
-  /** What it is, in prose. */
-  docs: string;
 };
 
 export type ClientOptionDefaultsDefaultsItem = {
@@ -18933,12 +18717,8 @@ export type SessionOauthScopes = {
 /** What it applies to: every knowledge base on this machine, or one. */
 export type SettingAppliesTo = 'machine' | 'knowledge-base';
 
-/**
- * Whose document: the Browser's, the worker's, the issuer's or the vector
- * store's.
- */
-export type SettingsPathParamsDocument =
-  'browser' | 'worker' | 'issuer' | 'vectors';
+/** Whose document: the worker's, the issuer's or the vector store's. */
+export type SettingsPathParamsDocument = 'worker' | 'issuer' | 'vectors';
 
 export type SettingsThemeChangedEventTheme = 'light' | 'dark' | 'system';
 

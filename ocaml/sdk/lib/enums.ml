@@ -460,7 +460,6 @@ module Service_role = struct
     | Vectors
     | Identity
     | Identity_store
-    | Browser
     | Worker
     | Inference
     | Embedding
@@ -480,7 +479,6 @@ module Service_role = struct
     | Vectors -> "vectors"
     | Identity -> "identity"
     | Identity_store -> "identity-store"
-    | Browser -> "browser"
     | Worker -> "worker"
     | Inference -> "inference"
     | Embedding -> "embedding"
@@ -500,7 +498,6 @@ module Service_role = struct
     | "vectors" -> Some Vectors
     | "identity" -> Some Identity
     | "identity-store" -> Some Identity_store
-    | "browser" -> Some Browser
     | "worker" -> Some Worker
     | "inference" -> Some Inference
     | "embedding" -> Some Embedding
@@ -1497,44 +1494,6 @@ module Connection_state = struct
     | "degraded" -> Some Degraded
     | "unauthenticated" -> Some Unauthenticated
     | "closed" -> Some Closed
-    | _ -> None
-end
-
-module Discovery_absent_reason = struct
-  type t =
-    | Not_found
-        [@ocaml.doc
-          "There is no document where it was looked for: no file, an HTTP \
-           status that is not success, or a page that is not JSON."]
-    | Not_json [@ocaml.doc "There is a document, and it is not JSON."]
-    | Invalid
-        [@ocaml.doc
-          "It is JSON, and not a discovery document: one entry that is not \
-           what the schema says makes the whole document invalid, since a \
-           partial reading would hide a running knowledge base without a \
-           trace."]
-    | Unsupported_version
-        [@ocaml.doc
-          "It is a discovery document of a version this client does not speak, \
-           and is not read in part."]
-    | Unreadable
-        [@ocaml.doc
-          "It could not be read at all: the file could not be opened or \
-           decoded, or the request got no answer by its deadline."]
-
-  let to_string = function
-    | Not_found -> "not-found"
-    | Not_json -> "not-json"
-    | Invalid -> "invalid"
-    | Unsupported_version -> "unsupported-version"
-    | Unreadable -> "unreadable"
-
-  let of_string = function
-    | "not-found" -> Some Not_found
-    | "not-json" -> Some Not_json
-    | "invalid" -> Some Invalid
-    | "unsupported-version" -> Some Unsupported_version
-    | "unreadable" -> Some Unreadable
     | _ -> None
 end
 

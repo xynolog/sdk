@@ -26,9 +26,6 @@ public enum class ClientClockCasesSubject(
     @SerialName("deviceGrant")
     DeviceGrant("deviceGrant"),
 
-    @SerialName("discovery")
-    Discovery("discovery"),
-
     @SerialName("handoffLinger")
     HandoffLinger("handoffLinger"),
 

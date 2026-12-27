@@ -424,30 +424,6 @@
   overflow: visible; /* Don't clip toolbar or panels */
 }
 
-/* Toolbar panels container */
-.xynolog-toolbar-panels {
-  /* Width is set by inline style from the usePanelWidth hook */
-  /* Fallback for non-JS scenarios */
-  width: 24rem;
-  background: var(--xynolog-bg-primary);
-  border-left: 1px solid var(--xynolog-color-gray-200);
-  overflow: visible; /* Don't clip panel content, child scrolls instead */
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-[data-theme="dark"] .xynolog-toolbar-panels {
-  background: var(--xynolog-bg-primary);
-  border-left-color: var(--xynolog-color-gray-700);
-}
-
-.xynolog-toolbar-panels__content {
-  flex: 1;
-  overflow: auto; /* Allow scrolling so panel content isn't clipped */
-  min-height: 0;
-}
-
 /* Spinner Animation */
 @keyframes spin {
   0% { transform: rotate(0deg); }

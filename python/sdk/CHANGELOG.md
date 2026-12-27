@@ -395,6 +395,20 @@ the coming release's, and gathers its changes as they land.
   `ClientTiming` (protocol#309). `client.mark.delegate` and
   `client.yield_.delegate` give a job's end when it comes, and `JobsStateUnit`
   each change of every job.
+- **Breaking:** `xynolog.discovery` and `xynolog.http.discovery`
+  (protocol#317). They read the document a launcher wrote of the knowledge
+  bases it manages, for Xynolog's web app, and both are gone. The document's
+  types leave `xynolog.types` with them: `DiscoveryDocument`, `DiscoveryState`,
+  `DiscoveryRead`, `DiscoveryManaged`, `DiscoveryAbsent`,
+  `DiscoveryAbsentReason`, `DiscoveryUnchanged` and `DiscoveryDiff`; and so do
+  `ClientDiscoveryAbsent`, the table of those reasons, and
+  `xynolog.timing.DISCOVERY_INTERVAL_MS`. What a launcher manages is its
+  control API's to say, in a `xynolog.types.KnowledgeBaseStatus`.
+- **Breaking:** the service role `browser` (protocol#317), of
+  `xynolog.types.ServiceRole` and of a `SettingsPathParams`' `document`, and
+  its stack document's types, `Browser` and `BrowserSpec`. A launcher released
+  before this still names the role in its status, so a program that reads one
+  moves with its launcher.
 
 ## 0.8.4
 

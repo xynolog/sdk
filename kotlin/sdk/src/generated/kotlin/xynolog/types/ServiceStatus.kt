@@ -30,7 +30,7 @@ public data class ServiceStatus(
     public val counted: Boolean,
     /** The endpoint the launcher asks its health of: an http URL, or tcp://host:port. */
     public val probe: String? = null,
-    /** The page a person opens: the Browser, the interfaces of Neo4j, Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one. It carries no secret: a page that asks for a password or a key asks the person. */
+    /** The page a person opens: the interfaces of Neo4j, Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one. It carries no secret: a page that asks for a password or a key asks the person. */
     public val page: String? = null,
     /** For the issuer the knowledge base signs in at, when it is the machine's: its realm there. */
     public val realm: String? = null,

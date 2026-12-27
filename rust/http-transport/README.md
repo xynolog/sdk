@@ -40,14 +40,13 @@ function is documented on
 
 The crate sends with a `reqwest::Client` the application gives it, the `http`
 of every example below: the transport's stream, its emits, the gateway's own
-operations and content, the issuer's requests, a person's sign-in, an
-agent's, and the discovery reader all take it. The certificates trusted and
-the proxy are that client's, as its builder set them (`add_root_certificate`,
-`proxy`). It turns on none of `reqwest`'s TLS features itself: which TLS
-library carries the connection is the application's choice. An
-application that reaches a gateway over `https` adds `reqwest` at the version
-this crate is built with, 0.13, with a TLS feature. Xynolog's own services
-use rustls with the `ring` provider:
+operations and content, the issuer's requests, a person's sign-in and an
+agent's all take it. The certificates trusted and the proxy are that client's,
+as its builder set them (`add_root_certificate`, `proxy`). It turns on none of
+`reqwest`'s TLS features itself: which TLS library carries the connection is
+the application's choice. An application that reaches a gateway over `https`
+adds `reqwest` at the version this crate is built with, 0.13, with a TLS
+feature. Xynolog's own services use rustls with the `ring` provider:
 
 ```toml
 [dependencies]
@@ -81,13 +80,13 @@ session's errors end. An application's `XynologBrowser` does the same for
 the sessions it holds.
 
 Everything that makes a request takes its caller's timing, and none has a
-default of its own: a `TransportTiming` for each request to the gateway, to
-the issuer (its discovery, a grant, a renewal, a revocation) and to a
-launcher's discovery document, and a `ClientTiming` for what a client asks
-over its bus. `SessionFromKept`, `HttpSessionFactory::new`,
-`describe_connection` and `complete_sign_in` take both, and pass them to
-everything they build. The default of each, `ClientTiming::default()` and
-`TransportTiming::default()`, is the timing every Xynolog SDK keeps.
+default of its own: a `TransportTiming` for each request to the gateway and
+to the issuer (its discovery, a grant, a renewal, a revocation), and a
+`ClientTiming` for what a client asks over its bus. `SessionFromKept`,
+`HttpSessionFactory::new`, `describe_connection` and `complete_sign_in` take
+both, and pass them to everything they build. The default of each,
+`ClientTiming::default()` and `TransportTiming::default()`, is the timing
+every Xynolog SDK keeps.
 
 In the examples:
 
@@ -526,7 +525,6 @@ credential goes by (`token`, `password`, `apiKey` and the rest of the list in
 | `session` (`sign-in`) | Sessions over a gateway: `session_from_kept`, `sign_in_device`, `sign_out`, `begin_sign_in`, `complete_sign_in`, `HttpSessionFactory` |
 | `oauth` (`sign-in`) | The issuer's grants: authorization code with PKCE, device, refresh, and revocation |
 | `loopback` (`sign-in`) | `LoopbackRedirect`: the address on this machine a person is sent back to |
-| `discovery` (`sign-in`) | A launcher's list of knowledge bases, read over HTTP |
 
 ## The other crates
 

@@ -390,6 +390,18 @@ the coming release's, and gathers its changes as they land.
   longer has, `api.JobPollOptions` and the `JobSilence` of `ClientTiming`
   (protocol#309). `Mark.Delegate` and `Yield.Delegate` give a job's end when it
   comes, and a `state.JobsStateUnit` each change of every job.
+- **Breaking:** package `discovery` (protocol#317). It read the document a
+  launcher wrote of the knowledge bases it manages, for Xynolog's web app, and
+  both are gone. The document's types leave `api` with it: `DiscoveryDocument`,
+  `DiscoveryState`, `DiscoveryRead`, `DiscoveryManaged`, `DiscoveryAbsent`,
+  `DiscoveryAbsentReason`, `DiscoveryUnchanged` and `DiscoveryDiff`; and so
+  does `ClientDiscoveryAbsent`, the table of those reasons. What a launcher
+  manages is its control API's to say, in an `api.KnowledgeBaseStatus`.
+- **Breaking:** the service role `browser` (protocol#317):
+  `api.ServiceRoleBrowser` and `api.SettingsPathParamsDocumentBrowser`, and its
+  stack document's types, `api.Browser` and `api.BrowserSpec`. A launcher
+  released before this still names the role in its status, so a program that
+  reads one moves with its launcher.
 
 ## 0.8.4
 

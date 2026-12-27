@@ -223,26 +223,6 @@ select:focus:not(:focus-visible) {
 }
 
 /* ========================================
-   Miscellaneous Components
-   ======================================== */
-
-/* Signout button */
-.xynolog-signout-button:focus-visible {
-  outline: 2px solid var(--xynolog-color-primary-500);
-  outline-offset: 2px;
-  position: relative;
-  z-index: 1;
-}
-
-[data-theme="dark"] .xynolog-signout-button:focus-visible {
-  outline-color: var(--xynolog-color-primary-400);
-}
-
-.xynolog-signout-button:focus:not(:focus-visible) {
-  outline: none;
-}
-
-/* ========================================
    High Contrast Mode Support
    ======================================== */
 
@@ -260,7 +240,6 @@ select:focus:not(:focus-visible) {
   .xynolog-toolbar-button:focus-visible,
   .xynolog-toolbar-menu-button:focus-visible,
   .xynolog-resource-button:focus-visible,
-  .xynolog-signout-button:focus-visible,
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {

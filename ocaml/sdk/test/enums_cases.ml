@@ -545,10 +545,6 @@ let () =
     (Model.to_string Model.Identity_store);
   Alcotest.check Alcotest.bool "Service_role decode" true
     (Model.of_string "identity-store" = Some Model.Identity_store);
-  Alcotest.check Alcotest.string "Service_role encode" "browser"
-    (Model.to_string Model.Browser);
-  Alcotest.check Alcotest.bool "Service_role decode" true
-    (Model.of_string "browser" = Some Model.Browser);
   Alcotest.check Alcotest.string "Service_role encode" "worker"
     (Model.to_string Model.Worker);
   Alcotest.check Alcotest.bool "Service_role decode" true
@@ -2021,31 +2017,6 @@ let () =
   Alcotest.check Alcotest.bool "Connection_state decode" true
     (Model.of_string "closed" = Some Model.Closed);
   Alcotest.check Alcotest.bool "Connection_state rejects unknown values" true
-    (Model.of_string "" = None);
-  let module Model = Xynolog.Enums.Discovery_absent_reason in
-  Alcotest.check Alcotest.string "Discovery_absent_reason encode" "not-found"
-    (Model.to_string Model.Not_found);
-  Alcotest.check Alcotest.bool "Discovery_absent_reason decode" true
-    (Model.of_string "not-found" = Some Model.Not_found);
-  Alcotest.check Alcotest.string "Discovery_absent_reason encode" "not-json"
-    (Model.to_string Model.Not_json);
-  Alcotest.check Alcotest.bool "Discovery_absent_reason decode" true
-    (Model.of_string "not-json" = Some Model.Not_json);
-  Alcotest.check Alcotest.string "Discovery_absent_reason encode" "invalid"
-    (Model.to_string Model.Invalid);
-  Alcotest.check Alcotest.bool "Discovery_absent_reason decode" true
-    (Model.of_string "invalid" = Some Model.Invalid);
-  Alcotest.check Alcotest.string "Discovery_absent_reason encode"
-    "unsupported-version"
-    (Model.to_string Model.Unsupported_version);
-  Alcotest.check Alcotest.bool "Discovery_absent_reason decode" true
-    (Model.of_string "unsupported-version" = Some Model.Unsupported_version);
-  Alcotest.check Alcotest.string "Discovery_absent_reason encode" "unreadable"
-    (Model.to_string Model.Unreadable);
-  Alcotest.check Alcotest.bool "Discovery_absent_reason decode" true
-    (Model.of_string "unreadable" = Some Model.Unreadable);
-  Alcotest.check Alcotest.bool "Discovery_absent_reason rejects unknown values"
-    true
     (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Frame_refusal_reason in
   Alcotest.check Alcotest.string "Frame_refusal_reason encode" "lacks"

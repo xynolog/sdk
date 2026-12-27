@@ -213,7 +213,7 @@ let record ~model ~cases decl (fields : M.field list) =
 let enumeration ~model ~keys decl cases =
   Models.enumeration ~held:Models.Names.empty (name ~model decl)
     (List.map (fun (_, v) -> Schema.String_literal v) cases)
-    ~docs:None ~key:(List.mem decl keys)
+    ~key:(List.mem decl keys)
 
 (* A kind of JSON value, as Protocol's decoder names it, as a union's
    signature holds it. *)

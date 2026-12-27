@@ -179,8 +179,8 @@ const FROZEN_BRIDGED = [
   'beckon:focus',
   'beckon:sparkle',
   'bus:resume-gap',
-  // The guided tour's imperative — domain intent, bridged so a launcher emit
-  // reaches every watching Browser (nav:* is framework routing and stays
+  // The guided tour's imperative — domain intent, bridged so a guide's emit
+  // reaches every viewer watching (nav:* is framework routing and stays
   // host-local).
   'browse:resource-open',
   // The guided tour's REPORT — the viewer announces arrival (by cue, link,

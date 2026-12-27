@@ -18,7 +18,6 @@ public enum ServiceRole
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("vectors")] Vectors,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("identity")] Identity,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("identity-store")] IdentityStore,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("browser")] Browser,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("worker")] Worker,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("inference")] Inference,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("embedding")] Embedding,
